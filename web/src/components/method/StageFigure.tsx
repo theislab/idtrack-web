@@ -576,7 +576,9 @@ function StageDrawing({ stage, graph, replay }: { stage: StageModel; graph: Grap
                 {query}
               </text>
             ) : null}
-            {bridge ? (
+            {/* On a phone the lanes' names stand where the label would: the id is named under the figure, in the list's
+                first row, and on focus. */}
+            {bridge && !phone ? (
               <text x={bridge.x + 9} y={bridge.y + 4} className="fig-label">
                 {bridge.id}
               </text>

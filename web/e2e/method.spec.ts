@@ -246,15 +246,19 @@ test("a stage figure keeps two marks beside it and every other in its Key; the r
 
 test("the bridge list leads with the bridge the answer's path takes, through the id it passes, allowed or refused", async ({
   page,
-}) => {
+}, info) => {
   await page.goto("/method?stage=bridge&organism=homo_sapiens");
   const figure = page.locator("figure.stage-case");
   await figure.scrollIntoViewIfNeeded();
   const first = figure.locator(".bridge-checks li").first();
   await expect(first).toContainText("on the answer's path, through");
   // The id it passes is the one the figure draws between the two genes.
-  const drawn = ((await figure.locator(".fig-labels text").last().textContent()) ?? "").trim();
-  await expect(first.locator(".bridge-checks__on")).toContainText(drawn);
+  // The id it passes is the one the figure draws between the two genes (labelled where the lanes leave room).
+  const labels = figure.locator(".fig-labels text");
+  if (!info.project.name.startsWith("phone")) {
+    const drawn = ((await labels.last().textContent()) ?? "").trim();
+    await expect(first.locator(".bridge-checks__on")).toContainText(drawn);
+  }
   const verdicts = await figure.locator(".bridge-checks__verdict").allTextContents();
   expect(verdicts.every((v) => v === "allowed" || v === "refused")).toBe(true);
 });
