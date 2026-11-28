@@ -339,12 +339,16 @@ test("the batch before a list: what will appear, and an example to try", async (
   const showcase = (await (await page.request.get(`/api/v1/organisms/${data.organism}/showcase`)).json()) as {
     journeys: { query: { identifier: string; from_release: number | null } }[];
   };
-  await examples.first().click();
+  // On a phone the sets stand behind one control.
+  if (!(await examples.first().isVisible())) {
+    await page.getByRole("button", { name: "Try an example" }).click();
+    await page.locator(".batch-examples__option").first().click();
+  } else await examples.first().click();
   const value = await page.getByLabel("Identifiers", { exact: true }).inputValue();
   const first = showcase.journeys[0]?.query;
   expect(value.split("\n")[0]).toBe(first?.identifier);
   // The examples fill the setting too, folded under its line (which says it).
-  await page.getByRole("button", { name: /^Setting for every identifier/ }).click();
+  await page.getByRole("button", { name: /^Settings / }).click();
   await expect(page.getByLabel("From release")).toHaveValue(
     first?.from_release === null || first === undefined ? "" : String(first.from_release),
   );
@@ -354,27 +358,30 @@ test("the batch before a list: what will appear, and an example to try", async (
   await shot(page, info, "27-batch-example");
 });
 
-test("a batch over the server's bound is refused with the bound before it is sent", async ({ page }, info) => {
-  let sent = 0;
+test("a list over the server's bound is asked in parts, each name with its copies; one group over it is refused", async ({
+  page,
+}, info) => {
+  const sent: number[] = [];
   await page.route("**/convert/batch?*", (route) => {
-    sent += 1;
+    sent.push((route.request().postDataJSON() as { identifiers: string[] }).identifiers.length);
     return route.continue();
   });
   const limits = (await (await page.request.get("/api/v1/limits")).json()) as { batch_max: number };
   await page.goto(`/batch?organism=${data.organism}`);
-  await page
-    .getByLabel("Identifiers", { exact: true })
-    .fill(Array.from({ length: limits.batch_max + 1 }, (_, i) => `ID${i}`).join("\n"));
-  await page.getByRole("button", { name: /^Convert/ }).click();
-  // The server's bound, from /limits, said where the list is, with what to do; nothing is sent.
   const field = page.getByLabel("Identifiers", { exact: true });
+  // One name with more copies than one request takes: refused in words, nothing sent.
+  await field.fill(["X", ...Array.from({ length: limits.batch_max }, (_, i) => `X-${String(i + 1)}`)].join("\n"));
+  await page.getByRole("button", { name: /^Convert/ }).click();
   await expect(field).toHaveAttribute("aria-invalid", "true");
-  const digits = String(limits.batch_max).replace(/\B(?=(\d{3})+$)/g, "\\D?");
-  await expect(page.getByText(/this server converts at most/)).toContainText(
-    new RegExp(`at most ${digits} per request`),
-  );
-  expect(sent).toBe(0);
-  await shot(page, info, "22-batch-too-many");
+  await expect(page.getByText(/read as copies of one another/).first()).toBeVisible();
+  expect(sent).toEqual([]);
+  // More different identifiers than one request takes: asked one request after another, without the paths.
+  await field.fill(Array.from({ length: limits.batch_max + 1 }, (_, i) => `ID${String(i)}`).join("\n"));
+  await expect(page.locator(".batch-form__once")).toContainText("Asked in 2 requests");
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  await expect(page.locator(".batch-figure-head__parts")).toContainText("in 2 requests");
+  expect(sent).toEqual([limits.batch_max, 1]);
+  await shot(page, info, "22-batch-in-parts");
 });
 
 test("names: the genes a name names, then the names of one of them", async ({ page }, info) => {

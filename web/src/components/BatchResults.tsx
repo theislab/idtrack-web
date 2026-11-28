@@ -92,9 +92,13 @@ import { citationOf } from "../lib/answerProvenance";
 import { limitationAt, LIMITATION_OF } from "../lib/evidence";
 import { EventStrip, ReleaseScale, TravelArcs } from "./ReleaseScale";
 import { lifeText, useRetiredLives, type Life, type Lives } from "../lib/batchLives";
-import type { PathsRefused } from "../lib/batchRun";
-import { ListRelease } from "./BatchInference";
+import type { PartAnswer, PathsRefused } from "../lib/batchRun";
 import { CiteReference } from "./CiteReference";
+import { ListLine, PartsNote } from "./BatchListLine";
+import { tsvInParts } from "../lib/batchParts";
+import { useRowPath } from "../lib/batchRowPath";
+import { fromListWords, ListReleaseContext, useListRelease, type ListLineActions } from "../lib/batchInference";
+import { SettingsLine } from "./SettingsLine";
 import { ErrorPanel } from "./ErrorPanel";
 import { ScoreValue } from "./ResultParts";
 import { Toggletip } from "./Toggletip";
@@ -131,18 +135,23 @@ export interface BatchAnswer {
   source: BatchSource | null;
   /** The batch was answered without its paths, and why. */
   pathsRefused: PathsRefused | null;
+  /** A list asked in parts: each request (null: one request). */
+  parts?: PartAnswer[] | null;
 }
 
 /** The answer of a batch, drawn again only when the answer or the graph changes (never at a keystroke of the form). */
 export const BatchResults = memo(function BatchResults({
   description,
   answer,
-  onReadAt,
+  list,
+  onChangeSetting,
 }: {
   description: GraphDescription;
   answer: BatchAnswer;
-  /** Read the list again at the release IDTrack's source inference gives it (a list converted without a release). */
-  onReadAt?: (inferred: InferredRelease) => void;
+  /** The list read again at the release IDTrack's source inference gives it, or each identifier at its own. */
+  list?: ListLineActions;
+  /** Open the form with the setting unfolded. */
+  onChangeSetting?: () => void;
 }) {
   const { count, request, pathsRefused } = answer;
   // The head is drawn with the answer's first frame; the panels, which read every result and its paths, in a
@@ -154,7 +163,6 @@ export const BatchResults = memo(function BatchResults({
     });
   }, []);
   const [downloads, setDownloads] = useState(false);
-  const limits = useLimits();
   const target = request.to_release ?? description.snapshot_release;
   const distinct = useMemo(() => new Set(answer.results.map((r) => r.query_id)).size, [answer.results]);
   return (
@@ -182,21 +190,33 @@ export const BatchResults = memo(function BatchResults({
               ·{" "}
             </span>
           ) : null}
-          <Setting label="read at">
-            {request.from_release === null ? "each one's own release" : <Mono>{request.from_release}</Mono>}
-          </Setting>
-          <Setting label="to">
-            <Mono>{target}</Mono>
-          </Setting>
-          <Setting label="in">{databaseLabel(request.final_database ?? "ensembl_gene")}</Setting>
-          <Setting label="from">
-            {request.from_database === null ? "any database" : databaseLabel(request.from_database)}
-          </Setting>
-          <Setting label="bridges">{request.allow_bridges ? "allowed" : "not allowed"}</Setting>
-          <Setting label="">
-            {request.explain ? (
-              "with every path"
-            ) : pathsRefused ? (
+          <SettingsLine
+            label={null}
+            action="Change"
+            facts={{
+              from: request.from_release,
+              to: target,
+              snapshot: description.snapshot_release,
+              finalDatabase: request.final_database,
+              fromDatabase: request.from_database,
+              allowBridges: request.allow_bridges,
+              many: true,
+              paths: request.explain ? "every" : "none",
+            }}
+            expanded={false}
+            controls="batch-form"
+            onPress={() => onChangeSetting?.()}
+            className="batch-figure-head__change"
+          />
+          {answer.parts ? (
+            <>
+              {" "}
+              <PartsNote parts={answer.parts} />
+            </>
+          ) : null}
+          {!request.explain && pathsRefused ? (
+            <>
+              {" "}
               <Toggletip
                 className="batch-figure-head__refused"
                 label="Without the paths: why"
@@ -220,31 +240,30 @@ export const BatchResults = memo(function BatchResults({
                   </span>
                 }
               >
-                without the paths (why?)
+                (why?)
               </Toggletip>
-            ) : (
-              "without the paths"
-            )}
-          </Setting>
+            </>
+          ) : null}
         </p>
-        {request.from_release === null && onReadAt ? (
-          <ListRelease
-            description={description}
-            identifiers={request.identifiers}
-            bound={limits?.batch_max ?? request.identifiers.length}
-            onReadAt={onReadAt}
-          />
-        ) : null}
+        <ListLine
+          description={description}
+          request={request}
+          results={answer.results}
+          source={answer.source}
+          actions={list}
+        />
       </header>
       {ready ? (
-        <BatchPanels
-          description={description}
-          answer={answer}
-          downloads={downloads}
-          closeDownloads={() => {
-            setDownloads(false);
-          }}
-        />
+        <ListReleaseContext value={answer.source?.inferred ?? null}>
+          <BatchPanels
+            description={description}
+            answer={answer}
+            downloads={downloads}
+            closeDownloads={() => {
+              setDownloads(false);
+            }}
+          />
+        </ListReleaseContext>
       ) : (
         <p className="batch-loading">Reading the answer…</p>
       )}
@@ -595,14 +614,6 @@ function renamedOf(
   if (names.state === "failed") return { state: "failed", database: beside, fromAnswers: false };
   if (names.state !== "done" || !names.names) return { state: "loading", database: beside, fromAnswers: false };
   return { state: "done", database: beside, fromAnswers: false, rows: renamedRows(rows, beside, names.names.names) };
-}
-
-function Setting({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <span className="setting">
-      <span className="setting__label">{label}</span> {children}
-    </span>
-  );
 }
 
 interface Filter {
@@ -1254,15 +1265,20 @@ const longest = (values: Iterable<string>, floor: number, ceiling: number) => {
 };
 
 /** The reading every row shares, where it is one (then said once above the table instead of in a column). */
-function sharedReading(rows: readonly BatchRow[]): string | null {
+function sharedReading(rows: readonly BatchRow[], fromList: InferredRelease | null): string | null {
   const first = rows[0];
   if (!first) return null;
+  const given = (release: number | null) => (fromList?.release === release ? fromListWords(fromList) : "as given");
   const words = (row: BatchRow) => {
     const r = row.result;
     if (readAt(r) === null || row.read === "not_read") return null;
     const how = releaseHow(r);
     return `${READ_WORDS[row.read]} at release ${String(r.from_release)}, ${
-      how === "inferred" ? "inferred" : how === "fallback" ? `not ${String(r.from_release_given)} as given` : "as given"
+      how === "inferred"
+        ? "inferred"
+        : how === "fallback"
+          ? `not ${String(r.from_release_given)} ${given(r.from_release_given)}`
+          : given(r.from_release)
     }`;
   };
   const text = words(first);
@@ -1350,7 +1366,8 @@ function ResultsTable({
       ]),
     [rows, vocabulary],
   );
-  const reading = useMemo(() => sharedReading(rows), [rows]);
+  const fromList = useListRelease(request.from_release);
+  const reading = useMemo(() => sharedReading(rows, fromList), [rows, fromList]);
   const anyEvidence = useMemo(() => rows.some((r) => r.care), [rows]);
   // One row open at a time: opening another closes the one before.
   const toggleRow = (index: number) => {
@@ -2116,6 +2133,9 @@ function Row({
   const detailId = `batch-detail-${row.index}`;
   const criterion = criterionOf(vocabulary, r.decided_by);
   const how = releaseHow(r);
+  const fromList = useListRelease(r.from_release_given);
+  // Answered without the paths: the opened row asks its own (lib/batchRowPath.ts).
+  const withPath = useRowPath(organism, request, row, open);
   const measure = useCallback(
     (body: HTMLTableSectionElement | null) => {
       if (body && onSize) onSize(row.index, body.getBoundingClientRect().height);
@@ -2276,8 +2296,10 @@ function Row({
                 {how === "inferred"
                   ? ", inferred"
                   : how === "fallback"
-                    ? `, not ${String(r.from_release_given)} as given`
-                    : ", as given"}
+                    ? `, not ${String(r.from_release_given)} ${fromList ? "from the list" : "as given"}`
+                    : fromList
+                      ? ", from the list"
+                      : ", as given"}
               </span>
             ) : null}
           </td>
@@ -2340,8 +2362,9 @@ function Row({
       {open ? (
         <tr className="batch-detail" id={detailId} aria-rowindex={rowIndex === undefined ? undefined : rowIndex + 1}>
           <td colSpan={columns} data-label="">
+            {withPath.asking ? <p className="batch-loading">Asking this row&rsquo;s path…</p> : null}
             <Detail
-              row={row}
+              row={withPath.row ?? row}
               names={names}
               path={<PathLink row={row} organism={organism} request={request} />}
               goTo={goTo}
@@ -2565,6 +2588,7 @@ function Detail({
 }) {
   const r = row.result;
   const vocabulary = useVocabulary();
+  const fromList = useListRelease(r.from_release_given);
   const criterion = criterionOf(vocabulary, r.decided_by);
   const geneIsTarget = r.candidates.every((c) => c.gene === c.target);
   return (
@@ -2632,10 +2656,12 @@ function Detail({
               <Mono>{r.from_release}</Mono>{" "}
               <span className="muted">
                 {r.from_release_fallback
-                  ? `(release ${String(r.from_release_given)} was given; the graph does not hold the identifier there)`
+                  ? `(release ${String(r.from_release_given)} was ${fromList ? "the list's" : "given"}; the graph does not hold the identifier there)`
                   : r.from_release_inferred
                     ? "(inferred)"
-                    : "(given)"}
+                    : fromList
+                      ? `(${fromListWords(fromList)})`
+                      : "(given)"}
               </span>
             </>
           )}
@@ -3420,7 +3446,20 @@ function Downloads({
   const { request, raw, requestId, serverTiming, answeredAt, count, source, pathsRefused, results } = answer;
   const organism = description.organism;
   const version = useRequest("version", (signal, fresh) => api.version({ signal, fresh }));
-  const tsv = useAction((signal, body: BatchRequest) => api.batchTsv(organism, body, signal));
+  const limits = useLimits();
+  // A list asked in parts has its TSV asked in the same parts and made one table (lib/batchParts.ts, `tsvInParts`).
+  const tsv = useAction(async (signal, body: BatchRequest) => {
+    if (!answer.parts || !limits) return api.batchTsv(organism, body, signal);
+    const made = await tsvInParts(body.identifiers, limits.batch_max, (part) =>
+      api.batchTsv(organism, { ...body, identifiers: part }, signal),
+    );
+    return {
+      data: made.raw,
+      raw: made.raw,
+      requestId: made.requestIds.map((id) => id ?? "none").join(", "),
+      serverTiming: null,
+    };
+  });
   // With a filter on, the table saved is the rows shown (the default) or every row, as chosen.
   const [which, setWhich] = useState<"shown" | "all">("shown");
   const part = shown && which === "shown" ? shown : null;
@@ -3439,6 +3478,7 @@ function Downloads({
       source,
       resolvedTo,
       pathsRefused,
+      parts: answer.parts ?? null,
       tsv: tsvAsked
         ? { request_id: tsvAsked.request_id, server_timing: tsvAsked.server_timing, answered_at: tsvAsked.answered_at }
         : null,
@@ -3600,7 +3640,12 @@ function Downloads({
             />
             <p className="file__facts">
               <Mono>{groupedInteger(jsonBytes)}</Mono> bytes;{" "}
-              {source?.places ? (
+              {answer.parts ? (
+                <>
+                  the answers of the <Mono>{answer.parts.length}</Mono> requests, each as sent, in one array in the
+                  order they were asked
+                </>
+              ) : source?.places ? (
                 <>
                   the answer of the <Mono>{groupedInteger(request.identifiers.length)}</Mono> different identifiers sent
                   (each once)
@@ -3626,8 +3671,17 @@ function Downloads({
             </div>
             <p className="file__about">
               Every field of each result, one row per candidate (<Mono>input_index</Mono> counts from 0), as the api
-              writes its table: a second request of the same body without the paths, answered by the same graph. Its
-              cells are as given: a spreadsheet may read a cell that begins with <Mono>=</Mono> as a formula.
+              writes its table:{" "}
+              {answer.parts ? (
+                <>
+                  asked again in the list&rsquo;s parts without the paths, one table in the order of the list (
+                  <Mono>input_index</Mono> counts its different identifiers)
+                </>
+              ) : (
+                "a second request of the same body without the paths"
+              )}
+              , answered by the same graph. Its cells are as given: a spreadsheet may read a cell that begins with{" "}
+              <Mono>=</Mono> as a formula.
             </p>
             <p className="file__facts">
               {tsvAsked ? (

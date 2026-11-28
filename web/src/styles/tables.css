@@ -271,22 +271,78 @@
   border: 0;
 }
 
-/* The setting, folded under one line that says it (an expandable row). */
+/* The setting, folded under one line that says it (components/SettingsLine.tsx, as on Convert); its fields under it. */
 .batch-form__setting {
-  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
 }
 
 .batch-form__settings {
+  justify-self: stretch;
   display: grid;
   gap: var(--space-4);
   min-width: 0;
   max-width: 760px;
 }
 
+.batch-form__settings:not([hidden]) {
+  animation: batch-unfold var(--dur-2) var(--ease-out);
+}
+
+.batch-form__settings[hidden] {
+  display: none;
+}
+
 .batch-form__pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-4);
+}
+
+/* Under a target database that is another organism's name authority: one quiet line. */
+.batch-form__foreign {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+}
+
+/* A list in parts under way: the requests answered as a hairline gauge, the request it is at, Cancel. */
+.batch-parts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  max-width: 560px;
+}
+
+.batch-parts__bar {
+  position: relative;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.batch-parts__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ink-1);
+  transition: width var(--dur-3) var(--ease-out);
+}
+
+.batch-parts__words {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.button.batch-parts__cancel {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .batch-form__actions {
@@ -392,21 +448,61 @@
 .batch-figure-head__setting {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
-/* Under the head of a list converted without a release: what IDTrack's source inference gives, one quiet line, and the
-   press that reads the list at its best release (an accent link in the sentence, no box). Its place is held while
-   it is asked, so nothing under it moves when it comes. */
+/* The setting the answer was asked with, one press back to its fields ("Change"). */
+.settings-line.batch-figure-head__change {
+  min-height: 32px;
+  padding: 0;
+}
+
+/* Under the head of a list's answer, one quiet line (components/BatchListLine.tsx): its presses are accent links in
+   the sentence, no box. Its place is held from the answer's first frame at the height its words take at this width,
+   so nothing under it moves when they arrive: what the list's inference says is one line; the reading's trace and the
+   other graphs' answer take more on a narrow screen. */
 .list-release {
+  --list-release-lines: 1;
+
   margin: var(--space-2) 0 0;
-  min-height: calc(var(--text-sm) * 1.5);
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-2);
+  min-height: calc(var(--text-sm) * 1.5 * var(--list-release-lines));
+}
+
+@media (max-width: 1100px) {
+  .list-release--elsewhere {
+    --list-release-lines: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .list-release--trace {
+    --list-release-lines: 2;
+  }
+
+  .list-release--elsewhere {
+    --list-release-lines: 3;
+  }
+}
+
+@media (max-width: 380px) {
+  .list-release--inference {
+    --list-release-lines: 2;
+  }
+
+  .list-release--trace {
+    --list-release-lines: 3;
+  }
+
+  .list-release--elsewhere {
+    --list-release-lines: 4;
+  }
 }
 
 .list-release .mono {
@@ -417,16 +513,37 @@
   color: var(--ink-3);
 }
 
-.button.list-release__press {
+.list-release .button.list-release__press,
+.list-release .list-release__press,
+.list-release .list-release__term {
   display: inline;
   min-height: 0;
   padding: 0;
   border: 0;
+  background: none;
   font: inherit;
   font-weight: var(--weight-medium);
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.list-release .list-release__term {
+  font-weight: var(--weight-regular);
+  color: inherit;
+  text-decoration: underline dotted var(--line-strong);
+}
+
+.list-release__card .hovercard__card {
+  max-width: 420px;
+}
+
+.list-release__card-text {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
 /* The summary: the statuses' bar and key, then how the batch was answered, folded. */
@@ -2137,10 +2254,13 @@ th[aria-sort] .sort-state {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* The form: the examples, each a set of the Convert page's first figure with its settings. */
-
-/* The form: the examples, chips of the Convert page's sets (their identifiers and settings in each chip's card). */
+/* The form: the examples, the Convert page's sets as words (their identifiers and settings in each word's card); on a
+   phone one control that opens them. The row holds one line while the sets are on their way. */
 .batch-examples {
+  min-height: 28px;
+}
+
+.batch-examples__words {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2185,9 +2305,78 @@ th[aria-sort] .sort-state {
   overflow-wrap: anywhere;
 }
 
-.batch-examples__words {
+.batch-examples__words-of {
   font-size: var(--text-xs);
   color: var(--ink-3);
+}
+
+.batch-examples__menu {
+  display: none;
+}
+
+.button.batch-examples__open {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  text-decoration: underline dotted var(--line-strong);
+  text-underline-offset: 4px;
+}
+
+.batch-examples__sets:not([hidden]) {
+  animation: batch-unfold var(--dur-2) var(--ease-out);
+}
+
+.batch-examples__options {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.batch-examples__option {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+.batch-examples__kind {
+  font-weight: var(--weight-medium);
+}
+
+.batch-examples__waiting {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+@media (max-width: 640px) {
+  .batch-examples__words {
+    display: none;
+  }
+
+  .batch-examples__menu {
+    display: block;
+  }
+}
+
+@keyframes batch-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .batch-form__file-note {
@@ -2220,18 +2409,11 @@ th[aria-sort] .sort-state {
 }
 
 .batch-empty__title {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
   color: var(--ink-1);
-}
-
-.batch-empty__lede {
-  margin: 0;
-  max-width: var(--measure);
-  font-size: var(--text-sm);
-  color: var(--ink-2);
 }
 
 @media (max-width: 1100px) {
@@ -3090,4 +3272,25 @@ th[aria-sort] .sort-state {
   line-height: var(--leading-caption);
   color: var(--ink-2);
   max-width: var(--measure-caption);
+}
+
+/* A target database that is another organism's name authority: its card. */
+.batch-form__foreign-term {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-1);
+  text-decoration: underline dotted var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.batch-form__foreign-card .hovercard__card {
+  max-width: 380px;
+}
+
+.batch-form__foreign-text {
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }

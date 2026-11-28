@@ -1,0 +1,85 @@
+/* The settings folded in one line (components/SettingsLine.tsx), on every page of Convert: quiet words, no frame, the
+   label above them, a chevron after them (or the word of the press); under the pointer the words take the ink. */
+.settings-line {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px var(--space-5) 4px 0;
+  position: relative;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-line::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: calc(50% + 1px);
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--ink-3);
+  border-bottom: 1.5px solid var(--ink-3);
+  transform: rotate(45deg);
+  transition: transform var(--dur-1) var(--ease-out);
+}
+
+.settings-line[aria-expanded="true"]::after {
+  top: calc(50% + 4px);
+  transform: rotate(-135deg);
+}
+
+/* A line whose press is said in a word has no chevron. */
+.settings-line--action {
+  padding-right: 0;
+}
+
+.settings-line--action::after {
+  content: none;
+}
+
+.settings-line__label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--ink-3);
+}
+
+.settings-line__value {
+  text-decoration: underline dotted var(--line-strong);
+  text-underline-offset: 4px;
+}
+
+.settings-line__piece {
+  white-space: normal;
+}
+
+.settings-line__action {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+  text-decoration: underline solid var(--ink-3);
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .settings-line:hover {
+    color: var(--ink-1);
+  }
+
+  .settings-line:hover .settings-line__value {
+    text-decoration-color: var(--ink-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-line::after {
+    transition: none;
+  }
+}

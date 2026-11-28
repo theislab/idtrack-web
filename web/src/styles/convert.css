@@ -53,65 +53,10 @@
   display: none;
 }
 
-/* The line is quiet words, no frame (the field and Convert are the form's two boxes): what the conversion will ask,
-   its label above, a chevron after it; under the pointer its words take the ink. */
+/* The line of the settings (components/SettingsLine.tsx, the look of every page of Convert) placed in the form's grid. */
 .convert-form .convert-form__settings-toggle {
   grid-area: toggle;
-  display: grid;
-  justify-items: start;
-  align-content: center;
   place-self: end start;
-  max-width: 100%;
-  min-height: 44px;
-  padding: 4px var(--space-5) 4px 0;
-  position: relative;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: var(--text-sm);
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-}
-
-.convert-form .convert-form__settings-toggle::after {
-  content: "";
-  position: absolute;
-  right: 4px;
-  top: calc(50% + 1px);
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid var(--ink-3);
-  border-bottom: 1.5px solid var(--ink-3);
-  transform: rotate(45deg);
-}
-
-.convert-form .convert-form__settings-toggle[aria-expanded="true"]::after {
-  top: calc(50% + 4px);
-  transform: rotate(-135deg);
-}
-
-.convert-form .convert-form__settings-label {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
-}
-
-.convert-form .convert-form__settings-value {
-  text-decoration: underline dotted var(--line-strong);
-  text-underline-offset: 4px;
-}
-
-@media (hover: hover) {
-  .convert-form .convert-form__settings-toggle:hover {
-    color: var(--ink-1);
-  }
-
-  .convert-form .convert-form__settings-toggle:hover .convert-form__settings-value {
-    text-decoration-color: var(--ink-1);
-  }
 }
 
 .convert-form .convert-form__foot {

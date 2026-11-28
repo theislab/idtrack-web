@@ -1,17 +1,27 @@
 // Where a list comes from, by IDTrack's source inference of its distinct identifiers (`POST …/source-inference`, mode
 // `release`), read by IDTrack's own rule: the band and the margin decide (lib/batchInference.ts, `verdictOf`). In the
 // form, *Infer it from the list* draws a column per release of the graph (as tall as the distinct identifiers found
-// there) on the release axis with the assemblies behind, the band in ink, the best named, and fills *From release*
-// with the best where the list dates itself. Under the answer of a list converted without a release, one quiet line
-// says what the inference gives and, where the list dates itself, reads it at the best release in one press. The
-// assemblies' releases are stated beside, from the graph, for a list whose release is known by its genome build.
+// there) on the release axis with the assemblies behind, the band in ink. A release is singled out only where the
+// counts single it out: the one release that finds the most is named and fills *From release* where the list dates
+// itself; releases that tie at the most are said as a run, and the first of them is offered as a press, never filled
+// in by itself; a list every release finds alike is said not to date itself. The assemblies' releases are stated
+// beside, from the graph, for a list whose release is known by its genome build.
 import { useEffect, useMemo, useRef } from "react";
 import { api } from "../api/client";
 import type { GraphDescription } from "../api/types";
-import { bandWords, readInference, verdictOf, type ReleaseInference } from "../lib/batchInference";
+import {
+  assembliesOver,
+  bandWords,
+  everyReleaseEqual,
+  maximaOf,
+  readInference,
+  inferredOf,
+  readingOf,
+  type ReleaseInference,
+} from "../lib/batchInference";
 import type { InferredRelease } from "../lib/batchExport";
 import { groupedInteger, releaseRanges } from "../lib/numbers";
-import { useAction, useRequest } from "../lib/useRequest";
+import { useAction } from "../lib/useRequest";
 import { axisOf, bandsOf } from "./figure/releases";
 import { ErrorPanel } from "./ErrorPanel";
 import { BandBackdrop, ReleaseScale } from "./ReleaseScale";
@@ -43,19 +53,19 @@ export function BatchInference({
   const bands = useMemo(() => bandsOf(axis, description), [axis, description]);
   const answer = asking.state === "done" ? asking.answer : null;
   const inference = answer ? readInference(answer.data) : null;
-  const best = inference?.band[0] ?? null;
-  const verdict = inference ? verdictOf(inference) : null;
-  // The list dates itself: its best release fills From release, once per answer (the person may change it after).
+  const reading = inference ? readingOf(inference) : null;
+  // One release finds the most and the list dates itself: it fills From release, once per answer (the person may
+  // change it after). A tie is offered, never filled.
   const filled = useRef<unknown>(null);
   const use = useRef(onUse);
   useEffect(() => {
     use.current = onUse;
   });
   useEffect(() => {
-    if (!answer || !inference || verdict !== "dated" || best === null || filled.current === answer) return;
+    if (!answer || !inference || !reading || reading.tied || filled.current === answer) return;
     filled.current = answer;
-    use.current(inferredOf(inference, answer.requestId));
-  }, [answer, inference, verdict, best]);
+    use.current(inferredOf(inference, reading.release, answer.requestId));
+  }, [answer, inference, reading]);
   const assemblies = description.assemblies
     .filter((a) => a.serves.length)
     .map((a) => `${a.name ?? String(a.assembly)} ${releaseRanges(a.serves)}`);
@@ -76,91 +86,168 @@ export function BatchInference({
       {answer && !inference ? (
         <p className="infer__words">The server answered with origins that are not releases.</p>
       ) : null}
-      {answer && inference && best !== null ? (
-        <figure className="infer__figure" aria-labelledby="infer-words">
-          <p className="infer__words" id="infer-words">
-            Most identifiers are found at release <Mono>{best}</Mono>:{" "}
-            <Mono>{groupedInteger(inference.counts.get(best) ?? 0)}</Mono> of the{" "}
-            <Mono>{groupedInteger(inference.identifiers)}</Mono> distinct identifiers found
-            {inference.notFound ? (
+      {answer && inference?.band.length ? (
+        <InferenceFigure
+          description={description}
+          inference={inference}
+          axis={axis}
+          bands={bands}
+          requestId={answer.requestId}
+          fromFirst={distinct.length > sent.length ? sent.length : null}
+          current={current}
+          onUse={onUse}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** What the inference found, in words over its figure: the release or releases that find the most, the band the list
+ *  cannot tell apart from them, and what to read the list at. */
+function InferenceFigure({
+  description,
+  inference,
+  axis,
+  bands,
+  requestId,
+  fromFirst,
+  current,
+  onUse,
+}: {
+  description: GraphDescription;
+  inference: ReleaseInference;
+  axis: ReturnType<typeof axisOf>;
+  bands: ReturnType<typeof bandsOf>;
+  requestId: string | null;
+  /** Read from this many first distinct identifiers (the server's bound), where the list holds more. */
+  fromFirst: number | null;
+  current: string;
+  onUse: (inferred: InferredRelease) => void;
+}) {
+  const maxima = maximaOf(inference);
+  const flat = everyReleaseEqual(inference, axis.releases);
+  const reading = readingOf(inference);
+  const most = inference.counts.get(maxima[0] ?? -1) ?? 0;
+  const found = inference.identifiers;
+  const share =
+    most === found
+      ? `all ${groupedInteger(found)} distinct identifiers`
+      : `${groupedInteger(most)} of the ${groupedInteger(found)} distinct identifiers found`;
+  const band = (
+    <>
+      the band <Mono>{bandWords(inference.band)}</Mono>
+      {inference.band.length > 1 ? <>: {assembliesOver(inference.band, description.assemblies)}</> : null}
+    </>
+  );
+  return (
+    <figure className="infer__figure" aria-labelledby="infer-words">
+      <p className="infer__words" id="infer-words">
+        {flat ? (
+          <>
+            Every release finds {most === found ? share : `the same ${share}`}: the list does not date itself, so{" "}
+            <em>From release</em> stays empty and each identifier is read at its own release.
+          </>
+        ) : maxima.length > 1 ? (
+          <>
+            Releases <Mono>{bandWords(maxima)}</Mono> each find {share} ({band}).{" "}
+            {reading ? null : (
               <>
-                {" "}
-                (<Mono>{groupedInteger(inference.notFound)}</Mono> {inference.notFound === 1 ? "was" : "were"} not
-                found)
+                No release outside the band finds any of it: the list does not date itself, so each identifier is read
+                at its own release.{" "}
               </>
-            ) : null}
-            .{" "}
+            )}
+          </>
+        ) : (
+          <>
+            Release <Mono>{maxima[0]}</Mono> finds the most: {share}
             {inference.band.length > 1 ? (
               <>
-                The list cannot tell releases <Mono>{bandWords(inference.band)}</Mono> apart from it
+                ; the list cannot tell it apart from {band}
                 {inference.margin !== null ? (
                   <>
-                    ; the best release outside them finds <Mono>{groupedInteger(inference.margin)}</Mono> fewer
+                    , and the best release outside it finds <Mono>{groupedInteger(inference.margin)}</Mono> fewer
                   </>
                 ) : null}
-                .{" "}
-                {verdict === "undated"
-                  ? "No release outside them finds any of it: the list does not date itself, so From release stays empty and each identifier is read at its own release."
-                  : ""}{" "}
-                Where you know the release of its annotation, give that one.
               </>
             ) : inference.margin !== null ? (
               <>
-                No other release comes as close: the next finds <Mono>{groupedInteger(inference.margin)}</Mono> fewer.
+                ; the next finds <Mono>{groupedInteger(inference.margin)}</Mono> fewer
               </>
             ) : null}
-            {distinct.length > sent.length ? (
+            .{" "}
+            {reading ? null : (
               <>
-                {" "}
-                Read from the first <Mono>{groupedInteger(sent.length)}</Mono> distinct identifiers (the server&rsquo;s
-                bound).
+                No release outside the band finds any of it: the list does not date itself, so each identifier is read
+                at its own release.{" "}
               </>
-            ) : null}
-          </p>
-          <InferenceColumns
-            axis={axis}
-            bands={bands}
-            counts={inference.counts}
-            band={new Set(inference.band)}
-            best={best}
-          />
-          <ReleaseScale
-            position="below"
-            axis={axis}
-            bands={bands}
-            marks={[{ release: best, label: `best ${String(best)}`, kind: "target" }]}
-          />
-          <figcaption className="fig-caption">
-            The list&rsquo;s distinct identifiers found at each release, on the assembly that serves it (the tallest
-            column <Mono>{groupedInteger(Math.max(...inference.counts.values()))}</Mono>); in ink, the releases it
-            cannot tell apart from the best. <Mono>POST …/source-inference</Mono>
-            {answer.requestId ? (
-              <>
-                , request <Mono>{answer.requestId}</Mono>
-              </>
-            ) : null}
-            .
-          </figcaption>
-          {verdict === "dated" ? (
-            <div className="infer__use" role="status">
-              {current.trim() === String(best) ? (
-                <p className="infer__words">
-                  <em>From release</em> holds <Mono>{best}</Mono>, the list&rsquo;s best release.
-                </p>
-              ) : (
-                <Button
-                  onClick={() => {
-                    onUse(inferredOf(inference, answer.requestId));
-                  }}
-                >
-                  {`Read the list at ${String(best)}`}
-                </Button>
-              )}
-            </div>
+            )}
+          </>
+        )}
+        {inference.notFound ? (
+          <>
+            <Mono>{groupedInteger(inference.notFound)}</Mono> {inference.notFound === 1 ? "was" : "were"} not
+            found.{" "}
+          </>
+        ) : null}
+        {!flat && inference.band.length > 1 ? "Where you know the release of its annotation, give that one. " : null}
+        {fromFirst !== null ? (
+          <>
+            Read from the first <Mono>{groupedInteger(fromFirst)}</Mono> distinct identifiers (the server&rsquo;s
+            bound).
+          </>
+        ) : null}
+      </p>
+      <InferenceColumns
+        axis={axis}
+        bands={bands}
+        counts={inference.counts}
+        band={new Set(inference.band)}
+        best={flat ? new Set() : new Set(maxima)}
+      />
+      <ReleaseScale
+        position="below"
+        axis={axis}
+        bands={bands}
+        marks={
+          !flat && maxima.length === 1 && maxima[0] !== undefined
+            ? [{ release: maxima[0], label: `best ${String(maxima[0])}`, kind: "target" }]
+            : []
+        }
+      />
+      <figcaption className="fig-caption">
+        Distinct identifiers found at each release (the tallest column <Mono>{groupedInteger(most)}</Mono>); in ink, the
+        releases the list cannot tell apart.{" "}
+        <span className="muted">
+          <Mono>POST …/source-inference</Mono>
+          {requestId ? (
+            <>
+              , request <Mono>{requestId}</Mono>
+            </>
           ) : null}
-        </figure>
+          .
+        </span>
+      </figcaption>
+      {reading ? (
+        <div className="infer__use" role="status">
+          {current.trim() === String(reading.release) ? (
+            <p className="infer__words">
+              <em>From release</em> holds <Mono>{reading.release}</Mono>,{" "}
+              {reading.tied ? "the first of the releases that find the most" : "the release that finds the most"}.
+            </p>
+          ) : (
+            <Button
+              onClick={() => {
+                onUse(inferredOf(inference, reading.release, requestId));
+              }}
+            >
+              {reading.tied
+                ? `Read the list at ${String(reading.release)}, the first of them`
+                : `Read the list at ${String(reading.release)}`}
+            </Button>
+          )}
+        </div>
       ) : null}
-    </div>
+    </figure>
   );
 }
 
@@ -176,7 +263,8 @@ function InferenceColumns({
   bands: ReturnType<typeof bandsOf>;
   counts: ReadonlyMap<number, number>;
   band: ReadonlySet<number>;
-  best: number;
+  /** The releases that find the most, where the counts single them out. */
+  best: ReadonlySet<number>;
 }) {
   const n = axis.releases.length;
   const max = Math.max(1, ...counts.values());
@@ -191,7 +279,7 @@ function InferenceColumns({
         return (
           <span
             key={release}
-            className={`infer__column ${band.has(release) ? "is-band" : ""} ${release === best ? "is-best" : ""}`}
+            className={`infer__column ${band.has(release) ? "is-band" : ""} ${best.has(release) ? "is-best" : ""}`}
             style={{
               left: `${((i / n) * 100).toFixed(4)}%`,
               width: `${(100 / n).toFixed(4)}%`,
@@ -202,92 +290,5 @@ function InferenceColumns({
         );
       })}
     </div>
-  );
-}
-
-/** The release the list is read at, with what the inference said of it (the exports record it). */
-function inferredOf(inference: ReleaseInference, requestId: string | null): InferredRelease {
-  return {
-    release: inference.band[0] ?? 0,
-    band: inference.band,
-    margin: inference.margin,
-    identifiers: inference.identifiers,
-    not_found: inference.notFound,
-    request_id: requestId,
-  };
-}
-
-/** A list of at least this many distinct identifiers converted without a release is also asked where it comes from. */
-const DATED_FROM = 10;
-
-/** Under the answer of a list converted without a release: one quiet line of what IDTrack's source inference of the
- *  list gives, and, where the list dates itself, a press that reads it at the best release. */
-export function ListRelease({
-  description,
-  identifiers,
-  bound,
-  onReadAt,
-}: {
-  description: GraphDescription;
-  identifiers: readonly string[];
-  bound: number;
-  onReadAt: (inferred: InferredRelease) => void;
-}) {
-  const organism = description.organism;
-  const sent = useMemo(() => [...new Set(identifiers)].slice(0, bound), [identifiers, bound]);
-  const asked = sent.length >= DATED_FROM ? `${organism}|source-inference|${sent.join("\n")}` : null;
-  const answer = useRequest(asked, (signal) =>
-    api.sourceInference(organism, { identifiers: sent, mode: "release" }, signal),
-  );
-  if (asked === null) return null;
-  if (answer.state === "failed")
-    return (
-      <p className="list-release">
-        IDTrack&rsquo;s source inference of the list could not be asked.{" "}
-        <Button variant="quiet" className="list-release__press" onClick={answer.retry}>
-          Ask again
-        </Button>
-      </p>
-    );
-  if (answer.state !== "done")
-    return (
-      <p className="list-release list-release--waiting" aria-busy="true">
-        Asking IDTrack where the list comes from…
-      </p>
-    );
-  const inference = readInference(answer.answer.data);
-  const best = inference?.band[0];
-  if (!inference || best === undefined) return null;
-  const verdict = verdictOf(inference);
-  const found = inference.counts.get(best) ?? 0;
-  return (
-    <p className="list-release">
-      {verdict === "undated" ? (
-        <>
-          The list does not date itself: IDTrack&rsquo;s source inference finds no release outside{" "}
-          <Mono>{bandWords(inference.band)}</Mono> that finds any of it, so each identifier is read at its own release.
-        </>
-      ) : (
-        <>
-          These identifiers look like release <Mono>{best}</Mono>: <Mono>{groupedInteger(found)}</Mono> of the{" "}
-          <Mono>{groupedInteger(inference.identifiers)}</Mono> found
-          {inference.band.length > 1 ? (
-            <>
-              , and <Mono>{bandWords(inference.band)}</Mono> cannot be told apart
-            </>
-          ) : null}
-          .{" "}
-          <Button
-            variant="quiet"
-            className="list-release__press"
-            onClick={() => {
-              onReadAt(inferredOf(inference, answer.answer.requestId));
-            }}
-          >
-            Read the list at {best}
-          </Button>
-        </>
-      )}
-    </p>
   );
 }

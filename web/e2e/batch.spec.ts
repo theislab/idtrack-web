@@ -203,7 +203,8 @@ test("a refusal for time is waited out with the paths, and asked without them on
   expect(explains).toEqual([true, true, false]);
   await page.waitForTimeout(2000);
   expect(explains).toEqual([true, true, false]);
-  await expect(page.locator(".batch-figure-head__setting")).toContainText("without the paths (why?)");
+  await expect(page.locator(".batch-figure-head__setting")).toContainText("without the paths");
+  await expect(page.locator(".batch-figure-head__refused")).toContainText("(why?)");
 });
 
 test("an item read as another item's copy opens the path of that item, whose answer is the row's", async ({ page }) => {
@@ -293,21 +294,23 @@ test("the status bar is exactly as wide as its column, whatever the shares, and 
   }
 });
 
-test("a list converted without a release is asked where it comes from, and read at its best release in one press", async ({
+test("a list converted without a release is asked where it comes from, and read at that release in one press", async ({
   page,
   request,
 }) => {
   const dated = data.dated;
   test.skip(!dated, "no list that dates itself in this graph's data");
   if (!dated) return;
-  // IDTrack's own answer of where the list comes from: its best release, and a margin (the list dates itself).
+  // IDTrack's own answer of where the list comes from: a margin (the list dates itself), and the release that finds
+  // the most (the first of them where several tie).
   const inference = (await (
     await request.post(`/api/v1/organisms/${data.organism}/source-inference`, {
       data: { identifiers: [...new Set(dated)], mode: "release" },
     })
-  ).json()) as { inference: { band: number[]; margin: number | null } };
+  ).json()) as { inference: { band: number[]; margin: number | null; counts: [number, number][] } };
   expect(inference.inference.margin).not.toBeNull();
-  const best = inference.inference.band[0] ?? 0;
+  const most = Math.max(...inference.inference.counts.map(([, n]) => n));
+  const best = Math.min(...inference.inference.counts.filter(([, n]) => n === most).map(([r]) => r));
   const asked: (number | null)[] = [];
   await page.route("**/convert/batch?format=json", (route) => {
     const body = route.request().postDataJSON() as { from_release: number | null; identifiers: string[] };
@@ -318,33 +321,55 @@ test("a list converted without a release is asked where it comes from, and read 
   await page.getByLabel("Identifiers", { exact: true }).fill(dated.join("\n"));
   await page.getByRole("button", { name: /^Convert/ }).click();
   const line = page.locator(".list-release");
-  await expect(line).toContainText(`These identifiers look like release ${String(best)}`);
+  await expect(line).toContainText(String(best));
+  // The press explains itself in its card.
+  const press = line.getByRole("button", { name: new RegExp(`^Read it at ${String(best)}`) });
+  await press.hover();
+  await expect(page.locator(".list-release__card .hovercard__card")).toContainText("Without a release");
   await expectAccessible(page);
-  await line.getByRole("button", { name: `Read the list at ${String(best)}` }).click();
-  await expect(page.locator(".batch-figure-head__setting")).toContainText(`read at ${String(best)}`);
+  await press.click();
+  await expect(page.locator(".batch-figure-head__setting")).toContainText(`from ${String(best)} to`);
   expect(asked).toEqual([null, best]);
-  // The form holds the release now, and a list read at a release is not asked where it comes from again.
-  await expect(page.locator(".list-release")).toHaveCount(0);
-  await page.getByRole("button", { name: "Change the list or the setting" }).click();
-  await page.getByRole("button", { name: /Setting for every identifier/ }).click();
+  // After the press one quiet line says where the release came from, with the way back.
+  await expect(page.locator(".list-release")).toContainText(`Read at ${String(best)}, the release the list looks like`);
+  await expect(page.getByRole("button", { name: "Read each at its own release" })).toBeVisible();
+  // The setting's words in the head open the form with the setting unfolded, To release focused.
+  await page.locator(".batch-figure-head__change").click();
+  await expect(page.getByLabel("To release", { exact: true })).toBeFocused();
   await expect(page.getByLabel("From release", { exact: true })).toHaveValue(String(best));
 });
 
-test("Infer it from the list fills From release where the list dates itself", async ({ page }) => {
+test("Infer it from the list fills From release only where one release finds the most", async ({ page, request }) => {
   const dated = data.dated;
   test.skip(!dated, "no list that dates itself in this graph's data");
   if (!dated) return;
+  const inference = (await (
+    await request.post(`/api/v1/organisms/${data.organism}/source-inference`, {
+      data: { identifiers: [...new Set(dated)], mode: "release" },
+    })
+  ).json()) as { inference: { counts: [number, number][] } };
+  const most = Math.max(...inference.inference.counts.map(([, n]) => n));
+  const maxima = inference.inference.counts.filter(([, n]) => n === most).map(([r]) => r);
+  const first = String(Math.min(...maxima));
   await page.goto(`/batch?organism=${data.organism}`);
   await page.getByLabel("Identifiers", { exact: true }).fill(dated.join("\n"));
-  await page.getByRole("button", { name: /Setting for every identifier/ }).click();
+  await page.getByRole("button", { name: /^Settings / }).click();
   const from = page.getByLabel("From release", { exact: true });
   await expect(from).toHaveValue("");
   await expect(from).toHaveAttribute("placeholder", "each at its own release");
   await page.getByRole("button", { name: "Infer it from the list" }).click();
-  await expect(page.locator(".infer__use")).toContainText("holds");
-  const best = (await page.locator(".infer__use .mono").first().innerText()).trim();
-  await expect(from).toHaveValue(best);
-  await expect(page.locator(".batch-form__setting")).toContainText(`from ${best} to`);
+  if (maxima.length === 1) {
+    // One release finds the most: it fills From release, and the line says so.
+    await expect(page.locator(".infer__use")).toContainText("holds");
+    await expect(from).toHaveValue(first);
+  } else {
+    // Several tie: none is singled out or filled in; the first of them is offered.
+    await expect(page.locator(".infer__words").first()).toContainText("each find");
+    await expect(from).toHaveValue("");
+    await page.getByRole("button", { name: `Read the list at ${first}, the first of them` }).click();
+    await expect(from).toHaveValue(first);
+  }
+  await expect(page.locator(".batch-form__setting .settings-line")).toContainText(`from ${first} to`);
 });
 
 test("one result, one count on every tab: an identifier the graph did not match is read at no release", async ({
@@ -358,7 +383,7 @@ test("one result, one count on every tab: an identifier the graph did not match 
   await page.goto(`/batch?organism=${data.organism}&from=${String(top)}`);
   await page.getByLabel("Identifiers", { exact: true }).fill(list());
   await page.getByRole("button", { name: /^Convert/ }).click();
-  await expect(page.locator(".batch-figure-head__setting")).toContainText(`read at ${String(top)}`);
+  await expect(page.locator(".batch-figure-head__setting")).toContainText(`from ${String(top)} to`);
   const asked = (await (
     await request.post(`/api/v1/organisms/${data.organism}/convert/batch?format=json`, {
       data: { identifiers: data.batch, from_release: top, explain: false },

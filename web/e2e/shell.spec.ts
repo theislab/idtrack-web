@@ -218,7 +218,7 @@ test.describe("state that survives", () => {
     await page.goto(`/batch?organism=${data.organism}`);
     const list = page.getByLabel("Identifiers", { exact: true });
     await list.fill(data.batch.join("\n"));
-    await page.getByRole("button", { name: /^Setting for every identifier/ }).click();
+    await page.getByRole("button", { name: /^Settings / }).click();
     await page.getByLabel("To release").fill("");
     await page.getByRole("button", { name: /^Convert \d/ }).click();
     await expect(page.getByRole("button", { name: "Download and cite" })).toBeVisible();

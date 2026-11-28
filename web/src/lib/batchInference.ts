@@ -2,7 +2,9 @@
 // every release with the number of the list's distinct identifiers found there, the best release (where most are
 // found), the band of releases the list cannot tell apart from the best (IDTrack's one-sided sign test) and the margin
 // (the best count minus the best count outside the band). Read from the api's answer alone.
-import type { SourceInferenceResponse } from "../api/types";
+import { createContext, use } from "react";
+import type { BatchRequest, ConversionResult, SourceInferenceResponse } from "../api/types";
+import type { BatchSource, InferredRelease } from "./batchExport";
 
 export interface ReleaseInference {
   /** The best release first, then the rest of the band, as IDTrack orders it. */
@@ -59,4 +61,100 @@ export function bandWords(band: readonly number[]): string {
     else runs.push([r, r]);
   }
   return runs.map(([a, b]) => (a === b ? String(a) : `${String(a)}–${String(b)}`)).join(", ");
+}
+
+/** The releases that find the most of the list (every release at the best count), in order. A release is singled out
+ *  only where it is the one release at that count. */
+export function maximaOf(inference: ReleaseInference): number[] {
+  const most = Math.max(0, ...inference.counts.values());
+  return [...inference.counts.entries()]
+    .filter(([, n]) => n === most)
+    .map(([release]) => release)
+    .sort((a, b) => a - b);
+}
+
+/** Whether every release of the graph finds the same number of the list (`releases`: the graph's releases): then no
+ *  release is any better than another, and the list does not date itself. */
+export function everyReleaseEqual(inference: ReleaseInference, releases: readonly number[]): boolean {
+  const first = inference.counts.get(releases[0] ?? -1);
+  return first !== undefined && releases.every((r) => inference.counts.get(r) === first);
+}
+
+/** The release to read the list at, where the margin dates it: the one release that finds the most, or, where several
+ *  tie, the first of them (`tied`: offered, never filled in by itself). Null where the list does not date itself. */
+export function readingOf(inference: ReleaseInference): { release: number; tied: boolean } | null {
+  if (verdictOf(inference) === "undated") return null;
+  const maxima = maximaOf(inference);
+  const first = maxima[0];
+  if (first === undefined) return null;
+  return { release: first, tied: maxima.length > 1 };
+}
+
+/** The assemblies a run of releases lies on, in words ("GRCh38", "NCBI36 to GRCh38"), from the graph's assemblies and
+ *  the releases each serves. */
+export function assembliesOver(
+  releases: readonly number[],
+  assemblies: readonly { name?: string | null; assembly: number | string; serves: readonly number[] }[],
+): string {
+  const within = new Set(releases);
+  const names = assemblies
+    .filter((a) => a.serves.some((r) => within.has(r)))
+    .sort((a, b) => Math.min(...a.serves) - Math.min(...b.serves))
+    .map((a) => a.name ?? String(a.assembly));
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names[0] ?? ""} to ${names[names.length - 1] ?? ""}`;
+}
+
+/** The release a list's answer was read at, where it is the one IDTrack's source inference gave the list (null where
+ *  the release was given otherwise, or none): the rows say "from the list", not "as given". */
+export const ListReleaseContext = createContext<InferredRelease | null>(null);
+
+/** The inference that gave `release` to the answer in view, where it did. */
+export function useListRelease(release: number | null): InferredRelease | null {
+  const inferred = use(ListReleaseContext);
+  return inferred !== null && release !== null && inferred.release === release ? inferred : null;
+}
+
+/** How a list read at its inferred release came to it, in words, for a sentence: "inferred from the list by IDTrack's
+ *  source inference; releases 64–67 cannot be told apart". */
+export function fromListWords(inferred: InferredRelease): string {
+  return `inferred from the list by IDTrack's source inference${inferred.band.length > 1 ? `; releases ${bandWords(inferred.band)} cannot be told apart` : ""}`;
+}
+
+/** The release the list is read at, with what the inference said of it (the exports record it). */
+export function inferredOf(inference: ReleaseInference, release: number, requestId: string | null): InferredRelease {
+  return {
+    release,
+    band: inference.band,
+    margin: inference.margin,
+    identifiers: inference.identifiers,
+    not_found: inference.notFound,
+    request_id: requestId,
+  };
+}
+
+/** A list of at least this many distinct identifiers converted without a release is also asked where it comes from. */
+const DATED_FROM = 10;
+
+/** What the line can do: read the list at the release its inference gives, or each identifier at its own again; and
+ *  the answers before the list was read at an inferred release (to say what changed). */
+export interface ListLineActions {
+  onReadAt: (inferred: InferredRelease) => void;
+  onReadEach: () => void;
+  before: readonly ConversionResult[] | null;
+}
+
+export type ListLineMode = "trace" | "elsewhere" | "inference" | null;
+
+/** Which line the answer holds (decided from the answer alone, so its place is held from the first frame). */
+export function listLineMode(
+  request: Required<BatchRequest>,
+  results: readonly ConversionResult[],
+  source: BatchSource | null,
+): ListLineMode {
+  if (request.from_release !== null && source?.inferred?.release === request.from_release) return "trace";
+  const notFound = results.filter((r) => r.status === "not_found").length;
+  if (results.length && notFound * 2 >= results.length) return "elsewhere";
+  if (request.from_release === null && new Set(request.identifiers).size >= DATED_FROM) return "inference";
+  return null;
 }

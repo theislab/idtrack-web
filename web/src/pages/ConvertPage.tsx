@@ -8,6 +8,7 @@ import { useCaseTour } from "../lib/home/caseTour";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { ResultSkeleton } from "../components/ResultSkeleton";
+import { SettingsLine } from "../components/SettingsLine";
 import { Button, Field, Select, Switch, TextInput } from "../components/ui";
 import {
   convertHref,
@@ -768,37 +769,25 @@ function ConvertForm({
             <RangeNote description={description} fromRelease={fromRelease} toRelease={toRelease} />
           </div>
         </div>
-        <button
-          type="button"
+        <SettingsLine
           className="convert-form__settings-toggle"
-          aria-expanded={settingsOpen}
-          aria-controls={settingsId}
-          onClick={() => {
+          lead={hero ? <em>{organismName(organism)}</em> : null}
+          facts={{
+            from: fromRelease,
+            to: toRelease,
+            snapshot: description.snapshot_release,
+            finalDatabase: finalDatabase || null,
+            fromDatabase: fromDatabase || null,
+            allowBridges,
+            many: false,
+            paths: explain ? null : "none",
+          }}
+          expanded={settingsOpen}
+          controls={settingsId}
+          onPress={() => {
             setSettingsOpen((o) => !o);
           }}
-        >
-          <span className="convert-form__settings-label">Settings</span>{" "}
-          <span className="convert-form__settings-value">
-            {hero ? (
-              <>
-                <em>{organismName(organism)}</em> ·{" "}
-              </>
-            ) : null}
-            {/* In A list's words (BatchPage `settingWords`), every setting said, the defaults too. */}
-            {fromRelease.trim() ? (
-              <>
-                from <span className="mono">{fromRelease.trim()}</span>
-              </>
-            ) : (
-              "from its own release"
-            )}{" "}
-            to <span className="mono">{toRelease.trim() || description.snapshot_release}</span> ·{" "}
-            {finalDatabase ? databaseLabel(finalDatabase) : "Ensembl gene"} · read in{" "}
-            {fromDatabase ? databaseLabel(fromDatabase) : "any database"} ·{" "}
-            {allowBridges ? "bridges allowed" : "no bridges"}
-            {explain ? "" : " · no path"}
-          </span>
-        </button>
+        />
         <Button type="submit" variant={answered && !changed ? "secondary" : "primary"} className="convert-form__go">
           Convert
         </Button>

@@ -44,6 +44,8 @@ export interface Answer<T> {
   /** The answer's `Server-Timing` header as sent (the server's own times, in ms; lib/serverTiming.ts reads it), or
    *  null when the answer has none. */
   serverTiming: string | null;
+  /** The graph that answered (`Idtrack-Graph-Digest`, its content digest), where the answer names one. */
+  graphDigest?: string | null;
 }
 
 /** The api answered with an error (`{"error": {...}}`). */
@@ -210,6 +212,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Answ
   }
   const requestId = response.headers.get("x-request-id");
   const serverTiming = response.headers.get("server-timing");
+  const graphDigest = response.headers.get("idtrack-graph-digest");
   const isJson = (response.headers.get("content-type") ?? "").startsWith("application/json");
   if (!response.ok) {
     let parsed: unknown = null;
@@ -232,7 +235,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Answ
     }
     throw new UnexpectedAnswerError(`The api answered ${response.status} without an error body.`, response.status);
   }
-  if (options.expect === "text") return { data: raw, raw, requestId, serverTiming };
+  if (options.expect === "text") return { data: raw, raw, requestId, serverTiming, graphDigest };
   if (!isJson) {
     throw new UnexpectedAnswerError("The api answered with something that is not JSON.", response.status, requestId);
   }
@@ -244,7 +247,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Answ
   }
   const problem = answerProblem(data, options);
   if (problem !== null) throw new UnexpectedAnswerError(problem, response.status, requestId);
-  return { data, raw, requestId, serverTiming };
+  return { data, raw, requestId, serverTiming, graphDigest };
 }
 
 // The answers held for the page session: each by its address, shared by every view that asks while it is on its way

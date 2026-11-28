@@ -8,7 +8,8 @@ import { ApiError, UnreachableError, type Answer } from "../src/api/client";
 import type { BatchRequest, BatchResponse, ConversionResult, NameMatch } from "../src/api/types";
 import { decodeFile } from "../src/lib/batchList";
 import { exampleKind, exampleSets, exampleWords } from "../src/lib/batchExamples";
-import { batchRun, resetBatchRuns, retryBatch, setBatchAsker, startBatch } from "../src/lib/batchRun";
+import { copyGroups, halves, mergeParts, planParts } from "../src/lib/batchParts";
+import { batchRun, cancelBatch, resetBatchRuns, retryBatch, setBatchAsker, startBatch } from "../src/lib/batchRun";
 import { batchRows, crossedOf, eventsWords, filterRows, summaryOf } from "../src/lib/batchTable";
 import { useFocusMove } from "../src/lib/focus";
 import { groupByGene, turnsOf } from "../src/lib/nameGroups";
@@ -43,6 +44,8 @@ function answerOf(results: ConversionResult[]): Answer<BatchResponse> {
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const refusal = (status: number, code: string, retryAfter: number | null, argument: string | null = null) =>
+  new ApiError(status, { code, message: `${code}.`, request_id: "x", argument } as never, retryAfter);
 const results = (JSON.parse(fixture("sus_scrofa", "batch_json").raw) as BatchResponse).results;
 
 beforeEach(() => {
@@ -139,9 +142,6 @@ describe("a batch's run", () => {
     await settle();
     expect(calls).toBe(2);
   });
-
-  const refusal = (status: number, code: string, retryAfter: number | null, argument: string | null = null) =>
-    new ApiError(status, { code, message: `${code}.`, request_id: "x", argument } as never, retryAfter);
 
   it("asks a refusal that names its wait again once by itself, then leaves it to the person", async () => {
     vi.useFakeTimers();
@@ -246,6 +246,181 @@ describe("a batch's run", () => {
     expect(batchRun("homo_sapiens").run.state).toBe("done");
     expect(batchRun("sus_scrofa").run.state).toBe("done");
     expect(batchRun("homo_sapiens").seen).toBe(false);
+  });
+});
+
+/** The fixture's first result, a stand-in for any identifier's answer. */
+function firstResult(): ConversionResult {
+  const one = results[0];
+  if (!one) throw new Error("the fixture holds no result");
+  return one;
+}
+
+describe("a list over one request's bound", () => {
+  /** An answer of a part: one result per identifier, its query the identifier, from the graph `digest`. */
+  const partAnswer = (ids: string[], id: string, digest = "g1"): Answer<BatchResponse> => {
+    const one = firstResult();
+    const answer = answerOf(ids.map((q) => ({ ...one, query_id: q })));
+    return { ...answer, requestId: id, graphDigest: digest };
+  };
+
+  it("ties copies into groups through chains, as IDTrack's NUMBERED_SUFFIX does, and never splits a group", () => {
+    const list = ["TP53", "BRCA1", "TP53-1", "INS", "TP53-1-2", "INS.2", "X_1", "ENSG1.5", "ENSG1"];
+    expect(copyGroups(list)).toEqual([
+      ["TP53", "TP53-1", "TP53-1-2"],
+      ["BRCA1"],
+      ["INS", "INS.2"],
+      ["X_1"],
+      ["ENSG1.5", "ENSG1"],
+    ]);
+    const plan = planParts(list, 4);
+    expect(plan.parts).toEqual([
+      ["TP53", "TP53-1", "TP53-1-2", "BRCA1"],
+      ["INS", "INS.2", "X_1"],
+      ["ENSG1.5", "ENSG1"],
+    ]);
+    expect(planParts(list, 2).tooLarge).toEqual(["TP53", "TP53-1", "TP53-1-2"]);
+    expect(halves(["A", "A-1", "B", "C"])).toEqual([
+      ["A", "A-1"],
+      ["B", "C"],
+    ]);
+    expect(halves(["A", "A-1"])).toBe(null);
+  });
+
+  it("puts the parts' answers back in the order of the list", () => {
+    const one = firstResult();
+    const answer = (ids: string[]) => ({ ...answerOf(ids.map((q) => ({ ...one, query_id: q }))).data });
+    const merged = mergeParts(
+      [
+        { identifiers: ["A", "A-1", "C"], answer: answer(["A", "A-1", "C"]) },
+        { identifiers: ["B"], answer: answer(["B"]) },
+      ],
+      ["A", "B", "A-1", "C"],
+    );
+    expect(merged.results.map((r) => r.query_id)).toEqual(["A", "B", "A-1", "C"]);
+    expect(merged.count).toBe(4);
+  });
+
+  it("asks each part in turn without the paths, keeps every request id, and answers in the list's order", async () => {
+    const asked: BatchRequest[] = [];
+    setBatchAsker((_organism, request) => {
+      asked.push(request);
+      return Promise.resolve(partAnswer(request.identifiers, `r${String(asked.length)}`));
+    });
+    startBatch("sus_scrofa", body(["A", "B", "A-1", "C", "D"]), null, { bound: 2 });
+    for (let i = 0; i < 6; i++) await settle();
+    expect(asked.map((r) => r.identifiers)).toEqual([["A", "A-1"], ["B", "C"], ["D"]]);
+    expect(asked.every((r) => !r.explain)).toBe(true);
+    const run = batchRun("sus_scrofa");
+    expect(run.run.state).toBe("done");
+    expect(run.parts?.map((p) => p.requestId)).toEqual(["r1", "r2", "r3"]);
+    const done = run.run.state === "done" ? run.run : null;
+    expect(done?.answer.data.results.map((r) => r.query_id)).toEqual(["A", "B", "A-1", "C", "D"]);
+    expect(JSON.parse(done?.answer.raw ?? "[]")).toHaveLength(3);
+  });
+
+  it("refuses an answer of two graphs", async () => {
+    let n = 0;
+    setBatchAsker((_organism, request) => {
+      n += 1;
+      return Promise.resolve(partAnswer(request.identifiers, `r${String(n)}`, n === 1 ? "g1" : "g2"));
+    });
+    startBatch("sus_scrofa", body(["A", "B"]), null, { bound: 1 });
+    for (let i = 0; i < 6; i++) await settle();
+    const run = batchRun("sus_scrofa").run;
+    expect(run.state).toBe("failed");
+    expect(run.state === "failed" ? run.error.message : "").toContain("graph changed");
+  });
+
+  it("waits out a part's named wait once, then stops; Try again goes on from that part", async () => {
+    vi.useFakeTimers();
+    const asked: string[][] = [];
+    let refuse = 2;
+    setBatchAsker((_organism, request) => {
+      asked.push(request.identifiers);
+      if (request.identifiers[0] === "B" && refuse > 0) {
+        refuse -= 1;
+        return Promise.reject(refusal(429, "rate_limited", 3));
+      }
+      return Promise.resolve(partAnswer(request.identifiers, `r${String(asked.length)}`));
+    });
+    startBatch("sus_scrofa", body(["A", "B", "C"]), null, { bound: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked).toEqual([["A"], ["B"]]);
+    const waiting = batchRun("sus_scrofa").run;
+    expect(waiting.state === "loading" ? waiting.progress?.waitUntil : null).toBeGreaterThan(0);
+    await vi.advanceTimersByTimeAsync(3_100);
+    // Asked again once after the wait, refused again: the run stops there, the first part kept.
+    expect(asked).toEqual([["A"], ["B"], ["B"]]);
+    const stopped = batchRun("sus_scrofa").run;
+    expect(stopped.state).toBe("failed");
+    expect(stopped.state === "failed" ? stopped.progress : null).toEqual({ answered: 1, total: 3, waitUntil: null });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(asked).toHaveLength(3);
+    retryBatch("sus_scrofa", false, 1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked.slice(3)).toEqual([["B"], ["C"]]);
+    expect(batchRun("sus_scrofa").run.state).toBe("done");
+  });
+
+  it("sends a part refused for time again in halves, groups kept whole", async () => {
+    vi.useFakeTimers();
+    const asked: string[][] = [];
+    setBatchAsker((_organism, request) => {
+      asked.push(request.identifiers);
+      if (request.identifiers.length > 2) return Promise.reject(refusal(503, "request_budget_exceeded", 1));
+      return Promise.resolve(partAnswer(request.identifiers, `r${String(asked.length)}`));
+    });
+    startBatch("sus_scrofa", body(["A", "A-1", "B", "C", "D"]), null, { bound: 4 });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(asked.slice(0, 2)).toEqual([
+      ["A", "A-1", "B", "C"],
+      ["A", "A-1", "B", "C"],
+    ]);
+    expect(asked.slice(2)).toEqual([["A", "A-1"], ["B", "C"], ["D"]]);
+    expect(batchRun("sus_scrofa").run.state).toBe("done");
+  });
+
+  it("is cancelled at once and asks nothing more", async () => {
+    const asked: string[][] = [];
+    const pending: (() => void)[] = [];
+    setBatchAsker((_organism, request, signal) => {
+      asked.push(request.identifiers);
+      return new Promise((resolve, reject) => {
+        pending.push(() => {
+          resolve(partAnswer(request.identifiers, "r"));
+        });
+        signal.addEventListener("abort", () => {
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      });
+    });
+    startBatch("sus_scrofa", body(["A", "B", "C"]), null, { bound: 1 });
+    await settle();
+    pending[0]?.();
+    await settle();
+    await settle();
+    cancelBatch("sus_scrofa");
+    await settle();
+    const run = batchRun("sus_scrofa").run;
+    expect(run.state).toBe("cancelled");
+    expect(run.state === "cancelled" ? run.progress.answered : -1).toBe(1);
+    expect(asked).toEqual([["A"], ["B"]]);
+  });
+
+  it("restores a list in parts kept for the session", async () => {
+    setBatchAsker((_organism, request) => Promise.resolve(partAnswer(request.identifiers, "r")));
+    startBatch("sus_scrofa", body(["A", "B", "A-1"]), null, { bound: 2 });
+    for (let i = 0; i < 6; i++) await settle();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    resetBatchRuns();
+    const restored = batchRun("sus_scrofa");
+    expect(restored.parts).toHaveLength(2);
+    expect(restored.run.state === "done" ? restored.run.answer.data.results.map((r) => r.query_id) : []).toEqual([
+      "A",
+      "B",
+      "A-1",
+    ]);
   });
 });
 

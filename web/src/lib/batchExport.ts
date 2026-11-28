@@ -8,7 +8,8 @@
 import type { BatchRequest, GraphDescription, VersionResponse } from "../api/types";
 import type { Life } from "./batchLives";
 import { SEPARATOR_WORDS, type Separator } from "./batchList";
-import type { PathsRefused } from "./batchRun";
+import { fromListWords } from "./batchInference";
+import type { PartAnswer, PathsRefused } from "./batchRun";
 import { eventsWords, releaseHow, spreadsheetDate, type BatchRow } from "./batchTable";
 import { pythonFloat } from "./numbers";
 
@@ -77,7 +78,17 @@ export interface BatchProvenance {
     body: Required<BatchRequest>;
     resolved: { to_release: number; from_release: number | "inferred for each identifier" };
   };
-  answer: { request_id: string | null; server_timing: string | null; answered_at: string | null; count: number };
+  answer: {
+    request_id: string | null;
+    server_timing: string | null;
+    answered_at: string | null;
+    count: number;
+    /** A list asked in parts (more different identifiers than one request takes): each request in the order sent,
+     *  its identifiers' number, its id, its timing and the graph that answered it; null for one request. */
+    parts:
+      | { identifiers: number; request_id: string | null; server_timing: string | null; graph_digest: string | null }[]
+      | null;
+  };
   /** The batch was answered without its paths: the code and message of the refusal, and whether the person chose to
    *  ask without them after a refusal for time. */
   paths_refused: PathsRefused | null;
@@ -102,6 +113,7 @@ export function batchProvenance({
   source,
   resolvedTo,
   pathsRefused = null,
+  parts = null,
   tsv = null,
   others = [],
   now = new Date(),
@@ -117,6 +129,7 @@ export function batchProvenance({
   /** The target release the server answered at (every result's `to_release`). */
   resolvedTo: number;
   pathsRefused?: BatchProvenance["paths_refused"];
+  parts?: readonly PartAnswer[] | null;
   tsv?: BatchProvenance["tsv"];
   others?: OtherRequest[];
   now?: Date;
@@ -145,7 +158,20 @@ export function batchProvenance({
         from_release: request.from_release ?? "inferred for each identifier",
       },
     },
-    answer: { request_id: requestId, server_timing: serverTiming, answered_at: answeredAt, count },
+    answer: {
+      request_id: requestId,
+      server_timing: serverTiming,
+      answered_at: answeredAt,
+      count,
+      parts: parts
+        ? parts.map((p) => ({
+            identifiers: p.identifiers,
+            request_id: p.requestId,
+            server_timing: p.serverTiming,
+            graph_digest: p.graphDigest,
+          }))
+        : null,
+    },
     paths_refused: pathsRefused,
     tsv,
     other_requests: others,
@@ -337,7 +363,7 @@ export function tableNotes(
     `organism ${provenance.organism}; idtrack ${provenance.idtrack_version ?? "unknown"} (commit ${provenance.idtrack_commit ?? "unknown"}); api ${provenance.api_version ?? "unknown"}`,
     `graph content digest ${provenance.graph.content_digest ?? "unknown"}; snapshot release ${String(provenance.graph.snapshot_release)}; built ${provenance.graph.build_date ?? "at an unknown date"}`,
     `request ${provenance.request.method} ${provenance.request.path} ${JSON.stringify({ ...request, identifiers: `${String(request.identifiers.length)} identifiers: the column identifier` })}; answered at release ${String(target)}${request.from_release === null ? ", each identifier read at the release inferred for it" : ""}`,
-    `answer request id ${provenance.answer.request_id ?? "none"}; answered ${provenance.answer.answered_at ?? "at an unknown time"}; exported ${provenance.exported_at}`,
+    `answer ${provenance.answer.parts ? `in ${String(provenance.answer.parts.length)} requests (more different identifiers than one takes; each name with its copies in one), request ids ${provenance.answer.parts.map((p) => p.request_id ?? "none").join(", ")}` : `request id ${provenance.answer.request_id ?? "none"}`}; answered ${provenance.answer.answered_at ?? "at an unknown time"}; exported ${provenance.exported_at}`,
     ...(provenance.source_inference
       ? [
           `from_release ${String(provenance.source_inference.release)} as IDTrack's source inference of the list gave it (POST /api/v1/organisms/${provenance.organism}/source-inference, request id ${provenance.source_inference.request_id ?? "none"}): releases ${provenance.source_inference.band.join(",")} cannot be told apart from it`,
@@ -387,14 +413,16 @@ export function methodsSentence({
 }): string {
   const body = provenance.request.body;
   const n = body.identifiers.length;
+  const inferred = provenance.source_inference;
   const from =
     body.from_release === null
       ? ", each read at the release IDTrack inferred for it,"
-      : ` from Ensembl release ${String(body.from_release)}`;
+      : ` from Ensembl release ${String(body.from_release)}${inferred?.release === body.from_release ? ` (${fromListWords(inferred)})` : ""}`;
+  const requests = provenance.answer.parts ? ` in ${String(provenance.answer.parts.length)} requests` : "";
   const date = (provenance.answer.answered_at ?? provenance.exported_at).slice(0, 10);
   const digest = provenance.graph.content_digest ? provenance.graph.content_digest.slice(0, 12) : "unknown";
   const outcome = counts.map(([status, count]) => statusWords(status, count)).join(", ");
-  return `${String(n)} gene identifier${n === 1 ? "" : "s"} of ${organismName} were converted${from} to Ensembl release ${String(provenance.request.resolved.to_release)} (${databaseWords}) with IDTrack ${provenance.idtrack_version ?? "(version unknown)"} through its web server (api ${provenance.api_version ?? "unknown"}; graph content digest ${digest}; bridges ${body.allow_bridges ? "allowed" : "not allowed"}) on ${date}, with these statuses: ${outcome}.${subset ? ` The table holds ${String(subset.rows)} of the ${String(subset.of)} rows: ${subset.words}.` : ""}`;
+  return `${String(n)} gene identifier${n === 1 ? "" : "s"} of ${organismName} were converted${from} to Ensembl release ${String(provenance.request.resolved.to_release)} (${databaseWords}) with IDTrack ${provenance.idtrack_version ?? "(version unknown)"} through its web server${requests} (api ${provenance.api_version ?? "unknown"}; graph content digest ${digest}; bridges ${body.allow_bridges ? "allowed" : "not allowed"}) on ${date}, with these statuses: ${outcome}.${subset ? ` The table holds ${String(subset.rows)} of the ${String(subset.of)} rows: ${subset.words}.` : ""}`;
 }
 
 /** A database's name as a part of a column's name: letters and digits, the rest as `_`. */

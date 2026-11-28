@@ -1,0 +1,53 @@
+// The settings of a conversion in one line of words, the same on every page of Convert (one identifier, a list, the
+// answer of a list): every setting in force said, the defaults too, so that the folded line is the whole setting.
+// "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed".
+import { databaseLabel } from "./databases";
+
+export interface SettingFacts {
+  /** The release read at, as typed or sent (empty or null: each identifier at its own release). */
+  from: string | number | null;
+  /** The target release, as typed or sent (empty or null: the graph's last). */
+  to: string | number | null;
+  /** The graph's last release. */
+  snapshot: number;
+  finalDatabase: string | null;
+  fromDatabase: string | null;
+  allowBridges: boolean;
+  /** A list (each identifier at its own release) or one identifier (its own release). */
+  many: boolean;
+  /** The paths: asked or not (one identifier's switch, a list's answer); left unsaid where null. */
+  paths?: "every" | "none" | null;
+}
+
+/** A piece of the line: its parts, a release among them written in the data's type. */
+export type SettingPiece = { text: string; release?: boolean }[];
+
+const text = (value: string | number | null) => (value === null ? "" : String(value).trim());
+
+/** The line's pieces, in order: the releases, the target database, the source database, the bridges (and the paths). */
+export function settingPieces(facts: SettingFacts): SettingPiece[] {
+  const from = text(facts.from);
+  const to = text(facts.to) || String(facts.snapshot);
+  const pieces: SettingPiece[] = [
+    [
+      ...(from
+        ? [{ text: "from " }, { text: from, release: true }]
+        : [{ text: facts.many ? "each from its own release" : "from its own release" }]),
+      { text: " to " },
+      { text: to, release: true },
+    ],
+    [{ text: facts.finalDatabase ? databaseLabel(facts.finalDatabase) : "Ensembl gene" }],
+    [{ text: `read in ${facts.fromDatabase ? databaseLabel(facts.fromDatabase) : "any database"}` }],
+    [{ text: facts.allowBridges ? "bridges allowed" : "no bridges" }],
+  ];
+  if (facts.paths === "every") pieces.push([{ text: "with every path" }]);
+  if (facts.paths === "none") pieces.push([{ text: facts.many ? "without the paths" : "no path" }]);
+  return pieces;
+}
+
+/** The line as plain text. */
+export function settingText(facts: SettingFacts): string {
+  return settingPieces(facts)
+    .map((piece) => piece.map((p) => p.text).join(""))
+    .join(" · ");
+}
