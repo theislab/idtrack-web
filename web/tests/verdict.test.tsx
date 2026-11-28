@@ -290,12 +290,15 @@ describe("the examples of Convert", () => {
     // Ranked by the measure, the most convoluted first, whatever the showcase's order.
     const turns = examples.map((e) => e.turns);
     expect([...turns].sort((a, b) => b - a)).toEqual(turns);
-    expect(examples[0]?.kind).toBe("merge");
-    expect(examples[0]?.turns).toBe(convolution(load("convert_showcase_merge")).total);
-    // The least convoluted kind is left out where three deeper ones stand.
+    // The most convoluted of the recorded cases leads (the split and the merge measure 11 each: the first in the
+    // showcase's order), and the least convoluted kind is left out where three deeper ones stand.
     const all = showcase().cases.flatMap((c) => (c.result ? [convolution(c.result).total] : []));
+    const top = showcase().cases.find((c) => c.result && convolution(c.result).total === Math.max(...all));
+    expect(examples[0]?.kind).toBe(top?.kind);
+    expect(examples[0]?.turns).toBe(11);
+    expect(examples[0]?.turns).toBe(Math.max(...all));
     expect(Math.min(...turns)).toBeGreaterThanOrEqual([...all].sort((a, b) => b - a)[2] ?? 0);
-    expect(placeholderOf(examples)).toBe("e.g. ENSG00000258574");
+    expect(placeholderOf(examples)).toBe(`e.g. ${examples[0]?.query.identifier ?? ""}`);
     expect(placeholderOf([])).toBe("a gene id, symbol or accession");
   });
 
