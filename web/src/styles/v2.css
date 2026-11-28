@@ -691,6 +691,13 @@
   font-size: var(--text-2xs);
 }
 
+/* Below 360 px the sheet has no room for the hint: Escape still closes it. */
+@media (max-width: 359px) {
+  .palette__esc {
+    display: none;
+  }
+}
+
 .palette__list {
   margin: 0;
   padding: var(--space-2);

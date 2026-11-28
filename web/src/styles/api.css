@@ -129,6 +129,28 @@
   font-weight: var(--weight-strong);
 }
 
+/* An entry of the contents' first level that is a link (Recipes): its words start where its siblings' do, after
+   their chevron (its width and gap) less the link's marker line. */
+.api-toc__link--top {
+  padding-left: calc(2 * var(--space-2) + 6px - 2px);
+  font-weight: var(--weight-medium);
+  color: var(--ink-1);
+}
+
+/* A group inside a group (the endpoints' four): a step in, in the regular weight. */
+.api-toc__group .api-toc__group {
+  margin: 0;
+}
+
+.api-toc__group .api-toc__group > .api-toc__group-name {
+  padding-left: calc(var(--space-2) + 10px);
+  font-weight: var(--weight-regular);
+}
+
+.api-toc__group .api-toc__group .api-toc__link {
+  padding-left: calc(var(--space-4) + 10px);
+}
+
 .api-toc__link--endpoint {
   min-height: 24px;
   align-items: center;
@@ -576,10 +598,55 @@
   min-width: 0;
 }
 
+/* An endpoint's description: its first two lines, "More" opening the rest in place (the block's height moves). */
+.endpoint__about {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
 .endpoint__description {
+  margin: 0;
   color: var(--ink-2);
   font-size: var(--text-sm);
   max-width: var(--measure);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.endpoint__description--whole {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+}
+
+.endpoint__more,
+.api-first__open {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.endpoint__more:hover,
+.api-first__open:hover {
+  color: var(--ink-1);
+}
+
+/* The arrival at an endpoint's address focuses its row's button, which draws the ring: never the whole article. */
+.endpoint:focus {
+  outline: none;
 }
 
 /* Long programs scroll inside their block, so a recipe does not run the page's length. */
@@ -622,6 +689,7 @@
 }
 
 .params__fold > summary,
+.params__optional > summary,
 .params__plain {
   display: grid;
   gap: 2px;
@@ -629,17 +697,31 @@
   position: relative;
 }
 
-.params__fold > summary {
+.params__fold > summary,
+.params__optional > summary {
   cursor: pointer;
   list-style: none;
 }
 
-.params__fold > summary::-webkit-details-marker {
+.params__fold > summary::-webkit-details-marker,
+.params__optional > summary::-webkit-details-marker {
   display: none;
+}
+
+/* The optional parameters, folded under their count below the required ones. */
+.params__optional > summary {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  border-top: 1px solid var(--line);
+}
+
+.params__optional > .params {
+  padding-left: var(--space-4);
 }
 
 /* The disclosure's mark: a small chevron in the ink scale, turned when open. */
 .params__fold > summary::before,
+.params__optional > summary::before,
 .answers-fold > summary::before,
 .api-rule > summary::before {
   content: "";
@@ -655,6 +737,7 @@
 }
 
 .params__fold[open] > summary::before,
+.params__optional[open] > summary::before,
 .answers-fold[open] > summary::before,
 .api-rule[open] > summary::before {
   transform: rotate(45deg);
@@ -662,6 +745,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .params__fold > summary::before,
+  .params__optional > summary::before,
   .answers-fold > summary::before,
   .api-rule > summary::before {
     transition: none;
@@ -806,6 +890,59 @@
 .answers__types {
   color: var(--ink-3);
   font-size: var(--text-xs);
+}
+
+/* The headers a status carries, each its name with the document's description on a hover card. */
+.answers__headers {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.api-headers__item {
+  white-space: nowrap;
+}
+
+.api-header__trigger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.api-header__trigger .mono {
+  font-size: var(--text-xs);
+  font-size-adjust: none;
+}
+
+.api-header__trigger:hover {
+  color: var(--ink-1);
+}
+
+/* Conventions, Headers: each header, which answers carry it, and what it says. */
+.api-header-list {
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.api-header-list dd {
+  margin: 2px 0 0;
+  max-width: var(--measure);
+}
+
+.api-header-list__where {
+  margin-left: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
 }
 
 .schema__nested {
@@ -1298,6 +1435,18 @@
   max-width: var(--measure);
 }
 
+/* The feature list's steps, one press from its one line. */
+.api-recipe__how {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.api-recipe__how > .api-list {
+  margin: var(--space-2) 0 0 var(--space-4);
+  max-width: var(--measure);
+}
+
 /* Two choices as one control. */
 .segmented {
   display: inline-flex;
@@ -1435,6 +1584,23 @@
 
 .api-first > .api-card__text {
   max-width: var(--measure);
+}
+
+/* The sentence's room is held from the first drawing (two lines; three on a phone, four on a small one), so the card
+   does not grow when the document names the request: nothing below it moves. */
+.api-first__sentence {
+  min-height: 2lh;
+}
+
+/* What the same request answers without its release, after a press. */
+.api-first__other {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* While the document is read, the endpoints' room holds the window: nothing after it stands in view to be moved. */
+.api-endpoints-loading {
+  min-height: 100vh;
 }
 
 .api-first__run {
@@ -1637,6 +1803,31 @@
     padding: var(--space-4);
   }
 
+  .api-first__sentence {
+    min-height: 3lh;
+  }
+
+  /* On a phone the contents bar scrolls with the page (the masthead does too): nothing stays over the rows, and an
+     anchor lands at the window's top. */
+  .api-contents {
+    position: static;
+  }
+
+  .api-first,
+  .api-section,
+  .api-guide__item,
+  .endpoint {
+    scroll-margin-top: 0;
+  }
+
+  /* A folded row's summary wraps whole (two lines at 390 px), never cut. */
+  .endpoint:not(.endpoint--open) .endpoint__summary,
+  .endpoint:not(.endpoint--open) .endpoint__summary .mono {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
   /* On a phone the first request's two buttons are a thumb's width each, one above the other. */
   .api-first__run {
     flex-direction: column;
@@ -1658,6 +1849,12 @@
 
   .api-base > .mono {
     flex: 1 1 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .api-first__sentence {
+    min-height: 4lh;
   }
 }
 

@@ -61,15 +61,25 @@ interface ResponseObject {
   $ref?: string;
   description?: string;
   content?: Record<string, MediaObject>;
-  headers?: Record<string, unknown>;
+  headers?: Record<string, HeaderObject>;
   "x-error-codes"?: string[];
+}
+
+/** A header of an answer, written in place or referred to (`#/components/headers/ETag`). */
+interface HeaderObject {
+  $ref?: string;
+  description?: string;
 }
 
 export interface OpenApiDocument {
   openapi?: string;
   info?: { title?: string; version?: string; summary?: string; description?: string };
   paths?: Record<string, Record<string, OperationObject>>;
-  components?: { schemas?: Record<string, Schema>; responses?: Record<string, ResponseObject> };
+  components?: {
+    schemas?: Record<string, Schema>;
+    responses?: Record<string, ResponseObject>;
+    headers?: Record<string, HeaderObject>;
+  };
 }
 
 export interface Parameter {
@@ -123,8 +133,14 @@ interface Answer {
   codes: string[];
   /** A recorded answer of this api, where the document holds one (JSON as it came). */
   example: unknown;
-  /** The headers the document declares for this answer (`Retry-After`, `ETag`, ...). */
-  headers: string[];
+  /** The headers the document declares for this answer (`Retry-After`, `ETag`, ...), each with its description. */
+  headers: Header[];
+}
+
+/** A header the document declares: its name and what it says (the document's description). */
+export interface Header {
+  name: string;
+  description: string;
 }
 
 export interface Endpoint {
@@ -258,6 +274,17 @@ function mediaOf(type: string, m: MediaObject): Media {
   };
 }
 
+/** A header of an answer with its description, read through a reference to the document's headers. */
+function headerOf(document: OpenApiDocument, name: string, header: HeaderObject): Header {
+  const given = header.$ref ? (document.components?.headers?.[refName(header.$ref)] ?? {}) : header;
+  return { name, description: given.description ?? "" };
+}
+
+/** The headers the document describes once, for every answer that carries them (`components/headers`). */
+export function sharedHeaders(document: OpenApiDocument): Header[] {
+  return Object.entries(document.components?.headers ?? {}).map(([name, h]) => headerOf(document, name, h));
+}
+
 /** The first sentence of a text (up to its first full stop outside a code span that ends a sentence), and the rest:
  *  a parameter's line, with the rest of its text on demand. */
 export function firstSentence(text: string): { first: string; rest: string } {
@@ -325,7 +352,7 @@ export function endpoints(document: OpenApiDocument): Endpoint[] {
               schema: json?.schema?.$ref ? refName(json.schema.$ref) : null,
               codes: r["x-error-codes"] ?? [],
               example: json?.example,
-              headers: Object.keys(r.headers ?? {}),
+              headers: Object.entries(r.headers ?? {}).map(([name, h]) => headerOf(document, name, h)),
             };
           })
           .sort((a, b) => a.status.localeCompare(b.status)),
@@ -333,6 +360,14 @@ export function endpoints(document: OpenApiDocument): Endpoint[] {
     }
   }
   return out;
+}
+
+/** The tabs of an endpoint on the page, in order; About is the first (an address that names no tab names it). */
+export const ENDPOINT_TABS = ["about", "try", "response", "examples"] as const;
+export type EndpointTab = (typeof ENDPOINT_TABS)[number];
+
+export function isEndpointTab(id: string): id is EndpointTab {
+  return (ENDPOINT_TABS as readonly string[]).includes(id);
 }
 
 /** The groups of the page, in this order; a tag the page does not know is a group of its own after them. */

@@ -1,9 +1,11 @@
 // One endpoint of the API, read from the OpenAPI document: folded to one row (its method and path, its summary and its
-// counts) that opens to tabs: About (its description, then its parameters, each a line with the rest of its text on
-// demand, and its body), Try it (the request in four languages and a console that sends it), Response (its answers
-// folded to one line, with their fields and, for a table, its columns) and Examples (the example request of this
-// server and the recorded answer: one request where the document's recorded request answers here).
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+// counts) that opens to tabs: About (its description's first two lines, the rest on demand, then its required
+// parameters, each a line with the rest of its text on demand, its optional ones folded under their count, and its
+// body), Try it (the request in four languages and a console that sends it), Response (its answers folded to one line,
+// each status with its codes and the headers it carries, and the fields of its success open with the tab or, for a
+// table, its columns) and Examples (the example request of this server and the recorded answer: one request where the
+// document's recorded request answers here). The tab shown is the page's (it is written into the address).
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { isAbort, send, type Exchange } from "../../api/client";
 import { announce } from "../../lib/announce";
 import { acceptOf, requestUrl, sameRequest, type RequestSpec } from "../../lib/apiExamples";
@@ -12,13 +14,16 @@ import {
   fieldsOf,
   firstSentence,
   schemaDescription,
+  isEndpointTab,
   type Endpoint,
+  type EndpointTab,
+  type Header,
   type Media,
   type OpenApiDocument,
   type Parameter,
 } from "../../lib/openapi";
 import { Button, Mono, Prose } from "../ui";
-import { Hint } from "../v2/HoverCard";
+import { HoverCard, Hint } from "../v2/HoverCard";
 import { Tabs } from "../v2/Tabs";
 import { CodeTabs } from "./CodeTabs";
 import { ExchangeView, JsonText, TsvTable } from "./Exchange";
@@ -35,27 +40,93 @@ function counted(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/** A disclosure whose content is made on its first opening (the fields of a large schema are many). */
+/** A disclosure whose content is made on its first opening (the fields of a large schema are many); `initial`: open
+ *  from the start (the fields of an answer, with the Response tab). */
 function LazyDetails({
   summary,
   children,
   className,
+  initial = false,
 }: {
   summary: ReactNode;
   children: () => ReactNode;
   className: string;
+  initial?: boolean;
 }) {
-  const [opened, setOpened] = useState(false);
+  const [open, setOpen] = useState(initial);
+  const [opened, setOpened] = useState(initial);
   return (
     <details
       className={className}
+      open={open}
       onToggle={(event) => {
-        if (event.currentTarget.open) setOpened(true);
+        const now = event.currentTarget.open;
+        if (now !== open) setOpen(now);
+        if (now) setOpened(true);
       }}
     >
       <summary>{summary}</summary>
       {opened ? children() : null}
     </details>
+  );
+}
+
+const reducedMotion = () =>
+  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** An endpoint's description: its first two lines, and where there is more, "More" opens the rest in place (its
+ *  height moves); "Less" folds it back. */
+function Description({ text }: { text: string }) {
+  const block = useRef<HTMLDivElement>(null);
+  const [whole, setWhole] = useState(false);
+  const [more, setMore] = useState(false);
+  const before = useRef<number | null>(null);
+  // Whether the text is longer than its two lines, measured where it is drawn (and again as its width changes).
+  useLayoutEffect(() => {
+    const element = block.current?.firstElementChild;
+    if (!(element instanceof HTMLElement) || whole) return;
+    const measure = () => {
+      setMore(element.scrollHeight > element.clientHeight + 1);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+    };
+  }, [whole, text]);
+  // The change of height moves from the height before to the height now.
+  useLayoutEffect(() => {
+    const element = block.current;
+    const from = before.current;
+    before.current = null;
+    if (!element || from === null || reducedMotion() || typeof element.animate !== "function") return;
+    const to = element.getBoundingClientRect().height;
+    if (Math.abs(to - from) > 1)
+      element.animate([{ height: `${String(from)}px` }, { height: `${String(to)}px` }], {
+        duration: whole ? 200 : 160,
+        easing: "cubic-bezier(0.2, 0, 0, 1)",
+      });
+  }, [whole]);
+  return (
+    <div className="endpoint__about" ref={block}>
+      <p className={`endpoint__description${whole ? " endpoint__description--whole" : ""}`}>
+        <Prose literal text={text} />
+      </p>
+      {more || whole ? (
+        <button
+          type="button"
+          className="endpoint__more"
+          aria-expanded={whole}
+          onClick={() => {
+            before.current = block.current?.getBoundingClientRect().height ?? null;
+            setWhole(!whole);
+          }}
+        >
+          {whole ? "Less" : "More"}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -121,6 +192,23 @@ function ParameterMeta({ p, releases }: { p: Parameter; releases: ReleaseRange |
         <>Accepts {p.bounds}.</>
       ) : null}
     </span>
+  );
+}
+
+/** The parameters: the required ones listed, the optional ones folded under their count. */
+function Parameters({ parameters, releases }: { parameters: Parameter[]; releases: ReleaseRange | null }) {
+  const required = parameters.filter((p) => p.required);
+  const optional = parameters.filter((p) => !p.required);
+  return (
+    <>
+      {required.length ? <ParameterRows parameters={required} releases={releases} /> : null}
+      {optional.length ? (
+        <details className="params__optional">
+          <summary>{counted(optional.length, "optional parameter")}</summary>
+          <ParameterRows parameters={optional} releases={releases} />
+        </details>
+      ) : null}
+    </>
   );
 }
 
@@ -573,9 +661,43 @@ function RecordedAnswer({
   );
 }
 
+/** Headers in a line, each its name with the document's description on a hover card. */
+export function HeaderNames({ headers }: { headers: Header[] }) {
+  return (
+    <span className="api-headers">
+      {headers.map((h, i) => (
+        <span key={h.name} className="api-headers__item">
+          {i ? <span aria-hidden="true"> · </span> : null}
+          <HoverCard
+            className="api-header"
+            triggerClassName="api-header__trigger"
+            label={`${h.name}: the header`}
+            trigger={<Mono>{h.name}</Mono>}
+          >
+            <p>
+              <Mono strong>{h.name}</Mono>
+            </p>
+            <p>
+              <Prose literal text={h.description || "The document does not describe it."} />
+            </p>
+          </HoverCard>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The headers every one of the answers carries (in the order of the first). */
+function sharedBy(answers: { headers: Header[] }[]): Header[] {
+  const [first, ...rest] = answers;
+  if (!first) return [];
+  return first.headers.filter((h) => rest.every((a) => a.headers.some((o) => o.name === h.name)));
+}
+
 /** The answers of an endpoint folded to one line (its success and the statuses of its refusals); open, each status
- *  with its codes. */
-function Answers({ endpoint }: { endpoint: Endpoint }) {
+ *  with its codes and the headers the document declares for it: those every refusal carries once, under the list,
+ *  and each status's others under it. */
+export function Answers({ endpoint }: { endpoint: Endpoint }) {
   const answers = endpoint.answers;
   const success = answers.find((a) => a.status.startsWith("2"));
   const failures = answers.filter((a) => Number(a.status) >= 400);
@@ -584,6 +706,9 @@ function Answers({ endpoint }: { endpoint: Endpoint }) {
     failures.length && failures.every((a) => a.schema && a.schema === failures[0]?.schema)
       ? (failures[0]?.schema ?? null)
       : null;
+  const refusalHeaders = failures.length > 1 ? sharedBy(failures) : [];
+  const own = (a: { status: string; headers: Header[] }) =>
+    Number(a.status) >= 400 ? a.headers.filter((h) => !refusalHeaders.some((r) => r.name === h.name)) : a.headers;
   const codes = failures.reduce((n, a) => n + a.codes.length, 0);
   return (
     <details className="answers-fold">
@@ -631,6 +756,12 @@ function Answers({ endpoint }: { endpoint: Endpoint }) {
               {a.contentTypes.length > 1 ? (
                 <span className="answers__types"> ({a.contentTypes.join(", ")})</span>
               ) : null}
+              {own(a).length ? (
+                <span className="answers__headers">
+                  {Number(a.status) >= 400 ? "Also " : "Headers "}
+                  <HeaderNames headers={own(a)} />
+                </span>
+              ) : null}
             </dd>
           </div>
         ))}
@@ -639,6 +770,11 @@ function Answers({ endpoint }: { endpoint: Endpoint }) {
         <p className="answers__note">
           Every status from 400 is answered with <Mono>{errorSchema}</Mono>, the error envelope (Conventions, Errors),
           its <Mono>code</Mono> one of those listed for the status (their meanings: Error codes, below).
+        </p>
+      ) : null}
+      {refusalHeaders.length ? (
+        <p className="answers__note">
+          Every refusal carries the headers <HeaderNames headers={refusalHeaders} />.
         </p>
       ) : null}
     </details>
@@ -664,6 +800,9 @@ export function EndpointSection({
   organisms,
   open,
   onToggle,
+  tab,
+  onTab,
+  preset = null,
   releases = null,
   batchMax = null,
   raw = null,
@@ -679,6 +818,11 @@ export function EndpointSection({
   /** Whether the row is open to its tabs. */
   open: boolean;
   onToggle: () => void;
+  /** The tab shown (the page's: it is kept in the address), and a choice of another. */
+  tab: EndpointTab;
+  onTab: (tab: EndpointTab) => void;
+  /** A request set into the console from elsewhere on the page (each new one replaces what is typed there). */
+  preset?: RequestSpec | null;
   /** The releases of the graph the examples ask (null: not known yet). */
   releases?: ReleaseRange | null;
   /** This server's `batch_max` (null: not known yet). */
@@ -687,7 +831,12 @@ export function EndpointSection({
   raw?: string | null;
 }) {
   // The console starts from the example (a new example is drawn as a new endpoint: the page keys it by its request).
-  const [spec, setSpec] = useState(example);
+  const [spec, setSpec] = useState(preset ?? example);
+  const [presetShown, setPresetShown] = useState(preset);
+  if (preset !== presetShown) {
+    setPresetShown(preset);
+    if (preset) setSpec(preset);
+  }
   const success = endpoint.answers.find((a) => a.status.startsWith("2"));
   const titleId = useId();
   const bodyId = `${endpoint.anchor}-body`;
@@ -726,19 +875,19 @@ export function EndpointSection({
           <Tabs
             label={`${endpoint.key}, in detail`}
             className="endpoint__tabs"
+            value={tab}
+            onChange={(id) => {
+              if (isEndpointTab(id)) onTab(id);
+            }}
             items={[
               {
                 id: "about",
                 label: "About",
                 panel: () => (
                   <div className="endpoint__spec">
-                    {endpoint.description ? (
-                      <p className="endpoint__description">
-                        <Prose literal text={endpoint.description} />
-                      </p>
-                    ) : null}
+                    {endpoint.description ? <Description text={endpoint.description} /> : null}
                     {endpoint.parameters.length ? (
-                      <ParameterRows parameters={endpoint.parameters} releases={releases} />
+                      <Parameters parameters={endpoint.parameters} releases={releases} />
                     ) : (
                       <p className="params__meta">This endpoint takes no parameter.</p>
                     )}
@@ -809,6 +958,7 @@ export function EndpointSection({
                         <LazyDetails
                           key={m.type}
                           className="schema__nested schema__nested--top"
+                          initial
                           summary={
                             <>
                               Fields of the answer: <Mono strong>{m.schema}</Mono>{" "}

@@ -3,21 +3,29 @@
 // the Python is parsed by Python, the R by R where it is installed.
 //
 // A list is read as it was when it was made: the release of its annotation is given (FROM_RELEASE), or asked of the
-// API from the list itself (`POST .../source-inference` in the mode `release`). IDTrack answers with a band (the
+// API from the list itself (`POST .../source-inference` in the mode `release`), of at most `batch_max` of its distinct
+// identifiers: all of them where there are no more, else that many evenly spaced through the list (the i-th of n is
+// the one at floor(i * N / n), counted from 0: the same identifiers in Python and R, drawn from the whole list
+// whatever its order, where its first ones would be, for one, a single chromosome's). IDTrack answers with a band (the
 // releases the list cannot tell apart from the best one) and a margin (by how many identifiers the best release leads
 // the best one outside the band; null where no release lies outside it: IDTrack's documentation, "Where a list comes
 // from"). One rule decides, as on the site's own pages: where the margin is a number, every batch is read at the
 // inferred `from_release`; where it is null the list does not date itself, and each identifier is read at its own
-// release (no `from_release` sent), with a warning. The band and the margin are written in the table's first line.
+// release (no `from_release` sent: the key is left out of the body), with a warning. How many identifiers the
+// inference read, the band and the margin are written in the table's first line, with the versions of the API and of
+// IDTrack (`GET /version`).
 //
 // A batch's answers can depend on its members (`read_copies`, on by default: IDTrack answers an item that is another
 // item of the batch with `-`, `_` or `.` and a number appended as its copy, `idtrack.ids.NUMBERED_SUFFIX`), so the
 // recipes never split a name from its copies: they tie the items by IDTrack's rule, through chains (as the API's own
 // `batch_groups` does), fill each request with whole groups up to `batch_max`, and write the answers in the order
-// given, with how each was read (`match`), the bridges it crossed and the criterion that decided it. They wait as told
-// on 429 and 503 (`Retry-After`, longer each time), and where `request_budget_exceeded` comes again for the same
-// request they send it in halves, groups kept whole. The graph is the one every answer names (`Idtrack-Graph-Digest`
-// of each batch's answer, checked to be one), written with the releases in the table's first line.
+// given, with how each was read (`match`), the bridges it crossed and the criterion that decided it. A refusal is sent
+// again where the API's vocabulary says a retry helps (`retryable` of `GET /vocabulary`, read first; before it is
+// read, where the answer names its wait): after the `Retry-After` it names (429 and 503), longer each time; after a
+// few seconds, longer each time, for a fault of the server's own without one (500); at once for a request that came
+// too slowly (408). Where `request_budget_exceeded` comes again for the same request it is sent in halves, groups
+// kept whole. The graph is the one every answer names (`Idtrack-Graph-Digest` of each batch's answer, checked to be
+// one), written with the releases in the table's first line.
 
 /** The recipe in Python, against `base` (the api's address, `…/api/v1`). */
 export function pipelinePython(base: string): string {
@@ -32,40 +40,55 @@ class Smaller(Exception):
     """The API asks for a smaller request: request_budget_exceeded came again for the same one."""
 
 
+vocabulary = {}  # each error code's meaning (GET /vocabulary): whether a retry helps
+
+
 def call(method, path, **kwargs):
     budget = 0
     for attempt in range(8):
         answer = requests.request(method, BASE + path, timeout=60, **kwargs)
         is_json = answer.headers.get("Content-Type", "").startswith("application/json")
         error = answer.json()["error"] if answer.status_code >= 400 and is_json else None
-        if answer.status_code in (429, 503):  # wait as told (Retry-After), longer each time
-            if error and error["code"] == "request_budget_exceeded":
+        waits = "Retry-After" in answer.headers
+        # A retry helps where the vocabulary says so (before it is read: where the answer names its wait).
+        if error and (vocabulary.get(error["code"], {}).get("retryable", False) if vocabulary else waits):
+            if error["code"] == "request_budget_exceeded":
                 budget += 1
                 if budget == 2:
                     raise Smaller(error["message"])
-            time.sleep(int(answer.headers.get("Retry-After", "1")) * 2 ** min(attempt, 4))
-            continue
+            if waits:  # 429, 503: wait as told (Retry-After), longer each time
+                time.sleep(int(answer.headers["Retry-After"]) * 2 ** min(attempt, 4))
+            elif answer.status_code >= 500:  # a fault of the server's own: a few seconds, longer each time
+                time.sleep(2 * 2 ** min(attempt, 4))
+            continue  # else (408: the request came too slowly) sent again at once
         if error:
             raise RuntimeError(f"{error['code']}: {error['message']} (request {error['request_id']})")
         answer.raise_for_status()  # not the API's answer (a proxy's page, for one)
         return answer
     raise RuntimeError(f"{path}: still refused after 8 attempts")
 
+vocabulary.update((e["code"], e) for e in call("GET", "/vocabulary").json()["errors"])
+versions = call("GET", "/version").json()
 identifiers = ["TP53", "TP53-1", "BRCA1", "ENSG00000146648", "NOT_A_GENE"]  # e.g. adata.var_names
 size = call("GET", "/limits").json()["batch_max"]
 
 if FROM_RELEASE is None:  # read each name as it was when the list was made, where the list tells when
+    distinct = list(dict.fromkeys(identifiers))
+    n = min(size, len(distinct))  # at most batch_max, evenly spaced through the whole list
+    sample = [distinct[i * len(distinct) // n] for i in range(n)]
     inferred = call(
-        "POST", f"/organisms/{ORGANISM}/source-inference", json={"identifiers": identifiers[:size], "mode": "release"}
+        "POST", f"/organisms/{ORGANISM}/source-inference", json={"identifiers": sample, "mode": "release"}
     ).json()
     band, margin = inferred["inference"]["band"], inferred["inference"]["margin"]
-    span = f"band {min(band)} to {max(band)}, {len(band)} releases, margin {'null' if margin is None else margin}"
+    spaced = ", evenly spaced" if n < len(distinct) else ""
+    read = f"source inference on {n} of {len(distinct)} distinct identifiers{spaced}"
+    span = f"{read}: band {min(band)} to {max(band)}, {len(band)} releases, margin {'null' if margin is None else margin}"
     if margin is None:  # no release lies outside the band: the list does not date itself
-        read_at = f"none, each identifier at its own release (source inference: {span}; the list does not date itself)"
+        read_at = f"none, each identifier at its own release ({span}; the list does not date itself)"
         print(f"warning: the list fits every release ({span}); each identifier is read at its own release", file=sys.stderr)
     else:
         FROM_RELEASE = inferred["from_release"]
-        read_at = f"{FROM_RELEASE} (source inference: {span})"
+        read_at = f"{FROM_RELEASE} ({span})"
 else:
     read_at = f"{FROM_RELEASE} (given)"
 
@@ -104,7 +127,9 @@ answers, graphs, targets = {}, set(), set()
 waiting = batches(identifiers, size)
 while waiting:
     chunk = waiting.pop(0)
-    body = {"identifiers": chunk, "from_release": FROM_RELEASE, "final_database": "HGNC Symbol"}
+    body = {"identifiers": chunk, "final_database": "HGNC Symbol"}
+    if FROM_RELEASE is not None:  # left out where None: each identifier at its own release
+        body["from_release"] = FROM_RELEASE
     try:
         response = call("POST", f"/organisms/{ORGANISM}/convert/batch", json=body)
     except Smaller:
@@ -128,7 +153,10 @@ while waiting:
 assert len(graphs) == 1, f"the graph changed during the run: {graphs}"
 
 with open("mapping.tsv", "w", newline="") as out:
-    out.write(f"# IDTrack {BASE}, {ORGANISM} graph {graphs.pop()}, from_release {read_at}, to_release {targets.pop()}\n")
+    out.write(
+        f"# idtrack-web {versions['api_version']} at {BASE}, IDTrack {versions['idtrack_version']}, organism {ORGANISM}, "
+        f"graph {graphs.pop()}, from_release {read_at}, to_release {targets.pop()}\n"
+    )
     rows = [[name, *answers[name]] for name in identifiers]
     csv.writer(out, delimiter="\t", lineterminator="\n").writerows([["query", "status", "best", "match", "bridges", "decided_by"], *rows])`;
 }
@@ -141,22 +169,29 @@ base <- "${base}"
 organism <- "homo_sapiens"
 from_release <- NULL  # the Ensembl release of the list's annotation (e.g. 98); NULL: inferred from the list
 
-# One request, waiting as told on 429 and 503 (Retry-After, longer each time); a request_budget_exceeded that comes
-# again for the same request stops with the class "smaller": the API asks for a smaller request.
+vocabulary <- list()  # each error code's meaning (GET /vocabulary): whether a retry helps
+
+# One request, sent again where the vocabulary says a retry helps (before it is read: where the answer names its
+# wait): after Retry-After (429, 503), longer each time; after a few seconds, longer each time, for a fault of the
+# server's own (500); at once for a request that came too slowly (408). A request_budget_exceeded that comes again for
+# the same request stops with the class "smaller": the API asks for a smaller request.
 call <- function(req) {
   budget <- 0
   for (attempt in 0:7) {
     response <- req |> req_error(is_error = \(r) FALSE) |> req_perform()
     status <- resp_status(response)
     error <- if (status >= 400 && grepl("json", resp_content_type(response))) resp_body_json(response)$error
-    if (status %in% c(429, 503)) {
-      if (!is.null(error) && error$code == "request_budget_exceeded") {
+    wait <- resp_header(response, "Retry-After")
+    retry <- !is.null(error) &&
+      (if (length(vocabulary)) isTRUE(vocabulary[[error$code]]$retryable) else !is.null(wait))
+    if (retry) {
+      if (error$code == "request_budget_exceeded") {
         budget <- budget + 1
         if (budget == 2) stop(structure(class = c("smaller", "error", "condition"),
           list(message = error$message, call = NULL)))
       }
-      wait <- resp_header(response, "Retry-After")
-      Sys.sleep(as.numeric(if (is.null(wait)) "1" else wait) * 2^min(attempt, 4))
+      if (!is.null(wait)) Sys.sleep(as.numeric(wait) * 2^min(attempt, 4))
+      else if (status >= 500) Sys.sleep(2 * 2^min(attempt, 4))
       next
     }
     if (!is.null(error)) stop(paste0(error$code, ": ", error$message, " (request ", error$request_id, ")"))
@@ -166,22 +201,30 @@ call <- function(req) {
   stop("still refused after 8 attempts")
 }
 
+errors <- resp_body_json(call(request(paste0(base, "/vocabulary"))))$errors
+vocabulary <- setNames(errors, vapply(errors, \(e) e$code, ""))
+versions <- resp_body_json(call(request(paste0(base, "/version"))))
 identifiers <- c("TP53", "TP53-1", "BRCA1", "ENSG00000146648", "NOT_A_GENE")
 size <- resp_body_json(call(request(paste0(base, "/limits"))))$batch_max
 
 if (is.null(from_release)) {  # read each name as it was when the list was made, where the list tells when
+  distinct <- unique(identifiers)
+  n <- min(size, length(distinct))  # at most batch_max, evenly spaced through the whole list
+  sample <- distinct[floor((seq_len(n) - 1) * length(distinct) / n) + 1]
   inferred <- resp_body_json(call(request(paste0(base, "/organisms/", organism, "/source-inference")) |>
-    req_body_json(list(identifiers = as.list(head(identifiers, size)), mode = "release"))))
+    req_body_json(list(identifiers = as.list(sample), mode = "release"))))
   band <- unlist(inferred$inference$band)
   margin <- inferred$inference$margin
-  span <- sprintf("band %s to %s, %s releases, margin %s", min(band), max(band), length(band),
+  read <- sprintf("source inference on %s of %s distinct identifiers%s", n, length(distinct),
+    if (n < length(distinct)) ", evenly spaced" else "")
+  span <- sprintf("%s: band %s to %s, %s releases, margin %s", read, min(band), max(band), length(band),
     if (is.null(margin)) "null" else margin)
   if (is.null(margin)) {  # no release lies outside the band: the list does not date itself
-    read_at <- sprintf("none, each identifier at its own release (source inference: %s; the list does not date itself)", span)
+    read_at <- sprintf("none, each identifier at its own release (%s; the list does not date itself)", span)
     warning(sprintf("the list fits every release (%s); each identifier is read at its own release", span))
   } else {
     from_release <- inferred$from_release
-    read_at <- sprintf("%s (source inference: %s)", from_release, span)
+    read_at <- sprintf("%s (%s)", from_release, span)
   }
 } else {
   read_at <- sprintf("%s (given)", from_release)
@@ -253,8 +296,8 @@ stopifnot("the graph changed during the run" = length(graphs) == 1)
 
 mapping <- do.call(rbind, rows[identifiers])
 out <- file("mapping.tsv", "w")
-writeLines(sprintf("# IDTrack %s, %s graph %s, from_release %s, to_release %s",
-  base, organism, graphs, read_at, targets), out)
+writeLines(sprintf("# idtrack-web %s at %s, IDTrack %s, organism %s, graph %s, from_release %s, to_release %s",
+  versions$api_version, base, versions$idtrack_version, organism, graphs, read_at, targets), out)
 write.table(mapping, out, sep = "\t", quote = FALSE, row.names = FALSE)
 close(out)`;
 }

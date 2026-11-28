@@ -276,13 +276,20 @@ test("the API page: a first request above all, its code one press away, the rule
       .evaluateAll((spans) => spans.map((s) => s.getBoundingClientRect().height));
     for (const h of methods) expect(h).toBeLessThan(20);
   } else {
-    // The contents are a bar that stays at the top of the window, never a control floating over the text, and it
-    // says no count the page says elsewhere.
+    // The contents are a bar under the head that scrolls with the page: nothing stays over the rows on a phone, and
+    // it says no count the page says elsewhere.
     const bar = page.locator("details.api-contents > summary");
     await expect(bar).toBeVisible();
     await expect(bar).toHaveText("On this page");
-    await page.locator("#recipes").scrollIntoViewIfNeeded();
-    await expect(bar).toBeInViewport();
+    await page.evaluate(() => {
+      window.scrollBy(0, 2000);
+    });
+    await expect(bar).not.toBeInViewport();
+    // A folded row's summary is whole, never cut with an ellipsis.
+    const cut = await page
+      .locator(".endpoint:not(.endpoint--open) .endpoint__summary")
+      .evaluateAll((all) => all.filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.textContent));
+    expect(cut).toEqual([]);
   }
 });
 
@@ -293,16 +300,42 @@ test("the API page's contents mark the entry just followed, and open it", async 
   const count = Object.values(document.paths).reduce((n, item) => n + Object.keys(item).length, 0);
   await expect(page.locator("article.endpoint")).toHaveCount(count); // every endpoint drawn
   const toc = page.getByRole("navigation", { name: "On this page" }).first();
-  for (const [name, id, group] of [
-    ["Reading an answer", "reading", "Using the API"],
-    ["…/convert/batch", "post-organisms-organism-convert-batch", "Conversion"],
-    ["Error codes", "errors", "Using the API"],
-    ["…/names-of", "get-organisms-organism-names-of", "Names"],
+  // At first sight the contents are four entries: Using the API, Endpoints, Recipes, For programs.
+  await expect(toc.locator(":scope > details > summary, :scope > a")).toHaveText([
+    /^Using the API/,
+    /^Endpoints/,
+    "Recipes",
+    /^For programs/,
+  ]);
+  // Recipes' words start where its siblings' do, after their chevron.
+  const starts = await toc.locator(":scope > details > summary, :scope > a").evaluateAll((all) =>
+    all.map((e) => {
+      // The left edge of the entry's first letter.
+      const walker = globalThis.document.createTreeWalker(e, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (/\S/.test(n.textContent ?? "") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+      });
+      const text = walker.nextNode();
+      if (!text) return -1;
+      const range = globalThis.document.createRange();
+      const offset = (text.textContent ?? "").search(/\S/);
+      range.setStart(text, offset);
+      range.setEnd(text, offset + 1);
+      return Math.round(range.getBoundingClientRect().left);
+    }),
+  );
+  expect(new Set(starts).size, `the entries' words start at ${starts.join(", ")}`).toBe(1);
+  for (const [name, id, groups] of [
+    ["Reading an answer", "reading", ["Using the API"]],
+    ["…/convert/batch", "post-organisms-organism-convert-batch", ["Endpoints", "Conversion"]],
+    ["Error codes", "errors", ["Using the API"]],
+    ["…/names-of", "get-organisms-organism-names-of", ["Endpoints", "Names"]],
   ] as const) {
     // A group is folded in the contents until one of its entries is read: opened here.
-    const details = toc.locator("details", { has: page.locator("summary", { hasText: group }) });
-    if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open)))
-      await details.locator(":scope > summary").click();
+    for (const group of groups) {
+      const details = toc.locator("details", { has: page.locator(":scope > summary", { hasText: group }) }).last();
+      if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open)))
+        await details.locator(":scope > summary").click();
+    }
     const link = toc.locator(`a[href="#${id}"]`);
     await link.click();
     await expect(link, `following ${name}`).toHaveAttribute("aria-current", "location");
@@ -317,6 +350,11 @@ test("the API page's contents mark the entry just followed, and open it", async 
     expect(top - masthead, name).toBeGreaterThanOrEqual(0);
     expect(top - masthead, name).toBeLessThanOrEqual(24);
   }
+  // The last entry: the page ends before Recipes reaches the line, and the entry followed is still the one marked.
+  const recipes = toc.locator('a[href="#recipes"]');
+  await recipes.click();
+  await expect(recipes).toHaveAttribute("aria-current", "location");
+  expect(await toc.locator('[aria-current="location"]').count()).toBe(1);
 });
 
 test("each endpoint is one row that opens on About; an address names one and opens it", async ({ page }, info) => {
@@ -333,12 +371,154 @@ test("each endpoint is one row that opens on About; an address names one and ope
   const heights = await rows.evaluateAll((all) =>
     all.filter((a) => !a.classList.contains("endpoint--open")).map((a) => a.getBoundingClientRect().height),
   );
-  for (const h of heights) expect(h).toBeLessThan(isPhone(info) ? 110 : 80);
+  for (const h of heights) expect(h).toBeLessThan(isPhone(info) ? 130 : 80);
   // A second row opened: on a phone the first folds (one console at a time), on a wide screen both stay.
   await openEndpoint(page, "get-organisms-organism-convert", "Try it");
   await expect(page.locator("form.tryit")).toHaveCount(1);
   await expect(named.locator(".endpoint__toggle")).toHaveAttribute("aria-expanded", isPhone(info) ? "false" : "true");
   await expectAccessible(page);
+});
+
+test("an endpoint's row and tab are kept in the address; arriving there opens them, its button focused", async ({
+  page,
+}) => {
+  await page.goto("/developers");
+  const anchor = "get-organisms-organism-convert";
+  const endpoint = await openEndpoint(page, anchor);
+  await expect(page).toHaveURL(new RegExp(`#${anchor}$`));
+  await endpoint.getByRole("tab", { name: "Examples", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`#${anchor}/examples$`));
+  await page.reload();
+  const again = page.locator(`#${anchor}`);
+  await expect(again.locator(".endpoint__toggle")).toHaveAttribute("aria-expanded", "true");
+  await expect(again.getByRole("tab", { name: "Examples", exact: true })).toHaveAttribute("aria-selected", "true");
+  // The row's own button holds the focus, with no ring drawn around the article.
+  await expect(again.locator(".endpoint__toggle")).toBeFocused();
+  expect(await again.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
+  await expect(again).toBeInViewport();
+  // Folded, the row leaves the address.
+  await again.locator(".endpoint__toggle").click();
+  await expect(page).toHaveURL(/\/developers(\?[^#]*)?$/);
+  // A row of Using the API is kept too.
+  await openGuide(page, "errors");
+  await expect(page).toHaveURL(/#errors$/);
+});
+
+test("an endpoint's About reads quickly: two lines of its description, its required parameters", async ({ page }) => {
+  await page.goto("/developers");
+  const endpoint = await openEndpoint(page, "get-organisms-organism-convert");
+  const description = endpoint.locator(".endpoint__description");
+  const lines = () =>
+    description.evaluate((p) =>
+      Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)),
+    );
+  expect(await lines()).toBe(2);
+  await endpoint.getByRole("button", { name: "More", exact: true }).click();
+  await expect.poll(lines).toBeGreaterThan(2);
+  await expect(endpoint.getByRole("button", { name: "Less", exact: true })).toHaveAttribute("aria-expanded", "true");
+  // The required parameters are listed; the optional ones fold under their count.
+  const document = await openApi(page);
+  const parameters = document.paths["/api/v1/organisms/{organism}/convert"]?.["get"]?.parameters ?? [];
+  const required = (parameters as { required?: boolean }[]).filter((p) => p.required).length;
+  await expect(endpoint.locator(".endpoint__spec > .params > .params__row")).toHaveCount(required);
+  const optional = endpoint.locator(".params__optional");
+  await expect(optional.locator(":scope > summary")).toHaveText(
+    `${String(parameters.length - required)} optional parameters`,
+  );
+  await expect(optional.locator(".params__row").first()).toBeHidden();
+  await optional.locator(":scope > summary").click();
+  await expect(optional.locator(".params__row").first()).toBeVisible();
+});
+
+test("an endpoint's Response opens on the fields of its answer, and names every header of each status", async ({
+  page,
+}) => {
+  await page.goto("/developers");
+  const document = await openApi(page);
+  const anchor = "post-organisms-organism-convert-batch";
+  const endpoint = await openEndpoint(page, anchor, "Response");
+  // The fields of the answer come with the tab, no press more.
+  await expect(endpoint.locator(".schema__fields").first()).toBeVisible();
+  // Every header the document declares for each of the endpoint's answers is named in its Answers.
+  await endpoint.locator(".answers-fold > summary").click();
+  const answers = document.paths["/api/v1/organisms/{organism}/convert/batch"]?.["post"]?.responses ?? {};
+  const names = new Set<string>();
+  for (const given of Object.values(answers)) {
+    const answer = given.$ref ? document.components?.responses?.[given.$ref.split("/").pop() ?? ""] : given;
+    for (const name of Object.keys(answer?.headers ?? {})) names.add(name);
+  }
+  expect(names.size).toBeGreaterThan(3);
+  const fold = endpoint.locator(".answers-fold");
+  for (const name of names)
+    await expect(fold.getByRole("button", { name: `${name}: the header` }).first()).toBeVisible();
+  // Each header's card holds the document's description of it.
+  await fold.getByRole("button", { name: "Idtrack-Graph-Digest: the header" }).first().click();
+  await expect(page.getByRole("region", { name: "Idtrack-Graph-Digest: the header" })).toContainText("content digest");
+  await page.keyboard.press("Escape");
+  // Conventions, Headers: each header of the document with what it says and which answers carry it.
+  await openGuide(page, "conventions");
+  await page.getByRole("button", { name: /^Headers/ }).click();
+  const list = page.locator(".api-header-list");
+  for (const name of [
+    "X-Request-ID",
+    "Server-Timing",
+    "ETag",
+    "Retry-After",
+    "Idtrack-Version",
+    "Idtrack-Graph-Digest",
+  ])
+    await expect(list).toContainText(name);
+  await expect(page.getByRole("button", { name: /^Headers/ })).toContainText(
+    "X-Request-ID and Server-Timing on every answer",
+  );
+  await expectAccessible(page);
+});
+
+test("the first request's reading without its release, where it differs, opens in the console", async ({ page }) => {
+  // The document's recorded request of convert set to one this server answers, read at the graph's last release; the
+  // same request without from_release is answered here as a tie, so that the line has something to say.
+  const organism = (
+    (await (await page.request.get(`/api/v1/organisms/${data.organism}`)).json()) as { releases: number[] }
+  ).releases;
+  const release = String(organism[organism.length - 1] ?? 115);
+  await page.route("**/api/v1/openapi.json", async (route) => {
+    const response = await route.fetch();
+    const document = (await response.json()) as OpenApi;
+    const values: Record<string, unknown> = {
+      organism: data.organism,
+      identifier: data.symbol.identifier,
+      from_release: Number(release),
+    };
+    for (const p of document.paths["/api/v1/organisms/{organism}/convert"]?.["get"]?.parameters ?? [])
+      p.example = values[p.name];
+    await route.fulfill({ response, body: JSON.stringify(document) });
+  });
+  await page.route(/\/api\/v1\/organisms\/[^/]+\/convert\?/, async (route) => {
+    const url = new URL(route.request().url());
+    const response = await route.fetch();
+    if (url.searchParams.has("from_release")) return route.fulfill({ response });
+    const body = (await response.json()) as { status: string; candidates: { best: boolean; target: string }[] };
+    body.status = "tie";
+    body.candidates = [
+      { ...body.candidates[0], best: true, target: "ONE" },
+      { ...body.candidates[0], best: true, target: "TWO" },
+    ];
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/developers");
+  const first = page.locator("#first-request");
+  await expect(first).toContainText(`as of release ${release}`);
+  await first.getByRole("button", { name: "Send it" }).click();
+  await expect(first.getByRole("status")).toContainText(/^200 status \S+/);
+  const other = first.locator(".api-first__other");
+  await expect(other).toHaveText(/^Without from_release: 200 status tie, best ONE, TWO\. Open it in Try it$/);
+  await other.getByRole("button", { name: "Open it in Try it" }).click();
+  const endpoint = page.locator("#get-organisms-organism-convert");
+  await expect(endpoint.getByRole("tab", { name: "Try it" })).toHaveAttribute("aria-selected", "true");
+  const form = endpoint.getByRole("form");
+  await expect(form.getByLabel(/^identifier/)).toHaveValue(data.symbol.identifier);
+  await expect(form.getByLabel(/^from_release/)).toHaveValue("");
+  await expect(page).toHaveURL(/#get-organisms-organism-convert\/try$/);
 });
 
 test("the API page marks only the allowances as not applied, and strikes nothing through", async ({ page }) => {
@@ -564,11 +744,22 @@ test("the API page's console asks a batch for a table and shows it as one", asyn
 
 test("every endpoint shows a recorded answer of the API, its numbers as written", async ({ page }) => {
   await page.goto("/developers");
+  // The recorded answer's text as the document writes it: its query and its first score, digit for digit.
+  const text = await (await page.request.get("/api/v1/openapi.json")).text();
+  const recorded = (JSON.parse(text) as OpenApi).paths["/api/v1/organisms/{organism}/convert"]?.["get"]?.responses[
+    "200"
+  ]?.content?.["application/json"]?.example as { query_id: string } | undefined;
+  const query = JSON.stringify(recorded?.query_id ?? "");
+  // The first score after the recorded answer's query, as the document's text writes it.
+  const after = text.slice(text.indexOf(`"query_id": ${query}`) + 1 || text.indexOf(`"query_id":${query}`) + 1);
+  const score = /"score":\s*(-?\d+\.\d+(?:[eE][-+]?\d+)?)/.exec(after)?.[1] ?? "";
+  expect(query).not.toBe("");
+  expect(score).not.toBe("");
   const endpoint = await openEndpoint(page, "get-organisms-organism-convert", "Examples");
   await endpoint.locator(".endpoint__recorded > summary").click();
   const body = endpoint.getByRole("region", { name: /a recorded answer$/ });
-  await expect(body).toContainText('"query_id": "ENSG00000141510"');
-  await expect(body).toContainText("0.9773331776999999");
+  await expect(body).toContainText(`"query_id": ${query}`);
+  await expect(body).toContainText(score);
   await expect(endpoint.locator(".endpoint__recorded")).toContainText("Recorded: a real answer");
 });
 

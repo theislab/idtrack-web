@@ -1,6 +1,10 @@
 // The API page's recipes for a whole feature list run as copied: the Python is parsed by Python (the CI's runner has
-// it), the R by R where it is installed; both keep a name and its copies in one request.
+// it) and run whole against a stub of the API, the R parsed by R where it is installed; both keep a name and its
+// copies in one request, retry as the API's vocabulary says and date a list by a sample spread over it.
 import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { pipelinePython, pipelineR } from "../src/lib/apiRecipes";
 
@@ -8,6 +12,108 @@ const BASE = "https://idtrack.example/api/v1";
 
 function has(command: string): boolean {
   return spawnSync(command, ["--version"], { encoding: "utf8" }).status === 0;
+}
+
+/**
+ * The Python recipe run whole against a stub of the API (a module `requests` of its own, and `time.sleep` recorded,
+ * not slept), with no network: each path answers in turn the refusals given for it, then its answer. It prints what
+ * the recipe asked (method, path, body), the waits it slept and the table it wrote.
+ */
+const STUB = String.raw`
+import json, os, sys, types
+
+scenario = json.loads(sys.argv[1])
+recipe = sys.stdin.read()
+asked, slept = [], []
+ERRORS = [
+    {"code": "invalid_request", "status": 400, "retryable": False, "retry_after": False},
+    {"code": "request_timeout", "status": 408, "retryable": True, "retry_after": False},
+    {"code": "rate_limited", "status": 429, "retryable": True, "retry_after": True},
+    {"code": "internal_error", "status": 500, "retryable": True, "retry_after": False},
+    {"code": "server_busy", "status": 503, "retryable": True, "retry_after": True},
+]
+STATUS = {e["code"]: e["status"] for e in ERRORS}
+
+
+class Answer:
+    def __init__(self, status, body, headers=None):
+        self.status_code, self.body = status, body
+        self.headers = {"Content-Type": "application/json", **(headers or {})}
+        self.ok = status < 400
+
+    def json(self):
+        return self.body
+
+    def raise_for_status(self):
+        if not self.ok:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+
+def answer(path, body):
+    if path.endswith("/vocabulary"):
+        return {"errors": ERRORS}
+    if path.endswith("/version"):
+        return {"api_version": "9.9.9", "idtrack_version": "8.8.8"}
+    if path.endswith("/limits"):
+        return {"batch_max": scenario["batch_max"]}
+    if path.endswith("/source-inference"):
+        return {"inference": {"band": [50, 51], "margin": scenario["margin"]}, "from_release": scenario["from_release"]}
+    results = [
+        {"query_id": q, "status": "converted", "match": "exact", "decided_by": None, "to_release": 115,
+         "candidates": [{"best": True, "target": q.upper(), "bridges": 0}]}
+        for q in body["identifiers"]
+    ]
+    return {"results": results}
+
+
+def request(method, url, timeout=None, json=None):
+    path = url.split("/api/v1", 1)[1]
+    asked.append([method, path, json])
+    key = path.rsplit("/", 1)[-1]
+    refusals = scenario["refusals"].get(key, [])
+    if refusals:
+        code, wait = refusals.pop(0)
+        headers = {"Retry-After": str(wait)} if wait is not None else {}
+        error = {"code": code, "message": "stub", "request_id": "r"}
+        return Answer(STATUS[code], {"error": error}, headers)
+    return Answer(200, answer(path, json), {"Idtrack-Graph-Digest": "d1"})
+
+
+sys.modules["requests"] = types.SimpleNamespace(request=request)
+sys.modules["time"] = types.SimpleNamespace(sleep=slept.append)
+outcome = "written"
+try:
+    exec(compile(recipe, "recipe", "exec"), {"__name__": "__main__"})
+except Exception as refusal:
+    outcome = f"stopped: {refusal}"
+table = open("mapping.tsv").read() if os.path.exists("mapping.tsv") else ""
+print(json.dumps({"asked": asked, "slept": slept, "table": table, "outcome": outcome}))
+`;
+
+interface Run {
+  asked: [string, string, { identifiers?: string[]; from_release?: number } | null][];
+  slept: number[];
+  table: string;
+  outcome: string;
+}
+
+function runPython(scenario: {
+  batch_max: number;
+  margin: number | null;
+  from_release: number | null;
+  refusals: Record<string, [string, number | null][]>;
+}): Run {
+  const folder = mkdtempSync(join(tmpdir(), "recipe-"));
+  try {
+    const out = execFileSync("python3", ["-c", STUB, JSON.stringify(scenario)], {
+      input: pipelinePython(BASE),
+      cwd: folder,
+      encoding: "utf8",
+    });
+    return JSON.parse(out) as Run;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 describe("the recipes of a whole feature list", () => {
@@ -19,7 +125,7 @@ describe("the recipes of a whole feature list", () => {
     });
     expect(out.trim()).toBe("ok");
     // The escapes are the recipe's own: a newline and a tab written as Python writes them.
-    expect(code).toContain('to_release {targets.pop()}\\n")');
+    expect(code).toContain('to_release {targets.pop()}\\n"');
     expect(code).toContain('delimiter="\\t"');
     expect(code).not.toContain("\t");
   });
@@ -64,6 +170,87 @@ describe("the recipes of a whole feature list", () => {
       expect(code).toMatch(/band %?\{?.*to.*releases, margin/);
       expect(code).toContain("read_at");
     }
+  });
+
+  it("Python, against a stub: retries as the vocabulary says (500 once, 408, 429), a seeded spread of the list dated", () => {
+    const run = runPython({
+      batch_max: 2,
+      margin: null,
+      from_release: null,
+      refusals: {
+        vocabulary: [["rate_limited", 3]], // before the vocabulary is read: retried as its wait names
+        "source-inference": [["request_timeout", null]], // 408: sent again at once
+        batch: [["internal_error", null]], // 500 once: a few seconds, then again
+      },
+    });
+    expect(run.outcome).toBe("written");
+    // The waits slept: Retry-After's 3 s, nothing for the 408, 2 s for the 500.
+    expect(run.slept).toEqual([3, 2]);
+    const paths = run.asked.map(([method, path]) => `${method} ${path}`);
+    expect(paths.filter((p) => p.endsWith("/source-inference"))).toHaveLength(2);
+    expect(paths.filter((p) => p.endsWith("/convert/batch"))).toHaveLength(4); // 3 batches, the first twice
+    // The list of 5 dated by 2 of its identifiers evenly spaced (the 0th and the 2nd), not by its first 2.
+    const inference = run.asked.find(([, path]) => path.endsWith("/source-inference"));
+    expect(inference?.[2]?.identifiers).toEqual(["TP53", "BRCA1"]);
+    // A margin of null: no from_release in any batch's body (the key left out, not sent as null).
+    for (const [, path, body] of run.asked)
+      if (path.endsWith("/convert/batch")) expect(Object.keys(body ?? {})).not.toContain("from_release");
+    const first = run.table.split("\n")[0] ?? "";
+    expect(first).toContain(
+      "idtrack-web 9.9.9 at https://idtrack.example/api/v1, IDTrack 8.8.8, organism homo_sapiens",
+    );
+    expect(first).toContain("graph d1");
+    expect(first).toContain("source inference on 2 of 5 distinct identifiers, evenly spaced: band 50 to 51");
+    expect(first).toContain("margin null; the list does not date itself");
+    expect(first).toMatch(/, to_release 115$/);
+    expect(run.table.split("\n")).toHaveLength(1 + 1 + 5 + 1); // the line, the head, a row per identifier, the end
+  });
+
+  it("Python, against a stub: a dated list sends its release; a code the vocabulary calls final stops at once", () => {
+    const dated = runPython({ batch_max: 1000, margin: 3, from_release: 50, refusals: {} });
+    for (const [, path, body] of dated.asked) if (path.endsWith("/convert/batch")) expect(body?.from_release).toBe(50);
+    expect(dated.table).toContain("from_release 50 (source inference on 5 of 5 distinct identifiers: band 50 to 51");
+    const refused = runPython({
+      batch_max: 1000,
+      margin: 3,
+      from_release: 50,
+      refusals: { batch: [["invalid_request", null]] },
+    });
+    expect(refused.outcome).toMatch(/^stopped: invalid_request: stub/);
+    expect(refused.asked.filter(([, path]) => path.endsWith("/convert/batch"))).toHaveLength(1);
+    expect(refused.slept).toEqual([]);
+  });
+
+  it.runIf(has("Rscript"))(
+    "the R recipe spreads its sample over the list as the Python one does",
+    () => {
+      const code = pipelineR(BASE);
+      const line = /^ {2}sample <- .*$/m.exec(code)?.[0] ?? "";
+      expect(line).toContain("floor(");
+      const out = execFileSync(
+        "Rscript",
+        ["-e", `distinct <- sprintf("g%d", 0:2499); n <- 1000\n${line.trim()}\ncat(sample, sep = " ")`],
+        { encoding: "utf8" },
+      );
+      const python = Array.from({ length: 1000 }, (_, i) => `g${String(Math.floor((i * 2500) / 1000))}`);
+      expect(out.trim().split(" ")).toEqual(python);
+    },
+    60_000,
+  );
+
+  it("both retry by the vocabulary's retryable set, and leave from_release out where none is sent", () => {
+    for (const code of [pipelinePython(BASE), pipelineR(BASE)]) {
+      expect(code).toContain("/vocabulary");
+      expect(code).toContain("retryable");
+      expect(code).toContain("/version");
+      expect(code).toMatch(/api_version/);
+      expect(code).toMatch(/idtrack_version/);
+      expect(code).toContain("evenly spaced");
+      // Not a list of statuses of its own: the vocabulary's.
+      expect(code).not.toContain("status_code in (429, 503)");
+      expect(code).not.toContain("%in% c(429, 503)");
+    }
+    expect(pipelinePython(BASE)).not.toContain('"from_release": FROM_RELEASE');
   });
 
   it("both send a batch in halves when request_budget_exceeded comes again, a name and its copies kept together", () => {
