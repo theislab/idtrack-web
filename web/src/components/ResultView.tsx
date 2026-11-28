@@ -34,8 +34,6 @@ import { Tabs, type TabItem } from "./v2/Tabs";
 import "../styles/result.css";
 import "../styles/answer.css";
 
-export { ResultSkeleton } from "./ResultSkeleton";
-
 /** The caption of the drawing: what is drawn (its claim), then how to read it, on a press. The marks are named by the
  *  key above it, the assemblies by the drawing's bands and the candidates drawn by the line under the drawing: the
  *  caption says none of them again. */
@@ -98,7 +96,7 @@ function EvidenceList({
 
 /** The text of the api's answer shown at first; a longer answer is shown whole on a press (it is copied and saved
  *  whole), so that opening it never lays out hundreds of kilobytes in one task. */
-export const RAW_SHOWN = 40_000;
+const RAW_SHOWN = 40_000;
 
 /** The api's answer as sent, or indented for reading with every value's text kept (lib/jsonView.ts). */
 function RawAnswer({ raw, apiUrl }: { raw: string; apiUrl: string | null }) {

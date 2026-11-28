@@ -47,7 +47,7 @@ let opened: string[] = [];
 /** Whether the site was updated since this page was opened: its page, asked again past the browser's cache (within
  *  PAGE_TIMEOUT_MS), answers 200 and names an entry script that the running page does not. Anything else (no answer,
  *  another status, the same entry) is not an update. */
-export async function siteUpdated(): Promise<boolean> {
+async function siteUpdated(): Promise<boolean> {
   try {
     const response = await fetch("/", {
       cache: "no-cache",

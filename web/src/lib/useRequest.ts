@@ -32,7 +32,7 @@ import {
 import { loadStore } from "./loadStore";
 
 /** The longest wait of `Retry-After` after which a read is asked again by itself (longer: the person decides). */
-export const AUTO_RETRY_MAX_SECONDS = 120;
+const AUTO_RETRY_MAX_SECONDS = 120;
 
 /** A refusal the api asks to repeat after a wait it names. */
 export function waitsToRetry(error: AnyRequestError): error is ApiError {
@@ -41,7 +41,7 @@ export function waitsToRetry(error: AnyRequestError): error is ApiError {
 
 /** The waits of a read that found no server and named none, in seconds: the n-th failure in a row waits the n-th
  *  (the last one again after it). */
-export const BACKOFF_SECONDS = [5, 10, 20, 40, 60] as const;
+const BACKOFF_SECONDS = [5, 10, 20, 40, 60] as const;
 
 /** What happens next after a failure: asked again after a wait (`seconds`, counted from the failure), when the
  *  browser's connection returns (it is offline), when the server answers again (its wait is longer than this page
