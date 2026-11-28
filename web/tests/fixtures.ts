@@ -3,7 +3,7 @@
 // api sent it.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ConversionResult, GraphDescription, VocabularyResponse } from "../src/api/types";
+import type { ConversionResult, GraphDescription, ShowcaseResponse, VocabularyResponse } from "../src/api/types";
 
 export interface Recorded {
   organism: string;
@@ -51,4 +51,17 @@ export function fixture(organism: string, name: string): Recorded {
 /** The api's vocabulary as recorded (it is the same for every graph: idtrack's tables and the api's error codes). */
 export function vocabularyResponse(): VocabularyResponse {
   return JSON.parse(fixture("sus_scrofa", "vocabulary").raw) as VocabularyResponse;
+}
+
+/** The human graph's showcase as the api sent it (`GET .../showcase`), and each of its answers by its place. */
+export function showcaseResponse(): ShowcaseResponse {
+  return JSON.parse(fixture("homo_sapiens", "showcase").raw) as ShowcaseResponse;
+}
+
+export function showcaseAnswers(): { name: string; result: ConversionResult }[] {
+  const body = showcaseResponse();
+  return [
+    ...body.journeys.map((j, i) => ({ name: `homo_sapiens/showcase journey ${i + 1}`, result: j.result })),
+    ...body.cases.map((c, i) => ({ name: `homo_sapiens/showcase case ${i + 1} (${c.kind})`, result: c.result })),
+  ].filter((a): a is { name: string; result: ConversionResult } => a.result !== null);
 }

@@ -1,11 +1,10 @@
 // What Explore's stories draw of a graph's showcase (`GET /organisms/{organism}/showcase`), read from its answers:
-// the journey up close (the first case of kind `lineage`), the gallery's cards (every other case, the other lineage
-// cases among them), and the longest journey any of its answers takes. The card of a step across an assembly change
-// is the answer of the showcase (a case or a journey) that crosses one with the most changes of id on its best path,
-// of those no other card or view shows: the plainest handoff is kept only where the graph has none more convoluted.
+// the journey up close (the first case of kind `lineage`), the gallery's cards (every other case, in the showcase's
+// order: the order of the tour above an answer and of the palette, so a kind names one case on every view), and the
+// longest journey any of its answers takes.
 import type { ConversionResult, ShowcaseResponse } from "../../api/types";
-import { holdsKind } from "../home/caseKinds";
-import { convolution, journeySteps } from "../path/steps";
+import { isCaseKind } from "../home/caseKinds";
+import { journeySteps } from "../path/steps";
 
 type ShowcaseCase = ShowcaseResponse["cases"][number];
 
@@ -14,6 +13,8 @@ export interface StoriesOf {
   upClose: ShowcaseCase | null;
   /** The gallery's cards, in the showcase's order. */
   cases: ShowcaseCase[];
+  /** The showcase's cases of a kind the page knows (the count of the tour above an answer and of the palette). */
+  total: number;
   /** The most steps of Ensembl's history on the best path of any answer of the showcase. */
   longest: number;
 }
@@ -26,34 +27,9 @@ const historySteps = (r: ConversionResult) =>
 
 export function storiesOf(showcase: ShowcaseResponse): StoriesOf {
   const upClose = showcase.cases.find((c) => c.kind === "lineage" && c.result) ?? null;
-  const rest = showcase.cases.filter((c) => c !== upClose);
-  const shownIds = new Set(
-    [upClose, ...rest.filter((c) => c.kind !== "handoff")].flatMap((c) => (c?.result ? [c.result.query_id] : [])),
-  );
-  // The handoff card: of the answers that cross an assembly change and are no other card's, the most changes of id
-  // (ties: the measure of the journeys, then the showcase's order, its own handoff case first).
-  const own = rest.find((c) => c.kind === "handoff") ?? null;
-  const pool = [
-    ...(own ? [own] : []),
-    ...showcase.journeys.map((j): ShowcaseCase => ({
-      kind: "handoff",
-      query: j.query,
-      result: j.result ?? null,
-      error: j.error ?? null,
-    })),
-  ].filter(
-    (c): c is ShowcaseCase & { result: ConversionResult } =>
-      answered(c.result) && holdsKind("handoff", c.result) && !shownIds.has(c.result.query_id),
-  );
-  const better = (a: ConversionResult, b: ConversionResult | null) => {
-    if (!b) return true;
-    const [x, y] = [convolution(a), convolution(b)];
-    return x.idChanges > y.idChanges || (x.idChanges === y.idChanges && x.total > y.total);
-  };
-  let handoff: ShowcaseCase | null = own;
-  for (const c of pool) if (better(c.result, handoff?.result ?? null)) handoff = { ...c, kind: "handoff" };
-  const cases = rest.map((c) => (c === own && handoff ? handoff : c));
+  const cases = showcase.cases.filter((c) => c !== upClose);
   const answers = [...showcase.cases.map((c) => c.result), ...showcase.journeys.map((j) => j.result)].filter(answered);
   const longest = Math.max(0, ...answers.map(historySteps));
-  return { upClose, cases, longest };
+  const total = showcase.cases.filter((c) => isCaseKind(c.kind)).length;
+  return { upClose, cases, longest, total };
 }

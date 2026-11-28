@@ -1,6 +1,7 @@
 // The kinds of step the figures draw (DESIGN.md, "The figure grammar"): which glyph a step of the api's explained path
 // takes, and the hue of its family. The marks themselves are drawn by glyphs.tsx.
 import type { PathStep } from "../../api/types";
+import { crossesAssembly } from "../../lib/path/assembly";
 
 export type Glyph =
   /** A new version or a replacement in Ensembl's id history: a tick across the gene's bar. */
@@ -39,16 +40,6 @@ export const HUE: Record<Glyph, Hue> = {
 
 const EVENTS = new Set(["split", "merge", "split_and_merge"]);
 
-/** A history step whose two ends lie on different assemblies. */
-export function crossesAssemblies(step: PathStep): boolean {
-  return (
-    (step.kind === "history" || step.kind === "self_loop") &&
-    step.old_assembly !== null &&
-    step.assembly !== null &&
-    step.old_assembly !== step.assembly
-  );
-}
-
 /** A split, a merge, or both. */
 export function isEvent(step: PathStep): boolean {
   return step.kind === "history" && EVENTS.has(step.reason);
@@ -57,7 +48,7 @@ export function isEvent(step: PathStep): boolean {
 /** The glyph of a step of the api's explained path, by its kind (and, for history, its reason and assemblies; for an
  *  entry, the kind of the identifier it reads: an external id or a synonym is read through its database). */
 export function glyphOf(step: PathStep, sourceKind?: string): Glyph {
-  if (crossesAssemblies(step)) return "handoff";
+  if (crossesAssembly(step)) return "handoff";
   if (step.kind === "self_loop") return "loop";
   if (step.kind === "history") return isEvent(step) ? "event" : "version";
   if (step.kind === "bridge_near" || step.kind === "bridge_far") return "bridge";

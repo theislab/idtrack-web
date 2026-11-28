@@ -2,7 +2,11 @@
 // the kind of phenomenon its answer shows, and the answer: api/idtrack_web_api/showcase_data/). What is written here
 // is what a kind means, once for every organism: a title and the concept in plain words, after IDTrack's documentation
 // (each links to the section that states it). The facts of each case (its identifier, releases, scores, genes) are
-// read from its answer on the card, never written here.
+// read from its answer on the card, never written here; the card's one line (`caseLine`) is read from it too.
+import type { ConversionResult, PathStep } from "../../api/types";
+import { databaseLabel } from "../databases";
+import { crossesAssembly } from "../path/assembly";
+import { journeySteps, stableId } from "../path/steps";
 import type { CaseKind } from "./caseKinds";
 
 /** A conversion as the page's address writes it (`/convert?organism=&id=&from=&to=&db=`). */
@@ -104,3 +108,72 @@ export const KIND_TEXT: Record<CaseKind, KindText> = {
     href: HISTORY,
   },
 };
+
+const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+const isHistory = (s: PathStep) => s.kind === "history" || s.kind === "self_loop";
+/** A history step's releases in Ensembl's direction ("64→65"). */
+const releasesOf = (s: PathStep) => `${s.old_release ?? "—"}→${s.new_release ?? "—"}`;
+/** The step of the most other ids by a count (`splits` or `merges`), the first of the path where equal. */
+const widest = (steps: readonly PathStep[], by: "splits" | "merges") =>
+  steps.reduce<PathStep | undefined>((top, s) => (s[by] > (top?.[by] ?? 0) ? s : top), undefined);
+
+/** What a case's answer shows, in the shortest true sentence read from its fields (the gallery card's line under its
+ *  sketch; the rest is in the card's (i) and the answer): what Ensembl recorded on the best path that makes it a case
+ *  of its kind, or what IDTrack did. `assemblyName` names an assembly by its key, as the graph names it. */
+export function caseLine(kind: CaseKind, result: ConversionResult, assemblyName: (key: number) => string): string {
+  const steps = journeySteps(result);
+  const history = steps.filter(isHistory);
+  const best = result.candidates.filter((c) => c.best);
+  switch (kind) {
+    case "lineage": {
+      const ids = new Set(history.flatMap((s) => [s.source, s.target]).flatMap((id) => (id ? [stableId(id)] : [])));
+      return `${count(history.length, "step")} through ${count(ids.size, "stable id")}, on every assembly.`;
+    }
+    case "new_version": {
+      const versions = history.filter((s) => s.reason === "new_version");
+      const releases = versions.flatMap((s) => [s.old_release, s.new_release]).filter((r): r is number => r !== null);
+      const span = releases.length ? `, releases ${Math.min(...releases)}–${Math.max(...releases)}` : "";
+      return `${count(versions.length, "new version")}${span}.`;
+    }
+    case "replaced": {
+      const step = history.find((s) => s.reason === "replaced");
+      return step ? `Replaced by ${stableId(step.target)} at ${releasesOf(step)}.` : "Replaced by another id.";
+    }
+    case "split": {
+      const step = widest(history, "splits");
+      return step ? `At ${releasesOf(step)} one gene became ${step.splits + 1}.` : "One gene became several.";
+    }
+    case "merge": {
+      const step = widest(history, "merges");
+      return step ? `At ${releasesOf(step)}, ${step.merges + 1} genes became one.` : "Several genes became one.";
+    }
+    case "handoff": {
+      const across = history.filter(crossesAssembly);
+      const names = [...new Set(across.map((s) => `${assemblyName(s.old_assembly)} → ${assemblyName(s.assembly)}`))];
+      return `${count(across.length, "step")} across assemblies: ${names.join(", ")}.`;
+    }
+    case "bridge": {
+      const near = steps.find((s) => s.kind === "bridge_near");
+      return near
+        ? `History ends; a bridge through ${near.target} carries it on.`
+        : "History ends; a bridge carries it on.";
+    }
+    case "renamed":
+    case "final": {
+      const targets = [...new Set(best.map((c) => c.target))];
+      const database = result.final_database === null ? "Ensembl" : databaseLabel(result.final_database);
+      const more = targets.length > 2 ? ` and ${targets.length - 2} more` : "";
+      return `${database} at ${result.to_release}: ${targets.slice(0, 2).join(", ")}${more}.`;
+    }
+    case "tie":
+      return `${count(new Set(best.map((c) => stableId(c.gene))).size, "gene")} tie; IDTrack picks none.`;
+    case "other_release": {
+      const genes = new Set(result.other_readings.filter((r) => r.reason === "other_release").flatMap((r) => r.genes));
+      return `It names ${count(genes.size, "other gene")} at other releases.`;
+    }
+    case "retired":
+      return `No gene answers it at ${result.to_release}.`;
+    case "refused":
+      return "A step between the mitochondrial genome and a nuclear gene is refused.";
+  }
+}

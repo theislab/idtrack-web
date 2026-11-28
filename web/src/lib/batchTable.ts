@@ -2,7 +2,7 @@
 // were read at, the rows of the table sorted and filtered. Everything is counted from the api's answer as sent; no
 // value is changed, rounded or invented.
 import type { ConversionResult, PathStep } from "../api/types";
-import { crossesAssemblies } from "../components/figure/glyph";
+import { crossesAssembly } from "./path/assembly";
 import { looksLikeSpreadsheetDate } from "./batchList";
 import { cautionCount, evidenceOf, type EvidenceMark } from "./evidence";
 import { RECORD, SUCCESSOR_CRITERIA } from "./resultWords";
@@ -175,7 +175,7 @@ export function crossedOf(result: ConversionResult): Crossed | null {
           kinds.add(kind);
           if (old !== null && next !== null) events.push({ kind, old, new: next });
         }
-        if (crossesAssemblies(step)) {
+        if (crossesAssembly(step)) {
           kinds.add("handoff");
           if (old !== null && next !== null) events.push({ kind: "handoff", old, new: next });
         }

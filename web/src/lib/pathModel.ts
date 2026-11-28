@@ -12,6 +12,7 @@
 // (`decided_by`: "the runner-up (the first pair that is not best)").
 import type { Candidate, ConversionResult, PathNode, PathStep } from "../api/types";
 import { databaseLabel } from "./databases";
+import { crossesAssembly } from "./path/assembly";
 
 /** How a step is drawn. One hue per kind; the same everywhere on the page. */
 export type StepHue = "history" | "event" | "external" | "ink";
@@ -253,10 +254,7 @@ export function buildModel(result: ConversionResult): PathModel {
     const direction =
       api.kind === "history" || api.kind === "self_loop" ? historyDirection(api, nodeMap, result) : null;
     const [sourceRelease, targetRelease] = stepReleases(api, direction, result);
-    const handoff =
-      api.kind === "history" && api.old_assembly !== null && api.assembly !== null && api.old_assembly !== api.assembly
-        ? { old: api.old_assembly, new: api.assembly }
-        : null;
+    const handoff = crossesAssembly(api) ? { old: api.old_assembly, new: api.assembly } : null;
     const users = usedBy.get(index) ?? [];
     return {
       index,

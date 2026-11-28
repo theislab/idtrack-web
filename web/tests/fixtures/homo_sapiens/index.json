@@ -1564,5 +1564,15 @@
   "status": 200,
   "content_type": "application/json",
   "file": "convert_backward_life_at_61.json"
+ },
+ {
+  "name": "showcase",
+  "method": "GET",
+  "path": "/organisms/homo_sapiens/showcase",
+  "query": {},
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "showcase.json"
  }
 ]

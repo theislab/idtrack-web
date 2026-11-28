@@ -6,7 +6,13 @@ import { HORIZONTAL_METRICS, layoutPath, shownCandidates } from "../src/lib/path
 import { buildModel } from "../src/lib/pathModel";
 import { assemblyNames, readingOrder, readingText, stepFacts, stepSentence } from "../src/lib/pathReading";
 import { readVocabulary } from "../src/lib/vocabulary";
-import { conversions, description, vocabularyResponse } from "./fixtures";
+import { glyphOf } from "../src/components/figure/glyph";
+import { figureModel } from "../src/lib/explore/figureModel";
+import { journeyModel } from "../src/lib/home/journeyModel";
+import { anatomyOf } from "../src/lib/anatomy";
+import { crossesAssembly } from "../src/lib/path/assembly";
+import { convolution, journeySteps } from "../src/lib/path/steps";
+import { conversions, description, fixture, showcaseAnswers, vocabularyResponse } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 
@@ -266,6 +272,55 @@ describe("answers without a path", () => {
       expect(model.span).toBeNull();
     },
   );
+});
+
+// A step across an assembly change is one predicate (lib/path/assembly.ts), so every view that draws or counts one
+// agrees: the answer's model (its drawing, its reading, its anatomy, Method's stage figure), the measure of how
+// convoluted an answer is, Explore's figure up close and its journeys, and the glyph of every figure.
+describe("a step across an assembly change, on every view", () => {
+  const robo2 = JSON.parse(fixture("mus_musculus", "convert_robo2").raw) as ConversionResult;
+  const answers: [string, ConversionResult][] = [
+    ...withPath.map(({ entry, result }): [string, ConversionResult] => [`${entry.organism}/${entry.name}`, result]),
+    ...showcaseAnswers().map(({ name, result }): [string, ConversionResult] => [name, result]),
+    ["mus_musculus/convert_robo2", robo2],
+  ];
+  const counts = (result: ConversionResult) => {
+    const best = journeySteps(result);
+    const model = buildModel(result);
+    const steps = new Map(model.steps.map((s) => [s.api, s]));
+    return {
+      predicate: best.filter(crossesAssembly).length,
+      convolution: convolution(result).handoffs,
+      answer: best.filter((s) => steps.get(s)?.handoff).length,
+      glyph: best.filter((s) => glyphOf(s) === "handoff").length,
+      figure: figureModel(result)?.steps.filter((s) => s.handoff).length ?? null,
+      journey: journeyModel(result)?.marks.filter((m) => m.kind === "handoff").length ?? null,
+    };
+  };
+
+  it.each(answers.filter(([, r]) => journeySteps(r).length > 0))("%s: every view counts the same", (_, result) => {
+    const c = counts(result);
+    expect(c.convolution).toBe(c.predicate);
+    expect(c.answer).toBe(c.predicate);
+    expect(c.glyph).toBe(c.predicate);
+    if (c.figure !== null) expect(c.figure).toBe(c.predicate);
+    if (c.journey !== null) expect(c.journey).toBe(c.predicate);
+  });
+
+  it("holds a re-mapping of a gene to itself across an assembly change: a handoff on the answer, as on Explore", () => {
+    const loops = answers.filter(([, r]) => journeySteps(r).some((s) => s.kind === "self_loop" && crossesAssembly(s)));
+    expect(loops.length).toBeGreaterThan(0);
+  });
+
+  it("counts mouse Robo2's two steps across an assembly change (GRCm37→GRCm38 a re-mapping) as two everywhere", () => {
+    expect(counts(robo2)).toEqual({ predicate: 2, convolution: 2, answer: 2, glyph: 2, figure: 2, journey: 2 });
+    const loop = journeySteps(robo2).find((s) => s.kind === "self_loop" && crossesAssembly(s));
+    expect(loop).toBeDefined();
+    const step = buildModel(robo2).steps.find((s) => s.api === loop);
+    expect(step?.handoff).toEqual({ old: loop?.old_assembly, new: loop?.assembly });
+    // The anatomy counts it with the other one.
+    expect(anatomyOf(robo2, buildModel(robo2), []).walked.handoffs).toBe(2);
+  });
 });
 
 export type { ConversionResult };

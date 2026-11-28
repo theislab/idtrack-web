@@ -7,9 +7,10 @@
 import { docsPage } from "../../lib/links";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { Candidate, ConversionResult, GraphDescription, PathStep, ShowcaseResponse } from "../../api/types";
-import { bestSteps, isCaseKind, isHandoff, type CaseKind } from "../../lib/home/caseKinds";
+import { bestSteps, isCaseKind, type CaseKind } from "../../lib/home/caseKinds";
+import { crossesAssembly } from "../../lib/path/assembly";
 import { conceptClauses, ensemblSteps, journeySteps, walksBack, type EnsemblStep } from "../../lib/path/steps";
-import { KIND_TEXT } from "../../lib/home/cases";
+import { caseLine, KIND_TEXT } from "../../lib/home/cases";
 import { isEnsembl } from "../../lib/home/journeyModel";
 import { caseHref, caseQueryOf } from "../../lib/home/links";
 import { databaseLabel } from "../../lib/databases";
@@ -313,7 +314,7 @@ export function CaseStory({
     }
     case "handoff":
     case "lineage": {
-      const hand = journeySteps(result).filter(isHandoff);
+      const hand = journeySteps(result).filter(crossesAssembly);
       return (
         <>
           {read} is {answer}, {back ? "walked back " : ""}across{" "}
@@ -476,11 +477,15 @@ const KEY: [KeyMark, ReactNode, string][] = [
 export function CaseGallery({
   graph,
   cases,
+  total = null,
   letter = null,
   level = 2,
 }: {
   graph: GraphDescription;
   cases: readonly ShowcaseCase[];
+  /** The showcase's cases, the count of the tour above an answer, where the gallery shows fewer (the lineage drawn up
+   *  close below it); null: as many as the cards. */
+  total?: number | null;
   /** The panel's letter in the page it stands on (none: no letter). */
   letter?: string | null;
   /** The level of the gallery's heading (its cards one below). */
@@ -500,6 +505,7 @@ export function CaseGallery({
   };
   const H = level === 2 ? "h2" : "h3";
   const Card = level === 2 ? "h3" : "h4";
+  const assemblyName = (key: number) => graph.assemblies.find((a) => a.assembly === key)?.name ?? String(key);
   const id = useId();
   const shown = cases.filter(
     (c): c is ShowcaseCase & { kind: CaseKind; result: ConversionResult } => Boolean(c.result) && isCaseKind(c.kind),
@@ -542,7 +548,8 @@ export function CaseGallery({
         ) : null}
         <H id={`${id}-title`}>What can happen to a gene id</H>
         <p className="home-section-head__aside">
-          {plural(shown.length, "case")} of this graph, each drawn from its answer
+          {plural(total ?? shown.length, "case")} of this graph, each drawn from its answer
+          {total !== null && total > shown.length ? ", one up close below" : ""}
         </p>
         <HoverCard
           className="cases-key"
@@ -655,6 +662,7 @@ export function CaseGallery({
                   {item.result.to_release}
                 </span>
               </p>
+              <p className="case__what">{caseLine(item.kind, item.result, assemblyName)}</p>
               {cautions.length ? (
                 <div className="case__evidence case__evidence--cautions">
                   <Evidence

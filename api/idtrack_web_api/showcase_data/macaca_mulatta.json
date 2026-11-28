@@ -1,255 +1,728 @@
 {
-  "checked_on": "19866fe1699f8de855226a1f8fbf4dc97c4c6e912bc21095ea1a708f289668fa",
-  "journeys": [
-    {
-      "identifier": "CRYGA",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "CYP4F11",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "HIST1H2AB",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "HIST1H2BJ",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "HIST2H2AB",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "HIST2H2BF",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "HIST3H3",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "LANCL1",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "PHLDB1",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "REG3A",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "VGNC Symbol"
-    },
-    {
-      "identifier": "ENSMMUG00000001439.2",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000025312.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000027809.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000031195.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000033241.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000035491.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000035618.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000035619.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000035649.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000035857.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000035955.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000036081.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000036094.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000036581.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000049269.1",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000049315.1",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000049571.1",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000051900.1",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000052603.1",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000053546.1",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000053886.1",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMMUG00000059906.1",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    }
-  ],
-  "cases": [
-    {
-      "kind": "split",
-      "identifier": "ENSMMUG00000049409",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "lineage",
-      "identifier": "ENSMMUG00000058070",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "renamed",
-      "identifier": "LOC107000794",
-      "from_release": 86,
-      "to_release": null,
-      "final_database": "NCBI gene (formerly Entrezgene)"
-    },
-    {
-      "kind": "new_version",
-      "identifier": "ENSMMUG00000025592",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "kind": "merge",
-      "identifier": "ENSMMUG00000062911",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "final",
-      "identifier": "RNASE3",
-      "from_release": 86,
-      "to_release": null,
-      "final_database": "NCBI gene (formerly Entrezgene)"
-    },
-    {
-      "kind": "handoff",
-      "identifier": "ENSMMUG00000001329",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "kind": "refused",
-      "identifier": "MT-ND1",
-      "from_release": 97,
-      "to_release": null,
-      "final_database": null
-    }
-  ]
+ "checked_on": "19866fe1699f8de855226a1f8fbf4dc97c4c6e912bc21095ea1a708f289668fa",
+ "journeys": [
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "HIST1H2BL",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 7,
+    "merges": 6,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 17
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "IFNA21",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 5,
+    "merges": 6,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 15
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "HIST3H2BB",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 2,
+    "merges": 4,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 10
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "OR5H6",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 10
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "CRYGA",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 3,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 9
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "HIST2H2AB",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 2,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 9
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "OR6C4",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "OR4F6",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "OR6C1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "OR8B8",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000032722.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 8,
+    "merges": 9,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 21
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000024463.2",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 8,
+    "merges": 8,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 20
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000027364.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 8,
+    "merges": 8,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 20
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000024062.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 7,
+    "merges": 8,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 19
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000024374.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 7,
+    "merges": 8,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 19
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000027787.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 7,
+    "merges": 8,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 19
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000030756.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 9,
+    "merges": 6,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 19
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000001440.2",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 7,
+    "merges": 7,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 18
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000025963.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 8,
+    "merges": 6,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 18
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000001439.2",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 6,
+    "merges": 7,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 17
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000022054.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 7,
+    "merges": 6,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 17
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000024134.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 6,
+    "merges": 7,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 17
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000025795.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 7,
+    "merges": 6,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 17
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000026565.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 8,
+    "merges": 5,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 17
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000058070.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 6,
+    "merges": 11,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 21
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000059906.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 8,
+    "merges": 9,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 21
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000049571.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 8,
+    "merges": 8,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 20
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000050171.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 8,
+    "merges": 8,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 20
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000050377.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 9,
+    "merges": 7,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 20
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000050806.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 7,
+    "merges": 9,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 20
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000051900.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 6,
+    "merges": 10,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 20
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMMUG00000053886.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 6,
+    "merges": 10,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 20
+   }
+  }
+ ],
+ "cases": [
+  {
+   "kind": "lineage",
+   "explain": true,
+   "final_database": null,
+   "from_release": 85,
+   "identifier": "ENSMMUG00000027326",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 12,
+    "merges": 12,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 28
+   }
+  },
+  {
+   "kind": "tie",
+   "explain": true,
+   "final_database": null,
+   "from_release": 98,
+   "identifier": "ENSMMUG00000059055",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 9,
+    "merges": 10,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 23
+   }
+  },
+  {
+   "kind": "split",
+   "explain": true,
+   "final_database": null,
+   "from_release": 85,
+   "identifier": "ENSMMUG00000027320",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 9,
+    "merges": 8,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 21
+   }
+  },
+  {
+   "kind": "handoff",
+   "explain": true,
+   "final_database": null,
+   "from_release": 85,
+   "identifier": "ENSMMUG00000027365",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 9,
+    "merges": 8,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 21
+   }
+  },
+  {
+   "kind": "final",
+   "explain": true,
+   "final_database": "VGNC Symbol",
+   "from_release": 48,
+   "identifier": "HIST1H2AB",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 7,
+    "merges": 7,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 18
+   }
+  },
+  {
+   "kind": "merge",
+   "explain": true,
+   "final_database": null,
+   "from_release": 85,
+   "identifier": "ENSMMUG00000033548",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 4,
+    "merges": 7,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 15
+   }
+  },
+  {
+   "kind": "new_version",
+   "explain": true,
+   "final_database": null,
+   "from_release": 85,
+   "identifier": "ENSMMUG00000025193",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 4,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 10
+   }
+  },
+  {
+   "kind": "bridge",
+   "explain": true,
+   "final_database": null,
+   "from_release": 98,
+   "identifier": "ENSMMUG00000056602",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 1,
+    "handoffs": 1,
+    "history": 1,
+    "total": 7
+   }
+  },
+  {
+   "kind": "other_release",
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "C5orf39",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 0,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 5
+   }
+  },
+  {
+   "kind": "renamed",
+   "explain": true,
+   "final_database": "HGNC Symbol",
+   "from_release": 48,
+   "identifier": "MT2A",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 5
+   }
+  },
+  {
+   "kind": "retired",
+   "explain": true,
+   "final_database": null,
+   "from_release": 85,
+   "identifier": "ENSMMUG00000006721",
+   "to_release": null,
+   "measure": {
+    "id_changes": 0,
+    "splits": 0,
+    "merges": 0,
+    "bridges": 0,
+    "handoffs": 0,
+    "history": 0,
+    "total": 0
+   }
+  }
+ ],
+ "found": {
+  "rule": "Every history edge between two stable ids of the graph is read through IDTrack's public graph interface (the lineages of every gene id). The chains of such edges, each edge taken at or after the release the one before it ends, are weighed edge by edge as the measure weighs a step (a change of id, the width of the split and of the merge it is part of, a change of assembly), and the 2,000 heaviest chains with a first id and a last id no heavier chain has are kept, at most three of one family of ids. Each chain gives up to seven conversions: its first id from the release of its first edge to the last release, and the version read there from its own release; its last id from the release of its last edge back to the first release, and the version read there; and the first id's name (else the last id's), read at the first release at which the graph answers in one of the organism's name databases (its symbol databases, then NCBI's symbols: the first that names the gene there) and answered in the first of them the graph answers in at its last release (and, where that is another, also in the database that names it), and the same name read without a release as an Ensembl gene. Every answer is scored by the measure (convolution). The cases: repeatedly the highest-scoring answer that holds a kind no case has yet, of a family of ids no case has yet, whose cautions are those the kind allows, taken as the kind it holds that the fewest allowed answers hold; in the file by the measure. The journeys: in each of the three forms of query, the highest-scoring answers with a best answer and its path whose cautions every kind allows, one per family of ids, none of a case's family. Ties by the history steps, then by the identifier.",
+  "script": "scripts/make_showcase.py",
+  "commit": "cedb9f14ce1d8db190d3c8674bd9446ce13ad6dd",
+  "date": "2026-11-28",
+  "graph": {
+   "content_digest": "19866fe1699f8de855226a1f8fbf4dc97c4c6e912bc21095ea1a708f289668fa",
+   "package_version": "none: built from a source folder, not an installed idtrack",
+   "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540"
+  },
+  "edges": 14108,
+  "chains": 651,
+  "conversions": 2407,
+  "names": {
+   "release": 48,
+   "read": [
+    "HGNC Symbol",
+    "NCBI gene (formerly Entrezgene)"
+   ],
+   "answer": "VGNC Symbol"
+  }
+ }
 }

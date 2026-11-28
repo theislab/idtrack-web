@@ -4,7 +4,8 @@
 // what changed into a release stands at that release; a transition between releases apart is kept whole in the note.
 import { scaleLinear } from "d3-scale";
 import type { ConversionResult, HistoryResponse, PathStep, ShowcaseResponse } from "../../api/types";
-import { bestSteps, isCaseKind, isHandoff } from "../home/caseKinds";
+import { bestSteps, isCaseKind } from "../home/caseKinds";
+import { crossesAssembly } from "../path/assembly";
 import { KIND_TEXT } from "../home/cases";
 import { groupedInteger } from "../numbers";
 
@@ -172,7 +173,7 @@ function caseStep(kind: string, result: ConversionResult): PathStep | null {
       return find((s) => s.reason === "merge" || s.reason === "split_and_merge");
     case "handoff":
     case "lineage":
-      return find(isHandoff);
+      return find(crossesAssembly);
     case "bridge":
       return find((s) => s.reason === "bridge_far");
     default:

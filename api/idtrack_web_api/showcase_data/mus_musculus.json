@@ -1,283 +1,745 @@
 {
-  "checked_on": "a0663af01bd72b7785c06a69de0eadb7cfc4bf5faa27d8a328fec22a9bf963fc",
-  "journeys": [
-    {
-      "identifier": "Robo2",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "4933413J09Rik",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "5430401F13Rik",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "1700003E24Rik",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "Olfr1062",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "Olfr1480",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "Gm52",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "Olfr601",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "Olfr723",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "Tgifx1",
-      "from_release": 50,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "identifier": "ENSMUSG00000044060.7",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000087546.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000076805.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000087418.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000086751.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000051655.2",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000069701.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000076699.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000076813.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000094000.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000059990.2",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000076714.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000065848.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000095575.1",
-      "from_release": null,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000084128.11",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000082361.7",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000093906.7",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000109403.3",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000091077.5",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000107711.3",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000104452.2",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "identifier": "ENSMUSG00000094618.2",
-      "from_release": null,
-      "to_release": 48,
-      "final_database": null
-    }
-  ],
-  "cases": [
-    {
-      "kind": "merge",
-      "identifier": "ENSMUSG00000108674",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "lineage",
-      "identifier": "ENSMUSG00000107645",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "bridge",
-      "identifier": "ENSMUSG00000109824",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "new_version",
-      "identifier": "ENSMUSG00000120076",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "split",
-      "identifier": "ENSMUSG00000115181",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "handoff",
-      "identifier": "Olfr247",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "kind": "split",
-      "identifier": "AL772216.48",
-      "from_release": 68,
-      "to_release": null,
-      "final_database": null
-    },
-    {
-      "kind": "lineage",
-      "identifier": "ENSMUSG00000119176",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "renamed",
-      "identifier": "EG435328",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    },
-    {
-      "kind": "replaced",
-      "identifier": "ENSMUSG00000119145",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "tie",
-      "identifier": "ENSMUSG00000095258",
-      "from_release": 115,
-      "to_release": 48,
-      "final_database": null
-    },
-    {
-      "kind": "final",
-      "identifier": "Olfr772",
-      "from_release": 48,
-      "to_release": null,
-      "final_database": "MGI Symbol"
-    }
-  ]
+ "checked_on": "a0663af01bd72b7785c06a69de0eadb7cfc4bf5faa27d8a328fec22a9bf963fc",
+ "journeys": [
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "V1rd21",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 9
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Olfr1084",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 5,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Olfr1283",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 2,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 4,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Olfr1480",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 7,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Olfr907",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "V1rb1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Gm428",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 3,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Ifna1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 3,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Olfr1306",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 3,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Olfr265",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 3,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000076719.2",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 3,
+    "total": 10
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000076966.2",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 4,
+    "merges": 4,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 1,
+    "total": 10
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000082425.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 9
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000051655.2",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000064266.2",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 2,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 4,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000089383.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 2,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000090337.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000090746.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000095208.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 2,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000063485.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 7,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000045066.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000058595.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000073498.3",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000076660.1",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 7
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000107711.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 4,
+    "merges": 4,
+    "bridges": 0,
+    "handoffs": 0,
+    "history": 3,
+    "total": 10
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000093955.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 4,
+    "merges": 4,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 1,
+    "total": 10
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000118692.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 4,
+    "merges": 4,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 1,
+    "total": 10
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000104452.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 3,
+    "total": 9
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000114540.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 4,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 2,
+    "total": 9
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000118901.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 9
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000094618.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 3,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 2,
+    "total": 8
+   }
+  },
+  {
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "ENSMUSG00000119032.1",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 8
+   }
+  }
+ ],
+ "cases": [
+  {
+   "kind": "lineage",
+   "explain": true,
+   "final_database": null,
+   "from_release": 60,
+   "identifier": "ENSMUSG00000059168",
+   "to_release": null,
+   "measure": {
+    "id_changes": 3,
+    "splits": 6,
+    "merges": 6,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 5,
+    "total": 16
+   }
+  },
+  {
+   "kind": "renamed",
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Olfr247",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 4,
+    "merges": 4,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 5,
+    "total": 12
+   }
+  },
+  {
+   "kind": "split",
+   "explain": true,
+   "final_database": null,
+   "from_release": 67,
+   "identifier": "ENSMUSG00000078120",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 4,
+    "merges": 4,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 11
+   }
+  },
+  {
+   "kind": "replaced",
+   "explain": true,
+   "final_database": null,
+   "from_release": 103,
+   "identifier": "ENSMUSG00000119145",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 3,
+    "merges": 4,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 11
+   }
+  },
+  {
+   "kind": "handoff",
+   "explain": true,
+   "final_database": null,
+   "from_release": 103,
+   "identifier": "ENSMUSG00000119176",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 2,
+    "merges": 5,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 11
+   }
+  },
+  {
+   "kind": "new_version",
+   "explain": true,
+   "final_database": null,
+   "from_release": 60,
+   "identifier": "ENSMUSG00000069701",
+   "to_release": null,
+   "measure": {
+    "id_changes": 3,
+    "splits": 2,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 10
+   }
+  },
+  {
+   "kind": "merge",
+   "explain": true,
+   "final_database": null,
+   "from_release": 83,
+   "identifier": "ENSMUSG00000108674",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 3,
+    "splits": 2,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 4,
+    "total": 9
+   }
+  },
+  {
+   "kind": "final",
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "Olfr969",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 3,
+    "total": 9
+   }
+  },
+  {
+   "kind": "tie",
+   "explain": true,
+   "final_database": null,
+   "from_release": 102,
+   "identifier": "ENSMUSG00000094826",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 3,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 1,
+    "total": 8
+   }
+  },
+  {
+   "kind": "bridge",
+   "explain": true,
+   "final_database": null,
+   "from_release": 68,
+   "identifier": "ENSMUSG00000093913",
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 1,
+    "handoffs": 1,
+    "history": 1,
+    "total": 7
+   }
+  },
+  {
+   "kind": "other_release",
+   "explain": true,
+   "final_database": null,
+   "from_release": null,
+   "identifier": "EG328479",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 0,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 6,
+    "total": 3
+   }
+  },
+  {
+   "kind": "retired",
+   "explain": true,
+   "final_database": "MGI Symbol",
+   "from_release": 48,
+   "identifier": "EG547103",
+   "to_release": null,
+   "measure": {
+    "id_changes": 0,
+    "splits": 0,
+    "merges": 0,
+    "bridges": 0,
+    "handoffs": 0,
+    "history": 0,
+    "total": 0
+   }
+  }
+ ],
+ "found": {
+  "rule": "Every history edge between two stable ids of the graph is read through IDTrack's public graph interface (the lineages of every gene id). The chains of such edges, each edge taken at or after the release the one before it ends, are weighed edge by edge as the measure weighs a step (a change of id, the width of the split and of the merge it is part of, a change of assembly), and the 2,000 heaviest chains with a first id and a last id no heavier chain has are kept, at most three of one family of ids. Each chain gives up to seven conversions: its first id from the release of its first edge to the last release, and the version read there from its own release; its last id from the release of its last edge back to the first release, and the version read there; and the first id's name (else the last id's), read at the first release at which the graph answers in one of the organism's name databases (its symbol databases, then NCBI's symbols: the first that names the gene there) and answered in the first of them the graph answers in at its last release (and, where that is another, also in the database that names it), and the same name read without a release as an Ensembl gene. Every answer is scored by the measure (convolution). The cases: repeatedly the highest-scoring answer that holds a kind no case has yet, of a family of ids no case has yet, whose cautions are those the kind allows, taken as the kind it holds that the fewest allowed answers hold; in the file by the measure. The journeys: in each of the three forms of query, the highest-scoring answers with a best answer and its path whose cautions every kind allows, one per family of ids, none of a case's family. Ties by the history steps, then by the identifier.",
+  "script": "scripts/make_showcase.py",
+  "commit": "cedb9f14ce1d8db190d3c8674bd9446ce13ad6dd",
+  "date": "2026-11-28",
+  "graph": {
+   "content_digest": "a0663af01bd72b7785c06a69de0eadb7cfc4bf5faa27d8a328fec22a9bf963fc",
+   "package_version": "none: built from a source folder, not an installed idtrack",
+   "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540"
+  },
+  "edges": 52515,
+  "chains": 1785,
+  "conversions": 6805,
+  "names": {
+   "release": 48,
+   "read": [
+    "MGI Symbol",
+    "NCBI gene (formerly Entrezgene)"
+   ],
+   "answer": "MGI Symbol"
+  }
+ }
 }

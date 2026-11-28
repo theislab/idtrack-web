@@ -6,8 +6,9 @@
 // said beside it. How convoluted an answer is, for choosing and ordering examples, is one graded measure read from
 // the same path (`convolution`), stated in words by `CONVOLUTION_WORDS`.
 import type { ConversionResult, PathStep } from "../../api/types";
-import { bestSteps, isHandoff, type CaseKind } from "../home/caseKinds";
+import { bestSteps, type CaseKind } from "../home/caseKinds";
 import { buildModel } from "../pathModel";
+import { crossesAssembly } from "./assembly";
 
 /** The steps of a journey: the best answer's path as "In words" lists them. */
 export function journeySteps(result: ConversionResult): PathStep[] {
@@ -81,13 +82,13 @@ export function stableId(id: string): string {
 export interface Convolution {
   /** History steps whose two genes are different stable ids. */
   idChanges: number;
-  /** History steps whose earlier id passed to other ids too (`splits` > 0). */
+  /** For each history step whose earlier id passed to other ids too (`splits` > 0), the width of that fan (`fan`). */
   splits: number;
-  /** History steps whose later id received other ids too (`merges` > 0). */
+  /** For each history step whose later id received other ids too (`merges` > 0), the width of that fan (`fan`). */
   merges: number;
   /** Bridges taken (each `bridge_near` step opens one). */
   bridges: number;
-  /** History steps from one genome assembly to the next. */
+  /** History steps across an assembly change (lib/path/assembly.ts `crossesAssembly`). */
   handoffs: number;
   /** History steps of any kind (breaks ties). */
   history: number;
@@ -95,9 +96,16 @@ export interface Convolution {
   total: number;
 }
 
+/** The weight of a split or a merge with `others` other ids: ⌈log2(1 + others)⌉, so one other id counts 1, two or
+ *  three count 2, up to seven 3, up to fifteen 4: a wide fan weighs more than a narrow one, and less than as many
+ *  steps. */
+export function fan(others: number): number {
+  return others > 0 ? Math.ceil(Math.log2(1 + others)) : 0;
+}
+
 /** The measure in one sentence, for the captions that rank by it. */
 export const CONVOLUTION_WORDS =
-  "ranked by the changes of id, splits, merges, bridges and steps across an assembly change on each best answer's path, added up (ties by its history steps)";
+  "ranked by the changes of id on each best answer's path, plus for each split and each merge ⌈log2(1 + the other ids)⌉, plus its bridges and its steps across an assembly change (ties by its history steps, then by the identifier)";
 
 /** How convoluted an answer is (DESIGN.md, "The journeys"): read from its best path, never from the identifier. */
 export function convolution(result: ConversionResult | null): Convolution {
@@ -111,18 +119,23 @@ export function convolution(result: ConversionResult | null): Convolution {
     if (!isHistory(s)) continue;
     c.history += 1;
     if (s.source !== null && stableId(s.source) !== stableId(s.target)) c.idChanges += 1;
-    if (s.splits > 0) c.splits += 1;
-    if (s.merges > 0) c.merges += 1;
-    if (isHandoff(s)) c.handoffs += 1;
+    c.splits += fan(s.splits);
+    c.merges += fan(s.merges);
+    if (crossesAssembly(s)) c.handoffs += 1;
   }
   c.total = c.idChanges + c.splits + c.merges + c.bridges + c.handoffs;
   return c;
 }
 
-/** Order by the measure, most convoluted first (ties: more history steps first, then the order given). */
+/** Order by the measure, most convoluted first (ties: more history steps first, then the identifier asked, in code
+ *  point order, then the order given); the showcase's data is written in the same order (api's `showcase.rank_key`). */
 export function byConvolution<T>(items: readonly T[], resultOf: (item: T) => ConversionResult | null): T[] {
-  const ranked = items.map((item, i) => ({ item, i, c: convolution(resultOf(item)) }));
-  ranked.sort((a, b) => b.c.total - a.c.total || b.c.history - a.c.history || a.i - b.i);
+  const ranked = items.map((item, i) => {
+    const result = resultOf(item);
+    return { item, i, c: convolution(result), id: result?.query_id ?? "" };
+  });
+  const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  ranked.sort((a, b) => b.c.total - a.c.total || b.c.history - a.c.history || byId(a.id, b.id) || a.i - b.i);
   return ranked.map((r) => r.item);
 }
 

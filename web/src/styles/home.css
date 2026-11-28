@@ -272,6 +272,13 @@
   overflow-wrap: anywhere;
 }
 
+/* What the answer shows, one plain sentence under the identifier. */
+.case__what {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
 .case__releases {
   font-family: var(--font-mono);
   font-size: var(--text-xs);

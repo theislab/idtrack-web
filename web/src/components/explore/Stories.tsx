@@ -125,7 +125,7 @@ function StoriesOf({ graph }: { graph: GraphDescription }) {
           {cases.length ? (
             <ErrorBoundary part="The cases" resetKey={graph.organism}>
               <Suspense fallback={<GalleryReserve />}>
-                <CaseGallery graph={graph} cases={cases} />
+                <CaseGallery graph={graph} cases={cases} total={lineage?.result ? (told?.total ?? null) : null} />
               </Suspense>
             </ErrorBoundary>
           ) : null}

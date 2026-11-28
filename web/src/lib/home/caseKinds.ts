@@ -3,6 +3,7 @@
 // showcase tests check every case of its data with the same rules (api/tests/test_real_showcase.py), the end-to-end
 // tests check the cards the page draws, and the unit tests check the rules on recorded answers.
 import type { ConversionResult, PathStep } from "../../api/types";
+import { crossesAssembly } from "../path/assembly";
 
 /** The kinds of the showcase's cases (`ShowcaseCase.kind`). */
 export type CaseKind =
@@ -46,16 +47,6 @@ export function bestSteps(result: ConversionResult): PathStep[] {
   return [...best.path, ...best.final_path].map((i) => steps[i]).filter((s): s is PathStep => s !== undefined);
 }
 
-/** A history step between two assemblies: the assembly of its old end is not that of its new end. */
-export function isHandoff(step: PathStep): boolean {
-  return (
-    (step.kind === "history" || step.kind === "self_loop") &&
-    step.old_assembly !== null &&
-    step.assembly !== null &&
-    step.old_assembly !== step.assembly
-  );
-}
-
 /** A symbol read in the database it is answered in, whose best answer is another string. */
 export function isRenamedAnswer(result: ConversionResult): boolean {
   const asked = result.final_database;
@@ -80,7 +71,7 @@ export function holdsKind(kind: CaseKind, result: ConversionResult, assemblies?:
     case "split":
       return reasons.has("split") || reasons.has("split_and_merge");
     case "handoff":
-      return steps.some(isHandoff);
+      return steps.some(crossesAssembly);
     case "bridge":
       return reasons.has("bridge_near") && reasons.has("bridge_far");
     case "other_release":
@@ -92,7 +83,7 @@ export function holdsKind(kind: CaseKind, result: ConversionResult, assemblies?:
     case "refused":
       return (result.path?.refused ?? []).some((s) => s.reason === "mitochondrial_genome");
     case "lineage": {
-      if (!assemblies) return answered && steps.some(isHandoff);
+      if (!assemblies) return answered && steps.some(crossesAssembly);
       const held = new Set(steps.flatMap((s) => [s.assembly, s.old_assembly]).filter((a): a is number => a !== null));
       return held.size === assemblies.size && [...assemblies].every((a) => held.has(a));
     }

@@ -13,7 +13,8 @@ import { MethodStages } from "../src/components/method/MethodFigure";
 import { readMatrix } from "../src/lib/explore/databaseMatrix";
 import { runs } from "../src/lib/explore/runs";
 import { releaseScale, shortNames } from "../src/components/figure/releases";
-import { bestSteps, CASE_KINDS, holdsKind, isHandoff, isRenamedAnswer } from "../src/lib/home/caseKinds";
+import { bestSteps, CASE_KINDS, holdsKind, isRenamedAnswer } from "../src/lib/home/caseKinds";
+import { crossesAssembly } from "../src/lib/path/assembly";
 import { KIND_TEXT } from "../src/lib/home/cases";
 import { facts } from "../src/lib/explore/facts";
 import { figureModel, previousOnLane, shortLabel, type FigureGene } from "../src/lib/explore/figureModel";
@@ -65,7 +66,7 @@ describe("the figure of one answer", () => {
       expect(model.steps.map((s) => s.number)).toEqual(steps.map((_, i) => i + 1));
       for (const s of model.steps) {
         expect(s.lo).toBeLessThanOrEqual(s.hi);
-        expect(s.handoff).toBe(isHandoff(s.step));
+        expect(s.handoff).toBe(crossesAssembly(s.step));
       }
       for (const g of model.genes) {
         expect(g.first).toBeLessThanOrEqual(g.last);
@@ -341,7 +342,7 @@ describe("the kinds of the cases", () => {
       expect(holdsKind("tie", result)).toBe(result.status === "tie" && result.tie);
       const reasons = new Set(bestSteps(result).map((s) => s.reason));
       expect(holdsKind("merge", result)).toBe(reasons.has("merge") && result.candidates.some((c) => c.best));
-      expect(holdsKind("handoff", result)).toBe(bestSteps(result).some(isHandoff));
+      expect(holdsKind("handoff", result)).toBe(bestSteps(result).some(crossesAssembly));
       expect(holdsKind("bridge", result)).toBe(reasons.has("bridge_near") && reasons.has("bridge_far"));
       expect(holdsKind("renamed", result)).toBe(reasons.has("final") && isRenamedAnswer(result));
       expect(holdsKind("retired", result)).toBe(

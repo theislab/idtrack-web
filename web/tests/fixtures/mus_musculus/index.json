@@ -22,5 +22,20 @@
   "status": 200,
   "content_type": "application/json",
   "file": "databases.json"
+ },
+ {
+  "name": "convert_robo2",
+  "method": "GET",
+  "path": "/organisms/mus_musculus/convert",
+  "query": {
+   "identifier": "Robo2",
+   "from_release": 50,
+   "final_database": "MGI Symbol",
+   "explain": "true"
+  },
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "convert_robo2.json"
  }
 ]
