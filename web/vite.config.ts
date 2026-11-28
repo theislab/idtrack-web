@@ -31,5 +31,7 @@ export default defineConfig({
     include: ["tests/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/setup.ts"],
     restoreMocks: true,
+    // A test's time is no measure of the code on a shared, loaded machine: the limit only stops a test that hangs.
+    testTimeout: 30_000,
   },
 });

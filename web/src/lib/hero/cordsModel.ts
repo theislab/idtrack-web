@@ -15,7 +15,7 @@
 // ring marks the id asked for and each answer. Where each cord hangs along the line, how it twists, sways and leans,
 // is layout; everything else is the answer's.
 import type { ConversionResult, PathStep, ShowcaseResponse } from "../../api/types";
-import { isHandoff } from "../home/caseKinds";
+import { crossesAssembly } from "../path/assembly";
 import { byConvolution, journeySteps, journeyStepsText, stableId } from "../path/steps";
 
 /** What a knot on a cord is: its hue in the renderers. */
@@ -126,7 +126,7 @@ const isHistory = (s: PathStep) => s.kind === "history" || s.kind === "self_loop
  *  of the same id (or Ensembl's mapping of a gene to itself) is a grain. */
 function knotKind(s: PathStep): KnotKind {
   if (s.splits > 0 || s.merges > 0) return KNOT.fan;
-  if (isHandoff(s)) return KNOT.handoff;
+  if (crossesAssembly(s)) return KNOT.handoff;
   if (s.source !== null && stableId(s.source) !== stableId(s.target)) return KNOT.change;
   return KNOT.version;
 }
@@ -336,9 +336,13 @@ export interface CordsLayout {
   knot: number;
 }
 
-/** Room kept above the first release (for the line and for answer rings at the top) and under the last. */
+/** The reach of the largest mark at a cord's end (`ringMarks` of cordsGeometry.ts): the widest knot's ring, one more
+ *  ring for each further answer shown (at most 2.4 px apart), and the tuft's hairs beyond the last. */
+const END_MARK = 5.2 * 1.1 + (MOST_THREADS - 1) * 2.4 + 6;
+/** Room kept above the first release (for the line and for answer rings at the top) and under the last (for the
+ *  largest mark a cord can end in, so that no graph's answers leave the room). */
 const HEAD = 30;
-const FOOT = 16;
+const FOOT = Math.ceil(END_MARK);
 const PAD = 12;
 
 /** The layout of `model` in `room`, its scale's labels `labelWidth` px wide: the scale at the room's left, the cords

@@ -99,7 +99,7 @@ export interface Convolution {
 /** The weight of a split or a merge with `others` other ids: ⌈log2(1 + others)⌉, so one other id counts 1, two or
  *  three count 2, up to seven 3, up to fifteen 4: a wide fan weighs more than a narrow one, and less than as many
  *  steps. */
-export function fan(others: number): number {
+function fan(others: number): number {
   return others > 0 ? Math.ceil(Math.log2(1 + others)) : 0;
 }
 
