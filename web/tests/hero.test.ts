@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 // The home's three pictures are read from the api's data exactly and drawn only where the words leave room: the
-// lineages' layout and their field's map; the rings' counts, their one pitch and their place; the cords' journeys,
-// their plies, knots and threads, their room and their card; the words said beside the pointer and on the axis; the caption's words of a failure; the
-// journey each visit follows; and how a picture is drawn (no WebGL pass where WebGL draws in software, and a lost
-// context built again, or the still drawn).
+// lineages' layout, their fans sampled per pixel, their field's map and the still's density; the rings' counts, their
+// one pitch and their place; the cords' journeys, their plies, knots and threads, their room and their card; the words
+// said beside the pointer, on the axis and in the caption; the caption's words of a failure; the journey each visit
+// follows (drawn, never stored); and how a picture is drawn (no WebGL pass where WebGL draws in software, a lost
+// context built again or the still drawn, and nothing told to a picture that has gone).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,12 +12,24 @@ import { ApiError, TimeoutError, UnreachableError } from "../src/api/client";
 import type { ConversionResult, HistoryResponse, LineagesResponse, ShowcaseResponse } from "../src/api/types";
 import {
   hostPicture,
+  reachOf,
   RESTORE_WAIT_MS,
   softwareRenderer,
   type Picture,
   type WebglPart,
 } from "../src/components/hero/canvas";
-import { AXIS_ROOM, fieldAt, frameOf, placeOf, type FieldFrame } from "../src/components/hero/field";
+import {
+  AXIS_ROOM,
+  edgeWeight,
+  fanSampling,
+  fieldAt,
+  frameOf,
+  placeOf,
+  revealedAt,
+  sampledGaps,
+  type FieldFrame,
+} from "../src/components/hero/field";
+import { density, line, mapped } from "../src/lib/hero/density";
 import {
   arcOf,
   pictureEnds,
@@ -49,14 +62,16 @@ import { failureWords } from "../src/lib/hero/failure";
 import { journeyReleases } from "../src/lib/hero/journey";
 import { planOf } from "../src/lib/useRequest";
 import {
+  COHORT_EASE,
   DOT_FLOATS,
   EDGE_FLOATS,
   idAt,
   layoutLineages,
+  MAX_OPEN,
   SEGMENT_FLOATS,
   simplified,
 } from "../src/lib/hero/lineageLayout";
-import { lateStep, liftedOf, ringLifted } from "../src/lib/hero/words";
+import { journeyKind, lateStep, liftedOf, ringLifted, sampledWords, visitWords } from "../src/lib/hero/words";
 import { convolution, journeySteps, journeyStepsText } from "../src/lib/path/steps";
 import { groupedInteger } from "../src/lib/numbers";
 import { conversions } from "./fixtures";
@@ -124,23 +139,96 @@ describe("the lineages' layout", () => {
     // The edges and grains the light reaches are those of the lines that carry it (here every line).
     expect(layout.pulseEdges.length).toBe(EDGE_FLOATS);
     expect(layout.pulseDots.length).toBe(layout.dots.length);
-    // One edge crosses each cell it passes: the crowding is one.
-    expect(layout.edgeCrowd).toBe(1);
+    // The one edge is no fan: drawn at its full weight at any size.
+    expect([...layout.edgeRole]).toEqual([0]);
+    expect([...layout.fanGaps]).toEqual([0, 0, 0, 0]);
   });
 
-  it("counts how many edges crowd one cell of the field where many fans meet", () => {
+  it("resolves a gap's fans per device pixel: each fan's outer curves always, one in k of the inner by their source", () => {
     const n = 40;
     const crowded: LineagesResponse = {
       ...lineages,
       ids: Array.from({ length: n }, (_, i) => `G${String(i)}`),
       family_starts: [0],
+      focus_families: 0,
       active: Array.from({ length: n }, (_, i) => (i === 0 ? [[10, 11]] : [[12, 13]])),
       versions: Array.from({ length: n }, () => []),
       edges: Array.from({ length: n - 1 }, (_, i) => [0, i + 1, 11, 12, null]),
     };
     const layout = layoutLineages(crowded);
     expect(layout.counts.fans).toBe(n - 1);
-    expect(layout.edgeCrowd).toBeGreaterThan(5);
+    expect(layout.fanGaps[1]).toBe(n - 1);
+    // The fan out of G0: its two outermost curves are its outer ones, the rest inner.
+    expect([...layout.edgeRole].filter((r) => r === 1).length).toBe(2);
+    expect([...layout.edgeRole].filter((r) => r === 2).length).toBe(n - 3);
+    // A field tall enough: every curve drawn at full weight; one of 10 device px: one in four of the inner ones.
+    const tall: FieldFrame = { far: { x: 0, top: 0, bottom: 400 }, near: { x: 800, top: 0, bottom: 400 } };
+    const low: FieldFrame = { far: { x: 0, top: 395, bottom: 400 }, near: { x: 800, top: 395, bottom: 400 } };
+    expect([...fanSampling(layout, tall, 1)]).toEqual([1, 1, 1, 1]);
+    const every = fanSampling(layout, low, 2);
+    expect(every[1]).toBe(Math.ceil((n - 1) / 10));
+    const weights = Array.from({ length: n - 1 }, (_, e) => edgeWeight(layout, every, e));
+    expect(weights.filter((w, e) => layout.edgeRole[e] === 1 && w > 0).length).toBe(2);
+    // All the inner curves share one source, so they are drawn or left together: the choice is the source's.
+    expect(new Set(weights.filter((_, e) => layout.edgeRole[e] === 2)).size).toBe(1);
+    expect(sampledGaps(layout, every)).toEqual([{ from: 11, to: 12, fans: n - 1, every: 4 }]);
+    expect(sampledWords({ from: 11, to: 12, fans: 2705, every: 10 })).toBe(
+      `${groupedInteger(2705)} fan curves at 11 to 12, each fan's outer two and one in 10 of the others drawn`,
+    );
+  });
+
+  it("orders a cohort's families by a hash, and opens a cohort from the outline's edge over its first releases", () => {
+    // Twenty single-id families born at 10 (the showcase's the first four), and forty born together at 12.
+    const ids = 60;
+    const body: LineagesResponse = {
+      ...lineages,
+      genes: ids,
+      focus_families: 4,
+      ids: Array.from({ length: ids }, (_, i) => `G${String(i)}`),
+      family_starts: Array.from({ length: ids }, (_, i) => i),
+      active: Array.from({ length: ids }, (_, i) => (i < 20 ? [[10, 13]] : [[12, 13]])),
+      versions: Array.from({ length: ids }, () => []),
+      edges: [],
+    };
+    const layout = layoutLineages(body);
+    const n = layout.releases.length;
+    // The showcase's families are not side by side at the cohort's inner edge: the order is a hash, not the api's.
+    const column = [...(layout.columns[3] ?? [])];
+    const upper = column.filter((i) => (layout.y[i * n + 3] ?? 0) < 0);
+    const inner = upper.slice(-2);
+    expect(inner.every((i) => i < 4)).toBe(false);
+    // No two lines cross: every release keeps one order.
+    const orderAt = (k: number) =>
+      [...(layout.columns[k] ?? [])].filter((i) => i < 20).map((i) => layout.y[i * n + k] ?? 0);
+    for (let k = 1; k < n; k++) {
+      const before = orderAt(k - 1);
+      const after = orderAt(k);
+      for (let a = 1; a < after.length; a++)
+        expect(Math.sign((after[a] ?? 0) - (after[a - 1] ?? 0))).toBe(
+          Math.sign((before[a] ?? 0) - (before[a - 1] ?? 0)),
+        );
+    }
+    // The cohort of 12 opens over its first releases from the edge of the ids already there: at 12 it takes at most
+    // MAX_OPEN of the field's height beyond them (and the first release's cohort the same, from the centre).
+    const reach = (k: number, from: number, to: number) =>
+      Math.max(
+        0,
+        ...[...(layout.columns[k] ?? [])]
+          .filter((i) => i >= from && i < to)
+          .map((i) => Math.abs(layout.y[i * n + k] ?? 0)),
+      );
+    expect(reach(2, 20, ids) - reach(2, 0, 20)).toBeLessThanOrEqual(MAX_OPEN + 1 / layout.widest);
+    expect(reach(2, 20, ids)).toBeGreaterThan(reach(2, 0, 20));
+    const own = (k: number) => reach(k, 20, ids) - reach(k, 0, 20);
+    expect(own(3) - own(2)).toBeLessThanOrEqual(MAX_OPEN + 1 / layout.widest);
+    expect(own(3)).toBeGreaterThan(own(2));
+    expect(COHORT_EASE).toBe(2);
+    expect(reach(0, 0, 20)).toBeLessThan(reach(1, 0, 20));
+    // The outermost line's edge is `top`, half a line out.
+    for (let k = 0; k < n; k++) {
+      const ys = [...(layout.columns[k] ?? [])].map((i) => layout.y[i * n + k] ?? 0);
+      expect(layout.top[k]).toBeCloseTo(Math.min(0, ...ys) - 0.5 / layout.widest);
+    }
   });
 
   it("simplifies runs of a line that do not change height into one straight segment, and keeps every release", () => {
@@ -157,11 +245,6 @@ describe("the lineages' layout", () => {
     expect(drawn(layout.lines.focal)).toBeGreaterThan(0);
     expect(drawn(layout.lines.focal)).toBeLessThan(drawn(layout.lines.all));
     expect(drawn(layout.lines.pulses)).toBeGreaterThan(0);
-    for (let k = 0; k < 4; k++) {
-      const ys = [...(layout.columns[k] ?? [])].map((i) => layout.y[i * 4 + k] ?? 0);
-      const up = ys.filter((y) => y < 0).length;
-      expect(layout.top[k]).toBeCloseTo(up ? -up / layout.widest : 0);
-    }
   });
 });
 
@@ -215,7 +298,7 @@ describe("the lineages' field", () => {
       return !(p.x < words.right + 40 && p.x > words.left - 40 && p.y < words.bottom + 40 - 0.5);
     });
 
-  it("stands beside the words in a wide window, across the content column, its near end in the hero's upper third", () => {
+  it("stands beside the words in a wide window, from the column's left edge, its near end in the hero's upper third", () => {
     for (const [width, height, words, caption] of [
       [1440, 836, { left: 104, top: 80, right: 690, bottom: 432 }, 790],
       [1366, 704, { left: 67, top: 40, right: 640, bottom: 400 }, 660],
@@ -227,12 +310,14 @@ describe("the lineages' field", () => {
         captionTop: caption,
         left: words.left,
         right: width - words.left,
+        reach: reachOf(width, width - words.left),
       };
       const f = frameOf(room, top);
       expect(f, String(width)).not.toBeNull();
       if (!f) continue;
       expect(f.far.x).toBe(room.left);
-      expect(f.near.x).toBe(room.right);
+      // On a window wider than the column by more than 96 px the field runs to 48 px short of its edge.
+      expect(f.near.x).toBe(width === 1440 ? 1440 - 48 : room.right);
       expect(f.far.bottom).toBe(f.near.bottom);
       expect(f.near.bottom).toBeLessThanOrEqual(caption - AXIS_ROOM);
       expect(clearOf(f, words), String(width)).toBe(true);
@@ -881,24 +966,82 @@ describe("the journey each visit follows", () => {
     expect(journeyReleases(bridge)).toEqual([55, 56, 60, 61, 62, 96, 115]);
   });
 
-  it("is the next one at each load of the page in this browser", async () => {
-    window.localStorage.setItem("idtrack-visit", "4");
+  it("is drawn at random once a page load, the next each time the home is drawn again, and nothing is stored", async () => {
     vi.resetModules();
-    const first = await import("../src/lib/hero/visit");
-    expect(first.visitNumber()).toBe(4);
-    expect(first.visitNumber()).toBe(4);
-    expect(window.localStorage.getItem("idtrack-visit")).toBe("5");
+    const draws = vi.spyOn(crypto, "getRandomValues").mockImplementation((a: ArrayBufferView) => {
+      if (a instanceof Uint32Array) a[0] = 4_294_967_290;
+      return a;
+    });
+    const visit = await import("../src/lib/hero/visit");
+    const first = visit.nextVisit();
+    expect(first).toBe(4_294_967_290);
+    expect(visit.nextVisit()).toBe(first + 1);
+    expect(visit.nextVisit()).toBe(first + 2);
+    expect(draws).toHaveBeenCalledTimes(1);
+    expect(visit.visitIndex(first, 18)).toBe(4_294_967_290 % 18);
+    expect(visit.visitIndex(first + 1, 18)).toBe((4_294_967_290 + 1) % 18);
+    expect(window.localStorage.length).toBe(0);
+    // A new page load draws again.
     vi.resetModules();
-    const next = await import("../src/lib/hero/visit");
-    expect(next.visitNumber()).toBe(5);
+    const again = await import("../src/lib/hero/visit");
+    again.nextVisit();
+    expect(draws).toHaveBeenCalledTimes(2);
+  });
+
+  it("is named in the caption: the id asked for, its answer, its kind and its steps", () => {
+    const all = conversions().map((c) => c.result);
+    const merge = all.find((r) => journeyKind(r) === "a merge") ?? all[0];
+    if (!merge) throw new Error("no fixture");
+    const words = visitWords(merge);
+    expect(words.id).toBe(merge.query_id);
+    expect(words.steps).toBe(journeyStepsText(merge));
+    expect(visitWords(merge, "merge").kind).toBe("a merge");
+    expect(visitWords(merge, "split").kind).toBe("a split");
+    expect(words.answer).toBe(
+      merge.candidates
+        .filter((c) => c.best)
+        .map((c) => c.target)
+        .join(", ") || "no answer",
+    );
+  });
+});
+
+describe("the lineages' still and reveal", () => {
+  it("adds a hairline's density along its length, slanted or level, and erases under a halo", () => {
+    const d = density(0, 0, 64, 64);
+    line(d, { x: 2, y: 10.5 }, { x: 52, y: 10.5 }, [1, 0, 0], 0.5);
+    line(d, { x: 2, y: 20 }, { x: 32, y: 50 }, [1, 0, 0], 0.5);
+    const sum = (y0: number, y1: number) =>
+      [...d.a].reduce((s, v, k) => (Math.floor(k / 64) >= y0 && Math.floor(k / 64) < y1 ? s + v : s), 0);
+    expect(sum(0, 15)).toBeCloseTo(50 * 0.5, 0);
+    expect(sum(15, 64)).toBeCloseTo(Math.hypot(30, 30) * 0.5, 0);
+    line(d, { x: 2, y: 10.5 }, { x: 52, y: 10.5 }, [0, 0, 0], 1, true);
+    expect(sum(0, 15)).toBeLessThan(1);
+  });
+
+  it("maps density as the composite does: in the dark never past the lines' own light, in the light at most the cap", () => {
+    const dark = { dark: true, gain: 0.85, cap: 1, deep: [0.1, 0.1, 0.3], glow: [0.3, 0.4, 0.8], bloom: 0 } as const;
+    const [r, g, b, a] = mapped(dark, [70, 79, 96, 100], 0, 0);
+    expect(a).toBeCloseTo(1);
+    expect([r, g, b].map((v) => Math.round(v * 100) / 100)).toEqual([0.7, 0.79, 0.96]);
+    const light = { ...dark, dark: false, cap: 0.7 };
+    expect(mapped(light, [5, 5, 5, 100], 0, 0)[3]).toBeCloseTo(0.7);
+  });
+
+  it("shows each word of the axis as the reveal along time passes its release, never before", () => {
+    expect(revealedAt(0)).toBeGreaterThan(0);
+    expect(revealedAt(0)).toBeLessThan(100);
+    expect(revealedAt(1)).toBeLessThanOrEqual(2400);
+    for (let u = 0; u < 1; u += 0.1) expect(revealedAt(u + 0.1)).toBeGreaterThan(revealedAt(u));
   });
 });
 
 /** A WebGL2 context good enough for the host: its renderer's name, its extensions, its canvas. */
-function fakeGl(canvas: HTMLCanvasElement, renderer: string) {
+function fakeGl(canvas: HTMLCanvasElement, renderer: string, lost = { now: false }) {
   return {
     canvas,
     RENDERER: 1,
+    isContextLost: () => lost.now,
     getExtension: (name: string) => (name === "WEBGL_debug_renderer_info" ? { UNMASKED_RENDERER_WEBGL: 2 } : null),
     getParameter: () => renderer,
   } as unknown as WebGL2RenderingContext;
@@ -1007,6 +1150,78 @@ describe("how a picture is drawn", () => {
     expect(stills[0]?.told).toEqual(["resize 7", "running true"]);
     picture.destroy();
     vi.unstubAllGlobals();
+  });
+
+  it("waits for a context lost while its programs compile instead of drawing its still at once", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => setTimeout(() => f(0), 0) as unknown as number);
+    vi.stubGlobal("cancelAnimationFrame", (h: number) => clearTimeout(h));
+    const canvas = document.createElement("canvas");
+    document.body.append(canvas);
+    const lost = { now: false };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
+      this: HTMLCanvasElement,
+      kind: string,
+    ) {
+      return kind === "webgl2" ? fakeGl(this, "ANGLE (NVIDIA GeForce)", lost) : null;
+    } as never);
+    let built = 0;
+    // A lost context answers every question with nothing: the programs "fail" while it is lost.
+    const part: WebglPart<number> = {
+      attributes: {},
+      start: () => ({
+        done: () => {
+          if (lost.now) throw new Error("A program failed.");
+          return true;
+        },
+        build: () => {
+          built++;
+          return recorder("webgl2", canvas).picture;
+        },
+      }),
+    };
+    const stills: unknown[] = [];
+    const picture = hostPicture<number>(
+      canvas,
+      part,
+      (c) => {
+        stills.push(c);
+        return recorder("canvas2d", c).picture;
+      },
+      false,
+    );
+    lost.now = true;
+    canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+    vi.advanceTimersByTime(5);
+    expect(stills.length).toBe(0);
+    lost.now = false;
+    canvas.dispatchEvent(new Event("webglcontextrestored"));
+    vi.advanceTimersByTime(5);
+    expect(built).toBe(1);
+    expect(picture.mode).toBe("webgl2");
+    expect(picture.element).toBe(canvas);
+    picture.destroy();
+    vi.unstubAllGlobals();
+  });
+
+  it("tells a picture that has gone nothing more (a resize or a repaint asked for after it reaches no renderer)", () => {
+    const canvas = document.createElement("canvas");
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const still = recorder("canvas2d", canvas);
+    const picture = hostPicture<number>(canvas, { attributes: {}, start: vi.fn() }, () => still.picture, false);
+    picture.destroy();
+    picture.resize(100, 100, 1);
+    picture.setColours({
+      ink: [0, 0, 0],
+      paper: [1, 1, 1],
+      history: [0, 0, 1],
+      event: [1, 0, 0],
+      handoff: [0, 1, 0],
+      external: [0, 1, 1],
+      dark: false,
+    });
+    picture.setRunning(true);
+    expect(still.told).toEqual(["destroyed"]);
   });
 
   it("gives no WebGL context up on purpose anywhere (a canvas is let go instead)", () => {

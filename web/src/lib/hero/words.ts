@@ -1,9 +1,12 @@
-// The words the home's pictures say beside the pointer and on their axis, read from the data drawn: a lineage's id,
-// releases, versions and family, and whether it is an id of a showcase journey or only of the family of one; a ring's
-// release and counts; the release at which the most gene ids were new. Pure, so that each is tested as it is said.
-import type { HistoryResponse } from "../../api/types";
+// The words the home's pictures say beside the pointer, on their axis and in their caption, read from the data drawn:
+// a lineage's id, releases, versions and family, and whether it is an id of a showcase journey or only of the family
+// of one; a gap of the lineages whose fans are sampled; a ring's release and counts; the release at which the most
+// gene ids were new; the journey of the visit. Pure, so that each is tested as it is said.
+import type { ConversionResult, HistoryResponse } from "../../api/types";
 import type { RingsModel } from "../../components/hero/rings";
+import { holdsKind, type CaseKind } from "../home/caseKinds";
 import { groupedInteger } from "../numbers";
+import { journeyStepsText } from "../path/steps";
 import { runsOf, type LineageLayout } from "./lineageLayout";
 
 /** A point in CSS pixels of a picture. */
@@ -71,4 +74,75 @@ export function lateStep(
   for (const r of history.releases.slice(1))
     if (r.created > (best?.created ?? 0)) best = { release: r.release, created: r.created };
   return best && !firsts.includes(best.release) ? best : null;
+}
+
+/** A gap of the lineages whose fans' inner curves are sampled (components/hero/field.ts, `sampledGaps`). */
+export interface SampledGap {
+  from: number;
+  to: number;
+  fans: number;
+  every: number;
+}
+
+/** The words of a sampled gap: how many fan curves it holds and how many of them are drawn. */
+export function sampledWords(gap: SampledGap): string {
+  return `${groupedInteger(gap.fans)} fan curves at ${String(gap.from)} to ${String(gap.to)}, each fan's outer two and one in ${String(gap.every)} of the others drawn`;
+}
+
+/** The card beside the pointer over a sampled gap where no line is under it. */
+export function gapLifted(gap: SampledGap, p: Point): Lifted {
+  return { x: p.x, y: p.y, title: `Releases ${String(gap.from)} to ${String(gap.to)}`, line: sampledWords(gap) };
+}
+
+/** What kind of journey an answer is, in a word or two: the kind the showcase gives it where it is one of its cases
+ *  (`caseKind`), else the first of these that holds of it (lib/home/caseKinds.ts). */
+const JOURNEY_KINDS: [CaseKind, string][] = [
+  ["split", "a split"],
+  ["merge", "a merge"],
+  ["bridge", "a bridge"],
+  ["handoff", "across assemblies"],
+  ["replaced", "a replacement"],
+  ["new_version", "new versions"],
+];
+const CASE_WORDS: Partial<Record<CaseKind, string>> = {
+  ...Object.fromEntries(JOURNEY_KINDS),
+  lineage: "a lineage",
+  renamed: "a renamed gene",
+  tie: "a tie",
+  final: "a final version",
+  other_release: "another release's reading",
+  retired: "retired",
+  refused: "refused",
+};
+
+export function journeyKind(result: ConversionResult, caseKind?: string): string {
+  const own = caseKind && caseKind in CASE_WORDS ? CASE_WORDS[caseKind as CaseKind] : undefined;
+  return own ?? JOURNEY_KINDS.find(([kind]) => holdsKind(kind, result))?.[1] ?? "a lineage";
+}
+
+/** The answer of a journey: its best candidates, joined ("no answer" where none). */
+export function journeyAnswer(result: ConversionResult): string {
+  return (
+    result.candidates
+      .filter((c) => c.best)
+      .map((c) => c.target)
+      .join(", ") || "no answer"
+  );
+}
+
+/** The journey of the visit in the caption's words: the id asked for, its answer, its kind and its steps. */
+export interface VisitWords {
+  id: string;
+  answer: string;
+  kind: string;
+  steps: string;
+}
+
+export function visitWords(result: ConversionResult, caseKind?: string): VisitWords {
+  return {
+    id: result.query_id,
+    answer: journeyAnswer(result),
+    kind: journeyKind(result, caseKind),
+    steps: journeyStepsText(result),
+  };
 }

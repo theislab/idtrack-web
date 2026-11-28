@@ -9,6 +9,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Link } from "../components/ui";
 import { HERO_CHOICES, useHeroChoice } from "../lib/hero/choice";
 import { failureWords } from "../lib/hero/failure";
+import { nextVisit } from "../lib/hero/visit";
 import { lazyPart } from "../lib/lazyPart";
 import { docsPage } from "../lib/links";
 import { organismName } from "../lib/organismNames";
@@ -57,6 +58,8 @@ export function HomePage() {
   const { current, status, error, organisms, unknownRequested } = useOrganisms();
   const choice = useHeroChoice();
   const idle = useIdle();
+  // Each time the home is drawn its picture follows another of the showcase's journeys (lib/hero/visit.ts).
+  const [visit] = useState(nextVisit);
   const label = HERO_CHOICES.find((c) => c.value === choice)?.label ?? "";
   const note =
     unknownRequested && current
@@ -80,7 +83,13 @@ export function HomePage() {
         control={false}
       >
         <Suspense fallback={<HomeStatement words={null} />}>
-          <HeroField key={`${current.organism}|${choice}`} description={current} choice={choice} note={note} />
+          <HeroField
+            key={`${current.organism}|${choice}`}
+            description={current}
+            choice={choice}
+            note={note}
+            visit={visit}
+          />
         </Suspense>
       </ErrorBoundary>
     );

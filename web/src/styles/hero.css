@@ -15,7 +15,10 @@
   overflow: hidden;
   display: grid;
   align-content: start;
-  background: radial-gradient(120% 80% at 70% 62%, var(--surface) 0%, transparent 60%), var(--paper);
+
+  /* The paper alone: no picture's mark lies under a word (HeroField.tsx measures the room), so no veil is needed
+     behind them, and a gradient of the near-white paper shows its 8-bit steps. */
+  background: var(--paper);
 }
 
 /* The picture and its caption: behind the words, filling the hero (the words come first in the reading order). */
@@ -153,7 +156,9 @@
 }
 
 /* The release axis under the lineages: a release on its line, the names on one or two rows under it (placed by
-   HeroField.tsx, Axis), the assembly changes as faint rules through the field. */
+   HeroField.tsx, Axis), the assembly changes as faint rules through the field. Where the field moves, each tick and
+   rule appears as its reveal along time passes it (field.ts sets their opacity on the field's own clock); where it
+   holds still, all at once. */
 .hero2__axis {
   position: absolute;
   left: 0;
@@ -213,10 +218,11 @@
     transparent
   );
   pointer-events: none;
+}
 
-  /* It appears once the field's reveal along time has passed it. */
+.hero2__axis--timed .hero2__tick,
+.hero2__change--timed {
   opacity: 0;
-  animation: hero2-in var(--dur-4) var(--ease-out) 1.4s forwards;
 }
 
 .hero2__change--late {
@@ -354,8 +360,19 @@
   color: var(--ink-2);
 }
 
+/* With nothing to say, the state takes no place in the line (out of its flow, so that no gap of the caption is left
+   before the claim), and stays in the page as a live region. */
 .hero2__state:empty {
-  margin-right: calc(-1 * var(--space-4));
+  position: absolute;
+}
+
+/* What the caption says of a picture: laid out as soon as its data are there, shown once its room is measured. */
+.hero2__said {
+  display: contents;
+}
+
+.hero2__said--pending {
+  visibility: hidden;
 }
 
 .hero2__claim {
@@ -433,6 +450,34 @@
   margin-left: auto;
   font-size: var(--text-2xs);
   color: var(--ink-3);
+}
+
+/* The journey of this visit: its words beside the picture's strongest stroke. */
+.hero2__visit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.hero2__key-journey {
+  flex: none;
+  width: 16px;
+  height: 0;
+  border-top: 2px solid var(--hue-history);
+}
+
+.hero2__key-journey--rings {
+  width: 5px;
+  height: 5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hue-history);
+}
+
+.hero2__key-journey--cords {
+  border-color: var(--ink-1);
 }
 
 /* A picture whose code failed: its statement where the caption stands. */
@@ -577,15 +622,15 @@
     bottom: var(--space-2);
   }
 
-  /* Only the claim: the key is in the sentence for screen readers. */
-  .hero2__key {
+  /* Only the claim: the key and the journey are in the sentence for screen readers. */
+  .hero2__key,
+  .hero2__visit {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero2__field,
-  .hero2__change {
+  .hero2__field {
     animation: none;
     opacity: 1;
   }

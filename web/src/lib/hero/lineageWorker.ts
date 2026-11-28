@@ -22,6 +22,10 @@ self.addEventListener("message", (event: MessageEvent<LayoutAsk>) => {
       layout.runStart,
       layout.pulseEdges,
       layout.pulseDots,
+      layout.edgeGap,
+      layout.edgeRole,
+      layout.edgeHash,
+      layout.fanGaps,
       ...Object.values(layout.lines).flatMap((lines) => [lines.straight, lines.curved]),
       ...layout.columns,
     ].map((a) => a.buffer);

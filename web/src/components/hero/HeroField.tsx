@@ -7,12 +7,13 @@
 // - the rings: the releases as rings, the first innermost (`GET /organisms/{organism}/history`);
 // - the cords: the showcase's most convoluted journeys as knotted cords hanging from one line, time running down
 //   (`GET /organisms/{organism}/showcase`).
-// Each visit follows one of the showcase's journeys (the next each time the home is opened in this browser): it is the
-// lineages' focal thread and carries their first light, the rings mark the releases of its steps, its cord is drawn at
-// full ink and carries the cords' light. The three pictures read their data through one request state (lib/useRequest.ts:
-// the one recovery rule of every read, asked again by itself where waiting is the remedy), and the caption line says, in
-// words, that a picture is on its way or what failed. A picture is drawn only in the room the words and the caption
-// leave; where none is left it is not drawn and its caption says nothing of it. Each is hidden from the accessibility tree and never
+// Each drawing of the home follows one of the showcase's journeys (drawn at random once a page load, then the next each
+// time the home is drawn again, lib/hero/visit.ts): it is the lineages' strongest thread and carries their first light,
+// the rings mark the releases of its steps, its cord is drawn at full ink and carries the cords' light, and the caption
+// names it. The three pictures read their data through one request state (lib/useRequest.ts: the one recovery rule of
+// every read, asked again by itself where waiting is the remedy), and the caption line says, in words, that a picture
+// is on its way or what failed. A picture is drawn only in the room the words and the caption leave; where none is left
+// it is not drawn and its caption says nothing of it. Each is hidden from the accessibility tree and never
 // focused or pressed; its caption says what is drawn and where it comes from, and a sentence for screen readers gives
 // the counts. The pointer only lights it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -34,9 +35,18 @@ import {
   type Rect,
 } from "../../lib/hero/cordsModel";
 import { journeyReleases } from "../../lib/hero/journey";
-import { visitNumber } from "../../lib/hero/visit";
-import { lateStep, liftedOf, ringLifted, type Lifted } from "../../lib/hero/words";
-import { journeyStepsText } from "../../lib/path/steps";
+import { visitIndex } from "../../lib/hero/visit";
+import {
+  gapLifted,
+  lateStep,
+  liftedOf,
+  ringLifted,
+  sampledWords,
+  visitWords,
+  type Lifted,
+  type SampledGap,
+  type VisitWords,
+} from "../../lib/hero/words";
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { useShowcase } from "../../lib/showcase";
@@ -44,6 +54,8 @@ import { useRequest, type RequestState } from "../../lib/useRequest";
 import { assemblyBands } from "../figure/releases";
 import {
   exposeClock,
+  pageGraphics,
+  reachOf,
   readInks,
   reducedMotion,
   STEPPED,
@@ -54,7 +66,17 @@ import {
   type Point,
 } from "./canvas";
 import { createCords, type CordsPlace, type CordsView } from "./cords";
-import { AXIS_ROOM, AXIS_ROOM_NARROW, createField, fieldAt, frameOf, placer, type FieldFrame } from "./field";
+import {
+  AXIS_ROOM,
+  AXIS_ROOM_NARROW,
+  createField,
+  fanSampling,
+  fieldAt,
+  frameOf,
+  placer,
+  sampledGaps,
+  type FieldFrame,
+} from "./field";
 import { createRings, ringLabels, ringsOf, ringsPlace, type RingsLayout, type RingsModel } from "./rings";
 
 /** The ids a desktop and a phone (or a short window, whose field is low) ask for. */
@@ -155,6 +177,7 @@ function measureRoom(element: Element): { room: HeroRoom; blocks: Rect[]; captio
       captionTop: caption?.top ?? origin.height,
       left,
       right,
+      reach: reachOf(origin.width, right),
     },
     blocks,
     caption,
@@ -228,7 +251,10 @@ function usePicture<P>(
     made = picture;
     changed();
     picture.setColours(readInks(element));
+    // Measured only while the picture lives (the fonts' promise and the observer may answer after it has gone).
+    let live = true;
     const measure = () => {
+      if (!live) return;
       const measured = measureRoom(element);
       const place = latest.current.placeIn(measured);
       setDrawn(place !== null);
@@ -271,6 +297,7 @@ function usePicture<P>(
       picture.setColours(readInks(element));
     });
     return () => {
+      live = false;
       stopTheme();
       window.clearInterval(timer);
       stopPointer();
@@ -287,17 +314,18 @@ function usePicture<P>(
   return { drawn, moving };
 }
 
-/** The journey this visit follows: the next of the showcase's most convoluted answers each time the home is opened in
- *  this browser (`lib/hero/visit.ts`), among those `usable` keeps. */
-function visitJourney(answers: readonly ConversionResult[], usable: (r: ConversionResult) => boolean) {
-  if (!answers.length) return null;
-  const start = visitNumber() % answers.length;
-  for (let i = 0; i < answers.length; i++) {
-    const index = (start + i) % answers.length;
-    const r = answers[index];
-    if (r && usable(r)) return { index, result: r };
-  }
-  return null;
+/** The journey this drawing of the home follows: of the showcase's most convoluted answers that `usable` keeps (the
+ *  picture can draw them), the one `visit` picks (`lib/hero/visit.ts`), so that each is as likely and the next drawing
+ *  follows the next. `index`: its place among all the answers. */
+function visitJourney(answers: readonly ConversionResult[], visit: number, usable: (r: ConversionResult) => boolean) {
+  const kept = answers.flatMap((result, index) => (usable(result) ? [{ index, result }] : []));
+  return kept[visitIndex(visit, kept.length)] ?? null;
+}
+
+/** The journey of this drawing in words, its kind the showcase's where it is one of its cases. */
+function visitOf(result: ConversionResult | null, showcase: ShowcaseResponse | null): VisitWords | null {
+  if (!result) return null;
+  return visitWords(result, showcase?.cases.find((c) => c.result?.query_id === result.query_id)?.kind);
 }
 
 /** The cords' picture: the showcase's most convoluted answers as cords (`on`: chosen and its data there), drawn in the
@@ -381,11 +409,14 @@ export function HeroField({
   description,
   choice,
   note,
+  visit,
 }: {
   description: GraphDescription;
   choice: HeroChoice;
   /** A statement of the address's own (an organism it names that the server does not hold), said first. */
   note: string | null;
+  /** Which drawing of the home this is (`lib/hero/visit.ts`): the journey it follows. */
+  visit: number;
 }) {
   const organism = description.organism;
   const media = (query: string) => typeof window.matchMedia === "function" && window.matchMedia(query).matches;
@@ -415,26 +446,42 @@ export function HeroField({
   const ready = state.state === "done";
   const journey = useMemo(() => {
     if (!ready) return null;
-    if (!layout) return visitJourney(answers, (r) => journeyReleases(r).length > 0);
+    if (!layout) return visitJourney(answers, visit, (r) => journeyReleases(r).length > 0);
     const index = new Map(layout.ids.map((id, i) => [id, i]));
-    return visitJourney(answers, (r) => [...pathGenes(r)].some((g) => index.has(g)));
-  }, [ready, layout, answers]);
+    return visitJourney(answers, visit, (r) => [...pathGenes(r)].some((g) => index.has(g)));
+  }, [ready, layout, answers, visit]);
 
   const onJourney = useMemo(() => new Set(answers.flatMap((r) => [...pathGenes(r)])), [answers]);
+  const visitSaid = useMemo(() => visitOf(journey?.result ?? null, showcaseBody), [journey, showcaseBody]);
   const box = useRef<HTMLDivElement>(null);
   const [lifted, setLifted] = useState<Lifted | null>(null);
   const [frame, setFrame] = useState<FieldFrame | null>(null);
   const [captionTop, setCaptionTop] = useState(0);
   const [ringsHalf, setRingsHalf] = useState(false);
+  // The gaps whose fans' inner curves are sampled at this size (said on the pointer's card and to a screen reader).
+  const sampled = useMemo(
+    () =>
+      layout && frame ? sampledGaps(layout, fanSampling(layout, frame, Math.min(2, window.devicePixelRatio || 1))) : [],
+    [layout, frame],
+  );
 
   // The lineages.
   const lineagesMake = useMemo(() => {
     if (!lineal || !layout || !ready) return null;
     const index = new Map(layout.ids.map((id, i) => [id, i]));
     const focus = journey ? [...pathGenes(journey.result)].flatMap((g) => index.get(g) ?? []) : [];
-    return (canvas: HTMLCanvasElement, _layer: HTMLDivElement, changed: () => void) =>
-      createField(canvas, layout, { reduced: reducedMotion() && !STEPPED, focus, stepped: STEPPED, changed });
-  }, [lineal, layout, ready, journey]);
+    // The strong threads: the ids the showcase's journeys pass (their families' other ids are lines of the field).
+    const threads = [...onJourney].flatMap((g) => index.get(g) ?? []);
+    return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void) =>
+      createField(canvas, layout, {
+        reduced: reducedMotion() && !STEPPED,
+        focus,
+        threads,
+        stepped: STEPPED,
+        layer,
+        changed,
+      });
+  }, [lineal, layout, ready, journey, onJourney]);
   const lineagesState = usePicture<FieldFrame>(
     box,
     lineagesMake,
@@ -447,9 +494,16 @@ export function HeroField({
     (picture, p) => {
       if (!layout || !frame) return null;
       const at = fieldAt(frame, p.x, p.y);
-      const id = at.x >= 0 && at.x <= 1 && Math.abs(at.y) <= 0.5 ? idAt(layout, at.x, at.y) : -1;
+      const inside = at.x >= 0 && at.x <= 1 && Math.abs(at.y) <= 0.5;
+      const id = inside ? idAt(layout, at.x, at.y) : -1;
       picture.setPointer(p, id);
-      return id < 0 ? null : liftedOf(layout, id, p, onJourney);
+      // Over a gap whose fans are sampled, the card says so (with the id under the pointer, if any).
+      const n = layout.releases.length;
+      const release = layout.releases[Math.floor(at.x * (n - 1))];
+      const gap = inside ? sampled.find((g) => g.from === release) : undefined;
+      if (id < 0) return gap ? gapLifted(gap, p) : null;
+      const words = liftedOf(layout, id, p, onJourney);
+      return gap ? { ...words, line: `${words.line} · ${sampledWords(gap)}` } : words;
     },
     setLifted,
   );
@@ -509,8 +563,14 @@ export function HeroField({
   else if (cords?.cords.length === 0)
     status = `${note ? `${note} ` : ""}The showcase of the ${organismName(organism)} graph holds no answer with a path to draw.`;
 
+  const ids = { claim: `${organism}-${choice}-claim`, counts: `${organism}-${choice}-counts` };
+  const described = ready && drawn !== false;
   return (
-    <figure className="hero2__figure">
+    <figure
+      className="hero2__figure"
+      aria-labelledby={described ? ids.claim : undefined}
+      aria-describedby={described ? ids.counts : undefined}
+    >
       <div className="hero2__field" ref={box} aria-hidden="true" data-picture={choice}>
         {lineal && layout && frame && drawn ? (
           <Axis
@@ -520,6 +580,7 @@ export function HeroField({
             history={historyBody}
             captionTop={captionTop}
             narrow={narrow}
+            timed={picturesMove()}
           />
         ) : null}
         {lifted ? (
@@ -536,20 +597,26 @@ export function HeroField({
         <span className="hero2__state" role="status">
           {status}
         </span>
-        {ready && drawn ? (
-          <Caption
-            description={description}
-            choice={choice}
-            layout={layout}
-            rings={rings}
-            ringsHalf={ringsHalf}
-            cords={cords}
-            moving={moving}
-          />
+        {described ? (
+          // Laid out as soon as the data are there (hidden until the room is measured), so that the caption's height,
+          // and with it the picture's foot and its axis, never move when the picture arrives.
+          <span className={`hero2__said${drawn ? "" : " hero2__said--pending"}`}>
+            <Caption
+              description={description}
+              choice={choice}
+              layout={layout}
+              rings={rings}
+              ringsHalf={ringsHalf}
+              cords={cords}
+              moving={moving}
+              visit={visitSaid}
+              claimId={ids.claim}
+            />
+          </span>
         ) : null}
       </figcaption>
-      {ready && drawn ? (
-        <p className="visually-hidden">
+      {described ? (
+        <p className="visually-hidden" id={ids.counts}>
           <Counts
             description={description}
             choice={choice}
@@ -557,13 +624,20 @@ export function HeroField({
             rings={rings}
             ringsHalf={ringsHalf}
             cords={cords}
-            journey={journey?.result ?? null}
-            visit={journey}
+            visit={visitSaid}
+            journeyIndex={journey?.index ?? null}
+            sampled={sampled}
           />
         </p>
       ) : null}
     </figure>
   );
+}
+
+/** Whether the picture will move: drawn by WebGL2 on a GPU (or on the development clock), and no reduced motion. */
+function picturesMove(): boolean {
+  const graphics = pageGraphics();
+  return graphics.webgl2 && (!graphics.software || STEPPED) && (STEPPED || !reducedMotion());
 }
 
 /** What the caption says while a picture is on its way. */
@@ -577,7 +651,9 @@ function waitingWords(choice: HeroChoice, name: string): string {
  *  gene ids were new after the first (from `/history`, with their number), and the last release, at the field's foot;
  *  the assembly changes as hairlines up through the field to its outermost line there. Toward the far end the releases
  *  lie close: a name with no room beside its neighbour moves to a second row, or is left out, then a release; every
- *  name is left out where its row would come within 8 px of the caption. */
+ *  name is left out where its row would come within 8 px of the caption. Where the field moves (`timed`), each tick
+ *  and hairline appears as the field's reveal along time passes its release, on the field's own clock (`data-reveal`,
+ *  field.ts); where it holds still, all at once. */
 function Axis({
   description,
   layout,
@@ -585,6 +661,7 @@ function Axis({
   history,
   captionTop,
   narrow,
+  timed,
 }: {
   description: GraphDescription;
   layout: LineageLayout;
@@ -592,6 +669,7 @@ function Axis({
   history: HistoryResponse | null;
   captionTop: number;
   narrow: boolean;
+  timed: boolean;
 }) {
   const bands = assemblyBands(description);
   const last = description.releases[description.releases.length - 1];
@@ -673,11 +751,16 @@ function Axis({
   }
   return (
     <>
-      <div className="hero2__axis" style={{ top }}>
+      <div className={`hero2__axis${timed ? " hero2__axis--timed" : ""}`} style={{ top }}>
         {shown
           .filter((t) => t.show)
           .map((t) => (
-            <span key={t.key} className={`hero2__tick${t.kind ? ` hero2__tick--${t.kind}` : ""}`} style={{ left: t.x }}>
+            <span
+              key={t.key}
+              className={`hero2__tick${t.kind ? ` hero2__tick--${t.kind}` : ""}`}
+              style={{ left: t.x }}
+              data-reveal={uOf(t.release)}
+            >
               <span className="hero2__tick-release mono">{t.release}</span>
               {t.row ? (
                 <span className="hero2__tick-name" style={{ top: t.row * 14 }}>
@@ -694,8 +777,9 @@ function Axis({
         return (
           <span
             key={release}
-            className={`hero2__change${late?.release === release ? " hero2__change--late" : ""}`}
+            className={`hero2__change${late?.release === release ? " hero2__change--late" : ""}${timed ? " hero2__change--timed" : ""}`}
             style={{ left: at.x, top: at.y, height: frame.near.bottom - at.y }}
+            data-reveal={uOf(release)}
           />
         );
       })}
@@ -703,8 +787,24 @@ function Axis({
   );
 }
 
-/** What the picture draws and where it comes from, in one quiet line: its claim, its key, its endpoint (on a phone the
- *  claim and the key; the endpoint and the counts are said in the sentence for screen readers). */
+/** The journey this drawing of the home follows, in the caption: the id asked for, its kind and its steps, beside the
+ *  picture's strongest stroke (on a phone the id and its kind; on a small phone left out). Said whole for a screen reader
+ *  (with its answer) in the figure's description, so hidden here from assistive technology. */
+function VisitEntry({ words, choice }: { words: VisitWords; choice: HeroChoice }) {
+  return (
+    <span className="hero2__visit" aria-hidden="true">
+      <span className={`hero2__key-journey hero2__key-journey--${choice}`} />
+      <span>
+        this visit: <span className="mono">{words.id}</span>, {words.kind}
+        <span className="hero2__wide">, {words.steps}</span>
+      </span>
+    </span>
+  );
+}
+
+/** What the picture draws and where it comes from, in one quiet line: its claim (the figure's name), its key, the
+ *  journey of this visit and its endpoint (on a phone the claim, the key and the journey; the endpoint and the counts
+ *  are said in the sentence for screen readers, which also says the key, hidden here from assistive technology). */
 function Caption({
   description,
   choice,
@@ -713,6 +813,8 @@ function Caption({
   ringsHalf,
   cords,
   moving,
+  visit,
+  claimId,
 }: {
   description: GraphDescription;
   choice: HeroChoice;
@@ -722,77 +824,79 @@ function Caption({
   ringsHalf: boolean;
   cords: Cords | null;
   moving: boolean;
+  visit: VisitWords | null;
+  claimId: string;
 }) {
   const name = organismName(description.organism);
-  const source = (path: string) => (
-    <span className="hero2__source mono">
-      GET /api/v1/organisms/{description.organism}/{path}
-    </span>
+  const tail = (path: string) => (
+    <>
+      {visit ? <VisitEntry words={visit} choice={choice} /> : null}
+      <span className="hero2__source mono">
+        GET /api/v1/organisms/{description.organism}/{path}
+      </span>
+    </>
   );
   if (choice === "lineages" && layout)
     return (
       <>
-        <span className="hero2__claim">
-          <span className="mono">{groupedInteger(layout.shown)}</span> of the{" "}
-          <span className="mono">{groupedInteger(layout.genes)}</span> gene ids of
-          <span className="hero2__wide"> the</span> <em>{name}</em>
-          <span className="hero2__wide"> graph</span>
+        <span className="hero2__claim" id={claimId}>
+          <span className="mono">{groupedInteger(layout.shown)}</span> of{" "}
+          <span className="mono">{groupedInteger(layout.genes)}</span> gene ids of <em>{name}</em>
         </span>
-        <span className="hero2__key">
-          <span className="hero2__key-dot" aria-hidden="true" /> a new version
+        <span className="hero2__key" aria-hidden="true">
+          <span className="hero2__key-dot" /> a new version
         </span>
-        <span className="hero2__key">
-          <span className="hero2__key-curve hero2__key-curve--event" aria-hidden="true" /> a fan of Ensembl&apos;s
-          mapping
+        <span className="hero2__key" aria-hidden="true">
+          <span className="hero2__key-curve hero2__key-curve--event" /> a fan
         </span>
-        <span className="hero2__key">
-          <span className="hero2__key-curve" aria-hidden="true" /> one id continued by another
+        <span className="hero2__key" aria-hidden="true">
+          <span className="hero2__key-curve" /> one id continued by another
         </span>
-        {source("lineages")}
+        {tail("lineages")}
       </>
     );
   if (choice === "rings" && rings) {
     const unit = groupedInteger(rings.unit);
     return (
       <>
-        <span className="hero2__claim">
+        <span className="hero2__claim" id={claimId}>
           The <span className="mono">{rings.releases.length}</span> releases of the <em>{name}</em> graph
           {moving ? ", each turning at the pace of its changes" : ""}
         </span>
-        <span className="hero2__key">
-          <span className="hero2__key-tick hero2__key-tick--out" aria-hidden="true" /> {unit} new
+        <span className="hero2__key" aria-hidden="true">
+          <span className="hero2__key-tick hero2__key-tick--out" /> {unit} new
         </span>
-        <span className="hero2__key">
-          <span className="hero2__key-tick" aria-hidden="true" /> {unit} retired
+        <span className="hero2__key" aria-hidden="true">
+          <span className="hero2__key-tick" /> {unit} retired
         </span>
-        <span className="hero2__key">
-          <span className="hero2__key-tick hero2__key-tick--event" aria-hidden="true" /> {unit}{" "}
-          {rings.unit === 1 ? "fan" : "fans"}
+        <span className="hero2__key" aria-hidden="true">
+          <span className="hero2__key-tick hero2__key-tick--event" /> {unit} {rings.unit === 1 ? "fan" : "fans"}
         </span>
-        {ringsHalf ? <span className="hero2__key">the busiest ring: half a turn</span> : null}
-        <span className="hero2__key">
-          <span className="hero2__key-dot" aria-hidden="true" /> a step of a journey
-        </span>
-        {source("history")}
+        {ringsHalf ? (
+          <span className="hero2__key" aria-hidden="true">
+            the busiest ring: half a turn
+          </span>
+        ) : null}
+        {tail("history")}
       </>
     );
   }
   if (choice === "cords" && cords)
     return (
       <>
-        <span className="hero2__claim">
+        <span className="hero2__claim" id={claimId}>
           The <span className="mono">{cords.cords.length}</span> most convoluted answers of the <em>{name}</em> showcase
         </span>
-        <span className="hero2__key">
-          <span className="hero2__key-knot" aria-hidden="true" /> a split or merge
+        <span className="hero2__key" aria-hidden="true">
+          <span className="hero2__key-knot" /> a split or merge
         </span>
-        <span className="hero2__key">
-          <span className="hero2__key-dot" aria-hidden="true" /> a new version
+        <span className="hero2__key" aria-hidden="true">
+          <span className="hero2__key-dot" /> a new version
         </span>
-        <span className="hero2__key">
-          <span className="hero2__key-sleeve" aria-hidden="true" /> another database
+        <span className="hero2__key" aria-hidden="true">
+          <span className="hero2__key-sleeve" /> another database
         </span>
-        {source("showcase")}
+        {tail("showcase")}
       </>
     );
   return null;
@@ -806,8 +910,9 @@ function Counts({
   rings,
   ringsHalf,
   cords,
-  journey,
   visit,
+  journeyIndex,
+  sampled,
 }: {
   description: GraphDescription;
   choice: HeroChoice;
@@ -815,29 +920,35 @@ function Counts({
   rings: RingsModel | null;
   ringsHalf: boolean;
   cords: Cords | null;
-  journey: ConversionResult | null;
-  /** The journey this visit follows (its place among the cords). */
-  visit: { index: number } | null;
+  visit: VisitWords | null;
+  /** The journey this visit follows: its place among the cords. */
+  journeyIndex: number | null;
+  sampled: readonly SampledGap[];
 }) {
   const first = description.releases[0];
   const last = description.releases[description.releases.length - 1];
   const span = first !== undefined && last !== undefined ? `${String(first)}–${String(last)}` : "";
   const endpoint = (path: string) => `GET /api/v1/organisms/${description.organism}/${path}`;
-  const followed = journey
-    ? ` The journey this visit follows is the answer to ${journey.query_id}, ${journeyStepsText(journey)}`
+  const followed = visit
+    ? ` The journey this visit follows is the answer to ${visit.id}, ${visit.answer}, ${visit.kind}, ${visit.steps}`
     : "";
   if (choice === "lineages" && layout)
     return (
       <>
-        Each line is one gene id over the releases at which a version of it is active, Ensembl {span}; the{" "}
-        {groupedInteger(layout.counts.versions)} grains are new versions Ensembl gave them, and the{" "}
+        Each line is one gene id over the releases at which a version of it is active, Ensembl {span}, the ids of the
+        first assembly in deep ink and those that began in a later one in a lighter neutral ink; the ids that begin
+        together at one release open from the field&apos;s edge over their first releases. The{" "}
+        {groupedInteger(layout.counts.versions)} grains are new versions Ensembl gave them (blue), and the{" "}
         {groupedInteger(layout.counts.edges)} curves are history edges from one id to another,{" "}
         {groupedInteger(layout.counts.fans)} of them where Ensembl&apos;s mapping fans out to two or more ids or in from
-        two or more (orange), the others one id continued by another (blue). The ids are{" "}
-        {groupedInteger(layout.counts.families)} whole families of ids joined by such edges (
+        two or more (orange), the others one id continued by another (blue).
+        {sampled.length
+          ? ` Where a gap holds more fan curves than the field has pixels there, each fan's two outer curves are drawn and one in so many of the others: ${sampled.map(sampledWords).join("; ")}.`
+          : ""}{" "}
+        The ids are {groupedInteger(layout.counts.families)} whole families of ids joined by such edges (
         {groupedInteger(layout.counts.singles)} of them a single id): first those of the showcase&apos;s journeys, then
-        others in a fixed order.
-        {followed ? `${followed}: its lines are drawn strongest and carry the first light.` : ""} From{" "}
+        others in a fixed order; the ids the showcase&apos;s journeys pass are drawn as strong threads.
+        {followed ? `${followed}: its lines are drawn strongest, in blue, and carry the first light.` : ""} From{" "}
         {endpoint("lineages")}.
       </>
     );
@@ -877,7 +988,7 @@ function Counts({
           name: organismName(description.organism),
           assemblies: new Map(assemblyBands(description).map((b) => [b.first, b.name])),
           endpoint: endpoint("showcase"),
-          visit: visit?.index ?? null,
+          visit: journeyIndex,
         })}
       </>
     );

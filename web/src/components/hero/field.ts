@@ -16,6 +16,7 @@ import {
   type LineageLayout,
   type Lines,
 } from "../../lib/hero/lineageLayout";
+import { blurred, density, grain, line, writeRows, type ToneMap } from "../../lib/hero/density";
 import {
   devicePixels,
   stillContext,
@@ -108,13 +109,16 @@ const FLARES = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 const RATIOS = [DEPTH, 2.8, 3.5, 4.5];
 
 /** Where the lineages lie in the hero, so that no line crosses a word: the field's foot a level line above the
- *  caption (with the axis under it), its far end at the content column's left edge, its near end at its right edge.
+ *  caption (with the axis under it), its far end at the content column's left edge, its near end at the right edge a
+ *  picture may reach (`HeroRoom.reach`: the column's, or on a wide window 48 px short of the window's).
  *  Of three compositions the one that draws the field largest: beside the words (the field's outermost line, `top` by
  *  release as `LineageLayout.top`, kept `CLEAR` px from the words' box; its near end as high as the top of the hero's
  *  upper third where a flare lets it, the field opening toward the present), to the right of the words (a short
  *  window), or under them (a phone: a flat band where it is low). Null where no room is left for it. */
 export function frameOf(room: HeroRoom, top: ArrayLike<number> = [], axis = AXIS_ROOM): FieldFrame | null {
   const foot = Math.min(room.height, room.captionTop) - axis;
+  // The near end at the right edge a picture may reach (on a wide window past the column, toward the window's edge).
+  const reach = room.reach ?? room.right;
   const pad = Math.max(12, room.height * 0.05);
   const n = top.length;
   const words = room.words;
@@ -146,12 +150,12 @@ export function frameOf(room: HeroRoom, top: ArrayLike<number> = [], axis = AXIS
   };
   const options: FieldFrame[] = [];
   // Beside the words: across the content column, as tall as the words let it be.
-  if (words && room.right - room.left >= LEAST.width) {
+  if (words && reach - room.left >= LEAST.width) {
     const target = room.height * 0.3;
     let best: FieldFrame | null = null;
     search: for (const ratio of RATIOS)
       for (const flare of FLARES) {
-        const frameAt = (nearTop: number) => build(room.left, room.right, nearTop, flare, false, ratio);
+        const frameAt = (nearTop: number) => build(room.left, reach, nearTop, flare, false, ratio);
         const nearTop = highest(pad, foot - LEAST.height, (t) => clearOfWords(frameAt(t)));
         if (nearTop === null) continue;
         const frame = frameAt(nearTop);
@@ -161,12 +165,12 @@ export function frameOf(room: HeroRoom, top: ArrayLike<number> = [], axis = AXIS
     if (best) options.push(best);
     // To the right of the words (a short window): its own room, from the top.
     const left = words.right + CLEAR;
-    if (room.right - left >= LEAST.width && foot - pad >= LEAST.height)
-      options.push(build(left, room.right, pad, 1, foot - pad < FLAT_BELOW));
+    if (reach - left >= LEAST.width && foot - pad >= LEAST.height)
+      options.push(build(left, reach, pad, 1, foot - pad < FLAT_BELOW));
   }
   // Under the words (or the whole room where there are none).
   const below = words ? words.bottom + CLEAR / 2 : pad;
-  if (foot - below >= LEAST.height) options.push(build(room.left, room.right, below, 1, foot - below < FLAT_BELOW));
+  if (foot - below >= LEAST.height) options.push(build(room.left, reach, below, 1, foot - below < FLAT_BELOW));
   const size = (f: FieldFrame) => (f.near.bottom - f.near.top) * (f.near.x - f.far.x);
   const chosen = options.sort((a, b) => size(b) - size(a))[0];
   return chosen && chosen.near.bottom - chosen.near.top >= LEAST.height ? chosen : null;
@@ -374,7 +378,7 @@ uniform vec3 u_deep;   // dark: the ink of the sparse field (a two-stop ramp tow
 uniform float u_gain;
 uniform float u_dark;
 uniform float u_bloom;
-uniform float u_floor; // light: the least ink of a pixel a line passes
+uniform float u_cap;   // light: the most ink of a pixel (the densest core a deep grey, its lines still read)
 out vec4 colour;
 void main() {
   vec2 p = vec2(v_uv.x, 1.0 - v_uv.y) * u_res;
@@ -399,10 +403,9 @@ void main() {
     vec3 rgb = mix(ramp, u_tint, glow * 0.7) * a + u_glow * halo + u_tint * front * a * 1.4;
     colour = vec4(rgb, min(1.0, max(a, halo))) * shown;
   } else {
-    // Ink on the paper, an engraving: the hairlines' density is the ink (the paper shows between them), each pixel a
-    // line passes at least a floor of ink so that a sparse fan stays drawn; the pointer's light draws them toward the
-    // history hue.
-    a = c.a > 0.002 ? max(a, u_floor) : a;
+    // Ink on the paper, an engraving: the hairlines' density is the ink (the paper shows between them), at most
+    // u_cap of it; the pointer's light draws them toward the history hue.
+    a = min(a, u_cap);
     vec3 rgb = mix(hue, u_tint, glow * 0.6) * a + u_glow * halo + u_tint * front * a * 0.9;
     colour = vec4(rgb, min(1.0, a + halo * (1.0 - a))) * shown;
   }
@@ -420,32 +423,82 @@ function lineAlpha(layout: LineageLayout, spread: number): number {
   return Math.min(0.5, Math.max(0.02, 1 / perPixel));
 }
 
-/** An edge's weight in the density: where the most edges cross one cell of the layout's grid (its 99.9th percentile,
- *  `edgeCrowd`) they add up to about 0.9, so that where hundreds of fans meet at an assembly change every curve stays a
- *  curve; an edge alone keeps its full weight. */
-function edgeAlpha(layout: LineageLayout, frame: FieldFrame, dpr: number): number {
-  const { farHalf, nearHalf } = shapeOf(frame);
-  const cell = (2 * Math.sqrt(farHalf * nearHalf) * dpr) / 128;
-  return Math.min(1.3, Math.max(0.03, (0.9 * cell) / Math.max(1, layout.edgeCrowd)));
+/** An edge's weight in the density (every curve drawn is a curve at its full weight), and the weight of a fan's outer
+ *  curves where a gap's inner curves are sampled (`fanSampling`): hairlines, so that the sheaf's outline reads and the
+ *  curves drawn at full weight stand out of it. */
+const EDGE_WEIGHT = 0.6;
+const OUTER_WEIGHT = 0.12;
+
+/** Per release gap (by the index of its earlier release), one in how many of its fans' inner curves are drawn: as many
+ *  as its fan curves per device pixel of the field's height at the gap's middle, rounded up (1: every one), so that a
+ *  gap's curves stay separable curves at any size; each fan's two outer curves are always drawn. Which inner curves are
+ *  drawn is chosen by a hash of their source id (`LineageLayout.edgeHash`), the same at every size. */
+export function fanSampling(layout: LineageLayout, frame: FieldFrame, dpr: number): Int32Array {
+  const n = layout.releases.length;
+  const { farHalf, nearHalf, depth, flare } = shapeOf(frame);
+  return Int32Array.from(layout.fanGaps, (fans, k) => {
+    if (fans <= 0 || n < 2) return 1;
+    const s = screenShare((k + 0.5) / (n - 1), depth);
+    const height = 2 * (farHalf + (nearHalf - farHalf) * Math.max(0, s) ** flare) * dpr;
+    return Math.max(1, Math.ceil(fans / Math.max(1, height)));
+  });
+}
+
+/** Whether edge `e` is drawn where the gaps are sampled as `every` says, and at which weight (0: not drawn). */
+export function edgeWeight(layout: LineageLayout, every: Int32Array, e: number): number {
+  const role = layout.edgeRole[e] ?? 0;
+  if (role === 0) return EDGE_WEIGHT;
+  const k = every[layout.edgeGap[e] ?? 0] ?? 1;
+  if (k <= 1) return EDGE_WEIGHT;
+  if (role === 1) return OUTER_WEIGHT;
+  return Math.floor((layout.edgeHash[e] ?? 0) * k) === 0 ? EDGE_WEIGHT : 0;
+}
+
+/** The sampled gaps in words, for the pointer's card, the sentence for screen readers and the History tab: each gap
+ *  whose inner fan curves are sampled, its releases, its fan curves and one in how many of the inner ones is drawn. */
+export function sampledGaps(
+  layout: LineageLayout,
+  every: Int32Array,
+): { from: number; to: number; fans: number; every: number }[] {
+  const out: { from: number; to: number; fans: number; every: number }[] = [];
+  every.forEach((k, g) => {
+    if (k > 1)
+      out.push({
+        from: layout.releases[g] ?? 0,
+        to: layout.releases[g + 1] ?? 0,
+        fans: layout.fanGaps[g] ?? 0,
+        every: k,
+      });
+  });
+  return out;
+}
+
+/** A stroke `width` CSS px wide as parallel hairlines of one device pixel: their offsets across it (device px). */
+function strokeOffsets(width: number, dpr: number): number[] {
+  const across = Math.max(1, width * dpr);
+  const count = Math.max(1, Math.round(across));
+  return Array.from({ length: count }, (_, i) =>
+    count > 1 ? -(across - 1) / 2 + (i * (across - 1)) / (count - 1) : 0,
+  );
 }
 
 const mixed = (p: Rgb, q: Rgb, t: number): Rgb => p.map((v, i) => v + ((q[i] ?? 0) - v) * t) as Rgb;
 const lighten = (rgb: Rgb, by: number): Rgb => rgb.map((v) => v + (1 - v) * by) as Rgb;
 
-/** The inks of each theme. Dark: light on the night (pale steel lines, the younger eras toward the history hue, added
- *  up with a bloom; most threads faint, a few bright; the sparse field deep indigo). Light: ink on the paper, an
- *  engraving (deep blue-black hairlines, the younger eras toward the history hue; most threads a fine haze and a few cut
- *  strong; the showcase's journeys deeper). The travelling light: in the dark a comet of light; in the light a cut of
- *  the paper with a bead of deep ink in it (the event hue on an edge). */
+/** The inks of each theme. Dark: light on the night (pale steel lines, the younger eras a neutral silver, added up with
+ *  a bloom; most threads faint, a few bright; the sparse field deep indigo). Light: ink on the paper, an engraving
+ *  (deep blue-black hairlines, the younger eras a lighter neutral ink; most threads a fine haze and a few cut strong;
+ *  the densest core at most `cap` of ink). Blue is left to what the key gives it: a curve where one id is continued by
+ *  another, a grain at a new version, and the journey of the visit. The travelling light: in the dark a comet of light;
+ *  in the light a cut of the paper with a bead of deep ink in it (the event hue on an edge). */
 function paletteOf(inks: Inks) {
   if (inks.dark)
     return {
       line: [0.7, 0.79, 0.96] as Rgb,
-      young: lighten(inks.history, 0.25),
+      young: [0.74, 0.76, 0.8] as Rgb,
       deep: [0.11, 0.15, 0.33] as Rgb,
-      focal: [0.78, 0.85, 1] as Rgb,
-      focalAlpha: 0.08,
-      journeyAlpha: 0.22,
+      thread: [0.84, 0.88, 0.98] as Rgb,
+      journey: lighten(inks.history, 0.15),
       dots: lighten(inks.history, 0.2),
       dotAlpha: 0.4,
       core: [0.88, 0.94, 1] as Rgb,
@@ -453,17 +506,16 @@ function paletteOf(inks: Inks) {
       lift: [0.97, 0.98, 1] as Rgb,
       glow: [0.3, 0.45, 0.85] as Rgb,
       gain: 0.85,
+      cap: 1,
       bloom: 0.7,
-      floor: 0,
       fibre: [0.25, 3.0, 5.0, 0.55] as [number, number, number, number],
     };
   return {
     line: mixed(inks.ink, inks.history, 0.12),
-    young: mixed(inks.history, inks.ink, 0.35),
+    young: mixed(inks.ink, inks.paper, 0.3),
     deep: inks.ink,
-    focal: mixed(inks.history, inks.ink, 0.45),
-    focalAlpha: 0.16,
-    journeyAlpha: 0.5,
+    thread: inks.ink,
+    journey: inks.history,
     dots: inks.history,
     dotAlpha: 0.4,
     core: inks.ink,
@@ -471,9 +523,44 @@ function paletteOf(inks: Inks) {
     lift: inks.ink,
     glow: lighten(inks.history, 0.6),
     gain: 1.05,
+    cap: 0.7,
     bloom: 0.06,
-    floor: 0.1,
     fibre: [0.1, 4.3, 8.0, 0.3] as [number, number, number, number],
+  };
+}
+
+/** A stroke of the still field: the hairlines' offsets across it (device px), their colour and density; `halo`: the
+ *  offsets of a margin of the paper cleared about it first (the density there kept at 1 − `clear`). */
+interface Stroke {
+  offsets: number[];
+  rgb: Rgb;
+  alpha: number;
+  halo: number[];
+  clear: number;
+}
+
+/** How the still field is drawn, the same by WebGL and on a 2D canvas: the strong threads (the ids the showcase's
+ *  journeys pass: 1.25 px of ink, in the dark of light, with 2 px of the paper, or the night, cleared about them) and
+ *  the journey of the visit (2 px of the history hue, the strongest mark, its margin cleared too). */
+function strokesOf(inks: Inks, dpr: number): { thread: Stroke; journey: Stroke } {
+  const palette = paletteOf(inks);
+  // In the light a margin of paper; in the dark of the night (the journey's light then stands clear of the field's).
+  const halo = (width: number) => strokeOffsets(width + 2 * 2, dpr);
+  return {
+    thread: {
+      offsets: strokeOffsets(1.25, dpr),
+      rgb: palette.thread,
+      alpha: inks.dark ? 0.3 : 1.1,
+      halo: halo(1.25),
+      clear: 0.5,
+    },
+    journey: {
+      offsets: strokeOffsets(2, dpr),
+      rgb: palette.journey,
+      alpha: inks.dark ? 3 : 2.2,
+      halo: halo(2),
+      clear: 0.85,
+    },
   };
 }
 
@@ -488,19 +575,46 @@ const LIGHT_INKS: Inks = {
 };
 
 /** How the field is to be drawn: under reduced motion; the ids of the journey this visit follows (drawn strongest,
- *  the first light along them; empty for none); the development switch. */
+ *  the first light along them; empty for none); the ids drawn as strong threads (the ids the showcase's journeys pass;
+ *  where not given, the ids of the showcase's families); the development switch; the layer of the page's words over
+ *  the field, whose elements marked `data-reveal` (their release as a fraction of the time axis) the renderer shows as
+ *  the field's reveal passes them, on its own clock. */
 export interface FieldOptions {
   reduced: boolean;
   focus?: readonly number[];
+  threads?: readonly number[];
   stepped?: boolean;
+  layer?: HTMLElement;
   /** Called when the renderer's mode or canvas changes (its programs compiled, or WebGL given up). */
   changed?: () => void;
+}
+
+/** The ms after the field's start at which its reveal along time passes the fraction `u` of the time axis (the
+ *  composite's front, `u_reveal`, eased as `draw` eases it). */
+export function revealedAt(u: number): number {
+  const eased = Math.min(1, Math.max(0, (u + 0.06) / 1.12));
+  return REVEAL_MS * (1 - Math.cbrt(1 - eased));
+}
+
+/** How long a word of the axis takes to appear once the reveal has passed its release. */
+const WORD_IN_MS = 200;
+
+/** The opacity of the layer's revealed elements at `elapsed` ms after the field's start (every one shown where the
+ *  field does not move). */
+function revealWords(layer: HTMLElement | undefined, elapsed: number | null): void {
+  if (!layer) return;
+  for (const element of layer.querySelectorAll<HTMLElement>("[data-reveal]")) {
+    const u = Number(element.dataset["reveal"]);
+    const shown = elapsed === null ? 1 : Math.min(1, Math.max(0, (elapsed - revealedAt(u)) / WORD_IN_MS));
+    element.style.opacity = String(shown);
+  }
 }
 
 /** The renderer: WebGL2 where the page draws by a GPU (`canvas.ts`, `pageGraphics`), else the still on a 2D canvas. */
 export function createField(canvas: HTMLCanvasElement, layout: LineageLayout, options: FieldOptions): Field {
   const focus = options.focus ?? [];
   const focal = focus.length ? simplified(layout, focus, layout.tolerance) : null;
+  const threads = options.threads ? simplified(layout, options.threads, layout.tolerance) : layout.lines.focal;
   return hostPicture<FieldFrame>(
     canvas,
     {
@@ -519,11 +633,11 @@ export function createField(canvas: HTMLCanvasElement, layout: LineageLayout, op
         };
         return {
           done: () => programsDone(gl, Object.values(programs)),
-          build: () => createWebgl(gl, programs, layout, focal, options),
+          build: () => createWebgl(gl, programs, layout, { focal, threads }, options),
         };
       },
     },
-    (target) => createStill(target, layout, focal),
+    (target) => createStill(target, layout, { focal, threads }, options.layer),
     options.stepped ?? false,
     options.changed,
   );
@@ -535,11 +649,42 @@ interface Programs {
   quad: WebGLProgram;
 }
 
+/** The lines a field draws beyond every id's: the journey of the visit (null: none) and the strong threads. */
+interface Marked {
+  focal: Lines | null;
+  threads: Lines;
+}
+
+/** The edges of the layout drawn at one weight, as rows of `layout.edges`, by kind (0 one id continued by another, 1 a
+ *  fan) and weight, where the gaps are sampled as `every` says (`edgeWeight`). */
+function edgeSets(layout: LineageLayout, every: Int32Array): { kind: number; weight: number; data: Float32Array }[] {
+  const sets = new Map<string, { kind: number; weight: number; rows: number[] }>();
+  for (let e = 0; e < layout.edges.length / EDGE_FLOATS; e++) {
+    const weight = edgeWeight(layout, every, e);
+    if (!weight) continue;
+    const kind = layout.edges[e * EDGE_FLOATS + 4] ?? 0;
+    const key = `${String(kind)}|${String(weight)}`;
+    const set = sets.get(key) ?? { kind, weight, rows: [] };
+    set.rows.push(e);
+    sets.set(key, set);
+  }
+  return [...sets.values()].map(({ kind, weight, rows }) => {
+    const data = new Float32Array(rows.length * EDGE_FLOATS);
+    rows.forEach((e, i) => {
+      data.set(layout.edges.subarray(e * EDGE_FLOATS, (e + 1) * EDGE_FLOATS), i * EDGE_FLOATS);
+    });
+    return { kind, weight, data };
+  });
+}
+
+/** The most samples the density pass is drawn with (the hairlines' edges smooth, never the pixel grid's steps). */
+const SAMPLES = 4;
+
 function createWebgl(
   gl: WebGL2RenderingContext,
   programs: Programs,
   layout: LineageLayout,
-  focal: Lines | null,
+  marked: Marked,
   options: FieldOptions,
 ): Field {
   const reduced = options.reduced;
@@ -551,26 +696,38 @@ function createWebgl(
     work.drawCalls++;
     work.vertices += vertices;
   };
+  // Everything made on the context, given back when the field goes (the context itself is never given up).
+  const made = { buffers: [] as WebGLBuffer[], arrays: [] as WebGLVertexArrayObject[] };
+  const buffer = () => {
+    const b = gl.createBuffer();
+    made.buffers.push(b);
+    return b;
+  };
+  const vertexArray = () => {
+    const v = gl.createVertexArray();
+    made.arrays.push(v);
+    return v;
+  };
 
   /** A vertex array of instanced curves over `data` (segments or edges), from instance `first`; `vertices` along
-   *  each (2: a straight line). */
+   *  each (2: a straight line). `load` gives it other data. */
   function curves(data: Float32Array, stride: number, vertices = STEPS + 1) {
-    const vao = gl.createVertexArray();
+    const vao = vertexArray();
     gl.bindVertexArray(vao);
-    const t = gl.createBuffer();
+    const t = buffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, t);
     gl.bufferData(gl.ARRAY_BUFFER, vertices === 2 ? new Float32Array([0, 1]) : steps, gl.STATIC_DRAW);
     const at = gl.getAttribLocation(lines, "a_t");
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 1, gl.FLOAT, false, 0, 0);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    const instances = buffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, instances);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     const seg = gl.getAttribLocation(lines, "a_seg");
     const meta = gl.getAttribLocation(lines, "a_meta");
     const point = (first: number) => {
       gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bindBuffer(gl.ARRAY_BUFFER, instances);
       gl.enableVertexAttribArray(seg);
       gl.vertexAttribPointer(seg, 4, gl.FLOAT, false, stride * 4, first * stride * 4);
       gl.vertexAttribDivisor(seg, 1);
@@ -579,7 +736,18 @@ function createWebgl(
       gl.vertexAttribDivisor(meta, 1);
     };
     point(0);
-    return { vao, count: data.length / stride, point, vertices };
+    const set = { vao, count: data.length / stride, point, vertices };
+    return {
+      ...set,
+      get count() {
+        return set.count;
+      },
+      load(next: Float32Array) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+        gl.bufferData(gl.ARRAY_BUFFER, next, gl.STATIC_DRAW);
+        set.count = next.length / stride;
+      },
+    };
   }
   type Curves = ReturnType<typeof curves>;
   /** Simplified lines: the straight, then the curved. */
@@ -598,29 +766,38 @@ function createWebgl(
     count(part.vertices * (to - from));
     if (from) part.point(0);
   };
-  const threads = curves(layout.segments, SEGMENT_FLOATS);
+  const everyId = curves(layout.segments, SEGMENT_FLOATS);
   const all = drawn(layout.lines.all);
-  const showcase = drawn(layout.lines.focal);
+  const threads = drawn(marked.threads);
   const pulses = drawn(layout.lines.pulses);
-  const journey = focal ? drawn(focal) : null;
-  // Edges in two draws by kind (the kind is the fifth float).
-  const byKind = (kind: number) => {
-    const out: number[] = [];
-    for (let e = 0; e < layout.edges.length / EDGE_FLOATS; e++)
-      if ((layout.edges[e * EDGE_FLOATS + 4] ?? 0) === kind)
-        out.push(...layout.edges.subarray(e * EDGE_FLOATS, (e + 1) * EDGE_FLOATS));
-    return Float32Array.from(out);
+  const journey = marked.focal ? drawn(marked.focal) : null;
+  // The edges by kind and weight, drawn as the gaps are sampled at this size (made again when the sampling changes).
+  const empty = new Float32Array(0);
+  const edgeDraws: { kind: number; weight: number; curves: Curves }[] = [];
+  let sampledAs = "";
+  const loadEdges = () => {
+    const every = fanSampling(layout, frame, dpr);
+    const key = every.join(",");
+    if (key === sampledAs) return;
+    sampledAs = key;
+    const sets = edgeSets(layout, every);
+    sets.forEach((set, i) => {
+      const slot = edgeDraws[i];
+      if (slot) {
+        slot.curves.load(set.data);
+        slot.kind = set.kind;
+        slot.weight = set.weight;
+      } else edgeDraws.push({ kind: set.kind, weight: set.weight, curves: curves(set.data, EDGE_FLOATS) });
+    });
+    for (const slot of edgeDraws.slice(sets.length)) slot.curves.load(empty);
   };
-  const edgesOne = curves(byKind(0), EDGE_FLOATS);
-  const edgesFan = curves(byKind(1), EDGE_FLOATS);
   const allEdges = curves(layout.edges, EDGE_FLOATS);
   const pulseEdges = curves(layout.pulseEdges, EDGE_FLOATS);
 
   const dotArray = (data: Float32Array) => {
-    const vao = gl.createVertexArray();
+    const vao = vertexArray();
     gl.bindVertexArray(vao);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer());
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     const at = gl.getAttribLocation(dotsProgram, "a_dot");
     gl.enableVertexAttribArray(at);
@@ -630,10 +807,9 @@ function createWebgl(
   const grains = dotArray(layout.dots);
   const flares = dotArray(layout.pulseDots);
 
-  const quadVao = gl.createVertexArray();
+  const quadVao = vertexArray();
   gl.bindVertexArray(quadVao);
-  const quadBuffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const aCorner = gl.getAttribLocation(quad, "a_corner");
   gl.enableVertexAttribArray(aCorner);
@@ -642,6 +818,9 @@ function createWebgl(
 
   const texture = gl.createTexture();
   const framebuffer = gl.createFramebuffer();
+  // The density pass is drawn into a multisampled buffer and resolved into the texture (a context's own antialiasing
+  // reaches only the canvas).
+  const sampled = { framebuffer: gl.createFramebuffer(), renderbuffer: gl.createRenderbuffer(), samples: 0, size: "" };
   let dpr = 1;
   let width = 1;
   let height = 1;
@@ -654,6 +833,7 @@ function createWebgl(
   let raf = 0;
   let start = -1;
   let ended = false;
+  let revealed = false;
   const times = { frames: 0, frameMs: 0, drawMs: 0, last: 0 };
   const lu = uniformsOf(gl, lines);
   const du = uniformsOf(gl, dotsProgram);
@@ -662,6 +842,11 @@ function createWebgl(
   // steps of 8 bits.
   const floats =
     gl.getExtension("EXT_color_buffer_float") !== null || gl.getExtension("EXT_color_buffer_half_float") !== null;
+  const format = floats ? gl.RGBA16F : gl.RGBA8;
+  const samples = (() => {
+    const counts = gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) as Int32Array | null;
+    return Math.max(0, ...[...(counts ?? [])].filter((c) => c <= SAMPLES));
+  })();
   let textureBytes = 0;
 
   /** The frame's map in device pixels, for the shaders. */
@@ -713,19 +898,53 @@ function createWebgl(
     gl.uniform4f(du("u_colour"), ...colour);
   }
 
-  /** The still field, into the texture, with its mipmaps (the composite's glow). */
-  function drawStill() {
-    const before = { ...work };
+  /** The texture of the still field (and its multisampled buffer) at the canvas's size. */
+  function sizeTexture() {
     gl.bindTexture(gl.TEXTURE_2D, texture);
     if (floats) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
     else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    textureBytes = Math.round(width * height * (floats ? 8 : 4) * (4 / 3));
+    textureBytes = Math.round(
+      width * height * (floats ? 8 : 4) * (4 / 3) + width * height * (floats ? 8 : 4) * samples,
+    );
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    const size = `${String(width)}x${String(height)}`;
+    if (samples && sampled.size !== size) {
+      gl.bindRenderbuffer(gl.RENDERBUFFER, sampled.renderbuffer);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, width, height);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sampled.framebuffer);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, sampled.renderbuffer);
+      sampled.samples = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE ? samples : 0;
+      sampled.size = size;
+    }
+  }
+
+  /** A stroke of the still field: its margin of paper cleared, then its hairlines added. */
+  function stroke(set: ReturnType<typeof drawn>, s: Stroke) {
+    if (s.halo.length) {
+      gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+      for (const offset of s.halo) {
+        applyLines([0, 0, 0, s.clear], {}, 0, offset);
+        drawLines(set);
+      }
+    }
+    gl.blendFunc(gl.ONE, gl.ONE);
+    for (const offset of s.offsets) {
+      applyLines([...s.rgb, s.alpha], {}, 0, offset);
+      drawLines(set);
+    }
+  }
+
+  /** The still field, into the texture, with its mipmaps (the composite's glow). */
+  function drawStill() {
+    const before = { ...work };
+    loadEdges();
+    sizeTexture();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sampled.samples ? sampled.framebuffer : framebuffer);
     gl.viewport(0, 0, width, height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -736,36 +955,24 @@ function createWebgl(
     const palette = paletteOf(inks);
     applyLines([...palette.line, a], { still: true }, 0);
     drawLines(all);
-    // The showcase's journeys (the first families): drawn again, stronger, two pixels wide with a soft glow, the focal
-    // threads.
-    // Where the showcase's families are more than a seventh of the lines (a phone's sample), the strong threads are
-    // lighter by as much, so that they stay threads and never fill a band.
-    const close = Math.max(0.25, Math.min(1, (0.15 * layout.shown) / Math.max(1, layout.focusIds)));
-    if (layout.focusIds > 0)
-      for (const [offset, share] of [
-        [-1.5, 0.3],
-        [-0.5, 1],
-        [0.5, 1],
-        [1.5, 0.3],
-      ] as const) {
-        applyLines([...palette.focal, palette.focalAlpha * share * close], {}, 0, offset * dpr);
-        drawLines(showcase);
-      }
-    // The journey this visit follows: the strongest of all.
-    if (journey)
-      for (const offset of [-0.6, 0, 0.6]) {
-        applyLines([...palette.focal, palette.journeyAlpha * close], {}, 0, offset * dpr);
-        drawLines(journey);
-      }
-    const ea = edgeAlpha(layout, frame, dpr);
-    applyLines([...inks.history, Math.min(0.7, ea)], { edges: true }, 0);
-    drawCurves(edgesOne);
-    applyLines([...inks.event, ea], { edges: true }, 0);
-    drawCurves(edgesFan);
+    // The strong threads, then the journey this visit follows, the strongest of all.
+    const strokes = strokesOf(inks, dpr);
+    stroke(threads, strokes.thread);
+    if (journey) stroke(journey, strokes.journey);
+    for (const set of edgeDraws) {
+      applyLines([...(set.kind ? inks.event : inks.history), set.weight], { edges: true }, 0);
+      drawCurves(set.curves);
+    }
     applyDots([...palette.dots, palette.dotAlpha], false, 0);
     gl.bindVertexArray(grains.vao);
     gl.drawArrays(gl.POINTS, 0, grains.count);
     count(grains.count);
+    if (sampled.samples) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, sampled.framebuffer);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -859,7 +1066,7 @@ function createWebgl(
     gl.uniform1f(qu("u_gain"), palette.gain);
     gl.uniform1f(qu("u_dark"), inks.dark ? 1 : 0);
     gl.uniform1f(qu("u_bloom"), palette.bloom);
-    gl.uniform1f(qu("u_floor"), palette.floor);
+    gl.uniform1f(qu("u_cap"), palette.cap);
     gl.bindVertexArray(quadVao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     count(4);
@@ -867,6 +1074,11 @@ function createWebgl(
     if (light > 0) drawLight(seconds, light);
     if (lift >= 0 && !reduced) drawLift(palette.lift);
     gl.bindVertexArray(null);
+    // The axis's words, on the field's clock (each moment on the development clock; else until all are shown).
+    if (stepped || !revealed) {
+      revealWords(options.layer, reduced ? null : shown);
+      revealed = reduced || shown > REVEAL_MS + WORD_IN_MS;
+    }
     times.drawMs += performance.now() - t0;
     times.frames++;
   }
@@ -882,7 +1094,7 @@ function createWebgl(
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const offset of [-0.6 * dpr, 0, 0.6 * dpr]) {
       applyLines([...ink, 1], {}, 0, offset);
-      drawCurves(threads, s0, s1);
+      drawCurves(everyId, s0, s1);
       applyLines([...inks.history, 1], { edges: true, kind: 0 }, 0, offset);
       drawCurves(allEdges, e0, e1);
       applyLines([...inks.event, 1], { edges: true, kind: 1 }, 0, offset);
@@ -960,22 +1172,32 @@ function createWebgl(
       running = false;
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
+      // What was made on the context is given back at once (a page that remakes its picture holds no texture of the
+      // last one until the browser collects it); the context itself is kept.
+      for (const b of made.buffers) gl.deleteBuffer(b);
+      for (const v of made.arrays) gl.deleteVertexArray(v);
+      gl.deleteTexture(texture);
+      gl.deleteFramebuffer(framebuffer);
+      gl.deleteFramebuffer(sampled.framebuffer);
+      gl.deleteRenderbuffer(sampled.renderbuffer);
     },
   };
 }
 
-/** The weight classes of the 2D still: the threads' weights (as the shader gives them, from each line's phase) in a few
- *  classes, each class drawn at its own alpha. */
-const CLASSES = 6;
+/** The most pixels the 2D still's density holds (a field larger than this on the screen is drawn at fewer and scaled). */
+const STILL_PIXELS = 1_600_000;
 
-/** The still field on a 2D canvas (without WebGL2, or where WebGL draws in software): the same lines, edges and grains
- *  as the WebGL still, each line a single hairline at a low alpha by its weight, drawn in batches of one path per
- *  weight class and hue, in slices of a few milliseconds one a frame, so that no long task holds the page. On a device
- *  of four cores or fewer, 1,500 of the lines (every journey's, then an even share of the others). No light, no lift. */
-function createStill(canvas: HTMLCanvasElement, layout: LineageLayout, focal: Lines | null): Field {
+/** The still field on a 2D canvas (without WebGL2, or where WebGL draws in software): the same lines, strokes, edges
+ *  and grains as the WebGL still, added up as density in floats on the CPU (`lib/hero/density.ts`) and written once,
+ *  mapped as the composite maps it (1 − e^−density, the same ramp and bloom), so that its dense core keeps its lines;
+ *  the fans laid over the field in the event hue after it, so that they keep their hue in the dense core. Drawn in
+ *  slices of a few milliseconds one a frame, so that no long task holds the page. On a device of four cores or fewer,
+ *  1,500 of the lines (an even share of them). No light, no lift; the axis's words are shown at once. */
+function createStill(canvas: HTMLCanvasElement, layout: LineageLayout, marked: Marked, layer?: HTMLElement): Field {
   const context = stillContext(canvas);
   let job = 0;
   let painted = 0;
+  let ended = false;
   let size: { w: number; h: number; frame: FieldFrame } = {
     w: 1,
     h: 1,
@@ -984,146 +1206,27 @@ function createStill(canvas: HTMLCanvasElement, layout: LineageLayout, focal: Li
   let inks: Inks = LIGHT_INKS;
   const slow = typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 4;
   const share = slow ? Math.min(1, 1500 / Math.max(1, layout.shown)) : 1;
-  const css = (rgb: Rgb, a: number) =>
-    `rgb(${rgb.map((v) => Math.round(v * 255)).join(" ")} / ${Math.max(0, Math.min(1, a)).toFixed(3)})`;
-  /** A line's phase and its weight class, as the shader reads them. */
-  const classOf = (meta: number, fibre: readonly number[]) => {
-    const phase = meta - Math.floor(meta);
-    const h = (phase * 13.731) % 1;
-    const weight = (fibre[0] ?? 0) + (fibre[1] ?? 0) * h ** (fibre[2] ?? 1);
-    const top = (fibre[0] ?? 0) + (fibre[1] ?? 0);
-    return Math.min(CLASSES - 1, Math.floor((weight / top) ** 0.5 * CLASSES));
-  };
   function paint() {
-    if (!context) return;
+    if (!context || ended) return;
     if (job) cancelAnimationFrame(job);
+    job = 0;
     const { dpr, width, height } = devicePixels(size.w, size.h);
     canvas.width = width;
     canvas.height = height;
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    context.clearRect(0, 0, size.w, size.h);
-    const f = size.frame;
-    const place = placer(f);
-    const palette = paletteOf(inks);
-    const base = lineAlpha(layout, spreadOf(f, dpr));
-    context.globalCompositeOperation = inks.dark ? "lighter" : "source-over";
-    context.lineCap = "butt";
-    // Each curve as the shaders draw it: x along, y by a smooth step, placed on the field.
-    const trace = (path: Path2D, data: Float32Array, o: number, straight: boolean) => {
-      const x0 = data[o] ?? 0;
-      const y0 = data[o + 1] ?? 0;
-      const x1 = data[o + 2] ?? 0;
-      const y1 = data[o + 3] ?? 0;
-      const n = straight ? 1 : 6;
-      for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        const p = place(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t * t * (3 - 2 * t));
-        if (i === 0) path.moveTo(p.x, p.y);
-        else path.lineTo(p.x, p.y);
-      }
-    };
-    // The work, as batches: each a set of rows of one array, one stroke.
-    interface Batch {
-      data: Float32Array;
-      stride: number;
-      rows: number[];
-      straight: boolean;
-      style: string;
-      width: number;
-    }
-    const batches: Batch[] = [];
-    const meanWeight = palette.fibre[0] + palette.fibre[1] / (palette.fibre[2] + 1);
-    for (const [data, straight] of [
-      [layout.lines.all.straight, true],
-      [layout.lines.all.curved, false],
-    ] as const) {
-      // By weight class, and by era: the first assembly's ids in the line's ink, the later ones toward the young ids'
-      // colour and lighter, as the shader draws them.
-      const rows: number[][] = Array.from({ length: CLASSES * 2 }, () => []);
-      for (let r = 0; r < data.length / SEGMENT_FLOATS; r++) {
-        const meta = data[r * SEGMENT_FLOATS + 5] ?? 0;
-        if (share < 1 && ((meta % 1) * 7.77) % 1 > share) continue;
-        rows[classOf(meta, palette.fibre) + (meta >= 1 ? CLASSES : 0)]?.push(r);
-      }
-      rows.forEach((list, i) => {
-        const c = i % CLASSES;
-        const young = i >= CLASSES;
-        const weight = ((c + 0.5) / CLASSES) ** 2 * (palette.fibre[0] + palette.fibre[1]);
-        batches.push({
-          data,
-          stride: SEGMENT_FLOATS,
-          rows: list,
-          straight,
-          style: css(
-            young ? palette.young : palette.line,
-            Math.min(0.8, base * (weight / meanWeight) * (young ? 0.62 : 1) * 0.65),
-          ),
-          width: 1 / dpr,
-        });
-      });
-    }
-    if (focal)
-      for (const [data, straight] of [
-        [focal.straight, true],
-        [focal.curved, false],
-      ] as const)
-        batches.push({
-          data,
-          stride: SEGMENT_FLOATS,
-          rows: Array.from({ length: data.length / SEGMENT_FLOATS }, (_, i) => i),
-          straight,
-          style: css(palette.focal, 0.75),
-          width: 1.6,
-        });
-    const ea = Math.min(0.9, edgeAlpha(layout, f, dpr));
-    for (const kind of [0, 1]) {
-      const rows: number[] = [];
-      for (let e = 0; e < layout.edges.length / EDGE_FLOATS; e++)
-        if ((layout.edges[e * EDGE_FLOATS + 4] ?? 0) === kind) rows.push(e);
-      batches.push({
-        data: layout.edges,
-        stride: EDGE_FLOATS,
-        rows,
-        straight: false,
-        style: css(kind ? inks.event : inks.history, kind ? ea : Math.min(0.6, ea)),
-        width: 1,
-      });
-    }
-    let b = 0;
-    let row = 0;
-    let path = new Path2D();
-    const CHUNK = 400;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, width, height);
+    revealWords(layer, null);
+    const work = stillWork(layout, marked, size.frame, dpr, inks, share);
     const step = () => {
       job = 0;
+      if (ended) return;
       const began = performance.now();
-      while (b < batches.length && performance.now() - began < 6) {
-        const batch = batches[b];
-        if (!batch) break;
-        const end = Math.min(batch.rows.length, row + CHUNK);
-        for (; row < end; row++) trace(path, batch.data, (batch.rows[row] ?? 0) * batch.stride, batch.straight);
-        // One stroke a chunk: lines of a chunk do not add up where they cross, chunks do (the density, coarsely).
-        context.strokeStyle = batch.style;
-        context.lineWidth = batch.width;
-        context.stroke(path);
-        path = new Path2D();
-        if (row >= batch.rows.length) {
-          b++;
-          row = 0;
-        }
-      }
-      if (b < batches.length) {
+      while (performance.now() - began < 6) if (work.next()) break;
+      if (!work.done()) {
         job = requestAnimationFrame(step);
         return;
       }
-      // The grains of the new versions.
-      // Each lighter where they lie deep (a release that re-versions many ids is a column of grains, never a bar).
-      const crowd = Math.max(1, 2 / Math.max(0.05, spreadOf(f, dpr) / layout.widest));
-      context.fillStyle = css(palette.dots, Math.min(0.9, (palette.dotAlpha * 1.6) / crowd));
-      for (let d = 0; d < layout.dots.length; d += DOT_FLOATS) {
-        const p = place(layout.dots[d] ?? 0, layout.dots[d + 1] ?? 0);
-        const jitter = ((((d * 0.618034) % 1) + 1) % 1) - 0.5;
-        context.fillRect(p.x - 1 + jitter * 1.2, p.y - 1, 2, 2);
-      }
+      work.put(context);
       painted++;
     };
     job = requestAnimationFrame(step);
@@ -1147,7 +1250,175 @@ function createStill(canvas: HTMLCanvasElement, layout: LineageLayout, focal: Li
     work: () => null,
     drawAt: () => undefined,
     destroy() {
+      ended = true;
       if (job) cancelAnimationFrame(job);
+      job = 0;
+    },
+  };
+}
+
+/** The work of one still, as small steps (`next`, true when a step has filled its slice): the lines, strokes, edges and
+ *  grains added to the density in chunks, then its rows mapped into the canvas's pixels; `put` writes them. */
+function stillWork(
+  layout: LineageLayout,
+  marked: Marked,
+  frame: FieldFrame,
+  canvasDpr: number,
+  inks: Inks,
+  share: number,
+): { next(): boolean; done(): boolean; put(context: CanvasRenderingContext2D): void } {
+  const place = placer(frame);
+  const palette = paletteOf(inks);
+  const { farHalf, nearHalf, depth, flare } = shapeOf(frame);
+  // The density is held at the canvas's pixels, or at fewer where the field would take more than `STILL_PIXELS` of
+  // them (a large screen of two device pixels to the CSS pixel), and drawn scaled.
+  const css = {
+    width: Math.abs(frame.near.x - frame.far.x) + 24,
+    height: Math.max(frame.far.bottom, frame.near.bottom) - Math.min(frame.far.top, frame.near.top) + 24,
+  };
+  const dpr = Math.min(canvasDpr, Math.sqrt(STILL_PIXELS / Math.max(1, css.width * css.height)));
+  // The box of the field in device px (with a margin for the strokes and the bloom).
+  const margin = 12 * dpr;
+  const left = Math.floor(Math.min(frame.far.x, frame.near.x) * dpr - margin);
+  const top = Math.floor(Math.min(frame.far.top, frame.near.top) * dpr - margin);
+  const right = Math.ceil(Math.max(frame.far.x, frame.near.x) * dpr + margin);
+  const bottom = Math.ceil(Math.max(frame.far.bottom, frame.near.bottom) * dpr + margin);
+  const field = density(left, top, right - left, bottom - top);
+  const fans = density(left, top, right - left, bottom - top);
+  const base = lineAlpha(layout, spreadOf(frame, dpr));
+  const strokes = strokesOf(inks, dpr);
+  const every = fanSampling(layout, frame, dpr);
+  const eras = layout.eras;
+  /** A curve of the field as the shaders draw it (x along, y by a smooth step), its points in device px. */
+  const trace = (data: Float32Array, o: number, offset: number, draw: (a: Point, b: Point, x: number) => void) => {
+    const x0 = data[o] ?? 0;
+    const y0 = data[o + 1] ?? 0;
+    const x1 = data[o + 2] ?? 0;
+    const y1 = data[o + 3] ?? 0;
+    const n = Math.abs(y1 - y0) < 1e-6 ? 1 : 8;
+    let last: Point | null = null;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const p = place(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t * t * (3 - 2 * t));
+      const at = { x: p.x * dpr, y: p.y * dpr + offset };
+      if (last) draw(last, at, x0 + (x1 - x0) * t);
+      last = at;
+    }
+  };
+  /** Rows of a set of segments or edges, drawn by `each`. */
+  const tasks: (() => void)[] = [];
+  const rowsOf = (data: Float32Array, stride: number, each: (o: number) => void) => {
+    const rows = data.length / stride;
+    for (let r = 0; r < rows; r += 120) {
+      const from = r;
+      tasks.push(() => {
+        for (let q = from; q < Math.min(rows, from + 120); q++) each(q * stride);
+      });
+    }
+  };
+  // Every id's line, each of its own weight and era as the shader gives it.
+  for (const data of [layout.lines.all.straight, layout.lines.all.curved])
+    rowsOf(data, SEGMENT_FLOATS, (o) => {
+      const meta = data[o + 5] ?? 0;
+      const phase = meta - Math.floor(meta);
+      if (share < 1 && (phase * 7.77) % 1 > share) return;
+      const era = eras > 1 ? Math.floor(meta) / (eras - 1) : 0;
+      const weight = palette.fibre[0] + palette.fibre[1] * ((phase * 13.731) % 1) ** palette.fibre[2];
+      const rgb = mixed(palette.line, palette.young, era);
+      const fade = data[o + 4] ?? 0;
+      trace(data, o, 0, (p, q, x) => {
+        const s = screenShare(Math.min(1, Math.max(0, x)), depth);
+        const scale = (farHalf + (nearHalf - farHalf) * Math.max(0, s) ** flare) / nearHalf;
+        const u = (x - (data[o] ?? 0)) / Math.max(1e-6, (data[o + 2] ?? 0) - (data[o] ?? 0));
+        const faded = fade === 1 ? u : fade === 2 ? 1 - u : 1;
+        const a = base * weight * (1 - 0.38 * era) * scale * (palette.fibre[3] + (1 - palette.fibre[3]) * x) * faded;
+        line(field, p, q, rgb, a);
+      });
+    });
+  // The strong threads and the journey of the visit: their paper cleared, then their hairlines.
+  const strokeOf = (set: Lines, s: Stroke) => {
+    for (const data of [set.straight, set.curved]) {
+      for (const offset of s.halo)
+        rowsOf(data, SEGMENT_FLOATS, (o) => {
+          trace(data, o, offset, (p, q) => {
+            line(field, p, q, s.rgb, s.clear, true);
+          });
+        });
+      for (const offset of s.offsets)
+        rowsOf(data, SEGMENT_FLOATS, (o) => {
+          trace(data, o, offset, (p, q) => {
+            line(field, p, q, s.rgb, s.alpha);
+          });
+        });
+    }
+  };
+  strokeOf(marked.threads, strokes.thread);
+  if (marked.focal) strokeOf(marked.focal, strokes.journey);
+  // The edges: one id continued by another in the field; the fans (sampled as the WebGL field samples them) laid over
+  // it.
+  rowsOf(layout.edges, EDGE_FLOATS, (o) => {
+    const e = o / EDGE_FLOATS;
+    const weight = edgeWeight(layout, every, e);
+    if (!weight) return;
+    const fan = (layout.edges[o + 4] ?? 0) === 1;
+    trace(layout.edges, o, 0, (p, q) => {
+      line(fan ? fans : field, p, q, fan ? inks.event : inks.history, weight);
+    });
+  });
+  // The grains of the new versions, each lighter where they lie deep (a column of grains, never a bar).
+  const crowd = Math.max(1, (2 * dpr) / Math.max(0.05, spreadOf(frame, dpr) / layout.widest));
+  rowsOf(layout.dots, DOT_FLOATS, (o) => {
+    const p = place(layout.dots[o] ?? 0, layout.dots[o + 1] ?? 0);
+    const jitter = ((((o * 0.618034) % 1) + 1) % 1) - 0.5;
+    // Most grains faint and a few strong, as the shader weighs them.
+    const weight = 0.25 + 1.75 * ((((o * 0.7548776662) % 1) + 1) % 1) ** 3;
+    const at = { x: p.x * dpr + jitter * 1.2 * dpr, y: p.y * dpr };
+    grain(field, at, Math.max(1, Math.round(2 * dpr)), palette.dots, (palette.dotAlpha * weight) / crowd);
+  });
+  const map: ToneMap = {
+    dark: inks.dark,
+    gain: palette.gain,
+    cap: palette.cap,
+    deep: palette.deep,
+    glow: palette.glow,
+    bloom: palette.bloom,
+  };
+  const fanMap: ToneMap = { ...map, dark: false, cap: 0.85, bloom: 0 };
+  const image = new ImageData(field.width, field.height);
+  const glow = { near: blurred(field, 6), wide: blurred(field, 22) };
+  // The glow summed, then the rows mapped, in bands small enough for a slice.
+  for (let y = 0; y < field.height; y += 64) {
+    const from = y;
+    tasks.push(() => {
+      glow.near.add(from, from + 64);
+      glow.wide.add(from, from + 64);
+    });
+  }
+  for (let y = 0; y < field.height; y += 16) {
+    const from = y;
+    tasks.push(() => {
+      writeRows(field, map, image.data, [from, from + 16], glow, { density: fans, map: fanMap });
+    });
+  }
+  let next = 0;
+  return {
+    next() {
+      tasks[next]?.();
+      next++;
+      return next >= tasks.length;
+    },
+    done: () => next >= tasks.length,
+    put(context) {
+      if (dpr === canvasDpr) {
+        context.putImageData(image, field.left, field.top);
+        return;
+      }
+      const held = document.createElement("canvas");
+      held.width = field.width;
+      held.height = field.height;
+      held.getContext("2d")?.putImageData(image, 0, 0);
+      const k = canvasDpr / dpr;
+      context.drawImage(held, field.left * k, field.top * k, field.width * k, field.height * k);
     },
   };
 }

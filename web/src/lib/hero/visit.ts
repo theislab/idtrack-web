@@ -1,20 +1,31 @@
-// Which visit of the home this is in this browser: a counter kept in the browser (`idtrack-visit`, listed on the
-// privacy page), read and moved on once a page load, so that each visit follows the next of the showcase's journeys.
-// Where the browser keeps nothing, every visit is the first.
-const KEY = "idtrack-visit";
+// Which journey of the showcase the home's picture follows: a draw at random once a page load (the browser's
+// `crypto.getRandomValues`), then the next one each time the home is drawn again in that page load. Nothing is kept in
+// the browser: a visit is chosen, not counted.
 
-let visit: number | null = null;
+let start: number | null = null;
+let drawn = 0;
 
-/** The number of this visit (0 the first), the same for the whole page load. */
-export function visitNumber(): number {
-  if (visit !== null) return visit;
-  let n = 0;
+/** A number at random, drawn once a page load. */
+function draw(): number {
+  if (start !== null) return start;
+  const value = new Uint32Array(1);
   try {
-    n = Math.max(0, Math.floor(Number(window.localStorage.getItem(KEY) ?? "0")) || 0);
-    window.localStorage.setItem(KEY, String(n + 1));
+    crypto.getRandomValues(value);
   } catch {
-    n = 0;
+    value[0] = Math.floor(Math.random() * 2 ** 32);
   }
-  visit = n;
+  start = value[0] ?? 0;
+  return start;
+}
+
+/** The number of this drawing of the home (each call the next): the page load's draw, then one more each time. */
+export function nextVisit(): number {
+  const n = draw() + drawn;
+  drawn++;
   return n;
+}
+
+/** The journey a drawing follows among `count` (0 to count − 1). */
+export function visitIndex(visit: number, count: number): number {
+  return count > 0 ? visit % count : 0;
 }

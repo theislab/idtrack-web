@@ -209,7 +209,10 @@ export function exposeClock(draw: (seconds: number) => void, work: () => unknown
 }
 
 /** The room of the hero a picture is composed in (CSS px of the field): its size, the box of the words (their text
- *  and the actions, the actions with a margin of their own), the caption's top and the content column's edges. */
+ *  and the actions, the actions with a margin of their own), the caption's top, the content column's edges, and the
+ *  right edge a picture may reach (`reach`: the column's right edge, or on a window wider than the column by more than
+ *  twice `WIDE_MARGIN`, that much short of the window's own edge, `reachOf`; the column's edge where it is not
+ *  given; the words and the caption keep the column). */
 export interface HeroRoom {
   width: number;
   height: number;
@@ -217,6 +220,15 @@ export interface HeroRoom {
   captionTop: number;
   left: number;
   right: number;
+  reach?: number;
+}
+
+/** How far short of a wide window's right edge a picture may run (CSS px). */
+export const WIDE_MARGIN = 48;
+
+/** The right edge a picture may reach in a hero `width` wide whose content column ends at `right` (`HeroRoom.reach`). */
+export function reachOf(width: number, right: number): number {
+  return width - right > 2 * WIDE_MARGIN ? width - WIDE_MARGIN : right;
 }
 
 /** A point in CSS pixels of a picture's canvas. */
@@ -312,16 +324,23 @@ export function hostPicture<P>(
     const gl = element.getContext("webgl2", webgl.attributes);
     if (!gl) become(still(freshCanvas(element)));
     else {
+      // A context lost while the programs compile or the picture is built (the browser answers every question of a
+      // lost context with nothing) is not a failure: the picture waits for it to come back, or for `giveUp`.
+      const failed = () => {
+        if (!gl.isContextLost()) toStill();
+      };
       const begin = () => {
+        if (ended || gl.isContextLost()) return;
         let pending: ReturnType<WebglPart<P>["start"]>;
         try {
           pending = webgl.start(gl);
         } catch {
-          toStill();
+          failed();
           return;
         }
         const poll = () => {
           raf = 0;
+          if (ended || gl.isContextLost()) return;
           let picture: Picture<P>;
           try {
             if (!pending.done()) {
@@ -330,7 +349,7 @@ export function hostPicture<P>(
             }
             picture = pending.build();
           } catch {
-            toStill();
+            failed();
             return;
           }
           become(picture);
@@ -351,6 +370,8 @@ export function hostPicture<P>(
     }
   }
   made = true;
+  // Once destroyed, the host is told nothing more and tells its picture nothing more (a resize or a repaint asked for
+  // after the page let it go reaches no renderer).
   return {
     get mode() {
       return inner?.mode ?? "webgl2";
@@ -362,31 +383,39 @@ export function hostPicture<P>(
       return inner?.moving ?? false;
     },
     resize(...args) {
+      if (ended) return;
       size = args;
       inner?.resize(...args);
     },
     setColours(value) {
+      if (ended) return;
       inks = value;
       inner?.setColours(value);
     },
     setPointer(...args) {
+      if (ended) return -1;
       pointer = args;
       return inner?.setPointer(...args) ?? -1;
     },
     setRunning(on) {
+      if (ended) return;
       running = on;
       inner?.setRunning(on);
     },
     stats: () => inner?.stats() ?? { frames: 0, meanFrameMs: 0, meanDrawMs: 0 },
     work: () => inner?.work() ?? null,
     drawAt(seconds) {
+      if (ended) return;
       inner?.drawAt(seconds);
     },
     destroy() {
+      if (ended) return;
       ended = true;
       if (raf) cancelAnimationFrame(raf);
+      raf = 0;
       stopWatch();
       inner?.destroy();
+      inner = null;
     },
   };
 }

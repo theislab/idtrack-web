@@ -4,7 +4,7 @@
 // that lays out the lineages failing to load changes nothing a visitor sees; a WebGL context the browser takes away is
 // built again when it comes back, and the still drawn where it does not; and at every size the picture lies in the
 // room the words leave, or is not drawn, its caption then saying nothing of it.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { data, isPhone, withoutPreload } from "./helpers";
 
 /** The graphs the server holds. */
@@ -482,6 +482,65 @@ for (const picture of ["lineages", "rings", "cords"] as const) {
         expect(lines, String(width)).toBe(1);
       }
     }
+  });
+}
+
+/** The page's draw of the journey it follows, fixed (lib/hero/visit.ts draws it with the browser's random values). */
+async function drawJourney(page: Page, value: number): Promise<void> {
+  await page.addInitScript((v) => {
+    crypto.getRandomValues = <T extends ArrayBufferView | null>(array: T): T => {
+      if (array instanceof Uint32Array) array[0] = v;
+      return array;
+    };
+  }, value);
+}
+
+/** How many answers of the showcase of the graph in view have a path (the journeys a drawing may follow). */
+async function showcaseJourneys(browser: Browser): Promise<number> {
+  const context = await browser.newContext();
+  const body = (await (await context.request.get(`/api/v1/organisms/${data.organism}/showcase`)).json()) as {
+    cases: { result: { query_id: string; path: { steps: unknown[] } | null } | null }[];
+    journeys: { result: { query_id: string; path: { steps: unknown[] } | null } | null }[];
+  };
+  await context.close();
+  const ids = new Set(
+    [...body.cases, ...body.journeys].flatMap((item) =>
+      item.result?.path?.steps.length ? [item.result.query_id] : [],
+    ),
+  );
+  return ids.size;
+}
+
+for (const picture of ["lineages", "rings", "cords"] as const) {
+  test(`${picture}: the figure is named by its claim, and the caption names this visit's journey, another the next visit`, async ({
+    browser,
+  }, info) => {
+    test.skip(isPhone(info), "the caption's journey is the same on every window");
+    test.setTimeout(240_000);
+    const journeys: string[] = [];
+    for (const value of [0, 1]) {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const page = await context.newPage();
+      await drawJourney(page, value);
+      await page.addInitScript((p) => {
+        if (p !== "lineages") localStorage.setItem("idtrack-hero", p);
+      }, picture);
+      await page.goto(`/?organism=${data.organism}`);
+      await drawn(page);
+      const figure = page.locator(".hero2__figure");
+      const claim = await page.locator(".hero2__claim").innerText();
+      await expect(figure).toHaveAccessibleName(claim.replace(/\s+/g, " ").trim());
+      await expect(figure).toHaveAccessibleDescription(/journey this visit follows/);
+      const visit = page.locator(".hero2__visit");
+      await expect(visit).toBeVisible();
+      journeys.push((await visit.textContent()) ?? "");
+      // Nothing is kept in the browser to choose it.
+      expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k === "idtrack-visit"))).toEqual([]);
+      await context.close();
+    }
+    expect(journeys[0]).toMatch(/^this visit: /);
+    // Another journey at the next drawing, where the showcase holds more than one with a path (the cut graph: one).
+    if ((await showcaseJourneys(browser)) > 1) expect(journeys[0]).not.toBe(journeys[1]);
   });
 }
 

@@ -29,7 +29,8 @@ import { navigate } from "../../lib/router";
 import { usePhone } from "../../lib/usePhone";
 import { useRequest } from "../../lib/useRequest";
 import { readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../hero/canvas";
-import { createField, fieldAt, placeOf, type Field, type FieldFrame } from "../hero/field";
+import { createField, fanSampling, fieldAt, placeOf, sampledGaps, type Field, type FieldFrame } from "../hero/field";
+import { sampledWords } from "../../lib/hero/words";
 import { textWidth } from "../figure/labels";
 import { assemblyBands } from "../figure/releases";
 import { ErrorPanel } from "../ErrorPanel";
@@ -133,6 +134,10 @@ function FieldView({
   const n = layout.releases.length;
   const frame = size ? viewFrame(size.width, size.height, view) : null;
   const organism = description.organism;
+  // The gaps whose fans' inner curves the field samples at this size (field.ts, `fanSampling`).
+  const sampled = frame
+    ? sampledGaps(layout, fanSampling(layout, frame, Math.min(2, window.devicePixelRatio || 1)))
+    : [];
 
   // The renderer, made once per layout; its canvas is the box's first child.
   useEffect(() => {
@@ -481,8 +486,11 @@ function FieldView({
           Whole families of ids joined by Ensembl&apos;s edges, those of the showcase&apos;s journeys first, then others
           in a fixed order: a dot at each of the <Mono>{groupedInteger(layout.counts.versions)}</Mono> new versions, a
           curve for each of the <Mono>{groupedInteger(layout.counts.edges)}</Mono> history edges to another id (
-          <Mono>{groupedInteger(layout.counts.fans)}</Mono> where Ensembl&apos;s mapping fans out or in). These are
-          Ensembl&apos;s edges, not IDTrack&apos;s reading of a path. Source:{" "}
+          <Mono>{groupedInteger(layout.counts.fans)}</Mono> where Ensembl&apos;s mapping fans out or in).
+          {sampled.length
+            ? ` Where a gap holds more fan curves than the field has pixels, each fan's two outer curves are drawn and one in so many of the others: ${sampled.map(sampledWords).join("; ")}.`
+            : ""}{" "}
+          These are Ensembl&apos;s edges, not IDTrack&apos;s reading of a path. Source:{" "}
           <Mono>GET /api/v1/organisms/{organism}/lineages</Mono>.
         </CaptionMore>
       </figcaption>

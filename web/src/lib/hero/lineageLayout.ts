@@ -1,7 +1,8 @@
 // The layout of the home's lineage field (`GET /organisms/{organism}/lineages`): every gene id given is a line over the
-// releases at which a version of it is active. At each release the active ids stand in one fixed order (the order the
-// api gives: whole families, families in the order of a hash), centred on the axis, so that the field's outline at a
-// release is the number of ids alive there and every line bends as ids are born and retired around it. Coordinates are
+// releases at which a version of it is active. At each release the active ids stand in one fixed order (by the release
+// they began at, then whole families in the order of a hash of their place), centred on the axis, so that the field's
+// outline at a release is the number of ids alive there (a cohort that begins at a release opening to its room over
+// its first releases) and every line bends as ids are born and retired around it. Coordinates are
 // fractions: x from 0 (the graph's first release) to 1 (its last), y from -0.5 to 0.5 of the field's height, the
 // widest release filling it. Nothing here draws; the renderer (components/hero/field.ts) reads the typed arrays.
 import type { LineagesResponse } from "../../api/types";
@@ -15,8 +16,17 @@ export const SEGMENT_FLOATS = 6;
 export const EDGE_FLOATS = 6;
 /** A dot's floats: x, y, and the era plus phase of its id's line. */
 export const DOT_FLOATS = 3;
-/** The rows of the grid in which the crowding of the edges is counted (one column per release). */
-const CROWD_ROWS = 128;
+/** How a cohort (the ids that begin at one release) opens from the outline's edge to its own room: it stands on the
+ *  edge of the ids already there and opens evenly over its first releases, at least `COHORT_EASE` of them (at the
+ *  first, half of its room; at the second, all of it), and over as many more as keep the outline from growing by more
+ *  than `MAX_OPEN` of the field's height at one release (human 113: 16 878 new ids; pig 90, the first release of
+ *  Sscrofa11.1). */
+export const COHORT_EASE = 2;
+export const MAX_OPEN = 0.05;
+
+/** A family's place in the order of its cohort: a hash of its index (Knuth's multiplicative hash), so that families
+ *  the api gives together (the showcase's first) lie scattered through each cohort, never side by side in a band. */
+const familyHash = (f: number) => Math.imul(f + 1, 2654435761) >>> 0;
 
 export interface LineageLayout {
   releases: number[];
@@ -40,10 +50,14 @@ export interface LineageLayout {
   edgeStart: Int32Array;
   /** The new versions: x, y and the line's era plus phase per dot (`DOT_FLOATS`). */
   dots: Float32Array;
-  /** The crowding of the edges: of the cells of a grid of the field (a column per release, `CROWD_ROWS` rows) that an
-   *  edge passes, the 99.9th percentile of the edges passing one (the renderer lightens edges by it, so that where
-   *  hundreds of fans meet they stay curves, never a slab). */
-  edgeCrowd: number;
+  /** Per edge (in the order of `edges`): the release index it leaves from; its part in its fans (0 not a fan, 1 an outer
+   *  curve of a fan out of its source or into its target, 2 an inner curve); and a hash of its source id in [0, 1), by
+   *  which the renderer chooses the inner curves it draws where a gap holds more fans than it has pixels. */
+  edgeGap: Int32Array;
+  edgeRole: Uint8Array;
+  edgeHash: Float32Array;
+  /** Per release index, the fan curves of the gap from it to the next release. */
+  fanGaps: Int32Array;
   /** Per id, its family's first and last id (inclusive). */
   familyOf: Int32Array;
   familyStarts: number[];
@@ -170,8 +184,8 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
   });
   // Growth rings: each family on one side of the centre line (by the parity of its place in the api's order, which
   // is a hash), and on each side, at each release, the active ids by the release they began at (the oldest nearest the
-  // centre), then by family and id. The order on a side never changes, so no two lines cross; an id born later
-  // enters at the edge, and lines close in where ids are retired.
+  // centre), then by a hash of their family's place (`familyHash`), then by id. The order on a side never changes, so
+  // no two lines cross; an id born later enters at the edge, and lines close in where ids are retired.
   const familyFirst = new Int32Array(count);
   const fstarts = [...body.family_starts, count];
   for (let f = 0; f < fstarts.length - 1; f++)
@@ -184,7 +198,11 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
         break;
       }
   const order = Array.from({ length: count }, (_, i) => i).sort(
-    (p, q) => (birth[p] ?? 0) - (birth[q] ?? 0) || (familyFirst[p] ?? 0) - (familyFirst[q] ?? 0) || p - q,
+    (p, q) =>
+      (birth[p] ?? 0) - (birth[q] ?? 0) ||
+      familyHash(familyFirst[p] ?? 0) - familyHash(familyFirst[q] ?? 0) ||
+      (familyFirst[p] ?? 0) - (familyFirst[q] ?? 0) ||
+      p - q,
   );
   const side = (i: number) => ((familyFirst[i] ?? 0) % 2 === 0 ? -1 : 1);
   let widest = 1;
@@ -197,29 +215,38 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
       else below[k] = (below[k] ?? 0) + 1;
     }
   for (let k = 0; k < n; k++) widest = Math.max(widest, 2 * Math.max(above[k] ?? 0, below[k] ?? 0));
+  const opening = cohortOpening(count, n, birth, (i) => side(i) < 0, widest);
   const y = new Float32Array(count * n).fill(Number.NaN);
   const columns: Int32Array[] = [];
   const edgeTop = new Float32Array(n);
   for (let k = 0; k < n; k++) {
-    let up = 0;
-    let down = 0;
-    const top: number[] = [];
-    const bottom: number[] = [];
+    // On each side, in the order above, each id one line further out than the last; a cohort (the ids that began at
+    // one release) stands closer together over its first releases, opening on the edge of the older ids to its own
+    // room (`cohortOpening`), so that the outline flares where many ids begin at once instead of stepping.
+    const sides = { top: { ids: [] as number[], at: 0 }, bottom: { ids: [] as number[], at: 0 } };
+    let cohort = -1;
+    let ease = 1;
+    const rank = { top: 0, bottom: 0 };
     for (const i of order) {
       if (!on[i * n + k]) continue;
-      if (side(i) < 0) {
-        y[i * n + k] = -(up + 0.5) / widest;
-        up++;
-        top.push(i);
-      } else {
-        y[i * n + k] = (down + 0.5) / widest;
-        down++;
-        bottom.push(i);
+      if ((birth[i] ?? 0) !== cohort) {
+        cohort = birth[i] ?? 0;
+        sides.top.at += rank.top * ease;
+        sides.bottom.at += rank.bottom * ease;
+        rank.top = 0;
+        rank.bottom = 0;
+        ease = Math.min(1, (k - cohort + 1) / (opening[cohort] ?? COHORT_EASE));
       }
+      const upper = side(i) < 0;
+      const s = upper ? sides.top : sides.bottom;
+      const r = upper ? rank.top++ : rank.bottom++;
+      y[i * n + k] = ((upper ? -1 : 1) * (s.at + r * ease + 0.5)) / widest;
+      s.ids.push(i);
     }
     // The column from the top edge down: the upper side outermost first, then the lower side.
-    columns.push(Int32Array.from([...top.reverse(), ...bottom]));
-    edgeTop[k] = up ? -up / widest : 0;
+    columns.push(Int32Array.from([...sides.top.ids.reverse(), ...sides.bottom.ids]));
+    const outer = sides.top.ids[0];
+    edgeTop[k] = outer === undefined ? 0 : (y[outer * n + k] ?? 0) - 0.5 / widest;
   }
   // Segments: one per pair of consecutive releases an id is active at; a short lead-in where an id begins after the
   // graph's first release, a lead-out where it ends before the last (half a release, fading).
@@ -246,14 +273,10 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
     }
   }
   segmentStart[count] = segments.length / SEGMENT_FLOATS;
-  // Edges between ids: a fan where a version's edges across one pair of releases reach two or more ids, or two or more
-  // ids' edges reach one id (Ensembl's mapping fanning out or in).
-  const outs = new Map<string, number>();
-  const ins = new Map<string, number>();
-  for (const [a, b, old, now] of body.edges) {
-    outs.set(`${a}|${old}|${now}`, (outs.get(`${a}|${old}|${now}`) ?? 0) + 1);
-    ins.set(`${b}|${old}|${now}`, (ins.get(`${b}|${old}|${now}`) ?? 0) + 1);
-  }
+  const fanOf = fanReader(body.edges, (i, release) => {
+    const k = index.get(release);
+    return k === undefined ? Number.NaN : (y[i * n + k] ?? Number.NaN);
+  });
   const familyOf = new Int32Array(count * 2);
   const starts = [...body.family_starts, count];
   for (let f = 0; f < starts.length - 1; f++)
@@ -263,6 +286,9 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
     }
   const edges: number[] = [];
   const edgeSources: number[] = [];
+  const edgeGap: number[] = [];
+  const edgeRole: number[] = [];
+  const fanGaps = new Int32Array(n);
   const edgeStart = new Int32Array(count + 1);
   let fans = 0;
   let drawnEdges = 0;
@@ -281,11 +307,16 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
       const ya = y[a * n + ka];
       const yb = y[b * n + kb];
       if (ya === undefined || yb === undefined || Number.isNaN(ya) || Number.isNaN(yb)) continue;
-      const fan = (outs.get(`${a}|${old}|${now}`) ?? 0) > 1 || (ins.get(`${b}|${old}|${now}`) ?? 0) > 1;
-      if (fan) fans++;
+      const role = fanOf(a, b, old, now);
+      if (role) {
+        fans++;
+        fanGaps[ka] = (fanGaps[ka] ?? 0) + 1;
+      }
       drawnEdges++;
-      edges.push(xOf(ka, n), ya, xOf(kb, n), yb, fan ? 1 : 0, metaOf[a] ?? 0);
+      edges.push(xOf(ka, n), ya, xOf(kb, n), yb, role ? 1 : 0, metaOf[a] ?? 0);
       edgeSources.push(a);
+      edgeGap.push(ka);
+      edgeRole.push(role);
     }
   }
   edgeStart[count] = edges.length / EDGE_FLOATS;
@@ -334,7 +365,10 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
     edges: edgeArray,
     edgeStart,
     dots: dotArray,
-    edgeCrowd: crowdOf(edgeArray, n),
+    edgeGap: Int32Array.from(edgeGap),
+    edgeRole: Uint8Array.from(edgeRole),
+    edgeHash: Float32Array.from(edgeSources, unitHash),
+    fanGaps,
     familyOf,
     familyStarts: body.family_starts,
     focusIds,
@@ -363,32 +397,59 @@ function rowsOf(data: Float32Array, stride: number, keep: (row: number) => boole
   return Float32Array.from(out);
 }
 
-/** The 99.9th percentile of the edges passing one cell of a grid of the field (a column per release, `CROWD_ROWS`
- *  rows), over the cells an edge passes; 1 where there is no edge. Each edge is followed along its curve as the
- *  renderer draws it (x along, y by a smooth step) and counted once in each cell it passes. */
-function crowdOf(edges: Float32Array, n: number): number {
-  const columns = Math.max(1, n);
-  const cells = new Map<number, number>();
-  for (let e = 0; e < edges.length / EDGE_FLOATS; e++) {
-    const o = e * EDGE_FLOATS;
-    const x0 = edges[o] ?? 0;
-    const y0 = edges[o + 1] ?? 0;
-    const x1 = edges[o + 2] ?? 0;
-    const y1 = edges[o + 3] ?? 0;
-    const seen = new Set<number>();
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10;
-      const x = x0 + (x1 - x0) * t;
-      const y = y0 + (y1 - y0) * t * t * (3 - 2 * t);
-      const cx = Math.min(columns - 1, Math.max(0, Math.round(x * (columns - 1))));
-      const cy = Math.min(CROWD_ROWS - 1, Math.max(0, Math.floor((y + 0.5) * CROWD_ROWS)));
-      seen.add(cx * CROWD_ROWS + cy);
-    }
-    for (const cell of seen) cells.set(cell, (cells.get(cell) ?? 0) + 1);
+/** Per release index, the releases over which the cohort that begins there opens (`COHORT_EASE`, `MAX_OPEN`): its
+ *  ids at that release on the side that holds more of them, against the field's height. */
+function cohortOpening(
+  count: number,
+  n: number,
+  birth: Int32Array,
+  upper: (i: number) => boolean,
+  widest: number,
+): Int32Array {
+  const sizes = new Int32Array(2 * n);
+  for (let i = 0; i < count; i++) {
+    const b = birth[i] ?? n;
+    if (b < n) sizes[2 * b + (upper(i) ? 0 : 1)] = (sizes[2 * b + (upper(i) ? 0 : 1)] ?? 0) + 1;
   }
-  if (!cells.size) return 1;
-  const counts = [...cells.values()].sort((a, b) => a - b);
-  return counts[Math.min(counts.length - 1, Math.floor(counts.length * 0.999))] ?? 1;
+  return Int32Array.from({ length: n }, (_, b) => {
+    const rise = Math.max(sizes[2 * b] ?? 0, sizes[2 * b + 1] ?? 0) / widest;
+    return Math.max(COHORT_EASE, Math.ceil(rise / MAX_OPEN - 1e-9));
+  });
+}
+
+/** A number's hash in [0, 1) (a multiplicative hash), the same wherever the layout is made. */
+const unitHash = (i: number) => (Math.imul(i + 1, 2246822519) >>> 0) / 4294967296;
+
+/** Each history edge's part in Ensembl's fans: 0 where it is the one edge of its source across its pair of releases
+ *  and the one edge into its target there (one id continued by another); else a fan (the mapping fanning out of a
+ *  version to two or more ids, or in from two or more), 1 where the edge is an outer curve of its source's fan out or
+ *  of its target's fan in (the farthest of its targets or sources up or down, by `yOf`), 2 an inner curve. */
+function fanReader(
+  edges: readonly (number | null)[][],
+  yOf: (id: number, release: number) => number,
+): (a: number, b: number, old: number, now: number) => 0 | 1 | 2 {
+  const outs = new Map<string, { n: number; lo: number; hi: number }>();
+  const ins = new Map<string, { n: number; lo: number; hi: number }>();
+  const add = (map: typeof outs, key: string, at: number) => {
+    const s = map.get(key) ?? { n: 0, lo: Infinity, hi: -Infinity };
+    map.set(key, { n: s.n + 1, lo: Math.min(s.lo, at), hi: Math.max(s.hi, at) });
+  };
+  for (const edge of edges) {
+    const [a, b, old, now] = edge.map(Number) as [number, number, number, number];
+    add(outs, `${String(a)}|${String(old)}|${String(now)}`, yOf(b, now));
+    add(ins, `${String(b)}|${String(old)}|${String(now)}`, yOf(a, old));
+  }
+  return (a, b, old, now) => {
+    const out = outs.get(`${String(a)}|${String(old)}|${String(now)}`);
+    const into = ins.get(`${String(b)}|${String(old)}|${String(now)}`);
+    if ((out?.n ?? 0) < 2 && (into?.n ?? 0) < 2) return 0;
+    const yb = yOf(b, now);
+    const ya = yOf(a, old);
+    const outer =
+      ((out?.n ?? 0) > 1 && (yb === out?.lo || yb === out?.hi)) ||
+      ((into?.n ?? 0) > 1 && (ya === into?.lo || ya === into?.hi));
+    return outer ? 1 : 2;
+  };
 }
 
 /** The id under a point of the field (fractions as above), or -1: the nearest release, then the id whose line there
