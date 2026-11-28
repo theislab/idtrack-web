@@ -309,17 +309,19 @@ def candidates_of(
                 take(query_of(read, None, to, None), form, family)
         if naming is not None:
             # The first id's name where one of the databases names it at that release, else the last id's.
-            name = next(
+            named = next(
                 (
-                    found_name
+                    (found_name, database)
                     for stable in (chain["first"], chain["last"])
                     for database in naming.read
                     if (found_name := name_at(graph, stable, database, naming.release)) is not None
                 ),
                 None,
             )
-            if name is not None:
-                take(query_of(name, naming.release, None, naming.answer), "name", family)
+            if named is not None:
+                take(query_of(named[0], naming.release, None, naming.answer), "name", family)
+                if named[1] != naming.answer:
+                    take(query_of(named[0], naming.release, None, named[1]), "name", family)
         if (i + 1) % 20 == 0:
             log.info("%d of %d chains converted (%d conversions made, %d read).", i + 1, len(chains),
                      answers.converted, len(answers.known) - answers.converted)  # fmt: skip
