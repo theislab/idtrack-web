@@ -6,7 +6,7 @@
 // every release are folded into one row whose name is its own control ("23 databases at every release"): a press
 // shows their rows. While its request is answered (`waiting`) the matrix holds its room, drawn empty, from the shape
 // the graph's description gives (lib/explore/databaseMatrix.ts, `matrixPlaceholder`).
-import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { GraphDescription } from "../../api/types";
 import { convertHref } from "../../lib/convertParameters";
 import { databaseLabel } from "../../lib/databases";
@@ -26,17 +26,107 @@ const FOOT = 30;
  *  fits the screen (no sideways scroll). */
 const STACKED = 640;
 
-export function DatabaseMatrix({
-  matrix: full,
-  description,
-  waiting = false,
+/** A conversion set to end in a database at a release (no identifier yet: the form waits for one). */
+function intoHref(organism: string, name: string, release: number): string {
+  return convertHref(organism, {
+    identifier: "",
+    fromRelease: null,
+    toRelease: release,
+    finalDatabase: name,
+    fromDatabase: null,
+    allowBridges: true,
+    explain: true,
+  });
+}
+
+/** The rows' names beside the matrix (a wide screen): each a link to Convert into it, the pointer's way (the list for
+ *  screen readers holds the same links, in the reading order); the folded row's name is its own press. */
+function MatrixLabels({
+  matrix,
+  organism,
+  row,
+  shownRow,
+  foldRow,
+  waiting,
+  label,
+  unfold,
 }: {
   matrix: Matrix;
-  description: GraphDescription;
-  /** Drawn empty, holding its room, until the api's rows come. */
-  waiting?: boolean;
+  organism: string;
+  row: number;
+  shownRow: number | null;
+  foldRow: number;
+  waiting: boolean;
+  label: (i: number, name: string) => string;
+  unfold: ReactNode;
 }) {
-  // The databases of every release repeat one fact: folded into one band under the rows that differ, shown on request.
+  return (
+    <ul className="dbm__labels" style={{ paddingTop: HEAD }}>
+      {matrix.databases.map((d, i) => {
+        const href = d.releases.length ? intoHref(organism, d.name, Math.max(...d.releases)) : null;
+        return (
+          <li
+            key={d.name}
+            aria-hidden={i === foldRow && !waiting ? undefined : true}
+            style={{ height: row }}
+            className={`${shownRow === i ? "dbm__label--on" : ""}${i === matrix.partial && i > 0 ? " dbm__label--every" : ""}`}
+          >
+            {waiting ? null : i === foldRow ? (
+              unfold
+            ) : href ? (
+              <a
+                href={href}
+                className="dbm__link"
+                tabIndex={-1}
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigate(href);
+                }}
+              >
+                {label(i, d.name)}
+              </a>
+            ) : (
+              label(i, d.name)
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What a cell of the matrix says: the database and the release, whether a conversion to it can end there, the
+ *  releases it can, and where the cell leads. */
+function CellNote({
+  db,
+  release,
+  can,
+  opens,
+}: {
+  db: Matrix["databases"][number];
+  release: number;
+  can: boolean;
+  /** The row is a database of its own (not the folded row), so a press on a marked cell opens Convert into it. */
+  opens: boolean;
+}) {
+  return (
+    <>
+      <p className="fig-note__title">
+        {databaseLabel(db.name)} · release {release}
+      </p>
+      <p>{can ? "A conversion to this release can end in it." : "A conversion to this release cannot end in it."}</p>
+      <p className="fig-note__quiet">
+        Releases <span className="mono">{releaseRanges(db.releases)}</span>
+        {db.form ? ` · through the ${db.form}` : ""}
+      </p>
+      {opens && can ? <p className="fig-note__quiet">Enter or a press: Convert into it at this release</p> : null}
+    </>
+  );
+}
+
+/** The matrix with the databases of every release folded into one row (where there are some, and others), and
+ *  whether they are. */
+function useFolded(full: Matrix) {
   const every = full.databases.length - full.partial;
   const foldable = full.partial > 0 && every > 1;
   const [unfolded, setUnfolded] = useState(false);
@@ -49,18 +139,52 @@ export function DatabaseMatrix({
             ...full,
             databases: [
               ...full.databases.slice(0, full.partial),
-              {
-                ...sample,
-                name: `${every} databases at every release`,
-                form: null,
-              },
+              { ...sample, name: `${String(every)} databases at every release`, form: null },
             ],
           }
         : full,
     [full, folded, every, sample],
   );
+  return { matrix, every, foldable, folded, unfolded, setUnfolded };
+}
+
+/** The matrix for assistive technology: one database a line, its releases, a link to Convert into it. */
+function MatrixList({ matrix, organism }: { matrix: Matrix; organism: string }) {
+  return (
+    <ul className="visually-hidden" aria-label="The matrix, one database a line">
+      {matrix.databases.map((d) => (
+        <li key={d.name}>
+          {d.releases.length ? (
+            <Link to={intoHref(organism, d.name, Math.max(...d.releases))}>{databaseLabel(d.name)}</Link>
+          ) : (
+            databaseLabel(d.name)
+          )}
+          : releases {releaseRanges(d.releases)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The matrix's width before it is measured: the window's, less the page's edges. */
+const firstGuess = () => (typeof window === "undefined" ? 900 : Math.max(0, window.innerWidth - 32));
+
+export function DatabaseMatrix({
+  matrix: full,
+  description,
+  waiting = false,
+}: {
+  matrix: Matrix;
+  description: GraphDescription;
+  /** Drawn empty, holding its room, until the api's rows come. */
+  waiting?: boolean;
+}) {
+  // The databases of every release repeat one fact: folded into one band under the rows that differ, shown on request.
+  const { matrix, every, foldable, folded, unfolded, setUnfolded } = useFolded(full);
   const { ref, width: viewport } = useWidth<HTMLDivElement>(900);
-  const { ref: outerRef, width: outerWidth } = useWidth<HTMLDivElement>(900);
+  // Until its frame is measured, the matrix takes the window's width less the page's edges for its own, so that the
+  // first frame painted is already laid out as a phone's or a wide screen's.
+  const { ref: outerRef, width: outerWidth } = useWidth<HTMLDivElement>(firstGuess());
   const stacked = outerWidth < STACKED;
   const ROW = stacked ? 30 : 20;
   const releases = matrix.releases;
@@ -93,17 +217,7 @@ export function DatabaseMatrix({
     [matrix, sets, first],
   );
 
-  // A conversion set to end in a database at a release (no identifier yet: the form waits for one).
-  const into = (name: string, release: number) =>
-    convertHref(description.organism, {
-      identifier: "",
-      fromRelease: null,
-      toRelease: release,
-      finalDatabase: name,
-      fromDatabase: null,
-      allowBridges: true,
-      explain: true,
-    });
+  const into = (name: string, release: number) => intoHref(description.organism, name, release);
   // The row a database is: one of the matrix's own (the folded row of every release's databases is none).
   const real = (row: number) => !(folded && row === matrix.databases.length - 1);
   const open = (cell: { row: number; col: number }) => {
@@ -178,35 +292,16 @@ export function DatabaseMatrix({
     <>
       <div className={`dbm fig${stacked ? " dbm--stacked" : ""}`} ref={outerRef}>
         {stacked ? null : (
-          <ul className="dbm__labels" style={{ paddingTop: HEAD }}>
-            {matrix.databases.map((d, i) => (
-              <li
-                key={d.name}
-                aria-hidden={i === foldRow && !waiting ? undefined : true}
-                style={{ height: ROW }}
-                className={`${shown?.row === i ? "dbm__label--on" : ""}${i === matrix.partial && i > 0 ? " dbm__label--every" : ""}`}
-              >
-                {waiting ? null : i === foldRow ? (
-                  unfold
-                ) : real(i) && d.releases.length ? (
-                  // The pointer's way (the list for screen readers below holds the same links, in the reading order).
-                  <a
-                    href={into(d.name, Math.max(...d.releases))}
-                    className="dbm__link"
-                    tabIndex={-1}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      navigate(into(d.name, Math.max(...d.releases)));
-                    }}
-                  >
-                    {label(i, d.name)}
-                  </a>
-                ) : (
-                  label(i, d.name)
-                )}
-              </li>
-            ))}
-          </ul>
+          <MatrixLabels
+            matrix={matrix}
+            organism={description.organism}
+            row={ROW}
+            shownRow={shown?.row ?? null}
+            foldRow={foldRow}
+            waiting={waiting}
+            label={label}
+            unfold={unfold}
+          />
         )}
         <div className="dbm__frame-outer">
           <div
@@ -305,41 +400,19 @@ export function DatabaseMatrix({
           ) : null}
           {shown && shownDb ? (
             <FigureNote x={noteX} y={HEAD + shown.row * ROW + ROW + 4} width={Math.min(viewport, width)}>
-              <p className="fig-note__title">
-                {databaseLabel(shownDb.name)} · release {first + shown.col}
-              </p>
-              <p>
-                {sets[shown.row]?.has(first + shown.col)
-                  ? "A conversion to this release can end in it."
-                  : "A conversion to this release cannot end in it."}
-              </p>
-              <p className="fig-note__quiet">
-                Releases <span className="mono">{releaseRanges(shownDb.releases)}</span>
-                {shownDb.form ? ` · through the ${shownDb.form}` : ""}
-              </p>
-              {real(shown.row) && sets[shown.row]?.has(first + shown.col) ? (
-                <p className="fig-note__quiet">Enter or a press: Convert into it at this release</p>
-              ) : null}
+              <CellNote
+                db={shownDb}
+                release={first + shown.col}
+                can={sets[shown.row]?.has(first + shown.col) ?? false}
+                opens={real(shown.row)}
+              />
             </FigureNote>
           ) : null}
         </div>
         <p className="visually-hidden" aria-live="polite">
           {focused && active && !hover ? words(active.row, active.col) : ""}
         </p>
-        {waiting ? null : (
-          <ul className="visually-hidden" aria-label="The matrix, one database a line">
-            {full.databases.map((d) => (
-              <li key={d.name}>
-                {d.releases.length ? (
-                  <Link to={into(d.name, Math.max(...d.releases))}>{databaseLabel(d.name)}</Link>
-                ) : (
-                  databaseLabel(d.name)
-                )}
-                : releases {releaseRanges(d.releases)}
-              </li>
-            ))}
-          </ul>
-        )}
+        {waiting ? null : <MatrixList matrix={full} organism={description.organism} />}
       </div>
       {foldable && unfolded ? (
         <p className="dbm__fold">

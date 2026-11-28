@@ -2,7 +2,7 @@
 // documentation and the graph's symbol databases), what each count of the build is, the history's shares, tallest
 // columns and the server's cases on it, the generator's rules for idtrack's documentation, and the cached formatter.
 import { describe, expect, it } from "vitest";
-import type { ConversionResult, DatabasesResponse, GraphDescription, HistoryResponse } from "../src/api/types";
+import type { ConversionResult, DatabasesResponse, HistoryResponse } from "../src/api/types";
 import docs from "../src/generated/idtrack_docs.json";
 import { describeDatabase, projectionOfOwnAuthority, sourceOf, symbolRole } from "../src/lib/databaseMeanings";
 import {
@@ -20,7 +20,7 @@ import {
 
 import { organismNamed } from "../src/lib/explore/organismAddress";
 import { matrixPlaceholder, readMatrix } from "../src/lib/explore/databaseMatrix";
-import { countDecades } from "../src/components/explore/CountsFigure";
+import { countDecades } from "../src/lib/explore/countAxis";
 import { bestSteps } from "../src/lib/home/caseKinds";
 import { groupedInteger } from "../src/lib/numbers";
 import {
@@ -291,7 +291,7 @@ describe("The composition's axis", () => {
 describe("The database matrix's room before its rows come", () => {
   it("has the shape of the api's matrix: its rows and those of some releases only", () => {
     for (const organism of ["homo_sapiens", "sus_scrofa"]) {
-      const d = description(organism) as GraphDescription;
+      const d = description(organism);
       const matrix = readMatrix(JSON.parse(fixture(organism, "databases").raw) as DatabasesResponse);
       const held = matrixPlaceholder(d);
       expect(held.databases.length).toBe(matrix.databases.length);

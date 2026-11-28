@@ -5,7 +5,7 @@
 // with whether the benchmarks measured this very graph. Every value is the api's, IDTrack's documentation's or the
 // benchmarks' published results'.
 import { docsPage } from "../lib/links";
-import { Fragment, useCallback, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, TimeoutError, UnreachableError, type AnyRequestError } from "../api/client";
 import type { AssemblyDescription, GraphDescription, GraphVersion, HistoryResponse } from "../api/types";
 import { AssemblyRows } from "../components/explore/AssemblyRows";
@@ -82,7 +82,8 @@ function PanelHead({
   letter?: string;
   id: string;
   title: string;
-  source?: string;
+  /** The endpoint (or endpoints) the panel's values come from. */
+  source?: string | string[];
   level?: 2 | 3;
 }) {
   const H = level === 2 ? "h2" : "h3";
@@ -96,19 +97,21 @@ function PanelHead({
       <H id={id}>{title}</H>
       {source ? (
         <p className="explore-head__source">
-          <span className="mono">
-            GET{" "}
-            {source.split("/").map((part, i) => (
-              <Fragment key={i}>
-                {i ? (
-                  <>
-                    /<wbr />
-                  </>
-                ) : null}
-                {part}
-              </Fragment>
-            ))}
-          </span>
+          {(Array.isArray(source) ? source : [source]).map((one, k) => (
+            <span key={one} className="mono">
+              {k ? " · " : ""}GET{" "}
+              {one.split("/").map((part, i) => (
+                <Fragment key={i}>
+                  {i ? (
+                    <>
+                      /<wbr />
+                    </>
+                  ) : null}
+                  {part}
+                </Fragment>
+              ))}
+            </span>
+          ))}
         </p>
       ) : null}
     </div>
@@ -642,7 +645,7 @@ export function OrganismPage() {
   if (status !== "done" || listed.state !== "done") return <OrganismReserve />;
   if (!description) return <UnknownOrganism asked={asked} organisms={organisms} />;
   const file = version?.graphs.find((g) => g.organism === description.organism) ?? null;
-  return <OrganismDetail key={description.organism} description={description} file={file} others={organisms} />;
+  return <OrganismDetail key={description.organism} description={description} file={file} />;
 }
 
 /** The organism page while the graph its address names is resolved: the page's frame, as the server serves it
@@ -709,8 +712,7 @@ function MatrixPanel({ description: d }: { description: GraphDescription }) {
         <CaptionMore
           lead={
             <>
-              For each release (columns), the databases a conversion to it can end in (rows; the names{" "}
-              <span className="mono">final_database</span> takes).
+              A row per database (the names <span className="mono">final_database</span> takes), a column per release.
             </>
           }
         >
@@ -1096,11 +1098,9 @@ function VersionWords({ text }: { text: string }) {
 function OrganismDetail({
   description: d,
   file,
-  others,
 }: {
   description: GraphDescription;
   file: GraphVersion | null;
-  others: GraphDescription[];
 }) {
   const primary = d.assemblies.find((a) => a.assembly === d.primary_assembly);
   const handoffs = handoffsOf(d);
@@ -1117,7 +1117,7 @@ function OrganismDetail({
           <em>{organismName(d.organism)}</em>, release by release
         </h1>
         <p className="lede">
-          Its assemblies on Ensembl&apos;s releases, its build and the history of its ids, up to{" "}
+          Its assemblies, its build and the history of its ids, up to{" "}
           {primary?.name ?? <Mono>{d.primary_assembly}</Mono>}.
         </p>
       </header>
@@ -1126,14 +1126,7 @@ function OrganismDetail({
         <PanelHead id="releases" title="Releases and assemblies" source={`/api/v1/organisms/${d.organism}`} />
         <OrganismAssemblies description={d} assemblies={chronological(d.assemblies)} handoffs={handoffs} />
         <p className="fig-caption">
-          <CaptionMore
-            lead={
-              <>
-                Each assembly where it serves (the rule) and where the graph holds its data (the hairline); a press
-                opens it.
-              </>
-            }
-          >
+          <CaptionMore lead={<>Where each assembly serves (the band) and has data (the hairline); a press opens it.</>}>
             The assemblies stand in the order they serve releases; the assembly that serves a release is the one whose
             annotation counts there. Each is named by Ensembl&apos;s name; its row opens its key in IDTrack&apos;s
             organism table, the releases it serves and holds, the change from the assembly before it and its external
@@ -1162,12 +1155,8 @@ function OrganismDetail({
             label: "Composition",
             panel: () => (
               <section className="explore-panel" aria-labelledby="composition">
-                <PanelHead
-                  id="composition"
-                  level={3}
-                  title="Composition of the graph"
-                  source={`/api/v1/organisms/${d.organism}`}
-                />
+                {/* Its endpoint is the figure's above, on the same screen: said once there, and in the caption. */}
+                <PanelHead id="composition" level={3} title="Composition of the graph" />
                 <CountsFigure counts={d.counts} />
                 <p className="fig-caption">
                   <CaptionMore
@@ -1178,11 +1167,11 @@ function OrganismDetail({
                       </>
                     }
                   >
-                    The counts are <span className="mono">counts</span> of the file, by IDTrack&apos;s names. Under each
-                    name, what IDTrack says the counted things are: its page of concepts for the nodes and the two kinds
-                    of edge (<a href={docs.counts.concepts}>The graph</a>), the description its code gives of the part
-                    of the graph of the same name for the others (
-                    <a href={docs.counts.source}>where the build counts them</a>
+                    The counts are <span className="mono">counts</span> of the file, by IDTrack&apos;s names, from{" "}
+                    <span className="mono">GET /api/v1/organisms/{d.organism}</span>. Under the figure, what IDTrack
+                    says the counted things are: its page of concepts for the nodes and the two kinds of edge (
+                    <a href={docs.counts.concepts}>The graph</a>), the description its code gives of the part of the
+                    graph of the same name for the others (<a href={docs.counts.source}>where the build counts them</a>
                     ); a count it says no more of is said to be named only.
                   </CaptionMore>
                 </p>
@@ -1199,24 +1188,60 @@ function OrganismDetail({
           { id: "history", label: "History", keep: true, panel: () => <HistoryTab description={d} /> },
         ]}
       />
-      {others.length > 1 ? (
-        <nav className="organism-others" aria-label="The other graphs">
-          <span className="organism-others__lead">The other graphs:</span>{" "}
-          {others
-            .filter((o) => o.organism !== d.organism)
-            .map((o, i) => (
-              <span key={o.organism}>
-                {i ? " · " : ""}
-                <Link to={href(`/organisms/${o.organism}`)}>
-                  <em>{organismName(o.organism)}</em>
-                </Link>
-              </span>
-            ))}
-        </nav>
-      ) : null}
     </div>
   );
 }
+
+/** What the benchmarks did with a graph of this content digest, and how to check a file of one's own: each a row a
+ *  press opens, its answer in a word at its end. */
+const BUILD_CHECKS: {
+  title: string;
+  shown: (d: GraphDescription) => boolean;
+  meta: (d: GraphDescription) => ReactNode;
+  body: (d: GraphDescription) => ReactNode;
+}[] = [
+  {
+    title: "Measured by the benchmarks",
+    shown: () => true,
+    meta: (d) =>
+      measuredGraph(d.organism, d.content_digest)
+        ? "this graph"
+        : BENCHMARK_ORGANISMS.includes(d.organism)
+          ? "another graph"
+          : "not this organism",
+    body: (d) => <BenchmarkProvenance organism={d.organism} digest={d.content_digest} />,
+  },
+  {
+    title: "Rebuilt from public code",
+    shown: (d) => measuredGraph(d.organism, d.content_digest),
+    meta: () => undefined,
+    body: () => (
+      <>
+        The benchmarks rebuilt a graph of this content digest with IDTrack&apos;s own builder at its{" "}
+        {BENCHMARKS_META.tree.name} <Mono>{BENCHMARKS_META.tree.commit}</Mono>, whose answers are those of its release{" "}
+        {BENCHMARKS_META.tree.answers.release} (<Mono>{BENCHMARKS_META.tree.answers.commit}</Mono>); their record is
+        published by{" "}
+        <a href={`${BENCHMARKS_META.repository}/tree/${BENCHMARKS_META.commit}`}>idtrack-reproducibility</a>.
+      </>
+    ),
+  },
+  {
+    title: "Check a graph file of yours",
+    shown: () => true,
+    meta: () => <span className="mono">idtrack verify</span>,
+    body: () => (
+      <>
+        <span className="cli">
+          <code>idtrack verify &lt;graph file&gt;</code>
+        </span>{" "}
+        recomputes the content digest from the file&apos;s content and compares it with the one the file records; this
+        graph&apos;s is the digest above (IDTrack&apos;s command line,{" "}
+        <a href={docsPage("cli.html")}>its documentation</a>
+        ).
+      </>
+    ),
+  },
+];
 
 /** The graph file the server loaded: its path in the store and its SHA-256, verified when the server started (said
  *  once: where the file is named by its digest, the name is said to be it), with a copy of the digest. */
@@ -1227,13 +1252,12 @@ function GraphFile({ file }: { file: GraphVersion }) {
       <Mono>{file.file.key}</Mono>
       <span className="readout__sub">
         {named ? (
-          "Its name is its SHA-256, verified at start. "
+          "Its name is its SHA-256, verified at start."
         ) : (
           <>
-            SHA-256, verified at start: <Mono>{file.file.sha256}</Mono>{" "}
+            SHA-256, verified at start: <Mono>{file.file.sha256}</Mono>
           </>
         )}
-        <CopyButton text={file.file.sha256} what="SHA-256" />
       </span>
     </>
   );
@@ -1244,11 +1268,14 @@ function GraphFile({ file }: { file: GraphVersion }) {
  *  (its answer in a word at the row's end). */
 function BuildPanel({ description: d, file }: { description: GraphDescription; file: GraphVersion | null }) {
   const phone = usePhone();
-  const measured = measuredGraph(d.organism, d.content_digest);
-  const asked = BENCHMARK_ORGANISMS.includes(d.organism);
   return (
     <section className="explore-panel build-panel" aria-labelledby="build">
-      <PanelHead id="build" level={3} title="The graph and its build" source="/api/v1/version" />
+      <PanelHead
+        id="build"
+        level={3}
+        title="The graph and its build"
+        source={[`/api/v1/organisms/${d.organism}`, "/api/v1/version"]}
+      />
       <dl className="readouts">
         <Readout label="Content digest">
           {d.content_digest ? (
@@ -1262,6 +1289,7 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
               <p className="digest__whole">
                 <Mono>{d.content_digest}</Mono>
               </p>
+              <p className="small muted">It names the graph: two files of the same content digest answer alike.</p>
               <CopyButton text={d.content_digest} what="content digest" />
             </HoverCard>
           ) : (
@@ -1306,51 +1334,30 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
         ) : null}
       </dl>
       <div className="build-panel__rows">
-        {file && phone ? (
-          <Expandable summary="The graph file" meta={byteSize(file.file.size)}>
-            <GraphFile file={file} />
+        {phone ? (
+          // On a phone the file and the checks are one row: the first screen holds the tabs, the digest and it.
+          <Expandable summary="The file and how it was checked">
+            {file ? (
+              <div className="build-panel__part">
+                <h4>The graph file</h4>
+                <GraphFile file={file} />
+              </div>
+            ) : null}
+            {BUILD_CHECKS.filter((c) => c.shown(d)).map((c) => (
+              <div key={c.title} className="build-panel__part">
+                <h4>{c.title}</h4>
+                {c.body(d)}
+              </div>
+            ))}
           </Expandable>
-        ) : null}
-        <Expandable
-          summary="Measured by the benchmarks"
-          meta={measured ? "this graph" : asked ? "another graph" : "not this organism"}
-        >
-          <BenchmarkProvenance organism={d.organism} digest={d.content_digest} />
-        </Expandable>
-        {measured ? (
-          <Expandable summary="Rebuilt from public code">
-            The benchmarks rebuilt a graph of this content digest with IDTrack&apos;s own builder at its{" "}
-            {BENCHMARKS_META.tree.name} <Mono>{BENCHMARKS_META.tree.commit}</Mono>, whose answers are those of its
-            release {BENCHMARKS_META.tree.answers.release} (<Mono>{BENCHMARKS_META.tree.answers.commit}</Mono>); their
-            record is published by{" "}
-            <a href={`${BENCHMARKS_META.repository}/tree/${BENCHMARKS_META.commit}`}>idtrack-reproducibility</a>.
-          </Expandable>
-        ) : null}
-        <Expandable summary="Check a graph file of yours" meta={<span className="mono">idtrack verify</span>}>
-          <span className="cli">
-            <code>idtrack verify &lt;graph file&gt;</code>
-          </span>{" "}
-          recomputes the content digest from the file&apos;s content and compares it with the one the file records; this
-          graph&apos;s is the digest above (IDTrack&apos;s command line,{" "}
-          <a href={docsPage("cli.html")}>its documentation</a>).
-        </Expandable>
+        ) : (
+          BUILD_CHECKS.filter((c) => c.shown(d)).map((c) => (
+            <Expandable key={c.title} summary={c.title} meta={c.meta(d)}>
+              {c.body(d)}
+            </Expandable>
+          ))
+        )}
       </div>
-      <p className="fig-caption">
-        <CaptionMore
-          lead={
-            <>
-              What the graph file records of itself and what the server checked when it loaded it; the content digest
-              names the graph: two files of the same digest answer alike.
-            </>
-          }
-        >
-          From <span className="mono">/api/v1/organisms/{d.organism}</span> and{" "}
-          <span className="mono">/api/v1/version</span>: the digest of the graph&apos;s content, the IDTrack that built
-          it (its commit, and the version as the file records it), and the file&apos;s SHA-256, verified at start; and
-          whether the benchmarks measured a graph of the same content digest (their published results at{" "}
-          <Mono>{BENCHMARKS_META.commit.slice(0, 12)}</Mono>).
-        </CaptionMore>
-      </p>
     </section>
   );
 }

@@ -290,15 +290,6 @@
   color: var(--ink-3);
 }
 
-/* The other graphs: one quiet line at the page's end, after the tabs. */
-.organism-others {
-  margin-top: var(--space-8);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-  font-size: var(--text-sm);
-  color: var(--ink-3);
-}
-
 /* ---- Assemblies on one axis ---------------------------------------------------------------------------------- */
 
 .arows {
@@ -444,12 +435,26 @@
   padding: var(--space-2) 0 var(--space-2) var(--space-2);
 }
 
-/* A count's name and, after it, its (i): what IDTrack says the counted things are, in a hover card. */
-.counts__meaning {
+/* What IDTrack says each counted thing is, in one row under the figure: a list of names and their words. */
+.counts__about {
+  margin-top: var(--space-3);
+}
+
+.counts__meanings {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
   margin: 0;
-  max-width: 36rem;
-  font-size: var(--text-xs);
-  line-height: var(--leading-caption);
+  font-size: var(--text-sm);
+}
+
+.counts__meanings dt {
+  font-weight: var(--weight-medium);
+  color: var(--ink-1);
+}
+
+.counts__meanings dd {
+  margin: 0;
   color: var(--ink-2);
 }
 
@@ -1111,6 +1116,17 @@
   border-top: 1px solid var(--line);
 }
 
+.build-panel__part + .build-panel__part {
+  margin-top: var(--space-4);
+}
+
+.build-panel__part h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
+}
+
 /* The record of the build: a quieter second line under a value, and a command set as code. */
 .readout__sub {
   display: block;
@@ -1353,9 +1369,9 @@
   stroke-width: 1;
 }
 
+/* Opaque, so the hairline of the releases held does not run through the band. */
 .astrip__serve {
-  fill: var(--ink-1);
-  fill-opacity: 0.1;
+  fill: color-mix(in srgb, var(--ink-1) 10%, var(--paper));
 }
 
 .astrip__edge {
@@ -1409,7 +1425,10 @@
 }
 
 @media (forced-colors: active) {
-  .astrip__serve,
+  .astrip__serve {
+    fill: Canvas;
+  }
+
   .astrip__name {
     fill: CanvasText;
   }

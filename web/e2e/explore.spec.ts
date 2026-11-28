@@ -322,13 +322,14 @@ test("Organism: the counts are text, not stops; the build says how to check a gr
   await page.goto(`/organisms/${data.organism}`);
   await expect(page.locator(".counts__row").first()).toBeVisible();
   await expect(page.locator(".counts__row[tabindex]")).toHaveCount(0);
-  // Each row one line; what IDTrack says a count is, in a hover card on its (i).
-  await page.locator(".counts__about .hint__trigger").first().click();
-  await expect(page.locator(".counts__meaning").first()).not.toBeEmpty();
-  await page.keyboard.press("Escape");
+  // Each row one line; what IDTrack says each count is, in one row under the figure a press opens.
+  await page.getByRole("button", { name: /^What each count is/ }).click();
+  await expect(page.locator(".counts__meanings dd").first()).not.toBeEmpty();
   await page.getByRole("tab", { name: "Build" }).click();
-  // How to check a graph file, and what the benchmarks did, are rows a press opens.
-  await page.getByRole("button", { name: /^Check a graph file of yours/ }).click();
+  // How to check a graph file, and what the benchmarks did, are rows a press opens (on a phone, one row).
+  const phoneRow = page.getByRole("button", { name: /^The file and how it was checked/ });
+  if (await phoneRow.isVisible()) await phoneRow.click();
+  else await page.getByRole("button", { name: /^Check a graph file of yours/ }).click();
   await expect(page.getByText("idtrack verify <graph file>")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("[graphs.main]");
   // The file's SHA-256 is said once: the file is named by it.
@@ -336,8 +337,6 @@ test("Organism: the counts are text, not stops; the build says how to check a gr
     graphs: { organism: string; file: { sha256: string } }[];
   };
   const sha = version.graphs.find((g) => g.organism === data.organism)?.file.sha256 ?? "-";
-  const fileRow = page.getByRole("button", { name: /^The graph file/ });
-  if (await fileRow.isVisible()) await fileRow.click();
   await expect(page.locator(".build-panel")).toContainText(sha);
   expect((await page.locator(".build-panel").innerText()).split(sha).length - 1).toBe(1);
 });
@@ -364,8 +363,7 @@ test("Organism: no heading breaks inside a word on a phone; the endpoint breaks 
             const rect = r.getClientRects()[0];
             const ch = text.charAt(i);
             if (!rect) continue;
-            if (prev && /\p{L}/u.test(prev.ch) && /\p{L}/u.test(ch) && rect.top > prev.top + 4)
-              out.push(h.textContent ?? "");
+            if (prev && /\p{L}/u.test(prev.ch) && /\p{L}/u.test(ch) && rect.top > prev.top + 4) out.push(h.textContent);
             prev = { ch, top: rect.top };
           }
         }

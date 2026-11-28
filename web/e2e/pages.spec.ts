@@ -493,7 +493,7 @@ test("Explore: the graphs side by side, then one graph: assemblies, composition,
   await page.getByRole("button", { name: /^Content digest .*: the whole digest$/ }).click();
   await expect(page.getByText(graph?.content_digest ?? "-", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
-  const fileRow = page.getByRole("button", { name: /^The graph file/ });
+  const fileRow = page.getByRole("button", { name: /^The file and how it was checked/ });
   if (await fileRow.isVisible()) await fileRow.click();
   await expect(page.locator(".build-panel")).toContainText(graph?.file.sha256 ?? "-");
   await page.getByRole("tab", { name: "Composition" }).click();
