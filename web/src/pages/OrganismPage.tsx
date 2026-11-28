@@ -1095,13 +1095,7 @@ function VersionWords({ text }: { text: string }) {
   );
 }
 
-function OrganismDetail({
-  description: d,
-  file,
-}: {
-  description: GraphDescription;
-  file: GraphVersion | null;
-}) {
+function OrganismDetail({ description: d, file }: { description: GraphDescription; file: GraphVersion | null }) {
   const primary = d.assemblies.find((a) => a.assembly === d.primary_assembly);
   const handoffs = handoffsOf(d);
   // An address that names a release of the history (`?release=`) opens on the History tab.
