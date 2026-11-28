@@ -5,7 +5,7 @@ import type { ConversionResult, PathStep } from "../../api/types";
 import { journeySteps } from "../path/steps";
 
 /** The release a step is taken at: its new release, else its own, else its old. */
-export const stepRelease = (s: PathStep): number | null => s.new_release ?? s.release ?? s.old_release;
+const stepRelease = (s: PathStep): number | null => s.new_release ?? s.release ?? s.old_release;
 
 /** The releases at which a journey takes the steps its words count, each once, in order (a step with no source, the
  *  query's own reading, is no step from one id to another). */

@@ -30,7 +30,7 @@ export const PASS = {
 /** A polyline's flags: dotted; the line the cords hang from (it is drawn out from the scale as the picture begins). */
 export const FLAG = { dotted: 1, line: 4 } as const;
 
-export interface Polyline {
+interface Polyline {
   points: number[];
   width: number;
   hue: number;
@@ -43,7 +43,7 @@ export interface Polyline {
 /** A sprite's shape. */
 export const SHAPE = { knot: 0, grain: 1, query: 2, answer: 3, loop: 4, end: 5, light: 6 } as const;
 
-export interface Sprite {
+interface Sprite {
   x: number;
   y: number;
   /** Half its length along the cord, and half its width (a ring: its radius, twice). */

@@ -38,7 +38,7 @@ export const MOST_THREADS = 6;
  *  release units, its ends half a release out so that a step between two releases meets it), and its place in the
  *  cord's twist: its slot among `slots` plies that run at once, and its tone (the plies alternate two inks in the
  *  order the walk meets them). */
-export interface Ply {
+interface Ply {
   id: string;
   from: number;
   to: number;
@@ -49,7 +49,7 @@ export interface Ply {
 
 /** A knot (or grain) at a release: between the two releases of a step of the history, its kind, and the other ids
  *  Ensembl's mapping passed the earlier id to (`splits`) and merged into the later one (`merges`). */
-export interface Knot {
+interface Knot {
   at: number;
   kind: KnotKind;
   splits: number;
@@ -58,7 +58,7 @@ export interface Knot {
 
 /** A length of the external hue: releases `from` to `to`; `end`: anchored at the cord's end read (`query`) or
  *  answered (`answer`), where it runs inward from it, else centred on its releases. */
-export interface Sleeve {
+interface Sleeve {
   from: number;
   to: number;
   end: "query" | "answer" | null;
@@ -112,17 +112,6 @@ function stepAt(s: PathStep): number | null {
   return s.release ?? s.new_release ?? s.old_release;
 }
 
-/** The releases at which an answer's path takes its steps, each once, in order (whole releases: a step of the
- *  history at its new release). */
-export function stepReleases(r: ConversionResult): number[] {
-  const out = new Set<number>();
-  for (const s of r.path?.steps ?? []) {
-    const release = s.new_release ?? s.release ?? s.old_release;
-    if (release !== null && s.source !== null) out.add(release);
-  }
-  return [...out].sort((a, b) => a - b);
-}
-
 /** An Ensembl gene id, with its version or without. */
 const geneKind = (kind: string | undefined) => kind === "ensembl_gene" || kind === "base_ensembl_gene";
 
@@ -135,7 +124,7 @@ const isHistory = (s: PathStep) => s.kind === "history" || s.kind === "self_loop
 
 /** A step of the history's knot: a split or merge first, then a change of assembly, then a change of id; a new version
  *  of the same id (or Ensembl's mapping of a gene to itself) is a grain. */
-export function knotKind(s: PathStep): KnotKind {
+function knotKind(s: PathStep): KnotKind {
   if (s.splits > 0 || s.merges > 0) return KNOT.fan;
   if (isHandoff(s)) return KNOT.handoff;
   if (s.source !== null && stableId(s.source) !== stableId(s.target)) return KNOT.change;
@@ -155,7 +144,7 @@ function joined(runs: [number, number][]): [number, number][] {
 
 /** The plies of a best path: per stable id, in the order the walk meets it, the releases at which the versions it
  *  passes are active, clipped to the cord; then each given a slot so that plies that run at once never share one. */
-export function pliesOf(r: ConversionResult, steps: readonly PathStep[], lo: number, hi: number): Ply[] {
+function pliesOf(r: ConversionResult, steps: readonly PathStep[], lo: number, hi: number): Ply[] {
   const nodes = new Map((r.path?.nodes ?? []).map((n) => [n.id, n]));
   const order: string[] = [];
   const runs = new Map<string, [number, number][]>();
@@ -199,7 +188,7 @@ function slotted(plies: Ply[]): Ply[] {
  *  from an id that is not an Ensembl gene id (an entry from a gene id without its version continues its ply), each
  *  bridge (its step out of Ensembl and its steps back in, one length over their releases), a final step to the
  *  database asked. */
-export function sleevesOf(r: ConversionResult, steps: readonly PathStep[]): { sleeves: Sleeve[]; external: number } {
+function sleevesOf(r: ConversionResult, steps: readonly PathStep[]): { sleeves: Sleeve[]; external: number } {
   const kinds = new Map((r.path?.nodes ?? []).map((n) => [n.id, n.kind]));
   const sleeves: Sleeve[] = [];
   let external = 0;
