@@ -18,8 +18,9 @@ export interface Lifted {
   y: number;
   title: string;
   line: string;
-  /** Beside the point (the lineages, the rings), or centred above or below it (the cable: outside it). */
-  side?: "above" | "below";
+  /** Beside the point (the lineages, the rings), or with its top-left corner at it (the cords: the card is placed
+   *  clear of every label and word). */
+  side?: "at";
 }
 
 /** The words of a lineage under the pointer: its id, its releases, its versions, its family, and whether it is an id

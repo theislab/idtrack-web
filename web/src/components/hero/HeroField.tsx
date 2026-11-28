@@ -5,11 +5,11 @@
 //   right; over the release axis, its assembly changes (`GET /organisms/{organism}`) and the release at which most
 //   gene ids were new after the first (`GET /organisms/{organism}/history`);
 // - the rings: the releases as rings, the first innermost (`GET /organisms/{organism}/history`);
-// - the cable: the showcase's most convoluted journeys braided about a horizontal axis of time
+// - the cords: the showcase's most convoluted journeys as knotted cords hanging from one line, time running down
 //   (`GET /organisms/{organism}/showcase`).
 // Each visit follows one of the showcase's journeys (the next each time the home is opened in this browser): it is the
-// lineages' focal thread and carries their first light, the rings mark the releases of its steps, the cable turns it
-// toward the viewer. The three pictures read their data through one request state (lib/useRequest.ts: asked again
+// lineages' focal thread and carries their first light, the rings mark the releases of its steps, its cord is drawn at
+// full ink and carries the cords' light. The three pictures read their data through one request state (lib/useRequest.ts: asked again
 // after the wait a refusal names, and when the connection returns), and the caption line says, in words, that a
 // picture is on its way or what failed. A picture is drawn only in the room the words and the caption leave; where
 // none is left it is not drawn and its caption says nothing of it. Each is hidden from the accessibility tree and never
@@ -18,22 +18,25 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type AnyRequestError } from "../../api/client";
 import { failureWords } from "../../lib/hero/failure";
-import type { ConversionResult, GraphDescription, HistoryResponse } from "../../api/types";
+import type { ConversionResult, GraphDescription, HistoryResponse, ShowcaseResponse } from "../../api/types";
 import type { HeroChoice } from "../../lib/hero/choice";
 import { idAt, type LineageLayout } from "../../lib/hero/lineageLayout";
 import { loadLineageLayout } from "../../lib/hero/lineageLoad";
 import {
-  constellationOf,
+  cardPlace,
+  cordsOf,
+  cordsSentence,
+  cordWords,
+  cordsRoom,
   convolutedAnswers,
   pathGenes,
-  roomOf,
-  type Constellation,
+  type Cords,
   type Rect,
-} from "../../lib/hero/constellationModel";
+} from "../../lib/hero/cordsModel";
 import { journeyReleases } from "../../lib/hero/journey";
 import { visitNumber } from "../../lib/hero/visit";
 import { lateStep, liftedOf, ringLifted, type Lifted } from "../../lib/hero/words";
-import { CONVOLUTION_WORDS, journeyStepsText } from "../../lib/path/steps";
+import { journeyStepsText } from "../../lib/path/steps";
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { useShowcase } from "../../lib/showcase";
@@ -50,7 +53,7 @@ import {
   type Picture,
   type Point,
 } from "./canvas";
-import { createConstellation, type CablePlace, type ConstellationView } from "./constellation";
+import { createCords, type CordsPlace, type CordsView } from "./cords";
 import { AXIS_ROOM, AXIS_ROOM_NARROW, createField, fieldAt, frameOf, placer, type FieldFrame } from "./field";
 import { createRings, ringLabels, ringsOf, ringsPlace, type RingsLayout, type RingsModel } from "./rings";
 
@@ -58,7 +61,7 @@ import { createRings, ringLabels, ringsOf, ringsPlace, type RingsLayout, type Ri
 const WIDE_LIMIT = 4_000;
 const NARROW_LIMIT = 1_500;
 const SMALL = "(max-width: 719px), (max-height: 559px)";
-/** The journeys the cable draws. */
+/** The journeys the cords draw. */
 const JOURNEYS = 18;
 /** How long a picture may be on its way before the caption says so. */
 const SAY_WAITING_MS = 1000;
@@ -307,6 +310,83 @@ function visitJourney(answers: readonly ConversionResult[], usable: (r: Conversi
   return null;
 }
 
+/** The cords' picture: the showcase's most convoluted answers as cords (`on`: chosen and its data there), drawn in the
+ *  room the words leave, the cord nearest the pointer named on a card clear of every label and word. */
+function useCords({
+  choice,
+  ready,
+  showcase,
+  description,
+  journey,
+  box,
+  setLifted,
+}: {
+  choice: HeroChoice;
+  ready: boolean;
+  showcase: ShowcaseResponse | null;
+  description: GraphDescription;
+  journey: { index: number } | null;
+  box: React.RefObject<HTMLDivElement | null>;
+  setLifted: (lifted: Lifted | null) => void;
+}) {
+  const on = choice === "cords" && ready;
+  const visit = journey?.index ?? 0;
+  const cords = useMemo(
+    () =>
+      on && showcase
+        ? cordsOf(showcase, JOURNEYS, {
+            first: description.releases[0] ?? 0,
+            last: description.releases[description.releases.length - 1] ?? 0,
+            changes: assemblyBands(description)
+              .slice(1)
+              .map((b) => b.first),
+          })
+        : null,
+    [on, showcase, description],
+  );
+  const view = useRef<CordsView | null>(null);
+  const blocks = useRef<Rect[]>([]);
+  const make = useMemo(() => {
+    if (!cords?.cords.length) return null;
+    const names = new Map(assemblyBands(description).map((b) => [b.first, b.name]));
+    return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void) => {
+      view.current = createCords(canvas, layer, cords, {
+        reduced: reducedMotion() && !STEPPED,
+        visit,
+        names,
+        stepped: STEPPED,
+        changed,
+      });
+      return view.current;
+    };
+  }, [cords, visit, description]);
+  const state = usePicture<CordsPlace>(
+    box,
+    make,
+    // Drawn where the cords have a room (the renderer lays them out there); where they have none, not drawn.
+    (m) => {
+      blocks.current = m.blocks;
+      const column = { left: m.room.left, right: m.room.right };
+      return cordsRoom(m.room.width, m.room.height, m.blocks, m.caption, column)
+        ? { words: m.blocks, caption: m.caption, column }
+        : null;
+    },
+    (picture, p) => {
+      const j = picture.setPointer(p, -1);
+      const cord = cords?.cords[j];
+      const layout = view.current?.layout();
+      if (!cord || !view.current || !layout) return null;
+      const words = cordWords(cord);
+      // The card: about 8 px a character of the id, 6.2 of the line, 56 px tall; clear of every label and word.
+      const card = { width: Math.max(words.title.length * 8.2, words.line.length * 6.2) + 30, height: 56 };
+      const at = cardPlace(layout, j, p, card, [...view.current.labels(), ...blocks.current]);
+      return { x: at.x, y: at.y, ...words, side: "at" };
+    },
+    setLifted,
+  );
+  return { cords, state };
+}
+
 export function HeroField({
   description,
   choice,
@@ -328,13 +408,12 @@ export function HeroField({
     lineal ? `hero-lineages|${organism}|${String(limit)}|${eras.join(",")}` : null,
     (signal, fresh) => loadLineageLayout(organism, limit, eras, signal, fresh),
   );
-  const history = useRequest(choice === "constellation" ? null : `history|${organism}`, (signal, fresh) =>
+  const history = useRequest(choice === "cords" ? null : `history|${organism}`, (signal, fresh) =>
     api.history(organism, { signal, fresh }),
   );
   const showcase = useShowcase(organism);
   const parts: Part<unknown>[] = [{ endpoint: `GET /api/v1/organisms/${organism}/showcase`, state: showcase }];
-  if (choice !== "constellation")
-    parts.unshift({ endpoint: `GET /api/v1/organisms/${organism}/history`, state: history });
+  if (choice !== "cords") parts.unshift({ endpoint: `GET /api/v1/organisms/${organism}/history`, state: history });
   if (lineal) parts.unshift({ endpoint: `GET /api/v1/organisms/${organism}/lineages`, state: lineages });
   const state = pictureState(parts);
   const first = useFirstFailure(state);
@@ -420,74 +499,25 @@ export function HeroField({
     setLifted,
   );
 
-  // The cable.
-  const stars = useMemo(
-    () =>
-      choice === "constellation" && showcaseBody
-        ? constellationOf(showcaseBody, JOURNEYS, {
-            first: description.releases[0] ?? 0,
-            last: description.releases[description.releases.length - 1] ?? 0,
-            changes: eras,
-          })
-        : null,
-    [choice, showcaseBody, description, eras],
-  );
-  const cable = useRef<ConstellationView | null>(null);
-  const blocks = useRef<Rect[]>([]);
-  const cableMake = useMemo(() => {
-    if (!stars || !ready || !stars.journeys.length) return null;
-    const names = new Map(bands.map((b) => [b.first, b.name]));
-    return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void) => {
-      const view = createConstellation(canvas, layer, stars, {
-        reduced: reducedMotion() && !STEPPED,
-        facing: journey?.index ?? 0,
-        names,
-        stepped: STEPPED,
-        changed,
-      });
-      cable.current = view;
-      return view;
-    };
-  }, [stars, ready, journey, bands]);
-  const cableState = usePicture<CablePlace>(
+  // The cords.
+  const { cords, state: cordsState } = useCords({
+    choice,
+    ready,
+    showcase: showcaseBody,
+    description,
+    journey,
     box,
-    cableMake,
-    // Drawn where the cable has a room (the renderer composes it there); where it has none, not drawn.
-    (m) => {
-      blocks.current = m.blocks;
-      return roomOf(m.room.width, m.room.height, m.blocks, m.caption) ? { words: m.blocks, caption: m.caption } : null;
-    },
-    (picture, p) => {
-      if (!stars) return null;
-      const j = picture.setPointer(p, -1);
-      const found = j >= 0 ? stars.journeys[j] : undefined;
-      const band = cable.current?.band();
-      if (!found || !band) return null;
-      // Centred on the pointer above the cable (below it where the hero has no room above), and clear of every block
-      // of the words at that height: the card is about 320 px wide and 64 px tall.
-      const above = band.top > 72;
-      const top = above ? band.top - 8 - 64 : band.bottom + 8;
-      const words = blocks.current.filter((w) => w.bottom > top && w.top < top + 64);
-      const left = Math.max(band.left + 160, ...words.map((w) => w.right + 16 + 160));
-      return {
-        x: Math.max(left, Math.min(p.x, band.right - 160)),
-        y: above ? band.top - 8 : band.bottom + 8,
-        title: found.identifier,
-        line: `→ ${found.answer || "no answer"} · ${found.stepsText}`,
-        side: above ? "above" : "below",
-      };
-    },
     setLifted,
-  );
+  });
 
-  const drawn = (lineal ? lineagesState : choice === "rings" ? ringsState : cableState).drawn;
-  const moving = (lineal ? lineagesState : choice === "rings" ? ringsState : cableState).moving;
+  const drawn = (lineal ? lineagesState : choice === "rings" ? ringsState : cordsState).drawn;
+  const moving = (lineal ? lineagesState : choice === "rings" ? ringsState : cordsState).moving;
   let status: ReactNode = note;
   if (state.state === "failed")
     status = `${note ? `${note} ` : ""}The picture could not be drawn: ${failureWords(state.endpoint, state.error, first)}`;
   else if (state.state === "loading" && late)
     status = `${note ? `${note} ` : ""}${waitingWords(choice, organismName(organism))}`;
-  else if (stars?.journeys.length === 0)
+  else if (cords?.cords.length === 0)
     status = `${note ? `${note} ` : ""}The showcase of the ${organismName(organism)} graph holds no answer with a path to draw.`;
 
   return (
@@ -524,7 +554,7 @@ export function HeroField({
             layout={layout}
             rings={rings}
             ringsHalf={ringsHalf}
-            stars={stars}
+            cords={cords}
             moving={moving}
           />
         ) : null}
@@ -537,8 +567,9 @@ export function HeroField({
             layout={layout}
             rings={rings}
             ringsHalf={ringsHalf}
-            stars={stars}
+            cords={cords}
             journey={journey?.result ?? null}
+            visit={journey}
           />
         </p>
       ) : null}
@@ -691,7 +722,7 @@ function Caption({
   layout,
   rings,
   ringsHalf,
-  stars,
+  cords,
   moving,
 }: {
   description: GraphDescription;
@@ -700,7 +731,7 @@ function Caption({
   rings: RingsModel | null;
   /** The rings drawn as half a disc: every run on its upper half. */
   ringsHalf: boolean;
-  stars: Constellation | null;
+  cords: Cords | null;
   moving: boolean;
 }) {
   const name = organismName(description.organism);
@@ -757,21 +788,20 @@ function Caption({
       </>
     );
   }
-  if (choice === "constellation" && stars)
+  if (choice === "cords" && cords)
     return (
       <>
         <span className="hero2__claim">
-          The <span className="mono">{stars.journeys.length}</span> most convoluted answers of the <em>{name}</em>{" "}
-          showcase
-        </span>
-        <span className="hero2__key">
-          <span className="hero2__key-star" aria-hidden="true" /> an id
+          The <span className="mono">{cords.cords.length}</span> most convoluted answers of the <em>{name}</em> showcase
         </span>
         <span className="hero2__key">
           <span className="hero2__key-knot" aria-hidden="true" /> a split or merge
         </span>
         <span className="hero2__key">
-          <span className="hero2__key-line hero2__key-line--external" aria-hidden="true" /> another database
+          <span className="hero2__key-dot" aria-hidden="true" /> a new version
+        </span>
+        <span className="hero2__key">
+          <span className="hero2__key-sleeve" aria-hidden="true" /> another database
         </span>
         {source("showcase")}
       </>
@@ -786,16 +816,19 @@ function Counts({
   layout,
   rings,
   ringsHalf,
-  stars,
+  cords,
   journey,
+  visit,
 }: {
   description: GraphDescription;
   choice: HeroChoice;
   layout: LineageLayout | null;
   rings: RingsModel | null;
   ringsHalf: boolean;
-  stars: Constellation | null;
+  cords: Cords | null;
   journey: ConversionResult | null;
+  /** The journey this visit follows (its place among the cords). */
+  visit: { index: number } | null;
 }) {
   const first = description.releases[0];
   const last = description.releases[description.releases.length - 1];
@@ -848,24 +881,16 @@ function Counts({
       </>
     );
   }
-  if (choice === "constellation" && stars) {
-    const fans = stars.journeys.reduce((n, j) => n + j.fans, 0);
-    const bridges = stars.journeys.reduce((n, j) => n + j.bridges, 0);
+  if (choice === "cords" && cords)
     return (
       <>
-        Releases run along a horizontal axis of time, {span}, with a tick at every tenth release and a ring at each
-        change of assembly
-        {stars.changes.length ? ` (releases ${stars.changes.join(", ")})` : ""}. Each journey winds about it as a coil
-        whose radius grows with the ids its path holds at a release and which turns by the steps it takes there. Each id
-        is a star where it begins, with a ring about the id asked for and about each answer, and a thread over the
-        releases at which it is active; each step of the paths of its candidates is a curve from one id to the next:{" "}
-        {groupedInteger(fans)} curves where Ensembl&apos;s mapping splits or merges (a knot), {groupedInteger(bridges)}{" "}
-        curves into or through another database, the others steps of Ensembl&apos;s id history. The journeys,{" "}
-        {CONVOLUTION_WORDS}:{" "}
-        {stars.journeys.map((j) => `${j.identifier} to ${j.answer || "no answer"}, ${j.stepsText}`).join("; ")}.
-        {followed ? `${followed}: it faces the viewer first.` : ""} From {endpoint("showcase")}.
+        {cordsSentence(cords, {
+          name: organismName(description.organism),
+          assemblies: new Map(assemblyBands(description).map((b) => [b.first, b.name])),
+          endpoint: endpoint("showcase"),
+          visit: visit?.index ?? null,
+        })}
       </>
     );
-  }
   return null;
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The home's three pictures are read from the api's data exactly and drawn only where the words leave room: the
-// lineages' layout and their field's map; the rings' counts, their one pitch and their place; the cable's journeys,
-// its coils and its room; the words said beside the pointer and on the axis; the caption's words of a failure; the
+// lineages' layout and their field's map; the rings' counts, their one pitch and their place; the cords' journeys,
+// their plies, knots and threads, their room and their card; the words said beside the pointer and on the axis; the caption's words of a failure; the
 // journey each visit follows; and how a picture is drawn (no WebGL pass where WebGL draws in software, and a lost
 // context built again, or the still drawn).
 import { readdirSync, readFileSync } from "node:fs";
@@ -29,19 +29,22 @@ import {
   runsOf,
   ticksOf,
 } from "../src/components/hero/rings";
+import { cordsGeometry, geometryBox, PASS, SHAPE } from "../src/lib/hero/cordsGeometry";
 import {
-  constellationOf,
+  cardPlace,
   convolutedAnswers,
-  ENVELOPE,
-  fitPose,
-  KIND,
-  project,
-  ROLE,
-  roomOf,
-  SEGMENT,
-  STAR,
-  TILT,
-} from "../src/lib/hero/constellationModel";
+  cordCounts,
+  cordOf,
+  cordsLayout,
+  cordsOf,
+  cordsRoom,
+  cordsSentence,
+  cordWords,
+  KNOT,
+  MOST_THREADS,
+  nearestCord,
+  yOf,
+} from "../src/lib/hero/cordsModel";
 import { failureWords } from "../src/lib/hero/failure";
 import { journeyReleases } from "../src/lib/hero/journey";
 import {
@@ -625,7 +628,7 @@ describe("the lineages' words", () => {
   });
 });
 
-describe("the cable", () => {
+describe("the cords", () => {
   const answers = conversions()
     .map((c) => c.result)
     .filter((r) => r.path?.steps.length);
@@ -649,165 +652,193 @@ describe("the cable", () => {
     }) as ShowcaseResponse;
   const showcase = showcaseOf(answers);
   const span = { first: 48, last: 115, changes: [55, 76] };
-  const model = constellationOf(showcase, 5, span);
-  const xOf = (release: number) => ((release - span.first) / (span.last - span.first)) * 2 - 1;
+  const model = cordsOf(showcase, 18, span);
+  const node = (id: string, kind: string, active: [number, number | null][]) => ({
+    id,
+    kind,
+    label: id,
+    databases: [],
+    active,
+    assemblies: [],
+    non_reference: [],
+    places: [],
+  });
+  const step = (over: Record<string, unknown>) => ({
+    kind: "history",
+    source: null,
+    target: "",
+    key: 0,
+    release: null,
+    old_release: null,
+    new_release: null,
+    weight: 1,
+    splits: 0,
+    merges: 0,
+    databases: [],
+    assembly: 37,
+    old_assembly: 37,
+    reason: "new_version",
+    places: null,
+    ...over,
+  });
+  /** An answer read at 60 from a gene id without its version: the gene at .1, a new version at 64→65, a split at
+   *  69→70 into ENSG2 (which passed to 8 other ids too), ENSG1 still active at 70 and 71 beside it; then a bridge
+   *  through a name at 80 to ENSG3, answered at 90. */
+  const walk = {
+    ...answers[0],
+    query_id: "ENSG1",
+    from_release: 60,
+    to_release: 90,
+    candidates: [
+      { ...answers[0]?.candidates[0], target: "ENSG3.1", best: true, path: [0, 1, 2, 3, 4], final_path: [] },
+    ],
+    path: {
+      nodes: [
+        node("ENSG1", "base_ensembl_gene", [[48, null]]),
+        node("ENSG1.1", "ensembl_gene", [[55, 64]]),
+        node("ENSG1.2", "ensembl_gene", [[65, 71]]),
+        node("ENSG2.1", "ensembl_gene", [[70, 80]]),
+        node("NAME", "external", []),
+        node("ENSG3.1", "ensembl_gene", [[80, null]]),
+      ],
+      steps: [
+        step({ kind: "entry", reason: "entry", source: "ENSG1", target: "ENSG1.1", release: 60 }),
+        step({ source: "ENSG1.1", target: "ENSG1.2", old_release: 64, new_release: 65 }),
+        step({ source: "ENSG1.2", target: "ENSG2.1", old_release: 69, new_release: 70, splits: 8, reason: "split" }),
+        step({ kind: "bridge_near", reason: "bridge_near", source: "ENSG2.1", target: "NAME", release: 80 }),
+        step({ kind: "bridge_far", reason: "bridge_far", source: "NAME", target: "ENSG3.1", release: 80 }),
+      ],
+    },
+  } as unknown as ConversionResult;
 
-  it("draws the most convoluted answers by the one measure, each id a star and each step a curve", () => {
-    const chosen = convolutedAnswers(showcase, 5);
-    expect(model.journeys.map((j) => j.identifier)).toEqual(chosen.map((r) => r.query_id));
-    expect(model.journeys.length).toBeGreaterThan(0);
-    // Ranked by the measure of every page (lib/path/steps.ts), most convoluted first.
+  it("hang the most convoluted answers by the one measure, each counting its steps as every page does", () => {
+    const chosen = convolutedAnswers(showcase, 18);
+    expect(model.cords.map((c) => c.identifier)).toEqual(chosen.map((r) => r.query_id));
     const totals = chosen.map((r) => convolution(r).total);
     expect(totals).toEqual([...totals].sort((a, b) => b - a));
     chosen.forEach((r, j) => {
-      const journey = model.journeys[j];
-      const steps = (r.path?.steps ?? []).filter((s) => s.source !== null && s.source !== s.target);
-      // A journey's steps are counted and written as on every page: its best answer's path.
-      expect(journey?.steps).toBe(journeySteps(r).length);
-      expect(journey?.stepsText).toBe(journeyStepsText(r));
-      expect(journey?.fans).toBe(
-        steps.filter((s) => (s.kind === "history" || s.kind === "self_loop") && (s.splits > 0 || s.merges > 0)).length,
-      );
-      const anchor = journey?.anchor ?? -1;
-      expect(model.stars[anchor * STAR + 3]).toBe(j);
-      expect(model.stars[anchor * STAR + 6]).toBe(ROLE.query);
+      const cord = model.cords[j];
+      expect(cord?.steps).toBe(journeySteps(r).length);
+      expect(cord?.stepsText).toBe(journeyStepsText(r));
+      // A knot or grain for every step of the history on the best path, and nothing for another.
+      const history = journeySteps(r).filter((s) => s.kind === "history" || s.kind === "self_loop");
+      expect(cord?.knots.length).toBe(history.length);
+      expect(cord?.lo).toBeLessThanOrEqual(cord?.hi ?? 0);
     });
-    expect(model.stars.length / STAR).toBe(model.journeys.reduce((n, j) => n + j.nodes, 0));
-  });
-
-  it("lays the axis of time, a ring at each change of assembly and a tick at every tenth release", () => {
-    let axis = 0;
-    let changes = 0;
-    for (let i = 0; i < model.segments.length; i += SEGMENT) {
-      expect(Math.abs(model.segments[i] ?? 2)).toBeLessThanOrEqual(1 + 1e-6);
-      if (model.segments[i + 6] === KIND.axis) axis++;
-      if (model.segments[i + 6] === KIND.change) changes++;
-    }
-    expect(axis).toBe(48);
-    expect(changes).toBe(80);
     expect(model.ticks).toEqual([50, 60, 70, 80, 90, 100, 110]);
-    // A star of an Ensembl id stands where the id begins.
-    const r = convolutedAnswers(showcase, 1)[0];
-    const begins = r?.path?.nodes.find((n) => n.kind === "ensembl_gene" && n.active.length && n.id !== r.query_id);
-    if (begins) {
-      const first = Math.max(span.first, begins.active[0]?.[0] ?? 0);
-      const xs: number[] = [];
-      for (let i = 0; i < model.stars.length; i += STAR) if (model.stars[i + 3] === 0) xs.push(model.stars[i] ?? 9);
-      expect(xs.some((x) => Math.abs(x - xOf(first)) < 1e-5)).toBe(true);
-    }
+    expect(model.changes).toEqual([55, 76]);
   });
 
-  it("winds each journey as a coil shaped by its data: a split swells it, and the id where it splits is a knot", () => {
-    const node = (id: string, active: [number, number][]) => ({
-      id,
-      kind: "ensembl_gene",
-      label: id,
-      databases: [],
-      active,
-      assemblies: [],
-      non_reference: [],
-      places: [],
-    });
-    const step = (source: string, target: string, splits: number, at: number) => ({
-      kind: "history",
-      source,
-      target,
-      key: 0,
-      release: null,
-      old_release: at - 1,
-      new_release: at,
-      weight: 1,
-      splits,
-      merges: 0,
-      databases: [],
-      assembly: null,
-      old_assembly: null,
-      reason: splits ? "split" : "new_id",
-      places: null,
-    });
-    // One gene, continued by another at 61, which splits at 80 into two that live on.
-    const split = {
-      ...answers[0],
-      query_id: "ENSG0",
-      candidates: [],
-      path: {
-        nodes: [
-          node("ENSG0", [[48, 60]]),
-          node("ENSG1", [[61, 79]]),
-          node("ENSG2", [[80, 115]]),
-          node("ENSG3", [[80, 115]]),
-        ],
-        steps: [step("ENSG0", "ENSG1", 0, 61), step("ENSG1", "ENSG2", 1, 80), step("ENSG1", "ENSG3", 1, 80)],
-      },
-    } as unknown as ConversionResult;
-    const coil = constellationOf(showcaseOf([split]), 1, span);
-    const reach = (from: number, to: number) => {
-      const out: number[] = [];
-      for (let i = 0; i < coil.segments.length; i += SEGMENT)
-        if (coil.segments[i + 6] === KIND.run && (coil.segments[i] ?? 0) >= from && (coil.segments[i] ?? 0) <= to)
-          out.push(Math.hypot(coil.segments[i + 1] ?? 0, coil.segments[i + 2] ?? 0));
-      return out.reduce((a, b) => a + b, 0) / Math.max(1, out.length);
-    };
-    expect(reach(xOf(90), xOf(110))).toBeGreaterThan(reach(xOf(62), xOf(75)) * 1.2);
-    const roles: number[] = [];
-    for (let i = 0; i < coil.stars.length; i += STAR) roles.push(coil.stars[i + 6] ?? -1);
-    expect(roles).toContain(ROLE.query);
-    expect(roles).toContain(ROLE.knot);
-    expect(coil.journeys[0]?.fans).toBe(2);
+  it("twist one ply per stable id over its versions' releases, knot each step by its kind, and count another database truly", () => {
+    const cord = cordOf(walk, 48, 115);
+    expect(cord.lo).toBe(60);
+    expect(cord.hi).toBe(90);
+    // ENSG1's versions run 55–71 (clipped to the cord, half a release out), ENSG2 70–80, ENSG3 from 80: three plies,
+    // ENSG1 and ENSG2 side by side at 70 and 71 (two slots), the tones alternating as the walk meets them.
+    expect(cord.plies.map((p) => [p.id, p.from, p.to, p.slots, p.tone])).toEqual([
+      ["ENSG1", 60, 71.5, 2, 0],
+      ["ENSG2", 69.5, 80.5, 2, 1],
+      ["ENSG3", 79.5, 90, 2, 0],
+    ]);
+    expect(new Set(cord.plies.slice(0, 2).map((p) => p.slot)).size).toBe(2);
+    expect(cord.knots).toEqual([
+      { at: 64.5, kind: KNOT.version, splits: 0, merges: 0 },
+      { at: 69.5, kind: KNOT.fan, splits: 8, merges: 0 },
+    ]);
+    // The entry from a gene id without its version is no other database; the bridge's two steps are.
+    expect(cord.external).toBe(2);
+    expect(cord.bridges).toBe(1);
+    expect(cord.sleeves).toEqual([{ from: 80, to: 80, end: null }]);
+    const named = cordOf(
+      {
+        ...walk,
+        path: {
+          ...walk.path,
+          nodes: walk.path?.nodes.map((n) => (n.id === "ENSG1" ? { ...n, kind: "external" } : n)) ?? [],
+        },
+      } as ConversionResult,
+      48,
+      115,
+    );
+    expect(named.external).toBe(3);
+    expect(named.sleeves[0]).toEqual({ from: 60, to: 60, end: "query" });
   });
 
-  it("lies in a band right of every word it passes and above the caption, spanning 55 % of a wide hero where it can", () => {
+  it("give a split a thread for each other id, six at most and then a tuft, below the knot (a merge's above)", () => {
+    const one = cordsOf(showcaseOf([walk]), 1, span);
+    const room = { left: 700, top: 80, right: 1336, bottom: 840 };
+    const layout = cordsLayout(one, room, 60);
+    const geometry = cordsGeometry(one, layout);
+    const ends = geometry.sprites.filter((s) => s.shape === SHAPE.end);
+    expect(ends.length).toBe(MOST_THREADS);
+    const knotY = yOf(layout, one, 69.5);
+    for (const e of ends) expect(e.y).toBeGreaterThan(knotY);
+    const hairs = geometry.lines.filter((l) => l.pass === PASS.thread && l.width < 0.5);
+    expect(hairs.length).toBeGreaterThan(0);
+    expect(cordWords(one.cords[0] ?? cordOf(walk, 48, 115)).line).toBe("→ ENSG3.1 · 60→90 · 5 steps · 8 other ids");
+  });
+
+  it("hang right of the words where 280 px are free, else under them, inside the column and above the caption", () => {
+    const column = { left: 104, right: 1336 };
     const blocks = [
       { left: 104, top: 120, right: 650, bottom: 270 },
       { left: 104, top: 290, right: 670, bottom: 340 },
       { left: 88, top: 361, right: 498, bottom: 433 },
     ];
-    const caption = { left: 104, top: 800, right: 1336, bottom: 820 };
-    const room = roomOf(1440, 836, blocks, caption);
-    expect(room).not.toBeNull();
-    if (!room) return;
-    expect(room.bottom).toBeLessThan(caption.top);
-    expect(room.right - room.left).toBeGreaterThanOrEqual(0.55 * 1440 - 96);
-    for (const b of blocks)
-      if (b.bottom > room.top && b.top < room.bottom) expect(room.left).toBeGreaterThanOrEqual(b.right + 48);
-    // A small phone's room under the words, or none.
-    const phone = roomOf(320, 512, [{ left: 16, top: 16, right: 304, bottom: 300 }], {
-      left: 16,
-      top: 470,
-      right: 304,
-      bottom: 500,
-    });
-    expect(phone === null || phone.top >= 300).toBe(true);
-    expect(roomOf(320, 200, [{ left: 16, top: 16, right: 304, bottom: 180 }], null)).toBeNull();
+    const caption = { left: 104, top: 860, right: 1336, bottom: 880 };
+    const wide = cordsRoom(1440, 900, blocks, caption, column);
+    expect(wide).toEqual({ left: 718, top: 36, right: 1336, bottom: 848 });
+    const phone = cordsRoom(
+      390,
+      780,
+      [{ left: 16, top: 80, right: 374, bottom: 400 }],
+      {
+        left: 16,
+        top: 740,
+        right: 374,
+        bottom: 770,
+      },
+      { left: 16, right: 374 },
+    );
+    expect(phone).toEqual({ left: 16, top: 408, right: 374, bottom: 728 });
+    expect(
+      cordsRoom(320, 300, [{ left: 16, top: 16, right: 304, bottom: 250 }], null, { left: 16, right: 304 }),
+    ).toBeNull();
+    // Every mark inside the room, so inside the column.
+    for (const room of [wide, phone])
+      if (room) {
+        const box = geometryBox(cordsGeometry(model, cordsLayout(model, room, 58)));
+        expect(box.left).toBeGreaterThanOrEqual(room.left);
+        expect(box.right).toBeLessThanOrEqual(room.right);
+        expect(box.top).toBeGreaterThanOrEqual(room.top);
+        expect(box.bottom).toBeLessThanOrEqual(room.bottom);
+      }
   });
 
-  it("stays inside its room at every turn and at every tilt the pointer may give it", () => {
-    for (const room of [
-      { left: 560, top: 360, right: 1392, bottom: 780 },
-      { left: 48, top: 486, right: 342, bottom: 682 },
-    ]) {
-      const pose = fitPose(model, room, { x: 10, y: 10 }, 0.16);
-      const seen = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-      for (let turn = 0; turn < Math.PI * 2; turn += 0.2)
-        for (const yaw of [0.16 - TILT.yaw, 0.16, 0.16 + TILT.yaw])
-          for (let i = 0; i < model.segments.length; i += SEGMENT) {
-            const q = project(
-              { ...pose, turn, yaw },
-              model.segments[i] ?? 0,
-              model.segments[i + 1] ?? 0,
-              model.segments[i + 2] ?? 0,
-            );
-            seen.left = Math.min(seen.left, q.x);
-            seen.right = Math.max(seen.right, q.x);
-            seen.top = Math.min(seen.top, q.y);
-            seen.bottom = Math.max(seen.bottom, q.y);
-          }
-      expect(seen.left).toBeGreaterThanOrEqual(room.left - 0.5);
-      expect(seen.right).toBeLessThanOrEqual(room.right + 0.5);
-      expect(seen.top).toBeGreaterThanOrEqual(room.top - 0.5);
-      expect(seen.bottom).toBeLessThanOrEqual(room.bottom + 0.5);
-    }
-    expect(model.envelope.length).toBe(ENVELOPE);
+  it("name the cord nearest the pointer on a card clear of every label, and say the counts in at most 120 words", () => {
+    const room = { left: 718, top: 36, right: 1336, bottom: 848 };
+    const layout = cordsLayout(model, room, 58);
+    const j = nearestCord(layout, { x: (layout.x[3] ?? 0) + 4, y: 400 });
+    expect(j).toBe(3);
+    expect(nearestCord(layout, { x: room.left - 200, y: 400 })).toBe(-1);
+    const label = { left: layout.scale - 40, top: 390, right: layout.labels, bottom: 410 };
+    const card = { width: 300, height: 56 };
+    const at = cardPlace(layout, 0, { x: layout.x[0] ?? 0, y: 400 }, card, [label]);
+    expect(at.x).toBeGreaterThanOrEqual(layout.scale);
+    expect(at.x + card.width).toBeLessThanOrEqual(room.right);
+    const sentence = cordsSentence(model, {
+      name: "Homo sapiens",
+      assemblies: new Map([
+        [55, "GRCh37"],
+        [76, "GRCh38"],
+      ]),
+      endpoint: "GET /api/v1/organisms/homo_sapiens/showcase",
+      visit: 0,
+    });
+    expect(sentence.split(/\s+/).length).toBeLessThanOrEqual(120);
+    const counts = cordCounts(model);
+    expect(sentence).toContain(`${String(counts.versions)} grain`);
+    expect(sentence).toContain(model.cords[0]?.identifier ?? "?");
   });
 });
 

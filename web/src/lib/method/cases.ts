@@ -70,7 +70,7 @@ export function stageCase(stage: Stage, digests: ReadonlyMap<string, string | nu
 }
 
 /** The size of an answer's best path: the ids it passes and its steps (the measure by which the showcase's most
- *  convoluted answers are chosen, lib/hero/constellationModel.ts, here of the path the figure draws). */
+ *  convoluted answers are chosen, lib/hero/cordsModel.ts, here of the path the figure draws). */
 export function bestPathSize(result: ConversionResult): number {
   const steps = bestSteps(result);
   return new Set(steps.flatMap((s) => [s.source, s.target])).size + steps.length;

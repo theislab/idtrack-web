@@ -1,13 +1,13 @@
 // The home's picture, chosen in the masthead (components/shell/HeroMenu.tsx) and kept in the browser: the lineages
-// (the default), the releases as rings, or the convoluted journeys as a constellation. Shared by the menu and the home.
+// (the default), the releases as rings, or the convoluted journeys as knotted cords. Shared by the menu and the home.
 import { useSyncExternalStore } from "react";
 
-export type HeroChoice = "lineages" | "rings" | "constellation";
+export type HeroChoice = "lineages" | "rings" | "cords";
 
 export const HERO_CHOICES: { value: HeroChoice; label: string }[] = [
   { value: "lineages", label: "Lineages through the releases" },
   { value: "rings", label: "The releases as rings" },
-  { value: "constellation", label: "Convoluted journeys" },
+  { value: "cords", label: "Journeys as knotted cords" },
 ];
 
 const KEY = "idtrack-hero";

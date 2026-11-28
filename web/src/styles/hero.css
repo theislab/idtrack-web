@@ -228,8 +228,8 @@
   );
 }
 
-/* The words beside the pointer: an opaque card (no glass in the hero), beside the point; over the cable, centred above
-   or below it, outside it. */
+/* The words beside the pointer: an opaque card (no glass in the hero), beside the point; over the cords, at the place
+   the picture chose for it, clear of every label and word. */
 .hero2__lift {
   position: absolute;
   z-index: 3;
@@ -252,12 +252,8 @@
   transform: translate(calc(-100% - 16px), -120%);
 }
 
-.hero2__lift--above {
-  transform: translate(-50%, -100%);
-}
-
-.hero2__lift--below {
-  transform: translate(-50%, 0);
+.hero2__lift--at {
+  transform: none;
 }
 
 .hero2__lift-id {
@@ -305,44 +301,33 @@
   letter-spacing: 0.02em;
 }
 
-/* The cable's words: its first and last release beyond the ends of the axis, a tick at every tenth release, each
-   change of assembly named under the cable (constellation.ts places them). */
-.hero2__cable {
+/* The cords' scale: the first and the last release at its ends and each change of assembly named where its hairline
+   meets it, right-aligned left of the scale's line (cords.ts places them; they appear with the scale). */
+.hero2__scale {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.hero2__axis-end,
-.hero2__axis-tick,
-.hero2__axis-change {
+.hero2__scale-end,
+.hero2__scale-change {
   position: absolute;
   top: 0;
   left: 0;
+  font-size: var(--text-2xs);
+  line-height: 1.2;
   white-space: nowrap;
+  text-shadow: var(--hero-halo);
   will-change: transform, opacity;
   opacity: 0;
 }
 
-.hero2__axis-end {
-  translate: -50% -50%;
-  font-size: var(--text-2xs);
+.hero2__scale-end {
   color: var(--ink-1);
-  text-shadow: var(--hero-halo);
 }
 
-.hero2__axis-tick {
-  width: 1px;
-  height: 7px;
-  translate: -0.5px -3.5px;
-  background: var(--ink-3);
-}
-
-.hero2__axis-change {
-  translate: -50% 0;
-  font-size: var(--text-2xs);
+.hero2__scale-change {
   color: var(--ink-2);
-  text-shadow: var(--hero-halo);
 }
 
 /* The caption: what is drawn, its key and where it comes from, in one quiet line at the foot; before it, in words,
@@ -404,20 +389,19 @@
   border-color: var(--hue-event) transparent transparent;
 }
 
-.hero2__key-star {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ink-1);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-1) 14%, transparent);
-}
-
 .hero2__key-knot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 8px;
   border-radius: 50%;
   background: var(--hue-event);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hue-event) 22%, transparent);
+}
+
+/* A length of the external hue on a cord: a short band across a hairline. */
+.hero2__key-sleeve {
+  width: 5px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--hue-external);
 }
 
 /* Keys of 2 px: at 1.5 px a screen of one device pixel to the CSS pixel draws them 1 px wide, too thin for their hue. */
@@ -429,10 +413,6 @@
 
 .hero2__key-line--event {
   border-color: var(--hue-event);
-}
-
-.hero2__key-line--external {
-  border-color: var(--hue-external);
 }
 
 .hero2__key-tick {
@@ -562,8 +542,7 @@
     display: none;
   }
 
-  .hero2__tick-name,
-  .hero2__axis-change {
+  .hero2__tick-name {
     display: none;
   }
 }

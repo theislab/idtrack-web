@@ -245,7 +245,7 @@ async function inked(page: Page): Promise<number> {
   );
 }
 
-for (const picture of ["lineages", "rings", "constellation"] as const) {
+for (const picture of ["lineages", "rings", "cords"] as const) {
   test(`${picture}: a lost WebGL context is built again when it comes back; where it does not, the still is drawn`, async ({
     browser,
   }, info) => {
@@ -398,7 +398,7 @@ async function heroFaults(page: Page): Promise<string[]> {
   return found;
 }
 
-for (const picture of ["lineages", "rings", "constellation"] as const) {
+for (const picture of ["lineages", "rings", "cords"] as const) {
   test(`${picture}: at every size the picture lies in the room the words leave, or is not drawn and not described`, async ({
     page,
   }, info) => {

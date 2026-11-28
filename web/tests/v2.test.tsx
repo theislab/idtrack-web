@@ -271,7 +271,7 @@ describe("the home's picture menu", () => {
     expect(choices.map((c) => c.textContent)).toEqual([
       "Lineages through the releases",
       "The releases as rings",
-      "Convoluted journeys",
+      "Journeys as knotted cords",
     ]);
     expect(choices[0]?.getAttribute("aria-checked")).toBe("true");
     expect(document.activeElement).toBe(choices[0]);
@@ -280,7 +280,7 @@ describe("the home's picture menu", () => {
     const last = choices[2];
     if (!last) throw new Error("no third picture");
     fireEvent.keyDown(last, { key: "Enter" });
-    expect(window.localStorage.getItem("idtrack-hero")).toBe("constellation");
+    expect(window.localStorage.getItem("idtrack-hero")).toBe("cords");
     expect(screen.queryByRole("menu")).toBeNull();
     expect(document.activeElement).toBe(button);
     fireEvent.click(button);

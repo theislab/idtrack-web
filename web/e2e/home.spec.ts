@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
-import { convolutedAnswers } from "../src/lib/hero/constellationModel";
+import { convolutedAnswers } from "../src/lib/hero/cordsModel";
 import { examplesOf } from "../src/lib/home/examples";
 import { convertUrl, data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
 
@@ -118,42 +118,46 @@ test("the home's picture menu offers three pictures and keeps the choice", async
   await expect(page.getByRole("button", { name: /^Home page picture: / })).toHaveCount(0);
 });
 
-test("the convoluted journeys: the showcase's answers braided about the axis of time, clear of every word", async ({
+test("the convoluted journeys: the showcase's answers as knotted cords, inside the column and clear of every word", async ({
   page,
 }, info) => {
   await page.addInitScript(() => {
-    window.localStorage.setItem("idtrack-hero", "constellation");
+    window.localStorage.setItem("idtrack-hero", "cords");
   });
   await page.goto(`/?organism=${data.organism}`);
   const field = page.locator(".hero2__field");
-  await expect(field).toHaveAttribute("data-picture", "constellation");
+  await expect(field).toHaveAttribute("data-picture", "cords");
   await expect(page.locator(".hero2__caption")).toContainText(`GET /api/v1/organisms/${data.organism}/showcase`, {
     timeout: 30_000,
   });
   await expect(field).toHaveAttribute("data-mode", /^(webgl2|canvas2d)$/);
-  // The text alternative names every journey drawn: the showcase's answers whose paths pass the most ids and steps.
+  // The text alternative counts what is drawn in at most 120 words and names the journey this visit follows, one of
+  // the showcase's most convoluted answers.
   const answers = convolutedAnswers(await showcaseOf(page, data.organism), 18);
   const words = (await page.locator(".hero2__figure > p.visually-hidden").textContent()) ?? "";
-  for (const r of answers) expect(words).toContain(r.query_id);
-  // The picture's own words (the releases beyond the axis's ends, the changes of assembly) stand inside the window and
-  // clear of the headline, the sentence and the two actions.
+  expect(words.trim().split(/\s+/).length).toBeLessThanOrEqual(120);
+  expect(answers.some((r) => words.includes(`follows ${r.query_id} `))).toBe(true);
+  // The scale's words stand inside the content column and clear of the headline, the sentence and the two actions.
   await page.waitForTimeout(500);
   const clashes = await page.evaluate(() => {
+    const words = document.querySelector(".hero2__words");
+    const style = words ? getComputedStyle(words) : null;
+    const box = words?.getBoundingClientRect();
+    const left = (box?.left ?? 0) + parseFloat(style?.paddingLeft ?? "0");
+    const right = (box?.right ?? window.innerWidth) - parseFloat(style?.paddingRight ?? "0");
     const boxes = [...document.querySelectorAll(".hero2__words > *")].map((w) => {
       const range = document.createRange();
       range.selectNodeContents(w);
       return range.getBoundingClientRect();
     });
-    const labels = [...document.querySelectorAll<HTMLElement>(".hero2__axis-end, .hero2__axis-change")].filter(
-      (l) =>
-        getComputedStyle(l).visibility === "visible" &&
-        getComputedStyle(l).display !== "none" &&
-        Number(getComputedStyle(l).opacity) > 0,
+    const labels = [...document.querySelectorAll<HTMLElement>(".hero2__scale-end, .hero2__scale-change")].filter(
+      (l) => Number(getComputedStyle(l).opacity) > 0,
     );
     const out: string[] = [];
+    if (!labels.length) out.push("no scale drawn");
     for (const l of labels) {
       const r = l.getBoundingClientRect();
-      if (r.left < 0 || r.right > window.innerWidth) out.push(`${l.textContent} past the window`);
+      if (r.left < left - 0.5 || r.right > right + 0.5) out.push(`${l.textContent} outside the column`);
       for (const b of boxes)
         if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)
           out.push(`${l.textContent} over the words`);
@@ -162,7 +166,7 @@ test("the convoluted journeys: the showcase's answers braided about the axis of 
   });
   expect(clashes).toEqual([]);
   await expectAccessible(page);
-  await shot(page, info, "01-home-constellation");
+  await shot(page, info, "01-home-cords");
 });
 
 test("the Convert page: its title and the form", async ({ page }, info) => {

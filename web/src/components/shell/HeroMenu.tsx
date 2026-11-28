@@ -6,7 +6,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { chooseHero, HERO_CHOICES, useHeroChoice, type HeroChoice } from "../../lib/hero/choice";
 import { useExit } from "../v2/useExit";
 
-/** A sketch of each picture's drawing (not its data): lines over the releases, rings, strands about an axis. */
+/** A sketch of each picture's drawing (not its data): lines over the releases, rings, knotted cords hanging from a
+ *  line. */
 function Sketch({ picture }: { picture: HeroChoice }) {
   return (
     <svg className="hero-menu__sketch" viewBox="0 0 44 28" width="44" height="28" aria-hidden="true" focusable="false">
@@ -29,11 +30,14 @@ function Sketch({ picture }: { picture: HeroChoice }) {
         </g>
       ) : (
         <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round">
-          <path d="M3 14h38" opacity="0.4" />
-          <path d="M4 14c5-9 9-9 14 0s9 9 14 0 7-6 9-3" opacity="0.85" />
-          <path d="M4 14c5 7 10 8 15 1s9-8 13-2 6 5 9 2" opacity="0.55" />
-          <circle cx="18" cy="14" r="1.4" fill="currentColor" stroke="none" />
-          <circle cx="32" cy="14" r="1.4" fill="currentColor" stroke="none" />
+          <path d="M4 3.5h36" opacity="0.9" />
+          <path d="M11 4v20M19 4v13M27 4v22M35 4v16" opacity="0.6" />
+          <ellipse cx="11" cy="11" rx="1.6" ry="2" fill="currentColor" stroke="none" />
+          <ellipse cx="19" cy="14" rx="1.6" ry="2" fill="currentColor" stroke="none" />
+          <ellipse cx="27" cy="9" rx="1.6" ry="2" fill="currentColor" stroke="none" />
+          <ellipse cx="27" cy="18" rx="1.6" ry="2" fill="currentColor" stroke="none" />
+          <ellipse cx="35" cy="13" rx="1.6" ry="2" fill="currentColor" stroke="none" />
+          <path d="M27 18.5l3 3M11 11.5l-3 3" opacity="0.6" />
         </g>
       )}
     </svg>
