@@ -782,7 +782,11 @@
 @media (max-width: 1100px) {
   .batch-table-tools {
     justify-content: flex-start;
-    margin-bottom: var(--space-3);
+  }
+
+  /* The toggle's own line stands between the tabs and the rows: the panel starts close under it. */
+  .batch-tabs .tabs__panel {
+    padding-top: var(--space-3);
   }
 }
 
@@ -1670,6 +1674,10 @@ th[aria-sort] .sort-state {
 
 /* An opened row's way to the conversion with its path. */
 .batch-detail__path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
   margin: 0 0 var(--space-3);
   font-size: var(--text-sm);
 }
@@ -1777,14 +1785,6 @@ th[aria-sort] .sort-state {
 
 .names-find .input {
   width: min(100%, 300px);
-}
-
-/* The examples are words, each a touch target of its own: at least 24 px each way, apart (WCAG 2.2, 2.5.8). */
-.batch-examples__set {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  min-width: 24px;
 }
 
 .table--names-genes > tbody.names-gene > tr.names-gene__head > th {
@@ -2162,8 +2162,13 @@ th[aria-sort] .sort-state {
   gap: var(--space-2) var(--space-5);
 }
 
-/* The examples are words, not boxes: a quiet underline, as the Convert page's examples. */
+/* The examples are words, not boxes: a quiet underline, as the Convert page's examples; each a touch target of its own,
+   at least 24 px each way, apart (WCAG 2.2, 2.5.8). */
 .batch-examples__set {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  min-width: 24px;
   font-family: var(--font-sans);
   font-size-adjust: none;
   font-size: var(--text-sm);

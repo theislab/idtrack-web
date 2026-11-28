@@ -3297,8 +3297,8 @@ function TableFile({
         >
           CSV
         </Button>
-        <Button aria-label="Save the table's notes as text" onClick={saveNotes} disabled={pending}>
-          Its notes (.txt)
+        <Button aria-label="Save the table's notes (.txt)" onClick={saveNotes} disabled={pending}>
+          Notes (.txt)
         </Button>
       </div>
     </li>

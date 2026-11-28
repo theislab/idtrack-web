@@ -84,7 +84,8 @@ test("every convoluted case: the verdict, its cautions, the tabs, the toolbar an
     await cite.click();
     const drawer = page.getByRole("dialog", { name: "Cite this conversion" });
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("region", { name: "Citation in BibTeX" })).toContainText("@software{idtrack");
+    // The reference opens as text, BibTeX and RIS a press away.
+    await expect(drawer.getByRole("region", { name: "Citation in text" })).toContainText("[Software]");
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(cite).toBeFocused();

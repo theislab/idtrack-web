@@ -542,6 +542,9 @@ test("Method: the five stages one at a time, the citation in a drawer, the data,
   const cite = page.getByRole("button", { name: "Cite IDTrack" });
   await cite.click();
   const drawer = page.getByRole("dialog", { name: "Cite IDTrack" });
+  // The reference opens as text, with the version that answers here; BibTeX and RIS are a press away.
+  await expect(drawer.locator("pre.raw--cite")).toContainText(`(version ${version.idtrack_version})`);
+  await drawer.getByRole("radio", { name: "BibTeX" }).click();
   await expect(drawer.locator("pre.raw--cite")).toContainText(`version = {${version.idtrack_version}}`);
   await expectAccessible(page);
   await page.keyboard.press("Escape");

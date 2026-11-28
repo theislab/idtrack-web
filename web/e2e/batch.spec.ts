@@ -96,8 +96,12 @@ test("a row named in another row ('also the answer of #3') is reached by a press
   await page.getByLabel("Identifiers", { exact: true }).fill(ids.join("\n"));
   await page.getByRole("button", { name: /^Convert/ }).click();
   await expect(page.getByRole("region", { name: /^Results: / })).toBeVisible();
-  const go = page.locator(".batch-shared__go").first();
-  test.skip((await go.count()) === 0, "no shared answer in this graph's list");
+  // On a phone's card the rows that share an answer are named in the opened card.
+  const phone = (page.viewportSize()?.width ?? 1440) <= 640;
+  const shared = page.locator("tbody[data-row]", { has: page.locator(".batch-shared") }).first();
+  test.skip((await shared.count()) === 0, "no shared answer in this graph's list");
+  if (phone) await shared.locator(".batch-toggle").click();
+  const go = shared.locator(".batch-shared__go:visible").first();
   const target = Number((await go.innerText()).replace("#", ""));
   await go.click();
   await expect(page.locator(`tbody[data-row="${String(target - 1)}"] .batch-toggle`)).toBeFocused();
@@ -476,7 +480,7 @@ test("one filter: a count's Show lights its chip, and the download offers the ro
   const first = readFileSync(await (await sheet).path(), "utf8").split("\n")[0] ?? "";
   expect(first.startsWith("index,line,identifier")).toBe(true);
   const notes = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save the table's notes as text" }).click();
+  await page.getByRole("button", { name: "Save the table's notes (.txt)" }).click();
   expect((await notes).suggestedFilename()).toMatch(/_notes\.txt$/);
   await page.getByRole("radio", { name: `All ${String(data.batch.length)} rows` }).click();
   await expect(page.locator(".cite__sentence")).not.toContainText("The table holds");
