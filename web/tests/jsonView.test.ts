@@ -115,6 +115,6 @@ describe("rawValueAt", () => {
       "example",
     ]);
     expect(text).not.toBeNull();
-    expect(JSON.parse(text ?? "null")).toMatchObject({ query_id: "ENSG00000141510", status: "converted" });
+    expect(JSON.parse(text ?? "null")).toMatchObject({ query_id: "AGPAT9", status: "converted" });
   });
 });

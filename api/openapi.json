@@ -95,7 +95,7 @@
                       "method": "GET",
                       "path": "/api/v1/organisms/{organism}/databases",
                       "operation_id": "databases_by_release",
-                      "summary": "What a conversion to each release can end in: a release-by-database matrix, and each assembly's"
+                      "summary": "What a conversion to each release can end in: a release-by-database matrix, and each assembly's databases"
                     },
                     {
                       "method": "GET",
@@ -271,9 +271,9 @@
                   "$ref": "#/components/schemas/StatusResponse"
                 },
                 "example": {
-                  "sampled_at": "2026-11-28T12:21:40.929Z",
-                  "started_at": "2026-11-28T12:19:49.342Z",
-                  "uptime_seconds": 111.58660598099232,
+                  "sampled_at": "2026-11-28T23:12:20.041Z",
+                  "started_at": "2026-11-28T23:09:09.255Z",
+                  "uptime_seconds": 190.78623920492828,
                   "sample_interval_seconds": 1.0,
                   "memory_sample_interval_seconds": 5.0,
                   "cache_seconds": 1.0,
@@ -282,92 +282,92 @@
                   "workers_exited": 0,
                   "last_worker_exit_at": null,
                   "master": {
-                    "started_at": "2026-11-28T12:19:49.342Z",
+                    "started_at": "2026-11-28T23:09:09.255Z",
                     "cpu_share": 0.0,
-                    "cpu_seconds": 164.26,
-                    "rss_bytes": 5136015360,
-                    "pss_bytes": 1713826816,
-                    "uss_bytes": 7028736,
-                    "cpu_sample_age_seconds": 0.8822387624531984,
-                    "memory_sample_age_seconds": 4.829683704301715
+                    "cpu_seconds": 201.41,
+                    "rss_bytes": 5160345600,
+                    "pss_bytes": 1961890816,
+                    "uss_bytes": 353742848,
+                    "cpu_sample_age_seconds": 0.47883091401308775,
+                    "memory_sample_age_seconds": 2.4795847022905946
                   },
                   "workers": [
                     {
                       "worker": 1,
-                      "started_at": "2026-11-28T12:21:30.530Z",
+                      "started_at": "2026-11-28T23:12:01.897Z",
                       "cpu_share": 0.0,
-                      "cpu_seconds": 0.47000000000000003,
-                      "rss_bytes": 5126467584,
-                      "pss_bytes": 1713543168,
-                      "uss_bytes": 7286784,
-                      "cpu_sample_age_seconds": 0.8236556518822908,
-                      "memory_sample_age_seconds": 4.957986228168011,
-                      "requests": 0,
+                      "cpu_seconds": 2.8600000000000003,
+                      "rss_bytes": 5212209152,
+                      "pss_bytes": 2027469824,
+                      "uss_bytes": 428978176,
+                      "cpu_sample_age_seconds": 0.15880913194268942,
+                      "memory_sample_age_seconds": 2.159420548006892,
+                      "requests": 83,
                       "in_flight": 0,
                       "searches_running": 0,
                       "searches_waiting": 0,
                       "sending_bytes": 0,
-                      "last_60_seconds": 0,
-                      "errors_4xx": 0,
+                      "last_60_seconds": 83,
+                      "errors_4xx": 5,
                       "errors_5xx": 0
                     },
                     {
                       "worker": 2,
-                      "started_at": "2026-11-28T12:21:30.753Z",
-                      "cpu_share": 0.0,
-                      "cpu_seconds": 0.31,
-                      "rss_bytes": 5127233536,
-                      "pss_bytes": 1717711872,
-                      "uss_bytes": 15581184,
-                      "cpu_sample_age_seconds": 0.8825077395886183,
-                      "memory_sample_age_seconds": 4.8844867292791605,
-                      "requests": 3,
+                      "started_at": "2026-11-28T23:12:02.105Z",
+                      "cpu_share": 0.009996271062262562,
+                      "cpu_seconds": 3.8,
+                      "rss_bytes": 5292498944,
+                      "pss_bytes": 2111416320,
+                      "uss_bytes": 519274496,
+                      "cpu_sample_age_seconds": 0.47909089736640453,
+                      "memory_sample_age_seconds": 2.663667355198413,
+                      "requests": 128,
                       "in_flight": 0,
                       "searches_running": 0,
                       "searches_waiting": 0,
                       "sending_bytes": 0,
-                      "last_60_seconds": 3,
-                      "errors_4xx": 0,
+                      "last_60_seconds": 128,
+                      "errors_4xx": 10,
                       "errors_5xx": 0
                     }
                   ],
                   "cpu": {
-                    "cores_used": 0.0,
-                    "share_of_available": 0.0,
-                    "cores_available": 12.0,
-                    "affinity_cores": 12,
+                    "cores_used": 0.009996271062262562,
+                    "share_of_available": 0.0006247669413914102,
+                    "cores_available": 16.0,
+                    "affinity_cores": 16,
                     "quota_cores": null,
                     "source": "affinity"
                   },
                   "memory": {
-                    "rss_bytes": 15389716480,
-                    "pss_bytes": 5145081856,
-                    "uss_bytes": 29896704,
-                    "limit_bytes": 107374182400,
-                    "limit_used_bytes": 89368150016,
+                    "rss_bytes": 15665053696,
+                    "pss_bytes": 6100776960,
+                    "uss_bytes": 1301995520,
+                    "limit_bytes": 193273528320,
+                    "limit_used_bytes": 103198576640,
                     "source": "cgroup"
                   },
                   "requests": {
-                    "total": 3,
+                    "total": 211,
                     "in_flight": 0,
                     "searches_running": 0,
                     "searches_waiting": 0,
                     "connections_waiting": 0,
                     "searches_queued": 0,
                     "sending_bytes": 0,
-                    "last_60_seconds": 3,
-                    "errors_4xx": 0,
+                    "last_60_seconds": 211,
+                    "errors_4xx": 15,
                     "errors_5xx": 0,
                     "lost": 0,
                     "status_requests": 1,
                     "latency": {
-                      "count": 3,
+                      "count": 211,
                       "most_recent": 1000,
                       "window_seconds": 300.0,
-                      "p50_ms": 3.681328147649765,
-                      "p95_ms": 99.12735223770142,
-                      "p99_ms": 99.12735223770142,
-                      "max_ms": 99.12735223770142
+                      "p50_ms": 8.285479620099068,
+                      "p95_ms": 104.09049084410071,
+                      "p99_ms": 539.6785470657051,
+                      "max_ms": 1241.8870190158486
                     }
                   },
                   "history": {
@@ -375,9 +375,15 @@
                     "most_samples": 90,
                     "samples": [
                       {
-                        "sampled_at": "2026-11-28T12:21:30.817Z",
+                        "sampled_at": "2026-11-28T23:12:02.202Z",
                         "cores_used": null,
                         "pss_bytes": null,
+                        "waiting": 0
+                      },
+                      {
+                        "sampled_at": "2026-11-28T23:12:12.744Z",
+                        "cores_used": 0.47975254567268644,
+                        "pss_bytes": 5627374592,
                         "waiting": 0
                       }
                     ]
@@ -466,7 +472,7 @@
                   "graph_format_version": 6,
                   "manifest": {
                     "key": "idtrack/6/manifest.json",
-                    "sha256": "426f0c357e6eb46bfdbd2e5e3cc214b21387626fd2f7dc73aedde85ca9d8938b",
+                    "sha256": "a26e9cf639bf77ea83a0bc82e6cbfd39f818626eeb431af7e15eed2cf6bb4af6",
                     "size": 4549
                   },
                   "graphs": [
@@ -761,8 +767,8 @@
                     {
                       "code": "unknown_parameter",
                       "status": 400,
-                      "title": "The request names a parameter the endpoint does not take, or names one twice.",
-                      "meaning": "A query parameter the endpoint does not take, or one given more than once.",
+                      "title": "The request names a parameter or a key the endpoint does not take, or names one twice.",
+                      "meaning": "A query parameter or a key of the body the endpoint does not take, or a query parameter given more than once (`argument` names the first, `allowed` lists those it takes).",
                       "retryable": false,
                       "retry_after": false,
                       "retry": "Change the request: the same request is answered the same way.",
@@ -809,9 +815,11 @@
                     {
                       "code": "bridge",
                       "tone": "caution",
-                      "meaning": "The best answer is reached through a bridge: where Ensembl's history gives a gene no successor, the walk left it through an id it carries and entered another gene that carries the same id. That is IDTrack's inference; no record of Ensembl states it.",
+                      "meaning": "The best answer is reached through a bridge: where Ensembl's history gives the gene no successor (walking back: no predecessor), the walk passes to another gene that carried the same id after it (before it), where their places overlap or cannot be compared (the path's `bridges` give each check). That is IDTrack's inference, not Ensembl's record.",
                       "reads_path": false,
-                      "limitation": "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches",
+                      "limitations": [
+                        "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches"
+                      ],
                       "source": "idtrack-web"
                     },
                     {
@@ -819,12 +827,14 @@
                       "tone": "caution",
                       "meaning": "A bridge on the best answer's path joins two genes that both exist at one release: the gene it enters lived beside the gene it leaves rather than after it. A bridge's gene is a plausible successor at that place, not one that Ensembl's history proves, and here the two genes overlap in time.",
                       "reads_path": true,
-                      "limitation": "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches",
+                      "limitations": [
+                        "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches"
+                      ],
                       "source": "idtrack-web"
                     }
                   ]
                 },
-                "x-recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus); trimmed: `statuses` to its first 2 of 7 items, `reasons` to its first 2 of 10 items, `step_reasons` to its first 2 of 13 items, `criteria` to its first 2 of 9 items, `candidate_fields` to its first 2 of 21 items, `match_steps` to its first 2 of 6 items, `match_prefixes` to its first 2 of 6 items, `reading_reasons` to its first 2 of 5 items, `place_relations` to its first 2 of 5 items, `bridge_rules` to its first 2 of 9 items, `errors` to its first 2 of 23 items, `database_kinds` to its first 2 of 3 items, `allowances` to its first 2 of 4 items, `source_modes` to its first 2 of 4 items, `cautions` to its first 2 of 33 items"
+                "x-recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus); trimmed: `statuses` to its first 2 of 7 items, `reasons` to its first 2 of 10 items, `step_reasons` to its first 2 of 13 items, `criteria` to its first 2 of 9 items, `candidate_fields` to its first 2 of 21 items, `match_steps` to its first 2 of 6 items, `match_prefixes` to its first 2 of 6 items, `reading_reasons` to its first 2 of 5 items, `place_relations` to its first 2 of 5 items, `bridge_rules` to its first 2 of 9 items, `errors` to its first 2 of 23 items, `database_kinds` to its first 2 of 3 items, `allowances` to its first 2 of 4 items, `source_modes` to its first 2 of 4 items, `cautions` to its first 2 of 36 items"
               }
             },
             "headers": {
@@ -886,6 +896,7 @@
                   "batch_max": 1000,
                   "identifier_max_length": 256,
                   "body_max_bytes": 1048576,
+                  "uri_max_bytes": 16384,
                   "response_max_bytes": 33554432,
                   "request_seconds": 20.0,
                   "queue_seconds": 10.0,
@@ -2335,7 +2346,7 @@
         "tags": [
           "organisms"
         ],
-        "summary": "What a conversion to each release can end in: a release-by-database matrix, and each assembly's",
+        "summary": "What a conversion to each release can end in: a release-by-database matrix, and each assembly's databases",
         "description": "For every release of the graph, the databases a conversion to it can end in (a release-by-database matrix: one row per database with the releases it is available at), what each database holds (`kind`: an Ensembl gene id with or without version, an accession, or a label such as a symbol; the database of an accession database's labels; the names Ensembl gave it before), and per assembly its external databases.",
         "operationId": "databases_by_release",
         "parameters": [
@@ -5909,7 +5920,7 @@
                       "many_to_one": 0
                     }
                   ],
-                  "compute_seconds": 27.774
+                  "compute_seconds": 51.871
                 },
                 "x-recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus); trimmed: `transitions` to its first 6 of 54 items"
               }
@@ -5968,7 +5979,7 @@
           "organisms"
         ],
         "summary": "The lineages of gene ids in the graph: active releases, new versions, edges to other ids",
-        "description": "The lineages of the graph's gene ids as Ensembl's stable id history gives them, read from IDTrack's graph: per id the releases at which it is active and those at which a new version of it begins, and the history edges between ids with their releases and Ensembl's scores. Ids joined by such edges form a family, given whole: first the families of the genes the showcase's answers name, then the others in a fixed order (the digest of each one's smallest id), until `limit` ids. No event is classified by IDTrack's rules here (a split or a merge is a property of a path; see `PathStep.reason`). Computed from the graph when it was published and read by the server at its start; the home page draws them.",
+        "description": "The lineages of the graph's gene ids as Ensembl's stable id history gives them, read from IDTrack's graph: per id the releases at which it is active and those at which a new version of it begins, and the history edges between ids with their releases and Ensembl's scores. Ids joined by such edges form a family, given whole: first the families of the genes the showcase's answers name, then the others in a fixed order (the digest of each one's smallest id), until `limit` ids. No event is classified by IDTrack's rules here (a split or a merge is a property of a path; see `PathStep.reason`). Computed from the graph when it was published and read by the server at its start; the home page draws them. With `id`, one gene id's whole family alone, wherever it stands in the order.",
         "operationId": "lineages",
         "parameters": [
           {
@@ -5994,6 +6005,27 @@
             },
             "description": "The most gene ids to give, from 1 to 50000; omitted: 12000. A family is given whole or not at all, so the answer is the families that fit: every limit from one family's end to the next one's gives the same answer.",
             "example": 50
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "ENSG00000141510"
+              ],
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "A gene id of the graph, with or without its version: its whole family alone (the same lists, indices from the family's first id), in place of the first families up to `limit`; `unknown_identifier` for an id the graph's history does not hold."
           }
         ],
         "responses": {
@@ -7506,7 +7538,7 @@
               "type": "string"
             },
             "description": "An Ensembl id (with or without version), a symbol or another id of a database the graph holds (`external_databases` of `GET /api/v1/organisms/{organism}`). White space at its ends is no part of it. Ids of databases the graph does not hold are `not_found`: the name authorities' own ids (`HGNC:11998`), UniProt's secondary accessions, entry names and isoforms, RNAcentral, microarray probe sets (`201746_at`).",
-            "example": "ENSG00000141510"
+            "example": "AGPAT9"
           },
           {
             "name": "from_release",
@@ -7525,7 +7557,7 @@
               ]
             },
             "description": "The release it is read at; omitted: inferred. Without it, an identifier is read at the target release if it exists there, and otherwise at the latest release at which it exists (IDTrack's rule, the same for Ensembl ids, symbols and other databases' ids); the result says which release was used (`from_release`) and whether it was chosen (`from_release_inferred`). So a symbol sent without `from_release` is read as what it names at the target release, not as what it named years ago: give the release of the list's source to read it as it was then (`POST .../source-inference` finds it for a list). An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: `GET /api/v1/organisms/{organism}` lists them as `releases`).",
-            "example": 100
+            "example": 80
           },
           {
             "name": "to_release",
@@ -7612,41 +7644,47 @@
                   "$ref": "#/components/schemas/ConversionResult"
                 },
                 "example": {
-                  "query_id": "ENSG00000141510",
-                  "graph_id": "ENSG00000141510",
+                  "query_id": "AGPAT9",
+                  "graph_id": "AGPAT9",
                   "match": "exact",
                   "known_versions": [],
-                  "from_release": 100,
+                  "from_release": 80,
                   "from_release_inferred": false,
-                  "from_release_given": 100,
+                  "from_release_given": 80,
                   "from_release_fallback": false,
                   "from_databases": [
-                    "base_ensembl_gene"
+                    "HGNC Symbol",
+                    "NCBI gene (formerly Entrezgene)",
+                    "UniProtKB Gene Name",
+                    "Vega gene"
                   ],
                   "to_release": 115,
                   "final_database": "HGNC Symbol",
                   "candidates": [
                     {
-                      "gene": "ENSG00000141510.20",
-                      "target": "TP53",
+                      "gene": "ENSG00000138678.12",
+                      "target": "GPAT3",
                       "best": true,
-                      "entry_gene": "ENSG00000141510.17",
+                      "entry_gene": "ENSG00000138678.9",
                       "entry_databases": [
-                        "base_ensembl_gene"
+                        "HGNC Symbol",
+                        "NCBI gene (formerly Entrezgene)",
+                        "UniProtKB Gene Name",
+                        "Vega gene"
                       ],
-                      "authority": false,
-                      "display_name": false,
-                      "display_rank": 2,
-                      "entry_support": 1,
-                      "own_version": true,
+                      "authority": true,
+                      "display_name": true,
+                      "display_rank": 0,
+                      "entry_support": 4,
+                      "own_version": false,
                       "final_confidence": 0,
                       "bridges": 0,
                       "bridge_gap": 0,
-                      "score": 0.9773331776999999,
+                      "score": 0.9434717808414734,
                       "unscored_steps": 0,
-                      "same_as_query": true,
+                      "same_as_query": false,
                       "external_steps": 1,
-                      "history_steps": 3,
+                      "history_steps": 5,
                       "annotation": null,
                       "path": [],
                       "final_path": []
@@ -7667,8 +7705,8 @@
                     {
                       "code": "lowest_score",
                       "tone": "note",
-                      "label": "lowest Ensembl score 0.99",
-                      "text": "The lowest of Ensembl's mapping scores on the path of the best answer is 0.99, at releases 111 → 112 (`ENSG00000141510.18` → `ENSG00000141510.19`). The candidate's score is the product of the scores along its path.",
+                      "label": "lowest Ensembl score 0.981094",
+                      "text": "The lowest of Ensembl's mapping scores on the path of the best answer is 0.981094, at releases 97 → 98 (`ENSG00000138678.11` → `ENSG00000138678.11`). The candidate's score is the product of the scores along its path.",
                       "limitation": null,
                       "alert": false,
                       "ask": null,
@@ -8215,6 +8253,16 @@
                             "label": "all 12 ids of one gene",
                             "text": "The 12 targets are the ids `ENSG00000141510.20` carries in CCDS at release 115. IDTrack converts at the level of the gene: the identifier is read as its gene and followed as a gene, and the answer in the database asked is every id of the best gene there, not the counterpart of `TP53` alone.",
                             "limitation": null,
+                            "alert": false,
+                            "ask": null,
+                            "read_at": null
+                          },
+                          {
+                            "code": "cross_reference",
+                            "tone": "note",
+                            "label": "CCDS: Ensembl's cross-references",
+                            "text": "the answer's ids are CCDS's: the answer is the gene Ensembl's cross-references give, and the database's own file can give another gene, or none.",
+                            "limitation": "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#ensembl-s-cross-references-against-the-databases-own-files",
                             "alert": false,
                             "ask": null,
                             "read_at": null
@@ -9199,7 +9247,7 @@
           "conversion"
         ],
         "summary": "Where a list of identifiers comes from: the releases, assemblies or databases it fits",
-        "description": "Infer where a list of identifiers comes from (IDTrack's `API.source_inference`): each distinct identifier counts once at every origin (release, assembly, database, by `mode`) at which it is an identifier, read as it was at that release; the best origin is the one where most are found, and the band holds the origins the list cannot tell apart from it (a one-sided sign test at IDTrack's level 0.05). For a list from a paper, ask this first, then convert the list with the band's best release as `from_release`, so each name is read as it was then. Refused with `unknown_identifier` when none of the identifiers is in the graph.",
+        "description": "Infer where a list of identifiers comes from (IDTrack's `API.source_inference`): each distinct identifier counts once at every origin (release, assembly, database, by `mode`) at which it is an identifier, read as it was at that release; the best origin is the one where most are found, and the band holds the origins the list cannot tell apart from it (a one-sided sign test at IDTrack's level 0.05). For a list from a paper, ask this first. Where `inference.margin` is a number, `from_release` is the best origin's release: send it as `from_release` when the list is converted, so each identifier is read as it was then. Where `inference.margin` is `null`, no origin lies outside the band, so the list does not date itself: `from_release` is `null`, and the list is converted without it (each identifier read at its own release), the band kept beside the results. Several origins of the band can find as many identifiers as the best; the best is the first of them in IDTrack's order (by count, then by origin). Refused with `unknown_identifier` when none of the identifiers is in the graph.",
         "operationId": "source_inference",
         "parameters": [
           {
@@ -11215,6 +11263,7 @@
               "projected_symbols",
               "places_apart",
               "places_unknown",
+              "history_places_unknown",
               "outside_reference",
               "bare_number",
               "unscored",
@@ -11238,10 +11287,12 @@
               "match_punctuation",
               "match_par_y",
               "match_lrg",
+              "cross_reference",
+              "target_at_other_releases",
               "lowest_score"
             ],
             "x-enum-descriptions": [
-              "The best answer is reached through a bridge: where Ensembl's history gives a gene no successor, the walk left it through an id it carries and entered another gene that carries the same id. That is IDTrack's inference; no record of Ensembl states it.",
+              "The best answer is reached through a bridge: where Ensembl's history gives the gene no successor (walking back: no predecessor), the walk passes to another gene that carried the same id after it (before it), where their places overlap or cannot be compared (the path's `bridges` give each check). That is IDTrack's inference, not Ensembl's record.",
               "A bridge on the best answer's path joins two genes that both exist at one release: the gene it enters lived beside the gene it leaves rather than after it. A bridge's gene is a plausible successor at that place, not one that Ensembl's history proves, and here the two genes overlap in time.",
               "The bridge taken enters the gene nearest in releases, while another gene, reached by a bridge from the same gene through ids the bridge taken does not pass, ranks below by the bridge's gap alone.",
               "At the target release, the name typed is the organism's name authority's symbol of a gene outside the best answer (IDTrack's `genes_named`), and no gene of the best answer carries it: the name was followed with its gene from the release it was read at, or ranked by the candidates' evidence at that release, and at the target release the authority gives it to another gene.",
@@ -11249,7 +11300,8 @@
               "The best answer's path leaves the entry gene's stable id while the id itself lived on: a candidate ranked below follows the id to a later version, and a branch outranks the id's own continuation.",
               "The database asked is a symbol database of the graph that is not the organism's name authority: it holds another authority's symbols as Ensembl projects them onto the organism's genes.",
               "A step of Ensembl's history on the best answer's path joins two genes that do not lie at one place: the walk follows Ensembl's record, which moved the gene.",
-              "Steps of the best answer's path join genes that never lie on one assembly at the same time: where Ensembl publishes no mapping of the two assemblies, their places cannot be compared.",
+              "A bridge of the best answer's path joins genes that never lie on one assembly at the same time, and nothing tells them apart (a sequence of one name, or a scaffold): their places cannot be compared, so the bridge was taken without a check of places. Where the graph holds no mapping of Ensembl's between the two assemblies, genes across the change are told apart only by the names of their chromosomes.",
+              "A step of Ensembl's history on the best answer's path joins genes that never lie on one assembly at the same time, and nothing tells them apart (a sequence of one name, or a scaffold): their places cannot be compared. The walk follows Ensembl's record, as at every step of its history.",
               "Every gene of the best answer lies outside the reference sequence at the target release (on a haplotype, a patch or an alternative locus): the answer holds no gene of the reference sequence.",
               "The identifier is a bare number, read in every database whose ids are numbers, and the graph holds it only at an earlier release than the target: it was read as an id of a database of that time, which may not be the one meant. Name the database as `from_database` to read it in one database only.",
               "The best answer's path holds history steps between two different stable ids to which Ensembl gave no score.",
@@ -11266,13 +11318,15 @@
               "The best answer is also listed among the copies the result sets apart (`alternative_locus_genes`): the answer is the gene, and code that drops the genes of that list would drop it.",
               "The identifier is a bare number, read in every database whose ids are numbers; name the database as `from_database` to read it in one database only.",
               "The targets are every id the best gene carries in the database asked: IDTrack converts at the level of the gene, not the counterpart of the identifier alone.",
-              "The best answer descends through a split of Ensembl's history, and other successors were reached: IDTrack ranks the successors of a split by Ensembl's scores and the candidates' evidence, not by which of them lies where the old gene lay.",
+              "The runner-up leaves the best answer's path where Ensembl's history branches (a split; walking back, the genes that merged), and Ensembl's scores or the candidates' annotation decided between them: IDTrack ranks the successors of a split (walking back, its ancestors) by these, not by which of them lies where the gene the walk comes from lies.",
               "The same string is also read as another id at the same step.",
               "The identifier's version was not judged (`version_not_judged`).",
               "The identifier was read after a Unicode normalisation.",
               "The identifier was read with punctuation removed.",
               "A gene's copy on the Y chromosome's pseudoautosomal region was read as its gene.",
               "An LRG record was read as its gene.",
+              "The answer is read through, or answers in, a database of accessions (`kind` `accession` of `GET /api/v1/organisms/{organism}/databases`): its ids reach the graph as Ensembl's cross-references, so an id answers the gene Ensembl gives it, also where the database's own file gives it another gene, or none.",
+              "No gene of the answer has an id in the database asked at the target release (`no_target`), but the database gives the gene ids at other releases: those releases are named, and the latest of them asked.",
               "The lowest of Ensembl's mapping scores on the best answer's path, stated exactly (the candidate's score is the product of the scores along its path)."
             ]
           },
@@ -11457,6 +11511,7 @@
               "projected_symbols",
               "places_apart",
               "places_unknown",
+              "history_places_unknown",
               "outside_reference",
               "bare_number",
               "unscored",
@@ -11480,10 +11535,12 @@
               "match_punctuation",
               "match_par_y",
               "match_lrg",
+              "cross_reference",
+              "target_at_other_releases",
               "lowest_score"
             ],
             "x-enum-descriptions": [
-              "The best answer is reached through a bridge: where Ensembl's history gives a gene no successor, the walk left it through an id it carries and entered another gene that carries the same id. That is IDTrack's inference; no record of Ensembl states it.",
+              "The best answer is reached through a bridge: where Ensembl's history gives the gene no successor (walking back: no predecessor), the walk passes to another gene that carried the same id after it (before it), where their places overlap or cannot be compared (the path's `bridges` give each check). That is IDTrack's inference, not Ensembl's record.",
               "A bridge on the best answer's path joins two genes that both exist at one release: the gene it enters lived beside the gene it leaves rather than after it. A bridge's gene is a plausible successor at that place, not one that Ensembl's history proves, and here the two genes overlap in time.",
               "The bridge taken enters the gene nearest in releases, while another gene, reached by a bridge from the same gene through ids the bridge taken does not pass, ranks below by the bridge's gap alone.",
               "At the target release, the name typed is the organism's name authority's symbol of a gene outside the best answer (IDTrack's `genes_named`), and no gene of the best answer carries it: the name was followed with its gene from the release it was read at, or ranked by the candidates' evidence at that release, and at the target release the authority gives it to another gene.",
@@ -11491,7 +11548,8 @@
               "The best answer's path leaves the entry gene's stable id while the id itself lived on: a candidate ranked below follows the id to a later version, and a branch outranks the id's own continuation.",
               "The database asked is a symbol database of the graph that is not the organism's name authority: it holds another authority's symbols as Ensembl projects them onto the organism's genes.",
               "A step of Ensembl's history on the best answer's path joins two genes that do not lie at one place: the walk follows Ensembl's record, which moved the gene.",
-              "Steps of the best answer's path join genes that never lie on one assembly at the same time: where Ensembl publishes no mapping of the two assemblies, their places cannot be compared.",
+              "A bridge of the best answer's path joins genes that never lie on one assembly at the same time, and nothing tells them apart (a sequence of one name, or a scaffold): their places cannot be compared, so the bridge was taken without a check of places. Where the graph holds no mapping of Ensembl's between the two assemblies, genes across the change are told apart only by the names of their chromosomes.",
+              "A step of Ensembl's history on the best answer's path joins genes that never lie on one assembly at the same time, and nothing tells them apart (a sequence of one name, or a scaffold): their places cannot be compared. The walk follows Ensembl's record, as at every step of its history.",
               "Every gene of the best answer lies outside the reference sequence at the target release (on a haplotype, a patch or an alternative locus): the answer holds no gene of the reference sequence.",
               "The identifier is a bare number, read in every database whose ids are numbers, and the graph holds it only at an earlier release than the target: it was read as an id of a database of that time, which may not be the one meant. Name the database as `from_database` to read it in one database only.",
               "The best answer's path holds history steps between two different stable ids to which Ensembl gave no score.",
@@ -11508,13 +11566,15 @@
               "The best answer is also listed among the copies the result sets apart (`alternative_locus_genes`): the answer is the gene, and code that drops the genes of that list would drop it.",
               "The identifier is a bare number, read in every database whose ids are numbers; name the database as `from_database` to read it in one database only.",
               "The targets are every id the best gene carries in the database asked: IDTrack converts at the level of the gene, not the counterpart of the identifier alone.",
-              "The best answer descends through a split of Ensembl's history, and other successors were reached: IDTrack ranks the successors of a split by Ensembl's scores and the candidates' evidence, not by which of them lies where the old gene lay.",
+              "The runner-up leaves the best answer's path where Ensembl's history branches (a split; walking back, the genes that merged), and Ensembl's scores or the candidates' annotation decided between them: IDTrack ranks the successors of a split (walking back, its ancestors) by these, not by which of them lies where the gene the walk comes from lies.",
               "The same string is also read as another id at the same step.",
               "The identifier's version was not judged (`version_not_judged`).",
               "The identifier was read after a Unicode normalisation.",
               "The identifier was read with punctuation removed.",
               "A gene's copy on the Y chromosome's pseudoautosomal region was read as its gene.",
               "An LRG record was read as its gene.",
+              "The answer is read through, or answers in, a database of accessions (`kind` `accession` of `GET /api/v1/organisms/{organism}/databases`): its ids reach the graph as Ensembl's cross-references, so an id answers the gene Ensembl gives it, also where the database's own file gives it another gene, or none.",
+              "No gene of the answer has an id in the database asked at the target release (`no_target`), but the database gives the gene ids at other releases: those releases are named, and the latest of them asked.",
               "The lowest of Ensembl's mapping scores on the best answer's path, stated exactly (the candidate's score is the product of the scores along its path)."
             ]
           },
@@ -11537,17 +11597,13 @@
             "title": "Reads Path",
             "description": "Whether its rule reads the path (its steps, nodes or bridges)."
           },
-          "limitation": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Limitation",
-            "description": "The address of the section of IDTrack's documented limitations of this class, if any."
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations",
+            "description": "The addresses of every section of IDTrack's documented limitations that a mark of this class can name; each answer's mark names the one that applies to it (`limitation`), or none."
           },
           "source": {
             "type": "string",
@@ -11563,11 +11619,11 @@
           "tone",
           "meaning",
           "reads_path",
-          "limitation",
+          "limitations",
           "source"
         ],
         "title": "CautionTerm",
-        "description": "A class of evidence of the cautions, its tone and meaning, and the limitation it falls under."
+        "description": "A class of evidence of the cautions, its tone and meaning, and the limitations its marks can fall under."
       },
       "ConversionResult": {
         "properties": {
@@ -11713,15 +11769,15 @@
                   "annotation"
                 ],
                 "x-enum-descriptions": [
-                  "The criterion `own_version` decided.",
-                  "The criterion `final_confidence` decided.",
-                  "The criterion `bridges` decided.",
-                  "The criterion `bridge_gap` decided.",
-                  "The criterion `display_name` decided.",
-                  "The criterion `entry_support` decided.",
-                  "The criterion `score` decided.",
-                  "The criterion `same_as_query` decided.",
-                  "The criterion `annotation` decided."
+                  "The gene is the queried gene id's own version at the target release (an id that exists at the target release is its own answer).",
+                  "0: the target is attached to the gene at the target release; 1: attached to a transcript or translation that belonged to the gene at another release; `null`: no gene has an id in the requested database and the gene itself is the target.",
+                  "The bridges through external ids (or shared transcripts) on the path; 0 is Ensembl's history alone.",
+                  "The releases between leaving a gene and entering the next, summed over the bridges.",
+                  "The identifier is the display name of an entry gene at the starting release (`gene.display_xref_id`: Ensembl's own name of the gene there, whatever database it came from). Among the genes that carry a name at one release such a gene ranks first, before `entry_support` (`idtrack.engine.ranking`; `decided_by` is `\"display_name\"` where it decided). It holds for the string as typed: where the string has letters of both cases, only a display name that its database spelt so; a string in one letter case carries no evidence of case and is read without it. Where the history merges several entry genes into `gene`, this and `display_rank` and `entry_support` are the best over all of them, whichever one `entry_gene` names (the path shown starts from one).",
+                  "The number of databases that attach the identifier to an entry gene at the starting release (1 for an Ensembl id). For an identifier of digits only, databases of other numbers (an NCBI gene id and a Havana number spelt alike) are not counted against each other: their genes tie.",
+                  "The product of Ensembl's mapping scores along the history of the path (1.0 without a scored event).",
+                  "The target is the identifier itself (or the gene id it was read as).",
+                  "`(-external ids, -transcripts, -translations)` of the gene at the target release, where the engine compared it (between successors of one entry gene that are equal in everything else); `null` where it did not."
                 ]
               },
               {
@@ -12378,7 +12434,7 @@
             ],
             "x-enum-descriptions": [
               "The request does not have the shape the endpoint takes: a missing or malformed parameter, a body that is not UTF-8 JSON of the documented shape (`details` lists each problem, `argument` names the parameter when one is at fault).",
-              "A query parameter the endpoint does not take, or one given more than once.",
+              "A query parameter or a key of the body the endpoint does not take, or a query parameter given more than once (`argument` names the first, `allowed` lists those it takes).",
               "An identifier or name is longer than this server accepts, or holds control, surrogate, private-use or unassigned characters (in a batch: the whole batch is refused, and `details` gives every such item's index).",
               "A release the graph does not cover (`allowed` lists the graph's releases).",
               "A database the graph does not hold at that release (`allowed` lists those it holds).",
@@ -12390,9 +12446,9 @@
               "No such endpoint or file.",
               "The endpoint does not take this method (the `Allow` header and `allowed` list the methods it takes).",
               "The request's head or body did not arrive within the time the server waits for it, or its client closed the connection before its search (which is then not run); send it again.",
-              "The request body is larger than the server accepts.",
-              "A batch with more identifiers than the server accepts (`batch_max` of `/api/v1/limits`).",
-              "The request's path and query are longer than the server accepts.",
+              "The request body is larger than the server accepts (`body_max_bytes` of `/api/v1/limits`; `details` names the bound).",
+              "A batch with more identifiers than the server accepts (`batch_max` of `/api/v1/limits`; `details` names the bound).",
+              "The request's path and query are longer than the server accepts (`uri_max_bytes` of `/api/v1/limits`; `details` names the bound).",
               "A request body that is not `application/json` in UTF-8, or that is sent compressed (`Content-Encoding`).",
               "One identifier's search needed more than its budget (states or seconds); the same request fails again.",
               "The answer is larger than the server sends (`response_max_bytes` of `/api/v1/limits`); it is refused, never cut.",
@@ -12454,7 +12510,7 @@
               }
             ],
             "title": "Details",
-            "description": "For `invalid_request`: every problem found."
+            "description": "Every problem found, for `invalid_request` and `invalid_identifier`; for a request over a bound (`413`, `414`), the bound (`limit`, `most`) and the request's size (`given`)."
           },
           "request_id": {
             "type": "string",
@@ -13522,6 +13578,11 @@
             "title": "Body Max Bytes",
             "description": "The largest request body, in bytes."
           },
+          "uri_max_bytes": {
+            "type": "integer",
+            "title": "Uri Max Bytes",
+            "description": "The longest path and query of a request, in bytes (`414 uri_too_long` beyond)."
+          },
           "response_max_bytes": {
             "type": "integer",
             "title": "Response Max Bytes",
@@ -13642,6 +13703,7 @@
           "batch_max",
           "identifier_max_length",
           "body_max_bytes",
+          "uri_max_bytes",
           "response_max_bytes",
           "request_seconds",
           "queue_seconds",
@@ -14938,6 +15000,14 @@
             "$ref": "#/components/schemas/ShowcaseQuery",
             "description": "The conversion as `GET .../convert` takes it."
           },
+          "cautions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cautions",
+            "description": "The codes of its answer's `cautions`, in their order (`cautions` of `GET /api/v1/vocabulary`): a conversion that shows a code, one request away."
+          },
           "kind": {
             "type": "string",
             "title": "Kind",
@@ -14963,6 +15033,7 @@
         "type": "object",
         "required": [
           "query",
+          "cautions",
           "kind"
         ],
         "title": "ShowcaseQueryCase",
@@ -14973,12 +15044,21 @@
           "query": {
             "$ref": "#/components/schemas/ShowcaseQuery",
             "description": "The conversion as `GET .../convert` takes it."
+          },
+          "cautions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cautions",
+            "description": "The codes of its answer's `cautions`, in their order (`cautions` of `GET /api/v1/vocabulary`): a conversion that shows a code, one request away."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "query"
+          "query",
+          "cautions"
         ],
         "title": "ShowcaseQueryItem",
         "description": "A chosen conversion of the showcase, without its answer."
@@ -15141,7 +15221,7 @@
               }
             ],
             "title": "From Release",
-            "description": "The release of the best origin: the release to send as `from_release` when the list is converted, so each identifier is read as it was then; `null` in mode `assembly` (an origin without a release) or with no band."
+            "description": "The release to send as `from_release` when the list is converted, or `null`. Where `inference.margin` is a number, `from_release` is the best origin's release: send it as `from_release` when the list is converted, so each identifier is read as it was then. Where `inference.margin` is `null`, no origin lies outside the band, so the list does not date itself: `from_release` is `null`, and the list is converted without it (each identifier read at its own release), the band kept beside the results. Several origins of the band can find as many identifiers as the best; the best is the first of them in IDTrack's order (by count, then by origin). It is `null` too in mode `assembly` (an origin without a release) and with no band."
           },
           "inference": {
             "$ref": "#/components/schemas/SourceInference",
@@ -15493,6 +15573,42 @@
             "type": "string",
             "title": "Message",
             "description": "What is wrong."
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "For a request over a bound (`413`, `414`): the bound's key in `GET /api/v1/limits` (`batch_max`, `body_max_bytes`, `uri_max_bytes`); absent otherwise."
+          },
+          "most": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most",
+            "description": "For a request over a bound: the bound's value."
+          },
+          "given": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given",
+            "description": "For a request over a bound: the request's size in the bound's unit; `null` where it is not known (a body refused while it still arrives)."
           }
         },
         "additionalProperties": false,
@@ -16113,7 +16229,7 @@
                 "message": "must be a whole number from 0 to 999999999, written in digits only, not \"115.0\""
               }
             ],
-            "request_id": "d9af830a6007497d84bbb87be1fffcae",
+            "request_id": "417394c8576a47ab8fb42ea5211c432d",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16137,7 +16253,7 @@
               "to_release"
             ],
             "details": null,
-            "request_id": "5581e905ee3340a6b943f878cb2d8bcd",
+            "request_id": "f3e9b7dbb64042cab6a7eac6d213b72e",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16153,7 +16269,7 @@
             "argument": "identifier",
             "allowed": null,
             "details": null,
-            "request_id": "2cbddbe595064bc391f8113f9ec2f0bc",
+            "request_id": "487b626826b8469f9089c94fd9ddb4ac",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16238,7 +16354,7 @@
               115
             ],
             "details": null,
-            "request_id": "a16c3691cb814d67b39e61072d4cfe2e",
+            "request_id": "84c975782f3f4983b33f3cbd9e0faf67",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16282,7 +16398,7 @@
               "miRBase label"
             ],
             "details": null,
-            "request_id": "fbc3cdb005064ef5a9fe0ddf9438b128",
+            "request_id": "16ed106e41884fdf817834ec9cfca72e",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16298,7 +16414,7 @@
             "argument": "gene",
             "allowed": null,
             "details": null,
-            "request_id": "300d66afaab248c8af919c0eb81100a4",
+            "request_id": "8820e313e3bb48b7863228cdfa9099b6",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16314,7 +16430,7 @@
             "argument": "identifier",
             "allowed": null,
             "details": null,
-            "request_id": "e38a0d0a464e412484bf7ad240c684d2",
+            "request_id": "66fc4bb9e0314d86b324c75b4f1ed821",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16330,7 +16446,7 @@
             "argument": "final_database",
             "allowed": null,
             "details": null,
-            "request_id": "5f445e04575c45b1aa3e184de9bd4def",
+            "request_id": "6e467aa72d4046fb945e6bba9cbffe2f",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16352,7 +16468,7 @@
               "sus_scrofa"
             ],
             "details": null,
-            "request_id": "60018d76f2364f8fac45b6eb990c2cc1",
+            "request_id": "1ba048f8a0784c9293e9f8a63bf7f9e0",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16370,7 +16486,7 @@
               "POST"
             ],
             "details": null,
-            "request_id": "2ef5c5faf57f496cb1b8a5a5da8ac86b",
+            "request_id": "1d5c4e7e10da42ec8f773e082cffe53d",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16385,8 +16501,19 @@
             "message": "The list has 1001 identifiers; this server takes at most 1000 per request.",
             "argument": "identifiers",
             "allowed": null,
-            "details": null,
-            "request_id": "dfce711cf3ba4716bc852012333325bd",
+            "details": [
+              {
+                "location": [
+                  "body",
+                  "identifiers"
+                ],
+                "message": "1001 identifiers, over `batch_max` of `/api/v1/limits` (1000).",
+                "limit": "batch_max",
+                "most": 1000,
+                "given": 1001
+              }
+            ],
+            "request_id": "0888a843f0cb4113b2fe6d81298536b4",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16402,7 +16529,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "42ad005d8d92486785aa4755968adbd6",
+            "request_id": "d0eec69261eb4cd987f83e29c0e58945",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16417,8 +16544,18 @@
             "message": "The request's path and query have 17049 bytes; this server reads at most 16384.",
             "argument": null,
             "allowed": null,
-            "details": null,
-            "request_id": "465a3ff9fa8a4a95b2e25c8be4461765",
+            "details": [
+              {
+                "location": [
+                  "path"
+                ],
+                "message": "17049 bytes, over `uri_max_bytes` of `/api/v1/limits` (16384).",
+                "limit": "uri_max_bytes",
+                "most": 16384,
+                "given": 17049
+              }
+            ],
+            "request_id": "1af50428d7bc4b3d88687324aba6378f",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16434,7 +16571,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "42b3db37492c429b83e6a72594dda88b",
+            "request_id": "32fbeb7ad8fa4c6e835070e348aa7428",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16446,11 +16583,11 @@
         "value": {
           "error": {
             "code": "response_too_large",
-            "message": "The answer is larger than the 33554432 bytes this server sends (writing it stopped at 33563945 bytes); ask without `explain` (the paths are most of the answer) or send fewer identifiers per request.",
+            "message": "The answer is larger than the 33554432 bytes this server sends (writing it stopped at 33612871 bytes); ask without `explain` (the paths are most of the answer) or send fewer identifiers per request.",
             "argument": "explain",
             "allowed": null,
             "details": null,
-            "request_id": "db75d80a987247f2a1443240ebb1c7b0",
+            "request_id": "248dbbc39a9b4f19b21639952770932f",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16465,8 +16602,18 @@
             "message": "The request body is larger than 1048576 bytes; send fewer identifiers per request.",
             "argument": null,
             "allowed": null,
-            "details": null,
-            "request_id": "8ec05446a7a54f518daf422ddd085fa4",
+            "details": [
+              {
+                "location": [
+                  "body"
+                ],
+                "message": "2000000 bytes, over `body_max_bytes` of `/api/v1/limits` (1048576).",
+                "limit": "body_max_bytes",
+                "most": 1048576,
+                "given": 2000000
+              }
+            ],
+            "request_id": "0f068470e1e048e29efa178ecd9851a0",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16482,7 +16629,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "72dc257e1a0f49b3920d596ce266ed46",
+            "request_id": "d1bf8efa8e51406d97d3a8c8a515e3c7",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16498,7 +16645,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "b2d8098cb966405aa88221bd422d73c8",
+            "request_id": "34ef959205314ae3b926aaab69a6e616",
             "retry_after": 1,
             "allowance": "searches",
             "progress": null
@@ -16576,7 +16723,7 @@
     },
     "responses": {
       "Refusal400_index": {
-        "description": "`unknown_parameter`, the request names a parameter the endpoint does not take, or names one twice. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -16748,7 +16895,7 @@
         ]
       },
       "Refusal400_health": {
-        "description": "`unknown_parameter`, the request names a parameter the endpoint does not take, or names one twice. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -16891,7 +17038,7 @@
         "x-retryable": []
       },
       "Refusal400_final_databases": {
-        "description": "`unknown_parameter`, the request names a parameter the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `unknown_release`, a release this graph does not cover. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `unknown_release`, a release this graph does not cover. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -16932,7 +17079,7 @@
         "x-retryable": []
       },
       "Refusal400_lineages": {
-        "description": "`unknown_parameter`, the request names a parameter the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `unknown_identifier`, an identifier this graph does not hold. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -16944,6 +17091,9 @@
               },
               "invalid_request": {
                 "$ref": "#/components/examples/invalid_request"
+              },
+              "unknown_identifier": {
+                "$ref": "#/components/examples/unknown_identifier"
               }
             }
           }
@@ -16964,12 +17114,13 @@
         },
         "x-error-codes": [
           "unknown_parameter",
-          "invalid_request"
+          "invalid_request",
+          "unknown_identifier"
         ],
         "x-retryable": []
       },
       "Refusal400_convert": {
-        "description": "`unknown_parameter`, the request names a parameter the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_database`, a database this graph does not hold at that release; `invalid_argument`, a value this endpoint does not accept; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_database`, a database this graph does not hold at that release; `invalid_argument`, a value this endpoint does not accept; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -17141,7 +17292,7 @@
         ]
       },
       "Refusal400_convert_batch": {
-        "description": "`unknown_parameter`, the request names a parameter the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_database`, a database this graph does not hold at that release; `invalid_argument`, a value this endpoint does not accept. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_database`, a database this graph does not hold at that release; `invalid_argument`, a value this endpoint does not accept. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -17297,7 +17448,7 @@
         "x-retryable": []
       },
       "Refusal400_source_inference": {
-        "description": "`unknown_parameter`, the request names a parameter the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_identifier`, an identifier this graph does not hold. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_identifier`, an identifier this graph does not hold. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -17342,7 +17493,7 @@
         "x-retryable": []
       },
       "Refusal400_genes_named": {
-        "description": "`unknown_parameter`, the request names a parameter the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -17391,7 +17542,7 @@
         "x-retryable": []
       },
       "Refusal400_names_of": {
-        "description": "`unknown_parameter`, the request names a parameter the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_identifier`, an identifier this graph does not hold; `invalid_argument`, a value this endpoint does not accept. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_identifier`, an identifier this graph does not hold; `invalid_argument`, a value this endpoint does not accept. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {

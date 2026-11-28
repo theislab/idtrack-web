@@ -13,7 +13,8 @@ In the order a request meets it:
 6. **Conditional and repeated requests**: a GET of the API other than ``/health`` and ``/status`` has an ``ETag`` made
    of the server's identity (its start, versions and graphs: an answer is a function of the graphs and the arguments)
    and the request's path and query; ``If-None-Match`` naming it is answered ``304`` at once, and an answer this worker
-   sent before is sent again from memory (:py:class:`AnswerCache`), without a search.
+   sent before is sent again from memory (:py:class:`AnswerCache`), without a search: both are reads, looked up before
+   the client's allowance of searches is read, so that a repeated request is never refused as a search.
 7. **The client's allowances** (:py:mod:`idtrack_web_api.limits`): a search takes a token of the client's searches
    (given back, and a token of its reads taken instead, where the request is refused for what it holds before any
    search: a ``4xx`` other than ``408``, ``422`` and ``429``),
@@ -55,7 +56,7 @@ from typing import TYPE_CHECKING, Any
 
 import anyio
 
-from idtrack_web_api.errors import ApiError, error_json
+from idtrack_web_api.errors import ApiError, bound_detail, error_json
 from idtrack_web_api.limits import NETWORK_SHARE, READ_SHARE, Admission, RateLimiter, Wait, client_key
 
 if TYPE_CHECKING:
@@ -152,8 +153,9 @@ def page_policy(script_hashes: Iterable[str], *, analytics: bool = False) -> byt
 
     Scripts are typed (Trusted Types): the page has one policy of its own, ``idtrack-worker``, which passes the address
     of its own worker alone (the home's layout of lineages, run off the page's thread). Where the site counts visits
-    (``IDTRACK_WEB_ANALYTICS_ID``), Google's tag is allowed its hosts, and two policies more: ``idtrack-analytics``
-    (which passes the tag's address alone) and the tag's own (``goog#html``).
+    (``IDTRACK_WEB_ANALYTICS_ID``), Google's tag is allowed its hosts as a script and a connection, never as an image
+    (a hit sent as an image would pass by the page's gate of what it sends: ``web/src/lib/analytics.ts``), and two
+    policies more: ``idtrack-analytics`` (which passes the tag's address alone) and the tag's own (``goog#html``).
 
     Args:
         script_hashes: The base64 SHA-256 of each inline script of ``index.html``.
@@ -166,7 +168,7 @@ def page_policy(script_hashes: Iterable[str], *, analytics: bool = False) -> byt
     if analytics:
         return (
             f"default-src 'none'; script-src {scripts} {ANALYTICS_SCRIPTS}; style-src 'self'; "
-            f"img-src 'self' data: {ANALYTICS_CONNECT}; font-src 'self'; connect-src 'self' {ANALYTICS_CONNECT}; "
+            f"img-src 'self' data:; font-src 'self'; connect-src 'self' {ANALYTICS_CONNECT}; "
             "manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; "
             "require-trusted-types-for 'script'; trusted-types idtrack-worker idtrack-analytics goog#html"
         ).encode()
@@ -373,6 +375,25 @@ class Guard:
         items = sorted(part for part in query.split(b"&") if part)
         text = b"\n".join([self.identity.encode(), scope.get("raw_path") or scope["path"].encode(), *items])
         return f'"{hashlib.blake2b(text, digest_size=16).hexdigest()}"'
+
+    def in_memory(self, scope: Scope) -> bool:
+        """Whether this worker answers a request from memory, a read whatever the client's allowance of searches says.
+
+        A ``GET`` of the API whose answer it holds, or whose tag the client sends back (``304``): a refusal of it as a
+        search (decided when its connection was routed, before its answer was looked up) is not sent.
+
+        Args:
+            scope: The request's scope (its method a ``GET``, as ``HEAD`` is answered).
+
+        Returns:
+            bool: Whether its answer is in this worker's memory.
+        """
+        path = scope["path"]
+        if scope["method"] != "GET" or not path.startswith(API_PREFIX) or path in _LIVE:
+            return False
+        etag = self.etag(scope)
+        wanted = _header(scope, b"if-none-match")
+        return (wanted is not None and _matches(wanted, etag)) or self.cache.get(etag, count=False) is not None
 
     def rate_headers(self, client: str, kind: str) -> list[tuple[bytes, bytes]]:
         """Return ``RateLimit-Policy`` and ``RateLimit`` for a client (none where the allowances are off).
@@ -672,6 +693,7 @@ class Guard:
                     ApiError(
                         "uri_too_long",
                         f"The request's path and query have {target} bytes; this server reads at most {URI_MAX_BYTES}.",
+                        details=[bound_detail(["path"], "uri_max_bytes", URI_MAX_BYTES, target, "bytes")],
                     )
                 )
                 return
@@ -681,9 +703,10 @@ class Guard:
                 await self._redirect(scope, send, request_id, state)
                 status["code"] = 308
                 return
-            if connection is not None and connection.refusal is not None:  # decided when the connection was routed
+            refusal = None if connection is None else connection.refusal  # decided when the connection was routed
+            if refusal is not None and not (refusal.code == "rate_limited" and self.in_memory(scope)):
                 limits[:] = self.rate_headers(client, "search") if api else []
-                await refuse(connection.refusal)
+                await refuse(refusal)
                 return
             if api and scope["method"] == "OPTIONS":
                 await self._options(scope, send, request_id, state)
@@ -955,13 +978,18 @@ class Guard:
         if scope.get("method") not in {"POST", "PUT", "PATCH"}:
             return receive
         limit = self.settings.body_max_bytes
-        too_large = ApiError(
-            "payload_too_large", f"The request body is larger than {limit} bytes; send fewer identifiers per request."
-        )
+
+        def too_large(given: int | None) -> ApiError:
+            return ApiError(
+                "payload_too_large",
+                f"The request body is larger than {limit} bytes; send fewer identifiers per request.",
+                details=[bound_detail(["body"], "body_max_bytes", limit, given, "bytes")],
+            )
+
         declared = _header(scope, b"content-length")
         if declared is not None and declared.strip().isdigit() and int(declared) > limit:
             await self._drain(receive, int(declared), limit)
-            await refuse(too_large)
+            await refuse(too_large(int(declared)))
             return None
         chunks: list[bytes] = []
         size = 0
@@ -975,9 +1003,10 @@ class Guard:
                     chunk = message.get("body", b"")
                     size += len(chunk)
                     if size > limit:
-                        if message.get("more_body", False):
+                        whole = not message.get("more_body", False)
+                        if not whole:
                             await self._drain(receive, size + 1, limit)
-                        await refuse(too_large)
+                        await refuse(too_large(size if whole else None))
                         return None
                     chunks.append(chunk)
                     more = message.get("more_body", False)

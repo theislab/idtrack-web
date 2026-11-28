@@ -29,7 +29,13 @@ CODES: dict[str, tuple[int, str]] = {
             "one is at fault)."
         ),
     ),
-    "unknown_parameter": (400, "A query parameter the endpoint does not take, or one given more than once."),
+    "unknown_parameter": (
+        400,
+        (
+            "A query parameter or a key of the body the endpoint does not take, or a query parameter given more than "
+            "once (`argument` names the first, `allowed` lists those it takes)."
+        ),
+    ),
     "invalid_identifier": (
         400,
         (
@@ -63,12 +69,27 @@ CODES: dict[str, tuple[int, str]] = {
             "the connection before its search (which is then not run); send it again."
         ),
     ),
-    "payload_too_large": (413, "The request body is larger than the server accepts."),
+    "payload_too_large": (
+        413,
+        (
+            "The request body is larger than the server accepts (`body_max_bytes` of `/api/v1/limits`; `details` "
+            "names the bound)."
+        ),
+    ),
     "too_many_identifiers": (
         413,
-        "A batch with more identifiers than the server accepts (`batch_max` of `/api/v1/limits`).",
+        (
+            "A batch with more identifiers than the server accepts (`batch_max` of `/api/v1/limits`; `details` names "
+            "the bound)."
+        ),
     ),
-    "uri_too_long": (414, "The request's path and query are longer than the server accepts."),
+    "uri_too_long": (
+        414,
+        (
+            "The request's path and query are longer than the server accepts (`uri_max_bytes` of `/api/v1/limits`; "
+            "`details` names the bound)."
+        ),
+    ),
     "unsupported_media_type": (
         415,
         "A request body that is not `application/json` in UTF-8, or that is sent compressed (`Content-Encoding`).",
@@ -117,7 +138,7 @@ CODES: dict[str, tuple[int, str]] = {
 #: name); ``meaning`` says the rest. The keys are those of :py:data:`CODES` (a test compares them).
 TITLES: dict[str, str] = {
     "invalid_request": "The request is not in the form the endpoint takes.",
-    "unknown_parameter": "The request names a parameter the endpoint does not take, or names one twice.",
+    "unknown_parameter": "The request names a parameter or a key the endpoint does not take, or names one twice.",
     "invalid_identifier": "An identifier is too long, or holds characters an identifier cannot hold.",
     "unknown_release": "A release this graph does not cover.",
     "unknown_database": "A database this graph does not hold at that release.",
@@ -192,7 +213,8 @@ class ApiError(Exception):
         message: What went wrong and what to change.
         argument: The argument concerned, if any.
         allowed: The accepted values, if they can be listed.
-        details: For ``invalid_request``: the problems, as ``{"location": [...], "message": ...}``.
+        details: The problems, as ``{"location": [...], "message": ...}``; for a bound passed, one item that also names
+            it (:py:func:`bound_detail`).
         headers: Extra response headers (``Retry-After``).
         allowance: For ``rate_limited``: the allowance used up (a key of :py:data:`ALLOWANCES`).
         progress: For ``request_budget_exceeded``: how far the search went (``answered`` of ``of`` ``items``).
@@ -249,6 +271,29 @@ class ApiError(Exception):
                 "progress": self.progress,
             }
         }
+
+
+def bound_detail(location: list[str | int], limit: str, most: int, given: int | None, unit: str) -> dict[str, Any]:
+    """Return the detail of a request over one of the bounds of ``/api/v1/limits``: the bound, by its key, and the size.
+
+    Args:
+        location: Where the request is over it (``["body", "identifiers"]``, ``["body"]``, ``["path"]``).
+        limit: The bound's key in ``/api/v1/limits``.
+        most: The bound's value.
+        given: The request's size in the bound's unit (``None`` where it is not known: a body still arriving).
+        unit: The unit in words (``identifiers``, ``bytes``).
+
+    Returns:
+        dict[str, Any]: ``{"location", "message", "limit", "most", "given"}``.
+    """
+    size = f"more than {most}" if given is None else str(given)
+    return {
+        "location": location,
+        "message": f"{size} {unit}, over `{limit}` of `/api/v1/limits` ({most}).",
+        "limit": limit,
+        "most": most,
+        "given": given,
+    }
 
 
 def listed(values: Sequence[Any], most: int = 20) -> str:

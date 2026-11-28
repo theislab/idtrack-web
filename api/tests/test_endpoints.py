@@ -154,6 +154,7 @@ def test_limits_are_the_settings(make_client: Callable[..., TestClient], check_r
         "batch_max",
         "identifier_max_length",
         "body_max_bytes",
+        "uri_max_bytes",
         "response_max_bytes",
         "request_seconds",
         "queue_seconds",

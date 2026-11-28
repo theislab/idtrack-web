@@ -334,12 +334,17 @@ def queries_of(body: dict[str, Any]) -> dict[str, Any]:
 
     Returns:
         dict[str, Any]: As :py:class:`idtrack_web_api.schemas.ShowcaseQueriesResponse` describes it: each journey's
-        query, each case's query and kind (the cases given exactly where the showcase gives them).
+        query, each case's query and kind (the cases given exactly where the showcase gives them), each with the codes
+        of its answer's cautions, so that an example of a code is one request away.
     """
+
+    def codes(item: dict[str, Any]) -> list[str]:
+        return [c["code"] for c in (item.get("result") or {}).get("cautions", [])]
+
     return {
         "organism": body["organism"],
         "content_digest": body["content_digest"],
         "checked_on": body["checked_on"],
-        "journeys": [{"query": item["query"]} for item in body["journeys"]],
-        "cases": [{"query": item["query"], "kind": item["kind"]} for item in body["cases"]],
+        "journeys": [{"query": item["query"], "cautions": codes(item)} for item in body["journeys"]],
+        "cases": [{"query": item["query"], "kind": item["kind"], "cautions": codes(item)} for item in body["cases"]],
     }

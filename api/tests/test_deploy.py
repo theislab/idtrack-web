@@ -25,6 +25,7 @@ import yaml
 
 from idtrack_web_api.config import PREFIX, Settings
 from idtrack_web_api.errors import CODES
+from idtrack_web_api.schemas import ErrorBody
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -114,7 +115,7 @@ def test_a_program_is_answered_in_the_api_s_own_error() -> None:
     found = re.search(r"respond `(.*?)` (\d{3})", errors)
     assert found is not None
     body = json.loads(found.group(1))["error"]
-    assert set(body) == {"code", "message", "argument", "allowed", "details", "request_id", "retry_after", "allowance"}
+    assert list(body) == list(ErrorBody.model_fields)  # every key of the api's own error, in its order
     assert body["code"] == "server_busy" and CODES["server_busy"][0] == int(found.group(2)) == 503
     assert body["retry_after"] == 60 and "Retry-After 60" in errors
 

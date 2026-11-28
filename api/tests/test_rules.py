@@ -8,6 +8,7 @@ import json
 import logging
 import random
 import re
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -16,12 +17,12 @@ from idtrack_web_api import lineages, tsv, writing
 from idtrack_web_api.contract import ENDPOINT_ERRORS
 from idtrack_web_api.errors import CODES
 from idtrack_web_api.frontend import Frontend
+from idtrack_web_api.schemas import SOURCE_RELEASE_RULE
 from tests.conftest import without_cautions
 from tests.test_endpoints import sample_identifiers
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from fastapi.testclient import TestClient
     from idtrack.api import API
@@ -406,6 +407,34 @@ def test_source_inference_is_idtracks(client: TestClient, cut_idtrack: API, chec
     assert error_of(none)["code"] == "unknown_identifier"
 
 
+def test_one_rule_dates_a_list(client: TestClient, cut_idtrack: API) -> None:
+    """IDTrack's margin alone dates a list: ``from_release`` is the best release where the margin is a number and
+    ``null`` where it is ``null``; the schema, the endpoint, README and the texts for programs state the one rule in the
+    same words, and no other threshold."""
+    url = f"{P}/organisms/pig/source-inference"
+    seen = set()
+    for identifiers in ([GENE], sample_identifiers(cut_idtrack, 30)):
+        data = client.post(url, json={"identifiers": identifiers, "mode": "release"}).json()
+        margin = data["inference"]["margin"]
+        seen.add(margin is None)
+        assert data["from_release"] == (None if margin is None else data["inference"]["band"][0]), data
+    assert seen == {True, False}  # both cases met
+    document = client.get(f"{P}/openapi.json").json()
+    schema = document["components"]["schemas"]["SourceInferenceResponse"]["properties"]["from_release"]
+    operation = document["paths"][f"{P}/organisms/{{organism}}/source-inference"]["post"]
+    readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
+    texts = {
+        "schema": schema["description"],
+        "endpoint": operation["description"],
+        "llms.txt": client.get("/llms.txt").text,
+        "llms-full.txt": client.get("/llms-full.txt").text,
+        "README.md": readme,
+    }
+    for name, text in texts.items():
+        assert SOURCE_RELEASE_RULE in text, name
+        assert "narrow" not in text.replace("The longer the list, the narrower the band", ""), name
+
+
 def test_each_database_is_convert_with_it(
     client: TestClient, cut_idtrack: API, check_response: Callable[..., Any]
 ) -> None:
@@ -569,6 +598,26 @@ def test_a_lineages_answer_is_the_families_that_fit(client: TestClient) -> None:
         assert body["ids"] == whole["ids"][:end]
         assert body["edges"] == [e for e in whole["edges"] if e[0] < end]
         assert body["family_starts"] == [s for s in whole["family_starts"] if s < end]
+
+
+def test_an_ids_whole_family_is_one_request_away(client: TestClient) -> None:
+    """``?id=`` answers one gene id's family alone, wherever it stands in the order: the same lists as the families
+    up to a limit give it, its indices counted from its own start; an id with its version reads its stable id."""
+    url = f"{P}/organisms/pig/lineages"
+    whole = client.get(url, params={"limit": lineages.LIMIT_MAX}).json()
+    starts = [*whole["family_starts"], len(whole["ids"])]
+    last = len(starts) - 2  # the last family of the order: never among the first families a small limit gives
+    first, end = starts[last], starts[last + 1]
+    one = client.get(url, params={"id": whole["ids"][first]}).json()
+    assert one["ids"] == whole["ids"][first:end] and one["family_starts"] == [0]
+    assert one["active"] == whole["active"][first:end] and one["versions"] == whole["versions"][first:end]
+    edges = [[a - first, b - first, *rest] for a, b, *rest in whole["edges"] if first <= a < end]
+    assert one["edges"] == edges
+    assert client.get(url, params={"id": f"{whole['ids'][first]}.1"}).json()["ids"] == one["ids"]
+    error = client.get(url, params={"id": "NOT_A_GENE"}).json()["error"]
+    assert error["code"] == "unknown_identifier" and error["argument"] == "id"
+    both = client.get(url, params={"id": whole["ids"][first], "limit": 10}).json()["error"]
+    assert both["code"] == "invalid_request" and both["argument"] == "id"
 
 
 def test_lineages_are_read_from_the_graph(client: TestClient, cut_idtrack: API) -> None:

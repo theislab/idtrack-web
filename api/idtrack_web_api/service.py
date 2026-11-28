@@ -211,6 +211,74 @@ def _searched(arguments: ConversionArguments) -> ConversionArguments:
     return replace(arguments, explain=True)
 
 
+def _name_lookups(
+    graph: Graph, releases: list[int]
+) -> tuple[
+    Callable[[str, str, int], dict[str, tuple[int, str]]],
+    Callable[[str, int], list[tuple[str, bool]]],
+    Callable[[str, str], list[int]],
+]:
+    """Return the rules' lookups of names (:py:class:`idtrack_web_api.cautions.Facts`).
+
+    ``holders``, ``spellings`` and ``held_at``; each name's ``genes_named`` is asked once per result.
+    """
+    named: dict[str, list[dict[str, Any]]] = {}
+
+    def matches_of(name: str) -> list[dict[str, Any]]:
+        """IDTrack's ``genes_named`` of a name in any letter case, asked once per name for the result's rules."""
+        if name not in named:
+            try:
+                named[name] = graph.genes_named(name, fold_case=True)
+            except InputRefusedError:
+                named[name] = []
+        return named[name]
+
+    def holders(name: str, database: str, release: int) -> dict[str, tuple[int, str]]:
+        typed = name.lower()
+        held: dict[str, set[int]] = {}
+        at: dict[str, tuple[str, str]] = {}
+        for m in matches_of(name):
+            if m["database"] != database or m["synonym"] or m["name"].lower() != typed:
+                continue
+            stable = m["gene"].rsplit(".", 1)[0]
+            held.setdefault(stable, set()).update(int(r) for r in m.get("releases", ()))
+            if release in m.get("releases", ()):
+                at[stable] = (m["gene"], str(m["name"]))
+        found: dict[str, tuple[int, str]] = {}
+        for stable, (gene, spelt) in at.items():
+            first = release
+            for earlier in reversed([r for r in releases if r < release]):
+                if earlier not in held[stable]:
+                    break
+                first = earlier
+            found[gene] = (first, spelt)
+        return found
+
+    def spellings(name: str, release: int) -> list[tuple[str, bool]]:
+        folded = name.lower()
+        return list(
+            dict.fromkeys(
+                (str(m["name"]), bool(m["synonym"]))
+                for m in matches_of(name)
+                if m["name"].lower() == folded and release in m.get("releases", ())
+            )
+        )
+
+    def held_at(gene: str, database: str) -> list[int]:
+        found: set[int] = set()
+        try:
+            versions = graph.gene_versions(gene.rsplit(".", 1)[0]) or (gene,)
+            for version in versions:
+                for m in graph.names_of(version, None):
+                    if m["database"] == database and not m.get("synonym"):
+                        found.update(int(r) for r in m.get("releases", ()))
+        except InputRefusedError:
+            return []
+        return sorted(found)
+
+    return holders, spellings, held_at
+
+
 def caution_facts(graph: Graph, asked: str | None, budget_seconds: float) -> Facts:
     """Return what the rules of the cautions read beside a result, from IDTrack's own calls on the graph.
 
@@ -230,7 +298,14 @@ def caution_facts(graph: Graph, asked: str | None, budget_seconds: float) -> Fac
     Returns:
         Facts: The facts.
     """
-    symbol_databases = tuple(graph.databases().get("symbol_databases", ()))
+    held = graph.databases()
+    symbol_databases = tuple(held.get("symbol_databases", ()))
+    kinds = {str(d["name"]): str(d["kind"]) for d in held.get("databases", ())}
+    record = graph.api.graph.record
+    mappings = frozenset(
+        (int(m["from"]), int(m["to"])) for m in (record.assembly_mappings.values() if record is not None else ())
+    )
+    names = {int(a["assembly"]): str(a["name"]) for a in graph.describe().get("assemblies", ()) if a.get("name")}
     finals: dict[int, list[str]] = {}
 
     def authority_at(release: int) -> str | None:
@@ -243,30 +318,7 @@ def caution_facts(graph: Graph, asked: str | None, budget_seconds: float) -> Fac
 
     releases = list(graph.releases())
 
-    def holders(name: str, database: str, release: int) -> dict[str, int]:
-        try:
-            matches = graph.genes_named(name, fold_case=True)
-        except InputRefusedError:
-            return {}
-        typed = name.lower()
-        held: dict[str, set[int]] = {}
-        at: dict[str, str] = {}
-        for m in matches:
-            if m["database"] != database or m["synonym"] or m["name"].lower() != typed:
-                continue
-            stable = m["gene"].rsplit(".", 1)[0]
-            held.setdefault(stable, set()).update(int(r) for r in m.get("releases", ()))
-            if release in m.get("releases", ()):
-                at[stable] = m["gene"]
-        found: dict[str, int] = {}
-        for stable, gene in at.items():
-            first = release
-            for earlier in reversed([r for r in releases if r < release]):
-                if earlier not in held[stable]:
-                    break
-                first = earlier
-            found[gene] = first
-        return found
+    holders, spellings, held_at = _name_lookups(graph, releases)
 
     def symbols_of(genes: list[str], release: int, database: str) -> dict[str, list[str]]:
         arguments = ConversionArguments(
@@ -288,7 +340,18 @@ def caution_facts(graph: Graph, asked: str | None, budget_seconds: float) -> Fac
             found[gene] = [] if result.get("no_target") else list(dict.fromkeys(best))
         return found
 
-    return Facts(symbol_databases, authority_at, holders, symbols_of, asked)
+    return Facts(
+        symbol_databases,
+        authority_at,
+        holders,
+        symbols_of,
+        asked,
+        mappings=mappings,
+        assembly_names=names,
+        kinds=kinds,
+        spellings=spellings,
+        held_at=held_at,
+    )
 
 
 def with_cautions(result: dict[str, Any], facts: Facts, *, explain: bool) -> dict[str, Any]:

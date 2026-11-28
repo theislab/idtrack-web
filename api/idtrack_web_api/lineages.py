@@ -52,14 +52,16 @@ LIMIT_MAX = 50_000
 PREPARED_LIMITS = (1_500, 4_000, DEFAULT_LIMIT, LIMIT_MAX)
 #: How many other answers each worker keeps (the last asked).
 RECENT_ANSWERS = 16
-#: The version of the lineages file's own layout (``layout`` in the file).
-FILE_LAYOUT = 1
+#: The version of the lineages file's own layout (``layout`` in the file). It rises whenever a field's meaning changes,
+#: not only its shape, so that a server never reads a file whose values mean something else than it means: layout 2
+#: splits an id's runs of ``active`` at every release of the graph at which no version of it is active.
+FILE_LAYOUT = 2
 #: The largest lineages file read (the human graph's is about 9 MB).
 FILE_MAX_BYTES = 256 * 1024 * 1024
 
 
 class LineagesFile(TypedDict):
-    """The content of a lineages file (layout 1): the graph it was read from, then every family as ``/lineages``."""
+    """The content of a lineages file (layout 2): the graph it was read from, then every family as ``/lineages``."""
 
     layout: int
     organism: str
@@ -102,6 +104,8 @@ class Table:
     parts: dict[str, bytes]
     #: Per list, the byte of ``parts`` at which the items of the first *k* families end (``ends[name][0]`` is 0).
     ends: dict[str, list[int]]
+    #: Each id's family, by its place in the order given (an id's whole family is one request away).
+    family_of: dict[str, int]
 
     def families_within(self, limit: int) -> int:
         """Return how many families, taken whole in the order, fit in *limit* gene ids (the next would pass it).
@@ -301,6 +305,12 @@ def read(path: Path, entry: ManifestGraph) -> LineagesFile:
         raise DataError(msg) from None
     found = {k: content.get(k) for k in ("layout", "organism", "content_digest")} if isinstance(content, dict) else {}
     expected = {"layout": FILE_LAYOUT, "organism": entry.organism, "content_digest": entry.content_digest}
+    if found.get("layout") != FILE_LAYOUT and found.get("organism") == entry.organism:
+        msg = (
+            f"{key} is a lineages file of layout {found.get('layout')}; this server reads layout {FILE_LAYOUT}, whose "
+            "values mean something else; publish the graphs again (idtrack-web publish)."
+        )
+        raise DataError(msg)
     if found != expected:
         msg = (
             f"{key} is not the lineages file of the manifest's graph in this server's layout: {found} (file), "
@@ -360,7 +370,9 @@ def _written(content: LineagesFile, ordered: list[Family], focus: int) -> Table:
     pieces: dict[str, list[bytes]] = {name: [] for name in LISTS}
     ends: dict[str, list[int]] = {name: [0] for name in LISTS}
     sizes = [0]
-    for family, family_edges in ordered:
+    family_of: dict[str, int] = {}
+    for place, (family, family_edges) in enumerate(ordered):
+        family_of.update((base, place) for base, _, _ in family)
         offset = sizes[-1]
         items: dict[str, list[object]] = {
             "ids": [base for base, _, _ in family],
@@ -386,7 +398,43 @@ def _written(content: LineagesFile, ordered: list[Family], focus: int) -> Table:
         sizes=sizes,
         parts={name: b",".join(pieces[name]) for name in LISTS},
         ends=ends,
+        family_of=family_of,
     )
+
+
+def family_bytes(table: Table, family: int) -> bytes:
+    """Return the body of ``/organisms/{organism}/lineages?id=``: one family alone, its indices counted from its start.
+
+    Args:
+        table: The graph's lineages.
+        family: The family's place in the order (``Table.family_of`` of one of its ids).
+
+    Returns:
+        bytes: As :py:class:`idtrack_web_api.schemas.LineagesResponse` describes it, one family given.
+    """
+    offset = table.sizes[family]
+
+    def items(name: str) -> list[object]:
+        piece = table.parts[name][table.ends[name][family] : table.ends[name][family + 1]].lstrip(b",")
+        return cast("list[object]", json.loads(b"[" + piece + b"]"))
+
+    body = {
+        "organism": table.organism,
+        "content_digest": table.content_digest,
+        "releases": table.releases,
+        "genes": table.genes,
+        "families": table.families,
+        "focus_families": 1 if family < table.focus else 0,
+        "ids": items("ids"),
+        "family_starts": [0],
+        "active": items("active"),
+        "versions": items("versions"),
+        "edges": [
+            [a - offset, b - offset, old, new, score]
+            for a, b, old, new, score in cast("list[tuple[int, int, int, int, float | None]]", items("edges"))
+        ],
+    }
+    return json.dumps(body, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
 
 
 def body_bytes(table: Table, families: int) -> bytes:

@@ -65,6 +65,12 @@ def test_an_overlong_address_is_414(client: TestClient) -> None:
     response = client.get(f"{CONVERT}?identifier={'A' * (URI_MAX_BYTES + 10)}")
     assert response.status_code == 414
     assert code_of(response) == "uri_too_long"
+    # The bound is one of /limits, named in the error's fields and in the code's meaning.
+    [detail] = response.json()["error"]["details"]
+    assert detail["limit"] == "uri_max_bytes" and detail["most"] == URI_MAX_BYTES < detail["given"]
+    assert client.get(f"{P}/limits").json()["uri_max_bytes"] == URI_MAX_BYTES
+    meanings = {e["code"]: e["meaning"] for e in client.get(f"{P}/vocabulary").json()["errors"]}
+    assert "`uri_max_bytes`" in meanings["uri_too_long"]
 
 
 @pytest.mark.parametrize(
@@ -96,31 +102,24 @@ def test_many_unknown_body_keys_are_refused_cheaply(client: TestClient, monkeypa
     from idtrack_web_api import app as app_module
 
     read: list[int] = []
-    made: list[int] = []
-    hook, refusal = app_module._no_duplicates, app_module.invalid_request_error  # noqa: SLF001 - its hook, counted
+    hook = app_module._no_duplicates  # noqa: SLF001 - its hook, counted
 
     def counted_hook(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         read.append(len(pairs))
         return hook(pairs)
 
-    def counted_refusal(problems: list[dict[str, Any]], *rest: Any) -> Any:
-        made.append(len(problems))
-        return refusal(problems, *rest)
-
     monkeypatch.setattr(app_module, "_no_duplicates", counted_hook)
-    monkeypatch.setattr(app_module, "invalid_request_error", counted_refusal)
     for keys in (20_000, 60_000):
         read.clear()
-        made.clear()
         body = {"identifiers": ["A"], **{f"k{i}": 1 for i in range(keys)}}
         response = client.post(BATCH, json=body)
-        assert code_of(response) == "invalid_request"
+        # A key the body does not take is the mistake of a query parameter the endpoint does not take: one code.
+        assert code_of(response) == "unknown_parameter"
         error = response.json()["error"]
-        assert len(error["details"]) == 20
+        assert len(error["details"]) == 20 and error["argument"] == "k0" and "identifiers" in error["allowed"]
         assert f"and {keys - 20} more" in error["message"]
         assert len(response.content) < 6000
         assert read == [keys + 1]  # one object, each of its keys once
-        assert made == [keys]  # one refusal, of every unknown key
 
 
 def test_one_release_rule_in_query_and_body(client: TestClient) -> None:

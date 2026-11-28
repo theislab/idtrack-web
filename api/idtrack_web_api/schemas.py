@@ -238,6 +238,21 @@ class ValidationDetail(BaseModel):
         ..., description="Where the problem is: `query`, `path` or `body`, then the field."
     )
     message: str = Field(..., description="What is wrong.")
+    limit: str | None = Field(
+        default=None,
+        description=(
+            "For a request over a bound (`413`, `414`): the bound's key in `GET /api/v1/limits` (`batch_max`, "
+            "`body_max_bytes`, `uri_max_bytes`); absent otherwise."
+        ),
+    )
+    most: int | None = Field(default=None, description="For a request over a bound: the bound's value.")
+    given: int | None = Field(
+        default=None,
+        description=(
+            "For a request over a bound: the request's size in the bound's unit; `null` where it is not known (a "
+            "body refused while it still arrives)."
+        ),
+    )
 
 
 class Progress(BaseModel):
@@ -271,7 +286,13 @@ class ErrorBody(BaseModel):
     allowed: list[str | int] | None = Field(
         ..., description="The values the argument accepts, where they can be listed."
     )
-    details: list[ValidationDetail] | None = Field(..., description="For `invalid_request`: every problem found.")
+    details: list[ValidationDetail] | None = Field(
+        ...,
+        description=(
+            "Every problem found, for `invalid_request` and `invalid_identifier`; for a request over a bound (`413`, "
+            "`414`), the bound (`limit`, `most`) and the request's size (`given`)."
+        ),
+    )
     request_id: str = Field(
         ...,
         description=(
@@ -610,15 +631,19 @@ class StatusTerm(Term):
 
 
 class CautionTerm(BaseModel):
-    """A class of evidence of the cautions, its tone and meaning, and the limitation it falls under."""
+    """A class of evidence of the cautions, its tone and meaning, and the limitations its marks can fall under."""
 
     model_config = _STRICT
     code: str = Field(..., description="The code, as `cautions[].code` carries it.")
     tone: Literal["caution", "note"] = Field(..., description="`caution` (review the answer) or `note`.")
     meaning: str = Field(..., description="What it means, in the API's words.")
     reads_path: bool = Field(..., description="Whether its rule reads the path (its steps, nodes or bridges).")
-    limitation: str | None = Field(
-        ..., description="The address of the section of IDTrack's documented limitations of this class, if any."
+    limitations: list[str] = Field(
+        ...,
+        description=(
+            "The addresses of every section of IDTrack's documented limitations that a mark of this class can name; "
+            "each answer's mark names the one that applies to it (`limitation`), or none."
+        ),
     )
     source: Literal["idtrack-web"] = Field(..., description="The API's own table (`api/idtrack_web_api/cautions.py`).")
 
@@ -764,6 +789,9 @@ class LimitsResponse(BaseModel):
     batch_max: int = Field(..., description="The most identifiers of one batch.")
     identifier_max_length: int = Field(..., description="The longest identifier or name, in characters.")
     body_max_bytes: int = Field(..., description="The largest request body, in bytes.")
+    uri_max_bytes: int = Field(
+        ..., description="The longest path and query of a request, in bytes (`414 uri_too_long` beyond)."
+    )
     response_max_bytes: int = Field(
         ..., description="The largest answer, in bytes; a larger one is refused, never cut."
     )
@@ -1294,6 +1322,13 @@ class ShowcaseQueryItem(BaseModel):
 
     model_config = _STRICT
     query: ShowcaseQuery = Field(..., description="The conversion as `GET .../convert` takes it.")
+    cautions: list[str] = Field(
+        ...,
+        description=(
+            "The codes of its answer's `cautions`, in their order (`cautions` of `GET /api/v1/vocabulary`): a "
+            "conversion that shows a code, one request away."
+        ),
+    )
 
 
 class ShowcaseQueryCase(ShowcaseQueryItem):
@@ -1468,6 +1503,17 @@ FROM_RELEASE_RULE = (
     "release of the list's source to read it as it was then (`POST .../source-inference` finds it for a list)."
 )
 
+#: The one rule of dating a list by its source inference, stated in the schema, the endpoint, README and the texts for
+#: programs: IDTrack's margin (its documentation, "Where a list comes from") decides, and no other threshold.
+SOURCE_RELEASE_RULE = (
+    "Where `inference.margin` is a number, `from_release` is the best origin's release: send it as `from_release` "
+    "when the list is converted, so each identifier is read as it was then. Where `inference.margin` is `null`, no "
+    "origin lies outside the band, so the list does not date itself: `from_release` is `null`, and the list is "
+    "converted without it (each identifier read at its own release), the band kept beside the results. Several "
+    "origins of the band can find as many identifiers as the best; the best is the first of them in IDTrack's order "
+    "(by count, then by origin)."
+)
+
 #: The most characters of a database name the API passes on (the longest of Ensembl's is under 50).
 DATABASE_MAX_LENGTH = 200
 
@@ -1592,9 +1638,8 @@ class SourceInferenceResponse(BaseModel):
     from_release: int | None = Field(
         ...,
         description=(
-            "The release of the best origin: the release to send as `from_release` when the list is converted, so each "
-            "identifier is read as it was then; `null` in mode `assembly` (an origin without a release) or with no "
-            "band."
+            f"The release to send as `from_release` when the list is converted, or `null`. {SOURCE_RELEASE_RULE} "
+            "It is `null` too in mode `assembly` (an origin without a release) and with no band."
         ),
     )
     inference: SourceInferenceModel = Field(  # type: ignore[valid-type]
@@ -1651,6 +1696,7 @@ class EachDatabaseResponse(BaseModel):
 __all__ = [
     "DATABASE_MAX_LENGTH",
     "FROM_RELEASE_RULE",
+    "SOURCE_RELEASE_RULE",
     "BatchArguments",
     "BatchRequest",
     "BatchResponse",

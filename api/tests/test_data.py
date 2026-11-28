@@ -173,6 +173,23 @@ def test_the_lineages_file_is_required(tmp_path: Path) -> None:
     path.unlink()
     with pytest.raises(DataError, match=r"lineages file of sus_scrofa.*cannot be read.*publish the graphs again"):
         prepare(DirectoryStore(root), default_manifest_key(), ())
+    # A lineages file of another layout (its values mean something else) is refused by its layout.
+    older_file = json.loads(content) | {"layout": lineages.FILE_LAYOUT - 1}
+    older_bytes = lineages.file_bytes(older_file)
+    path.write_bytes(older_bytes)
+    changed = json.loads(manifest_bytes(manifest))
+    sha256 = hashlib.sha256(older_bytes).hexdigest()
+    changed["graphs"][0]["lineages"] = {
+        "key": f"idtrack/{GRAPH_FORMAT_VERSION}/sus_scrofa/{sha256}.lineages.json",
+        "sha256": sha256,
+        "size": len(older_bytes),
+    }
+    (root / changed["graphs"][0]["lineages"]["key"]).write_bytes(older_bytes)
+    (root / "older_file.json").write_text(json.dumps(changed))
+    registry = registry_of(settings_of(root, manifest_key="older_file.json"))
+    loaded = registry.graphs["sus_scrofa"]
+    with pytest.raises(DataError, match=rf"of layout {lineages.FILE_LAYOUT - 1}; this server reads layout 2.*publish"):
+        lineages.read(loaded.lineages, loaded.entry)
     # A lineages file whose bytes are the manifest's but whose graph is not (the digest it records).
     other = json.loads(content)
     other["content_digest"] = "0" * 64

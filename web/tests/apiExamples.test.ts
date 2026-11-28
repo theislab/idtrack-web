@@ -224,8 +224,8 @@ describe("the examples", () => {
     const own = recordedRequest(convert);
     expect(own?.values).toMatchObject({
       organism: "homo_sapiens",
-      identifier: "ENSG00000141510",
-      from_release: "100",
+      identifier: "AGPAT9",
+      from_release: "80",
       final_database: "HGNC Symbol",
       to_release: "",
     });

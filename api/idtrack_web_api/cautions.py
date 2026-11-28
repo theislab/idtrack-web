@@ -22,24 +22,28 @@ import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
+from idtrack.ids import NUMBERED_SUFFIX
+
 from idtrack_web_api import limitations
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
 Tone = Literal["caution", "note"]
 
-#: Every class of evidence: its tone, what it means (the vocabulary's text), and the section of IDTrack's
-#: limitations that describes it (its anchor, a key of :py:data:`idtrack_web_api.limitations.SECTIONS`), if any.
-CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
+#: Every class of evidence: its tone, what it means (the vocabulary's text), and every section of IDTrack's limitations
+#: that can describe one of its marks (anchors, keys of :py:data:`idtrack_web_api.limitations.SECTIONS`): a mark names
+#: the one that applies to its answer (the only one, where the class has one), or none.
+CAUTIONS: dict[str, tuple[Tone, str, tuple[str, ...]]] = {
     "bridge": (
         "caution",
         (
-            "The best answer is reached through a bridge: where Ensembl's history gives a gene no successor, the walk "
-            "left it through an id it carries and entered another gene that carries the same id. That is IDTrack's "
-            "inference; no record of Ensembl states it."
+            "The best answer is reached through a bridge: where Ensembl's history gives the gene no successor "
+            "(walking back: no predecessor), the walk passes to another gene that carried the same id after it "
+            "(before it), where their places overlap or cannot be compared (the path's `bridges` give each check). "
+            "That is IDTrack's inference, not Ensembl's record."
         ),
-        "answers-that-only-a-bridge-reaches",
+        ("answers-that-only-a-bridge-reaches",),
     ),
     "bridge_beside": (
         "caution",
@@ -48,7 +52,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "lived beside the gene it leaves rather than after it. A bridge's gene is a plausible successor at that "
             "place, not one that Ensembl's history proves, and here the two genes overlap in time."
         ),
-        "answers-that-only-a-bridge-reaches",
+        ("answers-that-only-a-bridge-reaches",),
     ),
     "bridge_rival": (
         "caution",
@@ -56,7 +60,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "The bridge taken enters the gene nearest in releases, while another gene, reached by a bridge from the "
             "same gene through ids the bridge taken does not pass, ranks below by the bridge's gap alone."
         ),
-        "a-retired-gene-whose-accession-another-gene-holds-today",
+        ("a-retired-gene-whose-accession-another-gene-holds-today",),
     ),
     "runner_named": (
         "caution",
@@ -66,7 +70,12 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "with its gene from the release it was read at, or ranked by the candidates' evidence at that release, and "
             "at the target release the authority gives it to another gene."
         ),
-        "a-symbol-of-the-name-authority-can-answer-another-gene",
+        (
+            "a-symbol-of-the-name-authority-can-answer-another-gene",
+            "among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",
+            "without-a-release-a-string-is-what-it-means-today",
+            "symbols-typed-in-small-letters-where-symbols-are-written-in-capitals",
+        ),
     ),
     "name_elsewhere": (
         "caution",
@@ -75,7 +84,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "only, and no gene of it has the name from a name authority or as Ensembl's display name: the databases "
             "left out give the name to other genes (ranked below, or among the copies set apart)."
         ),
-        "a-name-that-another-source-gives-another-gene",
+        ("a-name-that-another-source-gives-another-gene",),
     ),
     "own_continuation": (
         "caution",
@@ -83,7 +92,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "The best answer's path leaves the entry gene's stable id while the id itself lived on: a candidate ranked "
             "below follows the id to a later version, and a branch outranks the id's own continuation."
         ),
-        "a-branch-can-outrank-the-gene-s-own-continuation",
+        ("a-branch-can-outrank-the-gene-s-own-continuation",),
     ),
     "projected_symbols": (
         "note",
@@ -91,7 +100,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "The database asked is a symbol database of the graph that is not the organism's name authority: it holds "
             "another authority's symbols as Ensembl projects them onto the organism's genes."
         ),
-        None,
+        (),
     ),
     "places_apart": (
         "caution",
@@ -99,15 +108,26 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "A step of Ensembl's history on the best answer's path joins two genes that do not lie at one place: the "
             "walk follows Ensembl's record, which moved the gene."
         ),
-        "an-id-that-ensembl-moves-to-another-place",
+        ("an-id-that-ensembl-moves-to-another-place",),
     ),
     "places_unknown": (
         "caution",
         (
-            "Steps of the best answer's path join genes that never lie on one assembly at the same time: where "
-            "Ensembl publishes no mapping of the two assemblies, their places cannot be compared."
+            "A bridge of the best answer's path joins genes that never lie on one assembly at the same time, and "
+            "nothing tells them apart (a sequence of one name, or a scaffold): their places cannot be compared, so the "
+            "bridge was taken without a check of places. Where the graph holds no mapping of Ensembl's between the "
+            "two assemblies, genes across the change are told apart only by the names of their chromosomes."
         ),
-        "places-across-an-assembly-change",
+        ("places-across-an-assembly-change",),
+    ),
+    "history_places_unknown": (
+        "note",
+        (
+            "A step of Ensembl's history on the best answer's path joins genes that never lie on one assembly at the "
+            "same time, and nothing tells them apart (a sequence of one name, or a scaffold): their places cannot be "
+            "compared. The walk follows Ensembl's record, as at every step of its history."
+        ),
+        (),
     ),
     "outside_reference": (
         "caution",
@@ -115,7 +135,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "Every gene of the best answer lies outside the reference sequence at the target release (on a haplotype, "
             "a patch or an alternative locus): the answer holds no gene of the reference sequence."
         ),
-        "copies-on-patches-and-alternative-loci",
+        ("copies-on-patches-and-alternative-loci",),
     ),
     "bare_number": (
         "caution",
@@ -124,12 +144,12 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "only at an earlier release than the target: it was read as an id of a database of that time, which may "
             "not be the one meant. Name the database as `from_database` to read it in one database only."
         ),
-        "numbers-that-several-numbering-schemes-share",
+        ("numbers-that-several-numbering-schemes-share",),
     ),
     "unscored": (
         "caution",
         ("The best answer's path holds history steps between two different stable ids to which Ensembl gave no score."),
-        None,
+        (),
     ),
     "final_other_release": (
         "caution",
@@ -137,7 +157,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "The id in the database asked is attached, at the target release, to a transcript or translation the gene "
             "had at another release, not to the gene itself."
         ),
-        None,
+        (),
     ),
     "read_at_another_release": (
         "caution",
@@ -145,32 +165,35 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "The graph does not hold the identifier at the release given; it was read at another release, where the "
             "graph holds it: the answer is what the identifier meant there."
         ),
-        None,
+        (),
     ),
     "match_synonym": (
         "caution",
         "The identifier was read as a synonym, not as the name or id itself.",
-        None,
+        (
+            "symbols-typed-in-small-letters-where-symbols-are-written-in-capitals",
+            "single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol",
+        ),
     ),
     "match_copy": (
         "caution",
         "The item was read as the copy of another item of the batch (a name with `-1`, `.1` or `_1` appended).",
-        "single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol",
+        ("single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol",),
     ),
     "match_case": (
         "caution",
         "The identifier matched only without letter case.",
-        None,
+        (),
     ),
     "match_separator": (
         "caution",
         "The identifier matched only with its separators taken as one.",
-        None,
+        (),
     ),
     "match_version_newer_than_graph": (
         "caution",
         ("The identifier's version is newer than any version the graph holds: it was read as the latest version held."),
-        None,
+        (),
     ),
     "other_release": (
         "caution",
@@ -179,7 +202,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "other genes than the best answer, part of it, or none: a list made at that time means those. Read it at "
             "such a release (`from_release`) to have what it meant then."
         ),
-        "without-a-release-a-string-is-what-it-means-today",
+        ("without-a-release-a-string-is-what-it-means-today",),
     ),
     "other_release_same_gene": (
         "note",
@@ -187,12 +210,12 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "At other releases the same string is read otherwise (as another id, or matched another way) but answers "
             "the same genes as the best answer: the release a list was made at does not change its answer."
         ),
-        None,
+        (),
     ),
     "other_reading": (
         "caution",
         "The same string is also read as another id, with another answer.",
-        None,
+        ("single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol",),
     ),
     "listed_as_copy": (
         "note",
@@ -200,7 +223,10 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "The best answer is also listed among the copies the result sets apart (`alternative_locus_genes`): the "
             "answer is the gene, and code that drops the genes of that list would drop it."
         ),
-        "copies-on-patches-and-alternative-loci",
+        (
+            "copies-on-patches-and-alternative-loci",
+            "the-grch37-gene-ids-of-lrg-records-list-their-answer-among-the-copies",
+        ),
     ),
     "number_read": (
         "note",
@@ -208,7 +234,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "The identifier is a bare number, read in every database whose ids are numbers; name the database as "
             "`from_database` to read it in one database only."
         ),
-        "numbers-that-several-numbering-schemes-share",
+        ("numbers-that-several-numbering-schemes-share",),
     ),
     "one_gene": (
         "note",
@@ -216,46 +242,64 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "The targets are every id the best gene carries in the database asked: IDTrack converts at the level of "
             "the gene, not the counterpart of the identifier alone."
         ),
-        None,
+        (),
     ),
     "split_ranked": (
         "note",
         (
-            "The best answer descends through a split of Ensembl's history, and other successors were reached: "
-            "IDTrack ranks the successors of a split by Ensembl's scores and the candidates' evidence, not by which "
-            "of them lies where the old gene lay."
+            "The runner-up leaves the best answer's path where Ensembl's history branches (a split; walking back, the "
+            "genes that merged), and Ensembl's scores or the candidates' annotation decided between them: IDTrack "
+            "ranks the successors of a split (walking back, its ancestors) by these, not by which of them lies where "
+            "the gene the walk comes from lies."
         ),
-        "among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",
+        ("among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",),
     ),
     "also_read_same_step": (
         "note",
         "The same string is also read as another id at the same step.",
-        None,
+        (),
     ),
     "match_version_not_judged": (
         "note",
         "The identifier's version was not judged (`version_not_judged`).",
-        None,
+        (),
     ),
     "match_unicode": (
         "note",
         "The identifier was read after a Unicode normalisation.",
-        None,
+        (),
     ),
     "match_punctuation": (
         "note",
         "The identifier was read with punctuation removed.",
-        None,
+        (),
     ),
     "match_par_y": (
         "note",
         "A gene's copy on the Y chromosome's pseudoautosomal region was read as its gene.",
-        None,
+        (),
     ),
     "match_lrg": (
         "note",
         "An LRG record was read as its gene.",
-        None,
+        (),
+    ),
+    "cross_reference": (
+        "note",
+        (
+            "The answer is read through, or answers in, a database of accessions (`kind` `accession` of `GET "
+            "/api/v1/organisms/{organism}/databases`): its ids reach the graph as Ensembl's cross-references, so an "
+            "id answers the gene Ensembl gives it, also where the database's own file gives it another gene, or none."
+        ),
+        ("ensembl-s-cross-references-against-the-databases-own-files",),
+    ),
+    "target_at_other_releases": (
+        "note",
+        (
+            "No gene of the answer has an id in the database asked at the target release (`no_target`), but the "
+            "database gives the gene ids at other releases: those releases are named, and the latest of them asked."
+        ),
+        (),
     ),
     "lowest_score": (
         "note",
@@ -263,7 +307,7 @@ CAUTIONS: dict[str, tuple[Tone, str, str | None]] = {
             "The lowest of Ensembl's mapping scores on the best answer's path, stated exactly (the candidate's score "
             "is the product of the scores along its path)."
         ),
-        None,
+        (),
     ),
 }
 
@@ -276,6 +320,7 @@ PATH_CODES = frozenset(
         "own_continuation",
         "places_apart",
         "places_unknown",
+        "history_places_unknown",
         "outside_reference",
         "split_ranked",
         "lowest_score",
@@ -307,17 +352,31 @@ class Facts:
             the first a conversion to a release can end in is the organism's name authority there.
         authority_at: The organism's name authority at a release, or ``None`` where the graph holds none there.
         holders: The genes to which a database gives a name (not as a synonym, in any letter case) at a release, each
-            with the first release from which it holds the name there without a break (IDTrack's ``genes_named``).
+            with the first release from which it holds the name there without a break and the name as the database
+            spells it at the release (IDTrack's ``genes_named``).
         symbols_of: The symbols of genes at a release in a database: the best targets of IDTrack's conversion of each
             gene (read at that release, to it, without bridges), as the page shows a gene's symbol.
         asked: The database the conversion asked for (``None``: Ensembl genes).
+        mappings: The pairs of assemblies (earlier, later) whose mapping of Ensembl's the graph carried places by (the
+            graph's record, ``assembly_mappings``).
+        assembly_names: Each assembly's name (``GET /api/v1/organisms/{organism}``).
+        kinds: Each database's kind (``kind`` of ``GET /api/v1/organisms/{organism}/databases``).
+        spellings: The spellings that databases give a name of the graph at a release, each with whether it is a
+            synonym there (IDTrack's ``genes_named`` in any letter case).
+        held_at: The releases at which a database gives a gene (any version of its stable id) an id, not as a synonym
+            (IDTrack's ``names_of``).
     """
 
     symbol_databases: tuple[str, ...] = ()
     authority_at: Callable[[int], str | None] = lambda _release: None
-    holders: Callable[[str, str, int], dict[str, int]] = lambda _name, _database, _release: {}
+    holders: Callable[[str, str, int], dict[str, tuple[int, str]]] = lambda _name, _database, _release: {}
     symbols_of: Callable[[list[str], int, str], dict[str, list[str]]] = lambda _genes, _release, _database: {}
     asked: str | None = None
+    mappings: frozenset[tuple[int, int]] = frozenset()
+    assembly_names: Mapping[int, str] = field(default_factory=dict)
+    kinds: Mapping[str, str] = field(default_factory=dict)
+    spellings: Callable[[str, int], list[tuple[str, bool]]] = lambda _name, _release: []
+    held_at: Callable[[str, str], list[int]] = lambda _gene, _database: []
 
 
 def limitation_url(anchor: str | None) -> str | None:
@@ -347,15 +406,39 @@ def _plural(count: int, one: str, many: str | None = None) -> str:
     return f"{count} {one if count == 1 else (many or one + 's')}"
 
 
+#: The letters whose names begin with a vowel sound, which an initialism read letter by letter begins with.
+_VOWEL_LETTERS = frozenset("AEFHILMNORSX")
+#: Beginnings of words written with a vowel but spoken with a consonant (``a UniProt``, ``a one``, ``a European``).
+_CONSONANT_SOUNDS = ("uni", "use", "usu", "eu", "one")
+
+
+def _article(word: str) -> str:
+    """Return the indefinite article of a word by its first sound: ``an EntrezGene id``, ``an NCBI``, ``a UniProt``.
+
+    An initialism (two capitals first) is read by its letters' names; any other word by its first letter, but for the
+    beginnings that a vowel spells with a consonant's sound.
+    """
+    text = word.strip("`")
+    if len(text) >= 2 and text[0].isupper() and text[1].isupper():
+        return "an" if text[0] in _VOWEL_LETTERS else "a"
+    if text[:1].lower() in {"a", "e", "i", "o", "u"} and not text.lower().startswith(_CONSONANT_SOUNDS):
+        return "an"
+    return "a"
+
+
+#: The dash between a run's first and last release (an en dash, as the site writes every range).
+RANGE_DASH = "\N{EN DASH}"
+
+
 def _ranges(releases: list[int]) -> str:
-    """Return releases as runs: ``52-60, 70``."""
+    """Return releases as runs, a run's ends joined by :py:data:`RANGE_DASH`: ``52`` dash ``60, 70``."""
     runs: list[list[int]] = []
     for release in sorted(releases):
         if runs and release == runs[-1][1] + 1:
             runs[-1][1] = release
         else:
             runs.append([release, release])
-    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in runs)
+    return ", ".join(str(a) if a == b else f"{a}{RANGE_DASH}{b}" for a, b in runs)
 
 
 def _rank_words(ranks: list[int]) -> str:
@@ -363,7 +446,7 @@ def _rank_words(ranks: list[int]) -> str:
 
 
 def _active(active: list[Any]) -> str:
-    return ", ".join(f"{a} on" if b is None else str(a) if a == b else f"{a}-{b}" for a, b in active)
+    return ", ".join(f"{a} on" if b is None else str(a) if a == b else f"{a}{RANGE_DASH}{b}" for a, b in active)
 
 
 def _shared(left: list[Any], right: list[Any]) -> tuple[int, int | None] | None:
@@ -423,6 +506,13 @@ class _Context:
                     seen.add(index)
                     self.steps.append(step)
         self.explained = r.get("path") is not None and bool(self.steps)
+
+    @property
+    def backward(self) -> bool:
+        """Whether the walk goes back in releases (to a target release before the release read)."""
+        r = self.result
+        frm, to = r.get("from_release"), r.get("to_release")
+        return frm is not None and to is not None and to < frm
 
     def step(self, index: int) -> dict[str, Any] | None:
         steps = (self.result.get("path") or {}).get("steps") or []
@@ -508,9 +598,9 @@ def _bridge(c: _Context) -> list[Mark]:
             f"through {_plural(most, 'bridge')}",
             f"The best answer is reached through {_plural(most, 'bridge')}"
             + (f" (through {', '.join(map(_code, through))})" if through else "")
-            + ": where Ensembl's history gives a gene no successor, the walk leaves it through an id it carries and "
-            "enters another gene that carries the same id. That is IDTrack's inference; no record of Ensembl "
-            "states it.",
+            + f": where Ensembl's history gives the gene no {'predecessor' if c.backward else 'successor'}, the walk "
+            f"passes to another gene that carried the same id {'before' if c.backward else 'after'} it, where their "
+            "places overlap or cannot be compared. That is IDTrack's inference, not Ensembl's record.",
         )
     ]
 
@@ -628,7 +718,9 @@ def _runner_named(c: _Context) -> list[Mark]:
     def holder(gene: str) -> str:
         rank = ranks.get(_stable(gene))
         where = f"rank {rank}" if rank is not None else "not among the candidates"
-        return f"{_code(gene)} ({where}; since release {holders[gene]})"
+        return f"{_code(gene)} ({where}; since release {holders[gene][0]})"
+
+    spelt = list(dict.fromkeys(name for _, name in holders.values()))
 
     frm = r.get("from_release")
     at_own = frm == to
@@ -641,24 +733,30 @@ def _runner_named(c: _Context) -> list[Mark]:
         + (", where its gene's successors are ranked by Ensembl's scores" if split else "")
         + f"; at {to} the authority gives the name to another gene."
     )
+    case_only = typed not in spelt  # the authority writes the name in another letter case than typed
     anchor = (
-        "a-symbol-of-the-name-authority-can-answer-another-gene"
+        "symbols-typed-in-small-letters-where-symbols-are-written-in-capitals"
+        if case_only
+        else "a-symbol-of-the-name-authority-can-answer-another-gene"
         if at_own
         else "among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place"
         if split
         else "without-a-release-a-string-is-what-it-means-today"
     )
     genes = "a gene" if len(others) == 1 else "genes"
+    written = f" (written {_list(list(map(_code, spelt)))})" if case_only else ""
+    ask_as = spelt[0] if case_only and len(spelt) == 1 else typed
     return [
         _mark(
             "runner_named",
             f"{authority} gives {_code(typed)} to another gene at {to}",
-            f"At release {to}, {authority} gives {_code(typed)} to {_list([holder(g) for g in others])}, {genes} "
-            f"outside the best answer; of the best answer, {_list(best_names)}. {how} Ask {_code(typed)} at release "
-            f"{to} to read the name as it is then.",
+            f"At release {to}, {authority} gives {_code(typed)}{written} to {_list([holder(g) for g in others])}, "
+            f"{genes} outside the best answer; of the best answer, {_list(best_names)}. {how} Ask {_code(ask_as)} at "
+            f"release {to} to read the name as it is then.",
             limitation=anchor,
             alert=True,
-            ask={"words": f"Ask {typed} at release {to}", "from_release": to, "to_release": to},
+            ask={"words": f"Ask {ask_as} at release {to}", "from_release": to, "to_release": to}
+            | ({"identifier": ask_as} if ask_as != typed else {}),
         )
     ]
 
@@ -805,41 +903,150 @@ def _places_apart(c: _Context) -> list[Mark]:
     ]
 
 
+def _per_path(counts: list[int], one: str, many: str) -> str:
+    """Return a count of things on the best answer's path, per path where a tie holds several.
+
+    For example ``2 steps on each of the 6 tied answers' paths``.
+    """
+    if len(counts) == 1:
+        return f"{_plural(counts[0], one, many)} on the best answer's path"
+    if len(set(counts)) == 1:
+        return f"{_plural(counts[0], one, many)} on each of the {len(counts)} tied answers' paths"
+    return f"{min(counts)} to {max(counts)} {many} on the {len(counts)} tied answers' paths"
+
+
+def _mapping_words(c: _Context, pairs: list[tuple[int, int]]) -> str:
+    """Say per pair of assemblies (earlier, later) whether the graph holds Ensembl's mapping of the two.
+
+    As the graph's record states it (``assembly_mappings``); with one, the mapping carried no base of the earlier gene's
+    place onto the later assembly (else the two places would have been compared).
+    """
+
+    def name(assembly: int) -> str:
+        return c.facts.assembly_names.get(assembly) or f"assembly {assembly}"
+
+    held = [p for p in pairs if p in c.facts.mappings]
+    none = [p for p in pairs if p not in c.facts.mappings]
+    words = []
+    if none:
+        words.append(
+            "Ensembl publishes no mapping of "
+            + _list([f"{name(a)} onto {name(b)}" for a, b in none])
+            + ": only the names of chromosomes tell genes apart across it"
+        )
+    if held:
+        words.append(
+            "Ensembl's mapping of "
+            + _list([f"{name(a)} onto {name(b)}" for a, b in held])
+            + " carries none of the earlier gene's bases"
+        )
+    return "; ".join(words)
+
+
+def _assemblies(step: dict[str, Any]) -> tuple[int, int] | None:
+    """A history step's two assemblies in Ensembl's order, where both are known and differ.
+
+    The assembly that serves its old release, then the one that serves its new release.
+    """
+    a, b = step.get("old_assembly"), step.get("assembly")
+    if a is None or b is None or a == b:
+        return None
+    return (int(a), int(b))
+
+
+def _bridge_assemblies(c: _Context, source: str, target: str) -> tuple[int, int] | None:
+    """A bridge's two assemblies in Ensembl's order: the earlier gene's last place's, then the later gene's first."""
+
+    def ends(node: str) -> tuple[tuple[int, int], tuple[int, int]] | None:
+        held = [
+            (int(run[0]), int(run[1] if run[1] is not None else run[0]), int(p["assembly"]))
+            for p in (c.nodes.get(node) or {}).get("places") or []
+            for run in p.get("releases", [])
+        ]
+        if not held:
+            return None
+        return min((a, k) for a, _, k in held), max((b, k) for _, b, k in held)
+
+    one, other = ends(source), ends(target)
+    if one is None or other is None:
+        return None
+    earlier, later = (one, other) if one[0] <= other[0] else (other, one)
+    pair = (earlier[1][1], later[0][1])
+    return pair if pair[0] != pair[1] else None
+
+
 def _places_unknown(c: _Context) -> list[Mark]:
+    """A bridge whose two genes' places cannot be compared: IDTrack's inference taken without a check of places."""
     if not c.explained:
         return []
-    history = sum(
-        1
-        for s in c.steps
-        if s.get("kind") in _HISTORY
-        and s.get("places") == "other_assemblies"
-        and s.get("old_assembly") != s.get("assembly")
-    )
     records = (c.result.get("path") or {}).get("bridges") or []
-    bridges = sum(
-        1
-        for pair in _best_bridges(c)
-        if any(
-            b.get("taken") and (b.get("source"), b.get("target")) == pair and b.get("places") == "other_assemblies"
-            for b in records
+
+    def unknown(candidate: dict[str, Any]) -> list[tuple[str, str]]:
+        return [
+            pair
+            for pair in _bridges_taken(c, candidate)
+            if any(
+                b.get("taken") and (b.get("source"), b.get("target")) == pair and b.get("places") == "other_assemblies"
+                for b in records
+            )
+        ]
+
+    per_path = [unknown(x) for x in _distinct(c.bests)]
+    counts = [len(found) for found in per_path]
+    if not any(counts):
+        return []
+    pairs = list(
+        dict.fromkeys(
+            p for found in per_path for source, target in found if (p := _bridge_assemblies(c, source, target))
         )
     )
-    n = history + bridges
-    if not n:
-        return []
-    parts = [
-        p
-        for p in (_plural(history, "history step") if history else "", _plural(bridges, "bridge") if bridges else "")
-        if p
-    ]
+    most = max(counts)
+    mapping = _mapping_words(c, pairs)
     return [
         _mark(
             "places_unknown",
-            "places not compared across assemblies" if n == 1 else f"{n} steps across assemblies, places not compared",
-            f"{_list(parts)} of the best answer's path join{'s' if n == 1 else ''} genes that never lie on one "
-            "assembly "
-            "at the same time, and nothing tells them apart: where Ensembl publishes no mapping of the two "
-            "assemblies, their places cannot be compared.",
+            "a bridge across assemblies, places not compared" if most == 1 else f"{most} bridges across assemblies",
+            f"{_per_path(counts, 'bridge', 'bridges')} join{'s' if counts == [1] else ''} genes that never share "
+            "an assembly, and nothing tells them apart (a sequence of one name, or a scaffold): taken without "
+            "comparing places" + (f". {mapping[0].upper()}{mapping[1:]}." if mapping else "."),
+        )
+    ]
+
+
+def _history_places_unknown(c: _Context) -> list[Mark]:
+    """A step of Ensembl's history whose two genes' places cannot be compared: Ensembl's record, followed as such."""
+    if not c.explained:
+        return []
+
+    def unknown(candidate: dict[str, Any]) -> list[dict[str, Any]]:
+        return [
+            s
+            for s in c.steps_of(candidate)
+            if s.get("kind") in _HISTORY and s.get("places") == "other_assemblies" and _assemblies(s) is not None
+        ]
+
+    per_path = [unknown(x) for x in _distinct(c.bests)]
+    counts = [len(found) for found in per_path]
+    if not any(counts):
+        return []
+    first = next(found[0] for found in per_path if found)
+    pairs = list(dict.fromkeys(p for found in per_path for s in found if (p := _assemblies(s)) is not None))
+    mapping = _mapping_words(c, pairs)
+    most = max(counts)
+    return [
+        _mark(
+            "history_places_unknown",
+            "Ensembl's step across assemblies, places not compared"
+            if most == 1
+            else f"{most} of Ensembl's steps across assemblies, places not compared",
+            (
+                f"Ensembl's step at {c.event(first)} joins"
+                if counts == [1]
+                else f"{_per_path(counts, "step of Ensembl's history", "steps of Ensembl's history")}, the first at "
+                f"{c.event(first)}, join"
+            )
+            + " genes that never share an assembly, and nothing tells them apart (a sequence of one name, or a "
+            "scaffold)" + (f"; {mapping}" if mapping else "") + ". The walk follows Ensembl's record.",
         )
     ]
 
@@ -897,7 +1104,7 @@ def _listed_as_copy(c: _Context) -> list[Mark]:
             f"{', '.join(map(_code, listed))}, the best answer, is also listed among the copies the result sets apart "
             "(`alternative_locus_genes`). The answer is the gene; code that drops the genes of that list from a result "
             "would drop it.",
-            **({"limitation": _LRG_COPY} if lrg else {}),
+            limitation=_LRG_COPY if lrg else "copies-on-patches-and-alternative-loci",
         )
     ]
 
@@ -935,17 +1142,19 @@ def _number(c: _Context) -> list[Mark]:
     if old:
         text = (
             f"{what}, and a number is read in every database whose ids are numbers. The graph holds it last at release "
-            f"{r['from_release']}, as a {read} id{f' (version {version})' if version else ''}, and read it there (the "
+            f"{r['from_release']}, as {_article(read)} {read} id{f' (version {version})' if version else ''}, and "
+            "read it there (the "
             f"release was inferred: no database holds it at release {r.get('to_release')}). If it is another "
             "database's number (an NCBI gene id, for example), name that database as the source database"
             f"{', or write it without the version' if version else ''}.{other_text}"
         )
     else:
         text = (
-            f"{what}, read as a {read} id at release {r['from_release']}. A number is read in every database whose ids "
+            f"{what}, read as {_article(read)} {read} id at release {r['from_release']}. A number is read in every "
+            "database whose ids "
             f"are numbers; to read it in one database only, name it as the source database.{other_text}"
         )
-    label = f"a number read as a {read} id of release {r['from_release']}" if old else f"a number read as a {read} id"
+    label = f"a number read as {_article(read)} {read} id" + (f" of release {r['from_release']}" if old else "")
     extra: dict[str, Any] = {}
     if version and others:
         extra["ask"] = {"words": f"Ask {digits} without the version", "identifier": digits}
@@ -972,22 +1181,58 @@ def _one_gene(c: _Context) -> list[Mark]:
     ]
 
 
+#: The criteria by which a branch of Ensembl's history is ranked: its scores, then the genes' annotation.
+_BRANCH_CRITERIA = frozenset({"score", "annotation"})
+
+
+def _step_key(step: dict[str, Any]) -> tuple[Any, ...]:
+    return (step.get("kind"), step.get("source"), step.get("target"), step.get("old_release"), step.get("new_release"))
+
+
 def _split_ranked(c: _Context) -> list[Mark]:
+    """The runner-up leaves a best answer's path at a branch of Ensembl's history, and the branch's ranking decided."""
     r = c.result
-    if not c.explained or r.get("no_target"):
+    if not c.explained or r.get("no_target") or r.get("decided_by") not in _BRANCH_CRITERIA:
         return []
-    split = next((s for s in c.steps if s.get("kind") == "history" and s.get("reason") in _SPLITS), None)
+    runner = next((x for x in r.get("candidates", []) if not x.get("best")), None)
+    if runner is None:
+        return []
+    theirs = c.steps_of(runner)
+    split = None
+    for best in _distinct(c.bests):
+        ours = c.steps_of(best)
+        at = next((i for i, (a, b) in enumerate(zip(ours, theirs, strict=False)) if _step_key(a) != _step_key(b)), None)
+        if at is None:
+            continue
+        a, b = ours[at], theirs[at]
+        branches = a.get("source") == b.get("source") and all(
+            x.get("kind") == "history" and x.get("reason") in _SPLITS for x in (a, b)
+        )
+        if branches:
+            split = a
+            break
+    if split is None:
+        return []
     others = {x["gene"] for x in r.get("candidates", []) if not x.get("best")}
-    if split is None or not others:
-        return []
+    reason = str(split["reason"]).replace("_", " ")
+    many = len(others) != 1
+    reached = f"{_plural(len(others), 'other gene')} {'were' if many else 'was'} reached"
+    by = "Ensembl's scores" if r.get("decided_by") == "score" else "the genes' annotation"
+    if c.backward:
+        return [
+            _mark(
+                "split_ranked",
+                "walked back through a merge: its ancestors ranked by score, not by place",
+                f"Walked back through Ensembl's {reason} at {c.event(split)}, {reached}: the genes that merged, "
+                f"ranked by {by}, not by which lay where the later gene lies.",
+            )
+        ]
     return [
         _mark(
             "split_ranked",
             "a split: its successors ranked by score, not by place",
-            f"The path of the best answer passes Ensembl's {str(split['reason']).replace('_', ' ')} at "
-            f"{c.event(split)}, and {_plural(len(others), 'other gene')} {'was' if len(others) == 1 else 'were'} "
-            "reached. IDTrack ranks the successors of a split by Ensembl's scores and the candidates' evidence, not by "
-            "which of them lies where the old gene lay.",
+            f"At Ensembl's {reason} at {c.event(split)} the runner-up leaves the best answer's path, and {reached}: "
+            f"the successors are ranked by {by}, not by which lies where the old gene lay.",
         )
     ]
 
@@ -1036,6 +1281,17 @@ def _read_elsewhere(c: _Context) -> list[Mark]:
     ]
 
 
+#: How a string matched, by the last step of ``match``, in words (IDTrack's ``MATCH_STEPS`` says each in full).
+_MATCH_WORDS = {
+    "exact": "exactly",
+    "case": "when letter case is ignored",
+    "separator": "when '-', '_' and '.' are taken as one character (and letter case is ignored)",
+    "version": "with the version written after it",
+    "version_newer_than_graph": "as the latest version the graph holds",
+    "version_not_judged": "without its version, which is not judged",
+}
+
+
 def _match(c: _Context) -> list[Mark]:
     r = c.result
     match = r.get("match")
@@ -1045,9 +1301,16 @@ def _match(c: _Context) -> list[Mark]:
     step = parts.pop()
     synonym = "synonym" in parts
     loose = step in {"case", "separator"}
+    suffix = NUMBERED_SUFFIX.match(str(r.get("query_id", "")).strip()) is not None
     found: list[tuple[str, str, str | None]] = []
     if synonym:
-        anchor = "symbols-typed-in-small-letters-where-symbols-are-written-in-capitals" if loose else None
+        anchor = (
+            "single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol"
+            if step == "separator" and suffix
+            else "symbols-typed-in-small-letters-where-symbols-are-written-in-capitals"
+            if step == "case"
+            else None
+        )
         found.append(("match_synonym", "read as a synonym", anchor))
     if "copy" in parts:
         found.append(("match_copy", "read as a copy of another item", None))
@@ -1059,8 +1322,25 @@ def _match(c: _Context) -> list[Mark]:
     if step == "version_not_judged":
         found.append(("match_version_not_judged", "version not judged", None))
     found += [(code, words, None) for prefix, (code, words) in _MATCH_NOTES.items() if prefix in parts]
-    text = f"{_code(r.get('query_id'))} matched {_code(r.get('graph_id') or '—')} as {_code(match)}."
-    return [_mark(code, words, text, **({"limitation": a} if a else {})) for code, words, a in found]
+    if not found:
+        return []
+    query, node = str(r.get("query_id", "")), r.get("graph_id")
+    release = r.get("from_release")
+    spelt = [
+        name
+        for name, is_synonym in (c.facts.spellings(node, release) if node is not None and release is not None else [])
+        if is_synonym == synonym
+    ]
+    spelling = next((x for x in spelt if x == query.strip()), spelt[0] if spelt else node)
+    what = "the synonym" if synonym else "the name or id"
+    how = _MATCH_WORDS.get(step, f"as `{step}`")
+    graph_node = f" (the graph's node {_code(node)})" if node is not None and node != spelling else ""
+    text = (
+        f"{_code(query)} matched {what} {_code(spelling or '—')} {how}{graph_node}"
+        + (f", at release {release}" if release is not None else "")
+        + "."
+    )
+    return [_mark(code, words, text, limitation=a) for code, words, a in found]
 
 
 def _read_at_words(r: dict[str, Any]) -> str:
@@ -1117,6 +1397,7 @@ def _readings(c: _Context) -> list[Mark]:
                     f"At releases {at}, {_code(r.get('query_id'))} {meant}; read there, it answers {genes} at release "
                     f"{r.get('to_release')}{part}. {_read_at_words(r)}; a list made at that other time means {those}.",
                     read_at=releases[-1],
+                    ask={"words": f"Read it at release {releases[-1]}", "from_release": releases[-1]},
                 )
             )
             continue
@@ -1129,11 +1410,9 @@ def _readings(c: _Context) -> list[Mark]:
                 else f"another reading: {_code(reading.get('graph_id'))}",
                 f"{_code(r.get('query_id'))} is also read as {_code(reading.get('graph_id'))} (matched as "
                 f"{_code(reading.get('match'))}; its answer: {genes}).",
-                **(
-                    {"limitation": "single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol"}
-                    if reading.get("reason") == "make_unique_suffix"
-                    else {}
-                ),
+                limitation="single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol"
+                if not same and reading.get("reason") == "make_unique_suffix"
+                else None,
             )
         )
     return out
@@ -1153,6 +1432,59 @@ def _projected_symbols(c: _Context) -> list[Mark]:
             "symbol databases: it holds another authority's symbols as Ensembl projects them onto this organism's "
             f"genes. The organism's own name authority is {authority}.",
             ask={"words": f"Ask in {authority}", "final_database": authority},
+        )
+    ]
+
+
+def _cross_reference(c: _Context) -> list[Mark]:
+    """The answer is read through, or answers in, a database of accessions: Ensembl's cross-references decide it."""
+    r = c.result
+    if not c.bests or r.get("status") not in {"converted", "tie"}:
+        return []
+    read = [
+        d
+        for d in dict.fromkeys(d for x in c.bests for d in x.get("entry_databases", []))
+        if c.facts.kinds.get(d) == "accession"
+    ]
+    asked = r.get("final_database")
+    answers = [asked] if asked and c.facts.kinds.get(asked) == "accession" else []
+    if not read and not answers:
+        return []
+    parts = []
+    if read:
+        parts.append(f"{_code(r.get('query_id'))} was read as {_article(read[0])} {_list(read)} id")
+    if answers:
+        parts.append(f"the answer's ids are {asked}'s")
+    databases = list(dict.fromkeys([*read, *answers]))
+    return [
+        _mark(
+            "cross_reference",
+            f"{_list(databases)}: Ensembl's cross-references",
+            f"{' and '.join(parts)}: the answer is the gene Ensembl's cross-references give, and the database's own "
+            "file can give another gene, or none.",
+        )
+    ]
+
+
+def _target_at_other_releases(c: _Context) -> list[Mark]:
+    """No gene of the answer has an id in the database asked at the target release; the database names it at others."""
+    r = c.result
+    asked = c.facts.asked
+    to = r.get("to_release")
+    if not r.get("no_target") or not asked or to is None or not c.bests:
+        return []
+    genes = list(dict.fromkeys(x["gene"] for x in c.bests))[:SYMBOLS_MAX]
+    held = sorted({int(release) for g in genes for release in c.facts.held_at(g, asked)} - {int(to)})
+    if not held:
+        return []
+    nearest = min(held, key=lambda release: (abs(release - to), -release))
+    return [
+        _mark(
+            "target_at_other_releases",
+            f"{asked} names the gene at releases {_ranges(held)}",
+            f"{asked} gives {_list(list(map(_code, genes)))} no id at release {to}, but does at releases "
+            f"{_ranges(held)}.",
+            ask={"words": f"Ask to release {nearest}", "to_release": nearest},
         )
     ]
 
@@ -1184,6 +1516,7 @@ RULES: tuple[Callable[[_Context], list[Mark]], ...] = (
     _own_continuation,
     _places_apart,
     _places_unknown,
+    _history_places_unknown,
     _outside_reference,
     _listed_as_copy,
     _number,
@@ -1195,6 +1528,8 @@ RULES: tuple[Callable[[_Context], list[Mark]], ...] = (
     _match,
     _readings,
     _projected_symbols,
+    _cross_reference,
+    _target_at_other_releases,
     _lowest_score,
 )
 
@@ -1219,7 +1554,11 @@ def cautions_of(result: dict[str, Any], facts: Facts | None = None) -> list[dict
     made = []
     for rule in RULES:
         for mark in rule(c):
-            tone, _, anchor = CAUTIONS[mark["code"]]
+            tone, _, anchors = CAUTIONS[mark["code"]]
+            anchor = mark["limitation"] if "limitation" in mark else anchors[0] if len(anchors) == 1 else None
+            if anchor is not None and anchor not in anchors:
+                msg = f"{mark['code']}: {anchor} is not among the limitations of its class"
+                raise ValueError(msg)
             ask = mark.get("ask")
             made.append(
                 {
@@ -1227,7 +1566,7 @@ def cautions_of(result: dict[str, Any], facts: Facts | None = None) -> list[dict
                     "tone": tone,
                     "label": mark["label"],
                     "text": mark["text"],
-                    "limitation": limitation_url(mark.get("limitation", anchor)),
+                    "limitation": limitation_url(anchor),
                     "alert": bool(mark.get("alert", False)),
                     "ask": None
                     if ask is None
@@ -1246,7 +1585,8 @@ def vocabulary_terms() -> list[dict[str, Any]]:
     """Return the cautions table of /vocabulary.
 
     Returns:
-        list[dict[str, Any]]: Per code its tone, meaning, whether it reads the path, and its limitation's address.
+        list[dict[str, Any]]: Per code its tone, meaning, whether it reads the path, and the addresses of every
+        limitation one of its marks can name.
     """
     return [
         {
@@ -1254,10 +1594,10 @@ def vocabulary_terms() -> list[dict[str, Any]]:
             "tone": tone,
             "meaning": meaning,
             "reads_path": code in PATH_CODES,
-            "limitation": limitation_url(anchor),
+            "limitations": [limitations.url(a) for a in anchors],
             "source": "idtrack-web",
         }
-        for code, (tone, meaning, anchor) in CAUTIONS.items()
+        for code, (tone, meaning, anchors) in CAUTIONS.items()
     ]
 
 

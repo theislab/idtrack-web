@@ -70,7 +70,7 @@
        "method": "GET",
        "path": "/api/v1/organisms/{organism}/databases",
        "operation_id": "databases_by_release",
-       "summary": "What a conversion to each release can end in: a release-by-database matrix, and each assembly's"
+       "summary": "What a conversion to each release can end in: a release-by-database matrix, and each assembly's databases"
       },
       {
        "method": "GET",
@@ -157,9 +157,9 @@
   "status": {
    "responses": {
     "application/json": {
-     "sampled_at": "2026-11-28T12:21:40.929Z",
-     "started_at": "2026-11-28T12:19:49.342Z",
-     "uptime_seconds": 111.58660598099232,
+     "sampled_at": "2026-11-28T23:12:20.041Z",
+     "started_at": "2026-11-28T23:09:09.255Z",
+     "uptime_seconds": 190.78623920492828,
      "sample_interval_seconds": 1.0,
      "memory_sample_interval_seconds": 5.0,
      "cache_seconds": 1.0,
@@ -168,92 +168,92 @@
      "workers_exited": 0,
      "last_worker_exit_at": null,
      "master": {
-      "started_at": "2026-11-28T12:19:49.342Z",
+      "started_at": "2026-11-28T23:09:09.255Z",
       "cpu_share": 0.0,
-      "cpu_seconds": 164.26,
-      "rss_bytes": 5136015360,
-      "pss_bytes": 1713826816,
-      "uss_bytes": 7028736,
-      "cpu_sample_age_seconds": 0.8822387624531984,
-      "memory_sample_age_seconds": 4.829683704301715
+      "cpu_seconds": 201.41,
+      "rss_bytes": 5160345600,
+      "pss_bytes": 1961890816,
+      "uss_bytes": 353742848,
+      "cpu_sample_age_seconds": 0.47883091401308775,
+      "memory_sample_age_seconds": 2.4795847022905946
      },
      "workers": [
       {
        "worker": 1,
-       "started_at": "2026-11-28T12:21:30.530Z",
+       "started_at": "2026-11-28T23:12:01.897Z",
        "cpu_share": 0.0,
-       "cpu_seconds": 0.47000000000000003,
-       "rss_bytes": 5126467584,
-       "pss_bytes": 1713543168,
-       "uss_bytes": 7286784,
-       "cpu_sample_age_seconds": 0.8236556518822908,
-       "memory_sample_age_seconds": 4.957986228168011,
-       "requests": 0,
+       "cpu_seconds": 2.8600000000000003,
+       "rss_bytes": 5212209152,
+       "pss_bytes": 2027469824,
+       "uss_bytes": 428978176,
+       "cpu_sample_age_seconds": 0.15880913194268942,
+       "memory_sample_age_seconds": 2.159420548006892,
+       "requests": 83,
        "in_flight": 0,
        "searches_running": 0,
        "searches_waiting": 0,
        "sending_bytes": 0,
-       "last_60_seconds": 0,
-       "errors_4xx": 0,
+       "last_60_seconds": 83,
+       "errors_4xx": 5,
        "errors_5xx": 0
       },
       {
        "worker": 2,
-       "started_at": "2026-11-28T12:21:30.753Z",
-       "cpu_share": 0.0,
-       "cpu_seconds": 0.31,
-       "rss_bytes": 5127233536,
-       "pss_bytes": 1717711872,
-       "uss_bytes": 15581184,
-       "cpu_sample_age_seconds": 0.8825077395886183,
-       "memory_sample_age_seconds": 4.8844867292791605,
-       "requests": 3,
+       "started_at": "2026-11-28T23:12:02.105Z",
+       "cpu_share": 0.009996271062262562,
+       "cpu_seconds": 3.8,
+       "rss_bytes": 5292498944,
+       "pss_bytes": 2111416320,
+       "uss_bytes": 519274496,
+       "cpu_sample_age_seconds": 0.47909089736640453,
+       "memory_sample_age_seconds": 2.663667355198413,
+       "requests": 128,
        "in_flight": 0,
        "searches_running": 0,
        "searches_waiting": 0,
        "sending_bytes": 0,
-       "last_60_seconds": 3,
-       "errors_4xx": 0,
+       "last_60_seconds": 128,
+       "errors_4xx": 10,
        "errors_5xx": 0
       }
      ],
      "cpu": {
-      "cores_used": 0.0,
-      "share_of_available": 0.0,
-      "cores_available": 12.0,
-      "affinity_cores": 12,
+      "cores_used": 0.009996271062262562,
+      "share_of_available": 0.0006247669413914102,
+      "cores_available": 16.0,
+      "affinity_cores": 16,
       "quota_cores": null,
       "source": "affinity"
      },
      "memory": {
-      "rss_bytes": 15389716480,
-      "pss_bytes": 5145081856,
-      "uss_bytes": 29896704,
-      "limit_bytes": 107374182400,
-      "limit_used_bytes": 89368150016,
+      "rss_bytes": 15665053696,
+      "pss_bytes": 6100776960,
+      "uss_bytes": 1301995520,
+      "limit_bytes": 193273528320,
+      "limit_used_bytes": 103198576640,
       "source": "cgroup"
      },
      "requests": {
-      "total": 3,
+      "total": 211,
       "in_flight": 0,
       "searches_running": 0,
       "searches_waiting": 0,
       "connections_waiting": 0,
       "searches_queued": 0,
       "sending_bytes": 0,
-      "last_60_seconds": 3,
-      "errors_4xx": 0,
+      "last_60_seconds": 211,
+      "errors_4xx": 15,
       "errors_5xx": 0,
       "lost": 0,
       "status_requests": 1,
       "latency": {
-       "count": 3,
+       "count": 211,
        "most_recent": 1000,
        "window_seconds": 300.0,
-       "p50_ms": 3.681328147649765,
-       "p95_ms": 99.12735223770142,
-       "p99_ms": 99.12735223770142,
-       "max_ms": 99.12735223770142
+       "p50_ms": 8.285479620099068,
+       "p95_ms": 104.09049084410071,
+       "p99_ms": 539.6785470657051,
+       "max_ms": 1241.8870190158486
       }
      },
      "history": {
@@ -261,9 +261,15 @@
       "most_samples": 90,
       "samples": [
        {
-        "sampled_at": "2026-11-28T12:21:30.817Z",
+        "sampled_at": "2026-11-28T23:12:02.202Z",
         "cores_used": null,
         "pss_bytes": null,
+        "waiting": 0
+       },
+       {
+        "sampled_at": "2026-11-28T23:12:12.744Z",
+        "cores_used": 0.47975254567268644,
+        "pss_bytes": 5627374592,
         "waiting": 0
        }
       ]
@@ -306,7 +312,7 @@
      "graph_format_version": 6,
      "manifest": {
       "key": "idtrack/6/manifest.json",
-      "sha256": "426f0c357e6eb46bfdbd2e5e3cc214b21387626fd2f7dc73aedde85ca9d8938b",
+      "sha256": "a26e9cf639bf77ea83a0bc82e6cbfd39f818626eeb431af7e15eed2cf6bb4af6",
       "size": 4549
      },
      "graphs": [
@@ -400,6 +406,7 @@
      "batch_max": 1000,
      "identifier_max_length": 256,
      "body_max_bytes": 1048576,
+     "uri_max_bytes": 16384,
      "response_max_bytes": 33554432,
      "request_seconds": 20.0,
      "queue_seconds": 10.0,
@@ -2075,7 +2082,7 @@
        "many_to_one": 0
       }
      ],
-     "compute_seconds": 27.774
+     "compute_seconds": 51.871
     }
    },
    "recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus); trimmed: `transitions` to its first 6 of 54 items",
@@ -2238,8 +2245,8 @@
       {
        "code": "unknown_parameter",
        "status": 400,
-       "title": "The request names a parameter the endpoint does not take, or names one twice.",
-       "meaning": "A query parameter the endpoint does not take, or one given more than once.",
+       "title": "The request names a parameter or a key the endpoint does not take, or names one twice.",
+       "meaning": "A query parameter or a key of the body the endpoint does not take, or a query parameter given more than once (`argument` names the first, `allowed` lists those it takes).",
        "retryable": false,
        "retry_after": false,
        "retry": "Change the request: the same request is answered the same way.",
@@ -2286,9 +2293,11 @@
       {
        "code": "bridge",
        "tone": "caution",
-       "meaning": "The best answer is reached through a bridge: where Ensembl's history gives a gene no successor, the walk left it through an id it carries and entered another gene that carries the same id. That is IDTrack's inference; no record of Ensembl states it.",
+       "meaning": "The best answer is reached through a bridge: where Ensembl's history gives the gene no successor (walking back: no predecessor), the walk passes to another gene that carried the same id after it (before it), where their places overlap or cannot be compared (the path's `bridges` give each check). That is IDTrack's inference, not Ensembl's record.",
        "reads_path": false,
-       "limitation": "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches",
+       "limitations": [
+        "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches"
+       ],
        "source": "idtrack-web"
       },
       {
@@ -2296,13 +2305,15 @@
        "tone": "caution",
        "meaning": "A bridge on the best answer's path joins two genes that both exist at one release: the gene it enters lived beside the gene it leaves rather than after it. A bridge's gene is a plausible successor at that place, not one that Ensembl's history proves, and here the two genes overlap in time.",
        "reads_path": true,
-       "limitation": "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches",
+       "limitations": [
+        "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches"
+       ],
        "source": "idtrack-web"
       }
      ]
     }
    },
-   "recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus); trimmed: `statuses` to its first 2 of 7 items, `reasons` to its first 2 of 10 items, `step_reasons` to its first 2 of 13 items, `criteria` to its first 2 of 9 items, `candidate_fields` to its first 2 of 21 items, `match_steps` to its first 2 of 6 items, `match_prefixes` to its first 2 of 6 items, `reading_reasons` to its first 2 of 5 items, `place_relations` to its first 2 of 5 items, `bridge_rules` to its first 2 of 9 items, `errors` to its first 2 of 23 items, `database_kinds` to its first 2 of 3 items, `allowances` to its first 2 of 4 items, `source_modes` to its first 2 of 4 items, `cautions` to its first 2 of 33 items",
+   "recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus); trimmed: `statuses` to its first 2 of 7 items, `reasons` to its first 2 of 10 items, `step_reasons` to its first 2 of 13 items, `criteria` to its first 2 of 9 items, `candidate_fields` to its first 2 of 21 items, `match_steps` to its first 2 of 6 items, `match_prefixes` to its first 2 of 6 items, `reading_reasons` to its first 2 of 5 items, `place_relations` to its first 2 of 5 items, `bridge_rules` to its first 2 of 9 items, `errors` to its first 2 of 23 items, `database_kinds` to its first 2 of 3 items, `allowances` to its first 2 of 4 items, `source_modes` to its first 2 of 4 items, `cautions` to its first 2 of 36 items",
    "parameters": {}
   },
   "databases_by_release": {
@@ -6970,6 +6981,16 @@
           "alert": false,
           "ask": null,
           "read_at": null
+         },
+         {
+          "code": "cross_reference",
+          "tone": "note",
+          "label": "CCDS: Ensembl's cross-references",
+          "text": "the answer's ids are CCDS's: the answer is the gene Ensembl's cross-references give, and the database's own file can give another gene, or none.",
+          "limitation": "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#ensembl-s-cross-references-against-the-databases-own-files",
+          "alert": false,
+          "ask": null,
+          "read_at": null
          }
         ]
        }
@@ -7735,41 +7756,47 @@
   "convert": {
    "responses": {
     "application/json": {
-     "query_id": "ENSG00000141510",
-     "graph_id": "ENSG00000141510",
+     "query_id": "AGPAT9",
+     "graph_id": "AGPAT9",
      "match": "exact",
      "known_versions": [],
-     "from_release": 100,
+     "from_release": 80,
      "from_release_inferred": false,
-     "from_release_given": 100,
+     "from_release_given": 80,
      "from_release_fallback": false,
      "from_databases": [
-      "base_ensembl_gene"
+      "HGNC Symbol",
+      "NCBI gene (formerly Entrezgene)",
+      "UniProtKB Gene Name",
+      "Vega gene"
      ],
      "to_release": 115,
      "final_database": "HGNC Symbol",
      "candidates": [
       {
-       "gene": "ENSG00000141510.20",
-       "target": "TP53",
+       "gene": "ENSG00000138678.12",
+       "target": "GPAT3",
        "best": true,
-       "entry_gene": "ENSG00000141510.17",
+       "entry_gene": "ENSG00000138678.9",
        "entry_databases": [
-        "base_ensembl_gene"
+        "HGNC Symbol",
+        "NCBI gene (formerly Entrezgene)",
+        "UniProtKB Gene Name",
+        "Vega gene"
        ],
-       "authority": false,
-       "display_name": false,
-       "display_rank": 2,
-       "entry_support": 1,
-       "own_version": true,
+       "authority": true,
+       "display_name": true,
+       "display_rank": 0,
+       "entry_support": 4,
+       "own_version": false,
        "final_confidence": 0,
        "bridges": 0,
        "bridge_gap": 0,
-       "score": 0.9773331776999999,
+       "score": 0.9434717808414734,
        "unscored_steps": 0,
-       "same_as_query": true,
+       "same_as_query": false,
        "external_steps": 1,
-       "history_steps": 3,
+       "history_steps": 5,
        "annotation": null,
        "path": [],
        "final_path": []
@@ -7790,8 +7817,8 @@
       {
        "code": "lowest_score",
        "tone": "note",
-       "label": "lowest Ensembl score 0.99",
-       "text": "The lowest of Ensembl's mapping scores on the path of the best answer is 0.99, at releases 111 → 112 (`ENSG00000141510.18` → `ENSG00000141510.19`). The candidate's score is the product of the scores along its path.",
+       "label": "lowest Ensembl score 0.981094",
+       "text": "The lowest of Ensembl's mapping scores on the path of the best answer is 0.981094, at releases 97 → 98 (`ENSG00000138678.11` → `ENSG00000138678.11`). The candidate's score is the product of the scores along its path.",
        "limitation": null,
        "alert": false,
        "ask": null,
@@ -7803,8 +7830,8 @@
    "recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus)",
    "parameters": {
     "organism": "homo_sapiens",
-    "identifier": "ENSG00000141510",
-    "from_release": "100",
+    "identifier": "AGPAT9",
+    "from_release": "80",
     "final_database": "HGNC Symbol"
    }
   },
@@ -8833,7 +8860,7 @@
       "message": "must be a whole number from 0 to 999999999, written in digits only, not \"115.0\""
      }
     ],
-    "request_id": "d9af830a6007497d84bbb87be1fffcae",
+    "request_id": "417394c8576a47ab8fb42ea5211c432d",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -8854,7 +8881,7 @@
      "to_release"
     ],
     "details": null,
-    "request_id": "5581e905ee3340a6b943f878cb2d8bcd",
+    "request_id": "f3e9b7dbb64042cab6a7eac6d213b72e",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -8867,7 +8894,7 @@
     "argument": "identifier",
     "allowed": null,
     "details": null,
-    "request_id": "2cbddbe595064bc391f8113f9ec2f0bc",
+    "request_id": "487b626826b8469f9089c94fd9ddb4ac",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -8949,7 +8976,7 @@
      115
     ],
     "details": null,
-    "request_id": "a16c3691cb814d67b39e61072d4cfe2e",
+    "request_id": "84c975782f3f4983b33f3cbd9e0faf67",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -8990,7 +9017,7 @@
      "miRBase label"
     ],
     "details": null,
-    "request_id": "fbc3cdb005064ef5a9fe0ddf9438b128",
+    "request_id": "16ed106e41884fdf817834ec9cfca72e",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9003,7 +9030,7 @@
     "argument": "gene",
     "allowed": null,
     "details": null,
-    "request_id": "300d66afaab248c8af919c0eb81100a4",
+    "request_id": "8820e313e3bb48b7863228cdfa9099b6",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9016,7 +9043,7 @@
     "argument": "identifier",
     "allowed": null,
     "details": null,
-    "request_id": "e38a0d0a464e412484bf7ad240c684d2",
+    "request_id": "66fc4bb9e0314d86b324c75b4f1ed821",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9029,7 +9056,7 @@
     "argument": "final_database",
     "allowed": null,
     "details": null,
-    "request_id": "5f445e04575c45b1aa3e184de9bd4def",
+    "request_id": "6e467aa72d4046fb945e6bba9cbffe2f",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9048,7 +9075,7 @@
      "sus_scrofa"
     ],
     "details": null,
-    "request_id": "60018d76f2364f8fac45b6eb990c2cc1",
+    "request_id": "1ba048f8a0784c9293e9f8a63bf7f9e0",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9063,7 +9090,7 @@
      "POST"
     ],
     "details": null,
-    "request_id": "2ef5c5faf57f496cb1b8a5a5da8ac86b",
+    "request_id": "1d5c4e7e10da42ec8f773e082cffe53d",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9075,8 +9102,19 @@
     "message": "The list has 1001 identifiers; this server takes at most 1000 per request.",
     "argument": "identifiers",
     "allowed": null,
-    "details": null,
-    "request_id": "dfce711cf3ba4716bc852012333325bd",
+    "details": [
+     {
+      "location": [
+       "body",
+       "identifiers"
+      ],
+      "message": "1001 identifiers, over `batch_max` of `/api/v1/limits` (1000).",
+      "limit": "batch_max",
+      "most": 1000,
+      "given": 1001
+     }
+    ],
+    "request_id": "0888a843f0cb4113b2fe6d81298536b4",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9089,7 +9127,7 @@
     "argument": null,
     "allowed": null,
     "details": null,
-    "request_id": "42ad005d8d92486785aa4755968adbd6",
+    "request_id": "d0eec69261eb4cd987f83e29c0e58945",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9101,8 +9139,18 @@
     "message": "The request's path and query have 17049 bytes; this server reads at most 16384.",
     "argument": null,
     "allowed": null,
-    "details": null,
-    "request_id": "465a3ff9fa8a4a95b2e25c8be4461765",
+    "details": [
+     {
+      "location": [
+       "path"
+      ],
+      "message": "17049 bytes, over `uri_max_bytes` of `/api/v1/limits` (16384).",
+      "limit": "uri_max_bytes",
+      "most": 16384,
+      "given": 17049
+     }
+    ],
+    "request_id": "1af50428d7bc4b3d88687324aba6378f",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9115,7 +9163,7 @@
     "argument": null,
     "allowed": null,
     "details": null,
-    "request_id": "42b3db37492c429b83e6a72594dda88b",
+    "request_id": "32fbeb7ad8fa4c6e835070e348aa7428",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9124,11 +9172,11 @@
   "response_too_large": {
    "error": {
     "code": "response_too_large",
-    "message": "The answer is larger than the 33554432 bytes this server sends (writing it stopped at 33563945 bytes); ask without `explain` (the paths are most of the answer) or send fewer identifiers per request.",
+    "message": "The answer is larger than the 33554432 bytes this server sends (writing it stopped at 33612871 bytes); ask without `explain` (the paths are most of the answer) or send fewer identifiers per request.",
     "argument": "explain",
     "allowed": null,
     "details": null,
-    "request_id": "db75d80a987247f2a1443240ebb1c7b0",
+    "request_id": "248dbbc39a9b4f19b21639952770932f",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9140,8 +9188,18 @@
     "message": "The request body is larger than 1048576 bytes; send fewer identifiers per request.",
     "argument": null,
     "allowed": null,
-    "details": null,
-    "request_id": "8ec05446a7a54f518daf422ddd085fa4",
+    "details": [
+     {
+      "location": [
+       "body"
+      ],
+      "message": "2000000 bytes, over `body_max_bytes` of `/api/v1/limits` (1048576).",
+      "limit": "body_max_bytes",
+      "most": 1048576,
+      "given": 2000000
+     }
+    ],
+    "request_id": "0f068470e1e048e29efa178ecd9851a0",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9154,7 +9212,7 @@
     "argument": null,
     "allowed": null,
     "details": null,
-    "request_id": "72dc257e1a0f49b3920d596ce266ed46",
+    "request_id": "d1bf8efa8e51406d97d3a8c8a515e3c7",
     "retry_after": null,
     "allowance": null,
     "progress": null
@@ -9167,7 +9225,7 @@
     "argument": null,
     "allowed": null,
     "details": null,
-    "request_id": "b2d8098cb966405aa88221bd422d73c8",
+    "request_id": "34ef959205314ae3b926aaab69a6e616",
     "retry_after": 1,
     "allowance": "searches",
     "progress": null

@@ -53,3 +53,38 @@ def test_another_gene_that_may_be_meant_is_said_with_its_way_on(human: TestClien
     assert codes[:3] == ["bridge", "bridge_beside", "bridge_rival"]
     rival = retired["cautions"][2]
     assert rival["alert"] and rival["ask"]["identifier"] == "MI0000077"
+
+
+@pytest.fixture(scope="module")
+def pig(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
+    yield from client_of("sus_scrofa", tmp_path_factory)
+
+
+def marks(client: TestClient, organism: str, **params: object) -> dict[str, dict[str, object]]:
+    data = client.get(f"{P}/organisms/{organism}/convert", params=params).json()
+    return {c["code"]: c for c in data["cautions"]}
+
+
+def test_places_not_compared_say_what_holds_for_the_answer(human: TestClient, pig: TestClient) -> None:
+    """Ensembl's own step whose places cannot be compared is a note, and the mapping the graph's record holds is never
+    said to be missing (human NCBI36 to GRCh37); a tie counts the steps on each path (pig: 2 on each of 6)."""
+    found = marks(human, "homo_sapiens", identifier="ENSG00000212867", from_release=48)
+    assert "places_unknown" not in found
+    note = found["history_places_unknown"]
+    assert note["tone"] == "note" and "no mapping" not in str(note["text"])
+    assert "mapping of NCBI36 onto GRCh37 carries none" in str(note["text"])
+    tie = marks(pig, "sus_scrofa", identifier="ENSSSCG00000055130", from_release=115, to_release=56)
+    assert "2 steps of Ensembl's history on each of the 6 tied answers' paths" in str(
+        tie["history_places_unknown"]["text"]
+    )
+    assert "no mapping of Sscrofa10.2 onto Sscrofa11.1" in str(tie["history_places_unknown"]["text"])
+
+
+def test_the_split_note_holds_only_where_a_split_decided(human: TestClient) -> None:
+    """The bridge case is decided by the bridge's gap: no split note; the split case, walked back, says ancestors."""
+    bridge = marks(human, "homo_sapiens", identifier="ENSG00000255833", from_release=115, to_release=48)
+    assert "split_ranked" not in bridge
+    split = marks(human, "homo_sapiens", identifier="ENSG00000239975", from_release=115, to_release=48)
+    assert str(split["split_ranked"]["text"]).startswith("Walked back") and "merged" in str(
+        split["split_ranked"]["text"]
+    )

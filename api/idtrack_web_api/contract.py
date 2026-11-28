@@ -34,6 +34,7 @@ from idtrack_web_api.adapter import (
     PLACE_RELATIONS,
     READING_REASONS,
     REASONS,
+    RESULT_CLASSES,
     STATUSES,
     STEP_REASONS,
 )
@@ -83,7 +84,7 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
     "showcase": (*_READ, "unknown_organism"),
     "showcase_queries": (*_READ, "unknown_organism"),
     "history": (*_READ, "unknown_organism"),
-    "lineages": (*_READ, "unknown_organism", "invalid_request"),
+    "lineages": (*_READ, "unknown_organism", "invalid_request", "unknown_identifier"),
     "convert": (
         *_SEARCH,
         "unknown_release",
@@ -208,12 +209,18 @@ HEADERS: dict[str, dict[str, Any]] = {
     },
 }
 
+#: What each criterion of the ranking compares, by IDTrack's text of the ``Candidate`` field it reads (the meanings of
+#: ``criteria`` of ``/vocabulary``), so that ``decided_by`` says where it is read what the criterion that decided means.
+CRITERION_MEANINGS: dict[str, str] = {
+    code: str(schemas.attribute_docs(RESULT_CLASSES["Candidate"]).get(code, "")) for code in CRITERIA
+}
+
 #: Where each closed set of codes is a field of a schema: (schema, property, table, whether in a list).
 _ENUMS: tuple[tuple[str, str, dict[str, str], bool], ...] = (
     ("ConversionResult", "status", STATUS_MEANINGS, False),
     ("ConversionResult", "reason", REASONS, False),
     ("ConversionResult", "reasons", REASONS, True),
-    ("ConversionResult", "decided_by", {c: f"The criterion `{c}` decided." for c in CRITERIA}, False),
+    ("ConversionResult", "decided_by", CRITERION_MEANINGS, False),
     ("OtherReading", "reason", READING_REASONS, False),
     ("PathStep", "reason", STEP_REASONS, False),
     ("PathStep", "places", PLACE_RELATIONS, False),

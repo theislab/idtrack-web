@@ -121,7 +121,9 @@ def test_each_rule_reads_what_its_meaning_says() -> None:
         "match": "exact",
     }
     found = cautions_of(result(candidates=[candidate()], other_readings=[reading]))
-    assert codes(found) == ["other_release"] and "52-54, 60" in found[0]["text"]
+    assert codes(found) == ["other_release"] and "52\N{EN DASH}54, 60" in found[0]["text"]
+    assert found[0]["read_at"] == 60 and found[0]["ask"]["from_release"] == 60  # the way to read it there
+    assert found[0]["ask"]["changes"] == ["from_release"]
     assert (
         "named another gene" in found[0]["text"]
         and "Without a release it is read as it is at release 115" in (found[0]["text"])
@@ -131,7 +133,7 @@ def test_each_rule_reads_what_its_meaning_says() -> None:
     assert [c["tone"] for c in mixed] == ["caution", "note"]
     # The name typed is the name authority's symbol of a gene ranked below at the target release, and of no best gene.
     symbols = {"G1": ["OLD1"], "G2": ["TYPED"]}
-    holders = {"G2": 61}
+    holders = {"G2": (61, "typed")}
     facts = Facts(
         symbol_databases=("HGNC Symbol",),
         authority_at=lambda _release: "HGNC Symbol",
@@ -147,12 +149,12 @@ def test_each_rule_reads_what_its_meaning_says() -> None:
     assert found[0]["ask"]["changes"] == ["from_release", "to_release"]
     assert codes(cautions_of(runner)) == []  # without the organism's symbols the rule holds nothing
     # The same where the gene that holds the name is no candidate at all: the name moved to a gene the walk never met.
-    holders = {"G7.3": 56}
+    holders = {"G7.3": (56, "typed")}
     found = cautions_of(runner, facts)
     assert codes(found)[:1] == ["runner_named"]
     assert "`G7.3` (not among the candidates; since release 56)" in found[0]["text"]
     # Where a gene of the best answer holds the name (any version of its stable id), nothing is said.
-    holders = {"G1": 48}
+    holders = {"G1": (48, "typed")}
     assert "runner_named" not in codes(cautions_of(runner, facts))
     # The best answer read through some of the databases that read the name only, with no authority nor display name.
     elsewhere = result(
@@ -235,11 +237,11 @@ def test_every_limitation_is_a_section_of_the_document_the_site_cites(
     generated = json.loads((Path(__file__).parents[2] / "web/src/generated/limitations.json").read_text("utf-8"))
     assert generated["source"] == limitations.EVERY
     assert {s["anchor"]: s["title"] for s in generated["sections"]} == limitations.SECTIONS
-    anchors = [anchor for _, _, anchor in CAUTIONS.values() if anchor is not None]
+    anchors = [anchor for _, _, held in CAUTIONS.values() for anchor in held]
     assert set(anchors) <= set(limitations.SECTIONS), set(anchors) - set(limitations.SECTIONS)
     moved = make_client(rate_per_minute=0, docs_url="https://docs.example.org/")
     for term in moved.get(f"{P}/vocabulary").json()["cautions"]:
-        assert term["limitation"] is None or term["limitation"] in {limitations.url(a) for a in anchors}
+        assert term["limitations"] == [limitations.url(a) for a in CAUTIONS[term["code"]][2]]
 
 
 def test_the_table_names_each_results_cautions(client: TestClient, cut_idtrack: API) -> None:
@@ -253,3 +255,127 @@ def test_the_table_names_each_results_cautions(client: TestClient, cut_idtrack: 
         first_rows.setdefault(int(row[tsv.COLUMNS.index("input_index")]), row[column])
     assert [first_rows[i] for i in range(len(identifiers))] == [";".join(codes(r["cautions"])) for r in data]
     assert any(first_rows.values())
+
+
+def history_step(source: str, target: str, old: int, new: int, **fields: Any) -> dict[str, Any]:
+    return {"kind": "history", "source": source, "target": target, "old_release": old, "new_release": new} | fields
+
+
+def test_places_not_compared_are_a_caution_on_bridges_and_a_note_on_ensembls_steps() -> None:
+    """Only a bridge (IDTrack's inference) whose places cannot be compared is a caution; a step of Ensembl's history
+    so is a note in the package's own reason. Steps are counted per best path ("on each of the tied answers' paths"),
+    and the missing mapping is said only for a pair of assemblies whose mapping the graph's record does not hold."""
+    steps = [
+        history_step("A.1", "B.1", 54, 55, reason="split", places="other_assemblies", old_assembly=36, assembly=37),
+        history_step("B.1", "C.1", 66, 67, reason="split", places="other_assemblies", old_assembly=37, assembly=38),
+        history_step("B.1", "D.1", 66, 67, reason="split", places="other_assemblies", old_assembly=37, assembly=38),
+    ]
+    two_paths = result(
+        status="tie",
+        from_release=48,
+        candidates=[candidate(gene="C.1", target="C.1", path=[0, 1]), candidate(gene="D.1", target="D.1", path=[0, 2])],
+        path={"nodes": [], "bridges": [], "steps": steps},
+    )
+    names = {36: "Old", 37: "Middle", 38: "New"}
+    facts = Facts(mappings=frozenset({(36, 37)}), assembly_names=names)
+    [note] = [c for c in cautions_of(two_paths, facts) if c["code"] == "history_places_unknown"]
+    assert note["tone"] == "note" and "places_unknown" not in codes(cautions_of(two_paths, facts))
+    assert "2 steps of Ensembl's history on each of the 2 tied answers' paths" in note["text"]  # 2 per path, not 3
+    assert "no mapping of Middle onto New" in note["text"]  # the record holds none for this pair
+    assert "Ensembl's mapping of Old onto Middle carries none" in note["text"]  # it holds this one: never "no mapping"
+    # A bridge whose places cannot be compared: the caution, with the bridge's assemblies.
+    nodes = [
+        {"id": "G0", "places": [{"assembly": 37, "releases": [[55, 75]]}]},
+        {"id": "G1", "places": [{"assembly": 38, "releases": [[76, 115]]}]},
+    ]
+    bridged = result(
+        from_release=60,
+        candidates=[candidate(bridges=1, path=[0, 1])],
+        path={
+            "nodes": nodes,
+            "bridges": [{"source": "G0", "target": "G1", "taken": True, "places": "other_assemblies"}],
+            "steps": [{"kind": "bridge_near", "source": "G0", "target": "X"}, {"kind": "bridge_far", "target": "G1"}],
+        },
+    )
+    [caution] = [c for c in cautions_of(bridged, facts) if c["code"] == "places_unknown"]
+    assert caution["tone"] == "caution" and "1 bridge on the best answer's path" in caution["text"]
+    assert "no mapping of Middle onto New" in caution["text"]
+
+
+def test_a_split_note_names_only_a_split_that_decided_in_the_walks_direction() -> None:
+    """The split note holds where the runner-up leaves the best path at a split and the scores (or annotation) decided;
+    walked back, the genes reached are the ones that merged (ancestors), never "successors"."""
+    steps = [
+        history_step("E.1", "S.1", 59, 60, reason="split"),
+        history_step("E.1", "T.1", 59, 60, reason="split"),
+        {"kind": "bridge_near", "source": "S.1", "target": "X"},
+    ]
+    forward = result(
+        from_release=50,
+        decided_by="score",
+        candidates=[
+            candidate(gene="S.1", target="S.1", path=[0]),
+            candidate(gene="T.1", target="T.1", best=False, path=[1]),
+        ],
+        path={"nodes": [], "bridges": [], "steps": steps},
+    )
+    [note] = [c for c in cautions_of(forward) if c["code"] == "split_ranked"]
+    assert "successors" in note["text"] and "ancestors" not in note["label"]
+    # Another criterion decided (the bridge's gap): the split did not, so nothing is said of it.
+    assert "split_ranked" not in codes(cautions_of(forward | {"decided_by": "bridge_gap"}))
+    # The runner-up shares the split and leaves the path later: not the split's doing.
+    later = forward | {
+        "candidates": [
+            candidate(gene="S.1", target="S.1", path=[0]),
+            candidate(gene="Y", target="Y", best=False, path=[0, 2]),
+        ]
+    }
+    assert "split_ranked" not in codes(cautions_of(later))
+    backward = forward | {"from_release": 115, "to_release": 48}
+    [back] = [c for c in cautions_of(backward) if c["code"] == "split_ranked"]
+    assert back["text"].startswith("Walked back") and "merged" in back["text"] and "successors" not in back["text"]
+
+
+def test_limitations_are_named_by_rules_read_from_the_answer_and_the_graph() -> None:
+    """Each documented limitation the answer's own fields reveal is linked by a general rule: an accession database's
+    ids (Ensembl's cross-references), a single-cell suffix read with separators as one, a synonym in another letter
+    case, a name the authority spells otherwise only by case; and a target the database gives at other releases."""
+    facts = Facts(kinds={"EntrezGene": "accession", "HGNC Symbol": "label"})
+    number = result(query_id="100425060", graph_id="100425060", from_databases=["EntrezGene"])
+    number |= {"candidates": [candidate(entry_databases=["EntrezGene"])]}
+    [cross] = [c for c in cautions_of(number, facts) if c["code"] == "cross_reference"]
+    assert cross["limitation"].endswith("#ensembl-s-cross-references-against-the-databases-own-files")
+    assert "an EntrezGene id" in cross["text"]
+    [read] = [c for c in cautions_of(number, facts) if c["code"] == "number_read"]
+    assert "an EntrezGene id" in read["text"] and "a EntrezGene" not in read["text"]
+    by_label = number | {"candidates": [candidate(entry_databases=["HGNC Symbol"])]}
+    assert "cross_reference" not in codes(cautions_of(by_label, facts))
+    suffix = cautions_of(
+        result(query_id="CAV1-1", graph_id="Cav1.1", match="synonym:separator", candidates=[candidate()])
+    )
+    assert suffix[0]["limitation"].endswith("#single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol")
+    plain = cautions_of(result(query_id="AB-C", graph_id="ABC", match="synonym:separator", candidates=[candidate()]))
+    assert plain[0]["code"] == "match_synonym" and plain[0]["limitation"] is None
+    # The match said in words, quoting the database's spelling, the graph's node apart.
+    spelt = replace(facts, spellings=lambda _name, _release: [("C17orf44", True)])
+    [synonym] = cautions_of(
+        result(query_id="C17orf44", graph_id="C17ORF44", match="synonym:exact", candidates=[candidate()]), spelt
+    )
+    assert synonym["text"].startswith("`C17orf44` matched the synonym `C17orf44` exactly (the graph's node `C17ORF44`)")
+    assert ":" not in synonym["text"].split("`")[-1]  # no code of the match in its words
+    # A name the authority gives another gene, typed in another letter case: the letter-case limitation.
+    authority = Facts(
+        symbol_databases=("VGNC Symbol",),
+        authority_at=lambda _release: "VGNC Symbol",
+        holders=lambda _name, _database, _release: {"G2": (101, "AFP")},
+    )
+    typed = result(query_id="afp", graph_id="afp", match="synonym:exact", candidates=[candidate()])
+    [runner] = [c for c in cautions_of(typed, authority) if c["code"] == "runner_named"]
+    assert runner["limitation"].endswith("#symbols-typed-in-small-letters-where-symbols-are-written-in-capitals")
+    assert runner["ask"]["identifier"] == "AFP"
+    # No target at the release asked, but the database gives the gene ids at others: they are named, the nearest asked.
+    held = Facts(asked="MGI Symbol", held_at=lambda _gene, _database: [61, 62, 115])
+    none = result(status="no_target", no_target=True, from_release=52, to_release=52, candidates=[candidate()])
+    [other] = cautions_of(none, held)
+    assert other["code"] == "target_at_other_releases" and other["ask"]["to_release"] == 61
+    assert "61\N{EN DASH}62, 115" in other["text"]

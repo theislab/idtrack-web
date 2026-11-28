@@ -134,7 +134,7 @@ describe("the cautions and notes of the verdict", () => {
     expect(lines[0]?.textContent).toMatch(/^Another gene may be the one meant: /);
     const bridge = lines.find((l) => l.textContent.startsWith("Through 1 bridge"));
     expect(bridge?.textContent).toMatch(
-      /^Through 1 bridge: that is IDTrack's inference; no record of Ensembl states it\./,
+      /^Through 1 bridge: that is IDTrack's inference, not Ensembl's record\./,
     );
     // Each line ends in a sentence and carries a visible (i) that opens what it rests on.
     for (const line of lines) {
@@ -182,22 +182,28 @@ describe("the cautions and notes of the verdict", () => {
           `Known limitation of IDTrack: ${mark.limitation.title} (IDTrack's documentation, opens in a new tab) ↗`,
         );
     }
-    // The split's rule is said once on its card (its meaning repeats the answer's sentence); the limitation's title
-    // beside it is a link.
+    // The bridge decided (its gap), not a split: no split's rule is said of this answer.
+    expect(marks.some((m) => m.kind === "split_ranked")).toBe(false);
+  });
+
+  it("says the split's rule once, walked back as the genes that merged", () => {
+    show("convert_showcase_split");
+    openTab(/^Evidence/);
+    // The split's rule is said once on its card; the limitation's title beside it is a link.
     const split = [...document.querySelectorAll(".evidence-list__item")].find((i) =>
-      i.textContent.includes("successors of a split"),
+      i.textContent.includes("the genes that merged"),
     );
     const said = (split?.querySelector(".evidence__card")?.textContent ?? "").replace(
       split?.querySelector(".evidence__card-limitation")?.textContent ?? "",
       "",
     );
-    expect((said.match(/successors of a split/g) ?? []).length).toBe(1);
+    expect((said.match(/ranked by Ensembl's scores/g) ?? []).length).toBe(1);
   });
 
   it("reads a class's standing claim only where the answer's own text closes with it", () => {
     const marks = evidenceOf(load("convert_showcase_bridge"), vocabulary);
     const bridge = marks.find((m) => m.kind === "bridge");
-    expect(bridge && standingClaim(bridge)).toBe("That is IDTrack's inference; no record of Ensembl states it.");
+    expect(bridge && standingClaim(bridge)).toBe("That is IDTrack's inference, not Ensembl's record.");
     for (const mark of marks.filter((m) => m.kind !== "bridge")) expect(standingClaim(mark)).toBeNull();
   });
 });

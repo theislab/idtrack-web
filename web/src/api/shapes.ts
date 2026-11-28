@@ -97,7 +97,7 @@ export const SCHEMAS: Record<string, Shape> = {
       tone: "string",
       meaning: "string",
       reads_path: "boolean",
-      limitation: { u: ["string", "null"] },
+      limitations: { a: "string" },
       source: "string",
     },
   },
@@ -323,6 +323,7 @@ export const SCHEMAS: Record<string, Shape> = {
       batch_max: "integer",
       identifier_max_length: "integer",
       body_max_bytes: "integer",
+      uri_max_bytes: "integer",
       response_max_bytes: "integer",
       request_seconds: "number",
       queue_seconds: "number",
@@ -492,8 +493,8 @@ export const SCHEMAS: Record<string, Shape> = {
       explain: "boolean",
     },
   },
-  ShowcaseQueryCase: { o: { query: { r: "ShowcaseQuery" }, kind: "string" } },
-  ShowcaseQueryItem: { o: { query: { r: "ShowcaseQuery" } } },
+  ShowcaseQueryCase: { o: { query: { r: "ShowcaseQuery" }, cautions: { a: "string" }, kind: "string" } },
+  ShowcaseQueryItem: { o: { query: { r: "ShowcaseQuery" }, cautions: { a: "string" } } },
   ShowcaseResponse: {
     o: {
       organism: "string",
@@ -558,7 +559,10 @@ export const SCHEMAS: Record<string, Shape> = {
     o: { code: "string", meaning: { u: ["string", "null"] }, source: "string", answers_requested_database: "boolean" },
   },
   Term: { o: { code: "string", meaning: { u: ["string", "null"] }, source: "string" } },
-  ValidationDetail: { o: { location: { a: { u: ["string", "integer"] } }, message: "string" } },
+  ValidationDetail: {
+    o: { location: { a: { u: ["string", "integer"] } }, message: "string" },
+    opt: { limit: { u: ["string", "null"] }, most: { u: ["integer", "null"] }, given: { u: ["integer", "null"] } },
+  },
   VersionResponse: {
     o: {
       api_version: "string",

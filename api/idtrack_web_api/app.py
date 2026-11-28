@@ -40,7 +40,7 @@ import idtrack_web_api
 from idtrack_web_api import contract, docs, history, lineages, schemas, service, showcase, tsv, writing
 from idtrack_web_api.adapter import FORMAT_VERSION, idtrack_commit, idtrack_version, organism_aliases
 from idtrack_web_api.config import DOCS_URL, Settings
-from idtrack_web_api.errors import ApiError, error_json, listed
+from idtrack_web_api.errors import ApiError, bound_detail, error_json, listed
 from idtrack_web_api.frontend import (
     SITE_TEXT_CACHE,
     Frontend,
@@ -51,7 +51,7 @@ from idtrack_web_api.frontend import (
     sitemap_xml,
 )
 from idtrack_web_api.graphs import LoadedGraph, Registry
-from idtrack_web_api.guard import API_PREFIX, CONNECTION, SEND_MIN_RATE, STATUS_PATH, Guard
+from idtrack_web_api.guard import API_PREFIX, CONNECTION, SEND_MIN_RATE, STATUS_PATH, URI_MAX_BYTES, Guard
 from idtrack_web_api.limits import NETWORK_SHARE, READ_SHARE, RateLimiter, SearchSlot
 from idtrack_web_api.monitor import CACHE_SECONDS, LoadMonitor
 from idtrack_web_api.vocabulary import vocabulary
@@ -61,6 +61,8 @@ log = logging.getLogger("idtrack_web_api")
 T = TypeVar("T")
 #: The most problems an ``invalid_request`` answer lists (the message says how many more there were).
 DETAILS_MAX = 20
+#: An id with its version (``ENSG00000141510.18``): its lineage is its stable id's.
+_VERSIONED = re.compile(r"^[A-Za-z0-9_]+\.[0-9]+$")
 _DIGITS = re.compile(r"[0-9]{1,9}")
 #: The page of one organism's graph (``web/src/lib/routes.ts``), its name as the path writes it.
 ORGANISM_PAGE = re.compile(r"^/organisms/([^/]+)/?$")
@@ -487,14 +489,18 @@ def read_json_body(
         msg = f"it must be a JSON object, not {_JSON_TYPES.get(type(data).__name__, 'that')}"
         raise refuse(msg)
     unknown = [k for k in data if k not in model.model_fields]
-    if unknown:
-        refusal = invalid_request_error(
-            [{"location": ["body", k], "message": "is a key the body does not take"} for k in unknown],
-            "The body is not valid",
-            list(model.model_fields),
+    if unknown:  # the same mistake as a query parameter the endpoint does not take: the same code
+        msg = "unknown_parameter"
+        raise ApiError(
+            msg,
+            f"The body holds {'a key' if len(unknown) == 1 else 'keys'} the endpoint does not take: "
+            f"{listed(unknown, DETAILS_MAX)}; it takes {listed(list(model.model_fields))}.",
+            argument=unknown[0],
+            allowed=list(model.model_fields),
+            details=[
+                {"location": ["body", k], "message": "is a key the body does not take"} for k in unknown[:DETAILS_MAX]
+            ],
         )
-        refusal.message = f"{refusal.message[:-1]}; it takes {listed(list(model.model_fields))}."
-        raise refusal
     try:
         return model.model_validate(data)
     except pydantic.ValidationError as error:
@@ -1028,7 +1034,9 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         response_model=None,
         responses=responses("databases_by_release", {"model": schemas.DatabasesResponse, "description": "The matrix."}),
         tags=["organisms"],
-        summary="What a conversion to each release can end in: a release-by-database matrix, and each assembly's",
+        summary=(
+            "What a conversion to each release can end in: a release-by-database matrix, and each assembly's databases"
+        ),
         operation_id="databases_by_release",
         description=(
             "For every release of the graph, the databases a conversion to it can end in (a release-by-database "
@@ -1130,9 +1138,10 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             "family, given whole: first the families of the genes the showcase's answers name, then the others in "
             "a fixed order (the digest of each one's smallest id), until `limit` ids. No event is classified by "
             "IDTrack's rules here (a split or a merge is a property of a path; see `PathStep.reason`). Computed from "
-            "the graph when it was published and read by the server at its start; the home page draws them."
+            "the graph when it was published and read by the server at its start; the home page draws them. With "
+            "`id`, one gene id's whole family alone, wherever it stands in the order."
         ),
-        dependencies=[Depends(only("limit"))],
+        dependencies=[Depends(only("limit", "id"))],
     )
     async def lineages_endpoint(
         request: Request,
@@ -1149,7 +1158,34 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                 ),
             ),
         ] = lineages.DEFAULT_LIMIT,
+        id: Annotated[  # noqa: A002 - the query parameter's name
+            str | None,
+            Query(
+                description=(
+                    "A gene id of the graph, with or without its version: its whole family alone (the same lists, "
+                    "indices from the family's first id), in place of the first families up to `limit`; "
+                    "`unknown_identifier` for an id the graph's history does not hold."
+                ),
+                examples=["ENSG00000141510"],
+                json_schema_extra={"minLength": 1, "maxLength": 64},
+            ),
+        ] = None,
     ) -> Response:
+        if id is not None:
+            if "limit" in request.query_params:
+                msg = "invalid_request"
+                raise ApiError(msg, "Give `id` or `limit`, not both: `id` answers one family alone.", argument="id")
+            table = lineage_tables[graph.organism]
+            base = id.strip()
+            family = table.family_of.get(base)
+            if family is None and _VERSIONED.match(base):
+                family = table.family_of.get(base.rsplit(".", 1)[0])
+            if family is None:
+                msg = "unknown_identifier"
+                raise ApiError(
+                    msg, f"`{base}` is no gene id of this graph's history: its lineages hold none.", argument="id"
+                )
+            return memory(lineages.family_bytes(table, family), graph)
         # The answer is a function of the families that fit, not of the limit: every limit between two families' ends
         # is one answer, written once. One not prepared at the start is cut and compressed beside the event loop, and
         # that time is charged to the client as a search's (``write`` of ``Server-Timing``).
@@ -1483,6 +1519,11 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                 f"The list has {len(identifiers)} identifiers; this server takes at most {settings.batch_max} per "
                 "request.",
                 argument="identifiers",
+                details=[
+                    bound_detail(
+                        ["body", "identifiers"], "batch_max", settings.batch_max, len(identifiers), "identifiers"
+                    )
+                ],
             )
         problems = [
             {"location": ["body", "identifiers", i], "message": problem}
@@ -1517,9 +1558,8 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             "identifier counts once at every origin (release, assembly, database, by `mode`) at which it is an "
             "identifier, read as it was at that release; the best origin is the one where most are found, and the "
             "band holds the origins the list cannot tell apart from it (a one-sided sign test at IDTrack's level "
-            "0.05). For a list from a paper, ask this first, then convert the list with the band's best release as "
-            "`from_release`, so each name is read as it was then. Refused with `unknown_identifier` when none of the "
-            "identifiers is in the graph."
+            f"0.05). For a list from a paper, ask this first. {schemas.SOURCE_RELEASE_RULE} Refused with "
+            "`unknown_identifier` when none of the identifiers is in the graph."
         ),
         dependencies=[Depends(only())],
         openapi_extra={
@@ -1541,11 +1581,12 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         def work(_deadline: float) -> dict[str, Any]:
             inference = service.source_inference(graph, identifiers, body.mode)
             best = service.named_origin(inference["band"][0], body.mode) if inference["band"] else None
+            dated = best is not None and inference["margin"] is not None  # IDTrack's margin dates the list, or not
             return {
                 "organism": graph.organism,
                 "mode": body.mode,
                 "best": best,
-                "from_release": None if best is None else best["release"],
+                "from_release": best["release"] if dated and best is not None else None,
                 "inference": inference,
             }
 
@@ -1864,6 +1905,7 @@ def limits(settings: Settings) -> dict[str, Any]:
         "batch_max": settings.batch_max,
         "identifier_max_length": settings.identifier_max_length,
         "body_max_bytes": settings.body_max_bytes,
+        "uri_max_bytes": URI_MAX_BYTES,
         "response_max_bytes": settings.response_max_bytes,
         "request_seconds": float(settings.request_seconds),
         "queue_seconds": float(settings.queue_seconds),

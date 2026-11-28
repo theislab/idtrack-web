@@ -211,6 +211,23 @@ def test_rate_limit_is_shared_by_the_workers(cut_store: Path) -> None:
     assert 50 <= passed <= 50 + int(elapsed) + 1, (passed, elapsed)
 
 
+def test_an_answer_from_memory_is_a_read_when_searches_are_used_up(cut_store: Path) -> None:
+    """An answer the worker holds is sent again as a read, also once the client's searches are used up: the cache is
+    looked up before the refusal of a search is sent (one worker, so that the answer is in the memory of the worker
+    that takes each request)."""
+    with serving(cut_store, 6, 3, boots=1, workers=1) as (base, _):
+        url = f"{base}{P}/organisms/pig/convert?identifier=NOT_A_GENE_KEPT"
+        assert get(url)[0] == 200
+        for i in range(10):  # every search of the burst, used up
+            if get(f"{base}{P}/organisms/pig/convert?identifier=NOT_A_GENE_{i}")[0] == 429:
+                break
+        else:
+            pytest.fail("the searches were never used up")
+        status, headers, _ = get(url)
+        assert status == 200, headers
+        assert headers["ratelimit"].startswith('"reads"'), headers["ratelimit"]
+
+
 def status_of(base: str) -> dict[str, Any]:
     """Return ``/status`` past the cache of the last answer."""
     time.sleep(1.1)

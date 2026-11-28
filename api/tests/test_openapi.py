@@ -82,11 +82,24 @@ def test_closed_sets_are_enumerations_of_the_vocabulary(openapi: dict[str, Any])
         assert found["enum"] == [t["code"] for t in words[key]], (schema, prop)
         assert len(found["x-enum-descriptions"]) == len(found["enum"])
         assert all(found["x-enum-descriptions"]), (schema, prop)
+    # Each criterion's description is what it compares, as the vocabulary's criteria say, never its code again.
+    decided = _enum_of(schemas["ConversionResult"]["properties"]["decided_by"])
+    assert decided["x-enum-descriptions"] == [t["meaning"] for t in words["criteria"]]
+    assert all(f"`{c}` decided" not in d for c, d in zip(decided["enum"], decided["x-enum-descriptions"], strict=True))
     assert set(_enum_of(schemas["ErrorInfo"]["properties"]["code"])["enum"]) <= set(CODES)
     match = schemas["ConversionResult"]["properties"]["match"]["anyOf"][0]
     assert match["pattern"].startswith("^((")
     text = json.dumps(openapi)
     assert re.search(r"(?<![-\w])(None|True|False)(?![-\w])", text) is None, "a Python spelling of a JSON value"
+
+
+def test_every_summary_is_a_whole_sentence(openapi: dict[str, Any]) -> None:
+    """An operation's summary is read alone (the index, README's table, the page's rows): it never ends mid-phrase."""
+    cut = re.compile(r"(?:'s|s'|\b(?:and|or|of|the|a|an|its|their))$", re.IGNORECASE)
+    for path, operations in openapi["paths"].items():
+        for method, operation in operations.items():
+            summary = operation["summary"].rstrip(".")
+            assert summary and cut.search(summary) is None, (method, path, summary)
 
 
 def test_every_endpoint_lists_its_error_codes_and_headers(openapi: dict[str, Any]) -> None:

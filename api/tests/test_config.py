@@ -142,6 +142,7 @@ def test_analytics_id(tmp_path: Path) -> None:
     assert "google" not in plain and "trusted-types idtrack-worker" in plain
     assert "script-src 'self' 'sha256-abc' https://www.googletagmanager.com/gtag/;" in counted
     assert "connect-src 'self' https://*.google-analytics.com" in counted
+    assert "img-src 'self' data:;" in counted  # no hit can leave as an image, past the page's gate
     assert "trusted-types idtrack-worker idtrack-analytics goog#html" in counted
 
 

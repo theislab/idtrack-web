@@ -57,7 +57,7 @@ OPERATIONS: dict[str, tuple[str, dict[str, str], Any]] = {
     ),
     "convert": (
         f"/api/v1/organisms/{HUMAN}/convert",
-        {"identifier": "ENSG00000141510", "from_release": "100", "final_database": "HGNC Symbol"},
+        {"identifier": "AGPAT9", "from_release": "80", "final_database": "HGNC Symbol"},
         None,
     ),
     "convert_batch": (

@@ -158,7 +158,7 @@ def test_names_errors(client: TestClient, check_response: Callable[..., Any]) ->
         ({"identifiers": ["TP53"], "to_release": 115.0}, "invalid_request"),
         ({"identifiers": ["TP53"], "to_release": True}, "invalid_request"),
         ({"identifiers": ["TP53"], "explain": "yes"}, "invalid_request"),
-        ({"identifiers": ["TP53"], "strategy": "all"}, "invalid_request"),
+        ({"identifiers": ["TP53"], "strategy": "all"}, "unknown_parameter"),
         ({"identifiers": ["TP53"], "to_release": 200}, "unknown_release"),
         ({"identifiers": ["TP53"], "final_database": "nope"}, "unknown_database"),
         ({"identifiers": ["TP53", "", "INS", "A\tB"]}, "invalid_identifier"),
@@ -203,10 +203,16 @@ def test_batch_body_errors(make_client: Callable[..., TestClient], check_respons
     assert error_of(response, check_response, BATCH, "post")["code"] == "invalid_request"
     response = client.post(url, json={"identifiers": ["A", "B", "C", "D"]})
     assert response.status_code == 413
-    assert error_of(response, check_response, BATCH, "post")["code"] == "too_many_identifiers"
-    response = client.post(url, json={"identifiers": ["A" * 200] * 3, "final_database": "x" * 2000})
+    error = error_of(response, check_response, BATCH, "post")
+    # The bound passed is named in fields, by its key in /limits, with its value and the request's size.
+    assert error["code"] == "too_many_identifiers"
+    assert [(d["limit"], d["most"], d["given"]) for d in error["details"]] == [("batch_max", 3, 4)]
+    big = json.dumps({"identifiers": ["A" * 200] * 3, "final_database": "x" * 2000}).encode()
+    response = client.post(url, content=big, headers={"content-type": "application/json"})
     assert response.status_code == 413
-    assert error_of(response, check_response, BATCH, "post")["code"] == "payload_too_large"
+    error = error_of(response, check_response, BATCH, "post")
+    assert error["code"] == "payload_too_large"
+    assert [(d["limit"], d["most"], d["given"]) for d in error["details"]] == [("body_max_bytes", 2048, len(big))]
 
     def chunks() -> Any:  # no Content-Length: the bound holds on what arrives
         yield b'{"identifiers": ['
@@ -421,6 +427,7 @@ def test_a_value_outside_a_set_is_quoted_and_the_set_listed(
             "complete",
         ]
     error = error_of(client.post(url, json={"identifiers": ["A"], "modes": "x"}), check_response, INFERENCE, "post")
+    assert error["code"] == "unknown_parameter"  # as a query parameter the endpoint does not take
     assert error["argument"] == "modes" and error["allowed"] == ["identifiers", "mode"]
     error = error_of(client.post(url, json={"identifiers": "A"}), check_response, INFERENCE, "post")
     assert error["allowed"] is None and "not a string" in error["message"]
