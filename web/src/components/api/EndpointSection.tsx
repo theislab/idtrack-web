@@ -662,7 +662,7 @@ function RecordedAnswer({
 }
 
 /** Headers in a line, each its name with the document's description on a hover card. */
-export function HeaderNames({ headers }: { headers: Header[] }) {
+function HeaderNames({ headers }: { headers: Header[] }) {
   return (
     <span className="api-headers">
       {headers.map((h, i) => (

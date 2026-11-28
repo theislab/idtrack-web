@@ -363,7 +363,7 @@ export function endpoints(document: OpenApiDocument): Endpoint[] {
 }
 
 /** The tabs of an endpoint on the page, in order; About is the first (an address that names no tab names it). */
-export const ENDPOINT_TABS = ["about", "try", "response", "examples"] as const;
+const ENDPOINT_TABS = ["about", "try", "response", "examples"] as const;
 export type EndpointTab = (typeof ENDPOINT_TABS)[number];
 
 export function isEndpointTab(id: string): id is EndpointTab {
