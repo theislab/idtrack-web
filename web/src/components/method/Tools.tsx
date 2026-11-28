@@ -426,6 +426,7 @@ export function ComparisonLimits() {
         summary="Where IDTrack was wrong on these lines"
         meta={`${groupedInteger(c.wrong.causes.reduce((t, x) => t + x.lines, 0))} lines`}
       >
+        <p className="small muted">In IDTrack&apos;s documentation:</p>
         <p>
           <Prose text={c.wrong.lead} />
         </p>

@@ -47,6 +47,9 @@ import { WrongAxis, WrongMark } from "./WrongAxis";
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** The longest clause of a truth's words that a value's card holds, in characters (about five lines of the card). */
+const CARD_CLAUSE = 300;
+
 /** The terms another family's truth defines (an item's lead, "the strict walk with living ids") that a text uses, each
  *  with its definition, so that a term is defined where a reader first meets it. */
 function termsIn(text: string, own: Family): { term: string; meaning: string }[] {
@@ -149,11 +152,13 @@ function FamilyName({ family }: { family: Family }) {
   );
 }
 
-/** What the lines a family does not judge are: its truth's words for the answers it leaves undetermined; where an
+/** What the lines a family does not judge are: its truth's words for the answers it leaves undetermined (each clause
+ *  a card can hold; the others one link away, in its truth in full); where an
  *  answer at the old gene's place is among them, that a bridge's answer there is never counted right, with the
  *  limitations of IDTrack that size bridges. */
 function NotJudged({ family }: { family: Family }) {
-  const clauses = family.truth.undetermined;
+  // The clauses a card can hold (a sentence of up to three lines of the card); a longer one is in its truth in full.
+  const clauses = family.truth.undetermined.filter((c) => c.length <= CARD_CLAUSE).map(capitalised);
   const bridges = placeUndetermined(family) ? bridgeLimitations() : [];
   return (
     <>
@@ -342,8 +347,16 @@ function OneOrganism() {
 /** Every family's rate in every organism (the matrix), each cell's mark on the axis labelled at its column's head. */
 function AllOrganisms() {
   const order = useSiteOrder(BENCHMARK_ORGANISMS);
+  // The columns stand in the site's order, which the server's list of graphs gives: until it is read the matrix keeps
+  // its place unseen, so that no column moves after it is drawn.
+  const { status } = useOrganisms();
   return (
-    <div className="accuracy__frame" role="region" aria-label="Right / judged per family and organism" tabIndex={0}>
+    <div
+      className={`accuracy__frame${status === "loading" ? " accuracy__frame--settling" : ""}`}
+      role="region"
+      aria-label="Right / judged per family and organism"
+      tabIndex={0}
+    >
       <table className="accuracy__table accuracy__table--all">
         <thead>
           <tr>
@@ -419,8 +432,7 @@ function AccuracyLede() {
     `${x.family.title.split(",")[0] ?? x.family.title}, ${organismWord(x.organism)}`;
   return (
     <p className="method-section__lede">
-      In {plural(range.families, "family", "families")} and {plural(range.organisms, "organism")}, IDTrack agrees
-      with{" "}
+      In {plural(range.families, "family", "families")} and {plural(range.organisms, "organism")}, IDTrack agrees with{" "}
       <HoverCard
         className="accuracy__apart"
         triggerClassName="accuracy__apart-button"
@@ -438,7 +450,7 @@ function AccuracyLede() {
           </q>
         </span>
       </HoverCard>{" "}
-      of Ensembl&apos;s records and the authorities, by code written apart from IDTrack&apos;s, on{" "}
+      of Ensembl&apos;s records and the authorities, by code written apart from it, on{" "}
       <span className="mono">{rateText(range.low.row.rate, range.low.row).text}</span> ({at(range.low)}) to{" "}
       <span className="mono">{rateText(range.high.row.rate, range.high.row).text}</span> ({at(range.high)}) of the lines
       judged.

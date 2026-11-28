@@ -281,9 +281,8 @@ function KnownLimitations() {
         <a href={docsPage("_notebooks/05_tutorial_humanization_mouse_pig_to_human.html")}>across species</a>).
       </p>
       <p className="method-using__intro">
-        The known limitations of the IDTrack that answers here, each by its lead sentence in{" "}
-        <a href={docs.limitations.source}>its documentation</a>; opened, its whole section there, with the counts and
-        the examples that size it.
+        Each limitation of <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> by its lead; opened, its
+        whole section, with its counts.
       </p>
       <Limitations />
       <p className="method-using__sources small muted">

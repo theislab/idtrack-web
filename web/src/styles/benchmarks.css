@@ -700,8 +700,11 @@
     border-bottom: 1px solid var(--line);
   }
 
+  /* A tool's (a family's) name and its reading span the card, its organisms' cells in a grid under them (the name
+     column's width of the table is not the card's). */
   .bench > tbody > tr > th,
   .tools > tbody > tr > th,
+  .tools th[scope="row"],
   .bench > tbody > tr.bench__strata > td {
     grid-column: 1 / -1;
     inline-size: auto;
@@ -891,6 +894,10 @@
   overflow: visible;
 }
 
+.accuracy__frame--settling {
+  visibility: hidden;
+}
+
 .accuracy__table {
   width: 100%;
   border-collapse: collapse;
@@ -921,6 +928,18 @@
    judged beside it, then the mark on the axis labelled once in the head. */
 .accuracy__table:not(.accuracy__table--all) thead th:first-child {
   inline-size: 17rem;
+}
+
+/* Every organism at once: the family's column as wide as its name, the organisms' columns alike, so that each axis
+   has the same width and the same labels. */
+@media (min-width: 1001px) {
+  .accuracy__table--all {
+    table-layout: fixed;
+  }
+
+  .accuracy__table--all thead th:first-child {
+    inline-size: 16rem;
+  }
 }
 
 .accuracy__rate-head {
