@@ -17,7 +17,18 @@ import {
   type WebglPart,
 } from "../src/components/hero/canvas";
 import { AXIS_ROOM, fieldAt, frameOf, placeOf, type FieldFrame } from "../src/components/hero/field";
-import { arcOf, ringAt, ringLabels, ringsOf, ringsPlace, radiusOf, ticksOf } from "../src/components/hero/rings";
+import {
+  arcOf,
+  pictureEnds,
+  pitchOf,
+  radiusOf,
+  ringAt,
+  ringLabels,
+  ringsOf,
+  ringsPlace,
+  runsOf,
+  ticksOf,
+} from "../src/components/hero/rings";
 import {
   constellationOf,
   convolutedAnswers,
@@ -32,6 +43,7 @@ import {
   TILT,
 } from "../src/lib/hero/constellationModel";
 import { failureWords } from "../src/lib/hero/failure";
+import { journeyReleases } from "../src/lib/hero/journey";
 import {
   DOT_FLOATS,
   EDGE_FLOATS,
@@ -42,6 +54,7 @@ import {
 } from "../src/lib/hero/lineageLayout";
 import { lateStep, liftedOf, ringLifted } from "../src/lib/hero/words";
 import { convolution, journeySteps, journeyStepsText } from "../src/lib/path/steps";
+import { groupedInteger } from "../src/lib/numbers";
 import { conversions } from "./fixtures";
 
 afterEach(() => {
@@ -346,17 +359,80 @@ describe("the rings", () => {
     expect(ringLifted(rings, 1, { x: 0, y: 0 }).title).toBe("Release 11 · Sscrofa11.1");
   });
 
+  it("draw the fans at the ticks' own pitch and unit, and set the pitch by the busiest run of any of the three", () => {
+    // Human ring 55: 1 169 fans at 100 a spoke are 12 spokes (11 whole and one of 0.69), as its 15 854 new ids are 159.
+    expect(ticksOf(1_169, 100)).toEqual({ whole: 11, rest: 0.69 });
+    expect(arcOf(1_169, { unit: 100, turn: 169 })).toBeCloseTo(((Math.PI * 2) / 169) * 12);
+    // Where the fans are the busiest run, they set the unit and make the turn.
+    const fanned = ringsOf(
+      {
+        ...history,
+        transitions: history.transitions.map((t) => ({ ...t, one_to_many: 60, many_to_one: 0 })),
+      },
+      [{ name: "Sscrofa10.2", first: 10, last: 12 }],
+    );
+    expect(fanned.fans).toEqual([0, 60, 60]);
+    expect(fanned.turn).toBe(60);
+    expect(arcOf(60, fanned)).toBeCloseTo(Math.PI * 2);
+  });
+
+  it("run every count over the upper half on half a disc, at half the pitch, whatever their turn", () => {
+    const model = {
+      ...rings,
+      created: [0, 45, 30],
+      retired: [0, 45, 2],
+      fans: [0, 7, 45],
+      unit: 1,
+      turn: 45,
+    };
+    expect(pitchOf(model, true)).toBeCloseTo(Math.PI / 45);
+    for (const turned of [0, 0.3, 1, 2, Math.PI, 4.4, 6, 100])
+      for (const k of [1, 2]) {
+        const { start, back } = runsOf(model, k, true, turned);
+        const pitch = pitchOf(model, true);
+        const forth = (count: number) => Array.from({ length: Math.ceil(count) }, (_, i) => start + (i + 0.5) * pitch);
+        const backward = (count: number) =>
+          Array.from({ length: Math.ceil(count) }, (_, i) => back - (i + 0.5) * pitch);
+        const angles = [
+          ...forth(model.created[k] ?? 0),
+          ...forth(model.fans[k] ?? 0),
+          ...backward(model.retired[k] ?? 0),
+        ];
+        // Every tick of every run is drawn, and none below the horizon.
+        expect(angles.length).toBe((model.created[k] ?? 0) + (model.fans[k] ?? 0) + (model.retired[k] ?? 0));
+        for (const a of angles) {
+          expect(a, `${String(k)} at ${String(turned)}`).toBeGreaterThan(-Math.PI);
+          expect(a, `${String(k)} at ${String(turned)}`).toBeLessThan(0);
+        }
+      }
+    // A whole disc: both runs from the ring's turn.
+    expect(runsOf(model, 1, false, 2.5)).toEqual({ start: 2.5, back: 2.5 });
+  });
+
   const words = { left: 104, top: 80, right: 650, bottom: 460 };
-  it("stand clear of the words, above the caption and inside the content column, or not at all", () => {
+  const room = (width: number, height: number, box: typeof words, captionTop: number, right: number) => ({
+    width,
+    height,
+    words: box,
+    captionTop,
+    left: box.left,
+    right,
+  });
+  it("stand clear of the words, above the caption and inside the picture's ends, or not at all", () => {
     for (const [width, height, box, caption, right] of [
+      [2560, 1376, { left: 640, top: 200, right: 1240, bottom: 700 }, 1330, 1920],
+      [1920, 1016, { left: 320, top: 120, right: 900, bottom: 560 }, 970, 1600],
       [1440, 836, words, 790, 1336],
       [1366, 704, { ...words, right: 620 }, 660, 1299],
       [1024, 704, { left: 20, top: 60, right: 600, bottom: 520 }, 660, 1000],
       [768, 960, { left: 20, top: 60, right: 640, bottom: 560 }, 900, 744],
       [390, 788, { left: 16, top: 40, right: 374, bottom: 460 }, 690, 374],
+      [390, 788, { left: 16, top: 40, right: 374, bottom: 416 }, 790, 374],
+      [360, 684, { left: 16, top: 40, right: 344, bottom: 420 }, 690, 344],
       [720, 386, { left: 24, top: 20, right: 380, bottom: 300 }, 360, 696],
     ] as const) {
-      const place = ringsPlace({ width, height, words: box, captionTop: caption, left: box.left, right });
+      const r = room(width, height, box, caption, right);
+      const place = ringsPlace(r, 68);
       expect(place, String(width)).not.toBeNull();
       if (!place) continue;
       const nearestX = Math.max(box.left, Math.min(place.cx, box.right));
@@ -364,52 +440,164 @@ describe("the rings", () => {
       const shown = place.horizon === null || nearestY <= place.horizon;
       if (shown)
         expect(Math.hypot(place.cx - nearestX, place.cy - nearestY), String(width)).toBeGreaterThan(place.outer + 10);
-      const lowest = place.horizon ?? place.cy + place.outer;
+      // How far its ticks reach beyond the outermost ring: the longest, every tenth, 1.75 ticks.
+      const reach = 1.75 * Math.max(3.5, Math.min(9, (1.45 * (place.outer - place.inner)) / 67));
+      const lowest = place.horizon ?? place.cy + place.outer + reach;
       expect(lowest, String(width)).toBeLessThan(caption);
-      // The disc and the last ring's label within the content column.
-      expect(place.cx + place.outer, String(width)).toBeLessThanOrEqual(right - 30);
+      // The disc and its ticks within the picture's ends: the column's left edge, and its right edge or 48 px short
+      // of the window's.
+      const ends = pictureEnds(r);
+      expect(ends.right, String(width)).toBe(width > right - box.left + 96 ? width - 48 : right);
+      expect(place.cx + place.outer + reach, String(width)).toBeLessThanOrEqual(ends.right + 1e-6);
+      expect(place.cx - place.outer - reach, String(width)).toBeGreaterThanOrEqual(ends.left - 1e-6);
     }
-    // Where neither a disc beside the words nor half a disc under them has room: none.
-    expect(
-      ringsPlace({
-        width: 320,
-        height: 300,
-        words: { left: 16, top: 16, right: 304, bottom: 260 },
-        captionTop: 280,
-        left: 16,
-        right: 304,
-      }),
-    ).toBeNull();
+    // A phone of 390 by 844: a whole disc under the words (preferred to half a disc of about the same radius), its
+    // ticks starting at most 64 px under the actions (whose box, 16 px about them, is the words' foot).
+    const phone = ringsPlace(room(390, 788, { left: 16, top: 40, right: 374, bottom: 416 }, 790, 374), 68);
+    expect(phone?.form).toBe("disc");
+    expect(phone?.outer).toBeGreaterThanOrEqual(155);
+    if (phone) expect(phone.cy - phone.outer - 16 - (416 - 16)).toBeLessThanOrEqual(64);
+    // A short phone: half a disc across the column's width.
+    const short = ringsPlace(room(360, 684, { left: 16, top: 40, right: 344, bottom: 420 }, 690, 344), 68);
+    expect(short?.form).toBe("rise");
+    // Its ticks (at most 1.75 of 3.5 px at this size) reach the column's edges.
+    expect(short?.outer).toBeCloseTo((344 - 16) / 2 - 1.75 * 3.5);
+    // A wide window: the whole disc beside the words, centred between them and the edge 48 px short of the window's.
+    const wide = ringsPlace(room(2560, 1376, { left: 640, top: 200, right: 1240, bottom: 700 }, 1330, 1920), 68);
+    expect(wide?.form).toBe("disc");
+    expect(wide?.cx).toBeCloseTo((1240 + 56 + 2512) / 2);
+    // Where neither a disc nor half a disc has room: none.
+    expect(ringsPlace(room(320, 300, { left: 16, top: 16, right: 304, bottom: 260 }, 280, 304), 68)).toBeNull();
   });
 
-  it("are labelled at the first ring, each later assembly's first ring and the last, on their rings", () => {
-    const releases = Array.from({ length: 68 }, (_, i) => 48 + i);
-    const model = {
+  /** Human's and pig's releases and assemblies, as their graphs give them. */
+  const graphs = [
+    {
+      first: 48,
+      last: 115,
+      bands: [
+        ["NCBI36", 48],
+        ["GRCh37", 55],
+        ["GRCh38", 76],
+      ],
+      busiest: 113,
+    },
+    {
+      first: 56,
+      last: 115,
+      bands: [
+        ["Sscrofa9", 56],
+        ["Sscrofa10.2", 67],
+        ["Sscrofa11.1", 90],
+      ],
+      busiest: 107,
+    },
+  ] as const;
+  const modelOf = (g: (typeof graphs)[number]) => {
+    const releases = Array.from({ length: g.last - g.first + 1 }, (_, i) => g.first + i);
+    const bandOf = (r: number) => [...g.bands].reverse().find(([, first]) => r >= first)?.[0] ?? "";
+    return {
       releases,
-      assemblies: releases.map((r) => (r < 55 ? "NCBI36" : r < 76 ? "GRCh37" : "GRCh38")),
+      assemblies: releases.map(bandOf),
       active: releases.map(() => 1),
-      created: releases.map(() => 0),
+      created: releases.map((r) => (r === g.busiest ? 16_878 : r === g.first ? 0 : 100)),
       retired: releases.map(() => 0),
       fans: releases.map(() => 0),
       churn: releases.map(() => 0),
       unit: 100,
-      turn: 240,
-      changes: [7, 28],
+      turn: 169,
+      changes: g.bands.slice(1).map(([, first]) => first - g.first),
     };
-    const place = ringsPlace({ width: 1440, height: 836, words, captionTop: 790, left: 104, right: 1336 });
-    expect(place).not.toBeNull();
-    if (!place) return;
-    const labels = ringLabels(model, place, false);
-    expect(labels.map((l) => [l.release, l.name])).toEqual([
-      ["48", ""],
-      ["55", "GRCh37"],
-      ["76", "GRCh38"],
-      ["115", ""],
-    ]);
-    expect(labels.every((l) => l.y === place.cy && l.align === "after")).toBe(true);
-    expect(labels.map((l) => l.x)).toEqual([0, 7, 28, 67].map((k) => place.cx + radiusOf(place, k, 68)));
+  };
+  const overlap = (a: DOMRectLike, b: DOMRectLike) =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  interface DOMRectLike {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }
+  const boxOf = (l: ReturnType<typeof ringLabels>[number]) => {
+    const w = (l.release.length + l.name.length + (l.release && l.name ? 1 : 0)) * 7 + 8;
+    const left = l.align === "under" ? l.x - w / 2 : l.x + 3;
+    return { left, top: l.y - 8, right: left + w, bottom: l.y + 8 };
+  };
+
+  it("name every assembly once from 1024 px, the first ring with its own, on alternating rays, never overlapping", () => {
+    for (const g of graphs) {
+      const model = modelOf(g);
+      for (const [width, height, box, caption, right] of [
+        [1024, 704, { left: 20, top: 60, right: 600, bottom: 520 }, 660, 1000],
+        [1280, 736, { left: 64, top: 60, right: 600, bottom: 460 }, 690, 1216],
+        [1366, 704, { ...words, right: 620 }, 660, 1299],
+        [1440, 836, words, 790, 1336],
+        [1920, 1016, { left: 320, top: 120, right: 900, bottom: 560 }, 970, 1600],
+        [2560, 1376, { left: 640, top: 200, right: 1240, bottom: 700 }, 1330, 1920],
+      ] as const) {
+        const r = room(width, height, box, caption, right);
+        const place = ringsPlace(r, 68);
+        expect(place).not.toBeNull();
+        if (!place) continue;
+        const labels = ringLabels(model, place, r);
+        const said = `${g.bands[0][0]} at ${String(width)}: ${labels.map((l) => `${l.release} ${l.name}`).join(" | ")}`;
+        // Every assembly named once, the first ring with its own; the first and the last release given.
+        const names = labels.map((l) => l.name).filter((n) => !n.startsWith("·") && n);
+        expect(names, said).toEqual(g.bands.map(([name]) => name));
+        expect(labels[0], said).toMatchObject({ k: 0, release: String(g.first), name: g.bands[0][0] });
+        expect(labels.at(-1)?.release, said).toBe(String(g.last));
+        // The busiest ring named with its count of new ids where it has room (from 1280 px on these windows).
+        if (width >= 1280)
+          expect(labels.find((l) => l.release === String(g.busiest))?.name, said).toBe(
+            `· ${groupedInteger(16_878)} new`,
+          );
+        // Each on its ring, no two within each other's box, none under the words, all inside the picture's ends.
+        const ends = pictureEnds(r);
+        for (const [i, l] of labels.entries()) {
+          const d = Math.hypot(l.x - place.cx, l.y - place.cy);
+          expect(d, said).toBeCloseTo(radiusOf(place, l.k, model.releases.length));
+          const b = boxOf(l);
+          expect(overlap(b, box), said).toBe(false);
+          expect(b.left >= ends.left && b.right <= ends.right && b.bottom < caption, said).toBe(true);
+          for (const o of labels.slice(i + 1)) expect(overlap(b, boxOf(o)), said).toBe(false);
+        }
+        // Consecutive labels on alternate rays: not all on one line.
+        expect(new Set(labels.map((l) => Math.round(l.y))).size, said).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("keep the first ring, the assembly in force and the last on a phone, and the assembly in force on half a disc", () => {
+    for (const g of graphs) {
+      const model = modelOf(g);
+      for (const r of [
+        room(390, 788, { left: 16, top: 40, right: 374, bottom: 416 }, 790, 374),
+        room(360, 684, { left: 16, top: 40, right: 344, bottom: 420 }, 690, 344),
+        room(320, 512, { left: 16, top: 30, right: 304, bottom: 300 }, 500, 304),
+      ]) {
+        const place = ringsPlace(r, 68);
+        expect(place).not.toBeNull();
+        if (!place) continue;
+        const labels = ringLabels(model, place, r);
+        const inForce = g.bands[2];
+        expect(
+          labels.map((l) => [l.release, l.name]),
+          `${String(r.width)}x${String(r.height)} ${place.form}`,
+        ).toEqual([
+          [String(g.first), g.bands[0][0]],
+          labels[1]?.release ? [String(inForce[1]), inForce[0]] : ["", inForce[0]],
+          [String(g.last), ""],
+        ]);
+      }
+    }
+  });
+
+  it("find the ring under a point", () => {
+    const model = modelOf(graphs[0]);
+    const place = ringsPlace(room(1440, 836, words, 790, 1336), 68);
+    if (!place) throw new Error("no place");
     expect(ringAt(place, 68, { x: place.cx + radiusOf(place, 28, 68) + 0.4, y: place.cy })).toBe(28);
     expect(ringAt(place, 68, { x: place.cx, y: place.cy })).toBe(-1);
+    expect(model.releases.length).toBe(68);
   });
 });
 
@@ -643,6 +831,15 @@ describe("the caption's words of a failure", () => {
 });
 
 describe("the journey each visit follows", () => {
+  it("is marked at the releases of the steps its words count: the best path's, not every candidate's", () => {
+    const bridge = conversions().find((c) => c.entry.name === "convert_showcase_bridge")?.result;
+    if (!bridge) throw new Error("no bridge");
+    expect(bridge.query_id).toBe("ENSG00000255833");
+    expect(journeyStepsText(bridge)).toBe("10 steps");
+    // Every candidate's steps also step at 49; the best path's do not.
+    expect(journeyReleases(bridge)).toEqual([55, 56, 60, 61, 62, 96, 115]);
+  });
+
   it("is the next one at each load of the page in this browser", async () => {
     window.localStorage.setItem("idtrack-visit", "4");
     vi.resetModules();

@@ -286,7 +286,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  padding: 1px 3px;
+  padding: 2px 4px;
   border-radius: 3px;
   background: var(--paper);
   font-size: var(--text-2xs);
@@ -443,6 +443,10 @@
 
 .hero2__key-tick--out {
   background: var(--hue-history);
+}
+
+.hero2__key-tick--event {
+  background: var(--hue-event);
 }
 
 .hero2__source {

@@ -27,10 +27,10 @@ import {
   convolutedAnswers,
   pathGenes,
   roomOf,
-  stepReleases,
   type Constellation,
   type Rect,
 } from "../../lib/hero/constellationModel";
+import { journeyReleases } from "../../lib/hero/journey";
 import { visitNumber } from "../../lib/hero/visit";
 import { lateStep, liftedOf, ringLifted, type Lifted } from "../../lib/hero/words";
 import { CONVOLUTION_WORDS, journeyStepsText } from "../../lib/path/steps";
@@ -347,7 +347,7 @@ export function HeroField({
   const ready = state.state === "done";
   const journey = useMemo(() => {
     if (!ready) return null;
-    if (!layout) return visitJourney(answers, (r) => stepReleases(r).length > 0);
+    if (!layout) return visitJourney(answers, (r) => journeyReleases(r).length > 0);
     const index = new Map(layout.ids.map((id, i) => [id, i]));
     return visitJourney(answers, (r) => [...pathGenes(r)].some((g) => index.has(g)));
   }, [ready, layout, answers]);
@@ -357,6 +357,7 @@ export function HeroField({
   const [lifted, setLifted] = useState<Lifted | null>(null);
   const [frame, setFrame] = useState<FieldFrame | null>(null);
   const [captionTop, setCaptionTop] = useState(0);
+  const [ringsHalf, setRingsHalf] = useState(false);
 
   // The lineages.
   const lineagesMake = useMemo(() => {
@@ -392,7 +393,7 @@ export function HeroField({
   );
   const ringsMake = useMemo(() => {
     if (!rings || !ready) return null;
-    const releases = journey ? stepReleases(journey.result) : [];
+    const releases = journey ? journeyReleases(journey.result) : [];
     return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void) =>
       createRings(canvas, layer, rings, {
         reduced: reducedMotion() && !STEPPED,
@@ -406,9 +407,10 @@ export function HeroField({
     ringsMake,
     (m) => {
       if (!rings) return null;
-      const place = ringsPlace(m.room);
+      const place = ringsPlace(m.room, rings.releases.length);
       if (!place) return null;
-      return { place, labels: ringLabels(rings, place, m.room.width < 720) };
+      setRingsHalf(place.form === "rise");
+      return { place, labels: ringLabels(rings, place, m.room) };
     },
     (picture, p) => {
       if (!rings) return null;
@@ -521,6 +523,7 @@ export function HeroField({
             choice={choice}
             layout={layout}
             rings={rings}
+            ringsHalf={ringsHalf}
             stars={stars}
             moving={moving}
           />
@@ -533,6 +536,7 @@ export function HeroField({
             choice={choice}
             layout={layout}
             rings={rings}
+            ringsHalf={ringsHalf}
             stars={stars}
             journey={journey?.result ?? null}
           />
@@ -686,6 +690,7 @@ function Caption({
   choice,
   layout,
   rings,
+  ringsHalf,
   stars,
   moving,
 }: {
@@ -693,6 +698,8 @@ function Caption({
   choice: HeroChoice;
   layout: LineageLayout | null;
   rings: RingsModel | null;
+  /** The rings drawn as half a disc: every run on its upper half. */
+  ringsHalf: boolean;
   stars: Constellation | null;
   moving: boolean;
 }) {
@@ -739,8 +746,10 @@ function Caption({
           <span className="hero2__key-tick" aria-hidden="true" /> {unit} retired
         </span>
         <span className="hero2__key">
-          <span className="hero2__key-line hero2__key-line--event" aria-hidden="true" /> a fan
+          <span className="hero2__key-tick hero2__key-tick--event" aria-hidden="true" /> {unit}{" "}
+          {rings.unit === 1 ? "fan" : "fans"}
         </span>
+        {ringsHalf ? <span className="hero2__key">the busiest ring: half a turn</span> : null}
         <span className="hero2__key">
           <span className="hero2__key-dot" aria-hidden="true" /> a step of a journey
         </span>
@@ -776,6 +785,7 @@ function Counts({
   choice,
   layout,
   rings,
+  ringsHalf,
   stars,
   journey,
 }: {
@@ -783,6 +793,7 @@ function Counts({
   choice: HeroChoice;
   layout: LineageLayout | null;
   rings: RingsModel | null;
+  ringsHalf: boolean;
   stars: Constellation | null;
   journey: ConversionResult | null;
 }) {
@@ -810,20 +821,30 @@ function Counts({
     );
   if (choice === "rings" && rings) {
     const unit = groupedInteger(rings.unit);
-    const ids = rings.unit === 1 ? "gene id" : "gene ids";
+    const many = rings.unit !== 1;
+    const busiest = rings.created.reduce((best, c, k) => (c > (rings.created[best] ?? 0) ? k : best), 0);
     return (
       <>
         Each ring is one release, from {rings.releases[0]} at the centre to {rings.releases.at(-1)} at the rim, its line
-        the brighter the more gene ids are active there; outside it a tick for every {unit} {ids} whose first release it
-        is, inside it a tick for every {unit} {rings.unit === 1 ? "retirement" : "retirements"} of a gene id on the way
-        into it, every ring&apos;s ticks at one pitch (the busiest ring&apos;s make one turn), a count that is not a
-        whole number of ticks ending in a shorter tick as long as the rest, every tenth tick longer; between it and the
-        ring inside it, a short orange spoke for each gene version whose history edges fan out to two or more versions
-        or in from two or more ({groupedInteger(rings.fans.reduce((a, b) => a + b, 0))} in all); the first ring of each
-        later assembly in its own colour (
-        {rings.changes.map((k) => `${rings.assemblies[k] ?? ""} at ${String(rings.releases[k] ?? "")}`).join(", ")}).
-        {followed ? `${followed}: a blue grain marks each release at which it takes a step.` : ""} From{" "}
-        {endpoint("history")}.
+        the brighter the more gene ids are active there; outside it a tick for every {unit}{" "}
+        {many ? "gene ids" : "gene id"} whose first release it is, inside it a tick for every {unit}{" "}
+        {many ? "retirements" : "retirement"} of a gene id on the way into it, the other way round, and between it and
+        the ring inside it an orange spoke for every {unit} {many ? "gene versions" : "gene version"} whose history
+        edges fan out to two or more versions or in from two or more (
+        {groupedInteger(rings.fans.reduce((a, b) => a + b, 0))} in all), from where its new ids&apos; ticks start. Every
+        ring&apos;s ticks and spokes stand at one pitch, the busiest ring&apos;s making{" "}
+        {ringsHalf ? "half a turn, every run on the upper half of the disc" : "one turn"}; a count that is not a whole
+        number of ticks ends in a shorter tick as long as the rest, and every tenth tick is longer. The first ring of
+        each later assembly is in its own colour (
+        {rings.changes.map((k) => `${rings.assemblies[k] ?? ""} at ${String(rings.releases[k] ?? "")}`).join(", ")})
+        {busiest > 0
+          ? `; the release with the most new gene ids, ${String(rings.releases[busiest] ?? "")} (${groupedInteger(rings.created[busiest] ?? 0)}), is named`
+          : ""}
+        .
+        {followed
+          ? `${followed}: a blue grain on the ray straight up marks each release at which it takes a step, the grains joined by a hairline.`
+          : ""}{" "}
+        From {endpoint("history")}.
       </>
     );
   }

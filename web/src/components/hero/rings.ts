@@ -2,22 +2,27 @@
 // Ensembl release of the graph is one ring, the first innermost (`GET /organisms/{organism}/history`), its line the
 // brighter the more gene ids are active there. Outside a ring, a tick for every `unit` gene ids whose first release it
 // is (`created`); inside it, a tick for every `unit` retirements of a gene id on the way into it (`retired`), running
-// the other way round. Every ring's ticks stand at one angular pitch, the unit chosen so that the busiest ring's make
-// one turn: each ring's new ids fill an arc of its own count, and equal counts are equal angles (a radial chart). A
-// count that is not a whole number of units ends in a shorter tick as long as the rest is of a unit, so nothing is
-// rounded; every tenth tick is longer, as on a ruler. Between a ring and the one before, a spoke in the event hue for
-// each gene version whose history edges fan out to two or more versions or in from two or more (`one_to_many` +
-// `many_to_one`, exact). The first ring of each later assembly is drawn in the assembly-change hue. A ring glows softly,
-// in the theme's neutral light, by how much Ensembl changed in it (new versions, new ids and retirements over the ids
-// active: its churn), and turns at a pace set by the same churn: a calm release barely moves, a churned one turns. A
+// the other way round; between it and the ring inside it, a spoke for every `unit` gene versions whose history edges
+// fan out to two or more versions or in from two or more (`one_to_many` + `many_to_one`, exact), in the event hue,
+// running from where its new ids' ticks start. Ticks and spokes of every ring stand at one angular pitch, the unit
+// chosen so that the busiest run of any ring makes one turn: each run fills an arc of its own count, and equal counts
+// are equal angles (a radial chart). A count that is not a whole number of units ends in a shorter tick as long as the
+// rest is of a unit, so nothing is rounded; every tenth tick is longer, as on a ruler. On half a disc the pitch is
+// halved and every run lies on the upper half, so no count is cut at the horizon. The first ring of each later
+// assembly is drawn in the assembly-change hue. A ring glows softly, in the theme's neutral light, by how much Ensembl
+// changed in it (new versions, new ids and retirements over the ids active: its churn), and turns at a pace set by the
+// same churn: a calm release barely moves, a churned one turns (on half a disc, sways across the upper half). A
 // neutral light sweeps outward through the releases on a slow cycle. The releases at which the journey this visit
-// follows takes a step carry a grain of the history hue on the ray straight up from the centre. The labels of the first ring, each assembly's first ring and
-// the last stand on their rings, each appearing as its ring grows in, on the picture's own clock.
+// follows takes the steps its words count carry a grain of the history hue on the ray straight up from the centre,
+// joined by a hairline from its first step's ring to its last. Labels name the first ring and its assembly, each
+// later assembly's first ring with its name, the busiest ring with its count of new ids and the last ring, each on a
+// ray of its own, appearing as its ring grows in, on the picture's own clock.
 //
 // One fragment shader draws all of it over the disc's square (WebGL2): every line anti-aliased at device pixels, the
 // glow without a blur pass, one draw call a frame. Without WebGL2, or where WebGL draws in software, the same picture
 // is drawn once on a 2D canvas (in slices, so that no long task holds the page) and holds still.
 import type { HistoryResponse } from "../../api/types";
+import { groupedInteger } from "../../lib/numbers";
 import {
   devicePixels,
   stillContext,
@@ -43,7 +48,8 @@ export interface RingsModel {
   churn: number[];
   /** Gene ids per tick. */
   unit: number;
-  /** The ticks of the busiest ring: they make one turn (the pitch of every ring's ticks is a turn over this). */
+  /** The ticks of the busiest run of any ring (new ids, retirements or fans): they make one turn on a whole disc (the
+   *  pitch of every ring's ticks and spokes is a turn over this) and half a turn on half a disc. */
   turn: number;
   /** Ring indices at which a later assembly begins. */
   changes: number[];
@@ -69,7 +75,8 @@ export function ringsOf(
   const active = history.releases.map((r) => r.genes_active);
   // The first release's ids are where the graph begins, not ids created there.
   const created = history.releases.map((r, k) => (k === 0 ? 0 : r.created));
-  const busiest = Math.max(1, ...created, ...retired);
+  // The busiest run of any ring, of new ids, retirements or fans, sets the one pitch of all three.
+  const busiest = Math.max(1, ...created, ...retired, ...fans.slice(1));
   // About 240 ticks on the busiest ring, at a round number of ids per tick.
   const raw = busiest / 240;
   const unit = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((u) => u >= raw) ?? Math.ceil(raw);
@@ -96,16 +103,43 @@ export function ticksOf(count: number, unit: number): { whole: number; rest: num
   return { whole, rest: (count - whole * unit) / unit };
 }
 
-/** The angle (radians) a count's ticks span at the rings' one pitch (`turn` ticks a full turn). */
-export function arcOf(count: number, model: Pick<RingsModel, "unit" | "turn">): number {
-  return ((Math.PI * 2) / model.turn) * Math.ceil(count / model.unit - 1e-4);
+/** The angle between two ticks: a turn over the busiest run's ticks on a whole disc, half a turn on half a disc. */
+export function pitchOf(model: Pick<RingsModel, "turn">, half: boolean): number {
+  return ((half ? 1 : 2) * Math.PI) / model.turn;
+}
+
+/** The angle (radians) a count's ticks span at the rings' one pitch. */
+export function arcOf(count: number, model: Pick<RingsModel, "unit" | "turn">, half = false): number {
+  return pitchOf(model, half) * Math.ceil(count / model.unit - 1e-4);
+}
+
+/** Where ring `k`'s runs stand once it has turned to `turned` (its phase and its pace times the seconds, radians): the
+ *  new ids' ticks and the fans' spokes run clockwise from `start`, the retirements' ticks the other way from `back`,
+ *  tick `i` of a run at half a pitch plus `i` pitches from its start (screen angles: 0 to the right, clockwise). On a
+ *  whole disc both start at the ring's turn. On half a disc each run lies within the upper half (from -π to 0), the
+ *  new ids' and the fans' from its left end, the retirements' from its right end, each swaying across the room its arc
+ *  leaves there as the ring turns. The shader draws the same. */
+export function runsOf(
+  model: Pick<RingsModel, "unit" | "turn" | "created" | "retired" | "fans">,
+  k: number,
+  half: boolean,
+  turned: number,
+): { start: number; back: number } {
+  if (!half) return { start: turned, back: turned };
+  const sway = 0.5 - 0.5 * Math.cos(turned);
+  const forth = Math.max(
+    arcOf(model.created[k] ?? 0, model, true),
+    arcOf(k > 0 ? (model.fans[k] ?? 0) : 0, model, true),
+  );
+  const back = arcOf(model.retired[k] ?? 0, model, true);
+  return { start: -Math.PI + Math.max(0, Math.PI - forth) * sway, back: -Math.max(0, Math.PI - back) * sway };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Where the disc stands: clear of every word of the hero, inside the content column.
+// Where the disc stands: clear of every word of the hero, inside the picture's ends.
 
 export interface RingsPlace {
-  /** A whole disc beside the words; half a disc rising from a horizon at the foot, under them. */
+  /** A whole disc (beside the words or under them); half a disc rising from a horizon at the foot, under them. */
   form: "disc" | "rise";
   cx: number;
   cy: number;
@@ -115,53 +149,74 @@ export interface RingsPlace {
   horizon: number | null;
 }
 
-/** Room kept beyond the rim for the last ring's label. */
-const LABEL_ROOM = 34;
+/** The inner ring's radius, a share of the outer's. */
+const INNER = 0.14;
+
+/** The length of a tick (CSS px) for rings `spacing` apart. */
+function tickOf(spacing: number): number {
+  return Math.max(3.5, Math.min(9, 1.45 * spacing));
+}
+
+/** The outer radius of `n` rings whose ticks reach no further than `room` from the centre: the longest tick, every
+ *  tenth, is 1.75 ticks, and a tick's length follows the rings' spacing, which follows the radius. */
+function outerWithin(room: number, n: number): number {
+  let outer = room - 16;
+  for (let i = 0; i < 4; i++) outer = room - 1.75 * tickOf(((1 - INNER) * outer) / Math.max(1, n - 1));
+  return Math.max(0, outer);
+}
 /** The band under a horizon for its labels. */
 const HORIZON_BAND = 20;
 /** The least outer radius of a disc worth drawing (CSS px). */
 const LEAST_RADIUS = 44;
+/** How far short of the window's right edge a picture may run where the window is wider than the content column. */
+const WIDE_MARGIN = 48;
 
-/** The disc's place in the hero's room, clear of the words (with a margin) and above the caption, inside the content
- *  column: the larger of a whole disc beside the words and half a disc rising from a horizon under them, a whole disc
- *  preferred where it is not much smaller. Null where neither leaves a disc worth drawing. */
-export function ringsPlace(room: HeroRoom): RingsPlace | null {
+/** The ends of the picture: the content column's left edge, and its right one, or 48 px short of the window's right
+ *  edge where the window is wider than the column and 96 px. */
+export function pictureEnds(room: HeroRoom): { left: number; right: number } {
+  const wide = room.width > room.right - room.left + 2 * WIDE_MARGIN;
+  return { left: room.left, right: wide ? Math.max(room.right, room.width - WIDE_MARGIN) : room.right };
+}
+
+/** The place of `n` rings in the hero's room, clear of the words (with a margin) and above the caption, inside the
+ *  picture's ends, their ticks included. Three compositions: a whole disc right of the words, centred between them and the
+ *  picture's right end; a whole disc under the words, centred in the room between them and the caption; half a disc
+ *  rising from a horizon above the caption, across the picture's width. A whole disc is drawn wherever its radius is
+ *  at least 0.8 of the half disc's (beside the words; at least 90 px) or 0.9 of it (under them), the larger where
+ *  both are; else the half disc. Null where none leaves a disc worth drawing. */
+export function ringsPlace(room: HeroRoom, n: number): RingsPlace | null {
   const narrow = room.width < 720;
   const pad = narrow ? 12 : 32;
   const gap = narrow ? 24 : 56;
-  const top = pad;
+  const ends = pictureEnds(room);
   const bottom = Math.min(room.height, room.captionTop) - (narrow ? 12 : 24);
   const words = room.words;
-  const left = words ? words.right + gap : room.left;
-  const right = room.right - LABEL_ROOM;
-  const tall = bottom - top;
-  // A whole disc right of the words.
-  const discOuter = Math.max(0, Math.min(right - left, tall) / 2);
-  const disc: RingsPlace = {
+  const whole = (left: number, right: number, top: number, foot: number): RingsPlace => ({
     form: "disc",
-    cx: left + (right - left) / 2,
-    cy: top + tall / 2,
+    cx: (left + right) / 2,
+    cy: (top + foot) / 2,
     inner: 0,
-    outer: discOuter,
+    outer: outerWithin(Math.min(right - left, foot - top) / 2, n),
     horizon: null,
-  };
-  // Half a disc rising from a horizon above the caption, under the words.
+  });
+  const beside = whole(words ? words.right + gap : ends.left, ends.right, pad, bottom);
+  const under = whole(ends.left, ends.right, words ? words.bottom + gap / 2 : pad, bottom);
   const horizon = bottom - HORIZON_BAND;
-  const riseOuter = Math.max(
-    0,
-    Math.min(horizon - (words ? words.bottom : 0) - gap / 2, (room.right - room.left) / 2 - LABEL_ROOM),
-  );
   const rise: RingsPlace = {
     form: "rise",
-    cx: (room.left + room.right) / 2,
+    cx: (ends.left + ends.right) / 2,
     cy: horizon,
     inner: 0,
-    outer: riseOuter,
+    outer: outerWithin(Math.min(horizon - (words ? words.bottom : 0) - gap / 2, (ends.right - ends.left) / 2), n),
     horizon,
   };
-  const chosen = discOuter >= 0.7 * riseOuter && discOuter >= 90 ? disc : rise;
+  const discs = [
+    ...(beside.outer >= 0.8 * rise.outer && beside.outer >= 90 ? [beside] : []),
+    ...(under.outer >= 0.9 * rise.outer ? [under] : []),
+  ];
+  const chosen = discs.reduce((a, b) => (b.outer > a.outer ? b : a), discs[0] ?? rise);
   if (chosen.outer < LEAST_RADIUS) return null;
-  return { ...chosen, inner: chosen.outer * 0.14 };
+  return { ...chosen, inner: chosen.outer * INNER };
 }
 
 /** The radius of ring `k` of `n`. */
@@ -171,7 +226,9 @@ export function radiusOf(place: Pick<RingsPlace, "inner" | "outer">, k: number, 
 
 export interface RingLabel {
   k: number;
+  /** The ring's release, or empty where its label gives the assembly's name alone. */
   release: string;
+  /** The assembly's name, or the busiest ring's count of new ids, or empty. */
   name: string;
   x: number;
   y: number;
@@ -179,41 +236,122 @@ export interface RingLabel {
   align: "after" | "under";
 }
 
-/** The labels: the release of the first ring and of the last, then each later assembly's first ring with the
- *  assembly's name, then the first ring's assembly; each on its ring where the ring meets the line through the centre
- *  to the right (on a horizon, under the ring's end). A name that would bring its label within 6 px of another is left
- *  out, and a later assembly's label with it where even its release does not fit (the first and the last are always
- *  given). On a narrow screen, the first and the last only. `charWidth`: a character of the labels' type. */
-export function ringLabels(model: RingsModel, place: RingsPlace, narrow: boolean, charWidth = 7): RingLabel[] {
+/** The rays labels stand on, by preference: the horizontal and rays stepped 28° from it (screen angles). */
+const RAY = (28 * Math.PI) / 180;
+const RAYS: readonly (readonly number[])[] = [
+  [0, -RAY, RAY, -2 * RAY, 2 * RAY],
+  [-RAY, 0, -2 * RAY, RAY, 2 * RAY],
+];
+/** A label's height (CSS px) and the least gap between two labels. */
+const LABEL_HEIGHT = 16;
+const LABEL_GAP = 6;
+
+interface LabelBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const clash = (a: LabelBox, b: LabelBox, gap: number) =>
+  a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
+
+interface Wanted {
+  k: number;
+  /** Its texts, by preference. */
+  texts: { release: string; name: string }[];
+  /** Never left out. */
+  always: boolean;
+}
+
+/** The labels wanted, in the order they are placed, one a ring (`wide`: from 641 px, every one; else the first, the
+ *  assembly in force and the last). */
+function wantedLabels(model: RingsModel, wide: boolean): Wanted[] {
+  const n = model.releases.length;
+  const release = (k: number) => String(model.releases[k] ?? "");
+  const named = (k: number, name: string) =>
+    name
+      ? [
+          { release: release(k), name },
+          { release: "", name },
+        ]
+      : [{ release: release(k), name: "" }];
+  const inForce = model.changes.at(-1) ?? 0;
+  let busiest = -1;
+  for (let k = 1; k < n; k++) if ((model.created[k] ?? 0) > (model.created[busiest] ?? 0)) busiest = k;
+  const count = { release: release(busiest), name: `· ${groupedInteger(model.created[busiest] ?? 0)} new` };
+  const wanted: Wanted[] = [
+    { k: 0, texts: named(0, model.assemblies[0] ?? ""), always: true },
+    { k: inForce, texts: named(inForce, model.assemblies[inForce] ?? ""), always: true },
+    { k: n - 1, texts: [...(busiest === n - 1 ? [count] : []), ...named(n - 1, "")], always: true },
+  ];
+  if (wide) {
+    for (const k of [...model.changes].reverse())
+      wanted.push({ k, texts: named(k, model.assemblies[k] ?? ""), always: false });
+    if (busiest > 0 && !model.changes.includes(busiest)) wanted.push({ k: busiest, texts: [count], always: false });
+  }
+  // One label a ring: the first wanted of it.
+  return wanted.filter((w, i) => wanted.findIndex((o) => o.k === w.k) === i);
+}
+
+/** The labels, each on its ring where the ring meets a ray from the centre (on a horizon, under one of the ring's two
+ *  ends), on a scrap of its own: the first ring with its assembly's name; the first ring of the assembly in force (the
+ *  last release's) with its name; the last ring; then each other later assembly's first ring with its name; then the
+ *  busiest ring of new ids with their count. Consecutive labels stand on alternate rays, and a label moves to another
+ *  ray, then gives up its release number and keeps its name, before it is left out where it would come within 6 px of
+ *  another label (the first, the assembly in force and the last are never left out). Every label stays inside the
+ *  picture's ends, clear of the words and above the caption. Below 641 px, the first, the assembly in force and the
+ *  last only. `charWidth`: a character of the labels' type. */
+export function ringLabels(model: RingsModel, place: RingsPlace, room: HeroRoom, charWidth = 7): RingLabel[] {
   const n = model.releases.length;
   if (n === 0 || place.outer <= 0) return [];
-  const align: RingLabel["align"] = place.horizon === null ? "after" : "under";
-  const y = place.horizon === null ? place.cy : place.horizon + HORIZON_BAND / 2;
-  const xOf = (k: number) => place.cx + radiusOf(place, k, n);
-  const span = (k: number, text: string): [number, number] => {
-    const x = xOf(k);
-    const w = text.length * charWidth + 4;
-    return align === "under" ? [x - w / 2, x + w / 2] : [x + 3, x + 3 + w];
+  const ends = pictureEnds(room);
+  const wanted = wantedLabels(model, room.width >= 641);
+  // Each label's turn on the rays: by its ring's order among the labels wanted.
+  const order = new Map([...wanted].sort((a, b) => a.k - b.k).map((w, i) => [w.k, i % 2]));
+  const anchors = (k: number): Pick<RingLabel, "x" | "y" | "align">[] => {
+    const r = radiusOf(place, k, n);
+    if (place.horizon !== null) {
+      const y = place.horizon + HORIZON_BAND / 2;
+      const sides = order.get(k) ? [-1, 1] : [1, -1];
+      return sides.map((side) => ({ x: place.cx + side * r, y, align: "under" }));
+    }
+    return (RAYS[order.get(k) ?? 0] ?? []).map((a) => ({
+      x: place.cx + r * Math.cos(a),
+      y: place.cy + r * Math.sin(a),
+      align: "after",
+    }));
   };
-  const out = new Map<number, RingLabel>();
-  const spans = new Map<number, [number, number]>();
-  const free = (k: number, s: [number, number]) =>
-    [...spans].every(([j, [a, b]]) => j === k || s[1] + 6 < a || s[0] > b + 6);
-  const put = (k: number, name: string, always: boolean) => {
-    const release = String(model.releases[k] ?? "");
-    const named = name ? `${release} ${name}` : release;
-    const text = free(k, span(k, named)) ? named : always || free(k, span(k, release)) ? release : null;
-    if (text === null) return;
-    spans.set(k, span(k, text));
-    out.set(k, { k, release, name: text === named ? name : "", x: xOf(k), y, align });
+  const widthOf = (text: { release: string; name: string }) =>
+    (text.release.length + text.name.length + (text.release && text.name ? 1 : 0)) * charWidth + 8;
+  // Under a horizon a label stands centred under its ring's end, moved inward where it would pass the picture's end.
+  const fit = (a: Pick<RingLabel, "x" | "y" | "align">, w: number) =>
+    a.align === "under" ? { ...a, x: Math.max(ends.left + w / 2, Math.min(ends.right - w / 2, a.x)) } : a;
+  const boxOf = (a: Pick<RingLabel, "x" | "y" | "align">, w: number): LabelBox => {
+    const left = a.align === "under" ? a.x - w / 2 : a.x + 3;
+    return { left, top: a.y - LABEL_HEIGHT / 2, right: left + w, bottom: a.y + LABEL_HEIGHT / 2 };
   };
-  put(0, "", true);
-  if (n > 1) put(n - 1, "", true);
-  if (!narrow) {
-    for (const k of model.changes) if (k > 0 && k < n - 1) put(k, model.assemblies[k] ?? "", false);
-    if (model.assemblies[0]) put(0, model.assemblies[0], true);
+  const words = room.words;
+  const inside = (b: LabelBox) =>
+    b.left >= ends.left &&
+    b.right <= ends.right &&
+    b.top >= 0 &&
+    b.bottom <= room.captionTop - 4 &&
+    !(words && clash(b, words, 4));
+  const placed: { label: RingLabel; box: LabelBox }[] = [];
+  const free = (b: LabelBox) => placed.every((p) => !clash(b, p.box, LABEL_GAP));
+  for (const w of wanted) {
+    const tries = w.texts.flatMap((text) =>
+      anchors(w.k).map((at) => {
+        const a = fit(at, widthOf(text));
+        return { text, a, box: boxOf(a, widthOf(text)) };
+      }),
+    );
+    const found =
+      tries.find((t) => inside(t.box) && free(t.box)) ?? (w.always ? tries.find((t) => inside(t.box)) : undefined);
+    if (found) placed.push({ label: { k: w.k, ...found.text, ...found.a }, box: found.box });
   }
-  return [...out.values()].sort((a, b) => a.k - b.k);
+  return placed.map((p) => p.label).sort((a, b) => a.k - b.k);
 }
 
 /** The ring under a point (CSS px), or -1. */
@@ -297,6 +435,8 @@ uniform vec2 u_pointer;   // device px, or far away
 uniform float u_horizon;  // device px from the top; nothing below it
 uniform float u_tick;     // a tick's length, device px
 uniform float u_pitch;    // the angle between two ticks
+uniform float u_half;     // 1 on half a disc: every run on the upper half
+uniform vec2 u_thread;    // the radii of the journey's first and last step rings (device px), or negative
 uniform float u_dark;
 uniform vec3 u_ink;
 uniform vec3 u_light;     // the neutral light of the glow and the sweep
@@ -307,6 +447,7 @@ uniform highp sampler2D u_data; // per ring: (weight, created ticks, retired tic
 out vec4 colour;
 
 const float TAU = 6.28318530718;
+const float PI = 3.14159265359;
 
 vec4 acc;
 void over(vec3 rgb, float a) {
@@ -315,20 +456,22 @@ void over(vec3 rgb, float a) {
   acc.a += a * (1.0 - acc.a);
 }
 
-// The coverage of a run of \`count\` ticks at the one pitch from angle 0 onward (\`angle\` the pixel's angle from the
-// run's start, 0 to TAU), the last tick as long as the rest of the count; \`along\` is how far the pixel is from the
-// ring toward the ticks' side (device px), \`d\` its radius.
-float ticks(float count, float along, float angle, float d, float len) {
+// The coverage of a run of \`count\` ticks at the one pitch from angle 0 onward, tick i at (i + 0.5) pitches (\`angle\`
+// the pixel's angle from the run's start, 0 to TAU), the last tick as long as the rest of the count; \`along\` is how
+// far the pixel is from the ring toward the ticks' side (device px), \`d\` its radius, \`ruler\` how much longer every
+// tenth tick is.
+float ticks(float count, float along, float angle, float d, float len, float ruler) {
   if (count <= 0.0 || along < -0.5) return 0.0;
   float m = ceil(count - 1e-4);
-  float i = floor(angle / u_pitch + 0.5);
+  float a = mod(angle - 0.5 * u_pitch, TAU);
+  float i = floor(a / u_pitch + 0.5);
   float turn = TAU / u_pitch;
   if (i > turn - 0.5) i -= turn;
   if (i < 0.0 || i > m - 0.5) return 0.0;
-  float arc = abs(angle - i * u_pitch) * d;
-  arc = min(arc, abs(angle - TAU - i * u_pitch) * d);
+  float arc = abs(a - i * u_pitch) * d;
+  arc = min(arc, abs(a - TAU - i * u_pitch) * d);
   float rest = count - floor(count - 1e-4);
-  float l = len * (mod(i, 10.0) < 0.5 ? 1.75 : 1.0) * (i > m - 1.5 ? rest : 1.0);
+  float l = len * (mod(i, 10.0) < 0.5 ? ruler : 1.0) * (i > m - 1.5 ? rest : 1.0);
   float radial = clamp(along + 0.5, 0.0, 1.0) * clamp(l - along + 0.5, 0.0, 1.0);
   return radial * clamp(1.05 - arc, 0.0, 1.0);
 }
@@ -358,31 +501,34 @@ void main() {
     float swept = exp(-pow((fk - u_sweep) / 2.6, 2.0));
     float focused = abs(fk - u_focus) < 0.5 ? 1.0 : 0.0;
     float lift = 1.0 + (u_dark > 0.5 ? 1.3 : 0.7) * swept + 0.5 * spot;
-    float angle = mod(theta - b.y - b.z * u_time, TAU);
-    // Front to back (each mark goes under those before it): the journey's grain (on the ray straight up), ticks and
-    // spokes, the ring, its glow.
+    // Where the ring's runs stand (runsOf): on a whole disc from its turn; on half a disc each within the upper half,
+    // swaying across the room its arc leaves there.
+    float turned = b.y + b.z * u_time;
+    float start = turned;
+    float back = turned;
+    if (u_half > 0.5) {
+      float sway = 0.5 - 0.5 * cos(turned);
+      start = -PI + max(0.0, PI - u_pitch * max(ceil(a.y - 1e-4), ceil(a.w - 1e-4))) * sway;
+      back = -max(0.0, PI - u_pitch * ceil(a.z - 1e-4)) * sway;
+    }
+    float angle = mod(theta - start, TAU);
+    // Front to back (each mark goes under those before it): the journey's grain (on the ray straight up, 4 px), ticks
+    // and spokes, the ring, its glow.
     if (journey > 0.5) {
-      vec2 at = u_centre + vec2(0.0, -r);
-      float g = exp(-dot(p - at, p - at) / pow(2.2 * u_dpr, 2.0));
+      float g = clamp(2.0 * u_dpr + 0.5 - length(p - (u_centre + vec2(0.0, -r))), 0.0, 1.0);
       over(u_history, 0.95 * g * grown);
     }
     // Ticks: the ids new at this release outward, the retirements on the way into it inward, the other way round.
-    float created = ticks(a.y, dr, angle, d, u_tick);
-    float retired = ticks(a.z, -dr, mod(TAU - angle, TAU), d, u_tick * 0.85);
+    float created = ticks(a.y, dr, angle, d, u_tick, 1.75);
+    float retired = ticks(a.z, -dr, mod(back - theta, TAU), d, u_tick * 0.85, 1.75);
     float tickLift = 1.0 + (u_dark > 0.5 ? 0.9 : 0.5) * swept + 0.9 * focused + 0.4 * spot;
     over(u_history, (u_dark > 0.5 ? 0.62 : 0.6) * tickLift * created * grown);
     over(u_ink, (u_dark > 0.5 ? 0.3 : 0.34) * tickLift * retired * grown);
-    // Spokes between this ring and the one inside it: the fans of Ensembl's mapping on the way into this release.
-    if (a.w > 0.0 && k > 0) {
-      float stepF = TAU / a.w;
-      float sa = mod(angle + 1.7 * b.y + 0.37, TAU);
-      float i = floor(sa / stepF + 0.5);
-      float arc = abs(sa - i * stepF) * d;
-      float within = clamp(-dr + 0.5, 0.0, 1.0) * clamp(u_spacing + dr + 0.5, 0.0, 1.0);
-      float spoke = clamp(1.0 - arc, 0.0, 1.0) * within;
-      // Where spokes lie closer than a few pixels they merge into a band: fainter, so a dense fan is a glow, not a slab.
-      float apart = clamp(stepF * d / (5.0 * u_dpr), 0.16, 1.0);
-      over(u_event, (u_dark > 0.5 ? 0.6 : 0.5) * apart * tickLift * spoke * grown);
+    // Spokes between this ring and the one inside it, at the ticks' pitch and unit from where its new ids' ticks
+    // start: the fans of Ensembl's mapping on the way into this release.
+    if (k > 0) {
+      float spoke = ticks(a.w, -dr, angle, d, u_spacing, 1.0);
+      over(u_event, (u_dark > 0.5 ? 0.66 : 0.6) * tickLift * spoke * grown);
     }
     // The ring: a hairline at device pixels, a little heavier with more gene ids; an assembly's first ring a pair of
     // hairlines in the assembly-change hue.
@@ -403,6 +549,14 @@ void main() {
     over(u_light, (u_dark > 0.5 ? 0.07 : 0.035) * swept * halo * grown);
     over(u_ink, (u_dark > 0.5 ? 0.09 : 0.05) * focused * halo * grown);
   }
+  // The journey's thread: a hairline on the ray straight up from its first step's ring to its last, as far as grown.
+  if (u_thread.x >= 0.0) {
+    float reach = min(u_thread.y, u_inner + max(0.0, u_grow - 1.0) * u_spacing);
+    float up = -q.y;
+    float line = clamp(0.5 * u_dpr + 0.5 - abs(q.x), 0.0, 1.0) * clamp(up - u_thread.x + 0.5, 0.0, 1.0) *
+      clamp(reach - up + 0.5, 0.0, 1.0);
+    over(u_history, 0.7 * line);
+  }
   // The air of the disc: a faint light about its centre, under everything.
   float rim = u_inner + u_spacing * float(u_n - 1);
   float air = exp(-pow(d / (u_inner + 0.9 * u_spacing * float(u_n)), 2.0) * 1.6) * smoothstep(rim + 3.0 * u_spacing, rim - 6.0 * u_spacing, d) * clamp((u_grow - f) / 6.0, 0.0, 1.0);
@@ -418,13 +572,19 @@ export interface RingsLayout {
 
 export type RingsView = Picture<RingsLayout>;
 
-/** The length of a tick (CSS px) for rings `spacing` apart. */
-function tickOf(spacing: number): number {
-  return Math.max(3.5, Math.min(9, 1.45 * spacing));
+/** The radii (CSS px) of the rings of the journey's first and last step, or null where it steps at fewer than two. */
+function threadOf(model: RingsModel, journey: ReadonlySet<number>, place: RingsPlace): [number, number] | null {
+  const n = model.releases.length;
+  const ks = model.releases.flatMap((r, k) => (journey.has(r) ? [k] : []));
+  const first = ks[0];
+  const last = ks.at(-1);
+  return first !== undefined && last !== undefined && last > first
+    ? [radiusOf(place, first, n), radiusOf(place, last, n)]
+    : null;
 }
 
-/** Each ring's values as two rows of texels: (weight, created ticks, retired ticks, fans) and (churn, phase, pace,
- *  flags: 1 an assembly's first ring, 2 a release of the journey this visit follows). */
+/** Each ring's values as two rows of texels: (weight, created ticks, retired ticks, fan spokes) and (churn, phase,
+ *  pace, flags: 1 an assembly's first ring, 2 a release of the journey this visit follows). */
 function texelsOf(model: RingsModel, journey: ReadonlySet<number>, still: boolean): Float32Array {
   const n = model.releases.length;
   const { pace, churn } = paceOf(model);
@@ -437,7 +597,7 @@ function texelsOf(model: RingsModel, journey: ReadonlySet<number>, still: boolea
         (model.active[k] ?? 0) / top,
         (model.created[k] ?? 0) / model.unit,
         (model.retired[k] ?? 0) / model.unit,
-        k > 0 ? (model.fans[k] ?? 0) : 0,
+        k > 0 ? (model.fans[k] ?? 0) / model.unit : 0,
       ],
       k * 4,
     );
@@ -475,10 +635,12 @@ function createLabels(layer: HTMLElement) {
         span.className = `hero2__ring-label hero2__ring-label--${l.align}`;
         span.style.left = `${l.x.toFixed(1)}px`;
         span.style.top = `${l.y.toFixed(1)}px`;
-        const release = document.createElement("span");
-        release.className = "mono";
-        release.textContent = l.release;
-        span.append(release);
+        if (l.release) {
+          const release = document.createElement("span");
+          release.className = "mono";
+          release.textContent = l.release;
+          span.append(release);
+        }
         if (l.name) {
           const name = document.createElement("span");
           name.className = "hero2__ring-name";
@@ -628,7 +790,11 @@ function createWebgl(
     gl.uniform2f(u("u_pointer"), pointer ? pointer.x * dpr : -1e5, pointer ? pointer.y * dpr : -1e5);
     gl.uniform1f(u("u_horizon"), place.horizon === null ? 1e9 : place.horizon * dpr);
     gl.uniform1f(u("u_tick"), tickOf(spacing) * dpr);
-    gl.uniform1f(u("u_pitch"), (Math.PI * 2) / model.turn);
+    const half = place.horizon !== null;
+    gl.uniform1f(u("u_pitch"), pitchOf(model, half));
+    gl.uniform1f(u("u_half"), half ? 1 : 0);
+    const thread = threadOf(model, journey, place);
+    gl.uniform2f(u("u_thread"), thread ? thread[0] * dpr : -1, thread ? thread[1] * dpr : -1);
     gl.uniform1f(u("u_dark"), inks.dark ? 1 : 0);
     gl.uniform3f(u("u_ink"), ...inkOf(inks));
     gl.uniform3f(u("u_light"), ...lightOf(inks));
@@ -712,7 +878,13 @@ function createWebgl(
       meanFrameMs: times.frames > 1 ? times.frameMs / (times.frames - 1) : 0,
       meanDrawMs: times.frames ? times.drawMs / times.frames : 0,
     }),
-    work: () => ({ drawCalls: 1, vertices: 4, fragments: area, texture: { width: n, height: 2, bytes: n * 2 * 16 } }),
+    work: () => ({
+      drawCalls: 1,
+      vertices: 4,
+      fragments: area,
+      texture: { width: n, height: 2, bytes: n * 2 * 16 },
+      place: { ...place },
+    }),
     drawAt(seconds) {
       forced = seconds;
       draw(performance.now());
@@ -756,19 +928,23 @@ function createStill(
     const spacing = n > 1 ? (place.outer - place.inner) / (n - 1) : place.outer;
     const tick = tickOf(spacing);
     const hair = 1 / dpr;
-    const pitch = (Math.PI * 2) / model.turn;
+    const half = place.horizon !== null;
+    const pitch = pitchOf(model, half);
     const ink = inkOf(inks);
     const spoke = (r0: number, r1: number, a: number) => {
       context.moveTo(place.cx + r0 * Math.cos(a), place.cy + r0 * Math.sin(a));
       context.lineTo(place.cx + r1 * Math.cos(a), place.cy + r1 * Math.sin(a));
     };
-    const tickRun = (count: number, r: number, outward: number, length: number, from: number, way: number) => {
+    // A run of ticks from `from`, `way` round, at the one pitch (tick i at half a pitch plus i), each `length` long
+    // from `r` (outward, or inward where negative), every tenth `ruler` times as long, the last as long as the rest of
+    // the count.
+    const tickRun = (count: number, r: number, length: number, from: number, way: number, ruler: number) => {
       const { whole, rest } = ticksOf(count, model.unit);
       const m = whole + (rest > 0 ? 1 : 0);
       context.beginPath();
       for (let i = 0; i < m; i++) {
-        const l = length * (i % 10 === 0 ? 1.75 : 1) * (i === m - 1 && rest > 0 ? rest : 1);
-        spoke(r, r + outward * l, from + way * i * pitch);
+        const l = length * (i % 10 === 0 ? ruler : 1) * (i === m - 1 && rest > 0 ? rest : 1);
+        spoke(r, r + l, from + way * (i + 0.5) * pitch);
       }
       context.stroke();
     };
@@ -793,25 +969,32 @@ function createStill(
       context.arc(place.cx, place.cy, r, 0, Math.PI * 2);
       context.stroke();
       context.lineWidth = hair;
-      const first = k * GOLDEN;
+      const { start, back } = runsOf(model, k, half, k * GOLDEN);
       context.strokeStyle = css(inks.history, 0.72);
-      tickRun(model.created[k] ?? 0, r, 1, tick, first, 1);
+      tickRun(model.created[k] ?? 0, r, tick, start, 1, 1.75);
       context.strokeStyle = css(ink, 0.44);
-      tickRun(model.retired[k] ?? 0, r, -1, tick * 0.85, first, -1);
-      const fans = k > 0 ? (model.fans[k] ?? 0) : 0;
-      if (fans > 0) {
-        const apart = Math.max(0.22, Math.min(1, (((Math.PI * 2) / fans) * r) / 4));
-        context.strokeStyle = css(inks.event, 0.75 * apart);
-        context.beginPath();
-        for (let i = 0; i < fans; i++) spoke(r - spacing, r, first - 1.7 * first - 0.37 + (i / fans) * Math.PI * 2);
-        context.stroke();
+      tickRun(model.retired[k] ?? 0, r, -tick * 0.85, back, -1, 1.75);
+      if (k > 0 && (model.fans[k] ?? 0) > 0) {
+        context.strokeStyle = css(inks.event, 0.8);
+        tickRun(model.fans[k] ?? 0, r, -spacing, start, 1, 1);
       }
       if (journey.has(model.releases[k] ?? -1)) {
         context.fillStyle = css(inks.history, 0.95);
         context.beginPath();
-        context.arc(place.cx, place.cy - r, 2.2, 0, Math.PI * 2);
+        context.arc(place.cx, place.cy - r, 2, 0, Math.PI * 2);
         context.fill();
       }
+    };
+    // The journey's thread, under the rings.
+    const thread = threadOf(model, journey, place);
+    const drawThread = () => {
+      if (!thread) return;
+      context.strokeStyle = css(inks.history, 0.7);
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(place.cx, place.cy - thread[0]);
+      context.lineTo(place.cx, place.cy - thread[1]);
+      context.stroke();
     };
     let k = 0;
     const step = () => {
@@ -823,6 +1006,7 @@ function createStill(
         context.rect(0, 0, size.w, place.horizon);
         context.clip();
       }
+      if (k === 0) drawThread();
       while (k < n && performance.now() - began < 6) ring(k++);
       context.restore();
       if (k < n) job = requestAnimationFrame(step);

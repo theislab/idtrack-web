@@ -15,6 +15,7 @@
 // else is the answer's.
 import type { ConversionResult, PathStep, ShowcaseResponse } from "../../api/types";
 import { byConvolution, journeySteps, journeyStepsText } from "../path/steps";
+import { stepRelease } from "./journey";
 
 /** Floats per segment: two ends (x, y, z each), the kind, the journey, the place in the path at each end (0..1). */
 export const SEGMENT = 10;
@@ -145,9 +146,6 @@ function stepKind(s: PathStep): number {
   return KIND.external;
 }
 
-/** The release a step is taken at (its new release, else its own, else its old). */
-const stepRelease = (s: PathStep) => s.new_release ?? s.release ?? s.old_release;
-
 /** The answers of a showcase whose paths are the most convoluted (lib/path/steps.ts, `convolution`: the one measure
  *  of every page), at most `most`, each once. */
 export function convolutedAnswers(showcase: ShowcaseResponse, most: number): ConversionResult[] {
@@ -157,16 +155,6 @@ export function convolutedAnswers(showcase: ShowcaseResponse, most: number): Con
     if (r?.path?.steps.length && !unique.has(r.query_id)) unique.set(r.query_id, r);
   }
   return byConvolution([...unique.values()], (r) => r).slice(0, most);
-}
-
-/** The releases at which an answer's path takes its steps, each once, in order. */
-export function stepReleases(r: ConversionResult): number[] {
-  const out = new Set<number>();
-  for (const s of r.path?.steps ?? []) {
-    const release = stepRelease(s);
-    if (release !== null && s.source !== null) out.add(release);
-  }
-  return [...out].sort((a, b) => a - b);
 }
 
 /** The gene ids (without their versions) an answer's path passes. */
