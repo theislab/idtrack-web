@@ -311,7 +311,7 @@ test.describe("addresses", () => {
 });
 
 test.describe("the page never asks twice", () => {
-  test("a refusal that names its wait counts it down and is asked again once by itself", async ({ page }) => {
+  test("a refusal that names its wait counts it down and is asked again by itself after it", async ({ page }) => {
     let refused = 0;
     await page.route("**/api/v1/organisms/*/convert?*", async (route) => {
       if (refused === 0) {
