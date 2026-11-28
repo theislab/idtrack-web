@@ -1,8 +1,11 @@
 // The shell's behaviour, rule by rule: never a white page (a part whose code does not arrive, an answer of another
 // form), focus and one status sentence after every request and route change, state that survives an organism switch,
-// a link away and Back, deep links with bad values answered with a way on, and no request the page makes twice.
+// a link away and Back, deep links with bad values answered with a way on, and no request the page makes twice. The
+// masthead's tools: one cluster in one place on every page, the organism's name whole, the picture menu inside a
+// phone's edges, the load monitor's subject, shapes, pill and readout, the palette's words and count, the theme's
+// crossfade, plain scrims and the favicon.
 import { expect, test, type Page } from "@playwright/test";
-import { convertUrl, data, expectAccessible, shot, waitForResult, withoutPreload } from "./helpers";
+import { convertUrl, data, expectAccessible, isPhone, shot, waitForResult, withoutPreload } from "./helpers";
 
 /** The page is never white: the masthead and a heading are drawn, and no error escaped to the window. */
 async function expectDrawn(page: Page, errors: string[]): Promise<void> {
@@ -384,7 +387,7 @@ test.describe("the page never asks twice", () => {
 test("the first visit of each page whose code comes on demand moves the focus to its heading", async ({
   browser,
 }, info) => {
-  test.skip(!info.project.name.startsWith("desktop"), "the sections are in the masthead's row from 861 px");
+  test.skip(!info.project.name.startsWith("desktop"), "the sections are in the masthead's row from 1024 px");
   // Each in a context of its own: the page's code and stylesheet are fetched for the first time (a cold load).
   const targets: [string, string, RegExp][] = [
     ["masthead", "Explore", /^\/organisms/],
@@ -414,4 +417,225 @@ test("the first visit of each page whose code comes on demand moves the focus to
     await expect(page.locator("main h1"), `${name}: the focus on the new page's heading`).toBeFocused();
     await context.close();
   }
+});
+
+test.describe("the masthead's tools", () => {
+  test("on a phone the picture menu opens whole inside the page's 16 px edges, the picture shown checked", async ({
+    browser,
+  }, info) => {
+    test.skip(!info.project.name.endsWith("light"), "the widths are set here; once per engine");
+    for (const width of [360, 375, 390, 414]) {
+      const context = await browser.newContext({ viewport: { width, height: 760 }, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto(`/?organism=${data.organism}`);
+      await page.getByRole("button", { name: /^Home page picture/ }).click();
+      const menu = page.getByRole("menu", { name: "Home page picture" });
+      await expect(menu).toBeVisible();
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+      const box = await menu.boundingBox();
+      expect(box?.x ?? 0, `${width} px: the menu's left edge`).toBeGreaterThanOrEqual(15.5);
+      expect((box?.x ?? 0) + (box?.width ?? 0), `${width} px: the menu's right edge`).toBeLessThanOrEqual(width - 15.5);
+      const check = await menu.locator('[aria-checked="true"] .hero-menu__check svg').boundingBox();
+      expect(check?.x ?? -1, `${width} px: the check on the picture shown`).toBeGreaterThanOrEqual(15.5);
+      await expect(menu.locator('[aria-checked="true"] .hero-menu__check svg')).toBeInViewport({ ratio: 1 });
+      await context.close();
+    }
+  });
+
+  test("one cluster of tools in one place on every page, the organism named whole, the server's subject said", async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here");
+    const organisms = (
+      (await (await page.request.get("/api/v1/organisms")).json()) as { organisms: { organism: string }[] }
+    ).organisms.map((o) => o.organism);
+    const places = (sel: string) =>
+      page.evaluate((s) => {
+        const r = document.querySelector(s)?.getBoundingClientRect();
+        return r?.width ? Math.round(r.left) : null;
+      }, sel);
+    const wrong: string[] = [];
+    for (const width of [1440, 1280, 1100, 1024, 900]) {
+      await page.setViewportSize({ width, height: 800 });
+      const seen: Record<string, string> = {};
+      for (const path of ["/", "/convert", "/batch", "/names", "/method"]) {
+        await page.goto(`${path}?organism=${data.organism}`);
+        await page.locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting)").waitFor();
+        // The home's picture stands first: the chip, the monitor, search and the theme keep their places.
+        const at = [];
+        for (const sel of [".org-chip__button", ".load-monitor__trigger", ".mast__palette", ".theme-button"])
+          at.push(await places(sel));
+        for (const [i, sel] of ["chip", "monitor", "search", "theme"].entries()) {
+          const x = at[i];
+          if (x === null || x === undefined) continue;
+          seen[sel] ??= `${String(x)} on ${path}`;
+          if (!seen[sel].startsWith(`${String(x)} `))
+            wrong.push(`${width} px: the ${sel} at ${x} on ${path}, ${seen[sel]}`);
+        }
+        if (path === "/") {
+          const picture = await places(".hero-menu__button");
+          if (picture === null || (at[0] ?? 0) < picture) wrong.push(`${width} px: the picture's button is not first`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+    // The organism's common name stands whole from 641 px, on the home and Convert, for every organism served.
+    for (const organism of organisms)
+      for (const path of ["/", "/convert"]) {
+        await page.goto(`${path}?organism=${organism}`);
+        await expect(page.locator(".org-chip__button")).toBeVisible();
+        for (let width = 641; width <= 1281; width += 40) {
+          await page.setViewportSize({ width, height: 800 });
+          const clipped = await page.locator(".org-chip__name").evaluate((e) => e.scrollWidth - e.clientWidth);
+          expect(clipped, `${organism} on ${path} at ${width} px: the name whole`).toBeLessThanOrEqual(0);
+        }
+      }
+    // The readings name their subject at rest on a wide screen and in the pill narrower.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/convert?organism=${data.organism}`);
+    await expect(page.locator(".load-monitor__rest")).toContainText(/^Server\s*CPU/);
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.locator(".load-monitor__trigger").hover();
+    await expect(page.locator(".load-monitor__shown")).toContainText(/^Server/);
+  });
+
+  test("the load pill opens under the masthead's row and covers none of it", async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here");
+    for (const width of [320, 390, 900, 1100]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`/convert?organism=${data.organism}`);
+      const trigger = page.locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting)");
+      await trigger.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      const pill = page.locator(".load-monitor__shown");
+      await expect(pill).toHaveCSS("opacity", "1");
+      const m = await pill.evaluate((element) => {
+        const r = element.getBoundingClientRect();
+        const row = document.querySelector(".mast__inner")?.getBoundingClientRect();
+        const covered = [...document.querySelectorAll(".mast__inner a, .mast__inner button")]
+          .filter((e) => !element.closest("button")?.contains(e))
+          .map((e) => ({ e, q: e.getBoundingClientRect() }))
+          .filter(({ q }) => q.width && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom)
+          .map(({ e }) => e.textContent);
+        return { top: r.top, left: r.left, right: r.right, row: row?.bottom ?? 0, covered };
+      });
+      expect(m.top, `${width} px: under the row`).toBeGreaterThanOrEqual(m.row);
+      expect(m.covered, `${width} px`).toEqual([]);
+      expect(m.left, `${width} px: inside the window`).toBeGreaterThanOrEqual(15.5);
+      expect(m.right, `${width} px: inside the window`).toBeLessThanOrEqual(width - 15.5);
+    }
+  });
+
+  test("the monitor reads CPU full from 100 %, each state a shape of its own, a chart's readout only while pointed", async ({
+    page,
+  }, info) => {
+    test.skip(isPhone(info), "the readings at rest are a wide screen's");
+    await page.route("**/api/v1/status", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { workers_alive: number; cpu: { cores_used: number | null } };
+      body.cpu.cores_used = body.workers_alive * 1.04;
+      await route.fulfill({ response, body: JSON.stringify(body) });
+    });
+    await page.goto(`/convert?organism=${data.organism}`);
+    const trigger = page.locator(".load-monitor__trigger");
+    await expect(page.locator(".load-monitor__rest")).toContainText(/CPU\s*full/);
+    await expect(trigger).toHaveAccessibleName(/CPU full \(104\.0 %\) of the workers' capacity/);
+    await trigger.click();
+    const panel = page.getByRole("dialog", { name: "Server load" });
+    await expect(panel).toContainText(/104\.0\s*%/);
+    // The readout under a chart is empty at rest (the value stands above it) and tells the sample pointed at.
+    const readout = panel.locator(".load-chart__readout").first();
+    await expect(readout).toHaveText("");
+    await panel.locator(".load-chart__frame").first().hover();
+    await expect(readout).toHaveText(/\d\d:\d\d:\d\d/);
+    await panel.locator(".load-chart__frame").first().focus();
+    await page.mouse.move(0, 0);
+    await expect(readout).toHaveText(/\d\d:\d\d:\d\d/);
+    // The key: every state's dot a shape of its own, never told apart by colour alone.
+    await panel.getByRole("button", { name: "How the state is judged" }).click();
+    const shapes = await panel.locator(".load-key .load-dot").evaluateAll((dots) =>
+      dots.map((d) => {
+        const s = getComputedStyle(d);
+        return [
+          s.width,
+          s.borderRadius,
+          s.backgroundImage.replace(/rgb\([^)]*\)/g, "c"),
+          s.boxShadow.replace(/rgba?\([^)]*\)/g, "c"),
+          s.mask,
+          s.transform,
+        ].join(" | ");
+      }),
+    );
+    expect(shapes).toHaveLength(9);
+    expect(new Set(shapes).size, shapes.join("\n")).toBe(9);
+  });
+
+  test("the palette finds by every word, offers the pictures and the missing tasks, and says how many match", async ({
+    page,
+  }, info) => {
+    test.skip(isPhone(info), "a keyboard's shortcut");
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.keyboard.press("ControlOrMeta+k");
+    const field = page.getByRole("combobox", { name: /^Search/ });
+    const first = page.locator(".palette__option").first();
+    const found: [string, RegExp][] = [
+      ["truth", /^What each family is judged against/],
+      ["download", /^Download a list's table/],
+      ["picture", /^Home page picture: /],
+      ["examples", /^Convert an identifier/],
+      ["accuracy pig", /^Accuracy for one organism.*in Sus scrofa/],
+    ];
+    for (const [query, label] of found) {
+      await field.fill(query);
+      await expect(first, query).toHaveText(label);
+    }
+    // The count, said in the dialog once typing pauses.
+    const status = page.locator("dialog.palette [role=status]");
+    await expect(status).toHaveText(/^\d+ results?$/);
+    await field.fill("zzzzqqq");
+    await expect(status).toHaveText(/^\d+ results?$|^Nothing matches\.$/);
+    // A picture chosen from anywhere is shown on the home.
+    await field.fill("picture rings");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await expect(page.locator(".hero2__field")).toHaveAttribute("data-picture", "rings");
+  });
+
+  test("the scrims are plain, the theme crossfades where motion is allowed, and /favicon.ico is an icon", async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.startsWith("desktop-light"), "once");
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.keyboard.press("ControlOrMeta+k");
+    const filter = await page
+      .locator("dialog.palette")
+      .evaluate((d) => getComputedStyle(d, "::backdrop").backdropFilter);
+    expect(filter).toBe("none");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog.palette")).toHaveCount(0);
+    // A view transition carries the change of theme; under reduced motion none does.
+    const transitions = async () => {
+      await page.evaluate(() => {
+        const doc = document as unknown as { startViewTransition?: (u: () => void) => unknown; seen?: number };
+        const own = doc.startViewTransition?.bind(document);
+        doc.seen = 0;
+        if (own)
+          doc.startViewTransition = (update: () => void) => {
+            doc.seen = (doc.seen ?? 0) + 1;
+            return own(update);
+          };
+      });
+      await page.locator(".theme-button").click();
+      return page.evaluate(() => (document as Document & { seen?: number }).seen ?? 0);
+    };
+    expect(await transitions()).toBe(1);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await transitions()).toBe(0);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+    const icon = await page.request.get("/favicon.ico", { headers: { accept: "image/*" } });
+    expect(icon.status()).toBe(200);
+    expect(icon.headers()["content-type"]).toMatch(/^image\//);
+  });
 });

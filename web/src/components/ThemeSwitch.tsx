@@ -1,5 +1,7 @@
 // The theme: light (the default), dark, or the system's, one button going round them. Kept in the browser; set on the
-// root as `data-theme` before the first paint by index.html, so no other theme flashes.
+// root as `data-theme` before the first paint by index.html, so no other theme flashes. A change of theme is one
+// crossfade of the whole page (a view transition of 240 ms, masthead.css), at once where the browser has none or
+// motion is reduced.
 import { useEffect, useState } from "react";
 import { announce } from "../lib/announce";
 import { isTheme, nextTheme, THEME_REQUEST, themeLabel, themeSaid, type Theme } from "../lib/theme";
@@ -51,6 +53,24 @@ function Icon({ theme }: { theme: Theme }) {
   );
 }
 
+/** Set a theme on the page as one crossfade of the whole page where the browser can and motion is not reduced (the
+ *  old page's picture fades into the new one's); elsewhere at once. The root's tokens change in the transition's
+ *  update, with no control's own transition running (`theme-switching`, which the button's effect lifts a frame
+ *  later); `remember` keeps the theme in the button's state. */
+function crossfade(theme: Theme, remember: (theme: Theme) => void): void {
+  const update = () => {
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+    root.setAttribute("data-theme", theme);
+    remember(theme);
+  };
+  const view = document as Document & { startViewTransition?: (update: () => void) => unknown };
+  const still =
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still || typeof view.startViewTransition !== "function") update();
+  else view.startViewTransition(update);
+}
+
 /** The theme: one button whose icon shows the theme in force; a press goes on to the next (light, dark, the
  *  system's), kept in the browser, and says the theme now in force on the page's status line. */
 export function ThemeSwitch() {
@@ -97,7 +117,7 @@ export function ThemeSwitch() {
     const asked = (event: Event) => {
       const wanted: unknown = (event as CustomEvent<unknown>).detail;
       if (!isTheme(wanted)) return;
-      setTheme(wanted);
+      crossfade(wanted, setTheme);
       announce(themeSaid(wanted, systemDark()));
     };
     window.addEventListener(THEME_REQUEST, asked);
@@ -114,7 +134,7 @@ export function ThemeSwitch() {
       title={label}
       onClick={() => {
         const next = nextTheme(theme);
-        setTheme(next);
+        crossfade(next, setTheme);
         announce(themeSaid(next, systemDark()));
       }}
     >

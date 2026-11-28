@@ -1,10 +1,12 @@
 // The server's load, shown quietly in the masthead (built on `GET /api/v1/status`): a state dot, its shape and colour
-// the state; from 1280 px the two readings at rest beside it in the quiet ink (CPU against the workers' capacity, and
-// the server's memory), with no box, line or motion; from 641 px the state's word whenever it is not ok. Pointing or
-// focus unfolds the readings with a line of this session's samples (up to the last ten minutes) where they are not at
-// rest. Nothing moves but the numbers, which change in place. Pressing it opens the panel "Server load" (loaded on
-// first open, fetched beforehand once the page is idle). A reading that is not current (the request of /status is
-// late, refused or unreadable) is drawn faint and says since when it is old.
+// the state; from 1280 px its subject, "Server", and the two readings at rest beside it in the quiet ink (CPU against
+// the workers' capacity, "full" from 100 %, and the server's memory), with no box, line or motion; from 641 px the
+// state's word whenever it is not ok. The trigger is as wide as what it shows, no room held for another state; a value
+// changes in place, in a figure of fixed width. Pointing or focus unfolds the readings with a line of this session's
+// samples (up to the last ten minutes) where they are not at rest, in a pill under the masthead's row, so that nothing
+// of the row is covered. Pressing it opens the panel "Server load" (loaded on first open, fetched beforehand once the
+// page is idle). A reading that is not current (the request of /status is late, refused, unreadable or unanswered) is
+// drawn in the quiet ink and says since when it is old.
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { whenIdle } from "../lib/idle";
 import { lazyPart } from "../lib/lazyPart";
@@ -12,6 +14,7 @@ import {
   capacityShare,
   clock,
   gib,
+  isStale,
   monitorState,
   percent,
   runs,
@@ -22,7 +25,8 @@ import {
   type LoadState,
   type Sample,
 } from "../lib/load";
-import { loadStore, useLoad } from "../lib/loadStore";
+import { loadStore, useLoad, type LoadSnapshot } from "../lib/loadStore";
+import type { StatusResponse } from "../api/types";
 import { useLocation } from "../lib/router";
 import { ErrorBoundary } from "./ErrorBoundary";
 import "../styles/load.css";
@@ -35,9 +39,6 @@ const SPARK_W = 40;
 const SPARK_H = 12;
 /** The line and its end dot are drawn this far inside the band, so that a value of 0 or of the top stays inside it. */
 const SPARK_INSET = 2;
-
-/** States whose values are the last answer's, not current. */
-const STALE = new Set<LoadState>(["late", "refused", "unreadable"]);
 
 function Spark({
   samples,
@@ -93,6 +94,55 @@ function useClock(active: boolean): number {
     };
   }, [active]);
   return now;
+}
+
+/** The readings in words: in the masthead (from 100 % of the workers' capacity CPU reads "full": the master's and the
+ *  workers' other threads can take the share past 100 % for a moment) and in the button's name (the exact share). */
+function readingWords(status: StatusResponse | null) {
+  const cpu = status ? capacityShare(status) : null;
+  const pss = status?.memory.pss_bytes ?? null;
+  const limit = status?.memory.limit_bytes ?? null;
+  const share = cpu === null ? "–" : percent(cpu).text;
+  const full = cpu !== null && cpu >= 1;
+  const pssText = pss === null ? "–" : gib(pss).text;
+  const of = limit !== null && pss !== null ? ` of ${gib(limit).text}` : "";
+  return {
+    cpuText: full ? "full" : share,
+    pssText,
+    readings: `CPU ${full ? `full (${share})` : share} of the workers' capacity, memory ${pssText}${of}`,
+  };
+}
+
+/** The state's word in the masthead: short ("memory high"; how long a late reading has waited, in figures of one
+ *  width). */
+function StateWord({ state, lateSeconds }: { state: LoadState; lateSeconds: number }) {
+  if (state === "late")
+    return (
+      <>
+        late <span className="load-monitor__age">{lateSeconds}</span> s
+      </>
+    );
+  if (state === "memory") return "memory high";
+  return state === "waiting" ? "reading" : STATE_WORDS[state].toLowerCase();
+}
+
+/** The button's name and title: the state and both readings at every width (the visible text, whatever of it a width
+ *  shows, is part of the name), and how old a reading that is not current is. */
+function monitorWords(state: LoadState, { latest, failure }: LoadSnapshot, lateSeconds: number) {
+  const said = state === "waiting" ? "reading" : STATE_WORDS[state].toLowerCase();
+  const { readings } = readingWords(latest?.status ?? null);
+  const name = !latest
+    ? `Server load: ${said}.`
+    : isStale(state)
+      ? `Server load: ${state === "late" ? `late, no answer from /status for ${String(lateSeconds)} s` : said}; the last reading, at ${clock(latest.receivedAt)}: ${readings}.`
+      : `Server load: ${said}. ${readings}.`;
+  const title =
+    state === "unreachable" || state === "unreadable" || state === "refused"
+      ? `Server load: ${failure?.message ?? said}`
+      : state === "late"
+        ? `Server load: /status has not answered for ${String(lateSeconds)} s; the values are the last answer, received at ${latest ? clock(latest.receivedAt) : ""}.`
+        : "Server load, as measured by the server (GET /api/v1/status). Open for every process and how it is measured.";
+  return { name, title };
 }
 
 export function LoadMonitor() {
@@ -153,9 +203,6 @@ export function LoadMonitor() {
     };
   }, [open]);
 
-  const cpu = status ? capacityShare(status) : null;
-  const pss = status?.memory.pss_bytes ?? null;
-  const limit = status?.memory.limit_bytes ?? null;
   const now = latest?.receivedAt ?? failure?.at ?? 0;
   const firstAt = samples.find((s) => !s.failed)?.at ?? null;
   const span = sparkSpan(firstAt, now, SPARK_MOST_MS);
@@ -165,29 +212,11 @@ export function LoadMonitor() {
   const pssTop = Math.max(1, ...recent.map((s) => s.pssBytes ?? 0)) * 1.15;
   const cpuTop = Math.max(0.1, ...recent.map((s) => s.capacityShare ?? 0)) * 1.15;
 
-  const cpuText = cpu === null ? "–" : percent(cpu).text;
-  const pssText = pss === null ? "–" : gib(pss).text;
-  const stale = STALE.has(state);
-  const hasReading = latest !== null && state !== "unreachable";
-  // The state in words: whole in the button's name; short in the masthead, where room is held for the longest.
-  const said =
-    state === "late" ? `late ${lateSeconds} s` : state === "waiting" ? "reading" : STATE_WORDS[state].toLowerCase();
-  const word = state === "memory" ? "memory high" : said;
-  // The button's name: the state and both readings at every width (the visible text, whatever of it a width shows,
-  // is part of it), and how old a reading that is not current is.
-  const readings = `CPU ${cpuText} of the workers' capacity, memory ${pssText}${limit !== null && pss !== null ? ` of ${gib(limit).text}` : ""}`;
-  const name =
-    state === "unreachable" || state === "waiting" || !latest
-      ? `Server load: ${said}.`
-      : stale
-        ? `Server load: ${state === "late" ? `late, no answer from /status for ${lateSeconds} s` : said}; the last reading, at ${clock(latest.receivedAt)}: ${readings}.`
-        : `Server load: ${said}. ${readings}.`;
-  const title =
-    state === "unreachable" || state === "unreadable" || state === "refused"
-      ? `Server load: ${failure?.message ?? said}`
-      : state === "late"
-        ? `Server load: /status has not answered for ${lateSeconds} s; the values are the last answer, received at ${latest ? clock(latest.receivedAt) : ""}.`
-        : "Server load, as measured by the server (GET /api/v1/status). Open for every process and how it is measured.";
+  const { cpuText, pssText } = readingWords(status);
+  const { name, title } = monitorWords(state, snapshot, lateSeconds);
+  const stale = isStale(state);
+  const hasReading = latest !== null;
+  const word = <StateWord state={state} lateSeconds={lateSeconds} />;
 
   return (
     <div className="load-monitor" ref={root}>
@@ -205,11 +234,13 @@ export function LoadMonitor() {
         }}
       >
         <span className="visually-hidden">{name}</span>
-        {/* At rest: the state's word where it is not ok (from 641 px), the readings (from 1280 px), then the dot. */}
+        {/* At rest: the subject and the readings (from 1280 px), the state's word where it is not ok (from 641 px),
+            then the dot. */}
         <span className="load-monitor__rest" aria-hidden="true">
+          {hasReading ? <span className="load-monitor__subject load-monitor__wide">Server</span> : null}
           {state !== "ok" ? <span className="load-monitor__word">{word}</span> : null}
           {hasReading ? (
-            <span className="load-monitor__readings">
+            <span className="load-monitor__readings load-monitor__wide">
               <span className="load-monitor__label">CPU</span>
               <span className="load-monitor__value load-monitor__value--cpu">{cpuText}</span>
               <span className="load-monitor__label">Memory</span>
@@ -218,8 +249,9 @@ export function LoadMonitor() {
           ) : null}
         </span>
         <span className={`load-dot load-dot--${state}`} aria-hidden="true" />
-        {/* On pointing or focus, where the readings are not at rest: over the masthead, so nothing beside it moves. */}
+        {/* On pointing or focus, where the readings are not at rest: under the masthead's row, covering none of it. */}
         <span className="load-monitor__shown" aria-hidden="true">
+          <span className="load-monitor__subject">Server</span>
           {state !== "ok" ? <span className="load-monitor__word">{word}</span> : null}
           {hasReading ? (
             <>

@@ -44,10 +44,35 @@
   transform: translateY(-1px) rotate(45deg) scale(0.9);
 }
 
-.load-panel__rule {
+/* The key of the states: each shape beside its word and its rule. */
+.load-key {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
   color: var(--ink-3);
   font-size: var(--text-xs);
-  margin-top: 2px;
+}
+
+.load-key__state {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.load-key__state strong {
+  color: var(--ink-2);
+  font-weight: var(--weight-medium);
+}
+
+.load-key .load-dot {
+  justify-self: center;
+}
+
+.load-key .load-dot--saturated {
+  transform: rotate(45deg) scale(0.9);
 }
 
 .load-panel__failure {
@@ -59,8 +84,8 @@
   background: var(--state-warn-surface);
 }
 
-/* The panel's figures and values. While they are the last answer's and not current, their numbers and lines take the
-   quiet ink: the notice above says since when. */
+/* The panel's figures and values. While they are the last answer's and not current (late, refused, unreadable,
+   unanswered), their numbers and lines take the quiet ink, as in the masthead: the notice above says since when. */
 .load-panel__data {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

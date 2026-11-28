@@ -15,6 +15,7 @@ import {
   duration,
   GAP_MS,
   gib,
+  isStale,
   logTicks,
   monitorState,
   loadState,
@@ -32,6 +33,10 @@ import {
   sampleOf,
   seriesPath,
   sparkSpan,
+  STATE_ORDER,
+  STATE_RULES,
+  STATE_SENTENCES,
+  STATE_WORDS,
   STATUS_TIMEOUT_MS,
   workWaiting,
   type Sample,
@@ -155,6 +160,20 @@ describe("the state rule", () => {
     expect(monitorState({ status: recorded() }, null, true)).toBe("late");
     // Late needs an earlier answer to be late about: before any, the reading is still on its way.
     expect(monitorState(null, null, true)).toBe("waiting");
+  });
+
+  it("keys every state once, by a rule and a sentence that says no time (the notice under it carries the times)", () => {
+    expect([...STATE_ORDER].sort()).toEqual(Object.keys(STATE_WORDS).sort());
+    for (const state of STATE_ORDER) {
+      expect(STATE_RULES[state].length, state).toBeGreaterThan(0);
+      // One clause after its word: the last answer and its age are the notice's, never repeated here.
+      expect(STATE_SENTENCES[state], state).not.toMatch(/last answer|\d\d:\d\d/);
+    }
+    expect(STATE_RULES.late).toContain(`${String(LATE_MS / 1000)} s`);
+  });
+
+  it("draws every reading that is not current by one rule: late, refused, unreadable and unreachable", () => {
+    expect(STATE_ORDER.filter(isStale)).toEqual(["late", "refused", "unreadable", "unreachable"]);
   });
 
   it("counts connections in the listen queue as work that waits", () => {

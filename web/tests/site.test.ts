@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cardSvg, iconSvg, readLogo } from "../scripts/icons.ts";
+import { cardSvg, faviconSvg, iconSvg, icoFile, readLogo } from "../scripts/icons.ts";
 import { copyrightOf, packageOf, textFile } from "../scripts/licences.ts";
 import { expiresOf, securityTxt, SECURITY_CONTACT } from "../scripts/site-files.ts";
 import docs from "../src/generated/idtrack_docs.json" with { type: "json" };
@@ -154,10 +154,41 @@ describe("the icons and the card", () => {
     const lock = JSON.parse(readFileSync(join(web, "scripts", "icons.lock.json"), "utf8")) as { files: object };
     expect(Object.keys(lock.files).sort()).toEqual([
       "apple-touch-icon.png",
+      "favicon.ico",
+      "favicon.svg",
       "icon-192.png",
       "icon-512.png",
       "social-card.png",
     ]);
+  });
+});
+
+describe("the favicon", () => {
+  const logo = readLogo(readFileSync(join(web, "src", "components", "logoPaths.ts"), "utf8"));
+
+  it("is the mark at its optical size: cropped to its ink, its edges and smallest nodes legible at 16 px", () => {
+    const svg = faviconSvg(logo, "currentColor");
+    const side = Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /.exec(svg)?.[1]);
+    const stroke = Number(/stroke-width="([\d.]+)"/.exec(svg)?.[1]);
+    const radii = [...svg.matchAll(/ r="([\d.]+)"/g)].map((m) => Number(m[1]));
+    const px = 16 / side;
+    // The ink fills the square but for a margin of a few per cent.
+    expect(side).toBeLessThan((logo.markWidth + 2 * Math.max(...radii)) * 1.05);
+    expect(stroke * px).toBeGreaterThanOrEqual(1.15);
+    expect(Math.min(...radii) * 2 * px).toBeGreaterThanOrEqual(2.9);
+    expect(radii).toHaveLength(logo.nodes.length);
+  });
+
+  it("is served as /favicon.ico in 16, 32 and 48 px, each a PNG", () => {
+    const ico = readFileSync(join(web, "public", "favicon.ico"));
+    expect(ico.readUInt16LE(2)).toBe(1);
+    const count = ico.readUInt16LE(4);
+    const sizes = Array.from({ length: count }, (_, i) => ico.readUInt8(6 + 16 * i));
+    expect(sizes).toEqual([16, 32, 48]);
+    const first = ico.readUInt32LE(6 + 12);
+    expect(ico.subarray(first, first + 4).toString("latin1")).toBe("\x89PNG");
+    const one = icoFile([{ size: 16, png: Buffer.from("\x89PNG", "latin1") }]);
+    expect(one.length).toBe(6 + 16 + 4);
   });
 });
 

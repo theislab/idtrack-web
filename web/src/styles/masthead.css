@@ -48,7 +48,9 @@
   }
 }
 
+/* The masthead's row: what opens from it on a phone (the picture menu) is placed against it. */
 .mast__inner {
+  position: relative;
   max-width: var(--content);
   height: calc(var(--masthead-height) - 1px);
   margin: 0 auto;
@@ -132,21 +134,27 @@
 
 .mast__tools {
   margin-left: auto;
-  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-/* Every tool keeps its size; only the organism's chip gives way where the row is short (its name then ends in an
-   ellipsis on one line; the whole name is in its accessible name and its list). */
+/* Every tool keeps its size, the organism's chip its whole common name; only on a phone, where the row is short, the
+   chip gives way (its name then ends in an ellipsis on one line; the whole name is in its accessible name and its
+   sheet). */
 .mast__tools > * {
   flex: none;
 }
 
-.mast__tools > .org-chip {
-  flex: 0 1 auto;
-  min-width: 0;
+@media (max-width: 640px) {
+  .mast__tools {
+    min-width: 0;
+  }
+
+  .mast__tools > .org-chip {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
 }
 
 /* The organism: a chip; its list in a popover (a sheet from the bottom on a phone). */
@@ -316,9 +324,13 @@
   font-size: var(--text-lg);
 }
 
-/* Below 1280 px the palette's button is its glass alone (its shortcut in its name and title), so that the row keeps
-   room for the state's word beside the server's dot. */
+/* Below 1280 px the palette's button is its glass alone (its shortcut in its name and title), and the row's gap is
+   narrower, so that the row keeps room for the sections and the state's word beside the server's dot. */
 @media (max-width: 1279px) {
+  .mast__inner {
+    gap: var(--space-5);
+  }
+
   .mast__kbd {
     display: none;
   }
@@ -335,7 +347,13 @@
     padding: 0 var(--space-4);
     gap: var(--space-3);
   }
+}
 
+/* The sections stand in the row from 1024 px, the width that holds them beside the widest tools (the home's
+   picture, the longest common name of an organism, "Crab-eating macaque", and the server's longest word, "memory
+   high": about 990 px with the row's gap of 24 px); below it they are in the drawer of the
+   menu button. The e2e test "the masthead's row holds the sections beside every tool whole" measures it. */
+@media (max-width: 1023px) {
   .mast__nav {
     display: none;
   }
@@ -380,47 +398,67 @@
   }
 }
 
-/* The home's picture in the drawer of the sections (below 360 px only: wider, its button stands in the masthead). */
+/* The home's picture in the drawer of the sections (below 360 px only: wider, its button stands in the masthead):
+   one row of the menu's sketches under the links, each named by its picture, the picture shown pressed. */
 .mast__pictures {
   display: none;
-  margin: var(--space-5) 0 0;
-  padding: var(--space-4) 0 0;
-  border: 0;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) 0 0;
   border-top: 1px solid var(--line);
 }
 
 @media (max-width: 359px) {
   .mast__pictures {
-    display: grid;
+    display: block;
   }
 }
 
 .mast__pictures-title {
-  float: left;
-  width: 100%;
+  margin: 0;
   padding: 0 var(--space-3) var(--space-2);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
 }
 
+.mast__picture-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
 .mast__picture {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  display: grid;
   min-height: 48px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-md);
-  color: var(--ink-1);
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-2);
   cursor: pointer;
 }
 
-.mast__picture input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
+.mast__picture .hero-menu__sketch {
+  width: 100%;
+  height: auto;
+}
+
+.mast__picture[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  color: var(--ink-1);
+}
+
+.mast__picture[aria-pressed="true"] .hero-menu__sketch {
+  border-color: var(--accent);
+  color: var(--ink-1);
+}
+
+/* Forced colours: the picture shown keeps its mark. */
+@media (forced-colors: active) {
+  .mast__picture[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* Convert's tabs, under the masthead on its three pages. */
@@ -618,6 +656,26 @@
   animation: v2-pop var(--dur-2) var(--ease-out);
 }
 
+/* On a phone the menu is placed against the masthead's row, inside the page's 16 px edges, not against its button
+   (which stands left of the other tools, too near the window's left edge for a menu of the sketches). */
+@media (max-width: 640px) {
+  .hero-menu {
+    position: static;
+  }
+
+  .hero-menu__list {
+    top: calc(100% + var(--space-1));
+    left: var(--space-4);
+    right: var(--space-4);
+    width: auto;
+    max-width: none;
+  }
+
+  .hero-menu__item {
+    white-space: normal;
+  }
+}
+
 .hero-menu__list--closing {
   pointer-events: none;
   animation: v2-out var(--dur-exit) var(--ease-in-out) forwards;
@@ -709,4 +767,12 @@
     color: var(--ink-1);
     text-decoration: underline;
   }
+}
+
+/* A change of theme (ThemeSwitch.tsx): one crossfade of the whole page, 240 ms; none under reduced motion (the
+   change is then made without a transition). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-in-out);
 }

@@ -163,8 +163,8 @@ test("the masthead: glass, the same places on every page, what scrolls into view
   expect(new Set(Object.values(places)).size, JSON.stringify(places)).toBe(1);
 });
 
-/** Answers of /status for each state the load monitor shows, each with the widest values of its kind (a share of
- *  100.0 %, memory of three digits of GiB), so that the widest content of every state is measured. */
+/** Answers of /status for each state the load monitor shows, with the widest values of its kind (a share of 99.9 %,
+ *  memory of three digits of GiB) or the narrowest (0.0 %, 0.01 GiB), so that a value's change is measured. */
 type StatusRoute =
   "waiting" | "ok" | "busy" | "memory" | "saturated" | "late" | "refused" | "unreadable" | "unreachable";
 const STATES: StatusRoute[] = [
@@ -179,7 +179,7 @@ const STATES: StatusRoute[] = [
   "unreachable",
 ];
 
-async function routeStatus(page: Page, state: StatusRoute): Promise<void> {
+async function routeStatus(page: Page, state: StatusRoute, widest: boolean): Promise<void> {
   let answered = 0;
   await page.route("**/api/v1/status", async (route) => {
     answered += 1;
@@ -187,7 +187,7 @@ async function routeStatus(page: Page, state: StatusRoute): Promise<void> {
       await new Promise((resolve) => setTimeout(resolve, 60_000));
       return;
     }
-    if (state === "unreachable") return route.abort();
+    if (state === "unreachable" && answered > 1) return route.abort();
     if (state === "unreadable" && answered > 1)
       return route.fulfill({ status: 200, contentType: "application/json", body: "{" });
     if (state === "refused" && answered > 1)
@@ -212,84 +212,82 @@ async function routeStatus(page: Page, state: StatusRoute): Promise<void> {
       memory: { pss_bytes: number | null; limit_bytes: number | null };
       requests: { searches_waiting: number; searches_running: number };
     };
-    // The widest values: CPU at 100.0 % of the workers' capacity, memory of three digits of GiB.
-    body.cpu.cores_used = body.workers_alive;
-    body.cpu.share_of_available = 1;
-    body.memory.pss_bytes = Math.round(999.99 * 2 ** 30);
-    body.memory.limit_bytes = state === "memory" ? 1000 * 2 ** 30 : 4096 * 2 ** 30;
+    body.cpu.cores_used = widest ? body.workers_alive * 0.999 : 0;
+    body.cpu.share_of_available = widest ? 0.999 : 0;
+    body.memory.pss_bytes = Math.round((widest ? 999.99 : 0.01) * 2 ** 30);
+    body.memory.limit_bytes = state === "memory" ? Math.round(body.memory.pss_bytes / 0.95) : 4096 * 2 ** 30;
     body.requests.searches_running = state === "busy" ? body.workers_alive : 0;
     if (state === "saturated") body.requests.searches_waiting = 3;
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
 }
 
-test("the load monitor keeps one width in every state, so nothing beside it moves", async ({ page }, info) => {
+test("the load monitor holds no empty room, and a new value never moves it", async ({ page }, info) => {
   test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here; the theme changes no width");
-  test.setTimeout(240_000);
-  const widths = [
-    2560, 1440, 1281, 1280, 1241, 1240, 1200, 1181, 1180, 1141, 1140, 1100, 1081, 1080, 1000, 861, 860, 800, 641, 640,
-    390, 339, 320,
-  ];
-  const seen: Record<number, Record<string, number>> = {};
-  const overflowing: string[] = [];
-  const crowding: string[] = [];
-  for (const state of STATES) {
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    await routeStatus(page, state);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/convert?organism=${data.organism}`);
-    const trigger = page.locator(".load-monitor__trigger");
-    const word = {
-      waiting: /reading/,
-      ok: /Memory/,
-      busy: /busy/,
-      memory: /memory near its bound/,
-      saturated: /saturated/,
-      late: /late \d+ s/,
-    }[state as string];
-    // The second ask, which the late and refused states need, is sent 15 s after the first.
-    if (state === "refused" || state === "unreadable")
-      await page.locator(`.load-monitor__trigger--${state}`).waitFor({ timeout: 30_000 });
-    else await expect(trigger).toContainText(word ?? state, { timeout: 30_000 });
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-    });
-    for (const width of widths) {
-      await page.setViewportSize({ width, height: 900 });
-      const box = await trigger.evaluate((element) => {
-        // At rest the dot, the state's word (from 641 px) and the readings (from 1280 px); every one inside the trigger.
-        const shown = [...element.querySelectorAll(".load-dot, .load-monitor__rest")].filter(
-          (e) => e.getBoundingClientRect().width > 0,
-        );
-        const inner = element.getBoundingClientRect();
-        const style = getComputedStyle(element);
-        // Where the navigation shares the masthead's row with the tools, its last link ends before they begin.
-        const links = [...document.querySelectorAll(".mast__nav .mast__link")];
-        const nav = links[links.length - 1]?.getBoundingClientRect();
-        const tools = document.querySelector(".mast__tools")?.getBoundingClientRect();
-        const sameRow = nav && tools ? nav.top < tools.bottom && tools.top < nav.bottom : false;
-        return {
-          width: inner.width,
-          clear: !sameRow || !nav || !tools || nav.right <= tools.left + 0.5,
-          // The content stays inside the trigger's padding box.
-          fits: shown.every((e) => {
-            const content = e.getBoundingClientRect();
-            return (
-              content.left >= inner.left + parseFloat(style.borderLeftWidth) - 0.5 &&
-              content.right <= inner.right - parseFloat(style.borderRightWidth) + 0.5
-            );
-          }),
-        };
+  test.setTimeout(360_000);
+  const widths = [1440, 1280, 1279, 1100, 1024, 861, 641, 390, 320];
+  const seen: Record<string, number> = {};
+  const wrong: string[] = [];
+  for (const state of STATES)
+    for (const widest of [true, false]) {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await routeStatus(page, state, widest);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`/convert?organism=${data.organism}`);
+      const trigger = page.locator(".load-monitor__trigger");
+      const word = {
+        waiting: /reading/,
+        ok: /Memory/,
+        busy: /busy/,
+        memory: /memory near its bound/,
+        saturated: /saturated/,
+        late: /late \d+ s/,
+      }[state as string];
+      // The second ask, which the failing states need, is sent 15 s after the first.
+      if (state === "refused" || state === "unreadable" || state === "unreachable")
+        await page.locator(`.load-monitor__trigger--${state}`).waitFor({ timeout: 30_000 });
+      else await expect(trigger).toContainText(word ?? state, { timeout: 30_000 });
+      await page.evaluate(async () => {
+        await document.fonts.ready;
       });
-      (seen[width] ??= {})[state] = Math.round(box.width * 10) / 10;
-      if (!box.fits) overflowing.push(`${state} at ${width} px`);
-      if (!box.clear) crowding.push(`${state} at ${width} px`);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        const box = await trigger.evaluate((element) => {
+          // What it shows at rest: the dot, the subject, the state's word and the readings, where a width shows them.
+          const shown = [...element.querySelectorAll(".load-dot, .load-monitor__rest > *")]
+            .map((e) => e.getBoundingClientRect())
+            .filter((r) => r.width > 0);
+          const inner = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          const from = inner.left + parseFloat(style.paddingLeft);
+          const to = inner.right - parseFloat(style.paddingRight);
+          const left = Math.min(...shown.map((r) => r.left));
+          const right = Math.max(...shown.map((r) => r.right));
+          // Where the navigation shares the masthead's row with the tools, its last link ends before they begin.
+          const links = [...document.querySelectorAll(".mast__nav .mast__link")];
+          const nav = links[links.length - 1]?.getBoundingClientRect();
+          const tools = document.querySelector(".mast__tools")?.getBoundingClientRect();
+          const sameRow = nav && tools && nav.width > 0 ? nav.top < tools.bottom && tools.top < nav.bottom : false;
+          return {
+            width: inner.width,
+            // Room beyond what it shows, unless the trigger is at its least size, a finger's or a pointer's target.
+            empty:
+              inner.width <= parseFloat(style.minWidth) + 0.5 || inner.width <= 44.5 ? 0 : to - from - (right - left),
+            fits: left >= inner.left - 0.5 && right <= inner.right + 0.5,
+            clear: !sameRow || !nav || !tools || nav.right <= tools.left + 0.5,
+          };
+        });
+        const where = `${state}${widest ? " (widest)" : ""} at ${width} px`;
+        const key = `${state} ${width}`;
+        if (widest) seen[key] = box.width;
+        else if (Math.abs((seen[key] ?? 0) - box.width) > 0.5)
+          wrong.push(`${where}: ${box.width} px, ${seen[key] ?? 0} px with the widest values`);
+        if (!box.fits) wrong.push(`${where}: the content runs out of the trigger`);
+        if (box.empty > 1) wrong.push(`${where}: ${box.empty.toFixed(1)} px of empty room`);
+        if (!box.clear) wrong.push(`${where}: the navigation runs into the tools`);
+      }
     }
-  }
-  expect.soft(overflowing, "the content fits the trigger").toEqual([]);
-  expect.soft(crowding, "the navigation ends before the tools begin").toEqual([]);
-  for (const width of widths)
-    expect.soft(new Set(Object.values(seen[width] ?? {})).size, `${width} px: ${JSON.stringify(seen[width])}`).toBe(1);
+  expect(wrong).toEqual([]);
 });
 
 test("focus is an outline, kept as the highlight colour in forced colours", async ({ page }) => {
@@ -415,18 +413,27 @@ test("the phone's masthead: one row, the page's 16 px edges, for every organism 
       }
   }
   expect(wrong).toEqual([]);
-  // Below 360 px the home's picture is chosen in the drawer of the sections.
-  await page.setViewportSize({ width: 320, height: 740 });
+  // Below 360 px the home's picture is chosen in the drawer of the sections: one row of sketches under the links, all
+  // in view at 320 x 568; a press shows the picture and closes the drawer.
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(`/?organism=${data.organism}`);
   await expect(page.getByRole("button", { name: /^Home page picture/ })).toBeHidden();
   await page.getByRole("button", { name: "Sections" }).click();
   const drawer = page.getByRole("dialog", { name: "IDTrack" });
   await expect(drawer.getByRole("link", { name: "Explore" })).toBeVisible();
   const pictures = drawer.getByRole("group", { name: "Home page picture" });
-  await expect(pictures.getByRole("radio")).toHaveCount(3);
-  await pictures.getByRole("radio", { name: "The releases as rings" }).check();
+  await expect(pictures.getByRole("button")).toHaveCount(3);
+  await expect(pictures.getByRole("button", { pressed: true })).toHaveCount(1);
+  const row = await pictures.getByRole("button").evaluateAll((buttons) =>
+    buttons.map((b) => {
+      const r = b.getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: r.bottom };
+    }),
+  );
+  expect(new Set(row.map((r) => r.top)).size, "one row").toBe(1);
+  for (const r of row) expect(r.bottom, "in view").toBeLessThanOrEqual(568);
+  await pictures.getByRole("button", { name: "The releases as rings" }).click();
   await expect(page.locator(".hero2__field")).toHaveAttribute("data-picture", "rings");
-  await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(page.getByRole("button", { name: "Sections" })).toBeFocused();
 });
@@ -483,14 +490,14 @@ test("every page's lede starts at one x, under its title", async ({ page }, info
   expect([...starts]).toHaveLength(1);
 });
 
-test("the masthead names the organism whole in its chip from 1080 px, on one line at every width, and every section (Docs too) is in the row from 861 px", async ({
+test("the masthead names the organism whole in its chip from 641 px, on one line at every width, and every section (Docs too) is in the row from 1024 px", async ({
   page,
 }, info) => {
   test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here");
   const organisms = (
     (await (await page.request.get("/api/v1/organisms")).json()) as { organisms: { organism: string }[] }
   ).organisms.map((o) => o.organism);
-  for (const width of [641, 861, 1000, 1080, 1280, 1366, 1440, 1920]) {
+  for (const width of [641, 861, 1000, 1023, 1024, 1080, 1280, 1366, 1440, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     for (const organism of organisms) {
       await page.goto(`/batch?organism=${organism}`);
@@ -512,12 +519,12 @@ test("the masthead names the organism whole in its chip from 1080 px, on one lin
           docs: Boolean(docs && row && docs.left >= row.left - 0.5 && docs.right <= row.right + 0.5),
         };
       });
-      // Where the row is short the name ends in an ellipsis (its whole name in the chip's name, below); from 1080 px it
-      // stands whole for every organism; always on one line.
-      if (width >= 1080) expect(m.fits, `${organism} at ${width} px: the name stands whole in its chip`).toBe(true);
+      // On a phone, where the row is short, the name may end in an ellipsis (its whole name in the chip's name, below);
+      // from 641 px it stands whole for every organism; always on one line.
+      if (width >= 641) expect(m.fits, `${organism} at ${width} px: the name stands whole in its chip`).toBe(true);
       expect(m.line, `${organism} at ${width} px: the chip on one line`).toBe(true);
       expect(m.name.length, `${organism} at ${width} px`).toBeGreaterThan(2);
-      if (width >= 861) {
+      if (width >= 1024) {
         expect(m.nav, `${width} px: the sections in the row`).toBe(true);
         expect(m.docs, `${organism} at ${width} px: Docs in the row`).toBe(true);
       } else expect(m.nav, `${width} px: the sections in the menu`).toBe(false);

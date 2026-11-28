@@ -23,6 +23,7 @@ import { draftOver, isText, keepDraftOver, readDraft, writeDraft } from "../src/
 import { lazyPart } from "../src/lib/lazyPart";
 import { batchSentence, conversionSentence, conversionTitle } from "../src/lib/outcomes";
 import { refusedArguments } from "../src/lib/refusals";
+import { indexed, matchScore, namedIn, ranked } from "../src/lib/palette";
 import { routeOf } from "../src/lib/routes";
 import { fromShowcase } from "../src/lib/showcase";
 import { useRequest } from "../src/lib/useRequest";
@@ -627,5 +628,42 @@ describe("a link to a place on a page", () => {
     render(<Link to="/batch">Batch</Link>);
     fireEvent.click(screen.getByRole("link", { name: "Batch" }));
     expect(scrolled).toHaveBeenCalledWith({ top: 0 });
+  });
+});
+
+describe("the palette's words", () => {
+  const organisms = [
+    { organism: "homo_sapiens", aliases: ["human"] },
+    { organism: "mus_musculus", aliases: ["mouse"] },
+    { organism: "macaca_mulatta", aliases: [] },
+    { organism: "macaca_fascicularis", aliases: [] },
+  ];
+
+  it("names an organism by a whole word of its names, only beside other words", () => {
+    const named = (q: string) => namedIn(q, organisms);
+    expect(named("accuracy mouse")).toEqual({ organisms: ["mus_musculus"], rest: "accuracy" });
+    expect(named("Accuracy Mus musculus").organisms).toEqual(["mus_musculus"]);
+    // A word two organisms share names both; a word's start names none.
+    expect(named("graphs macaque")).toEqual({ organisms: ["macaca_mulatta", "macaca_fascicularis"], rest: "graphs" });
+    expect(named("accuracy mou").organisms).toEqual([]);
+    // The organism's name alone finds the organism's own entries, not every page in it.
+    expect(named("mouse").organisms).toEqual([]);
+    expect(named("crab-eating macaque").organisms).toEqual([]);
+  });
+
+  it("matches word by word, from an index built once that ranks as the words do", () => {
+    const entries = [
+      { id: "a", group: "Views", label: "Accuracy for one organism", words: "benchmarks mouse mus musculus" },
+      { id: "t", group: "Views", label: "What each family is judged against", words: "truth families" },
+    ];
+    const index = indexed(entries);
+    const [accuracy, truth] = index;
+    expect(accuracy?.known).toContain("musculus");
+    for (const q of ["accuracy mouse", "truth", "judged fam", "mus acc"])
+      expect(ranked(index, [], q).map((e) => e.id)).toEqual(ranked(entries, [], q).map((e) => e.id));
+    if (!accuracy || !truth) throw new Error("the index lost an entry");
+    expect(matchScore(accuracy, "accuracy mouse")).toBe(1);
+    expect(matchScore(truth, "truth")).toBe(1);
+    expect(matchScore(accuracy, "accuracy pig")).toBe(0);
   });
 });

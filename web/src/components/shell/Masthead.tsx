@@ -1,11 +1,13 @@
 // The masthead (DIRECTION.md, "The shell"): the mark and IDTrack; four sections and the documentation; at the right
-// the organism in view (a chip opening the organisms; on the home, Convert, A list and Names, the pages that work in
-// one graph), the server's state (a dot, with its readings at rest on a wide screen and its word whenever it is not
-// ok; the load panel on a press), the command palette (⌘K / Ctrl K) and the theme. Glass over the page. On a phone:
-// the mark, the organism, the state, the palette and a menu button opening the sections in a drawer (with the home's
-// picture below 360 px); the organisms open as a sheet from the bottom; the masthead slides back in when the page is
-// scrolled up. Every link carries the organism in view.
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+// one cluster of tools, in one order on every page: the home's picture (on the home only, first, so that what follows
+// keeps its place between pages), the organism in view (a chip opening the organisms, its common name whole from
+// 641 px; on the home, Convert, A list and Names, the pages that work in one graph), the server's state (a dot, with
+// its readings at rest on a wide screen and its word whenever it is not ok; the load panel on a press), the command
+// palette (⌘K / Ctrl K) and the theme. Glass over the page. Where the row cannot hold the sections beside the whole
+// tools, and on a phone, a menu button opens the sections in a drawer (with the home's pictures as a row of sketches
+// below 360 px); on a phone the organisms open as a sheet from the bottom, and the masthead slides back in when the
+// page is scrolled up. Every link carries the organism in view.
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { announce } from "../../lib/announce";
 import { chooseHero, HERO_CHOICES, useHeroChoice } from "../../lib/hero/choice";
 import { whenIdle } from "../../lib/idle";
@@ -26,7 +28,7 @@ import { Link } from "../ui";
 import { Drawer } from "../v2/Drawer";
 import { PaletteFailure } from "../v2/PaletteFailure";
 import { HoverCard } from "../v2/HoverCard";
-import { HeroMenu } from "./HeroMenu";
+import { HeroMenu, Sketch } from "./HeroMenu";
 import "../../styles/masthead.css";
 
 const CommandPalette = lazyPart(() => import("../v2/CommandPalette").then((m) => ({ default: m.CommandPalette })));
@@ -145,28 +147,41 @@ function OrganismChip() {
   );
 }
 
-/** The home's picture as a group of radios in the phone's drawer (below 360 px, where the masthead has no room for
- *  its button). */
-function PictureChoice() {
+/** How long the drawer stays open after a picture is chosen in it, so that the press is seen before the picture. */
+const PICTURE_CLOSE_MS = 200;
+
+/** The home's picture in the phone's drawer (below 360 px, where the masthead has no room for its button): one row of
+ *  the menu's sketches, each a button named by its picture and pressed for the picture shown; a press shows its
+ *  picture and closes the drawer soon after, so that the new picture is seen drawing. */
+function PictureChoice({ onChosen }: { onChosen: () => void }) {
   const choice = useHeroChoice();
+  const id = useId();
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
-    <fieldset className="mast__pictures">
-      <legend className="mast__pictures-title">Home page picture</legend>
-      {HERO_CHOICES.map((c) => (
-        <label key={c.value} className="mast__picture">
-          <input
-            type="radio"
-            name="home-picture"
-            value={c.value}
-            checked={c.value === choice}
-            onChange={() => {
+    <div className="mast__pictures" role="group" aria-labelledby={`${id}-title`}>
+      <p className="mast__pictures-title" id={`${id}-title`}>
+        Home page picture
+      </p>
+      <div className="mast__picture-row">
+        {HERO_CHOICES.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            className="mast__picture"
+            aria-pressed={c.value === choice}
+            onClick={() => {
               chooseHero(c.value);
+              window.clearTimeout(timer.current);
+              timer.current = window.setTimeout(onChosen, PICTURE_CLOSE_MS);
             }}
-          />
-          {c.label}
-        </label>
-      ))}
-    </fieldset>
+          >
+            <Sketch picture={c.value} />
+            <span className="visually-hidden">{c.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -304,6 +319,7 @@ export function Masthead() {
           {links}
         </nav>
         <div className="mast__tools">
+          {page === "home" ? <HeroMenu /> : null}
           {IN_ONE_GRAPH.has(page) ? <OrganismChip /> : null}
           <ErrorBoundary part="The load monitor" size="inline">
             <LoadMonitor />
@@ -329,7 +345,6 @@ export function Masthead() {
               {MAC ? "⌘" : "Ctrl"} K
             </kbd>
           </button>
-          {page === "home" ? <HeroMenu /> : null}
           <ThemeSwitch />
           <button
             type="button"
@@ -357,7 +372,13 @@ export function Masthead() {
         <nav className="mast__drawer-nav" aria-label="Sections">
           {links}
         </nav>
-        {page === "home" ? <PictureChoice /> : null}
+        {page === "home" ? (
+          <PictureChoice
+            onChosen={() => {
+              setMenu(false);
+            }}
+          />
+        ) : null}
       </Drawer>
       {palette ? (
         <ErrorBoundary

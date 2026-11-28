@@ -2,10 +2,23 @@
 // One field and a list: the conversions this browser opened last; what is typed converted in the organism in view
 // (or in the graph whose Ensembl ids it is shaped like), or looked up as a name; every page and the views the
 // addresses name (Method's stages, accuracy and uses; Explore's graphs; each organism, to use it or to open its graph
-// and its history; the API's endpoints; the theme; the citation); the showcase's cases of the organism in view (from
-// `GET /organisms/{organism}/showcase/queries`). Found by the starts of words, ordered by lib/palette.ts. A combobox
-// over a listbox: the arrow keys move, Enter goes, Escape closes (with a short fade) and focus returns.
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+// and its history; the API's endpoints; the theme; the home's three pictures; the citation); the showcase's cases of
+// the organism in view (from `GET /organisms/{organism}/showcase/queries`). Found word by word, each word typed the
+// start of a word of an entry's name or of the words it is known by (lib/palette.ts, which orders them); a page or
+// view is offered in another organism when a word typed names it ("accuracy mouse"). The entries are indexed once per
+// set, and the list follows the field a frame behind while it is drawn, so a keystroke shows at once; how many entries
+// match is said once typing pauses. A combobox over a listbox: the arrow keys move, Enter goes, Escape closes (with a
+// short fade) and focus returns.
+import {
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { api } from "../../api/client";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
 import { isCaseKind } from "../../lib/home/caseKinds";
@@ -14,7 +27,8 @@ import { docsPage } from "../../lib/links";
 import { anchorOf } from "../../lib/openapi";
 import { commonName, organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
-import { ensemblSpecies, ranked } from "../../lib/palette";
+import { chooseHero, HERO_CHOICES } from "../../lib/hero/choice";
+import { ensemblSpecies, indexed, namedIn, organismWords, ranked } from "../../lib/palette";
 import { clearRecent, readRecent, type Recent } from "../../lib/recent";
 import { href, navigate } from "../../lib/router";
 import { useShowcaseQueries } from "../../lib/showcase";
@@ -27,6 +41,8 @@ interface Command {
   label: string;
   /** Words it is also found by. */
   words?: string;
+  /** Its words split once (lib/palette.ts, `indexed`). */
+  known?: readonly string[];
   detail?: string | undefined;
   run: () => void;
 }
@@ -155,15 +171,27 @@ function recentCommands(recent: readonly Recent[], forget: (r: Recent[]) => void
 
 const PAGES: [string, string, string][] = [
   ["/", "Home", "start"],
-  ["/convert", "Convert an identifier", "one"],
-  ["/batch", "Convert a list", "batch many"],
+  ["/convert", "Convert an identifier", "one examples"],
+  ["/batch", "Convert a list", "batch many examples"],
   ["/names", "Names of genes", "symbol synonym"],
   ["/organisms", "Explore Ensembl's history", "stories cases journeys"],
   ["/method", "Method and accuracy", "benchmarks how"],
-  ["/developers", "The API", "http openapi developers"],
+  ["/developers", "The API", "http openapi developers examples"],
 ];
 
-function pageCommands(organism: string | null): Command[] {
+/** The pages and views that take an organism, in the organism `named` (each found by its name's words too), for a
+ *  query that names an organism other than by the entries' own words ("accuracy mouse"). */
+function namedCommands(o: { organism: string; aliases?: readonly string[] }): Command[] {
+  const words = organismWords(o);
+  return [...pageCommands(o.organism, false), ...viewCommands(o.organism, false)].map((c) => ({
+    ...c,
+    id: `${c.id}@${o.organism}`,
+    words: `${c.words ?? ""} ${words}`,
+    detail: `in ${organismName(o.organism)}`,
+  }));
+}
+
+function pageCommands(organism: string | null, withDocs = true): Command[] {
   return [
     ...PAGES.map(([path, label, words]) => ({
       id: `page-${path}`,
@@ -173,17 +201,27 @@ function pageCommands(organism: string | null): Command[] {
       run: go(withOrganism(path, organism)),
     })),
     {
-      id: "docs",
+      id: "download",
       group: "Pages",
-      label: "IDTrack's documentation",
-      words: "docs readthedocs",
-      detail: "another site",
-      run: () => {
-        window.location.assign(docsPage());
-      },
+      label: "Download a list's table",
+      words: "download export save file tsv csv json table provenance",
+      detail: "on A list, once its identifiers are converted",
+      run: go(withOrganism("/batch", organism)),
     },
+    ...(withDocs ? [docsCommand] : []),
   ];
 }
+
+const docsCommand: Command = {
+  id: "docs",
+  group: "Pages",
+  label: "IDTrack's documentation",
+  words: "docs readthedocs",
+  detail: "another site",
+  run: () => {
+    window.location.assign(docsPage());
+  },
+};
 
 /** The views the addresses name. */
 const VIEWS: [string, string, string][] = [
@@ -195,6 +233,11 @@ const VIEWS: [string, string, string][] = [
   ["/method?accuracy=organism", "Accuracy for one organism", "benchmarks how often right"],
   ["/method?accuracy=all", "Accuracy in every organism", "benchmarks matrix"],
   ["/method?accuracy=family", "Accuracy: each benchmark family whole", "benchmarks families"],
+  [
+    "/method?accuracy=family",
+    "What each family is judged against",
+    "truth benchmarks families accuracy sources judged against",
+  ],
   ["/method?accuracy=tools", "Accuracy against other tools", "benchmarks comparison"],
   ["/method?about=limitations", "What IDTrack does not do yet", "limitations known"],
   ["/method?about=data", "The data of this server", "graphs releases"],
@@ -203,14 +246,27 @@ const VIEWS: [string, string, string][] = [
   ["/organisms?tab=graphs", "Explore: the graphs compared", "assemblies history databases"],
 ];
 
-function viewCommands(organism: string | null): Command[] {
+function viewCommands(organism: string | null, withSettings = true): Command[] {
+  const views = VIEWS.map(([to, label, words]) => ({
+    id: `view-${to}-${label}`,
+    group: "Views",
+    label,
+    words,
+    run: go(withOrganism(to, organism)),
+  }));
+  if (!withSettings) return views;
   return [
-    ...VIEWS.map(([to, label, words]) => ({
-      id: `view-${to}`,
+    ...views,
+    // The home's three pictures: a choice shows its picture on the home.
+    ...HERO_CHOICES.map((c) => ({
+      id: `picture-${c.value}`,
       group: "Views",
-      label,
-      words,
-      run: go(withOrganism(to, organism)),
+      label: `Home page picture: ${c.label}`,
+      words: `picture image hero home ${c.value}`,
+      run: () => {
+        chooseHero(c.value);
+        go(withOrganism("/", organism))();
+      },
     })),
     ...(["light", "dark", "system"] as const).map((theme) => ({
       id: `theme-${theme}`,
@@ -307,6 +363,9 @@ function endpointCommands(
   }));
 }
 
+/** How long typing pauses before the count of the entries that match is said. */
+const ANNOUNCE_AFTER_MS = 400;
+
 export function CommandPalette({ onClose }: { onClose: () => void }) {
   const id = useId();
   const { organisms, current, choose } = useOrganisms();
@@ -320,6 +379,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   const typed = text.trim();
+  // The list follows the field a frame behind while it is drawn: a keystroke shows in the field at once.
+  const query = useDeferredValue(typed);
   const species = useSpecies(
     organisms.map((o) => o.organism),
     ensemblSpecies(typed) !== null,
@@ -374,18 +435,44 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
 
   useEffect(() => () => window.clearTimeout(exitTimer.current), []);
 
-  const commands = useMemo<Command[]>(() => {
+  // The index: every entry's words split once per set of entries, not at each keystroke.
+  const entries = useMemo<Command[]>(() => {
     const organism = current?.organism ?? null;
-    const out: Command[] = [
-      ...(typed ? [] : recentCommands(recent, setRecent)),
+    return indexed([
       ...pageCommands(organism),
       ...viewCommands(organism),
       ...organismCommands(organisms, organism, choose),
       ...(queries.state === "done" && organism ? caseCommands(queries.answer.data.cases, organism) : []),
       ...endpointCommands(endpoints),
+    ]);
+  }, [current, organisms, queries, choose, endpoints]);
+  const named = useMemo(() => new Map(organisms.map((o) => [o.organism, indexed(namedCommands(o))])), [organisms]);
+  const recentEntries = useMemo(() => recentCommands(recent, setRecent), [recent]);
+
+  const commands = useMemo<Command[]>(() => {
+    const organism = current?.organism ?? null;
+    if (!query) return [...recentEntries, ...entries];
+    // A query that names an organism offers the pages and views in it first, found by its other words.
+    const asked = namedIn(query, organisms);
+    const inNamed = asked.organisms.flatMap((o) => named.get(o) ?? []);
+    return [
+      ...ranked(inNamed, [], asked.rest),
+      ...ranked(entries, conversionCommands(query, organism, species), query),
     ];
-    return ranked(out, conversionCommands(typed, organism, species), typed);
-  }, [typed, current, organisms, queries, choose, recent, species, endpoints]);
+  }, [query, current, organisms, named, entries, recentEntries, species]);
+
+  // How many entries match, said once typing pauses (not at each keystroke, nor on opening).
+  const [said, setSaid] = useState({ query: "", text: "" });
+  useEffect(() => {
+    if (!query) return;
+    const n = commands.length;
+    const timer = window.setTimeout(() => {
+      setSaid({ query, text: n ? `${String(n)} ${n === 1 ? "result" : "results"}` : "Nothing matches." });
+    }, ANNOUNCE_AFTER_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [query, commands.length]);
 
   const index = Math.min(active, Math.max(0, commands.length - 1));
   const run = (c: Command | undefined) => {
@@ -484,6 +571,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           })}
           {commands.length ? null : <p className="palette__none">Nothing matches.</p>}
         </div>
+        <p className="visually-hidden" role="status">
+          {query && said.query === query ? said.text : ""}
+        </p>
       </div>
     </dialog>
   );

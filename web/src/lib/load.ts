@@ -15,28 +15,59 @@ const MEMORY_SHARE = 0.9;
 export type LoadState =
   "ok" | "busy" | "memory" | "saturated" | "late" | "refused" | "unreadable" | "unreachable" | "waiting";
 
+/** Whether a state's values are the last answer's, not current: the masthead and the panel draw them in the quiet
+ *  ink. */
+export function isStale(state: LoadState): boolean {
+  return state === "late" || state === "refused" || state === "unreadable" || state === "unreachable";
+}
+
 /** A request of /status still unanswered after this long makes the reading late: its values are then the last
  *  answer's, said to be old (below the open interval, so that a late answer is told before the next ask is due). */
 export const LATE_MS = 4_000;
 /** A request of /status unanswered after this long is given up (the reading is then unreachable). */
 export const STATUS_TIMEOUT_MS = 30_000;
 
-/** The state rule, in words (shown in the panel under the state). */
-export const STATE_RULE =
-  "OK while fewer than 70 % of the workers search, the server's own footprint (its processes' PSS summed; what else the limit's cgroup holds is shown, not counted) is below 90 % of the memory limit, and no work waits; busy from 70 % of the workers searching (a worker runs one search at a time, so this is how full the server is); memory near its bound from 90 % of the limit; saturated while work waits (a search for a worker free of searches, a search for its worker's own search thread, or a connection in the kernel's listen queue), whatever else holds; late while /status has not answered for 4 s (the values are then its last answer, a sign of load in itself); refused while /status answers with a refusal; unreadable while it answers with something this page cannot read; unreachable while this page gets no answer from /status.";
+const share = (value: number) => `${String(Math.round(value * 100))} %`;
 
-/** What each state says of the server now. */
+/** The state rule, in words, a clause for each state (the panel's key of the shapes, "How the state is judged"). In
+ *  the order they are judged in: a failure of /status first, then the first answer awaited, a late answer, and the
+ *  answer's own state, saturated over memory over busy. */
+export const STATE_RULES: Record<LoadState, string> = {
+  ok: `while fewer than ${share(BUSY_SHARE)} of the workers search, the server's own footprint (its processes' PSS summed; what else the limit's cgroup holds is shown, not counted) is below ${share(MEMORY_SHARE)} of the memory limit, and no work waits.`,
+  busy: `from ${share(BUSY_SHARE)} of the workers searching (a worker runs one search at a time, so this is how full the server is).`,
+  memory: `from ${share(MEMORY_SHARE)} of the memory limit.`,
+  saturated:
+    "while work waits (a search for a worker free of searches, a search for its worker's own search thread, or a connection in the kernel's listen queue), whatever else holds.",
+  late: `while /status has not answered for ${String(LATE_MS / 1000)} s (the values are then its last answer, a sign of load in itself).`,
+  refused: "while /status answers with a refusal.",
+  unreadable: "while it answers with something this page cannot read.",
+  unreachable: "while this page gets no answer from /status.",
+  waiting: "until the first answer of /status comes.",
+};
+
+/** The order of the key: the answer's states, then those of no current answer. */
+export const STATE_ORDER: LoadState[] = [
+  "ok",
+  "busy",
+  "memory",
+  "saturated",
+  "late",
+  "refused",
+  "unreadable",
+  "unreachable",
+  "waiting",
+];
+
+/** What each state says of the server now, in one clause after its word (the times and the retry are the notice's
+ *  under it). */
 export const STATE_SENTENCES: Record<LoadState, string> = {
-  ok: "Fewer than 70 % of the workers search, the footprint is below 90 % of the memory limit, and no work waits.",
-  busy: "70 % or more of the workers are searching; the next searches may wait for one to be free.",
-  memory:
-    "The server's footprint is at 90 % or more of its memory limit: little room is left before a worker is ended.",
+  ok: `Fewer than ${share(BUSY_SHARE)} of the workers search, the footprint is below ${share(MEMORY_SHARE)} of the memory limit, and no work waits.`,
+  busy: `${share(BUSY_SHARE)} or more of the workers are searching; the next searches may wait for one to be free.`,
+  memory: `The server's footprint is at ${share(MEMORY_SHARE)} or more of its memory limit: little room is left before a worker is ended.`,
   saturated: "Work waits for a worker; new work queues until one is free.",
-  late: "The server has not answered /status for a while (a busy server answers it late too); the values are its last answer, not current.",
-  refused:
-    "The server answered /status with a refusal (too many requests from this address, or busy); the values are its last answer.",
-  unreadable:
-    "The server answered /status with something this page cannot read; the values are its last readable answer.",
+  late: "The server has not answered /status for a while (a busy server answers it late too).",
+  refused: "The server answered /status with a refusal (too many requests from this address, or busy).",
+  unreadable: "The server answered /status with something this page cannot read.",
   unreachable: "This page gets no answer from /status.",
   waiting: "The first answer of /status is on its way.",
 };

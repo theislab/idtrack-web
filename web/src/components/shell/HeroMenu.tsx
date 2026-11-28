@@ -1,14 +1,16 @@
 // The home's picture menu (DIRECTION.md, "The home"): a small button in the masthead's tools, on the home only, named
 // by the picture shown, that opens a menu of the three pictures, each with a small sketch of its drawing, the one shown
 // checked. A menu of radio items: the arrow keys, Home and End move; Enter or Space chooses; Escape closes and returns
-// the focus to the button; Tab closes. Below 360 px the choice is in the drawer of the sections instead (Masthead.tsx).
+// the focus to the button; Tab closes. The button stands first in the masthead's tools, so that the tools after it keep
+// their places on every page; on a phone the menu spans the masthead's width inside its 16 px edges. Below 360 px the
+// choice is in the drawer of the sections instead (Masthead.tsx), the same sketches in a row.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { chooseHero, HERO_CHOICES, useHeroChoice, type HeroChoice } from "../../lib/hero/choice";
 import { useExit } from "../v2/useExit";
 
 /** A sketch of each picture's drawing (not its data): lines over the releases, rings, knotted cords hanging from a
  *  line. */
-function Sketch({ picture }: { picture: HeroChoice }) {
+export function Sketch({ picture }: { picture: HeroChoice }) {
   return (
     <svg className="hero-menu__sketch" viewBox="0 0 44 28" width="44" height="28" aria-hidden="true" focusable="false">
       {picture === "lineages" ? (

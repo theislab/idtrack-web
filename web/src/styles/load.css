@@ -1,8 +1,8 @@
 /* The server's load in the masthead: a quiet instrument. At rest the state's dot (its shape and colour the state),
-   from 641 px the state's word whenever it is not ok, from 1280 px the two readings beside it in the quiet ink, with
-   no box, line or motion; on pointing or focus, where the readings are not at rest, they unfold over the masthead
-   in an opaque pill of the chip's height, with a line of the session's samples. Colour only for the state; every
-   value in ink. Nothing animates but the pill's appearing. */
+   from 641 px the state's word whenever it is not ok, from 1280 px its subject ("Server") and the two readings beside
+   it in the quiet ink, with no box, line or motion; on pointing or focus, where the readings are not at rest, they
+   unfold in an opaque pill under the masthead's row, right-aligned to the dot, with a line of the session's samples.
+   Colour only for the state; every value in ink. Nothing animates but the pill's appearing. */
 
 .load-monitor {
   position: relative;
@@ -31,19 +31,16 @@
   box-shadow: var(--shadow-pop);
 }
 
-/* One width in every state at each width of the screen (the widest state's content), its content to the right and
-   the dot last: the reading's arrival, a change of state or of a value never moves the organism's chip or the
-   masthead's other tools, and the dot stays in its place. The widths are in characters of the monospaced face (an
-   over-measure of the sans words) plus the fixed parts (the dot, gaps, padding); the e2e test "the load monitor
-   keeps one width in every state" measures every state at its widest values against them. From 1280 px: the longest
-   word of the masthead ("unreachable", "memory high": 11 characters), "CPU", "100.0 %", "Memory" and "999.99 GiB":
-   37 characters and 62 px. */
+/* As wide as what it shows, no room held for a state not in force: the dot alone where the state is ok and the
+   readings are not at rest. A value changes in place, in a figure of fixed width (below), so a new reading never
+   moves what stands beside it; a change of state may (its word comes or goes). The e2e test "the load monitor holds
+   no empty room, and a value never moves it" measures both. */
 .load-monitor__trigger {
   position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  width: calc(62px + 37ch);
+  justify-content: center;
+  min-width: 36px;
   height: 36px;
   gap: var(--space-2);
   padding: 0 10px;
@@ -124,6 +121,21 @@
   font-weight: var(--weight-medium);
 }
 
+/* The subject of the readings, in the quiet ink. */
+.load-monitor__subject {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  color: var(--ink-3);
+}
+
+/* The seconds a late reading has waited: figures of one width, so that the count changes in place. */
+.load-monitor__age {
+  display: inline-block;
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .load-monitor__trigger--saturated .load-monitor__word,
 .load-monitor__trigger--refused .load-monitor__word,
 .load-monitor__trigger--unreadable .load-monitor__word,
@@ -137,7 +149,8 @@
   color: var(--state-warn);
 }
 
-/* A reading that is not current (late, refused, unreadable): its numbers and lines in the quiet ink. */
+/* A reading that is not current (late, refused, unreadable, unanswered): its numbers and lines in the quiet ink, by
+   the rule the panel follows too. */
 .load-monitor__trigger--stale .load-monitor__value {
   color: var(--ink-3);
 }
@@ -151,19 +164,19 @@
   fill: var(--ink-3);
 }
 
-/* On pointing or focus: the readings with their lines, over the masthead (from the trigger's right edge leftwards,
-   over the organism's chip), on the raised surface, the chip's height. */
+/* On pointing or focus: the readings with their lines, under the masthead's row (the trigger stands in the middle of
+   the row: half of it, half of the row and a gap down), its right edge at the trigger's, on the raised surface, the
+   chip's height. Nothing of the row is covered. */
 .load-monitor__shown {
   position: absolute;
   z-index: 2;
-  top: 50%;
+  top: calc(50% + (var(--masthead-height) - 1px) / 2 + var(--space-1));
   right: 0;
   display: none;
   align-items: center;
   gap: 10px;
-  min-width: 100%;
   height: 36px;
-  padding: 0 calc(10px + 8px + var(--space-2)) 0 var(--space-3);
+  padding: 0 var(--space-3);
   justify-content: flex-end;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
@@ -171,29 +184,23 @@
   box-shadow: var(--elev-1);
   color: var(--ink-2);
   opacity: 0;
-  transform: translate(6px, -50%);
+  transform: translateY(-4px);
   pointer-events: none;
   transition:
     opacity var(--dur-2) var(--ease-out),
     transform var(--dur-2) var(--ease-out);
 }
 
-/* The dot stays above the pill, in its place. */
-.load-monitor__trigger .load-dot {
-  position: relative;
-  z-index: 3;
-}
-
 @media (hover: hover) {
   .load-monitor__trigger:hover .load-monitor__shown {
     opacity: 1;
-    transform: translate(0, -50%);
+    transform: none;
   }
 }
 
 .load-monitor__trigger:focus-visible .load-monitor__shown {
   opacity: 1;
-  transform: translate(0, -50%);
+  transform: none;
 }
 
 .load-spark {
@@ -227,26 +234,22 @@
   text-align: right;
 }
 
-/* From 1280 px the readings stand at rest: no pill. */
+/* From 1280 px the subject and the readings stand at rest: no pill. */
 @media (min-width: 1280px) {
   .load-monitor__shown {
     display: none;
   }
 }
 
-/* From 641 to 1279 px: at rest the word alone (where the state is not ok) beside the dot; the readings and their
-   lines in the pill. The widest: the word "unreachable" (11 characters) and 40 px. */
+/* From 641 to 1279 px: at rest the word alone (where the state is not ok) beside the dot; the subject, the readings
+   and their lines in the pill. */
 @media (max-width: 1279px) {
-  .load-monitor__readings {
+  .load-monitor__wide {
     display: none;
   }
 
   .load-monitor__shown {
     display: inline-flex;
-  }
-
-  .load-monitor__trigger {
-    width: calc(40px + 11ch);
   }
 }
 
@@ -271,17 +274,19 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    justify-content: center;
   }
 
+  /* A little tighter, so that the pill stays inside the page's 16 px edges on the narrowest phones. */
   .load-monitor__shown {
-    height: 36px;
-    padding-right: calc(22px + var(--space-2));
+    gap: var(--space-2);
+    padding: 0 10px;
   }
 }
 
-/* The state: a dot whose shape and fill say it. Ok a full dot; busy a ring around a dot; memory near its bound a
-   square; saturated a diamond; late a ring half filled; no answer (or none yet) an empty ring. */
+/* The state: a dot whose shape and fill say it, so that no two states differ by colour alone. Ok a full dot; busy a
+   ring around a dot; memory near its bound a square; saturated a diamond; late a ring half filled; refused a ring
+   barred across (no entry); unreadable a ring crossed; unreachable a ring broken at its top; the first answer on its
+   way an empty ring. The panel's "How the state is judged" keys each shape to its state. */
 .load-dot {
   flex: none;
   width: 8px;
@@ -315,8 +320,41 @@
 .load-dot--unreadable,
 .load-dot--unreachable,
 .load-dot--waiting {
+  --dot-ink: var(--ink-3);
+
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+  box-shadow: inset 0 0 0 1.5px var(--dot-ink);
+}
+
+.load-dot--refused,
+.load-dot--unreadable,
+.load-dot--unreachable {
+  width: 10px;
+  height: 10px;
+}
+
+.load-dot--refused,
+.load-dot--unreadable {
+  --dot-ink: var(--state-danger);
+}
+
+/* Refused: a bar across the ring. */
+.load-dot--refused {
+  background: linear-gradient(var(--dot-ink), var(--dot-ink)) center / 6px 1.5px no-repeat;
+}
+
+/* Unreadable: a cross inside the ring. */
+.load-dot--unreadable {
+  background:
+    linear-gradient(45deg, transparent 42%, var(--dot-ink) 42% 58%, transparent 58%) center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 42%, var(--dot-ink) 42% 58%, transparent 58%) center / 6px 6px no-repeat;
+}
+
+/* Unreachable: the ring broken at its top (a quarter of it gone). */
+.load-dot--unreachable {
+  box-shadow: none;
+  background: conic-gradient(from 45deg, var(--dot-ink) 0 270deg, transparent 270deg);
+  mask: radial-gradient(circle, transparent 3.4px, #000000 3.6px);
 }
 
 /* Late: a ring in the warning ink, half filled (the last answer stands, but it is old). */
@@ -325,15 +363,17 @@
   box-shadow: inset 0 0 0 1.5px var(--state-warn);
 }
 
-.load-dot--refused,
-.load-dot--unreadable {
-  box-shadow: inset 0 0 0 1.5px var(--state-danger);
-}
-
 /* Forced colours: each shape kept, in the text colour. */
 @media (forced-colors: active) {
   .load-dot {
+    --dot-ink: CanvasText;
+
     forced-color-adjust: none;
+  }
+
+  .load-dot--ok,
+  .load-dot--memory,
+  .load-dot--saturated {
     background: CanvasText;
     box-shadow: none;
   }
@@ -348,11 +388,9 @@
     box-shadow: inset 0 0 0 1.5px CanvasText;
   }
 
+  .load-dot--waiting,
   .load-dot--refused,
-  .load-dot--unreadable,
-  .load-dot--unreachable,
-  .load-dot--waiting {
-    background: transparent;
+  .load-dot--unreadable {
     box-shadow: inset 0 0 0 1.5px CanvasText;
   }
 

@@ -14,6 +14,7 @@ import {
   cores,
   duration,
   gib,
+  isStale,
   memoryShare,
   memorySource,
   milliseconds,
@@ -27,7 +28,8 @@ import {
   sampleAges,
   seconds,
   seriesPath,
-  STATE_RULE,
+  STATE_ORDER,
+  STATE_RULES,
   STATE_SENTENCES,
   STATE_WORDS,
   type LoadState,
@@ -67,6 +69,7 @@ interface ChartProps {
 function LoadChart({ label, samples, value, top, tick, read, reference }: ChartProps) {
   const { ref: frame, width } = useWidth<HTMLDivElement>(0);
   const [cursor, setCursor] = useState<number | null>(null);
+  const [focused, setFocused] = useState(false);
   const known = samples.filter((s) => !s.failed && value(s) !== null);
   const w = Math.max(0, width - PAD.left - PAD.right);
   const h = CHART_H - PAD.top - PAD.bottom;
@@ -90,6 +93,9 @@ function LoadChart({ label, samples, value, top, tick, read, reference }: ChartP
   const yOf = (v: number) => h - Math.min(1, Math.max(0, v / top)) * h;
   const point = cursor !== null ? known[cursor] : undefined;
   const latest = known[known.length - 1];
+  // The readout tells the sample pointed at, or, while the chart has the focus, the one its keys stand on (the latest
+  // until they move): at rest it is empty, the latest value standing above the chart already.
+  const told = point ?? (focused ? latest : undefined);
   const move = (index: number) => {
     setCursor(Math.max(0, Math.min(known.length - 1, index)));
   };
@@ -144,7 +150,11 @@ function LoadChart({ label, samples, value, top, tick, read, reference }: ChartP
         onPointerLeave={() => {
           setCursor(null);
         }}
+        onFocus={() => {
+          setFocused(true);
+        }}
         onBlur={() => {
+          setFocused(false);
           setCursor(null);
         }}
       >
@@ -190,17 +200,14 @@ function LoadChart({ label, samples, value, top, tick, read, reference }: ChartP
           <div style={{ height: CHART_H }} />
         )}
       </div>
-      {/* Not a live region: the slider's value text tells the cursor's sample when it moves; a poll says nothing. */}
+      {/* Not a live region: the slider's value text tells the cursor's sample when it moves; a poll says nothing. Its
+          line is held, so that pointing moves nothing below. */}
       <p className="load-chart__readout">
-        {point ? (
+        {told ? (
           <>
-            <Mono>{clock(point.at)}</Mono> {read(point)}
+            <Mono>{clock(told.at)}</Mono> {read(told)}
           </>
-        ) : latest ? (
-          <>
-            Latest, <Mono>{clock(latest.at)}</Mono>: {read(latest)}
-          </>
-        ) : (
+        ) : latest ? null : (
           "No sample yet."
         )}
       </p>
@@ -588,6 +595,37 @@ function MemorySection({ status, samples, top, titleId }: SectionProps) {
   );
 }
 
+/** Under the state's line, which says what: when /status was asked, the server's or the browser's words, since when the
+ *  values are old and when the page asks again. */
+function StaleNotice({ snapshot, lateSeconds }: { snapshot: LoadSnapshot; lateSeconds: number }) {
+  const { latest, failure, late } = snapshot;
+  return failure ? (
+    <div className="notice notice--danger load-panel__failure" role="status">
+      <p className="notice__title">
+        Asked at <Mono>{clock(failure.at)}</Mono>
+      </p>
+      <p>{failure.message}</p>
+      <p>
+        {latest
+          ? `The values below are the last answer, received at ${clock(latest.receivedAt)}; they are not current.`
+          : "Nothing is shown in place of a measurement: no answer has come yet."}{" "}
+        {failure.retryAt !== null
+          ? `The page asks again after the wait the server named (Retry-After), at ${clock(failure.retryAt)}.`
+          : "The page asks again in a few seconds."}
+      </p>
+    </div>
+  ) : late && latest ? (
+    <div className="notice load-panel__failure load-panel__late" role="status">
+      <p className="notice__title">
+        Asked at <Mono>{clock(late.since)}</Mono>, {lateSeconds} s ago
+      </p>
+      <p>
+        {`The request is still on its way. The values below are the last answer, received at ${clock(latest.receivedAt)}; they are not current. The charts have a gap until an answer comes.`}
+      </p>
+    </div>
+  ) : null;
+}
+
 export default function LoadPanel({
   id,
   open,
@@ -632,7 +670,7 @@ export default function LoadPanel({
       group.removeEventListener("focusin", onFocus);
     };
   });
-  const { latest, failure, samples, late } = snapshot;
+  const { latest, samples } = snapshot;
   const status = latest?.status ?? null;
   const unavailable = new Set(status?.unavailable ?? []);
   const ages = status ? sampleAges(status) : null;
@@ -671,43 +709,23 @@ export default function LoadPanel({
             <p>
               <strong>{STATE_WORDS[state]}.</strong> {STATE_SENTENCES[state]}
             </p>
-            {/* The rule of every state, on demand: the numbers come first. */}
+            {/* The rule of every state, on demand, each by its shape: the numbers come first. */}
             <Expandable summary="How the state is judged" className="load-panel__expand">
-              <p className="load-panel__rule">{STATE_RULE}</p>
+              <ul className="load-key">
+                {STATE_ORDER.map((s) => (
+                  <li key={s} className="load-key__state">
+                    <span className={`load-dot load-dot--${s}`} aria-hidden="true" />
+                    <span>
+                      <strong>{STATE_WORDS[s]}</strong> {STATE_RULES[s]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </Expandable>
           </div>
         </div>
 
-        {failure ? (
-          <div className="notice notice--danger load-panel__failure" role="status">
-            <p className="notice__title">
-              {failure.kind === "refused"
-                ? "/status refused the request at"
-                : failure.kind === "unreadable"
-                  ? "/status answered with something this page cannot read at"
-                  : "No answer from /status at"}{" "}
-              {clock(failure.at)}
-            </p>
-            <p>{failure.message}</p>
-            <p>
-              {latest
-                ? `The values below are the last answer, received at ${clock(latest.receivedAt)}; they are not current.`
-                : "Nothing is shown in place of a measurement: no answer has come yet."}{" "}
-              {failure.retryAt !== null
-                ? `The page asks again after the wait the server named (Retry-After), at ${clock(failure.retryAt)}.`
-                : "The page asks again in a few seconds."}
-            </p>
-          </div>
-        ) : late && latest ? (
-          <div className="notice load-panel__failure load-panel__late" role="status">
-            <p className="notice__title">No answer from /status for {lateSeconds} s</p>
-            <p>
-              Asked at {clock(late.since)}; the request is still on its way, and a busy server answers it late too. The
-              values below are the last answer, received at {clock(latest.receivedAt)}; they are not current. The charts
-              have a gap until an answer comes.
-            </p>
-          </div>
-        ) : null}
+        <StaleNotice snapshot={snapshot} lateSeconds={lateSeconds} />
 
         {status ? (
           // The exact values are one tab stop: the arrow keys move between them (useRovingValues).
@@ -715,7 +733,7 @@ export default function LoadPanel({
             ref={values}
             role="group"
             aria-label="The values (one tab stop: the arrow keys move between the exact values)"
-            className={`load-panel__data${state === "late" || state === "refused" || state === "unreadable" ? " load-panel__data--stale" : ""}`}
+            className={`load-panel__data${isStale(state) ? " load-panel__data--stale" : ""}`}
           >
             <CpuSection status={status} samples={samples} top={cpuTop} titleId={titleId} />
             <MemorySection status={status} samples={samples} top={memTop} titleId={titleId} />
