@@ -170,10 +170,9 @@ test("each stage is drawn on the case its rule chooses from the showcase of the 
       const figure = page.locator("figure.stage-case");
       await figure.scrollIntoViewIfNeeded();
       await expect(figure.locator(".stage-case__query")).toContainText(identifier);
-      await expect(figure.getByRole("link", { name: new RegExp(`^${identifier}\\s*: open this answer`) })).toHaveAttribute(
-        "href",
-        new RegExp(`id=${encodeURIComponent(identifier)}`),
-      );
+      await expect(
+        figure.getByRole("link", { name: new RegExp(`^${identifier}\\s*: open this answer`) }),
+      ).toHaveAttribute("href", new RegExp(`id=${encodeURIComponent(identifier)}`));
       await expect(figure.locator(".stage-case__loading")).toHaveCount(0);
       // A documented case stands under one line naming the graph it is from; a case of the showcase needs none.
       await expect(figure.locator(".stage-case__elsewhere")).toHaveCount(documented ? 1 : 0);
