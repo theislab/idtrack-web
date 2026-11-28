@@ -2,7 +2,7 @@
   "name": "idtrack-web-frontend",
   "private": true,
   "version": "0.1.2",
-  "description": "The frontend of idtrack-web: convert gene identifiers through Ensembl releases in the browser.",
+  "description": "The frontend of IDTrack's web app: convert gene identifiers through Ensembl releases in the browser.",
   "type": "module",
   "license": "BSD-3-Clause",
   "engines": {
