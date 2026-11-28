@@ -571,9 +571,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           })}
           {commands.length ? null : <p className="palette__none">Nothing matches.</p>}
         </div>
-        <p className="visually-hidden" role="status">
+        <span className="visually-hidden" role="status">
           {query && said.query === query ? said.text : ""}
-        </p>
+        </span>
       </div>
     </dialog>
   );

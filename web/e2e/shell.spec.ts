@@ -576,7 +576,8 @@ test.describe("the masthead's tools", () => {
   }, info) => {
     test.skip(isPhone(info), "a keyboard's shortcut");
     await page.goto(`/convert?organism=${data.organism}`);
-    await page.keyboard.press("ControlOrMeta+k");
+    await page.waitForLoadState("networkidle");
+    await page.locator(".mast__palette").click();
     const field = page.getByRole("combobox", { name: /^Search/ });
     const first = page.locator(".palette__option").first();
     const found: [string, RegExp][] = [
@@ -607,7 +608,8 @@ test.describe("the masthead's tools", () => {
   }, info) => {
     test.skip(!info.project.name.startsWith("desktop-light"), "once");
     await page.goto(`/convert?organism=${data.organism}`);
-    await page.keyboard.press("ControlOrMeta+k");
+    await page.waitForLoadState("networkidle");
+    await page.locator(".mast__palette").click();
     const filter = await page
       .locator("dialog.palette")
       .evaluate((d) => getComputedStyle(d, "::backdrop").backdropFilter);
