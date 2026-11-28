@@ -327,8 +327,81 @@ test("Organism: the counts are text, not stops; the build says how to check a gr
   await expect(page.locator(".counts__meaning").first()).not.toBeEmpty();
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Build" }).click();
+  // How to check a graph file, and what the benchmarks did, are rows a press opens.
+  await page.getByRole("button", { name: /^Check a graph file of yours/ }).click();
   await expect(page.getByText("idtrack verify <graph file>")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("[graphs.main]");
+  // The file's SHA-256 is said once: the file is named by it.
+  const version = (await (await page.request.get("/api/v1/version")).json()) as {
+    graphs: { organism: string; file: { sha256: string } }[];
+  };
+  const sha = version.graphs.find((g) => g.organism === data.organism)?.file.sha256 ?? "-";
+  const fileRow = page.getByRole("button", { name: /^The graph file/ });
+  if (await fileRow.isVisible()) await fileRow.click();
+  await expect(page.locator(".build-panel")).toContainText(sha);
+  expect((await page.locator(".build-panel").innerText()).split(sha).length - 1).toBe(1);
+});
+
+test("Organism: no heading breaks inside a word on a phone; the endpoint breaks only after a slash", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const tab of ["", "?tab=databases"]) {
+    await page.goto(`/organisms/${data.organism}${tab}`);
+    await expect(page.locator("main h3").first()).toBeVisible();
+    // A line break between two letters of a heading: none.
+    const broken = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const h of document.querySelectorAll("main h1, main h2, main h3")) {
+        const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+        let prev: { ch: string; top: number } | null = null;
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const text = (n as Text).data;
+          for (let i = 0; i < text.length; i++) {
+            const r = document.createRange();
+            r.setStart(n, i);
+            r.setEnd(n, i + 1);
+            const rect = r.getClientRects()[0];
+            const ch = text.charAt(i);
+            if (!rect) continue;
+            if (prev && /\p{L}/u.test(prev.ch) && /\p{L}/u.test(ch) && rect.top > prev.top + 4)
+              out.push(h.textContent ?? "");
+            prev = { ch, top: rect.top };
+          }
+        }
+      }
+      return out;
+    });
+    expect(broken, tab).toEqual([]);
+  }
+});
+
+test("Organism: the database matrix holds its room until its rows come; its folded row is its own press", async ({
+  page,
+}) => {
+  // The rows are held back a moment: the frame is as tall before they come as after.
+  await page.route("**/api/v1/organisms/*/databases", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto(`/organisms/${data.organism}?tab=databases`);
+  const frame = page.locator(".dbm__frame");
+  await expect(frame).toBeVisible();
+  const before = (await frame.boundingBox())?.height ?? 0;
+  const lines = page.getByRole("list", { name: "The matrix, one database a line" }).locator("li");
+  await expect(lines.first()).toBeAttached();
+  expect(Math.abs(((await frame.boundingBox())?.height ?? 0) - before)).toBeLessThan(1);
+  const matrix = (await (await page.request.get(`/api/v1/organisms/${data.organism}/databases`)).json()) as {
+    releases: number[];
+    databases: { releases: number[] }[];
+  };
+  const every = matrix.databases.filter((d) => d.releases.length === matrix.releases.length).length;
+  const partial = matrix.databases.length - every;
+  if (partial > 0 && every > 1) {
+    await page.getByRole("button", { name: `${String(every)} databases at every release` }).click();
+    await expect(page.getByRole("button", { name: /^Fold the / })).toBeVisible();
+  }
+  await expectAccessible(page);
 });
 
 test("Method: each stage's path on one lane per stable id, the answer's last steps, every limitation whole", async ({

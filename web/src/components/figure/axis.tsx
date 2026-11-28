@@ -1,6 +1,7 @@
 // The release axis and the assembly bands of every SVG figure (DESIGN.md, "The figure grammar"): the bands behind the
 // drawing, alternately shaded, each named by one rule (its name and releases, its name, its short name, inside the
-// band; else on the row under the names, centred on its band), and the release axis under it (a tick per release where there is room,
+// band; else on the row under the names, centred on its band over a bracket that spans the band, the bands then
+// beginning under that row so that no band's edge crosses a name), and the release axis under it (a tick per release where there is room,
 // longer every fifth, the first and last release and the round ones labelled where they do not touch).
 import { bandRange, labelEvery, shortNames, type Band, type ReleaseScale } from "./releases";
 import { FIG_TEXT, placeLabels, type LabelRequest, type PlacedLabel } from "./labels";
@@ -72,6 +73,9 @@ export function Bands({
   const placedOutside = placeLabels(outside, {
     bounds: [v0, v1],
   });
+  // A name set on the second row stands over its neighbours' place: the bands then begin under that row (and its
+  // bracket), so that the name and every name above it stand on the figure's ground and no band's edge crosses one.
+  const bandTop = placedOutside.size && outerY !== undefined ? Math.max(top, outerY + 6) : top;
   return (
     <g className="fig-bands" aria-hidden="true">
       {bands.map((band, i) => {
@@ -80,12 +84,12 @@ export function Bands({
           <g key={`${band.assembly}-${band.first}`}>
             <rect
               x={left}
-              y={top}
+              y={bandTop}
               width={Math.max(0, right - left)}
-              height={bottom - top}
+              height={Math.max(0, bottom - bandTop)}
               className={i % 2 ? "fig-band fig-band--b" : "fig-band"}
             />
-            {i > 0 ? <line x1={left} x2={left} y1={top} y2={bottom} className="fig-band__edge" /> : null}
+            {i > 0 ? <line x1={left} x2={left} y1={bandTop} y2={bottom} className="fig-band__edge" /> : null}
           </g>
         );
       })}

@@ -290,36 +290,13 @@
   color: var(--ink-3);
 }
 
-/* The other graphs: one quiet button under the lede, their links in its popover. */
-.organism-switch {
-  margin-top: var(--space-2);
-}
-
-.organism-switch__button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  font: inherit;
+/* The other graphs: one quiet line at the page's end, after the tabs. */
+.organism-others {
+  margin-top: var(--space-8);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
   font-size: var(--text-sm);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
-  cursor: pointer;
-  min-height: 24px;
-}
-
-.organism-switch__button::after {
-  content: " ▾";
-}
-
-.organism-switch__list {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
+  color: var(--ink-3);
 }
 
 /* ---- Assemblies on one axis ---------------------------------------------------------------------------------- */
@@ -477,11 +454,14 @@
 }
 
 /* The track takes the row's whole height, so that the decades' gridlines run unbroken from the first row to the axis;
-   the bar stands at its middle. */
+   a hairline runs along its middle and the count is a dot on it (no bar: a bar's length on a logarithmic axis would
+   depend on where the axis begins). The track is inset by half a dot at each end, so a dot at an end decade stays
+   whole. */
 .counts__track {
   position: relative;
   align-self: stretch;
   min-height: 30px;
+  margin-inline: 5px;
 }
 
 .counts__grid {
@@ -491,14 +471,22 @@
   border-left: 1px solid var(--line);
 }
 
-.counts__bar {
+.counts__line {
   position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: calc(50% - 4px);
-  block-size: 8px;
-  min-width: 2px;
-  background: var(--ink-2);
-  border-radius: 0 2px 2px 0;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  border-top: 0.5px solid var(--ink-3);
+}
+
+.counts__dot {
+  position: absolute;
+  inset-block-start: calc(50% - 4.5px);
+  inline-size: 9px;
+  block-size: 9px;
+  margin-inline-start: -4.5px;
+  border-radius: 50%;
+  background: var(--ink-1);
+  box-shadow: 0 0 0 2px var(--paper);
 }
 
 .counts__unnamed {
@@ -521,6 +509,7 @@
 .counts__ticks {
   position: relative;
   height: 20px;
+  margin-inline: 5px;
 }
 
 .counts__tick {
@@ -907,12 +896,12 @@
     grid-column: 1 / -1;
     grid-row: 2;
     min-height: 16px;
-    margin: 0 var(--space-2) var(--space-2);
+    margin: 0 calc(var(--space-2) + 5px) var(--space-2);
   }
 
   .counts__axis .counts__ticks {
     grid-column: 1 / -1;
-    margin: 0 var(--space-2);
+    margin: 0 calc(var(--space-2) + 5px);
   }
 
   .counts__axis > span:not(.counts__ticks) {
@@ -932,7 +921,7 @@
   .arows__serve,
   .arows__serve--b,
   .dbm__run,
-  .counts__bar,
+  .counts__dot,
   .bar-cell__bar {
     fill: CanvasText;
     background: CanvasText;
@@ -1111,6 +1100,17 @@
   }
 }
 
+/* The build: its readouts and rows on a measure of 720 px, so a line of it is read at a glance. */
+.build-panel .readouts,
+.build-panel__rows {
+  max-width: 720px;
+}
+
+.build-panel__rows {
+  margin-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
 /* The record of the build: a quieter second line under a value, and a command set as code. */
 .readout__sub {
   display: block;
@@ -1211,7 +1211,39 @@
   }
 }
 
-/* Under the matrix: the folded row named, and the press that shows its rows. */
+/* The folded row of every release's databases: its name is the press that shows their rows, a quiet underlined label
+   in the row's place (in the label column; on a phone over the row's strip, where the names stand). */
+.dbm__unfold {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-1);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dbm__unfold::after {
+  content: " ▸";
+  color: var(--ink-3);
+}
+
+.dbm__unfold-place {
+  position: absolute;
+  left: 4px;
+  line-height: 1;
+  font-size: var(--text-xs);
+}
+
+/* A key in a caption's words: each swatch inline, on the text's middle. */
+.fig-key svg {
+  vertical-align: middle;
+}
+
+/* Under the matrix, once its rows are shown: the press that folds them again. */
 .dbm__fold {
   max-width: var(--measure-caption);
   margin: var(--space-2) 0 0;
@@ -1246,6 +1278,22 @@
 
 .explore-head--plain {
   grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* The endpoint under the title where the row is narrow: the title keeps the row's whole width (it never breaks inside a
+   word), and the endpoint breaks only after a slash. */
+.explore-head__source {
+  overflow-wrap: normal;
+}
+
+@media (max-width: 760px) {
+  .explore-head--plain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .explore-head--plain .explore-head__source {
+    grid-column: 1 / -1;
+  }
 }
 
 /* The organism's figure: each assembly one expandable row, its name at its bar, the rows' strips on one release axis
@@ -1292,19 +1340,28 @@
   display: block;
 }
 
+/* The home's ink weights: the graph's releases a faint half-pixel hairline, the releases the graph holds data of the
+   assembly a hairline of ink, the releases it serves a band between two ink hairlines, lightly filled. */
 .astrip__track {
-  stroke: var(--line);
-  stroke-width: 1;
+  stroke: var(--ink-3);
+  stroke-opacity: 0.35;
+  stroke-width: 0.5;
 }
 
 .astrip__held {
-  stroke: var(--ink-3);
-  stroke-width: 1.5;
-  stroke-linecap: round;
+  stroke: var(--ink-2);
+  stroke-width: 1;
 }
 
 .astrip__serve {
   fill: var(--ink-1);
+  fill-opacity: 0.1;
+}
+
+.astrip__edge {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: 0.75;
 }
 
 .astrip__name {
@@ -1313,15 +1370,27 @@
   fill: var(--ink-1);
 }
 
-/* In the dark theme the serving rule glows a little, as the home's lines do. */
-:root[data-theme="dark"] .astrip__serve {
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ink-1) 45%, transparent));
+/* On a phone the assemblies are one row: its strips stacked, its count at its end. */
+.astrips__stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .astrip__serve {
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ink-1) 45%, transparent));
-  }
+.astrips__facts + .astrips__facts {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.astrips__facts-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
 }
 
 @media (max-width: 640px) {
@@ -1346,7 +1415,8 @@
   }
 
   .astrip__held,
-  .astrip__track {
+  .astrip__track,
+  .astrip__edge {
     stroke: CanvasText;
   }
 }

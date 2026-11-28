@@ -5,7 +5,7 @@
 // with whether the benchmarks measured this very graph. Every value is the api's, IDTrack's documentation's or the
 // benchmarks' published results'.
 import { docsPage } from "../lib/links";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { api, ApiError, TimeoutError, UnreachableError, type AnyRequestError } from "../api/client";
 import type { AssemblyDescription, GraphDescription, GraphVersion, HistoryResponse } from "../api/types";
 import { AssemblyRows } from "../components/explore/AssemblyRows";
@@ -39,7 +39,7 @@ import { CountsFigure } from "../components/explore/CountsFigure";
 import { DatabaseMatrix } from "../components/explore/DatabaseMatrix";
 import { Absent, Button, CopyButton, Link, Mono, Prose, Readout, Skeleton, TableFrame } from "../components/ui";
 import docs from "../generated/idtrack_docs.json";
-import { BENCHMARKS_META, measuredGraph } from "../lib/benchmarksMeta";
+import { BENCHMARK_ORGANISMS, BENCHMARKS_META, measuredGraph } from "../lib/benchmarksMeta";
 import {
   DATA_SOURCES_SOURCE,
   DATABASE_FILING_SOURCE,
@@ -49,7 +49,11 @@ import {
 } from "../lib/databaseMeanings";
 import { databaseLabel } from "../lib/databases";
 import { handoffsOf } from "../lib/explore/handoffs";
-import { loadDatabaseMatrix, type DatabaseMatrix as DatabaseMatrixData } from "../lib/explore/databaseMatrix";
+import {
+  loadDatabaseMatrix,
+  matrixPlaceholder,
+  type DatabaseMatrix as DatabaseMatrixData,
+} from "../lib/explore/databaseMatrix";
 import { caseHref, caseQueryOf, releasesOf } from "../lib/home/links";
 import { byteSize, groupedInteger, releaseRanges } from "../lib/numbers";
 import { commonName, organismName } from "../lib/organismNames";
@@ -57,6 +61,7 @@ import { useOrganisms } from "../lib/organisms";
 import { href, navigate, useLocation } from "../lib/router";
 import { organismNamed } from "../lib/explore/organismAddress";
 import { useRequest } from "../lib/useRequest";
+import { usePhone } from "../lib/usePhone";
 import { setTitleDetail } from "../lib/title";
 import "../styles/explore.css";
 import { NoSuchFigure } from "../components/NotFound";
@@ -91,7 +96,19 @@ function PanelHead({
       <H id={id}>{title}</H>
       {source ? (
         <p className="explore-head__source">
-          <span className="mono">GET {source}</span>
+          <span className="mono">
+            GET{" "}
+            {source.split("/").map((part, i) => (
+              <Fragment key={i}>
+                {i ? (
+                  <>
+                    /<wbr />
+                  </>
+                ) : null}
+                {part}
+              </Fragment>
+            ))}
+          </span>
         </p>
       ) : null}
     </div>
@@ -669,7 +686,8 @@ function UnknownOrganism({ asked, organisms }: { asked: string; organisms: Graph
 
 function MatrixPanel({ description: d }: { description: GraphDescription }) {
   const matrix = useRequest(`matrix|${d.organism}`, (signal, fresh) => loadDatabaseMatrix(d.organism, signal, fresh));
-  const rows = matrix.state === "done" ? matrix.answer.data.databases.length : d.final_databases.length + 4;
+  // Until the rows come, the matrix holds the room the graph's description gives it, drawn empty.
+  const placeholder = useMemo(() => matrixPlaceholder(d), [d]);
   return (
     <section className="explore-panel" aria-labelledby="matrix" aria-busy={matrix.state === "loading"}>
       <PanelHead
@@ -678,44 +696,49 @@ function MatrixPanel({ description: d }: { description: GraphDescription }) {
         title="What a conversion to each release can end in"
         source={`/api/v1/organisms/${d.organism}/databases`}
       />
-      {matrix.state === "done" ? (
-        <DatabaseMatrix matrix={matrix.answer.data} description={d} />
-      ) : matrix.state === "failed" ? (
+      {matrix.state === "failed" ? (
         <p className="muted">The databases of each release could not be read: {matrix.error.message}</p>
       ) : (
-        <Skeleton height={24 + rows * 20 + 30} />
+        <DatabaseMatrix
+          matrix={matrix.state === "done" ? matrix.answer.data : placeholder}
+          description={d}
+          waiting={matrix.state !== "done"}
+        />
       )}
-      <ul className="fig-legend" aria-label="Legend">
-        <li>
-          <svg width="30" height="14" aria-hidden="true">
-            <rect x="1" y="3" width="28" height="8" rx="2" className="dbm__run" />
-          </svg>
-          A conversion to the release can end in the database
-        </li>
-        <li>
-          <svg width="30" height="14" aria-hidden="true">
-            <rect x="1" y="1" width="28" height="12" className="fig-band--b" />
-          </svg>
-          The assembly that serves the release, alternately shaded
-        </li>
-      </ul>
       <p className="fig-caption">
         <CaptionMore
           lead={
             <>
-              For each release of the graph (columns), the databases a conversion to that release can end in (rows; the
-              names <span className="mono">final_database</span> takes).
+              For each release (columns), the databases a conversion to it can end in (rows; the names{" "}
+              <span className="mono">final_database</span> takes).
             </>
           }
         >
+          <span className="fig-key">
+            <svg width="22" height="10" aria-hidden="true">
+              <rect x="1" y="3" width="20" height="4" rx="1" className="dbm__run" />
+            </svg>{" "}
+            A conversion to the release can end in the database;{" "}
+            <svg width="22" height="10" aria-hidden="true">
+              <rect x="1" y="0" width="20" height="10" className="fig-band--b" />
+            </svg>{" "}
+            the assembly that serves the release, alternately shaded.
+          </span>{" "}
           As IDTrack&apos;s <span className="mono">API.final_databases(to_release)</span> gives them: the external
           databases of the assembly that serves the release, and Ensembl&apos;s own gene ids with and without version;
           the external databases of each assembly are listed with the assemblies above. The rows a conversion can end in
-          at some releases only come first, by their first release, above a rule; those of every release after it. Focus
-          the matrix and use the arrow keys for each cell. Below, what each name holds, in IDTrack&apos;s words.
+          at some releases only come first, by their first release, above a rule; those of every release after it,
+          folded into one row whose name shows them. Focus the matrix and use the arrow keys for each cell. Below, what
+          each name holds, in IDTrack&apos;s words.
         </CaptionMore>
       </p>
-      {matrix.state === "done" ? <DatabaseMeanings matrix={matrix.answer.data} organism={d.organism} /> : null}
+      {matrix.state === "failed" ? null : (
+        <DatabaseMeanings
+          matrix={matrix.state === "done" ? matrix.answer.data : placeholder}
+          organism={d.organism}
+          waiting={matrix.state !== "done"}
+        />
+      )}
     </section>
   );
 }
@@ -723,11 +746,26 @@ function MatrixPanel({ description: d }: { description: GraphDescription }) {
 /** What each database name of the graph holds, for this organism: IDTrack's words for the name (its page of external
  *  databases), the resource it comes from (IDTrack's data sources) and the Ensembl form it is attached to (the api).
  *  The names IDTrack does not describe are named together once, never explained by the page. */
-function DatabaseMeanings({ matrix, organism }: { matrix: DatabaseMatrixData; organism: string }) {
+function DatabaseMeanings({
+  matrix,
+  organism,
+  waiting = false,
+}: {
+  matrix: DatabaseMatrixData;
+  organism: string;
+  /** The matrix's rows are on their way: the row holds its place, its words come with them. */
+  waiting?: boolean;
+}) {
   const graph = { symbolDatabases: matrix.symbol_databases, commonName: commonName(organism) };
   const rows = matrix.databases.map((r) => ({ row: r, d: describeDatabase(r.name, graph) }));
   const said = rows.filter(({ d }) => d.meaning !== null || d.symbols !== null);
   const unsaid = rows.filter(({ d }) => d.meaning === null && d.symbols === null);
+  if (waiting)
+    return (
+      <Expandable summary="What each database name holds" meta={`${rows.length} names`}>
+        <p className="small muted">The names are being read.</p>
+      </Expandable>
+    );
   return (
     <Expandable summary="What each database name holds" meta={`${rows.length} names`}>
       <p className="small muted db-meanings__lead">
@@ -1080,31 +1118,8 @@ function OrganismDetail({
         </h1>
         <p className="lede">
           Its assemblies on Ensembl&apos;s releases, its build and the history of its ids, up to{" "}
-          {primary?.name ?? <Mono>{d.primary_assembly}</Mono>};{" "}
-          <Link to={href("/convert", { organism: d.organism })}>convert an identifier of this graph</Link>.
+          {primary?.name ?? <Mono>{d.primary_assembly}</Mono>}.
         </p>
-        {others.length > 1 ? (
-          <HoverCard
-            hover={false}
-            className="organism-switch"
-            triggerClassName="organism-switch__button"
-            trigger={<>The other graphs</>}
-          >
-            <nav aria-label="The other graphs">
-              <ul className="organism-switch__list">
-                {others
-                  .filter((o) => o.organism !== d.organism)
-                  .map((o) => (
-                    <li key={o.organism}>
-                      <Link to={href(`/organisms/${o.organism}`)}>
-                        {chipName(o.organism)} <em className="muted">{organismName(o.organism)}</em>
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
-            </nav>
-          </HoverCard>
-        ) : null}
       </header>
 
       <section className="explore-panel organism-figure" aria-labelledby="releases">
@@ -1184,17 +1199,58 @@ function OrganismDetail({
           { id: "history", label: "History", keep: true, panel: () => <HistoryTab description={d} /> },
         ]}
       />
+      {others.length > 1 ? (
+        <nav className="organism-others" aria-label="The other graphs">
+          <span className="organism-others__lead">The other graphs:</span>{" "}
+          {others
+            .filter((o) => o.organism !== d.organism)
+            .map((o, i) => (
+              <span key={o.organism}>
+                {i ? " · " : ""}
+                <Link to={href(`/organisms/${o.organism}`)}>
+                  <em>{organismName(o.organism)}</em>
+                </Link>
+              </span>
+            ))}
+        </nav>
+      ) : null}
     </div>
   );
 }
 
-/** The record of the graph and its build: what the file records of itself and what the server checked. */
-function BuildPanel({ description: d, file }: { description: GraphDescription; file: GraphVersion | null }) {
+/** The graph file the server loaded: its path in the store and its SHA-256, verified when the server started (said
+ *  once: where the file is named by its digest, the name is said to be it), with a copy of the digest. */
+function GraphFile({ file }: { file: GraphVersion }) {
+  const named = file.file.key.includes(file.file.sha256);
   return (
-    <section className="explore-panel" aria-labelledby="build">
+    <>
+      <Mono>{file.file.key}</Mono>
+      <span className="readout__sub">
+        {named ? (
+          "Its name is its SHA-256, verified at start. "
+        ) : (
+          <>
+            SHA-256, verified at start: <Mono>{file.file.sha256}</Mono>{" "}
+          </>
+        )}
+        <CopyButton text={file.file.sha256} what="SHA-256" />
+      </span>
+    </>
+  );
+}
+
+/** The record of the graph and its build: what the file records of itself and what the server checked, as readouts;
+ *  what the benchmarks did with a graph of this digest and how to check a file of one's own, each a row a press opens
+ *  (its answer in a word at the row's end). */
+function BuildPanel({ description: d, file }: { description: GraphDescription; file: GraphVersion | null }) {
+  const phone = usePhone();
+  const measured = measuredGraph(d.organism, d.content_digest);
+  const asked = BENCHMARK_ORGANISMS.includes(d.organism);
+  return (
+    <section className="explore-panel build-panel" aria-labelledby="build">
       <PanelHead id="build" level={3} title="The graph and its build" source="/api/v1/version" />
       <dl className="readouts">
-        <Readout label="Content digest" wide>
+        <Readout label="Content digest">
           {d.content_digest ? (
             <HoverCard
               hover={false}
@@ -1229,26 +1285,6 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
             </span>
           ) : null}
         </Readout>
-        <Readout label="Measured by the benchmarks" wide>
-          <BenchmarkProvenance organism={d.organism} digest={d.content_digest} />
-        </Readout>
-        {measuredGraph(d.organism, d.content_digest) ? (
-          <Readout label="Rebuilt from public code" wide>
-            The benchmarks rebuilt a graph of this content digest with IDTrack&apos;s own builder at its{" "}
-            {BENCHMARKS_META.tree.name} <Mono>{BENCHMARKS_META.tree.commit}</Mono>, whose answers are those of its
-            release {BENCHMARKS_META.tree.answers.release} (<Mono>{BENCHMARKS_META.tree.answers.commit}</Mono>); their
-            record is published by{" "}
-            <a href={`${BENCHMARKS_META.repository}/tree/${BENCHMARKS_META.commit}`}>idtrack-reproducibility</a>.
-          </Readout>
-        ) : null}
-        <Readout label="Check a graph file of yours" wide>
-          <span className="cli">
-            <code>idtrack verify &lt;graph file&gt;</code>
-          </span>{" "}
-          recomputes the content digest from the file&apos;s content and compares it with the one the file records; this
-          graph&apos;s is the digest above (IDTrack&apos;s command line,{" "}
-          <a href={docsPage("cli.html")}>its documentation</a>).
-        </Readout>
         <Readout label="File format">
           {d.format_version === null ? (
             <Absent meaning="A graph made in memory, not read from a file" />
@@ -1258,20 +1294,47 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
         </Readout>
         <Readout label="Ensembl forms">{d.forms.join(", ")}</Readout>
         {file ? (
-          <>
-            <Readout label="File" wide>
-              <Mono>{file.file.key}</Mono>
-            </Readout>
-            <Readout label="SHA-256, verified at start" wide>
-              <Mono>{file.file.sha256}</Mono> <CopyButton text={file.file.sha256} what="SHA-256" />
-            </Readout>
-            <Readout label="Size">
-              <Mono>{groupedInteger(file.file.size)}</Mono> bytes{" "}
-              <span className="muted">({byteSize(file.file.size)})</span>
-            </Readout>
-          </>
+          <Readout label="Size">
+            <Mono>{groupedInteger(file.file.size)}</Mono> bytes{" "}
+            <span className="muted">({byteSize(file.file.size)})</span>
+          </Readout>
+        ) : null}
+        {file && !phone ? (
+          <Readout label="File" wide>
+            <GraphFile file={file} />
+          </Readout>
         ) : null}
       </dl>
+      <div className="build-panel__rows">
+        {file && phone ? (
+          <Expandable summary="The graph file" meta={byteSize(file.file.size)}>
+            <GraphFile file={file} />
+          </Expandable>
+        ) : null}
+        <Expandable
+          summary="Measured by the benchmarks"
+          meta={measured ? "this graph" : asked ? "another graph" : "not this organism"}
+        >
+          <BenchmarkProvenance organism={d.organism} digest={d.content_digest} />
+        </Expandable>
+        {measured ? (
+          <Expandable summary="Rebuilt from public code">
+            The benchmarks rebuilt a graph of this content digest with IDTrack&apos;s own builder at its{" "}
+            {BENCHMARKS_META.tree.name} <Mono>{BENCHMARKS_META.tree.commit}</Mono>, whose answers are those of its
+            release {BENCHMARKS_META.tree.answers.release} (<Mono>{BENCHMARKS_META.tree.answers.commit}</Mono>); their
+            record is published by{" "}
+            <a href={`${BENCHMARKS_META.repository}/tree/${BENCHMARKS_META.commit}`}>idtrack-reproducibility</a>.
+          </Expandable>
+        ) : null}
+        <Expandable summary="Check a graph file of yours" meta={<span className="mono">idtrack verify</span>}>
+          <span className="cli">
+            <code>idtrack verify &lt;graph file&gt;</code>
+          </span>{" "}
+          recomputes the content digest from the file&apos;s content and compares it with the one the file records; this
+          graph&apos;s is the digest above (IDTrack&apos;s command line,{" "}
+          <a href={docsPage("cli.html")}>its documentation</a>).
+        </Expandable>
+      </div>
       <p className="fig-caption">
         <CaptionMore
           lead={

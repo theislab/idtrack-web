@@ -501,16 +501,6 @@ function StageDrawing({ stage, graph, replay }: { stage: StageModel; graph: Grap
             />
             <BandRanges bands={bands} scale={scale} height={NAMES} />
           </g>
-          {lanes.map((lane, i) => (
-            <text
-              key={lane.id}
-              x={phone ? 4 : 4}
-              y={phone ? laneY(i) - 36 : laneY(i) + 4}
-              className="fig-text stage-fig__lane"
-            >
-              {lane.id}
-            </text>
-          ))}
           {history.length ? (
             <ScoreTrack
               items={history.map((s) => ({
@@ -552,6 +542,17 @@ function StageDrawing({ stage, graph, replay }: { stage: StageModel; graph: Grap
             ) : null}
             {marks}
           </g>
+          {/* The lanes' ids over the steps' lines, on their halo of the figure's ground: no line crosses a name. */}
+          {lanes.map((lane, i) => (
+            <text
+              key={lane.id}
+              x={phone ? 4 : 4}
+              y={phone ? laneY(i) - 36 : laneY(i) + 4}
+              className="fig-text stage-fig__lane"
+            >
+              {lane.id}
+            </text>
+          ))}
           <g className="fig-labels" aria-hidden="true">
             {model.genes.map((g) => {
               const lane = stage.laneOf.get(g.node.id) ?? 0;

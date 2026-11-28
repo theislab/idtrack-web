@@ -487,12 +487,15 @@ test("Explore: the graphs side by side, then one graph: assemblies, composition,
   const graph = version.graphs.find((g) => g.organism === data.organism);
   expect(graph).toBeDefined();
   await expect(page.getByRole("region", { name: "Assemblies", exact: true })).toBeVisible();
-  // The build: the digest short, whole one press away; the file's SHA-256 whole.
+  // The build: the digest short, whole one press away; the file's SHA-256 whole, as the file's name (on a phone in its
+  // row).
   await page.getByRole("tab", { name: "Build" }).click();
   await page.getByRole("button", { name: /^Content digest .*: the whole digest$/ }).click();
   await expect(page.getByText(graph?.content_digest ?? "-", { exact: true })).toBeVisible();
-  await expect(page.getByText(graph?.file.sha256 ?? "-", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
+  const fileRow = page.getByRole("button", { name: /^The graph file/ });
+  if (await fileRow.isVisible()) await fileRow.click();
+  await expect(page.locator(".build-panel")).toContainText(graph?.file.sha256 ?? "-");
   await page.getByRole("tab", { name: "Composition" }).click();
   // The composition: every count of the build, exactly.
   const counts = all.organisms.find((o) => o.organism === data.organism)?.counts ?? {};

@@ -2,7 +2,7 @@
 // documentation and the graph's symbol databases), what each count of the build is, the history's shares, tallest
 // columns and the server's cases on it, the generator's rules for idtrack's documentation, and the cached formatter.
 import { describe, expect, it } from "vitest";
-import type { ConversionResult, HistoryResponse } from "../src/api/types";
+import type { ConversionResult, DatabasesResponse, GraphDescription, HistoryResponse } from "../src/api/types";
 import docs from "../src/generated/idtrack_docs.json";
 import { describeDatabase, projectionOfOwnAuthority, sourceOf, symbolRole } from "../src/lib/databaseMeanings";
 import {
@@ -19,6 +19,8 @@ import {
 } from "../src/lib/explore/history";
 
 import { organismNamed } from "../src/lib/explore/organismAddress";
+import { matrixPlaceholder, readMatrix } from "../src/lib/explore/databaseMatrix";
+import { countDecades } from "../src/components/explore/CountsFigure";
 import { bestSteps } from "../src/lib/home/caseKinds";
 import { groupedInteger } from "../src/lib/numbers";
 import {
@@ -29,7 +31,7 @@ import {
   projectionsOf,
   sourcesOf,
 } from "../scripts/idtrack-docs.ts";
-import { conversions } from "./fixtures";
+import { conversions, description, fixture } from "./fixtures";
 
 describe("database names, for one organism", () => {
   it("call only the organism's own first symbol database its name authority", () => {
@@ -267,5 +269,34 @@ describe("A note on the projections of a name authority", () => {
     });
     expect(human.meaning?.note ?? null).toBeNull();
     expect(pig.meaning?.note).toBe("HGNC's projections");
+  });
+});
+
+describe("The composition's axis", () => {
+  it("runs from the decade at or below the smallest count to the one at or above the largest", () => {
+    // The human graph's counts run from 579 to 8 703 895: 10^2 to 10^7, no decade below the smallest.
+    expect(countDecades([579, 8_703_895, 0])).toEqual([2, 7]);
+    expect(countDecades([1000, 1000])).toEqual([3, 4]);
+    expect(countDecades([0])).toEqual([0, 1]);
+    for (const organism of ["homo_sapiens", "sus_scrofa"]) {
+      const values = Object.values(description(organism).counts).filter((v) => v > 0);
+      const [low, high] = countDecades(values);
+      expect(10 ** low).toBeLessThanOrEqual(Math.min(...values));
+      expect(10 ** (low + 1)).toBeGreaterThan(Math.min(...values));
+      expect(10 ** high).toBeGreaterThanOrEqual(Math.max(...values));
+    }
+  });
+});
+
+describe("The database matrix's room before its rows come", () => {
+  it("has the shape of the api's matrix: its rows and those of some releases only", () => {
+    for (const organism of ["homo_sapiens", "sus_scrofa"]) {
+      const d = description(organism) as GraphDescription;
+      const matrix = readMatrix(JSON.parse(fixture(organism, "databases").raw) as DatabasesResponse);
+      const held = matrixPlaceholder(d);
+      expect(held.databases.length).toBe(matrix.databases.length);
+      expect(held.partial).toBe(matrix.partial);
+      expect(held.releases).toEqual(matrix.releases);
+    }
   });
 });

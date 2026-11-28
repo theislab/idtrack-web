@@ -2,7 +2,10 @@
 // release's final databases include the database; the assembly bands behind the columns. The matrix is one tab stop:
 // the arrow keys move from cell to cell (Home and End along a row), and the cell's value is announced and shown; the
 // pointer shows the same note. Every row leads on: its name opens Convert set to end in that database (at its last
-// release), and Enter or a press on a marked cell opens Convert set to end in it at that release.
+// release), and Enter or a press on a marked cell opens Convert set to end in it at that release. The databases of
+// every release are folded into one row whose name is its own control ("23 databases at every release"): a press
+// shows their rows. While its request is answered (`waiting`) the matrix holds its room, drawn empty, from the shape
+// the graph's description gives (lib/explore/databaseMatrix.ts, `matrixPlaceholder`).
 import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { GraphDescription } from "../../api/types";
 import { convertHref } from "../../lib/convertParameters";
@@ -23,7 +26,16 @@ const FOOT = 30;
  *  fits the screen (no sideways scroll). */
 const STACKED = 640;
 
-export function DatabaseMatrix({ matrix: full, description }: { matrix: Matrix; description: GraphDescription }) {
+export function DatabaseMatrix({
+  matrix: full,
+  description,
+  waiting = false,
+}: {
+  matrix: Matrix;
+  description: GraphDescription;
+  /** Drawn empty, holding its room, until the api's rows come. */
+  waiting?: boolean;
+}) {
   // The databases of every release repeat one fact: folded into one band under the rows that differ, shown on request.
   const every = full.databases.length - full.partial;
   const foldable = full.partial > 0 && every > 1;
@@ -146,19 +158,37 @@ export function DatabaseMatrix({ matrix: full, description }: { matrix: Matrix; 
   const shownDb = shown ? matrix.databases[shown.row] : undefined;
   const noteX = shown ? scale.x(first + shown.col) - scrolled : 0;
 
-  const label = (i: number, name: string) => (folded && i === matrix.databases.length - 1 ? name : databaseLabel(name));
+  const label = (i: number, name: string) =>
+    waiting ? "" : folded && i === matrix.databases.length - 1 ? name : databaseLabel(name);
+  // The folded row's name is the press that shows its rows.
+  const foldRow = folded ? matrix.databases.length - 1 : -1;
+  const unfold = (
+    <button
+      type="button"
+      className="dbm__unfold"
+      aria-expanded={false}
+      onClick={() => {
+        setUnfolded(true);
+      }}
+    >
+      {every} databases at every release
+    </button>
+  );
   return (
     <>
       <div className={`dbm fig${stacked ? " dbm--stacked" : ""}`} ref={outerRef}>
         {stacked ? null : (
-          <ul className="dbm__labels" style={{ paddingTop: HEAD }} aria-hidden="true">
+          <ul className="dbm__labels" style={{ paddingTop: HEAD }}>
             {matrix.databases.map((d, i) => (
               <li
                 key={d.name}
+                aria-hidden={i === foldRow && !waiting ? undefined : true}
                 style={{ height: ROW }}
                 className={`${shown?.row === i ? "dbm__label--on" : ""}${i === matrix.partial && i > 0 ? " dbm__label--every" : ""}`}
               >
-                {real(i) && d.releases.length ? (
+                {waiting ? null : i === foldRow ? (
+                  unfold
+                ) : real(i) && d.releases.length ? (
                   // The pointer's way (the list for screen readers below holds the same links, in the reading order).
                   <a
                     href={into(d.name, Math.max(...d.releases))}
@@ -189,7 +219,8 @@ export function DatabaseMatrix({ matrix: full, description }: { matrix: Matrix; 
             <svg
               width={width}
               height={height}
-              tabIndex={0}
+              tabIndex={waiting ? -1 : 0}
+              aria-hidden={waiting ? true : undefined}
               role="group"
               aria-label={`Release by database: ${matrix.databases.length} databases, releases ${first} to ${last}. Arrow keys move from cell to cell.`}
               className="dbm__svg"
@@ -232,7 +263,7 @@ export function DatabaseMatrix({ matrix: full, description }: { matrix: Matrix; 
                       className="dbm__run"
                     />
                   ))}
-                  {stacked ? (
+                  {stacked && i !== foldRow ? (
                     <text
                       x={scale.x0}
                       y={HEAD + i * ROW + 13}
@@ -267,6 +298,11 @@ export function DatabaseMatrix({ matrix: full, description }: { matrix: Matrix; 
               ) : null}
             </svg>
           </div>
+          {stacked && foldRow >= 0 && !waiting ? (
+            <span className="dbm__unfold-place" style={{ top: HEAD + foldRow * ROW }}>
+              {unfold}
+            </span>
+          ) : null}
           {shown && shownDb ? (
             <FigureNote x={noteX} y={HEAD + shown.row * ROW + ROW + 4} width={Math.min(viewport, width)}>
               <p className="fig-note__title">
@@ -290,38 +326,30 @@ export function DatabaseMatrix({ matrix: full, description }: { matrix: Matrix; 
         <p className="visually-hidden" aria-live="polite">
           {focused && active && !hover ? words(active.row, active.col) : ""}
         </p>
-        <ul className="visually-hidden" aria-label="The matrix, one database a line">
-          {full.databases.map((d) => (
-            <li key={d.name}>
-              {d.releases.length ? (
-                <Link to={into(d.name, Math.max(...d.releases))}>{databaseLabel(d.name)}</Link>
-              ) : (
-                databaseLabel(d.name)
-              )}
-              : releases {releaseRanges(d.releases)}
-            </li>
-          ))}
-        </ul>
+        {waiting ? null : (
+          <ul className="visually-hidden" aria-label="The matrix, one database a line">
+            {full.databases.map((d) => (
+              <li key={d.name}>
+                {d.releases.length ? (
+                  <Link to={into(d.name, Math.max(...d.releases))}>{databaseLabel(d.name)}</Link>
+                ) : (
+                  databaseLabel(d.name)
+                )}
+                : releases {releaseRanges(d.releases)}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      {foldable ? (
+      {foldable && unfolded ? (
         <p className="dbm__fold">
-          {folded ? (
-            <>
-              The last row stands for {every} databases a conversion can end in at every release:{" "}
-              {full.databases
-                .slice(full.partial, full.partial + 6)
-                .map((d) => databaseLabel(d.name))
-                .join(", ")}
-              {every > 6 ? `, and ${every - 6} more` : ""}.{" "}
-            </>
-          ) : null}
           <Button
             variant="quiet"
             onClick={() => {
-              setUnfolded(!unfolded);
+              setUnfolded(false);
             }}
           >
-            {folded ? `Show the ${every} rows` : `Fold the ${every} databases of every release into one row`}
+            Fold the {every} databases of every release into one row
           </Button>
         </p>
       ) : null}

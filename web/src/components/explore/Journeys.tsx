@@ -255,9 +255,7 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
                       <p className="cases-key__lead">The sets, with the databases each reads and answers in:</p>
                       <ul className="journeys-story__sets">
                         {ranked.map((set, s) => (
-                          <li key={s}>
-                            {setDatabases(set, graph.snapshot_release, setReading(set), databaseLabel)}
-                          </li>
+                          <li key={s}>{setDatabases(set, graph.snapshot_release, setReading(set), databaseLabel)}</li>
                         ))}
                       </ul>
                     </>
