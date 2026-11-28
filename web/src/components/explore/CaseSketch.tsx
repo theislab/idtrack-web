@@ -418,8 +418,8 @@ function Paths({
               <line
                 x1={scale.x(bridge[0]?.at ?? lo)}
                 x2={scale.x(bridge[bridge.length - 1]?.at ?? hi)}
-                y1={yy}
-                y2={yy}
+                y1={yAt(scale.x(bridge[0]?.at ?? lo) - 1)}
+                y2={yAt(scale.x(bridge[bridge.length - 1]?.at ?? hi))}
                 className="fig-cross case-sketch__bridge"
               />
             ) : null}

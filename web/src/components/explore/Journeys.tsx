@@ -4,7 +4,7 @@
 // a room of its own (the window less the page's head, within bounds), its caption's claim under it with its key one
 // press away (a hover card), then a quiet filter and "Draw all"; how to read it, and every journey in words, one press
 // away.
-import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { StepGlyph } from "../figure/glyphs";
 import { HoverCard } from "../v2/HoverCard";
 import { Segmented } from "../v2/Segmented";
@@ -203,7 +203,11 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
                 />
               </div>
             ) : fit !== null && (sets === null || kept.length) ? (
-              <JourneysFigure graph={graph} sets={sets} fit={fit} all={drawAll} onDrawn={onDrawn} />
+              // The figure's code, if it is still on its way, is waited for in the figure's own room: nothing else of
+              // the page is held back or hidden for it.
+              <Suspense fallback={<div style={{ height: fit }} aria-hidden="true" />}>
+                <JourneysFigure graph={graph} sets={sets} fit={fit} all={drawAll} onDrawn={onDrawn} />
+              </Suspense>
             ) : null}
           </div>
           <figcaption id={`${id}-caption`} className="fig-caption journeys-story__caption" ref={captionRef}>

@@ -121,9 +121,7 @@ function Page() {
     return (
       <>
         {null}
-        <Part path={path}>
-          <ConvertPage />
-        </Part>
+        <Part path={path}>{route.page === "convert" ? <ConvertPage /> : <OrganismsIndex />}</Part>
       </>
     );
   }
