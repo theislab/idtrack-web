@@ -111,7 +111,10 @@ test("the journeys: every row the showcase's answer, isolated on focus, opened b
     at = k;
   }
   // The rows with an answer to draw (their names say the release read).
-  const drawn = labels.flatMap((label, k) => (label.includes(", read at release ") ? [k] : []));
+  // (a row of several journeys of one shape lists them on Enter: tested apart)
+  const drawn = labels.flatMap((label, k) =>
+    label.includes(", read at release ") && !label.includes("of this shape") ? [k] : [],
+  );
   const [first, second] = drawn;
   test.skip(first === undefined || second === undefined, "fewer than two journeys with an answer drawn");
   if (first === undefined || second === undefined) return;
@@ -239,4 +242,50 @@ test("Explore's journeys: a showcase the server refuses is said in their place, 
   await expect(page.locator(".journeys-story__caption")).toContainText("not drawn");
   await expectAccessible(page);
   await shot(page, info, "44b-explore-showcase-refused");
+});
+
+test("the journeys: no two rows drawn alike; a row of one shape counts its journeys and lists them on Enter", async ({
+  page,
+}) => {
+  const showcase = await showcaseOf(page, data.organism);
+  test.skip(showcase.journeys.length === 0, "the server's showcase holds no journeys for this graph");
+  await page.goto(`/organisms?organism=${data.organism}`);
+  await figureDrawn(page);
+  const rows = page.locator(".journeys-story .journeys__svg [data-journey][role=link]");
+  const grouped = rows.filter({ has: page.locator(".jr-alike") });
+  if (!(await grouped.count())) return;
+  const row = grouped.first();
+  const count = Number(/^(\d+) journeys/.exec((await row.locator(".jr-alike").textContent()) ?? "")?.[1] ?? 0);
+  expect(count).toBeGreaterThan(1);
+  await row.focus();
+  await page.keyboard.press("Enter");
+  const listed = page.getByRole("group", { name: `${count} journeys of this shape` });
+  await expect(listed.getByRole("link")).toHaveCount(count);
+  await expect(listed.getByRole("link").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(listed).toHaveCount(0);
+  await expect(row).toBeFocused();
+});
+
+test("the journeys: a set's words stay inside the figure under a reader's own text spacing (WCAG 1.4.12)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/organisms?organism=${data.organism}`);
+  await figureDrawn(page);
+  await page.addStyleTag({
+    content:
+      "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }",
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const svg = document.querySelector(".journeys-story .journeys__svg")?.getBoundingClientRect();
+        const words = [...document.querySelectorAll(".journeys-story .jr-sets__name")].map(
+          (t) => t.getBoundingClientRect().right,
+        );
+        return svg && words.length ? Math.max(...words) - svg.right : 99;
+      }),
+    )
+    .toBeLessThanOrEqual(0.5);
 });

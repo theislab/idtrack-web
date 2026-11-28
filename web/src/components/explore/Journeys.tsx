@@ -139,7 +139,9 @@ function journeyWords(j: Journey): string {
   const read = r.from_databases.filter((d) => !isEnsembl(d));
   return `${r.query_id}, read at release ${r.from_release}${read.length ? ` in ${read.map(databaseLabel).join(", ")}` : ""}: ${[
     ...new Set(m.best.map((c) => c.target)),
-  ].join(", ")} at release ${r.to_release}${m.backward ? ", walked back in time" : ""}, ${journeyStepsText(r)}${journeyClauses(j)}`;
+  ].join(
+    ", ",
+  )} at release ${r.to_release}${m.backward ? ", walked back in time" : ""}, ${journeyStepsText(r)}${journeyClauses(j)}`;
 }
 
 /** The journeys of a graph, filling the room the stories give them. */
@@ -255,9 +257,7 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
                       <p className="cases-key__lead">The sets, with the databases each reads and answers in:</p>
                       <ul className="journeys-story__sets">
                         {ranked.map((set, s) => (
-                          <li key={s}>
-                            {setDatabases(set, graph.snapshot_release, setReading(set), databaseLabel)}
-                          </li>
+                          <li key={s}>{setDatabases(set, graph.snapshot_release, setReading(set), databaseLabel)}</li>
                         ))}
                       </ul>
                     </>

@@ -112,6 +112,8 @@ describe("the lift of a family and the field's search", () => {
     expect(idsStarting({ ...layout, ids: ["ENSG1", "ENSG2", "ENSX3"] }, "ensg")).toEqual(["ENSG1", "ENSG2"]);
     expect(stableName(" ensg00000141510.17 ")).toBe("ENSG00000141510");
     expect(fieldOption(null)).toBe("Ids, a line each");
-    expect(fieldOption({ ...layout, shown: 4000, genes: 127247 })).toBe("Ids, a line each (4\u202f000 of 127\u202f247)");
+    expect(fieldOption({ ...layout, shown: 4000, genes: 127247 })).toBe(
+      "Ids, a line each (4\u202f000 of 127\u202f247)",
+    );
   });
 });

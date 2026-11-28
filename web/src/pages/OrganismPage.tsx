@@ -12,7 +12,6 @@ import { AssemblyRows } from "../components/explore/AssemblyRows";
 import { IdHistory } from "../components/explore/IdHistory";
 import { BenchmarkProvenance } from "../components/method/BenchmarkProvenance";
 import { ExploreStories, GeneIdPrimer, StoriesOrganism } from "../components/explore/Stories";
-import { chipName } from "../lib/explore/chips";
 import { CaptionMore } from "../components/v2/CaptionMore";
 import { Segmented } from "../components/v2/Segmented";
 import { Tabs } from "../components/v2/Tabs";
@@ -479,10 +478,7 @@ function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
   return (
     <>
       <section className="explore-graphs" aria-label="The graphs this server holds">
-        <p className="explore-graphs__lede">
-          One graph for each organism, built by IDTrack from Ensembl&apos;s own tables and checked when the server
-          started.
-        </p>
+        <p className="explore-graphs__lede">One graph per organism, built by IDTrack from Ensembl&apos;s own tables.</p>
         <FactsStrip organisms={organisms} />
       </section>
 

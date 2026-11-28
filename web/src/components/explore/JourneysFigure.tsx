@@ -972,7 +972,11 @@ export function JourneysFigure({
                 m
                   ? `${m.result.query_id}, read at release ${m.result.from_release}, to ${answerText(m)} at release ${m.result.to_release}: ${plural(m.marks.length, "step")}${
                       ids.length > 1 ? `, through ${plural(ids.length, "stable id")} (${ids.join(", ")})` : ""
-                    }${journeyClauses(entry)}`
+                    }${journeyClauses(entry)}${
+                      entry.alike?.length
+                        ? `; and ${plural(entry.alike.length, "other journey")} of this shape, Enter lists them`
+                        : ""
+                    }`
                   : `${entry.identifier}: ${entry.error ? `not answered (${entry.error.message})` : "no best answer to draw"}`
               }
               className={`jr-row fig-target${m?.backward ? " jr-row--back" : ""}${isActive ? " is-active" : ""}`}
@@ -1187,4 +1191,3 @@ export function ForkStubs({
     </g>
   );
 }
-

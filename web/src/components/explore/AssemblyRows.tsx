@@ -90,10 +90,7 @@ export function AssemblyRows({
     <div className="arows">
       <ul className="arows__labels">
         {rows.map((row) => (
-          <li
-            key={row.key}
-            style={{ height: rowH, alignItems: "flex-start", paddingTop: BAR_UNDER - 15 }}
-          >
+          <li key={row.key} style={{ height: rowH, alignItems: "flex-start", paddingTop: BAR_UNDER - 15 }}>
             {row.label}
           </li>
         ))}

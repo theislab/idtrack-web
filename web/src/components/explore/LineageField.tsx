@@ -453,9 +453,7 @@ function FieldView({
           </Button>
         </div>
       </div>
-      {family && size ? (
-        <FamilyBand family={family} name={found?.name ?? ""} view={view} width={size.width} />
-      ) : null}
+      {family && size ? <FamilyBand family={family} name={found?.name ?? ""} view={view} width={size.width} /> : null}
       <div
         className={`lineage-field__box${dragging ? " is-dragging" : ""}`}
         ref={box}

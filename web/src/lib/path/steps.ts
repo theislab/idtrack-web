@@ -195,7 +195,9 @@ export function stepSentence(
     case "bridge_near":
       return say("Ensembl's history of the gene goes no further; the walk leaves it through an id it carries.");
     case "bridge_far":
-      return say("the walk enters a gene that carries the same id: a bridge, IDTrack's inference, which no record of Ensembl states.");
+      return say(
+        "the walk enters a gene that carries the same id: a bridge, IDTrack's inference, which no record of Ensembl states.",
+      );
     case "entry":
       return say("the identifier is read as the gene it names.");
     case "final":

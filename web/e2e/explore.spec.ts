@@ -308,7 +308,10 @@ test("Explore: the page's title says what it holds; the stories, then the graphs
   await expect(rows.first().locator("svg")).toBeVisible();
   await expect(page.locator(".idh-rows__scale")).toContainText("Every row on one scale");
   await expect(page.locator(".idh-rows .idh-rows__label .idh-rows__scale")).toHaveCount(0);
-  const column = rows.first().getByRole("link", { name: /^Release \d+:/ }).nth(5);
+  const column = rows
+    .first()
+    .getByRole("link", { name: /^Release \d+:/ })
+    .nth(5);
   const release = /^Release (\d+):/.exec((await column.getAttribute("aria-label")) ?? "")?.[1];
   await column.focus();
   await page.keyboard.press("Enter");

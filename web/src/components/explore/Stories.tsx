@@ -77,10 +77,11 @@ export function GeneIdPrimer() {
   return (
     <Expandable className="stories-primer" summary="New to gene ids?">
       <p>
-        Ensembl, the public catalogue of genomes and their genes, names every gene with a stable id, such as <span className="mono">ENSG00000141510</span>, and a version
-        after its dot that changes when the gene&apos;s model changes. Each release of Ensembl records what became of
-        every id since the release before: kept with a new version, replaced by another id, split into several or merged
-        into one, or retired; and a gene&apos;s names and the ids other databases give it change too.
+        Ensembl, the public catalogue of genomes and their genes, names every gene with a stable id, such as{" "}
+        <span className="mono">ENSG00000141510</span>, and a version after its dot that changes when the gene&apos;s
+        model changes. Each release of Ensembl records what became of every id since the release before: kept with a new
+        version, replaced by another id, split into several or merged into one, or retired; and a gene&apos;s names and
+        the ids other databases give it change too.
       </p>
       <p>
         IDTrack follows those records, release by release, to say what an identifier read at one release is at another,

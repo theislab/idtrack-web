@@ -90,7 +90,6 @@ function runsIn(axis: readonly number[], releases: readonly number[]): [number, 
 
 const CLEAR = 9;
 
-
 /** The words above a lane: `lead` (releases) then an identifier, the identifier cut in its middle where the line is too
  *  short (never the releases), set from `x` towards the side with room, inside [lo, hi]. */
 function laneWords(lead: string, id: string, symbol: string | null, x: number, lo: number, hi: number) {
@@ -142,7 +141,14 @@ export function CaseSketch({
     <div className="case-sketch fig" ref={ref} style={{ height }}>
       {near ? (
         <svg width={width} height={height} role="img" aria-label={label} className="case-sketch__svg">
-          <Bands bands={bands} scale={scale} top={VIEW_TOP} bottom={axisY - 2} labelY={VIEW_TOP + 12} view={[0, width]} />
+          <Bands
+            bands={bands}
+            scale={scale}
+            top={VIEW_TOP}
+            bottom={axisY - 2}
+            labelY={VIEW_TOP + 12}
+            view={[0, width]}
+          />
           <ReleaseTicks scale={scale} y={axisY} releases={releases} bounds={[0, width]} />
           {layout.form === "ended" ? (
             <Ended result={result} scale={scale} layout={layout} life={life} lived={lived} width={width} />

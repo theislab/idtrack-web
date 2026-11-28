@@ -235,6 +235,8 @@ export function historyMaxima(columns: readonly HistoryColumn[]): { up: number; 
   return {
     up: niceMax(Math.max(0, ...columns.map(changed))),
     down: niceMax(Math.max(0, ...columns.filter((c) => !c.first).map((c) => c.created))),
-    fan: fansCounted(columns) ? niceMax(Math.max(0, ...columns.map((c) => Math.max(c.fanOut ?? 0, c.fanIn ?? 0)))) : null,
+    fan: fansCounted(columns)
+      ? niceMax(Math.max(0, ...columns.map((c) => Math.max(c.fanOut ?? 0, c.fanIn ?? 0))))
+      : null,
   };
 }
