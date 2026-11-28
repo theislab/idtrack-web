@@ -20,7 +20,9 @@ import { facts } from "../src/lib/explore/facts";
 import { figureModel, previousOnLane, shortLabel, type FigureGene } from "../src/lib/explore/figureModel";
 import { eventWords, isEnsembl, journeyModel, releaseEvents, spans, stableRuns } from "../src/lib/home/journeyModel";
 import {
+  alertsOf,
   bridgesOf,
+  journeyClauses,
   journeyList,
   journeySets,
   sameAnswerGroups,
@@ -253,6 +255,21 @@ describe("the journeys", () => {
     }
   });
 
+  it("tell every alert of a journey's answer wherever the journey is told", () => {
+    const sets = journeySets(showcaseOf(withPath));
+    let alerted = 0;
+    for (const j of journeyList(sets)) {
+      const alerts = (j.result?.cautions ?? []).filter((c) => c.alert);
+      expect(alertsOf(j)).toHaveLength(alerts.length);
+      for (const a of alertsOf(j)) {
+        expect(journeyClauses(j)).toContain(`; ${a}`);
+        expect(a).not.toContain("`");
+      }
+      if (alerts.length) alerted++;
+    }
+    expect(alerted).toBeGreaterThan(0);
+  });
+
   it("say 'Ensembl ids' only where every journey of a set is read as an Ensembl id", () => {
     // The crab-eating macaque's first set as its showcase gives it: three symbols read in HGNC Symbol and seven ids
     // read in NCBI gene, at 91, answered in NCBI gene at the last release.
@@ -471,7 +488,7 @@ describe("the kinds of the cases", () => {
     }
   });
 
-  it("say the answer's own values on their card", async () => {
+  it("hold the kind's concept in their (i), at most 60 words, and leave the walk's particulars to the answer", async () => {
     const tie = answers.find((r) => holdsKind("tie", r) && r.path);
     expect(tie).toBeDefined();
     if (!tie) return;
@@ -483,27 +500,27 @@ describe("the kinds of the cases", () => {
         />
       </VocabularyContext.Provider>,
     );
-    // The cards are drawn once what changes their words has come (here: requests that fail at once).
+    // The cards are drawn once what changes their sketches has come (here: requests that fail at once).
     expect(await screen.findByRole("link", { name: /A tie, not a guess/ }, { timeout: 4000 })).toBeTruthy();
     const card = document.querySelector(".case");
-    // On its surface: the kind, the identifier and its releases; the concept and the values in its hover card.
+    // On its surface: the kind, the identifier and its releases; the concept in its hover card.
     expect(card?.querySelector(".case__line")?.textContent).toContain(tie.query_id);
     expect(card?.textContent).not.toContain(KIND_TEXT.tie.concept);
     fireEvent.click(screen.getByRole("button", { name: /^About this case: a tie, not a guess/ }));
-    // The hover card is drawn over the page, named by its trigger.
+    // The hover card is drawn over the page, named by its trigger: the concept, its documentation, the way on.
     const about = screen.getByRole("region", { name: /^About this case: a tie, not a guess/ });
-    for (const target of new Set(
-      tie.candidates
-        .filter((c) => c.best)
-        .slice(0, 2)
-        .map((c) => c.target),
-    ))
-      expect(about.textContent).toContain(target);
     expect(about.textContent).toContain(KIND_TEXT.tie.concept);
+    expect(screen.getByRole("link", { name: "Open the answer" })).toBeTruthy();
+    for (const c of tie.candidates.filter((c) => c.best)) expect(about.textContent).not.toContain(c.target);
     // The small figure is drawn once the page has painted what comes first.
     await waitFor(() => {
       expect(document.querySelector(".case-sketch svg[role=img]")?.getAttribute("aria-label")).toContain(tie.query_id);
     });
+  });
+
+  it("state every kind's concept, with its documentation's link, in at most 60 words", () => {
+    for (const [kind, text] of Object.entries(KIND_TEXT))
+      expect(`${text.concept} IDTrack's documentation`.split(/\s+/).length, kind).toBeLessThanOrEqual(60);
   });
 });
 

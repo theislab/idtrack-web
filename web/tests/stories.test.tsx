@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Explore's stories: the sketches are as tall as what they draw, a gene that answers nothing is drawn to its last
 // release, a name with another meaning as two named lanes, the key draws every mark it names, and the replay's running
-// product of Ensembl's scores builds up to the candidate's score.
+// product of Ensembl's scores builds up to the candidate's score, and its sentences lead with their release.
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CaseSketch } from "../src/components/explore/CaseSketch";
@@ -18,6 +18,8 @@ import {
 } from "../src/lib/explore/sketch";
 import { KIND_TEXT } from "../src/lib/home/cases";
 import { pythonFloat } from "../src/lib/numbers";
+import { stepSentence } from "../src/lib/path/steps";
+import type { PathStep } from "../src/api/types";
 import { conversions, description } from "./fixtures";
 
 afterEach(cleanup);
@@ -154,5 +156,34 @@ describe("the replay's running product", () => {
 
   it("has room of its own under the score track", () => {
     expect(figureHeight(2, true) - figureHeight(2)).toBe(PRODUCT_ROOM);
+  });
+});
+
+describe("the replay's sentences", () => {
+  it("lead with the release and a colon, the sentence after it in lower case but for a name", () => {
+    let checked = 0;
+    for (const result of answers)
+      for (const step of result.path?.steps ?? []) {
+        const sentence = stepSentence(step);
+        const lead = /^At releases? [\d→]+: (.)/.exec(sentence);
+        if (step.release === null && (step.old_release === null || step.new_release === null)) {
+          expect(sentence.charAt(0)).toBe(sentence.charAt(0).toUpperCase());
+          continue;
+        }
+        expect(lead, sentence).not.toBeNull();
+        const first = lead?.[1] ?? "";
+        // Only a name (Ensembl, IDTrack) keeps its capital after the colon.
+        if (first !== first.toLowerCase()) expect(sentence).toMatch(/: (Ensembl|IDTrack)/);
+        checked++;
+      }
+    expect(checked).toBeGreaterThan(100);
+    // Every lead form of the sentences that begin with a common word.
+    const step = (reason: string) =>
+      ({ ...answers[0]?.path?.steps[0], reason, release: 48, old_release: null, new_release: null }) as PathStep;
+    expect(stepSentence(step("entry"))).toBe("At release 48: the identifier is read as the gene it names.");
+    expect(stepSentence(step("final"))).toBe("At release 48: the gene's id in the database asked.");
+    expect(stepSentence(step("identity"))).toBe("At release 48: the gene is its own answer.");
+    expect(stepSentence(step("bridge_far"))).toMatch(/^At release 48: the walk enters/);
+    expect(stepSentence({ ...step("entry"), release: null })).toBe("The identifier is read as the gene it names.");
   });
 });

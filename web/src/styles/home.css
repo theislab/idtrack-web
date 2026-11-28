@@ -204,9 +204,11 @@
   z-index: 2;
 }
 
-/* An open card stands above every other card's (i). */
+/* An open card stands above every other card's (i), and an open caution's card above its own card's (i) and every
+   later card (the hover cards' layer). */
 .case__about:has(.hovercard__card),
-.cases-key:has(.hovercard__card) {
+.cases-key:has(.hovercard__card),
+.case__evidence:has(.toggletip.is-open) {
   z-index: 41;
 }
 
@@ -396,10 +398,6 @@
   fill: var(--ink-3);
 }
 
-.case__symbol {
-  color: var(--ink-3);
-}
-
 .case-key {
   list-style: none;
   margin: var(--space-1) 0 0;
@@ -470,16 +468,6 @@
 .case__docs {
   font-size: var(--text-xs);
   white-space: nowrap;
-}
-
-.case__story {
-  margin: 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  color: var(--ink-1);
-  overflow-wrap: anywhere;
 }
 
 .case__evidence:empty {
@@ -639,6 +627,25 @@
 
 /* Release-wide events: the mark on its note's line, a leader down to the rows, a faint guide down through the sets
    whose journeys take it, the words beside the mark (a link, underlined only under the pointer or in focus). */
+/* A release-wide event: a short tick on the bands' head, in its step's hue, on the line named in the gutter. */
+.jr-event__tick {
+  stroke: var(--hue-history);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.jr-event--handoff .jr-event__tick {
+  stroke: var(--hue-handoff);
+}
+
+.jr-event.is-lit .jr-event__tick {
+  stroke-width: 2.4;
+}
+
+.jr-events__name {
+  fill: var(--ink-3);
+}
+
 .jr-event__leader {
   stroke: var(--ink-3);
   stroke-width: 1;
@@ -697,11 +704,6 @@
   fill: var(--ink-2);
 }
 
-/* A release-wide event's mark is a link; lit (its column pointed at or its mark in focus), it stands out. */
-.jr-event.is-lit .fig-glyph {
-  stroke-width: 1.6;
-}
-
 /* Rows whose answers are the same gene: a bracket after their lines. */
 .jr-same {
   fill: none;
@@ -756,6 +758,19 @@
   font-weight: var(--weight-medium);
 }
 
+/* The set's words as the page's styles draw them, measured (hidden, out of the flow): the figure wraps them by it. */
+.jr-sets__probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+}
+
 /* Isolation: a row in focus or under the pointer stands out; the others' marks step back, and their names stay
    legible (the quiet ink, 7:1 on the paper), so the rows around the one in view can still be read. */
 .journeys__svg .jr-row,
@@ -795,6 +810,7 @@
   .jr-chevrons path,
   .jr-same,
   .jr-fork,
+  .jr-event__tick,
   .jr-event__leader,
   .jr-event__guide,
   .case-sketch__branch,

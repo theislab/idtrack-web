@@ -6,6 +6,7 @@
 // set, named in the figure by those parameters.
 import type { ConversionResult, ShowcaseResponse } from "../../api/types";
 import { stableId } from "../path/steps";
+import { prose } from "../values";
 import { isEnsembl, journeyModel, type JourneyModel } from "./journeyModel";
 
 interface JourneyParameters {
@@ -83,6 +84,24 @@ export function bridgesOf(j: Journey): { id: string; databases: string[] }[] {
   return (j.model?.marks ?? [])
     .filter((m) => m.step.kind === "bridge_near")
     .map((m) => ({ id: m.step.target, databases: m.step.databases.filter((d) => !isEnsembl(d)) }));
+}
+
+/** The cautions of a journey's answer that the api raises as alerts (`alert`), by their labels, in plain words. */
+export function alertsOf(j: Journey): string[] {
+  return (j.result?.cautions ?? []).filter((c) => c.alert).map((c) => prose(c.label).replace(/`/g, ""));
+}
+
+/** What a journey's words add after its steps: the bridges it passes through (IDTrack's inference) and every alert of
+ *  its answer, each as a clause ("; through a bridge (…), IDTrack's inference; HGNC Symbol gives C4A to another gene
+ *  at 115"), so that a caution stands wherever the journey is told. */
+export function journeyClauses(j: Journey): string {
+  const bridges = bridgesOf(j);
+  const through = bridges.length
+    ? `; through ${bridges.length === 1 ? "a bridge" : `${bridges.length} bridges`} (${bridges.map((b) => b.id).join(", ")}), IDTrack's inference`
+    : "";
+  return `${through}${alertsOf(j)
+    .map((a) => `; ${a}`)
+    .join("")}`;
 }
 
 /** Whether a journey's answer names the gene otherwise than the identifier it started from: a symbol read in the

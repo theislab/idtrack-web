@@ -12,7 +12,7 @@ import type { GraphDescription } from "../../api/types";
 import { databaseLabel } from "../../lib/databases";
 import { isEnsembl } from "../../lib/home/journeyModel";
 import {
-  bridgesOf,
+  journeyClauses,
   journeyList,
   journeySets,
   legendMarks,
@@ -134,14 +134,9 @@ function journeyWords(j: Journey): string {
     return `${j.identifier}: ${j.error ? `not answered when the server started (${j.error.message})` : "no best answer to draw"}`;
   const r = m.result;
   const read = r.from_databases.filter((d) => !isEnsembl(d));
-  const bridges = bridgesOf(j);
   return `${r.query_id}, read at release ${r.from_release}${read.length ? ` in ${read.map(databaseLabel).join(", ")}` : ""}: ${[
     ...new Set(m.best.map((c) => c.target)),
-  ].join(", ")} at release ${r.to_release}${m.backward ? ", walked back in time" : ""}, ${journeyStepsText(r)}${
-    bridges.length
-      ? `; through ${bridges.length === 1 ? "a bridge" : `${bridges.length} bridges`} (${bridges.map((b) => b.id).join(", ")}), IDTrack's inference`
-      : ""
-  }`;
+  ].join(", ")} at release ${r.to_release}${m.backward ? ", walked back in time" : ""}, ${journeyStepsText(r)}${journeyClauses(j)}`;
 }
 
 /** The journeys of a graph, filling the room the stories give them. */

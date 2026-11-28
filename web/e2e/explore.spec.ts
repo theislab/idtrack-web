@@ -18,7 +18,7 @@ import { readMatrix } from "../src/lib/explore/databaseMatrix";
 import { BENCHMARKS, comparable, familyRows, measuredGraph, rateText } from "../src/lib/benchmarks";
 import { handoffsOf, MAPPING_WORDS } from "../src/lib/explore/handoffs";
 import { historyColumns } from "../src/lib/explore/history";
-import { ensemblSteps, walksBack } from "../src/lib/path/steps";
+import { ensemblSteps } from "../src/lib/path/steps";
 import { storiesOf } from "../src/lib/explore/gallery";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
 import { data, expectAccessible, shot } from "./helpers";
@@ -389,7 +389,7 @@ test("Organism: the History tab's lineage field, by keyboard: a line's words rea
   await expect(page).toHaveURL(new RegExp(`/convert\\?organism=${data.organism}&id=${id}&from=\\d+`));
 });
 
-test("Explore: every gallery sentence writes a step in Ensembl's direction, and a walk back in time as one", async ({
+test("Explore: a gallery card's (i) holds its kind's concept, short and whole, and an open caution lies above the card", async ({
   page,
 }) => {
   const showcase = (await (
@@ -400,37 +400,47 @@ test("Explore: every gallery sentence writes a step in Ensembl's direction, and 
   if (!storiesOf(showcase).cases.length) return;
   const cards = page.locator("li.case");
   await expect(cards.first()).toBeVisible();
-  for (const c of storiesOf(showcase).cases) {
-    const r = c.result;
-    if (!r || !["merge", "replaced", "split"].includes(c.kind)) continue;
-    // The card of this case: its kind, and its line naming its identifier.
-    const card = page
-      .locator(`li.case[data-kind="${c.kind}"]`)
-      .filter({ has: page.locator(".case__line", { hasText: c.query.identifier }) })
-      .first();
+  const masthead = (await page.locator("header.mast").boundingBox())?.height ?? 0;
+  for (let k = 0; k < (await cards.count()); k++) {
+    const card = cards.nth(k);
+    await card.scrollIntoViewIfNeeded();
     await card.getByRole("button", { name: /^About this case/ }).click();
-    // The hover card is drawn over the page, named by its trigger.
-    const story = page.getByRole("region", { name: /^About this case/ }).locator(".case__story");
-    const steps = ensemblSteps(r);
-    // The step the card writes: the kind's own reason first, then the combined one (as the card chooses it).
-    const reasons =
-      c.kind === "split"
-        ? ["split", "split_and_merge"]
-        : c.kind === "merge"
-          ? ["merge", "split_and_merge"]
-          : ["replaced"];
-    const s = reasons.map((reason) => steps.find((e) => e.step.reason === reason)).find(Boolean);
-    if (s) {
-      // The later id is the merge's product or the replacement, whichever way the walk went.
-      if (c.kind === "replaced") await expect(story).toContainText(`replaced ${s.earlier ?? ""} by ${s.later}`);
-      else await expect(story).toContainText(` into ${s.later}`);
-      if (s.backward) await expect(story).toContainText(`the walk followed it back, from ${s.later}`);
-    }
-    if (c.kind === "split") await expect(story).not.toContainText(walksBack(r) ? "descend" : "ancestors");
-    if (walksBack(r))
-      await expect(page.getByRole("region", { name: /^About this case/ }).locator(".case__concept")).toContainText(
-        "the walk runs back in time",
+    // The hover card is drawn over the page, named by its trigger: the concept and the way on, nothing to scroll.
+    const about = page.getByRole("region", { name: /^About this case/ });
+    await expect(about.getByRole("link", { name: "Open the answer" })).toBeVisible();
+    const box = await about.evaluate((el) => {
+      const card = el.closest(".hovercard__card") ?? el;
+      const r = card.getBoundingClientRect();
+      return { top: r.top, height: r.height, scroll: card.scrollHeight - card.clientHeight };
+    });
+    expect(box.height, `card ${k}`).toBeLessThan(320);
+    expect(box.scroll, `card ${k}`).toBeLessThanOrEqual(1);
+    expect(box.top, `card ${k}`).toBeGreaterThanOrEqual(masthead);
+    const words = (await about.locator(".case__concept").innerText()).split(/\s+/).filter(Boolean).length;
+    expect(words, `card ${k}`).toBeLessThanOrEqual(60);
+    await page.keyboard.press("Escape");
+  }
+  // An open caution's card lies above everything of its own card: brought to the window's foot, it opens upward over
+  // the card's (i), which then lies under it.
+  const caution = page.locator("li.case .case__evidence--cautions .toggletip__term").first();
+  if (await caution.count()) {
+    const owner = page.locator("li.case").filter({ has: caution });
+    const height = page.viewportSize()?.height ?? 900;
+    await caution.evaluate((el, h) => {
+      window.scrollBy(0, el.getBoundingClientRect().top - (h - 60));
+    }, height);
+    await caution.click();
+    const tip = page.locator(".toggletip.is-open .toggletip__card").first();
+    await expect(tip).toBeVisible();
+    const button = owner.getByRole("button", { name: /^About this case/ });
+    const [t, i] = [await tip.boundingBox(), await button.boundingBox()];
+    if (t && i && t.y < i.y + i.height && t.y + t.height > i.y && t.x < i.x + i.width && t.x + t.width > i.x) {
+      const inside = await page.evaluate(
+        ([x, y]) => Boolean(document.elementFromPoint(x ?? 0, y ?? 0)?.closest(".toggletip__card")),
+        [i.x + i.width / 2, i.y + i.height / 2],
       );
+      expect(inside).toBe(true);
+    }
     await page.keyboard.press("Escape");
   }
   // The cards stand on rows of one height: the kinds' names of one row share their line.
@@ -489,6 +499,19 @@ test("Explore: the journey up close states its answer's cautions and names a bri
   await up.getByRole("button", { name: "Next step" }).click();
   await expect(page.locator(".replay__words")).toContainText(/^Step 1 of \d+\./);
   await expect(page.locator(".replay__values")).not.toBeEmpty();
+  // The veil over the releases ahead is clipped to the plot: nothing of it reaches past the card's border.
+  for (let k = 0; k < 3; k++) await up.getByRole("button", { name: "Next step" }).click();
+  const veil = await up.locator(".replay__veil").evaluate((el: SVGGraphicsElement) => {
+    const svg = el.ownerSVGElement;
+    const clip = el.parentElement?.getAttribute("clip-path")?.match(/url\(#(.+)\)/)?.[1];
+    const rect = clip ? svg?.querySelector(`[id="${clip}"] rect`) : null;
+    return {
+      clipRight: rect ? Number(rect.getAttribute("x")) + Number(rect.getAttribute("width")) : null,
+      width: svg?.viewBox.baseVal.width ?? 0,
+    };
+  });
+  expect(veil.clipRight).not.toBeNull();
+  expect(veil.clipRight ?? Infinity).toBeLessThanOrEqual(veil.width);
 });
 
 test("Organism: the tabs start on the first screen; the lineage field moves by buttons, finds an id, and the address's bad release is said", async ({

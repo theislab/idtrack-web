@@ -75,7 +75,7 @@ export const KIND_TEXT: Record<CaseKind, KindText> = {
   bridge: {
     title: "A bridge, marked as one",
     concept:
-      "Where Ensembl's history gives a gene no successor, the walk can pass to another gene that carried the same external id, where IDTrack's rules allow it: the two genes overlap, or their places cannot be compared and the id left one gene for the other. No Ensembl record states that step: it is IDTrack's inference, and the answer says so.",
+      "Where Ensembl's history gives a gene no successor, the walk can pass to another gene that carried the same external id, where IDTrack's rules allow it: the two genes overlap, or their places cannot be compared and the id left one for the other. No Ensembl record states the step: it is IDTrack's inference, marked as one.",
     href: "concepts.html#concept-bridges",
   },
   other_release: {

@@ -6,7 +6,7 @@
 // said beside it. How convoluted an answer is, for choosing and ordering examples, is one graded measure read from
 // the same path (`convolution`), stated in words by `CONVOLUTION_WORDS`.
 import type { ConversionResult, PathStep } from "../../api/types";
-import { bestSteps, type CaseKind } from "../home/caseKinds";
+import { bestSteps } from "../home/caseKinds";
 import { groupedInteger, noun, plural } from "../numbers";
 import { buildModel } from "../pathModel";
 import { crossesAssembly } from "./assembly";
@@ -156,19 +156,6 @@ export function byConvolution<T>(items: readonly T[], resultOf: (item: T) => Con
   return ranked.map((r) => r.item);
 }
 
-/** What a kind's concept does not say of this case: that its walk runs back in time (each of Ensembl's events then
- *  followed from the later id to the earlier), and that its path passes through a bridge where the kind is not one. */
-export function conceptClauses(kind: CaseKind, result: ConversionResult): string[] {
-  const clauses: string[] = [];
-  if (walksBack(result))
-    clauses.push(
-      `Here the walk runs back in time, from release ${result.from_release ?? "—"} to ${result.to_release}: it follows each of Ensembl's events from the later id to the earlier.`,
-    );
-  if (kind !== "bridge" && kind !== "refused" && journeySteps(result).some((s) => s.kind === "bridge_near"))
-    clauses.push("Its path also passes through a bridge: IDTrack's inference, which no record of Ensembl states.");
-  return clauses;
-}
-
 /** A step of a path as a sentence without its ids (they go beside it, on a line of their own), in Ensembl's terms:
  *  what Ensembl recorded between the two releases (every count the api's), or what the walk did through another id;
  *  a history step the walk took from the later id to the earlier says it was followed back. `assembly` names the two
@@ -186,12 +173,14 @@ export function stepSentence(
         : "";
   const across = assembly ? `, across the change of assembly from ${assembly[0]} to ${assembly[1]}` : "";
   const back = backward ? ", and the walk followed it back in time" : "";
-  const lead = at ? `${at} ` : "";
+  // The release leads, then a colon and the sentence in lower case but for a name ("At release 48: the identifier is
+  // read as the gene it names"); without a release the sentence stands alone, capitalised.
+  const say = (text: string) => (at ? `${at}: ${text}` : `${text.charAt(0).toUpperCase()}${text.slice(1)}`);
   switch (step.reason) {
     case "new_version":
-      return `${lead}Ensembl gave the gene a new version${across}${back}.`;
+      return say(`Ensembl gave the gene a new version${across}${back}.`);
     case "replaced":
-      return `${lead}Ensembl replaced the id by another${across}${back}.`;
+      return say(`Ensembl replaced the id by another${across}${back}.`);
     case "split":
     case "merge":
     case "split_and_merge": {
@@ -199,21 +188,21 @@ export function stepSentence(
         step.splits ? `split the earlier id, which passed to ${others(step.splits)} too` : "",
         step.merges ? `merged ${others(step.merges)} into the later id` : "",
       ].filter(Boolean);
-      return `${lead}Ensembl ${parts.length ? parts.join(" and ") : step.reason.replace(/_/g, " ")}${across}${back}.`;
+      return say(`Ensembl ${parts.length ? parts.join(" and ") : step.reason.replace(/_/g, " ")}${across}${back}.`);
     }
     case "self_loop":
-      return `${lead}Ensembl re-mapped the gene to itself, with a score${across}.`;
+      return say(`Ensembl re-mapped the gene to itself, with a score${across}.`);
     case "bridge_near":
-      return `${lead}Ensembl's history of the gene goes no further; the walk leaves it through an id it carries.`;
+      return say("Ensembl's history of the gene goes no further; the walk leaves it through an id it carries.");
     case "bridge_far":
-      return `${lead}The walk enters a gene that carries the same id: a bridge, IDTrack's inference, which no record of Ensembl states.`;
+      return say("the walk enters a gene that carries the same id: a bridge, IDTrack's inference, which no record of Ensembl states.");
     case "entry":
-      return `${lead}The identifier is read as the gene it names.`;
+      return say("the identifier is read as the gene it names.");
     case "final":
-      return `${lead}The gene's id in the database asked.`;
+      return say("the gene's id in the database asked.");
     case "identity":
-      return `${lead}The gene is its own answer.`;
+      return say("the gene is its own answer.");
     default:
-      return `${lead}${step.reason.replace(/_/g, " ")}.`;
+      return say(`${step.reason.replace(/_/g, " ")}.`);
   }
 }

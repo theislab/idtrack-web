@@ -1,29 +1,23 @@
 // Cases of Ensembl's history in the graph in view, from the server's showcase. A card is its sketch (the case's own
 // answer as a small figure), the kind's name and one line (the identifier and its releases), and the answer's cautions,
-// which never fold; its concept in plain words (after IDTrack's documentation, linked), the answer in words with its
-// values and every evidence mark (components/Evidence.tsx) are one gesture away, in the card's hover card (its (i):
-// on pointing, focus or a press). Every value is read from the case's answer; a press on the card opens the full
-// answer, where a strip steps through the cases. The key of the sketches is a hover card in the gallery's head.
+// which never fold; the kind's concept in plain words (after IDTrack's documentation, linked) is one gesture away, in
+// the card's hover card (its (i): on pointing, focus or a press), with "Open the answer": the walk's particulars (its
+// ids, scores and products) are the answer's, whose tabs show them. A press on the card opens the full answer, where a
+// strip steps through the cases. The key of the sketches is a hover card in the gallery's head.
 import { docsPage } from "../../lib/links";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import type { Candidate, ConversionResult, GraphDescription, PathStep, ShowcaseResponse } from "../../api/types";
+import type { ConversionResult, GraphDescription, ShowcaseResponse } from "../../api/types";
 import { bestSteps, isCaseKind, type CaseKind } from "../../lib/home/caseKinds";
-import { crossesAssembly } from "../../lib/path/assembly";
-import { conceptClauses, ensemblSteps, journeySteps, walksBack, type EnsemblStep } from "../../lib/path/steps";
 import { caseLine, KIND_TEXT } from "../../lib/home/cases";
 import { isEnsembl } from "../../lib/home/journeyModel";
 import { caseHref, caseQueryOf } from "../../lib/home/links";
-import { databaseLabel } from "../../lib/databases";
-import { plural, pythonFloat, releaseRanges } from "../../lib/numbers";
-import { prose } from "../../lib/values";
-import { spaced, type Vocabulary } from "../../lib/vocabulary";
+import { plural } from "../../lib/numbers";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { Evidence } from "../Evidence";
 import { evidenceOf } from "../../lib/evidence";
 import { HoverCard } from "../v2/HoverCard";
 import { useShowcaseSymbols } from "../../lib/explore/useShowcaseSymbols";
 import { api } from "../../api/client";
-import { authorityOf } from "../../lib/symbols";
 import { useRequest } from "../../lib/useRequest";
 import { Link, Mono } from "../ui";
 import { CaseSketch, type SketchLife } from "./CaseSketch";
@@ -32,10 +26,8 @@ import { keyMarks, lastRelease, sketchLayout, type KeyMark } from "../../lib/exp
 
 type ShowcaseCase = ShowcaseResponse["cases"][number];
 
-const rangeOf = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-
-/** How long the gallery waits for the symbols, the organism's databases and the lives of genes that answer nothing,
- *  which change the cards' words, before it draws the cards without what has not come (ms): within it nothing moves. */
+/** How long the gallery waits for the symbols and the lives of genes that answer nothing, which change the cards'
+ *  sketches, before it draws the cards without what has not come (ms): within it nothing moves. */
 const SETTLE_MS = 2500;
 
 /** The lives of the genes the gallery's answers that reach nothing name where they are read: each such identifier
@@ -79,334 +71,6 @@ function useLives(organism: string, cases: readonly { kind: string; result: Conv
 
 function targetsOf(result: ConversionResult): string[] {
   return [...new Set(result.candidates.filter((c) => c.best).map((c) => c.target))];
-}
-
-/** The symbols of the genes a card names (an Ensembl gene id at the release it is named at), by id. */
-type CaseSymbols = ReadonlyMap<string, readonly string[]> | null;
-
-/** An Ensembl gene id with its symbol, where the name authority gives one. */
-function Gene({ id, symbols }: { id: string; symbols: CaseSymbols }) {
-  const sym = symbols?.get(id) ?? [];
-  return (
-    <>
-      <Mono>{id}</Mono>
-      {sym.length ? <span className="case__symbol"> ({sym.join(", ")})</span> : null}
-    </>
-  );
-}
-
-/** A list of ids at display size: the first few, then "and N more". */
-function few(ids: readonly string[], shown = 2, symbols: CaseSymbols = null) {
-  return (
-    <>
-      {ids.slice(0, shown).map((id, i) => (
-        <span key={id}>
-          {i ? ", " : ""}
-          <Gene id={id} symbols={symbols} />
-        </span>
-      ))}
-      {ids.length > shown ? ` and ${ids.length - shown} more` : ""}
-    </>
-  );
-}
-
-/** The step of a candidate's own path with one of `reasons` (the first). */
-function candidateStep(result: ConversionResult, candidate: Candidate | undefined, reasons: readonly string[]) {
-  if (!candidate) return undefined;
-  const steps = result.path?.steps ?? [];
-  return [...candidate.path, ...candidate.final_path].map((i) => steps[i]).find((x) => x && reasons.includes(x.reason));
-}
-
-/** The first step of the best path of the first of `reasons` it holds (the kind's own reason before a combined one),
- *  in Ensembl's direction. */
-function stepOf(result: ConversionResult, reasons: readonly string[]): EnsemblStep | undefined {
-  const steps = ensemblSteps(result);
-  for (const reason of reasons) {
-    const found = steps.find((s) => s.step.reason === reason);
-    if (found) return found;
-  }
-  return undefined;
-}
-
-/** What Ensembl recorded at a history step, in its own direction (the earlier id, then the later), every count the
- *  api's: a split names the other ids the earlier id passed to, a merge the other ids the later id received; then, for
- *  a step the walk took from the later id to the earlier, that it followed the step back. */
-function EnsemblEvent({ s }: { s: EnsemblStep | undefined }) {
-  if (!s) return <>—</>;
-  const earlier = <Mono>{s.earlier ?? "—"}</Mono>;
-  const later = <Mono>{s.later}</Mono>;
-  const { splits, merges, reason } = s.step;
-  const what =
-    splits > 0 && merges > 0 ? (
-      <>
-        Ensembl split {earlier} into {later} and {plural(splits, "other id")}, and merged {plural(merges, "other id")}{" "}
-        into {later}
-      </>
-    ) : splits > 0 ? (
-      <>
-        Ensembl split {earlier} into {later} and {plural(splits, "other id")}
-      </>
-    ) : merges > 0 ? (
-      <>
-        Ensembl merged {earlier} and {plural(merges, "other id")} into {later}
-      </>
-    ) : reason === "replaced" ? (
-      <>
-        Ensembl replaced {earlier} by {later}
-      </>
-    ) : (
-      <>
-        Ensembl followed {earlier} by {later} ({spaced(reason)})
-      </>
-    );
-  return (
-    <>
-      at releases {s.old}→{s.new} {what}
-      {s.backward ? (
-        <>
-          ; the walk followed it back, from {later} to {earlier}
-        </>
-      ) : null}
-    </>
-  );
-}
-
-/** A step's score as the api sent it (none: "no score"). */
-const scoreOf = (step: PathStep | null | undefined) =>
-  step?.weight === null || step?.weight === undefined ? "no score" : pythonFloat(step.weight);
-
-/** The facts of a case's answer, in one or two sentences, every value the api's; every history step in Ensembl's
- *  direction. */
-export function CaseStory({
-  kind,
-  result,
-  graph,
-  vocabulary,
-  symbols = null,
-  authority = null,
-  life = null,
-}: {
-  kind: CaseKind;
-  result: ConversionResult;
-  graph: GraphDescription;
-  vocabulary: Vocabulary;
-  symbols?: CaseSymbols;
-  /** The organism's name authority at the release asked, where the database asked is a symbol database that is not it
-   *  (a symbol Ensembl projects from another organism's authority): said beside the database. */
-  authority?: string | null;
-  /** For an answer that reaches nothing: the life of the gene the identifier names where it is read. */
-  life?: SketchLife | null;
-}) {
-  const targets = targetsOf(result);
-  const back = walksBack(result);
-  const asm = (key: number | null) =>
-    key === null ? "—" : (graph.assemblies.find((a) => a.assembly === key)?.name ?? String(key));
-  const db =
-    result.final_database === null || isEnsembl(result.final_database) ? null : databaseLabel(result.final_database);
-  const read = (
-    <>
-      <Mono>{result.query_id}</Mono> read at {result.from_release}
-    </>
-  );
-  const answer = (
-    <>
-      {few(targets, 2, db ? null : symbols)} at {result.to_release}
-      {db ? ` in ${db}` : ""}
-      {db && authority ? ` (not this organism's name authority, which is ${databaseLabel(authority)})` : ""}
-    </>
-  );
-  const best = result.candidates.find((c) => c.best);
-  const runnerUp = result.candidates.find((c) => !c.best);
-  switch (kind) {
-    case "renamed":
-    case "final":
-      return (
-        <>
-          {read}
-          {result.from_databases.length ? ` (${result.from_databases.map(databaseLabel).join(", ")})` : ""} is {answer}.
-        </>
-      );
-    case "new_version": {
-      const n = journeySteps(result).filter((s) => s.reason === "new_version").length;
-      return (
-        <>
-          {read} is {answer}: {plural(n, "new version")}, the product of Ensembl&apos;s scores{" "}
-          <Mono>{best ? pythonFloat(best.score) : "—"}</Mono>.
-        </>
-      );
-    }
-    case "replaced": {
-      const s = stepOf(result, ["replaced"]);
-      return (
-        <>
-          {read} is {answer}: <EnsemblEvent s={s} />, with its score <Mono>{s ? scoreOf(s.step) : "—"}</Mono>.
-        </>
-      );
-    }
-    case "split": {
-      const s = stepOf(result, ["split", "split_and_merge"]);
-      const decided = result.decided_by;
-      const runner = runnerUp ? (candidateStep(result, runnerUp, ["split", "split_and_merge"]) ?? null) : null;
-      const own = best ? (candidateStep(result, best, ["split", "split_and_merge"]) ?? null) : null;
-      const place = (step: PathStep | null) => (step?.places ? ` (${spaced(step.places)})` : "");
-      const same = own !== null && runner !== null && own.weight === runner.weight;
-      const genes = new Set(result.candidates.map((c) => c.gene)).size;
-      return (
-        <>
-          {read}: <EnsemblEvent s={s} />;{" "}
-          {back ? (
-            <>
-              walked back, it leads to its {plural(genes, "ancestor")} at {result.to_release}
-            </>
-          ) : (
-            <>
-              {plural(genes, "gene")} descend from it at {result.to_release}
-            </>
-          )}
-          . The best is {few(targets, 1, symbols)}
-          {runnerUp ? (
-            <>
-              , the next <Gene id={runnerUp.target} symbols={symbols} />
-            </>
-          ) : null}
-          .{" "}
-          {own && runner ? (
-            same ? (
-              <>
-                The split itself scores both <Mono>{scoreOf(own)}</Mono>
-                {place(own) || place(runner) ? (
-                  <>
-                    {" "}
-                    ({spaced(own.places ?? "—")}; {spaced(runner.places ?? "—")})
-                  </>
-                ) : null}
-                ; the steps after it decide: the products of Ensembl&apos;s scores along each path are{" "}
-                <Mono>{best ? pythonFloat(best.score) : "—"}</Mono> and <Mono>{pythonFloat(runnerUp?.score ?? 0)}</Mono>
-              </>
-            ) : (
-              <>
-                The split itself scores <Mono>{scoreOf(own)}</Mono>
-                {place(own)} and <Mono>{scoreOf(runner)}</Mono>
-                {place(runner)}; the products of Ensembl&apos;s scores along each path,{" "}
-                <Mono>{best ? pythonFloat(best.score) : "—"}</Mono> and <Mono>{pythonFloat(runnerUp?.score ?? 0)}</Mono>
-                , rank them
-              </>
-            )
-          ) : (
-            <>
-              The product of Ensembl&apos;s scores along its path is <Mono>{best ? pythonFloat(best.score) : "—"}</Mono>
-            </>
-          )}
-          {decided ? `; decided by ${spaced(decided)}` : ""}.
-        </>
-      );
-    }
-    case "merge": {
-      const s = stepOf(result, ["merge", "split_and_merge"]);
-      return (
-        <>
-          {read} is {answer}: <EnsemblEvent s={s} />
-          {s?.step.places ? ` (${spaced(s.step.places)})` : ""}.
-        </>
-      );
-    }
-    case "handoff":
-    case "lineage": {
-      const hand = journeySteps(result).filter(crossesAssembly);
-      return (
-        <>
-          {read} is {answer}, {back ? "walked back " : ""}across{" "}
-          {hand.map((s, i) => (
-            <span key={i}>
-              {i ? ", " : ""}
-              {asm(s.old_assembly)} → {asm(s.assembly)} at {s.old_release}→{s.new_release}
-            </span>
-          ))}
-          .
-        </>
-      );
-    }
-    case "bridge": {
-      const near = journeySteps(result).find((s) => s.reason === "bridge_near");
-      // The gene the bridge lands in: the first step out of it that enters an Ensembl gene (a bridge can pass through
-      // a translation and a transcript of that gene on its way).
-      const gene = new Set((result.path?.nodes ?? []).filter((n) => n.kind === "ensembl_gene").map((n) => n.id));
-      const far = journeySteps(result).find((s) => s.reason === "bridge_far" && gene.has(s.target));
-      return (
-        <>
-          {read} is {answer}: Ensembl&apos;s history of <Mono>{near?.source ?? "—"}</Mono> goes no{" "}
-          {back ? "further back" : "further"}, and a bridge passes through{" "}
-          {near ? (
-            <>
-              <Mono>{near.target}</Mono> ({near.databases.map(databaseLabel).join(", ")})
-            </>
-          ) : (
-            "an external id"
-          )}{" "}
-          to <Gene id={far?.target ?? "—"} symbols={symbols} />
-          {far?.places ? ` (${spaced(far.places)})` : ""}: IDTrack&apos;s inference, marked as one.
-        </>
-      );
-    }
-    case "other_release": {
-      const other = result.other_readings.find((r) => r.reason === "other_release");
-      return (
-        <>
-          {read} is {answer}; at releases {other ? releaseRanges(other.releases) : "—"} the string meant{" "}
-          {other?.genes.length ? few(other.genes, 1) : "another gene"}, reported beside the answer.
-        </>
-      );
-    }
-    case "tie":
-      return (
-        <>
-          {read}: {plural(targets.length, "gene")} are equal in all the evidence that decides, and all are the answer:{" "}
-          {few(targets)}.
-        </>
-      );
-    case "retired": {
-      const reason = result.reasons[0];
-      const text = reason ? (vocabulary.reasons.get(reason) ?? null) : null;
-      const last = life ? lastRelease(life.active) : null;
-      return (
-        <>
-          {read}
-          {life ? (
-            <>
-              : it names <Mono>{life.gene}</Mono> there, which exists at releases{" "}
-              {releaseRanges(life.active.flatMap(([a, b]) => (b === null ? [a] : rangeOf(a, b))))}
-              {last !== null ? <>, the last {last}</> : null}
-            </>
-          ) : null}
-          ; no answer at {result.to_release}. {text ? prose(text) : ""} Bridges were allowed, and none reaches another
-          gene.
-        </>
-      );
-    }
-    case "refused": {
-      const s = (result.path?.refused ?? []).find((x) => x.reason === "mitochondrial_genome");
-      // A refused history step, in Ensembl's direction: walking back, the walk would have gone from its target
-      // (the later id) to its source.
-      const [earlier, later] = back ? [s?.target, s?.source] : [s?.source, s?.target];
-      const near = journeySteps(result).find((x) => x.reason === "bridge_near");
-      const far = journeySteps(result).find((x) => x.reason === "bridge_far");
-      return (
-        <>
-          {read}: Ensembl&apos;s step <Mono>{earlier ?? "—"}</Mono> → <Mono>{later ?? "—"}</Mono> at releases{" "}
-          {s?.old_release}→{s?.new_release} ({asm(s?.old_assembly ?? null)} → {asm(s?.assembly ?? null)}) is refused
-          {back ? " (walking back, from the later id to the earlier)" : ""}
-          {targets.length ? <>; the answer is {answer}</> : "; no gene answers"}
-          {near && far ? (
-            <>
-              , reached through a bridge (<Mono>{near.target}</Mono>, {near.databases.map(databaseLabel).join(", ")}
-              {far.places ? `; ${spaced(far.places)}` : ""}): IDTrack&apos;s inference
-            </>
-          ) : null}
-          .
-        </>
-      );
-    }
-  }
 }
 
 /** What a sketch shows, for its accessible name. */
@@ -490,17 +154,6 @@ export function CaseGallery({
   level?: 2 | 3;
 }) {
   const vocabulary = useVocabulary();
-  // The organism's name authority at each release (IDTrack's symbol databases, the first a conversion can end in).
-  const matrix = useRequest(`databases|${graph.organism}`, (signal, fresh) =>
-    api.databases(graph.organism, { signal, fresh }),
-  );
-  const authorityFor = (result: ConversionResult): string | null => {
-    if (matrix.state !== "done" || result.final_database === null) return null;
-    const { symbol_databases: symbolDatabases, databases } = matrix.answer.data;
-    if (!symbolDatabases.includes(result.final_database)) return null;
-    const authority = authorityOf(symbolDatabases, databases, result.to_release);
-    return authority !== null && authority !== result.final_database ? authority : null;
-  };
   const H = level === 2 ? "h2" : "h3";
   const Card = level === 2 ? "h3" : "h4";
   const assemblyName = (key: number) => graph.assemblies.find((a) => a.assembly === key)?.name ?? String(key);
@@ -528,7 +181,7 @@ export function CaseGallery({
       window.clearTimeout(timer);
     };
   }, []);
-  const ready = waited || (settled && matrix.state !== "loading" && lives.state !== "loading");
+  const ready = waited || (settled && lives.state !== "loading");
   const lifeOf = (result: ConversionResult) =>
     lives.state === "done" ? (lives.answer.data.get(result) ?? null) : null;
   const drawn = keyMarks(shown.map((c) => c.result));
@@ -621,30 +274,11 @@ export function CaseGallery({
                 >
                   <p className="case__concept">
                     {text.concept}{" "}
-                    {conceptClauses(item.kind, item.result).map((clause) => (
-                      <span key={clause}>{clause} </span>
-                    ))}
                     <a href={docsPage(text.href)} className="case__docs">
                       IDTrack&apos;s documentation
                       <span className="visually-hidden"> on {text.title.toLowerCase()}</span>
                     </a>
                   </p>
-                  <p className="case__story">
-                    <CaseStory
-                      kind={item.kind}
-                      result={item.result}
-                      graph={graph}
-                      vocabulary={vocabulary}
-                      symbols={symbols}
-                      authority={authorityFor(item.result)}
-                      life={lifeOf(item.result)}
-                    />
-                  </p>
-                  {marks.length ? (
-                    <div className="case__evidence">
-                      <Evidence result={item.result} marks={marks} label={`Evidence of ${query.identifier}'s answer`} />
-                    </div>
-                  ) : null}
                   <p className="case__open-line">
                     <Link to={caseHref(query)}>Open the answer</Link>
                   </p>

@@ -5,7 +5,7 @@
 // product of the scores so far, falling step by step to the candidate's score (the score that ranks candidates). Every
 // element is focusable with its exact values, as the api sent them. The path draws itself once, left to right (not
 // under reduced motion).
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import type { GraphDescription } from "../../api/types";
 import {
   figureHeight,
@@ -15,6 +15,7 @@ import {
   type FigureModel,
   type FigureStep,
 } from "../../lib/explore/figureModel";
+import { databaseLabel } from "../../lib/databases";
 import { shortProduct } from "../../lib/explore/sketch";
 import { groupedInteger, pythonFloat } from "../../lib/numbers";
 import { ensemblSteps, stepSentence } from "../../lib/path/steps";
@@ -298,6 +299,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
   // on a quieter line; at the end, the answer and the candidate's score, cut for reading with its exact value one press
   // away.
   const directions = useMemo(() => new Map(ensemblSteps(model.result).map((e) => [e.step, e.backward])), [model]);
+  const clipId = `${useId().replace(/:/g, "")}-plot`;
   const readout = (() => {
     if (cursor === null) return null;
     if (!cursorStep) {
@@ -334,7 +336,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
       values: `${st.source ?? "—"} → ${st.target}${
         cursorStep.family === "cross" || isBridge(cursorStep)
           ? st.databases.length
-            ? ` · ${st.databases.join(", ")}`
+            ? ` · ${st.databases.map(databaseLabel).join(", ")}`
             : ""
           : st.weight === null
             ? " · no score"
@@ -363,6 +365,11 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
           aria-label={`The path of ${model.result.query_id} from release ${model.result.from_release ?? "—"} to ${model.result.to_release}: ${model.steps.length} steps. Arrow keys move along its genes and steps.`}
           className="hero-figure__svg"
         >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={scale.x0} y={0} width={Math.max(0, scale.x1 - scale.x0)} height={axisY} />
+            </clipPath>
+          </defs>
           <Bands bands={bands} scale={scale} top={0} bottom={axisY} labelY={14} outerY={30} />
           {hasScores ? (
             <ScoreTrack
@@ -497,6 +504,19 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
             })}
           </g>
 
+          {cursorX !== null ? (
+            // The cursor and its ring stand behind the gene labels (whose halos cut them), the veil over the releases
+            // ahead in front of everything, clipped to the plot; the three move as one, by one transform (an SVG
+            // line's ends are attributes, which do not move smoothly).
+            <g
+              className="replay__marks"
+              aria-hidden="true"
+              style={{ transform: `translateX(${cursorX.toFixed(1)}px)` }}
+            >
+              <line x1={0} x2={0} y1={18} y2={axisY} className="replay__cursor" />
+              {cursorStep ? <circle cx={0} cy={laneY(stepLane(cursorStep))} r={11} className="replay__ring" /> : null}
+            </g>
+          ) : null}
           <g className="fig-labels" aria-hidden="true">
             {placed.map((p, i) =>
               p.y === null ? null : (
@@ -513,16 +533,15 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
             )}
           </g>
           {cursorX !== null ? (
-            // The cursor, its ring and the veil over the releases ahead move as one, by a transform (an SVG line's
-            // ends are attributes, which do not move smoothly); the svg clips the veil at its edge.
-            <g
-              className="replay__marks"
-              aria-hidden="true"
-              style={{ transform: `translateX(${cursorX.toFixed(1)}px)` }}
-            >
-              <rect x={6} y={0} width={width} height={axisY} className="replay__veil" />
-              <line x1={0} x2={0} y1={18} y2={axisY} className="replay__cursor" />
-              {cursorStep ? <circle cx={0} cy={laneY(stepLane(cursorStep))} r={11} className="replay__ring" /> : null}
+            <g clipPath={`url(#${clipId})`} aria-hidden="true">
+              <rect
+                x={6}
+                y={0}
+                width={width}
+                height={axisY}
+                className="replay__veil replay__marks"
+                style={{ transform: `translateX(${cursorX.toFixed(1)}px)` }}
+              />
             </g>
           ) : null}
           {roving.focused !== null && items[roving.focused] ? (

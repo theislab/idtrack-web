@@ -19,6 +19,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -41,7 +42,7 @@ import {
   stableRuns,
 } from "../../lib/home/journeyModel";
 import {
-  bridgesOf,
+  journeyClauses,
   answerChanged,
   isRenamed,
   journeyList,
@@ -67,7 +68,7 @@ import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { GeneBar, StepGlyph } from "../figure/glyphs";
 import { isEvent, type Glyph } from "../figure/glyph";
-import { FIG_TEXT, middleCut, placeLabels, wrapWords } from "../figure/labels";
+import { FIG_TEXT, middleCut, placeLabels, textWidth, wrapWords } from "../figure/labels";
 import { assemblyBands, releaseScale } from "../figure/releases";
 import { useDismiss, useHover } from "../figure/roving";
 import { useWidth } from "../figure/useWidth";
@@ -128,6 +129,58 @@ function segmentsOf(m: JourneyModel, start: number, end: number, xOf: (release: 
   return out;
 }
 
+/** How much wider than its measure the figure's sans text is drawn (1: as measured; more where a reader's styles add
+ *  letter or word spacing): read from a hidden span of the same face, size and weight, followed by a ResizeObserver,
+ *  so that a change of the reader's spacing wraps the words again. */
+function useTextSpread(text: string): { probe: ReactNode; spread: number } {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [spread, setSpread] = useState(1);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || !text) return;
+    const measure = () => {
+      const drawn = element.getBoundingClientRect().width;
+      const measured = textWidth(text, FIG_TEXT, "sans", 500);
+      // Within 3 % the measure holds (faces differ by a hair from their metrics); beyond it, the drawn width rules.
+      const next = measured > 0 && drawn > measured * 1.03 ? drawn / measured : 1;
+      setSpread((s) => (Math.abs(s - next) < 0.01 ? s : next));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [text]);
+  return {
+    probe: (
+      <span ref={ref} className="jr-sets__probe" aria-hidden="true">
+        {text}
+      </span>
+    ),
+    spread,
+  };
+}
+
+/** The name of the line of release-wide events, in the gutter where no event's tick stands, else at the right end. */
+function EventsLabel({ y, xs, width }: { y: number; xs: readonly number[]; width: number }) {
+  const text = "Many step here";
+  const room = textWidth(text, FIG_TEXT, "sans") + 8;
+  const left = xs.every((x) => x > room + 2);
+  return (
+    <text
+      x={left ? 2 : width - 2}
+      y={y + 4}
+      textAnchor={left ? "start" : "end"}
+      className="fig-text fig-text--sans jr-events__name"
+      aria-hidden="true"
+    >
+      {text}
+    </text>
+  );
+}
+
 /** Whether a journey's answer is an Ensembl gene. */
 const ensemblAnswer = (j: Journey) =>
   j.model !== null && (j.model.result.final_database === null || isEnsembl(j.model.result.final_database));
@@ -170,7 +223,11 @@ export function JourneysFigure({
       setReading(set),
       set.journeys.length > 0 && set.journeys.every((j) => j.model?.backward ?? false),
     );
-  const allLines = allSets.map((set) => wrapWords(setText(set), width - 8, FIG_TEXT, "sans"));
+  // The words are wrapped by their measured length once the page's styles apply: a reader's own text spacing (WCAG
+  // 1.4.12) widens them, and the figure then wraps them to more lines rather than running them out of its box.
+  const texts = allSets.map(setText);
+  const { probe, spread } = useTextSpread(texts.reduce((a, b) => (b.length > a.length ? b : a), ""));
+  const allLines = texts.map((text) => wrapWords(text, (width - 8) / spread, FIG_TEXT, "sans"));
 
   // The journeys the room holds, chosen by the one rule; then the events among them.
   const sets = chooseJourneys(
@@ -438,7 +495,6 @@ export function JourneysFigure({
     }
     const handoffs = m.marks.filter((mk) => mk.kind === "handoff").length;
     const targets = [...new Set(m.best.map((c) => c.target))];
-    const bridges = bridgesOf(journey);
     const read = readThrough(journey);
     const ids = rowMarks[j]?.segments.map((sg) => sg.id) ?? [];
     return (
@@ -462,9 +518,7 @@ export function JourneysFigure({
         <p className="fig-note__quiet">
           {stepsInWords(m.marks.map((mk) => mk.step))}
           {handoffs ? `; ${plural(handoffs, "step")} across an assembly change` : ""}
-          {bridges.length
-            ? `; through ${bridges.length === 1 ? "a bridge" : `${bridges.length} bridges`} (${bridges.map((b) => b.id).join(", ")}), IDTrack's inference`
-            : ""}
+          {journeyClauses(journey)}
         </p>
         <p className="fig-note__quiet">
           {touch
@@ -558,6 +612,7 @@ export function JourneysFigure({
       }}
     >
       {waiting ? <Waiting /> : null}
+      {probe}
       <svg
         ref={svgRef}
         width={width}
@@ -581,6 +636,7 @@ export function JourneysFigure({
             at its column or focusing it, its leader and its guides through the sets whose journeys take it, and its
             words in a note. */}
         <g className="jr-events">
+          {events.length ? <EventsLabel y={eventLineY} xs={events.map(eventX)} width={width} /> : null}
           {events.map((e, n) => {
             const x = eventX(e);
             const lit = eventShown === n;
@@ -653,7 +709,7 @@ export function JourneysFigure({
                   }}
                 >
                   <rect x={x - 10} y={eventLineY - 10} width={20} height={20} className="fig-hit" />
-                  <StepGlyph glyph={e.kind} x={x} y={eventLineY + (e.kind === "loop" ? 4 : 0)} size="thin" />
+                  <line x1={x} x2={x} y1={eventLineY - 5} y2={eventLineY + 5} className="jr-event__tick" />
                 </g>
               </g>
             );
@@ -670,7 +726,6 @@ export function JourneysFigure({
           const answeredExternal =
             m !== null && asked !== null && !isEnsembl(asked) && m.marks.some((mk) => mk.kind === "final");
           const bridgeMarks = m?.marks.filter((mk) => mk.kind === "bridge") ?? [];
-          const bridges = bridgesOf(entry);
           const ids = ends?.segments.map((sg) => sg.id) ?? [];
           return (
             <g
@@ -683,11 +738,7 @@ export function JourneysFigure({
                 m
                   ? `${m.result.query_id}, read at release ${m.result.from_release}, to ${answerText(m)} at release ${m.result.to_release}: ${plural(m.marks.length, "step")}${
                       ids.length > 1 ? `, through ${plural(ids.length, "stable id")} (${ids.join(", ")})` : ""
-                    }${
-                      bridges.length
-                        ? `; through ${bridges.length === 1 ? "a bridge" : `${bridges.length} bridges`} (${bridges.map((b) => b.id).join(", ")}), IDTrack's inference`
-                        : ""
-                    }`
+                    }${journeyClauses(entry)}`
                   : `${entry.identifier}: ${entry.error ? `not answered (${entry.error.message})` : "no best answer to draw"}`
               }
               className={`jr-row fig-target${m?.backward ? " jr-row--back" : ""}${isActive ? " is-active" : ""}`}
