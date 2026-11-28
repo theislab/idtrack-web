@@ -45,7 +45,7 @@ if TYPE_CHECKING:
 log = logging.getLogger("make_showcase")
 
 #: How many chains the search converts, and at most how many of one family of ids among them.
-CHAINS = 160
+CHAINS = 2000
 CHAINS_PER_FAMILY = 3
 #: The journeys of each form of query, in the order the file gives them, and how many of each the figures are drawn
 #: for (the hero draws the 18 most convoluted; Explore's figure draws the sets, a phone three).
@@ -131,34 +131,30 @@ def chains_of(content: lineages.LineagesFile, serving: dict[int, int]) -> list[d
     return chains
 
 
-def name_database(graph: LoadedGraph) -> str | None:
-    """Return the organism's name database: its first symbol database the graph answers in, else NCBI's symbols.
+def naming_of(graph: LoadedGraph) -> tuple[str, int] | None:
+    """Return the organism's name database that answers from the earliest release, and that release.
+
+    The organism's name databases are its symbol databases (IDTrack's ``SYMBOL_DATABASES``, in their order) and NCBI's
+    official symbols; of those the graph answers in, the one it answers in from the earliest release (the first in
+    that order where two begin together), so that the names travel as far as the graph allows.
 
     Args:
         graph: The graph.
 
     Returns:
-        str | None: The database (``None``: the graph answers in none).
+        tuple[str, int] | None: The database and the release (``None``: the graph answers in none).
     """
-    every = set(graph.graph.final_databases(None))
-    for database in SYMBOL_DATABASES.get(graph.organism, ()):
-        if database in every:
-            return database
     ncbi = graph.graph.api.graph.label_names.get("EntrezGene")
-    return ncbi if ncbi in every else None
-
-
-def name_release(graph: LoadedGraph, database: str) -> int | None:
-    """Return the first release of the graph at which it answers in the database.
-
-    Args:
-        graph: The graph.
-        database: The database.
-
-    Returns:
-        int | None: The release.
-    """
-    return next((r for r in graph.graph.releases() if database in graph.graph.final_databases(r)), None)
+    wanted = [*SYMBOL_DATABASES.get(graph.organism, ()), *([ncbi] if ncbi else [])]
+    first: dict[str, int] = {}
+    for release in graph.graph.releases():
+        for database in set(wanted) & set(graph.graph.final_databases(release)):
+            first.setdefault(database, release)
+    held = [d for d in wanted if d in first]
+    if not held:
+        return None
+    database = min(held, key=lambda d: (first[d], wanted.index(d)))
+    return database, first[database]
 
 
 def name_at(graph: LoadedGraph, stable: str, database: str, release: int) -> str | None:
@@ -450,9 +446,7 @@ def main() -> int:
     chains = chains_of(content, serving)
     log.info("%s: %d edges between stable ids, %d chains kept (heaviest %d, lightest %d).", graph.organism,
              len(content["edges"]), len(chains), chains[0]["weight"], chains[-1]["weight"])  # fmt: skip
-    database = name_database(graph)
-    release = name_release(graph, database) if database else None
-    naming = (database, release) if database and release is not None else None
+    naming = naming_of(graph)
     log.info("Names read in %s at %s.", *(naming or (None, None)))
     arguments.folder.mkdir(parents=True, exist_ok=True)
     answers = Answers(arguments.folder / f"{graph.organism}.answers.jsonl", graph, settings)
