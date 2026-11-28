@@ -354,6 +354,32 @@ def test_a_frame_brings_its_title_description_and_canonical_address(
     assert f'<meta property="og:url" content="https://idtrack.example{canonical}">' in page
 
 
+@pytest.mark.parametrize(
+    ("settings", "drawn"),
+    [({}, "none, none"), ({"https_route": "behind_proxy"}, "behind_proxy, none"),
+     ({"https_route": "lets_encrypt", "analytics_id": "G-ABC123"}, "lets_encrypt, counting ABC123 G-ABC123")],
+)  # fmt: skip
+def test_the_privacy_page_is_drawn_for_the_servers_own_settings(
+    make_client: Callable[..., TestClient], dist: Path, settings: dict[str, str], drawn: str
+) -> None:
+    """The build draws the privacy page's frame for each way of serving https and with or without counting visits; the
+    server sends the one of its settings (else the frame without variants), its measurement id written in."""
+    (dist / "index.html").write_text(PAGE_WITH_HEAD, encoding="utf-8")
+    frames = {"privacy": {"html": "<main>the default</main>", "head": "", "meta": ""}}
+    for route in ("lets_encrypt", "behind_proxy", "none"):
+        for counting in ("counting", "none"):
+            text = f"{route}, {counting}" + (" IDTRACKSTREAM G-IDTRACKSTREAM" if counting == "counting" else "")
+            frames[f"privacy@{route}@{counting}"] = {"html": f"<main>{text}</main>", "head": "", "meta": ""}
+    (dist / "frames.json").write_text(json.dumps({"frames": frames}), encoding="utf-8")
+    web = make_client(rate_per_minute=0, static_dir=dist, **settings)
+    assert f"<main>{drawn}</main>" in web.get("/privacy").text
+    # A build without variants: the page's one frame.
+    (dist / "frames.json").write_text(json.dumps({"frames": {"privacy": frames["privacy"]}}), encoding="utf-8")
+    assert (
+        "<main>the default</main>" in make_client(rate_per_minute=0, static_dir=dist, **settings).get("/privacy").text
+    )
+
+
 def test_robots_and_the_sitemap(make_client: Callable[..., TestClient], dist: Path) -> None:
     """``/robots.txt`` allows every page and names the sitemap; ``/sitemap.xml`` lists the build's pages and each
     graph's page, by the site's address; both are cached for an hour and revalidated by their tags."""
@@ -385,6 +411,12 @@ def test_the_files_beside_the_page_go_with_their_types(make_client: Callable[...
     assert web.get("/site.webmanifest").headers["content-type"] == "application/manifest+json"
     assert web.get("/apple-touch-icon.png").headers["content-type"] == "image/png"
     assert web.get("/.hidden/security.txt").status_code == 404
+    assert "Canonical" not in web.get("/.well-known/security.txt").text
+    # Where the server knows its public address, the file names its canonical address there (RFC 9116, 2.5.2).
+    public = make_client(rate_per_minute=0, static_dir=dist, public_url="https://idtrack.example")
+    stated = public.get("/.well-known/security.txt")
+    assert stated.headers["content-type"] == "text/plain; charset=utf-8"
+    assert stated.text == "Contact: https://example.org\nCanonical: https://idtrack.example/.well-known/security.txt\n"
 
 
 def test_the_routes_are_the_pages_routes() -> None:

@@ -190,7 +190,7 @@ export function methodsSentence({
   return (
     `The identifier ${result.query_id} (${species}) was converted with IDTrack ${version.idtrack_version}` +
     `${version.idtrack_commit ? ` (commit ${version.idtrack_commit.slice(0, 7)})` : ""} through its web server` +
-    ` (api ${version.api_version}) on ${date}: ${read}, converted to release ${result.to_release} in ${database}` +
+    ` (API ${version.api_version}) on ${date}: ${read}, converted to release ${result.to_release} in ${database}` +
     `, ${bridges ? "bridges allowed" : "Ensembl's history alone (no bridges)"}, on the graph of Ensembl releases` +
     ` ${first ?? ""}–${last ?? ""}${digest}; ${outcomeWords(result, database)}.`
   );

@@ -1,7 +1,8 @@
 // The site's own pages (the legal notice, privacy, licences, accessibility) as one kind of document: a calm head (the
 // title, one sentence, the date the page was last read against its sources and the page in its other language), then
-// sections in one column of good measure, with a short list of them beside it on a wide screen. Each page is complete
-// in itself and prints as a document (doc.css, "Print"; the entry loads it, main.tsx).
+// sections in one column of good measure, with a short list of them beside it on a wide screen and folded into one
+// line on a phone (a native disclosure: it opens without script too). Each page is complete in itself and prints as a
+// document (doc.css, "Print"; the entry loads it, main.tsx).
 import { useEffect, type ReactNode } from "react";
 import { writtenDate } from "../../lib/site/dates";
 import { Link } from "../ui";
@@ -72,21 +73,32 @@ export function Doc({
       root.lang = "en";
     };
   }, [lang]);
+  const title = lang === "de" ? "Auf dieser Seite" : "On this page";
+  const list = (
+    <ol>
+      {sections.map((s) => (
+        <li key={s.id}>
+          <a href={`#${s.id}`}>{s.title}</a>
+        </li>
+      ))}
+    </ol>
+  );
   return (
     <div className={`page doc ${className}`} lang={lang === "en" ? undefined : lang}>
       {head}
       <div className="doc__body">
-        <nav className="doc__contents" aria-label={lang === "de" ? "Auf dieser Seite" : "On this page"}>
+        {/* One of the two is drawn at any width (doc.css): the list on a screen, the folded line on a phone. */}
+        <nav className="doc__contents doc__contents--wide" aria-label={title}>
           <p className="doc__contents-title" aria-hidden="true">
-            {lang === "de" ? "Auf dieser Seite" : "On this page"}
+            {title}
           </p>
-          <ol>
-            {sections.map((s) => (
-              <li key={s.id}>
-                <a href={`#${s.id}`}>{s.title}</a>
-              </li>
-            ))}
-          </ol>
+          {list}
+        </nav>
+        <nav className="doc__contents doc__contents--narrow" aria-label={title}>
+          <details>
+            <summary className="doc__contents-title">{title}</summary>
+            {list}
+          </details>
         </nav>
         <div className="doc__text">{children}</div>
       </div>

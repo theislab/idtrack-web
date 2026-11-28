@@ -29,7 +29,7 @@ export function SiteFooter() {
             ) : null}
             <span className="foot__quiet">
               {" "}
-              · Ensembl <Mono>{releases ?? pending}</Mono> · api <Mono>{version ? version.api_version : pending}</Mono>{" "}
+              · Ensembl <Mono>{releases ?? pending}</Mono> · API <Mono>{version ? version.api_version : pending}</Mono>{" "}
               · BSD 3-Clause
             </span>
           </span>
@@ -41,13 +41,20 @@ export function SiteFooter() {
           <Link to={href("/developers", current ? { organism: current.organism } : {})}>API</Link>
           <a href="/llms.txt">llms.txt</a>
           <span className="foot__quiet">
-            Sources: <a href={SITE_SOURCE}>this site</a>, <a href={BENCHMARKS_SOURCE}>the benchmarks</a>
+            {/* The comma stays with its link (the row may lay its parts out as separate items). */}
+            Sources:{" "}
+            <span>
+              <a href={SITE_SOURCE}>this site</a>,
+            </span>{" "}
+            <a href={BENCHMARKS_SOURCE}>the benchmarks</a>
           </span>
         </nav>
         {/* Who stands behind the tool, as IDTrack's documentation states it (its credits, "Institutional Support"). */}
         <p className="foot__origin">
-          Developed at the Theis Lab, Institute of Computational Biology, Helmholtz Munich (
-          <a href={docsPage("authors.html#institutional-support")}>credits</a>).
+          Developed at the Theis Lab, Institute of Computational Biology, Helmholtz Munich{" "}
+          <span className="foot__keep">
+            (<a href={docsPage("authors.html#institutional-support")}>credits</a>).
+          </span>
         </p>
         {/* The site's own pages (legal notice, privacy, licences, accessibility), with the cookie settings where the
             site counts visits. */}

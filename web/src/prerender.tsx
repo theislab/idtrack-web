@@ -20,6 +20,7 @@ import { ExploreHead } from "./pages/OrganismPage";
 import { AccessibilityPage } from "./pages/site/AccessibilityPage";
 import { LegalPage } from "./pages/site/LegalPage";
 import { LicencesPage } from "./pages/site/LicencesPage";
+import { SitePageLinks } from "./components/SitePages";
 import { PrivacyPage } from "./pages/site/PrivacyPage";
 
 export interface Frame {
@@ -145,6 +146,25 @@ export const FRAMES: Record<string, Frame> = {
   none: { address: "/_", modules: [], body: () => <div className="page" />, meta: "none" },
 };
 
+/** The stand-in for a measurement id's stream in a frame of a counting server, which the server replaces by its own
+ *  (api/idtrack_web_api/frontend.py, `STREAM_SLOT`). */
+const STREAM = "G-IDTRACKSTREAM";
+
+// The privacy page as each server draws it before any script has run: once for each way of serving https and with or
+// without counting visits, named `<frame>@<route>@<counting>`; the server sends the one of its own settings
+// (frontend.py, `FRAME_VARIANT`).
+for (const lang of ["en", "de"] as const) {
+  const name = lang === "de" ? "privacy-de" : "privacy";
+  const base = FRAMES[name];
+  if (!base) throw new Error(`No frame ${name}.`);
+  for (const route of ["lets_encrypt", "institute_certificate", "behind_proxy", null] as const)
+    for (const counting of [true, false])
+      FRAMES[`${name}@${route ?? "none"}@${counting ? "counting" : "none"}`] = {
+        ...base,
+        body: () => <PrivacyPage lang={lang} facts={{ analytics: counting ? STREAM : null, route }} />,
+      };
+}
+
 /** The tags of a frame's head: the title the app gives its address, the page's description, canonical address and
  *  link cards (lib/pageMeta.ts); a page that does not exist has no canonical address. */
 export function frameMeta(frame: Frame): string {
@@ -167,6 +187,14 @@ export function frameHtml(frame: Frame): string {
         <ConvertSections />
         {frame.body()}
       </main>
+      {/* Without script the site's own pages are reachable from every page (the app draws its whole footer). */}
+      <noscript>
+        <footer lang="en" className="foot">
+          <nav className="foot__legal" aria-label="About this site">
+            <SitePageLinks />
+          </nav>
+        </footer>
+      </noscript>
     </OrganismsProvider>,
   );
 }

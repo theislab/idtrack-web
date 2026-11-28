@@ -742,6 +742,11 @@
   color: inherit;
 }
 
+/* "(credits)." is never split across lines. */
+.foot__keep {
+  display: inline-block;
+}
+
 .foot__legal {
   flex-basis: 100%;
   display: flex;

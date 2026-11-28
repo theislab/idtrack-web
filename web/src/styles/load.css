@@ -404,3 +404,9 @@
     stroke: CanvasText;
   }
 }
+
+/* In the frame the server draws before any script has run (its tools inert), no reading is under way: the word is
+   not shown, its room kept, so the app's first frame changes nothing around it. */
+.mast__tools[inert] .load-monitor__word {
+  visibility: hidden;
+}

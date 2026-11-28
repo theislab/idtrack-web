@@ -34,8 +34,11 @@ routes do), and the page's own title, description, canonical address and the car
 into which the server writes the site's address (``public_url``, else the request's) and the page's canonical path.
 The server also writes into the frame what only it knows: the address of IDTrack's documentation it is set to
 (``docs_url``, in place of the build's default, so that a link drawn before any code runs follows the setting too), a
-graph's own title and description on its page (``/organisms/<name>``, from the graph the server holds), and the
-page's language on the document (``<html lang="de">`` for a page at ``/<page>/de``). The app replaces the frame when
+graph's own title and description on its page (``/organisms/<name>``, from the graph the server holds), the page's
+language on the document (``<html lang="de">`` for a page at ``/<page>/de``), and on the privacy page what it says of
+itself: the build draws that page once for each way of serving https and with or without counting visits
+(:py:data:`FRAME_VARIANT`), and the server sends the one of its own settings, its measurement id written in for the
+build's stand-in (:py:data:`STREAM_SLOT`). The app replaces the frame when
 it first renders. A build without the file is sent without frames.
 
 The build also lists its pages (``pages`` of :py:data:`FRAMES_FILE`, from the page's routes), from which the server
@@ -118,6 +121,12 @@ _FRAME_OF_PATH = {
     "accessibility": "accessibility",
     "accessibility/de": "accessibility-de",
 }
+#: The name of a frame drawn for the server's own settings (``web/src/prerender.tsx``): the page's frame, how visitors
+#: reach the server over https (``none`` where not stated) and whether it counts visits; a frame without such variants
+#: is sent as it is.
+FRAME_VARIANT = "{frame}@{route}@{counting}"
+#: The stand-in for a measurement id's stream (the id without ``G-``) in a counting frame, which the server replaces.
+STREAM_SLOT = "IDTRACKSTREAM"
 #: The places in a frame's ``meta`` the server fills: the site's address and the page's canonical path.
 ORIGIN_SLOT = "%ORIGIN%"
 PATH_SLOT = "%PATH%"
@@ -225,7 +234,8 @@ class Frontend:
         root: Path,
         preload: dict[str, bytes] | None = None,
         *,
-        analytics: bool = False,
+        analytics_id: str | None = None,
+        https_route: str | None = None,
         docs_url: str = BUILD_DOCS_URL,
     ) -> None:
         """Compress every text file of the build.
@@ -233,10 +243,14 @@ class Frontend:
         Args:
             root: The built frontend (``web/dist``).
             preload: The answers written into the page, by path (their bytes exactly as the API sends them).
-            analytics: Whether the site counts visits with Google Analytics (its hosts are allowed by the policy).
+            analytics_id: The measurement id the site counts visits with, or ``None`` (Google's hosts are allowed by
+                the policy only with one).
+            https_route: How visitors reach the server over https, or ``None`` (not stated).
             docs_url: The address of IDTrack's documentation the server is set to (written into the frames).
         """
-        self.analytics = analytics
+        self.analytics_id = analytics_id
+        self.analytics = analytics_id is not None
+        self.https_route = https_route
         self.docs_url = docs_url
         self.preload = _preload_block(preload or {})
         self._pages_sent: dict[str, tuple[bytes, bytes, bytes, bytes, str]] = {}
@@ -340,7 +354,10 @@ class Frontend:
             except (OSError, ValueError, AttributeError):
                 frames = {}
             self._frames = (stamp, frames if isinstance(frames, dict) else {})
-        frame = self._frames[1].get(name) or {}
+        variant = FRAME_VARIANT.format(
+            frame=name, route=self.https_route or "none", counting="counting" if self.analytics else "none"
+        )
+        frame = self._frames[1].get(variant) or self._frames[1].get(name) or {}
         return json.dumps([frame.get("head", ""), frame.get("html", ""), frame.get("meta", "")]).encode()
 
     def pages(self) -> list[str]:
@@ -407,6 +424,8 @@ class Frontend:
         if held is None or held[0] != file or held[1] != parts:
             links, markup, meta = json.loads(parts) if parts else ("", "", "")
             markup = markup.replace(BUILD_DOCS_URL, html.escape(self.docs_url))
+            if self.analytics_id:
+                markup = markup.replace(STREAM_SLOT, html.escape(self.analytics_id.removeprefix("G-")))
             sent = file
             if frame not in {None, "none"} and GERMAN_PAGE.match(canonical):
                 sent = _LANGUAGE.sub(b'<html lang="de"', sent, count=1)

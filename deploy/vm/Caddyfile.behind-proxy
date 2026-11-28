@@ -120,7 +120,7 @@ http:// {
 			respond `{"error":{"code":"server_busy","message":"The server is not answering at the moment (it restarts after an update or a maintenance); send the request again in a minute.","argument":null,"allowed":null,"details":null,"request_id":null,"retry_after":60,"allowance":null,"progress":null}}` 503
 		}
 		handle {
-			header Content-Security-Policy "default-src 'none'; style-src 'sha256-IWGhfFqq5yoZO1aI5VC5QzC4cjT4mAeTwo1+5KypGg8='; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+			header Content-Security-Policy "default-src 'none'; style-src 'sha256-kMUA+t5ddIPjLtouDbWt+DahGVggCX8/4LyhRqQCZBk='; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 			root * {$IDTRACK_WEB_MAINTENANCE_DIR:/etc/caddy}
 			rewrite * /maintenance.html
 			file_server {

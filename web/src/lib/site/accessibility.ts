@@ -9,10 +9,4 @@ export interface Shortfall {
   de: string;
 }
 
-export const SHORTFALLS: Shortfall[] = [
-  {
-    criterion: "2.4.7 Focus Visible",
-    en: "In forced colours (Windows' high contrast), the chosen tab, segmented option and organism look like the others, and a focused tab's ring is drawn only at its sides.",
-    de: "In erzwungenen Farben (Kontrastmodus von Windows) sehen der gewählte Tab, die gewählte Option und der gewählte Organismus wie die anderen aus, und der Fokusrahmen eines Tabs ist nur an seinen Seiten zu sehen.",
-  },
-];
+export const SHORTFALLS: Shortfall[] = [];

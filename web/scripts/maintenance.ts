@@ -1,13 +1,15 @@
-// The page Caddy answers while the api cannot (deploy/maintenance.html) in the site's own faces: no file can be
-// fetched then, so the latin files of Inter and Source Serif 4 that the site serves are written into its one style,
+// The page Caddy answers while the API cannot (deploy/maintenance.html) in the site's own faces and figure: no file can
+// be fetched then, so the latin files of Inter and Source Serif 4 that the site serves are written into its one style,
 // and that style's hash into the policy of every Caddy file (`style-src 'sha256-...'`), which allows the style and
-// nothing else (api/tests/test_deploy.py keeps the two equal).
+// nothing else (api/tests/test_deploy.py keeps the two equal); the site's one figure of an ended line
+// (src/lib/site/motif.ts) is written in as inline SVG, the line coming back after its gap.
 //
 //   npm run maintenance          write the faces into the page and its hash into the Caddy files
 //   npm run maintenance:check    fail when either is not what the current faces and page give
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { motifSvg } from "../src/lib/site/motif.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const web = fileURLToPath(new URL("..", import.meta.url));
@@ -17,6 +19,8 @@ const CADDYFILES = ["deploy/Caddyfile", "deploy/vm/Caddyfile.institute-cert", "d
 );
 const START = "/* faces: the site's own (Inter and Source Serif 4, latin), written in by web/scripts/maintenance.ts */";
 const END = "/* end of faces */";
+const LINE = "<!-- line: the site's one figure of an ended line, written in by web/scripts/maintenance.ts -->";
+const LINE_END = "<!-- end of line -->";
 
 /** A face of the site as its package declares it for latin text, with its file written in. */
 function face(family: string, file: string, css: string): string {
@@ -56,6 +60,15 @@ function pageWithFaces(page: string): string {
   return `${page.slice(0, start + START.length)}\n${faces}\n      ${page.slice(end)}`;
 }
 
+/** The page with the figure written between its two markers. */
+function pageWithLine(page: string): string {
+  const start = page.indexOf(LINE);
+  const end = page.indexOf(LINE_END);
+  if (start < 0 || end < start) throw new Error(`${PAGE}: the markers of the line are missing.`);
+  const svg = motifSvg({ ink: "currentColor", returns: true, attributes: 'class="line" aria-hidden="true"' });
+  return `${page.slice(0, start + LINE.length)}\n      ${svg}\n      ${page.slice(end)}`;
+}
+
 /** The hash of the page's one style, as a Content-Security-Policy names it. */
 function styleHash(page: string): string {
   const styles = [...page.matchAll(/<style>([\s\S]*?)<\/style>/g)];
@@ -67,7 +80,7 @@ function styleHash(page: string): string {
 
 const check = process.argv.includes("--check");
 const page = readFileSync(PAGE, "utf8");
-const wanted = pageWithFaces(page);
+const wanted = pageWithLine(pageWithFaces(page));
 const hash = styleHash(wanted);
 const files: [string, string, string][] = [[PAGE, page, wanted]];
 for (const path of CADDYFILES) {

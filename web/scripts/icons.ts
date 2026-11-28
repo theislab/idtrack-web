@@ -3,16 +3,18 @@
 // ink, so that its nodes stay apart at 16 px), as public/favicon.svg (its ink following the system's scheme) and as
 // public/favicon.ico (16, 32 and 48 px on paper, for the clients that ask for that address); the touch icon (180 px),
 // the web manifest's icons (192 and 512 px) and the card a link to the site shows (1200 x 630 px: the mark and the
-// name IDTrack set in Inter, as the masthead sets them, with a line in Source Serif 4), each a PNG in public/, drawn
-// by Chromium (Playwright's) from SVG. scripts/icons.lock.json records the digest of what they are made from and of
-// each file, so that the check needs no browser: it fails when the mark, a face or this script changed since the files
-// were made, or a file was changed by hand.
+// name IDTrack set in Inter, as the masthead sets them, with a line in Source Serif 4, and the site's one figure of an
+// ended line, src/lib/site/motif.ts), each a PNG in public/, drawn by Chromium (Playwright's) from SVG.
+// scripts/icons.lock.json records the digest of what they are made from and of each file, so that the check needs no
+// browser: it fails when the mark, a face or this script changed since the files were made, or a file was changed by
+// hand.
 //
 //   npm run icons          render the files (needs Playwright's Chromium: `npx playwright install chromium`)
 //   npm run icons:check    fail when the files are not what the current logo and script give
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { motifLines } from "../src/lib/site/motif.ts";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
 const lockFile = `${web}scripts/icons.lock.json`;
@@ -24,7 +26,6 @@ const PAPER = "#fafaf8";
 const INK = "#0e1116";
 const INK_2 = "#3b424c";
 const LINE = "#c3c5c9";
-const HISTORY = "#2f5fd0";
 
 interface Logo {
   markWidth: number;
@@ -153,26 +154,8 @@ export function iconSvg(logo: Logo, size: number): string {
 export function cardSvg(logo: Logo): string {
   const height = 112;
   const scale = height / logo.markHeight;
-  const lines = [
-    [800, 1150, 96, false],
-    [760, 1150, 140, false],
-    [880, 1150, 184, false],
-    [760, 1040, 228, true],
-    [820, 1150, 272, false],
-    [760, 1150, 316, false],
-    [960, 1150, 360, false],
-    [840, 1150, 404, false],
-    [780, 1150, 448, false],
-  ] as const;
-  const ids = lines
-    .map(([x0, x1, y, ends]) =>
-      ends
-        ? `<rect x="${String(x0)}" y="${String(y - 5)}" width="${String(x1 - x0)}" height="10" rx="2.5" fill="${HISTORY}"/>` +
-          `<line x1="${String(x1 + 6)}" x2="${String(x1 + 6)}" y1="${String(y - 14)}" y2="${String(y + 14)}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` +
-          `<line x1="${String(x1 + 22)}" x2="1150" y1="${String(y)}" y2="${String(y)}" stroke="${LINE}" stroke-width="2" stroke-dasharray="1 9" stroke-linecap="round"/>`
-        : `<rect x="${String(x0)}" y="${String(y - 1)}" width="${String(x1 - x0)}" height="2" rx="1" fill="${INK}" opacity="0.28"/>`,
-    )
-    .join("");
+  // The site's one figure of an ended line (src/lib/site/motif.ts), in the card's right half.
+  const ids = motifLines({ ink: INK, box: { x: 800, y: 96, width: 350, height: 352 }, stroke: 2, faint: 0.28 });
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">` +
     `<style>@font-face{font-family:"Source Serif 4";src:url("face.woff2") format("woff2");font-weight:200 900}` +

@@ -2,11 +2,15 @@
 // builds the site in memory (nothing is written), and every package of node_modules whose code or files are in the
 // bundle (its modules, its fonts) is listed with its version, its licence as its package.json declares it, and its
 // licence text, copied as the package ships it to public/licences/<package>.txt, so that the site serves each text
-// beside what it covers (the licences page links them). Nothing is listed by hand.
+// beside what it covers (the licences page links them). A font's copyright is the one its own file states (the font's
+// name table, name ID 0, as the licence asks to keep it with the font): a font package's licence text may carry a
+// notice of its own instead (a distributor's name), so a font's text is that notice, as read from the font file, then
+// the licence from its first sentence on. Nothing is listed by hand.
 //
 //   npm run licences          write src/generated/licences.json and public/licences/
 //   npm run licences:check    fail when either is not what the current bundle gives
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { brotliDecompressSync } from "node:zlib";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
@@ -67,6 +71,79 @@ function url(manifest: { homepage?: string; repository?: string | { url?: string
     .replace(/#readme$/, "");
 }
 
+/** The tags of WOFF2's table directory by their index (WOFF2, 5.1: the known tags). */
+const KNOWN_TAGS = (
+  "cmap head hhea hmtx maxp name OS/2 post cvt_ fpgm glyf loca prep CFF_ VORG EBDT EBLC gasp hdmx kern LTSH PCLT VDMX " +
+  "vhea vmtx BASE GDEF GPOS GSUB EBSC JSTF MATH CBDT CBLC COLR CPAL SVG_ sbix acnt avar bdat bloc bsln cvar fdsc feat " +
+  "fmtx fvar gvar hsty just lcar mort morx opbd prop trak Zapf Silf Glat Gloc Feat Sill"
+)
+  .split(" ")
+  .map((tag) => tag.replace("_", " "));
+
+/** The copyright notice a WOFF2 font states of itself (its name table's name ID 0, in the Windows platform's
+ *  encoding), or "" where it states none. */
+export function fontCopyright(font: Uint8Array): string {
+  const bytes = Buffer.from(font);
+  if (bytes.toString("latin1", 0, 4) !== "wOF2") return "";
+  const count = bytes.readUInt16BE(12);
+  let at = 48;
+  // A variable-length number of the table directory (WOFF2's UIntBase128).
+  const base128 = () => {
+    let value = 0;
+    for (let i = 0; i < 5; i++) {
+      const byte = bytes[at++] ?? 0;
+      value = value * 128 + (byte & 0x7f);
+      if (!(byte & 0x80)) return value;
+    }
+    return value;
+  };
+  const tables: { tag: string; length: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const flags = bytes[at++] ?? 0;
+    let tag = KNOWN_TAGS[flags & 0x3f] ?? "";
+    if ((flags & 0x3f) === 63) {
+      tag = bytes.toString("latin1", at, at + 4);
+      at += 4;
+    }
+    let length = base128();
+    // A transformed table gives its transformed length too (glyf and loca by default, any other where asked).
+    const transformed = (flags >> 6) & 3;
+    if ((tag === "glyf" || tag === "loca") === (transformed === 0)) length = base128();
+    tables.push({ tag, length });
+  }
+  const data = brotliDecompressSync(bytes.subarray(at, at + bytes.readUInt32BE(20)));
+  let offset = 0;
+  for (const table of tables) {
+    if (table.tag === "name") return nameOf(data.subarray(offset, offset + table.length), 0);
+    offset += table.length;
+  }
+  return "";
+}
+
+/** A record of a font's name table, in the Windows platform's encoding (UTF-16, big-endian). */
+function nameOf(table: Buffer, id: number): string {
+  const records = table.readUInt16BE(2);
+  const strings = table.readUInt16BE(4);
+  for (let i = 0; i < records; i++) {
+    const r = 6 + i * 12;
+    if (table.readUInt16BE(r) !== 3 || table.readUInt16BE(r + 6) !== id) continue;
+    const start = strings + table.readUInt16BE(r + 10);
+    return table
+      .subarray(start, start + table.readUInt16BE(r + 8))
+      .swap16()
+      .toString("utf16le")
+      .trim();
+  }
+  return "";
+}
+
+/** A font's licence text as the site serves it: the notice its file states, then the licence from its own first
+ *  sentence on (in place of whatever notice the package put before it). */
+export function fontText(notice: string, file: string, text: string): string {
+  const start = text.search(/^This Font Software is licensed/m);
+  return `${notice}\n(the copyright notice as the font file ${file} states it)\n\n${start >= 0 ? text.slice(start) : text}`;
+}
+
 /** A font package's family, from its metadata (Fontsource's `metadata.json`), else its name. */
 function familyOf(folder: string): string {
   try {
@@ -78,21 +155,24 @@ function familyOf(folder: string): string {
   return folder.split("/").pop() ?? "";
 }
 
-/** The packages whose code or files the production bundle holds, and whether each gave the bundle a font. */
-async function bundled(): Promise<Map<string, boolean>> {
+/** The packages whose code or files the production bundle holds, and the font file each gave the bundle (null: none). */
+async function bundled(): Promise<Map<string, string | null>> {
   const result = await build({ root, logLevel: "silent", build: { write: false, sourcemap: false, manifest: false } });
   const outputs = (Array.isArray(result) ? result : [result as Rolldown.RolldownOutput]).flatMap((o) => o.output);
-  const found = new Map<string, boolean>();
+  const found = new Map<string, string | null>();
   for (const item of outputs) {
     if (item.type === "chunk") {
       for (const id of item.moduleIds) {
         const name = packageOf(id);
-        if (name && !found.has(name)) found.set(name, false);
+        if (name && !found.has(name)) found.set(name, null);
       }
     } else {
       for (const file of item.originalFileNames) {
         const name = packageOf(file);
-        if (name) found.set(name, /\.(woff2?|ttf|otf)$/.test(file) || found.get(name) === true);
+        // The first font file of a package, in a stable order, is the one its notice is read from.
+        const font = file.endsWith(".woff2") ? `${root}${file.slice(file.indexOf("node_modules/"))}` : null;
+        const known = found.get(name ?? "");
+        if (name) found.set(name, font && (!known || font < known) ? font : (known ?? null));
       }
     }
   }
@@ -115,7 +195,10 @@ async function described(): Promise<{ list: Licensed[]; files: Map<string, strin
     const licenceFile = readdirSync(folder).find((f) => /^licen[cs]e(\.(md|txt))?$/i.test(f));
     if (!licenceFile) throw new Error(`${name} ships no licence text`);
     if (!manifest.license) throw new Error(`${name} declares no licence`);
-    const text = readFileSync(`${folder}/${licenceFile}`, "utf8");
+    const shipped = readFileSync(`${folder}/${licenceFile}`, "utf8");
+    const notice = font ? fontCopyright(readFileSync(font)) : "";
+    if (font && !notice) throw new Error(`${font} states no copyright notice`);
+    const text = font ? fontText(notice, font.split("/").pop() ?? "", shipped) : shipped;
     files.set(textFile(name), text);
     list.push({
       name,
@@ -123,9 +206,9 @@ async function described(): Promise<{ list: Licensed[]; files: Map<string, strin
       license: manifest.license,
       description: (manifest.description ?? "").trim(),
       url: url(manifest, name),
-      copyright: copyrightOf(text),
+      copyright: font ? notice : copyrightOf(text),
       text: `/licences/${textFile(name)}`,
-      font,
+      font: font !== null,
       family: font ? familyOf(folder) : "",
     });
   }

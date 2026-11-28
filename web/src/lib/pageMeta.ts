@@ -40,7 +40,7 @@ export const PAGE_META: Record<string, PageMeta> = {
     description: "Convert a list of gene identifiers at once, with every answer, its evidence and a table to export.",
   },
   "/names": {
-    description: "Every gene a name or a symbol has named, release by release, and every name a gene has had.",
+    description: "Every gene a name or a symbol has been attached to, release by release, and every name a gene has had.",
   },
   "/organisms": {
     description:
@@ -48,7 +48,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   "/developers": {
     description:
-      "IDTrack's http api: every endpoint, its parameters and answers, with examples that run and a console.",
+      "IDTrack's HTTP API: every endpoint, its parameters and answers, with examples that run and a console.",
   },
   "/method": {
     description: "How IDTrack reads, follows, ranks and answers a gene identifier, and how accurate its answers are.",
@@ -117,6 +117,8 @@ export function metaHead(title: string, meta: PageMeta, canonical = true): strin
     tags.push(
       `<link rel="alternate" hreflang="en" href="${en ? ORIGIN + en : url}">`,
       `<link rel="alternate" hreflang="de" href="${de ? ORIGIN + de : url}">`,
+      // The English page for a reader of any other language.
+      `<link rel="alternate" hreflang="x-default" href="${en ? ORIGIN + en : url}">`,
     );
   }
   if (meta.noindex) tags.push('<meta name="robots" content="noindex">');

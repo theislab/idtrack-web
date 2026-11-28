@@ -89,7 +89,7 @@ test("a document prints alone, in dark ink on white whatever the theme, its part
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("header.mast")).toBeHidden();
   await expect(page.locator("footer.foot")).toBeHidden();
-  await expect(page.locator(".doc__contents")).toBeHidden();
+  for (const contents of await page.locator(".doc__contents").all()) await expect(contents).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: "Impressum" })).toBeVisible();
   const printed = await page.evaluate(() => {
     const ink = (selector: string) => {
@@ -204,6 +204,100 @@ test("an address that is no page: 404, its own heading, the way back", async ({ 
   await shot(page, info, "site-404");
 });
 
+test("an address that reads as an identifier: one line offers to convert it, in place of Convert's link", async ({
+  page,
+}, info) => {
+  const id = "ENSG00000141510.20";
+  const response = await page.goto(`/${id}`);
+  expect(response?.status()).toBe(404);
+  const offer = page.locator(".notfound__offer").getByRole("link");
+  await expect(offer).toHaveText(`Convert ${id}`);
+  await expect(offer).toHaveAttribute("href", `/convert?id=${encodeURIComponent(id)}`);
+  const sections = page.getByRole("navigation", { name: "The pages of IDTrack" }).getByRole("link");
+  await expect(sections).toHaveCount(5);
+  // On a phone the sections are their names alone.
+  const described = await page.locator(".notfound__sections p").first().isVisible();
+  expect(described).toBe((page.viewportSize()?.width ?? 0) > 640);
+  await page.goto("/no/such/page");
+  await expect(page.locator(".notfound__offer")).toHaveCount(0);
+  await page.goto(`/${id}`);
+  await expect(page.locator(".notfound__offer")).toBeVisible();
+  await expectAccessible(page);
+  await shot(page, info, "site-404-identifier");
+});
+
+test("on a phone a document's sections are one folded line, and a table is read row by row", async ({ page }, info) => {
+  const phone = (page.viewportSize()?.width ?? 0) <= 640;
+  await page.goto("/privacy");
+  const folded = page.getByRole("navigation", { name: "On this page" });
+  await expect(folded).toHaveCount(1);
+  if (!phone) {
+    await expect(folded.locator("details")).toHaveCount(0);
+    return;
+  }
+  const links = folded.getByRole("link");
+  await expect(links.first()).toBeHidden();
+  await folded.getByText("On this page").click();
+  await expect(links.first()).toBeVisible();
+  // The browser's storage: a row is a block, its key and storage on one line, each row at most six lines.
+  const rows = await page.locator(".doc__table tbody tr").evaluateAll((all) =>
+    all.map((row) => {
+      const cells = [...row.children];
+      const [key, where] = cells.map((c) => c.getBoundingClientRect());
+      // Lines of text: the key's line (its storage beside it), then each full-width cell's.
+      const lines = cells
+        .slice(2)
+        .map((c) => Math.round(c.getBoundingClientRect().height / (parseFloat(getComputedStyle(c).lineHeight) || 20)));
+      return {
+        key: row.querySelector("th")?.textContent ?? "",
+        oneLine: key && where ? Math.abs(key.top - where.top) < 4 : false,
+        lines: 1 + lines.reduce((a, b) => a + b, 0),
+      };
+    }),
+  );
+  expect(rows.length).toBeGreaterThan(4);
+  for (const row of rows) expect(row.oneLine, row.key).toBe(true);
+  expect(rows.find((r) => r.key === "idtrack-organism")?.lines ?? 99).toBeLessThanOrEqual(6);
+  await expectAccessible(page);
+  await shot(page, info, "site-privacy-table");
+});
+
+test("the accessibility statement's tests are one line, opening to what each way checks", async ({ page }) => {
+  await page.goto("/accessibility");
+  const fold = page.locator("#tested").locator("xpath=..").locator("details");
+  await expect(fold.locator("summary")).toHaveText(
+    "Automatically, by keyboard, at every size, and by people",
+  );
+  await expect(page.getByText(/axe-core/)).toBeHidden();
+  await fold.locator("summary").click();
+  await expect(page.getByText(/axe-core/)).toBeVisible();
+  await expect(page.getByText(/2\.4\.7/)).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test("without script every page reaches the site's own pages, and the privacy page says what this server does", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const path of ["/", "/convert", "/method", "/privacy"]) {
+    await page.goto(path);
+    const row = page.getByRole("navigation", { name: "About this site" });
+    for (const name of ["Legal notice", "Privacy", "Licences", "Accessibility"])
+      await expect(row.getByRole("link", { name }), path).toBeVisible();
+  }
+  // The servers of the tests count no visits and do not state their https: the frame says so, as the page does.
+  await page.goto("/privacy");
+  await expect(page.getByText("This server counts no visits")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Visitor statistics", exact: true })).toBeVisible();
+  await expect(page.getByText("this server does not state which")).toBeVisible();
+  await expect(page.locator(".doc__key", { hasText: "idtrack-consent" })).toHaveCount(0);
+  // The masthead's monitor says nothing it cannot know.
+  await page.goto("/");
+  await expect(page.locator(".load-monitor__word").first()).toBeHidden();
+  await context.close();
+});
+
 test("an address with escapes is quoted as it was typed", async ({ page }) => {
   await page.goto("/gr%C3%B6%C3%9Fe");
   await expect(page.locator(".notfound__head .lede")).toContainText("/größe");
@@ -229,19 +323,17 @@ test("the maintenance page: no script, accessible, in the site's look", async ({
   await page.goto("/maintenance");
   await expect(page.getByRole("heading", { level: 1, name: "Back in a moment" })).toBeVisible();
   expect(asked.filter((u) => !u.endsWith("/maintenance"))).toEqual([]);
-  // In the site's own faces, written into the page; the line's dots round at any width.
+  // In the site's own faces, written into the page, and its one figure of an ended line, here coming back: four faint
+  // lineages, the line in ink, its two caps, its dotted gap and its return.
   const drawn = await page.evaluate(async () => {
     await document.fonts.ready;
     return {
       faces: [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family),
-      dots: [...document.querySelectorAll(".line circle")].map((c) => {
-        const box = c.getBoundingClientRect();
-        return Math.abs(box.width - box.height) < 0.1;
-      }),
+      lines: document.querySelectorAll("svg.line line").length,
     };
   });
   expect(drawn.faces.sort()).toEqual(["Inter Variable", "Source Serif 4 Variable"]);
-  expect(drawn.dots).toEqual([true, true]);
+  expect(drawn.lines).toBe(9);
   await expectAccessible(page);
   await shot(page, info, "site-maintenance");
 });

@@ -7,7 +7,7 @@
       "license": "OFL-1.1",
       "description": "Self-host the Inter font in a neatly bundled NPM package.",
       "url": "https://fontsource.org/fonts/inter",
-      "copyright": "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)",
+      "copyright": "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)",
       "text": "/licences/fontsource-variable-inter.txt",
       "font": true,
       "family": "Inter"
@@ -18,7 +18,7 @@
       "license": "OFL-1.1",
       "description": "Self-host the JetBrains Mono font in a neatly bundled NPM package.",
       "url": "https://fontsource.org/fonts/jetbrains-mono",
-      "copyright": "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)",
+      "copyright": "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)",
       "text": "/licences/fontsource-variable-jetbrains-mono.txt",
       "font": true,
       "family": "JetBrains Mono"
@@ -29,7 +29,7 @@
       "license": "OFL-1.1",
       "description": "Self-host the Source Serif 4 font in a neatly bundled NPM package.",
       "url": "https://fontsource.org/fonts/source-serif-4",
-      "copyright": "",
+      "copyright": "© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.",
       "text": "/licences/fontsource-variable-source-serif-4.txt",
       "font": true,
       "family": "Source Serif 4"

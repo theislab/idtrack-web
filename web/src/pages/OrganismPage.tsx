@@ -221,7 +221,7 @@ function HistoryLegend({
 
 /** Why a history could not be read, in a few words for a row of a figure. */
 function failureWords(error: AnyRequestError): string {
-  if (error instanceof UnreachableError) return error.offline ? "the browser is offline" : "the api cannot be reached";
+  if (error instanceof UnreachableError) return error.offline ? "the browser is offline" : "the API cannot be reached";
   if (error instanceof TimeoutError) return "no answer in time";
   if (error instanceof ApiError) return error.body.message;
   return error.message;

@@ -95,7 +95,7 @@ export function ErrorPanel({
     return (
       <div className="notice notice--danger" role="alert">
         <Heading className="notice__title">
-          {error.offline ? "The browser is offline" : "The api cannot be reached"}
+          {error.offline ? "The browser is offline" : "The API cannot be reached"}
         </Heading>
         <p>
           {context ? `${context} could not be asked: ` : ""}
@@ -137,7 +137,7 @@ export function ErrorPanel({
     return (
       <div className="notice notice--danger" role="alert">
         <Heading className="notice__title">
-          {meaning ? <Prose text={meaning} /> : context ? `${context} was refused.` : "The api refused the request."}
+          {meaning ? <Prose text={meaning} /> : context ? `${context} was refused.` : "The API refused the request."}
         </Heading>
         {listed ? (
           <>
@@ -175,7 +175,7 @@ export function ErrorPanel({
         ) : null}
         {error.retryAfter ? (
           <p>
-            The api asks to wait {error.retryAfter} s before asking again
+            The API asks to wait {error.retryAfter} s before asking again
             {left > 0 ? `: ${left} s left` : ": the wait is over"}
             {waitWords(error)}.
           </p>

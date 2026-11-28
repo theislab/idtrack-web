@@ -682,7 +682,7 @@ function NotRelease({
       <p>
         A release is a whole number; the <em>{organismName(description.organism)}</em> graph holds releases{" "}
         <Mono>{description.releases[0]}</Mono> to <Mono>{description.releases[description.releases.length - 1]}</Mono>.
-        Nothing was asked of the api.
+        Nothing was asked of the API.
       </p>
       <div className="notice__actions">
         <Button onClick={onClear}>Ask at every release</Button>

@@ -184,7 +184,7 @@ function DecisionText({ decision, context }: { decision: Decision; context: IdCo
       {sortKey ? (
         <p className="decision__fallback">
           <span className="tag">as given</span> IDTrack gives this value as its sort key; the text above names its
-          parts, and the api gives no reading of each part. The values are shown as IDTrack wrote them.
+          parts, and the API gives no reading of each part. The values are shown as IDTrack wrote them.
         </p>
       ) : null}
       <p className="decision__note muted">

@@ -13,29 +13,39 @@
   margin: var(--space-7) 0;
 }
 
-.notfound__cap {
+/* The site's one figure of an ended line (lib/site/motif.ts): hairlines, the faint lineages at 30 % of the ink. */
+.notfound__figure line {
   stroke: var(--ink-1);
-  stroke-width: 2;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+
+.notfound__faint {
+  opacity: 0.3;
+}
+
+.notfound__cap {
   stroke-linecap: round;
 }
 
 .notfound__after {
-  stroke: var(--line-strong);
-  stroke-width: 1.5;
-  stroke-dasharray: 1 6;
+  stroke-dasharray: 1 5;
   stroke-linecap: round;
+  opacity: 0.6;
 }
 
-/* The figure is still: under reduced motion nothing changes; otherwise the strong id draws itself once to its end. */
+/* The line in ink draws itself once to its end, then its dotted rest appears; under reduced motion it is still. */
 @media (prefers-reduced-motion: no-preference) {
-  .notfound__figure .fig-gene--thick {
+  .notfound__ended {
     transform-box: fill-box;
     transform-origin: left center;
     animation: notfound-run 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
+  .notfound__cap,
   .notfound__after {
-    animation: notfound-fade 600ms 700ms ease-out both;
+    animation: notfound-fade 320ms 760ms ease-out both;
   }
 }
 
@@ -49,6 +59,11 @@
   from {
     opacity: 0;
   }
+}
+
+/* The address's conversion, one line under the lede. */
+.notfound__offer {
+  margin-top: var(--space-3);
 }
 
 .notfound__sections {
@@ -104,8 +119,18 @@
 }
 
 @media (forced-colors: active) {
-  .notfound__cap,
-  .notfound__after {
+  .notfound__figure line {
     stroke: CanvasText;
+  }
+}
+
+/* On a phone the sections are their names alone (each page's own head says the rest). */
+@media (max-width: 640px) {
+  .notfound__sections p {
+    display: none;
+  }
+
+  .notfound__sections li {
+    padding: var(--space-3) 0;
   }
 }

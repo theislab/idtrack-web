@@ -46,13 +46,14 @@ html {
   white-space: nowrap;
 }
 
+/* The two answers weigh the same: one size (the wider word's, in either language), one style. */
 .consent__actions {
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
 }
 
-/* The two answers weigh the same: one size, one style. */
 .consent__actions .button {
   min-width: 88px;
 }

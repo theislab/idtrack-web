@@ -74,7 +74,7 @@ export const STORED: Stored[] = [
     },
     de: {
       holds: "Ihre Antwort, ob IDTrack Ihren Besuch zählen darf (erteilt oder abgelehnt).",
-      when: "Sobald Sie antworten; bis Sie „Cookie settings“ öffnen, das die Antwort löscht und erneut fragt.",
+      when: "Sobald Sie antworten; bis Sie „Cookie-Einstellungen“ öffnen, das die Antwort löscht und erneut fragt.",
     },
   },
   {

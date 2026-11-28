@@ -101,7 +101,7 @@ export function browserOffline(): boolean {
 /** The browser stopped waiting (TIMEOUT_MS). */
 export class TimeoutError extends Error {
   constructor() {
-    super(`The api did not answer within ${TIMEOUT_MS / 1000} seconds.`);
+    super(`The API did not answer within ${TIMEOUT_MS / 1000} seconds.`);
     this.name = "TimeoutError";
   }
 }
@@ -180,7 +180,7 @@ function answerProblem(data: unknown, options: RequestOptions): string | null {
   const problem = shapeProblem(data, shape);
   return problem === null
     ? null
-    : `The answer of ${options.endpoint ?? "the api"} is not of the form its document gives: ${problem}.`;
+    : `The answer of ${options.endpoint ?? "the API"} is not of the form its document gives: ${problem}.`;
 }
 
 async function request(path: string, options: RequestOptions = {}): Promise<Answer<unknown>> {
@@ -200,7 +200,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Answ
     if (options.signal?.aborted) throw error; // the caller cancelled: not an error to show
     if (timeout.aborted) throw new TimeoutError();
     if (browserOffline()) throw new UnreachableError("The browser is offline.", null, true);
-    throw new UnreachableError("The api cannot be reached.");
+    throw new UnreachableError("The API cannot be reached.");
   }
   let raw: string;
   try {
@@ -208,7 +208,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Answ
   } catch (error) {
     if (options.signal?.aborted) throw error;
     if (timeout.aborted) throw new TimeoutError();
-    throw new UnreachableError("The connection to the api broke while it answered.", response.status);
+    throw new UnreachableError("The connection to the API broke while it answered.", response.status);
   }
   const requestId = response.headers.get("x-request-id");
   const serverTiming = response.headers.get("server-timing");
@@ -227,23 +227,23 @@ async function request(path: string, options: RequestOptions = {}): Promise<Answ
     // Not the api's own error: a proxy or gateway answered because the api did not (its status and wait kept).
     if ([502, 503, 504].includes(response.status) || !requestId) {
       throw new UnreachableError(
-        `The server in front of the api answered ${response.status}.`,
+        `The server in front of the API answered ${response.status}.`,
         response.status,
         false,
         retryAfterOf(response),
       );
     }
-    throw new UnexpectedAnswerError(`The api answered ${response.status} without an error body.`, response.status);
+    throw new UnexpectedAnswerError(`The API answered ${response.status} without an error body.`, response.status);
   }
   if (options.expect === "text") return { data: raw, raw, requestId, serverTiming, graphDigest };
   if (!isJson) {
-    throw new UnexpectedAnswerError("The api answered with something that is not JSON.", response.status, requestId);
+    throw new UnexpectedAnswerError("The API answered with something that is not JSON.", response.status, requestId);
   }
   let data: unknown;
   try {
     data = JSON.parse(raw) as unknown;
   } catch {
-    throw new UnexpectedAnswerError("The api's answer is not valid JSON.", response.status, requestId);
+    throw new UnexpectedAnswerError("The API's answer is not valid JSON.", response.status, requestId);
   }
   const problem = answerProblem(data, options);
   if (problem !== null) throw new UnexpectedAnswerError(problem, response.status, requestId);
@@ -630,7 +630,7 @@ export async function send(
   } catch (error) {
     if (signal?.aborted) throw error;
     if (timeout.aborted) throw new TimeoutError();
-    throw new UnreachableError("The api cannot be reached.");
+    throw new UnreachableError("The API cannot be reached.");
   }
   const elapsedMs = performance.now() - started;
   return {

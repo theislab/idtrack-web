@@ -68,27 +68,13 @@
         height: auto;
         color: var(--ink-1);
       }
-      /* The line keeps its proportions at any width, so its dots stay round. */
+      /* The site's one figure of an ended line (web/src/lib/site/motif.ts): hairlines in ink, here coming back. */
       .line {
         display: block;
         width: 100%;
         height: auto;
-        aspect-ratio: 544 / 24;
         margin: 2.5rem 0 1.5rem;
-      }
-      .line .kept {
-        stroke: var(--history);
-        stroke-width: 2;
-        stroke-linecap: round;
-      }
-      .line .gap {
-        stroke: var(--ink-2);
-        stroke-width: 1.5;
-        stroke-dasharray: 1 6;
-        stroke-linecap: round;
-      }
-      .line circle {
-        fill: var(--history);
+        color: var(--ink-1);
       }
       h1 {
         font: 400 2.25rem/1.15 var(--serif);
@@ -138,13 +124,9 @@
         </g>
       </svg>
       <!-- An id's line through the releases, interrupted for a moment and taken up again. -->
-      <svg class="line" viewBox="0 0 544 24" aria-hidden="true">
-        <line class="kept" x1="4" y1="12" x2="300" y2="12" />
-        <circle cx="300" cy="12" r="4" />
-        <line class="gap" x1="316" y1="12" x2="420" y2="12" />
-        <circle cx="436" cy="12" r="4" />
-        <line class="kept" x1="436" y1="12" x2="540" y2="12" />
-      </svg>
+      <!-- line: the site's one figure of an ended line, written in by web/scripts/maintenance.ts -->
+      <svg viewBox="0 0 480 72" class="line" aria-hidden="true"><line x1="8" x2="472" y1="8" y2="8" stroke="currentColor" stroke-width="1" fill="none" opacity="0.3"/><line x1="64" x2="472" y1="22" y2="22" stroke="currentColor" stroke-width="1" fill="none" opacity="0.3"/><line x1="150" x2="472" y1="50" y2="50" stroke="currentColor" stroke-width="1" fill="none" opacity="0.3"/><line x1="36" x2="472" y1="64" y2="64" stroke="currentColor" stroke-width="1" fill="none" opacity="0.3"/><line x1="8" x2="280" y1="36" y2="36" stroke="currentColor" stroke-width="1" fill="none"/><line x1="280" x2="280" y1="30" y2="42" stroke="currentColor" stroke-width="1" fill="none" stroke-linecap="round"/><line x1="288" x2="392" y1="36" y2="36" stroke="currentColor" stroke-width="1" fill="none" stroke-dasharray="1 5" stroke-linecap="round" opacity="0.6"/><line x1="400" x2="400" y1="30" y2="42" stroke="currentColor" stroke-width="1" fill="none" stroke-linecap="round"/><line x1="400" x2="472" y1="36" y2="36" stroke="currentColor" stroke-width="1" fill="none"/></svg>
+      <!-- end of line -->
       <h1>Back in a moment</h1>
       <p>
         IDTrack&rsquo;s server is not answering just now: it restarts, for about three minutes, after an update or the

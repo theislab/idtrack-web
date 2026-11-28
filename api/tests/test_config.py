@@ -128,7 +128,7 @@ def test_docs_url(tmp_path: Path) -> None:
 
 def test_analytics_id(tmp_path: Path) -> None:
     """The site counts visits only where a measurement id is set; the page's policy allows Google's hosts only then."""
-    from idtrack_web_api.guard import page_policy
+    from idtrack_web_api.guard import ANALYTICS_CONNECT, page_policy
 
     base = {"IDTRACK_WEB_SOURCE": "directory", "IDTRACK_WEB_DIRECTORY": str(tmp_path)}
     assert load_settings(base).analytics_id is None
@@ -144,6 +144,15 @@ def test_analytics_id(tmp_path: Path) -> None:
     assert "connect-src 'self' https://*.google-analytics.com" in counted
     assert "img-src 'self' data:;" in counted  # no hit can leave as an image, past the page's gate
     assert "trusted-types idtrack-worker idtrack-analytics goog#html" in counted
+    # No hit can leave as an image (the page's gate sees only what is sent by its code): Google's hosts are no image's.
+    assert "img-src 'self' data:;" in counted
+    # Counting adds exactly these to the policy (the end-to-end tests of counting visits apply the same three to a
+    # server's policy that counts none: web/e2e/consent.spec.ts).
+    added = plain.replace(
+        "script-src 'self' 'sha256-abc';", "script-src 'self' 'sha256-abc' https://www.googletagmanager.com/gtag/;"
+    ).replace("connect-src 'self';", "connect-src 'self' " + ANALYTICS_CONNECT + ";")
+    added = added.replace("trusted-types idtrack-worker", "trusted-types idtrack-worker idtrack-analytics goog#html")
+    assert sorted(added.split("; ")) == sorted(counted.split("; "))
 
 
 def test_https_route(tmp_path: Path, make_client: Any) -> None:

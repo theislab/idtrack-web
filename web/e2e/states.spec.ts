@@ -70,7 +70,7 @@ test("the api unreachable, then back", async ({ page }, info) => {
   });
   await page.goto("/");
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("The api cannot be reached");
+  await expect(alert).toContainText("The API cannot be reached");
   await expectAccessible(page);
   await shot(page, info, "13-api-unreachable");
   down = false;
@@ -108,7 +108,7 @@ test("rate limited: wait and try again", async ({ page }, info) => {
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("rate_limited");
   // The wait the api names is counted down on the button, which is pressed only when it is over.
-  await expect(alert).toContainText("The api asks to wait 12 s before asking again");
+  await expect(alert).toContainText("The API asks to wait 12 s before asking again");
   await expect(alert.getByRole("button", { name: /Try again in 1[0-2] s/ })).toBeDisabled();
   await shot(page, info, "14-error-rate-limited");
 });

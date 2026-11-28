@@ -276,7 +276,7 @@ function ConvertForOrganism({
               A release is a whole number; the <em>{organismName(organism)}</em> graph holds releases{" "}
               <span className="mono">{description.releases[0]}</span> to{" "}
               <span className="mono">{description.releases[description.releases.length - 1]}</span>. Nothing was asked
-              of the api.
+              of the API.
             </p>
             <div className="notice__actions">
               <Button

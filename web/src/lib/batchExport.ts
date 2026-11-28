@@ -360,7 +360,7 @@ export function tableNotes(
           `rows: ${String(rows.length)} of the ${String(subset.of)} rows of the batch, those the page showed under its filter: ${subset.words}`,
         ]
       : []),
-    `organism ${provenance.organism}; idtrack ${provenance.idtrack_version ?? "unknown"} (commit ${provenance.idtrack_commit ?? "unknown"}); api ${provenance.api_version ?? "unknown"}`,
+    `organism ${provenance.organism}; IDTrack ${provenance.idtrack_version ?? "unknown"} (commit ${provenance.idtrack_commit ?? "unknown"}); API ${provenance.api_version ?? "unknown"}`,
     `graph content digest ${provenance.graph.content_digest ?? "unknown"}; snapshot release ${String(provenance.graph.snapshot_release)}; built ${provenance.graph.build_date ?? "at an unknown date"}`,
     `request ${provenance.request.method} ${provenance.request.path} ${JSON.stringify({ ...request, identifiers: `${String(request.identifiers.length)} identifiers: the column identifier` })}; answered at release ${String(target)}${request.from_release === null ? ", each identifier read at the release inferred for it" : ""}`,
     `answer ${provenance.answer.parts ? `in ${String(provenance.answer.parts.length)} requests (more different identifiers than one takes; each name with its copies in one), request ids ${provenance.answer.parts.map((p) => p.request_id ?? "none").join(", ")}` : `request id ${provenance.answer.request_id ?? "none"}`}; answered ${provenance.answer.answered_at ?? "at an unknown time"}; exported ${provenance.exported_at}`,
@@ -373,7 +373,7 @@ export function tableNotes(
       (o) => `${o.about}: request ids ${o.request_ids.map((id) => id ?? "none").join(", ")}`,
     ),
     "index: the row's place in the list (# on the page); line: its line in what was given; shared_with: the index of every other row whose best answer shares a target with this one",
-    `score: the score of the best answer's candidate of each gene (the product of Ensembl's mapping scores along its path), as the api sends it; runner_up_gene and runner_up_score: the first candidate below the best, which decided_by compares with it`,
+    `score: the score of the best answer's candidate of each gene (the product of Ensembl's mapping scores along its path), as the API sends it; runner_up_gene and runner_up_score: the first candidate below the best, which decided_by compares with it`,
     ...(namesColumn && names
       ? [
           `${namesColumn}: the ids in ${names.database} of each gene at release ${String(target)} (genes separated by ; in the order of gene_at_${String(target)}, a gene's ids by ,), from a second request of the same endpoint with the genes as identifiers, read and answered at ${String(target)}; other_genes_${namesColumn}: the same of each gene of other_genes`,
@@ -381,8 +381,8 @@ export function tableNotes(
       : []),
     `other_genes: the genes of the candidates below the best answer (the identifier leads to them too); history_events: the steps of Ensembl's history on the best answer's path, in Ensembl's direction (old release->new release)${request.explain ? "" : ", empty: the batch was answered without its paths"}`,
     "last_release and name_at_read_release: for an identifier that converts to nothing, the last release of the gene it was at its release, and the name the organism's name authority gave it there",
-    `status, match, from_release_how, decided_by, reasons and evidence are the api's codes (GET /api/v1/vocabulary)${dated ? `, but for ${DATE_CODE}` : ""}; evidence holds the api's cautions of the result (what the answer rests on beyond Ensembl's history of the identifier as written), evidence_words each in words with its values:`,
-    ...[...kinds].map(([k, meaning]) => `  ${k}: ${meaning ?? "(the api gives no text for this code)"}`),
+    `status, match, from_release_how, decided_by, reasons and evidence are the API's codes (GET /api/v1/vocabulary)${dated ? `, but for ${DATE_CODE}` : ""}; evidence holds the API's cautions of the result (what the answer rests on beyond Ensembl's history of the identifier as written), evidence_words each in words with its values:`,
+    ...[...kinds].map(([k, meaning]) => `  ${k}: ${meaning ?? "(the API gives no text for this code)"}`),
     ...(dated
       ? [
           `  ${DATE_CODE} (${DATE_WORDS}): the page's own judgement, not the api's: an identifier not found whose text has the form of a date a spreadsheet makes of a cell (1-Mar, Sep-2, 2023-09-02), as a symbol such as MARCH1 or SEPT2 becomes once opened in a spreadsheet; the form alone is judged and no symbol is guessed back: convert the column as its source wrote it`,

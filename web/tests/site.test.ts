@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cardSvg, faviconSvg, iconSvg, icoFile, readLogo } from "../scripts/icons.ts";
-import { copyrightOf, packageOf, textFile } from "../scripts/licences.ts";
+import { copyrightOf, fontCopyright, fontText, packageOf, textFile } from "../scripts/licences.ts";
 import { expiresOf, securityTxt, SECURITY_CONTACT } from "../scripts/site-files.ts";
 import docs from "../src/generated/idtrack_docs.json" with { type: "json" };
 import licences from "../src/generated/licences.json" with { type: "json" };
@@ -79,6 +79,15 @@ describe("the licences page", () => {
     expect(copyrightOf("MIT License\n\nCopyright (c) Meta Platforms, Inc. and affiliates.\n")).toBe(
       "Copyright (c) Meta Platforms, Inc. and affiliates.",
     );
+    // A font's notice is the one its own file states, before the licence's own first sentence.
+    const serif = readFileSync(
+      join(web, "node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2"),
+    );
+    expect(fontCopyright(serif)).toMatch(/^© 2014 - \d{4} Adobe .*Reserved Font Name ‘Source’\.$/);
+    expect(fontText("© Them", "a.woff2", "Google Inc.\n\nThis Font Software is licensed under the SIL")).toBe(
+      "© Them\n(the copyright notice as the font file a.woff2 states it)\n\nThis Font Software is licensed under the SIL",
+    );
+    expect(licences.packages.find((p) => p.family === "Source Serif 4")?.copyright).toMatch(/Adobe/);
     // The licence's own words about copyright notices are no copyright line.
     expect(copyrightOf("Google Inc.\n\nThis license is copied below\ncopyright statement(s).\n")).toBe("");
   });
@@ -108,6 +117,7 @@ describe("the pages' heads", () => {
     expect(head).toContain('<link rel="canonical" href="%ORIGIN%%PATH%">');
     expect(head).toContain('<link rel="alternate" hreflang="en" href="%ORIGIN%/legal">');
     expect(head).toContain('<link rel="alternate" hreflang="de" href="%ORIGIN%%PATH%">');
+    expect(head).toContain('<link rel="alternate" hreflang="x-default" href="%ORIGIN%/legal">');
     expect(head).toContain('<meta property="og:image" content="%ORIGIN%/social-card.png">');
     expect(head).toContain('<meta name="twitter:card" content="summary_large_image">');
     const missing = metaHead("Not found", { description: "No page.", noindex: true }, false);

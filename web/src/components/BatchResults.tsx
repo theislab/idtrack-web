@@ -233,7 +233,7 @@ export const BatchResults = memo(function BatchResults({
                       <>
                         The batch was asked with every path, and the server would not send them:{" "}
                         <Prose text={pathsRefused.message} /> (<span className="code-quiet">{pathsRefused.code}</span>).
-                        It was asked again without them, as the api advises: the table is whole, and what the paths
+                        It was asked again without them, as the API advises: the table is whole, and what the paths
                         crossed (the evidence read from them, Through the releases) is not shown.
                       </>
                     )}
@@ -477,7 +477,7 @@ function BatchPanels({
         open={downloads}
         onClose={closeDownloads}
         title="Download and cite"
-        subtitle="The table, the api's own answers and the provenance as files, and a sentence for a methods section."
+        subtitle="The table, the API's own answers and the provenance as files, and a sentence for a methods section."
         className="batch-downloads-drawer"
       >
         <Downloads
@@ -3591,7 +3591,7 @@ function Downloads({
       <Expandable
         className="batch-downloads__more"
         summary="For programs and provenance"
-        meta="the api's JSON and TSV, the provenance"
+        meta="the API's JSON and TSV, the provenance"
       >
         <p className="batch-figure-head__meta">
           {app ? (
@@ -3636,7 +3636,7 @@ function Downloads({
             <FilePreview
               text={raw.slice(0, 600).replace(/,"/g, ',\n "')}
               lines={4}
-              label="The first characters of the api's answer"
+              label="The first characters of the API's answer"
             />
             <p className="file__facts">
               <Mono>{groupedInteger(jsonBytes)}</Mono> bytes;{" "}
@@ -3659,7 +3659,7 @@ function Downloads({
               first line; the file is as sent).
             </p>
             <div className="file__actions">
-              <Button onClick={saveJson} aria-label="Save the api's JSON">
+              <Button onClick={saveJson} aria-label="Save the API's JSON">
                 Save
               </Button>
             </div>
@@ -3697,7 +3697,7 @@ function Downloads({
               <Button
                 onClick={saveTsv}
                 disabled={tsv.state === "loading"}
-                aria-label={tsv.state === "loading" ? undefined : "Ask and save the api's TSV"}
+                aria-label={tsv.state === "loading" ? undefined : "Ask and save the API's TSV"}
               >
                 {tsv.state === "loading" ? "Asking for the TSV…" : "Ask and save"}
               </Button>

@@ -302,7 +302,7 @@ function Actions({
         hover={false}
         className="answer__more"
         triggerClassName="button button--quiet"
-        label="Copy: the answer, a link to it, the answer and its provenance as files, the api's request"
+        label="Copy: the answer, a link to it, the answer and its provenance as files, the API's request"
         trigger={
           <>
             Copy

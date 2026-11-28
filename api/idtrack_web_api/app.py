@@ -1775,8 +1775,10 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             preload,
             base_url,
             {organism: _card(graph) for organism, graph in registry.graphs.items()},
-            analytics=settings.analytics_id is not None,
+            analytics_id=settings.analytics_id,
+            https_route=settings.https_route,
             docs_url=settings.docs_url,
+            public_url=settings.public_url,
         )
     return app
 
@@ -1791,8 +1793,10 @@ def _serve_frontend(
     site_of: Callable[[Request], str] = lambda _request: "",
     organisms: dict[str, tuple[str, str]] | None = None,
     *,
-    analytics: bool = False,
+    analytics_id: str | None = None,
+    https_route: str | None = None,
     docs_url: str = DOCS_URL,
+    public_url: str | None = None,
 ) -> None:
     """Serve the built frontend: its files, and ``index.html`` for every other path without a file extension.
 
@@ -1804,7 +1808,8 @@ def _serve_frontend(
     (``/organisms/<name>``: ``404``). Every other path that names no file is a JSON ``404``. Every path under ``/api``
     that is no endpoint
     is a JSON ``404`` (``405`` with ``Allow`` where the path takes other methods). ``/robots.txt`` and
-    ``/sitemap.xml`` are made from the site's address, the build's pages and the graphs held.
+    ``/sitemap.xml`` are made from the site's address, the build's pages and the graphs held; ``security.txt`` is the
+    build's, with its canonical address where the server is set to its public one.
 
     Args:
         app: The application.
@@ -1816,10 +1821,13 @@ def _serve_frontend(
         site_of: The site's address for absolute links, for a request.
         organisms: The graphs held by production name (their pages are in the sitemap), each with its page's title and
             description (:py:func:`_card`).
-        analytics: Whether the site counts visits (the page's policy then allows Google's hosts).
+        analytics_id: The measurement id the site counts visits with, or ``None`` (the page's policy allows Google's
+            hosts only with one; the privacy page's frame names it).
+        https_route: How visitors reach the server over https, or ``None`` (the privacy page's frame names it).
         docs_url: The address of IDTrack's documentation the server is set to (written into the pages' frames).
+        public_url: The site's public address, where the server is set to one (``security.txt``'s ``Canonical``).
     """
-    files = Frontend(root, preload, analytics=analytics, docs_url=docs_url)
+    files = Frontend(root, preload, analytics_id=analytics_id, https_route=https_route, docs_url=docs_url)
     app.state.frontend = files
     cards = organisms or {}
     held = sorted(cards)
@@ -1840,6 +1848,19 @@ def _serve_frontend(
     @app.get("/sitemap.xml", include_in_schema=False)
     async def sitemap(request: Request) -> Response:
         return site_text(request, sitemap_xml(site_of(request), files.pages(), held), "application/xml")
+
+    @app.get("/.well-known/security.txt", include_in_schema=False)
+    async def security_txt(request: Request) -> Response:
+        # The build's file, with its canonical address (RFC 9116, 2.5.2) where the server knows its public one.
+        target = files.file(".well-known/security.txt")
+        if target is None:
+            msg = "not_found"
+            raise ApiError(msg, "There is no file /.well-known/security.txt.")
+        if not public_url:
+            return files.answer(target, request.headers)
+        text = target.read_text(encoding="utf-8").rstrip("\n")
+        canonical = f"Canonical: {public_url}/.well-known/security.txt"
+        return site_text(request, f"{text}\n{canonical}\n", "text/plain; charset=utf-8")
 
     @app.get("/{path:path}", include_in_schema=False, name="frontend")
     async def frontend(request: Request, path: str) -> Response:

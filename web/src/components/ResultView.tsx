@@ -131,9 +131,9 @@ function RawAnswer({ raw, apiUrl }: { raw: string; apiUrl: string | null }) {
         >
           {indented ? "As sent" : "Indented"}
         </Button>
-        <CopyButton text={raw} what="the api's answer" />
+        <CopyButton text={raw} what="the API's answer" />
       </div>
-      <pre className="raw" role="region" aria-label="The api's answer" tabIndex={0}>
+      <pre className="raw" role="region" aria-label="The API's answer" tabIndex={0}>
         {cut < text.length ? `${text.slice(0, cut + 1)} …` : text}
       </pre>
       {cut < text.length ? (
@@ -390,7 +390,7 @@ export const ResultView = memo(function ResultView({
           anatomy={anatomy}
           names={names}
         />
-        <Expandable summary="The api's answer, as sent" meta={`${groupedInteger(raw.length)} characters`}>
+        <Expandable summary="The API's answer, as sent" meta={`${groupedInteger(raw.length)} characters`}>
           <RawAnswer raw={raw} apiUrl={apiUrl} />
         </Expandable>
       </FigurePanel>

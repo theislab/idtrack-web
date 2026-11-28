@@ -30,6 +30,39 @@
   margin-bottom: var(--space-2);
 }
 
+/* On a phone the list is one folded line (its title opens it); from 641 px it stands open. */
+.doc__contents--narrow {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .doc__contents--wide {
+    display: none;
+  }
+
+  /* The folded line's own hairlines close the head. */
+  .doc__head {
+    padding-bottom: 0;
+    margin-bottom: var(--space-4);
+    border-bottom: 0;
+  }
+
+  .doc__contents--narrow {
+    display: block;
+    border-block: 1px solid var(--line);
+  }
+
+  .doc__contents--narrow summary {
+    cursor: pointer;
+    margin: 0;
+    padding: var(--space-2) 0;
+  }
+
+  .doc__contents--narrow ol {
+    padding-bottom: var(--space-2);
+  }
+}
+
 .doc__contents ol {
   list-style: none;
   margin: 0;
@@ -114,9 +147,10 @@
   gap: var(--space-2);
 }
 
-/* A short summary at the top of a long document: what matters most, in a few lines. */
+/* A short summary at the top of a long document: what matters most, in a few lines (its rule in ink: a hue would
+   claim a meaning it does not carry). */
 .doc__summary {
-  border-left: 3px solid var(--hue-history);
+  border-left: 3px solid var(--ink-1);
   padding: var(--space-1) 0 var(--space-1) var(--space-4);
   display: grid;
   gap: var(--space-2);
@@ -213,6 +247,66 @@
 
 .doc__scroll {
   overflow-x: auto;
+}
+
+/* On a phone a table of the document is read row by row: each row a block under a hairline, its head (with, in a
+   table of pairs, the short cell after it on the same line) and then each cell at the full width; the columns' heads
+   are left to assistive technology, which reads the table as a table. */
+@media (max-width: 640px) {
+  .doc__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .doc__table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .doc__table--pairs tbody tr {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-3);
+  }
+
+  .doc__table--pairs tbody tr > td {
+    grid-column: 1 / -1;
+  }
+
+  .doc__table--pairs tbody tr > th + td {
+    grid-column: auto;
+    align-self: baseline;
+    color: var(--ink-3);
+  }
+
+  .doc__table tbody th,
+  .doc__table tbody td,
+  .doc__table tbody tr:last-child > * {
+    padding: 0;
+    border: 0;
+  }
+
+  .doc__table tbody tr:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+/* A fold of a document (the accessibility statement's tests): one line under a hairline, its text below it. */
+.doc__section .disclosure {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.doc__section .disclosure__body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
 }
 
 /* The terms of a group's members in one cell, each its own line. */

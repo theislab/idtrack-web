@@ -1,32 +1,44 @@
 // Counting visits, only with consent (lib/analytics.ts, components/shell/Consent.tsx), on a page as a server that
-// counts visits sends it: its preloaded `/version` names a measurement id and (for these tests only) no policy stops
-// Google's tag. Every request to another host is answered here, so nothing leaves the machine: Google's tag is a copy
-// recorded once where E2E_GTAG names one (else an empty script, and the page's own data layer is read), and every hit
-// is recorded and answered empty.
+// counts visits sends it: its preloaded `/version` names a measurement id, and its policy is the server's own (kept as
+// sent where the server counts visits; where it counts none, its policy with what counting adds: the api's tests pin
+// that it adds exactly that, api/tests/test_config.py). Every request to another host is answered here, so nothing
+// leaves the machine: Google's tag is a copy recorded once where E2E_GTAG names one, as Google sent it for the site's
+// property, every automatic measurement of the property on (else an empty script, and the page's own data layer is
+// read), and every hit is recorded and answered empty.
 //
-// What is shown: nothing is asked of Google before Accept; every hit carries the page's path and name alone, never a
-// query, an identifier or an answer; Google's cookies stay on the site's host and another site's cookie of the domain
-// above survives; a consent withdrawn in one tab stops every tab; the notice is a bar that covers nothing of the home's
-// hero at any size and no focused link, comes right after "Skip to the content", lets Escape leave it, hands the focus
-// to the page after an answer, and is accessible (axe) in both themes.
+// What is shown: nothing is asked of Google before Accept; whatever the tag measures, only the page views the site
+// counts leave, each with the page's path and name alone, never a query, an identifier or an answer, and nothing at all
+// after Decline; Google's cookies stay on the site's host and another site's cookie of the domain above survives; a
+// consent withdrawn in one tab stops every tab; the notice is a bar that covers nothing of the home's hero at any size
+// and no focused link, comes right after "Skip to the content", lets Escape leave it, hands the focus to the page after
+// an answer, is in the language of the page under it, and is accessible (axe) in both themes.
 import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { convertUrl, data, expectAccessible, shot } from "./helpers";
 
 /** Google's tag as recorded once (E2E_GTAG: the file of `https://www.googletagmanager.com/gtag/js?id=<the id>`, as
- *  Google sent it for the site's property), with the property's two automatic measurements that read the browser's
- *  address themselves switched off, as the site requires of its property (SETUP.md, "Counting visits"): page views on
- *  a change of the browser's history, and form interactions. */
-const RECORDED = process.env["E2E_GTAG"] ? readFileSync(process.env["E2E_GTAG"], "utf8") : null;
-const TAG = RECORDED?.replace('"vtp_enableHistoryEvents":true', '"vtp_enableHistoryEvents":false').replace(
-  '"vtp_enableForm":true',
-  '"vtp_enableForm":false',
-);
+ *  Google sent it for the site's property), unchanged: its page views on a change of the browser's history, its form,
+ *  click, download, scroll and engagement events included. */
+const TAG = process.env["E2E_GTAG"] ? readFileSync(process.env["E2E_GTAG"], "utf8") : null;
 /** The measurement id the recorded tag belongs to (its destination), else a test's own. */
-const ID = (RECORDED && /"vtp_instanceDestinationId":"(G-[A-Z0-9]+)"/.exec(RECORDED)?.[1]) ?? "G-E2ETEST";
+const ID = (TAG && /"vtp_instanceDestinationId":"(G-[A-Z0-9]+)"/.exec(TAG)?.[1]) ?? "G-E2ETEST";
 const NEEDS_TAG = "needs E2E_GTAG, a recorded copy of Google's tag";
 
-/** One hit as Google would receive it: its event, the page's address (dl), title (dt) and referrer (dr). */
+/** What counting adds to the page's policy (api/idtrack_web_api/guard.py, `page_policy`): Google's script folder, the
+ *  hosts it sends to (never as an image's source) and its two policies of Trusted Types. */
+function counted(policy: string): string {
+  if (policy.includes("https://www.googletagmanager.com/gtag/")) return policy;
+  return policy
+    .replace(/(script-src [^;]*)/, "$1 https://www.googletagmanager.com/gtag/")
+    .replace(
+      "connect-src 'self'",
+      "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+    )
+    .replace("trusted-types idtrack-worker", "trusted-types idtrack-worker idtrack-analytics goog#html");
+}
+
+/** One hit as Google would receive it: its event, the page's address (dl), title (dt) and referrer (dr), and every
+ *  other parameter. */
 interface Hit {
   en?: string;
   dl?: string;
@@ -35,9 +47,9 @@ interface Hit {
   [key: string]: string | undefined;
 }
 
-/** The context as a counting server's visitor has it: documents carry the id, other hosts are answered here. A page
- *  reached under another name of the server (`server`) is fetched from the server's own address (`source`, which the
- *  test runner can resolve). */
+/** The context as a counting server's visitor has it: documents carry the id and a counting server's policy, other
+ *  hosts are answered here. A page reached under another name of the server (`server`) is fetched from the server's
+ *  own address (`source`, which the test runner can resolve). */
 async function counting(
   context: BrowserContext,
   server: string,
@@ -69,7 +81,8 @@ async function counting(
       const address = new URL(route.request().url());
       const response = await route.fetch({ url: `${new URL(source).origin}${address.pathname}${address.search}` });
       const headers = { ...response.headers() };
-      delete headers["content-security-policy"];
+      const policy = headers["content-security-policy"];
+      if (policy) headers["content-security-policy"] = counted(policy);
       const body = (await response.text()).replace(
         /analytics_id\\":(null|\\"G-[A-Z0-9]+\\")/,
         `analytics_id\\":\\"${ID}\\"`,
@@ -174,51 +187,86 @@ test("a consent withdrawn in one tab stops the others", async ({ context, baseUR
   expect((await events(second)).length).toBe(1);
 });
 
-test("every hit carries the page's path and name alone: no query, identifier or answer", async ({
+test("whatever the tag measures, only the site's page views leave, by path and name, and nothing after Decline", async ({
   context,
   page,
   baseURL,
 }) => {
   test.skip(!TAG, NEEDS_TAG);
+  test.setTimeout(180_000);
   const hits: Hit[] = [];
   const asked: string[] = [];
   await counting(context, baseURL ?? "", hits, asked);
   const origin = new URL(baseURL ?? "").origin;
-  // Arrive on an answer from another site's page with a query of its own, accept, then a second answer in the page,
-  // a scroll, another page (by the footer's link), and the tab hidden (when the tag sends what it holds).
+  // The tag's own ways of seeing the page, which the property has on: a page view at each change of the browser's
+  // history (Edit, Back, the sections), a form's start and submission (each form below), an outbound click (Ensembl's
+  // page of a gene), scrolling, and the engagement it reports when the tab is hidden.
   await page.goto(convertUrl(data.symbol), { referer: "https://example.org/a/page?with=a-query" });
   await expect(page.locator("article.result")).toBeVisible();
   await notice(page).getByRole("button", { name: "Accept" }).click();
   await expect.poll(() => hits.length).toBeGreaterThan(0);
-  // Over an answer the form is folded into the verdict's query: Edit unfolds it.
+  // Over an answer the form is folded into the verdict's query: Edit unfolds it, and a second identifier is sent.
   await page.getByRole("button", { name: "Edit the conversion" }).click();
   await page.getByLabel("Identifier").fill(data.long.identifier);
   await page.getByLabel("Identifier").press("Enter");
   await expect(page).toHaveURL(new RegExp(data.long.identifier));
   await expect(page.locator("article.result")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(data.symbol.identifier));
+  await expect(page.locator("article.result")).toBeVisible();
+  // An identifier's menu, and Ensembl's page of its gene (a new tab, answered here).
+  const menu = page.getByRole("button", { name: /^ENS[A-Z]*G\d+(\.\d+)?: what to do with it$/ }).first();
+  await menu.click();
+  await page.getByRole("link", { name: /^Ensembl's id history of the gene/ }).click();
+  await expect.poll(() => asked.some((url) => url.startsWith("https://www.ensembl.org/"))).toBe(true);
+  for (const other of context.pages()) if (other !== page) await other.close();
+  await page.bringToFront();
+  await page.keyboard.press("Escape");
   await page.mouse.wheel(0, 4000);
-  await page.waitForTimeout(1500);
-  await page.getByRole("contentinfo").getByRole("link", { name: "API", exact: true }).click();
-  // The sections keep the organism in view (`?organism=`); the hits must still carry the path alone.
-  await expect(page).toHaveURL(/\/developers(\?organism=[a-z_]+)?$/);
-  // A few seconds on the page, so that the tag has time of engagement to report when the tab is hidden.
+  // A list and a name, each sent from its form.
+  await page.getByRole("navigation", { name: "Convert" }).getByRole("link", { name: "A list" }).click();
+  await page.getByLabel("Identifiers", { exact: true }).fill(data.batch.join("\n"));
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  await expect(page).toHaveURL(/\/batch/);
+  await page.getByRole("navigation", { name: "Convert" }).getByRole("link", { name: "Names" }).click();
+  await page.getByLabel("Name", { exact: true }).fill(data.name);
+  await page.getByRole("button", { name: "Find genes" }).click();
+  await expect(page).toHaveURL(new RegExp(`name=${data.name}`));
+  // A few seconds on the page, then the tab hidden: the tag sends what it holds.
   await page.waitForTimeout(3000);
-  await page.evaluate(() => {
-    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
-    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
-    document.dispatchEvent(new Event("visibilitychange"));
-    window.dispatchEvent(new Event("pagehide"));
-  });
-  await expect.poll(() => hits.filter((h) => h.en === "user_engagement").length).toBeGreaterThan(0);
-  const words = [data.symbol.identifier, data.long.identifier, "?", "→", "example.org/a"];
+  const hide = () =>
+    page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("pagehide"));
+    });
+  await hide();
+  await page.waitForTimeout(1500);
+  const words = [data.symbol.identifier, data.long.identifier, data.name, "?", "→", "example.org/a", "ensembl"];
+  expect(hits.length).toBeGreaterThan(1);
   for (const hit of hits) {
-    expect(hit.dl, JSON.stringify(hit)).toMatch(new RegExp(`^${origin}/(convert|developers)$`));
-    expect(hit.dt, JSON.stringify(hit)).toMatch(/^(Convert|API) · IDTrack$/);
-    for (const field of [hit.dl, hit.dt, hit.dr]) for (const word of words) expect(field ?? "").not.toContain(word);
-    expect(hit.dr ?? "", JSON.stringify(hit)).toMatch(/^(https:\/\/example\.org\/)?$/);
+    const about = JSON.stringify(hit);
+    expect(hit.en, about).toBe("page_view");
+    expect(hit.dl, about).toMatch(new RegExp(`^${origin}/(convert|batch|names)$`));
+    expect(hit.dt, about).toMatch(/^(Convert|Convert a list|Names) · IDTrack$/);
+    expect(hit.dr ?? "", about).toMatch(/^(https:\/\/example\.org\/)?$/);
+    expect(
+      Object.keys(hit).filter((key) => /^(ep|epn|up|upn)\./.test(key)),
+      about,
+    ).toEqual([]);
+    for (const value of Object.values(hit)) for (const word of words) expect(value ?? "", about).not.toContain(word);
   }
-  const kinds = new Set(hits.map((h) => h.en));
-  expect(kinds.has("page_view") && kinds.has("user_engagement"), [...kinds].join(", ")).toBe(true);
+  expect(new Set(hits.map((h) => h.dl))).toEqual(new Set(["convert", "batch", "names"].map((p) => `${origin}/${p}`)));
+  // Declined (Cookie settings, then Decline): nothing leaves after, not even what the tag holds.
+  await page.getByRole("button", { name: "Cookie settings" }).click();
+  await notice(page).getByRole("button", { name: "Decline" }).click();
+  const before = asked.length;
+  await page.getByRole("navigation", { name: "Convert" }).getByRole("link", { name: "A list" }).click();
+  await page.mouse.wheel(0, 2000);
+  await hide();
+  await page.waitForTimeout(1500);
+  expect(asked.slice(before)).toEqual([]);
 });
 
 test("the privacy page names the id this server counts with, its cookie and the key of the choice", async ({
@@ -383,6 +431,38 @@ test.describe("the notice", () => {
     await expect(notice(page)).toHaveCount(0);
     await expect(page.locator("main#main")).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--consent-h"))).toBe("");
+  });
+
+  test("asks in German on a German page, in the same bar, and the footer's way back is German", async ({
+    context,
+    page,
+    baseURL,
+  }, info) => {
+    const hits: Hit[] = [];
+    const asked: string[] = [];
+    await counting(context, baseURL ?? "", hits, asked);
+    const width = page.viewportSize()?.width ?? 1440;
+    for (const path of ["/privacy/de", "/legal/de", "/accessibility/de"]) {
+      await page.goto(path);
+      const bar = page.getByRole("region", { name: "Besuche zählen" });
+      await expect(bar).toBeVisible();
+      await expect(bar).toHaveAttribute("lang", "de");
+      await expect(bar).toContainText("mit Google Analytics zählen?");
+      await expect(bar.getByRole("link", { name: "Details" })).toHaveAttribute("href", "/privacy/de#statistik");
+      const sizes = await bar.evaluate((element) => ({
+        height: element.getBoundingClientRect().height,
+        buttons: [...element.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().width)),
+      }));
+      expect(sizes.height, path).toBeLessThanOrEqual(width >= 720 ? 64 : 60);
+      expect(new Set(sizes.buttons).size, sizes.buttons.join(", ")).toBe(1);
+      await expectAccessible(page);
+    }
+    await shot(page, info, "consent-german");
+    await page.getByRole("region", { name: "Besuche zählen" }).getByRole("button", { name: "Ablehnen" }).click();
+    await expect(page.getByRole("button", { name: "Cookie-Einstellungen" })).toHaveAttribute("lang", "de");
+    // The English pages keep their English words.
+    await page.goto("/privacy");
+    await expect(page.getByRole("button", { name: "Cookie settings" })).toBeVisible();
   });
 
   test("is accessible on the home and an answer, in this project's theme and width", async ({

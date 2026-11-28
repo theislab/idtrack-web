@@ -306,7 +306,7 @@ test("the states of an answer without a target", async ({ page }, info) => {
     const answer = (await (await page.request.get(apiConvertUrl(query))).json()) as Result;
     // The api's answer as sent, with its reason as the api writes it, is in the answer's record.
     await page.getByRole("tab", { name: "Record" }).click();
-    await page.getByRole("button", { name: /^The api's answer, as sent/ }).click();
+    await page.getByRole("button", { name: /^The API's answer, as sent/ }).click();
     if (answer.reason) await expect(page.locator(".result")).toContainText(answer.reason);
     for (const version of answer.known_versions) await expect(page.locator(".result")).toContainText(version);
     await expectAccessible(page);

@@ -367,7 +367,7 @@ describe("ResultView", () => {
     const recorded = fixture("sus_scrofa", "convert_symbol_ins");
     show("sus_scrofa", "convert_symbol_ins");
     openTab("Record");
-    expand(/^The api's answer, as sent/);
+    expand(/^The API's answer, as sent/);
     const pre = document.querySelector("pre.raw");
     expect(pre?.textContent).toBe(recorded.raw);
   });
@@ -446,7 +446,7 @@ describe("ErrorPanel", () => {
   it("tells an unreachable api apart and offers to try again", () => {
     let tried = 0;
     render(<ErrorPanel error={new UnreachableError("down")} onRetry={() => (tried += 1)} />);
-    expect(screen.getByText("The api cannot be reached")).toBeTruthy();
+    expect(screen.getByText("The API cannot be reached")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(tried).toBe(1);
   });

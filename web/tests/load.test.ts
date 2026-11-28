@@ -400,10 +400,10 @@ describe("the store asks /status", () => {
     const { store } = make(() => (fail ? Promise.reject(fail) : ok()));
     const stop = store.subscribe(() => undefined);
     await advance(0);
-    fail = new UnreachableError("The api cannot be reached.");
+    fail = new UnreachableError("The API cannot be reached.");
     await advance(CLOSED_INTERVAL_MS);
     const snapshot = store.getSnapshot();
-    expect(snapshot.failure?.message).toBe("The api cannot be reached.");
+    expect(snapshot.failure?.message).toBe("The API cannot be reached.");
     expect(snapshot.latest?.status.workers_alive).toBe(recorded().workers_alive);
     expect(snapshot.samples.slice(HISTORY).map((s) => s.failed)).toEqual([false, true]);
     fail = new ApiError(
@@ -419,7 +419,7 @@ describe("the store asks /status", () => {
       null,
     );
     await advance(CLOSED_INTERVAL_MS);
-    expect(store.getSnapshot().failure?.message).toBe("The api answered 404 not_found: No such endpoint.");
+    expect(store.getSnapshot().failure?.message).toBe("The API answered 404 not_found: No such endpoint.");
     fail = null;
     await advance(CLOSED_INTERVAL_MS);
     expect(store.getSnapshot().failure).toBeNull();
@@ -549,7 +549,7 @@ describe("the store asks /status", () => {
   });
 
   it("tells an answer it cannot read from no answer", async () => {
-    const { store } = make(() => Promise.reject(new UnexpectedAnswerError("The api's answer is not valid JSON.", 200)));
+    const { store } = make(() => Promise.reject(new UnexpectedAnswerError("The API's answer is not valid JSON.", 200)));
     const stop = store.subscribe(() => undefined);
     await advance(0);
     expect(store.getSnapshot().failure?.kind).toBe("unreadable");

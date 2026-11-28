@@ -308,7 +308,7 @@ function refusalOf(
       .map((k) => now.rows[k - 1]?.line ?? k)
       .join(", ");
     return {
-      problem: `${groupedInteger(lines.length)} line${lines.length === 1 ? " holds" : "s hold"} a control character, which the api refuses for the whole batch: line${lines.length === 1 ? "" : "s"} ${shownLines}${lines.length > 10 ? " …" : ""} of the list. Remove ${lines.length === 1 ? "it" : "them"} and convert again.`,
+      problem: `${groupedInteger(lines.length)} line${lines.length === 1 ? " holds" : "s hold"} a control character, which the API refuses for the whole batch: line${lines.length === 1 ? "" : "s"} ${shownLines}${lines.length > 10 ? " …" : ""} of the list. Remove ${lines.length === 1 ? "it" : "them"} and convert again.`,
       setting: false,
     };
   }
@@ -1417,7 +1417,7 @@ function Failed({
         <p className="batch-retry" role="status">
           {batch.retry.state === "waiting"
             ? "The batch is asked again by itself once, when the wait is over (while this tab is shown); after that, you decide."
-            : `The batch was asked again by itself at ${timeOf(batch.retry.at)}, after the wait the api named, and refused again: nothing more is asked until you try again${timeRefusal ? ", with the paths or without them" : ""}.`}
+            : `The batch was asked again by itself at ${timeOf(batch.retry.at)}, after the wait the API named, and refused again: nothing more is asked until you try again${timeRefusal ? ", with the paths or without them" : ""}.`}
         </p>
       ) : null}
     </>

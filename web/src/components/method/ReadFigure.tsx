@@ -58,7 +58,7 @@ export function ReadFigure({ result }: { result: ConversionResult }) {
             {steps.map(([code, meaning]) => (
               <div key={code}>
                 <dt className="mono">{spaced(code)}</dt>
-                <dd>{meaning ? <Prose text={readerText(firstSentence(meaning))} /> : "The api gives no meaning."}</dd>
+                <dd>{meaning ? <Prose text={readerText(firstSentence(meaning))} /> : "The API gives no meaning."}</dd>
               </div>
             ))}
           </dl>

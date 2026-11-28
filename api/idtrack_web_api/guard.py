@@ -143,7 +143,9 @@ def is_search(method: str, path: str) -> bool:
 #: Where Google's tag loads its scripts from and the hosts it sends to, allowed only where the site counts visits
 #: (``analytics``). The scripts are allowed by the tag's own folder (``/gtag/js?id=...`` and the scripts it loads beside
 #: itself there), not the whole host: the host also serves Tag Manager containers (``/gtm.js``), which the site never
-#: loads.
+#: loads. The hosts are allowed to be asked (``connect-src``), where the page's gate in front of the browser's ways of
+#: sending decides what leaves (``web/src/lib/analytics.ts``), and never as an image's or a frame's source, which no
+#: gate of the page can see.
 ANALYTICS_SCRIPTS = "https://www.googletagmanager.com/gtag/"
 ANALYTICS_CONNECT = "https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com"
 
@@ -153,9 +155,9 @@ def page_policy(script_hashes: Iterable[str], *, analytics: bool = False) -> byt
 
     Scripts are typed (Trusted Types): the page has one policy of its own, ``idtrack-worker``, which passes the address
     of its own worker alone (the home's layout of lineages, run off the page's thread). Where the site counts visits
-    (``IDTRACK_WEB_ANALYTICS_ID``), Google's tag is allowed its hosts as a script and a connection, never as an image
-    (a hit sent as an image would pass by the page's gate of what it sends: ``web/src/lib/analytics.ts``), and two
-    policies more: ``idtrack-analytics`` (which passes the tag's address alone) and the tag's own (``goog#html``).
+    (``IDTRACK_WEB_ANALYTICS_ID``), Google's tag is allowed its scripts and the hosts it sends to, never an image or a
+    frame from them (a hit sent as an image would pass by the page's gate of what it sends: ``web/src/lib/analytics.ts``),
+    and two policies more: ``idtrack-analytics`` (which passes the tag's address alone) and the tag's own (``goog#html``).
 
     Args:
         script_hashes: The base64 SHA-256 of each inline script of ``index.html``.

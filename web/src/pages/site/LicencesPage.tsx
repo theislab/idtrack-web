@@ -4,7 +4,7 @@
 // to cite IDTrack (its documentation's citation).
 import { Doc, DocHead, Section, Wide, type DocSection } from "../../components/site/Doc";
 import { writtenDate } from "../../lib/site/dates";
-import { CopyButton, Link, Mono } from "../../components/ui";
+import { CopyButton, Link, Mono, Prose } from "../../components/ui";
 import docs from "../../generated/idtrack_docs.json" with { type: "json" };
 import licences from "../../generated/licences.json" with { type: "json" };
 import { IDTRACK_PACKAGE, IDTRACK_SOURCE, SITE_SOURCE } from "../../lib/links";
@@ -46,7 +46,7 @@ export function LicencesPage() {
     >
       <Section section={SECTIONS.code}>
         <p>
-          The web app&apos;s code (the api, the pages and their tests, the deployment) is published under the BSD
+          The web app&apos;s code (the API, the pages and their tests, the deployment) is published under the BSD
           3-Clause License, in its repository <a href={SITE_SOURCE}>github.com/theislab/idtrack-web</a>; the binding
           text is the repository&apos;s <a href={`${SITE_SOURCE}/blob/main/LICENSE`}>LICENSE</a>. Copyright © 2025,
           Theis Lab.
@@ -100,7 +100,7 @@ export function LicencesPage() {
           files.
         </p>
         <Wide label="The packages in the code your browser receives">
-          <table className="doc__table">
+          <table className="doc__table doc__table--pairs">
             <caption>The packages in the code your browser receives</caption>
             <thead>
               <tr>
@@ -191,8 +191,8 @@ export function LicencesPage() {
           <CopyButton text={docs.citation.bibtex} label="Copy the citation" what="The citation of IDTrack" />
         </p>
         <p className="doc__meta">
-          {docs.citation.note.replace(/`([^`]+)`/g, "$1")} The <Link to="/method">Method</Link> page cites the method of
-          every answer.
+          <Prose text={docs.citation.note} literal /> The <Link to="/method">Method</Link> page cites the method of every
+          answer.
         </p>
       </Section>
     </Doc>

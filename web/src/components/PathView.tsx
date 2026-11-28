@@ -2602,7 +2602,7 @@ function PathLegend({ present }: { present?: Set<string> }) {
           </g>
         </svg>
       ),
-      text: "Other ids of the same split or merge, and how many (counted by the api; named in the words)",
+      text: "Other ids of the same split or merge, and how many (counted by the API; named in the words)",
     },
     { key: "loop", glyph: "loop", text: "A re-mapping of a gene to itself" },
     { key: "handoff", glyph: "handoff", text: "A step across an assembly change" },

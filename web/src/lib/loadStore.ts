@@ -41,7 +41,7 @@ class StatusTimeout extends Error {}
 
 function failureText(error: unknown): string {
   if (error instanceof StatusTimeout) return `/status did not answer within ${STATUS_TIMEOUT_MS / 1000} s.`;
-  if (error instanceof ApiError) return `The api answered ${error.status} ${error.body.code}: ${error.body.message}`;
+  if (error instanceof ApiError) return `The API answered ${error.status} ${error.body.code}: ${error.body.message}`;
   if (isRequestError(error)) return error.message;
   return error instanceof Error ? error.message : String(error);
 }

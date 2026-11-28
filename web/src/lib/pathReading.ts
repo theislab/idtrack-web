@@ -157,7 +157,7 @@ export function stepFacts(
   const target = model.nodeById.get(a.target);
   const facts: [string, string][] = [
     ["Step", `${stepWords(a.reason)} (${a.kind})`],
-    ["Why", prose(vocabulary.stepReasons.get(a.reason) ?? "The api gives no text for this reason.")],
+    ["Why", prose(vocabulary.stepReasons.get(a.reason) ?? "The API gives no text for this reason.")],
   ];
   if (a.source !== null) facts.push(["From", nodeName(source, a.source)]);
   facts.push(["To", nodeName(target, a.target)]);

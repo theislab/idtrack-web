@@ -5,8 +5,9 @@
 // log (no address), the browser's storage (lib/site/storage.ts, every key the code uses), visitor statistics only where
 // the server counts visits (`analytics_id` of `/version`) and only after consent, nothing loaded from other sites; the
 // rights of data subjects and the supervisory authority. What depends on the server is said once the page knows it;
-// drawn by the server before any script has run, the page says what holds for a reader without script.
-import type { ReactNode } from "react";
+// the frame the server sends before any script has run is drawn for the server's own settings (`facts`, given by the
+// build for each: src/prerender.tsx), so a reader without script reads the same.
+import { createContext, use, type ReactNode } from "react";
 import type { VersionResponse } from "../../api/types";
 import { Address, Doc, DocHead, Section, Wide, type DocSection } from "../../components/site/Doc";
 import { Link, Mono } from "../../components/ui";
@@ -15,13 +16,19 @@ import { AUTHORITY, DATA_PROTECTION_OFFICER, LEGAL_READ, PROVIDER, SOURCES } fro
 import { STORED } from "../../lib/site/storage";
 
 /** What this server says of itself that the page states: the measurement id it counts visits with (`null`: none) and
- *  how visitors reach it over https (`null`: not stated); `undefined` while the server has not said (the page as the
- *  server draws it). */
-function useServer(): {
+ *  how visitors reach it over https (`null`: not stated); `undefined` while the server has not said. */
+export interface ServerFacts {
   analytics: string | null | undefined;
   route: VersionResponse["https_route"] | undefined;
-} {
+}
+
+/** The facts the page was given to be drawn with (a frame of the build), in place of the server's word. */
+const GivenFactsContext = createContext<ServerFacts | null>(null);
+
+function useServer(): ServerFacts {
+  const given = use(GivenFactsContext);
   const { version } = useOrganisms();
+  if (given) return given;
   return version
     ? { analytics: version.analytics_id ?? null, route: version.https_route ?? null }
     : { analytics: undefined, route: undefined };
@@ -48,7 +55,7 @@ function StorageTable({ lang }: { lang: "en" | "de" }) {
   const kept = STORED.filter((s) => !s.counting || analytics !== null);
   return (
     <Wide label={de ? "Tabelle der im Browser gespeicherten Schlüssel" : "The table of the keys kept in your browser"}>
-      <table className="doc__table">
+      <table className="doc__table doc__table--pairs">
         <caption>
           {de
             ? "Was die Website in Ihrem Browser speichert (nichts davon wird gesendet)"
@@ -192,6 +199,52 @@ function Certificate({ lang }: { lang: "en" | "de" }) {
   );
 }
 
+/** The end of "In short"'s sentence on the server's log: where the institute's reverse proxy stands in front, it too
+ *  receives a visitor's address, and keeps it by its own rules (the server section). */
+function ProxyShort({ lang }: { lang: "en" | "de" }) {
+  const { route } = useServer();
+  if (route !== "behind_proxy") return <>.</>;
+  return lang === "de" ? (
+    <>
+      ; der Reverse Proxy von Helmholtz Munich davor empfängt sie ebenfalls und behält sie nach eigenen Regeln (
+      <a href="#server">unten</a>).
+    </>
+  ) : (
+    <>
+      ; Helmholtz Munich&apos;s reverse proxy in front of it receives it too, and keeps it by its own rules (
+      <a href="#server">below</a>).
+    </>
+  );
+}
+
+/** Where a visitor's address is kept besides the API, by the server's own word: Caddy's log, and the institute's
+ *  reverse proxy where one stands in front. */
+function ProxyToo({ lang }: { lang: "en" | "de" }) {
+  const { route } = useServer();
+  if (lang === "de")
+    return route === "behind_proxy" ? (
+      <>Gespeichert wird sie in Caddys Protokoll oben und vom Reverse Proxy von Helmholtz Munich nach dessen Regeln.</>
+    ) : route === undefined ? (
+      <>Gespeichert wird sie in Caddys Protokoll oben und, wo einer vor Caddy steht, vom Reverse Proxy des Instituts.</>
+    ) : (
+      <>Caddys Protokoll oben ist der einzige Ort, an dem sie gespeichert wird.</>
+    );
+  return route === "behind_proxy" ? (
+    <>It is kept in Caddy&apos;s log above and by Helmholtz Munich&apos;s reverse proxy, by the proxy&apos;s rules.</>
+  ) : route === undefined ? (
+    <>It is kept in Caddy&apos;s log above and, where one stands in front of Caddy, by the institute&apos;s proxy.</>
+  ) : (
+    <>Caddy&apos;s log above is the one place it is kept.</>
+  );
+}
+
+/** A section as this server's page heads it: where the server counts no visits it asks no consent, and the section on
+ *  visitor statistics is headed by its subject alone. */
+function titled(section: DocSection, analytics: string | null | undefined, lang: "en" | "de"): DocSection {
+  if (analytics !== null || (section.id !== "statistics" && section.id !== "statistik")) return section;
+  return { ...section, title: lang === "de" ? "Besucherstatistik" : "Visitor statistics" };
+}
+
 /** Visitor statistics as this server counts them: with its measurement id and only after consent, or not at all. */
 function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection }) {
   const { analytics } = useServer();
@@ -208,7 +261,7 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
     );
   if (analytics === null)
     return (
-      <Section section={section}>
+      <Section section={titled(section, analytics, lang)}>
         <p>
           {de
             ? "Dieser Server zählt keine Besuche: Er zeigt keinen Hinweis dazu, lädt kein Skript von Google und setzt kein Cookie."
@@ -234,10 +287,11 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
             Besuch, wie <a href={GA.cookies}>Google sie beschreibt</a>, wobei Browser sie früher löschen können.
           </li>
           <li>
-            Jede aufgerufene Seite wird mit ihrem Pfad und ihrem Namen gezählt, nie mit ihrer Abfrage, die enthält, was
-            Sie umwandeln; eine Adresse, die keine Seite der Website ist, wird als <Mono>/404</Mono> gezählt. Google
-            Analytics erfasst außerdem, wann und wie lange Sie aktiv waren, Ihren Gerätetyp, Browser, Ihr
-            Betriebssystem, Ihre Bildschirmgröße und Sprache, die Website, über die Sie kamen (nur ihre Adresse ohne
+            Jede aufgerufene Seite wird mit ihrem Pfad und ihrem Namen gezählt, und sonst wird nichts von ihr gesendet,
+            gleich, was Google Analytics messen soll: nie ihre Abfrage, die enthält, was Sie umwandeln, kein Klick, kein
+            Formular und kein Scrollen; eine Adresse, die keine Seite der Website ist, wird als <Mono>/404</Mono>{" "}
+            gezählt. Google Analytics erfasst außerdem, wann und wie lange Sie aktiv waren, Ihren Gerätetyp, Browser,
+            Ihr Betriebssystem, Ihre Bildschirmgröße und Sprache, die Website, über die Sie kamen (nur ihre Adresse ohne
             Pfad und Abfrage), und einen ungefähren Standort (Stadt und Land), abgeleitet aus Ihrer IP-Adresse, die
             Google nur dafür nutzt und für Besucher aus der EU nicht speichert (<a href={GA.ip}>Google</a>).
           </li>
@@ -257,9 +311,9 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
         </p>
         <p>
           Rechtsgrundlage ist Ihre Einwilligung: Art. 6 Abs. 1 lit. a DSGVO und für die Cookies § 25 Abs. 1 TDDDG. Sie
-          können sie jederzeit über „Cookie settings“ am Fuß jeder Seite widerrufen, das erneut fragt; der Widerruf gilt
-          in allen offenen Tabs der Website, und die bis dahin erfolgte Zählung bleibt rechtmäßig (Art. 7 Abs. 3 DSGVO).
-          Das <a href={GA.optout}>Browser-Add-on</a> von Google schaltet Google Analytics auf allen Websites ab.
+          können sie jederzeit über „Cookie-Einstellungen“ am Fuß jeder Seite widerrufen, das erneut fragt; der Widerruf
+          gilt in allen offenen Tabs der Website, und die bis dahin erfolgte Zählung bleibt rechtmäßig (Art. 7 Abs. 3
+          DSGVO). Das <a href={GA.optout}>Browser-Add-on</a> von Google schaltet Google Analytics auf allen Websites ab.
         </p>
       </Section>
     );
@@ -279,8 +333,9 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
           <a href={GA.cookies}>Google describes them</a>, though browsers may delete them sooner.
         </li>
         <li>
-          Each page you view is counted by its path and its name, never by its query, which holds what you convert; an
-          address that is no page of the site is counted as <Mono>/404</Mono>. Google Analytics also records when and
+          Each page you view is counted by its path and its name, and nothing else of it is sent, whatever Google
+          Analytics is set to measure: never its query, which holds what you convert, nor a click, a form or a scroll;
+          an address that is no page of the site is counted as <Mono>/404</Mono>. Google Analytics also records when and
           for how long you were active, your type of device, browser, operating system, screen size and language, the
           site that brought you here (its address alone, without path or query), and an approximate location (city and
           country) derived from your IP address, which Google uses for that alone and does not store for visitors from
@@ -313,7 +368,7 @@ const EN = {
   short: { id: "in-short", title: "In short" },
   controller: { id: "controller", title: "Who is responsible" },
   server: { id: "server", title: "The server: what a visit leaves" },
-  api: { id: "api", title: "The api: what a request leaves" },
+  api: { id: "api", title: "The API: what a request leaves" },
   browser: { id: "browser", title: "Stored in your browser" },
   statistics: { id: "statistics", title: "Visitor statistics, only with your consent" },
   others: { id: "other-sites", title: "Nothing from other sites" },
@@ -322,6 +377,7 @@ const EN = {
 } satisfies Record<string, DocSection>;
 
 function English() {
+  const { analytics } = useServer();
   return (
     <Doc
       head={
@@ -332,13 +388,14 @@ function English() {
           other={{ to: "/privacy/de", lang: "de" }}
         />
       }
-      sections={Object.values(EN)}
+      sections={Object.values(EN).map((s) => titled(s, analytics, "en"))}
     >
       <Section section={EN.short}>
         <div className="doc__summary">
           <p>
             The site sets no cookie and asks nothing of any other company unless you accept visitor statistics. Its
-            server keeps a log of requests, with your IP address, for seven days at most.
+            server keeps a log of requests, with your IP address, for seven days at most
+            <ProxyShort lang="en" />
           </p>
           <p>
             What you convert is answered and forgotten: an identifier asked for in an address appears in that log as
@@ -392,10 +449,10 @@ function English() {
 
       <Section section={EN.api}>
         <p>
-          IDTrack&apos;s server (the api, which also sends the pages) writes one line per request to its own log: the
-          method, the address asked for, the status, the time taken and a random request id. It does not write your IP
-          address: Caddy&apos;s log above is the one place it is kept. The server&apos;s log is kept on the machine in
-          at most five files of 20 MB, the oldest removed as new lines come.
+          IDTrack&apos;s server (the API, which also sends the pages) writes one line per request to its own log: the
+          method, the path asked for without its query (so no identifier you convert), the status, the time taken and a
+          random request id. It does not write your IP address: <ProxyToo lang="en" /> The server&apos;s log is kept on
+          the machine in at most five files of 20 MB, the oldest removed as new lines come.
         </p>
         <p>
           To share the server fairly, it counts each client&apos;s recent requests and seconds of search. Your address
@@ -473,6 +530,7 @@ const DE = {
 } satisfies Record<string, DocSection>;
 
 function German(): ReactNode {
+  const { analytics } = useServer();
   return (
     <Doc
       lang="de"
@@ -485,13 +543,14 @@ function German(): ReactNode {
           other={{ to: "/privacy", lang: "en" }}
         />
       }
-      sections={Object.values(DE)}
+      sections={Object.values(DE).map((s) => titled(s, analytics, "de"))}
     >
       <Section section={DE.short}>
         <div className="doc__summary">
           <p>
             Die Website setzt kein Cookie und fragt nichts bei anderen Unternehmen an, es sei denn, Sie stimmen der
-            Besucherstatistik zu. Ihr Server protokolliert Anfragen mit Ihrer IP-Adresse höchstens sieben Tage lang.
+            Besucherstatistik zu. Ihr Server protokolliert Anfragen mit Ihrer IP-Adresse höchstens sieben Tage lang
+            <ProxyShort lang="de" />
           </p>
           <p>
             Was Sie umwandeln, wird beantwortet und vergessen: Eine in der Adresse angefragte Kennung erscheint als Teil
@@ -547,8 +606,8 @@ function German(): ReactNode {
       <Section section={DE.api}>
         <p>
           Der Server von IDTrack (die API, die auch die Seiten sendet) schreibt je Anfrage eine Zeile in sein eigenes
-          Protokoll: die Methode, die angefragte Adresse, den Status, die Dauer und eine zufällige Anfrage-ID. Ihre
-          IP-Adresse schreibt er nicht: Caddys Protokoll oben ist der einzige Ort, an dem sie gespeichert wird. Das
+          Protokoll: die Methode, den angefragten Pfad ohne seine Abfrage (also keine Kennung, die Sie umwandeln), den
+          Status, die Dauer und eine zufällige Anfrage-ID. Ihre IP-Adresse schreibt er nicht: <ProxyToo lang="de" /> Das
           Protokoll des Servers wird auf der Maschine in höchstens fünf Dateien zu 20 MB gehalten; die älteste wird
           entfernt, wenn neue Zeilen kommen.
         </p>
@@ -618,6 +677,7 @@ function German(): ReactNode {
   );
 }
 
-export function PrivacyPage({ lang = "en" }: { lang?: "en" | "de" }) {
-  return lang === "de" ? <German /> : <English />;
+export function PrivacyPage({ lang = "en", facts }: { lang?: "en" | "de"; facts?: ServerFacts }) {
+  const page = lang === "de" ? <German /> : <English />;
+  return facts ? <GivenFactsContext value={facts}>{page}</GivenFactsContext> : page;
 }

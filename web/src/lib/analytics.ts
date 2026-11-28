@@ -3,15 +3,21 @@
 //
 // One rule decides what Google may learn of a page: its address on this site without the query or the fragment (which
 // hold what is converted), its name ("Convert · IDTrack", never the tab's title, which on an answer holds the answer),
-// and as the page that led there only another site's origin (an address of this site carries a query). The fields are
-// given to the tag before it is loaded and again at every change of page, before anything is counted, so that every
-// hit the tag sends, its own automatic ones (engagement, scrolling, a change of the browser's history) included,
-// carries them rather than the browser's address, title and referrer. The tag's cookies are kept on this host alone
-// (`cookie_domain: "none"`), never on a domain above it that other sites share.
+// and as the page that led there only another site's origin (an address of this site carries a query). The site's own
+// code counts each page with these fields, and nothing else reaches Google: a gate in front of the browser's ways of
+// sending (`navigator.sendBeacon`, `fetch`, `XMLHttpRequest`), put in place before the tag is loaded, lets a request to
+// another host leave only while consent is granted, and only with the page views this code sent (each carries a mark
+// the gate knows, and leaves without it), their address, name and referrer written by the gate from what this code
+// computed for them, and no event or user parameter. Every other hit is dropped, whatever the property is set to
+// measure: the tag's own page views on a change of the browser's history, its form, click, download, scroll and
+// engagement events, and whatever it may send later; a batched request is filtered event by event. The page's policy
+// lets no image and no frame load from Google's hosts (api/idtrack_web_api/guard.py), so no hit leaves another way. The
+// tag's cookies are kept on this host alone (`cookie_domain: "none"`), never on a domain above it that other sites share.
 //
-// A consent withdrawn, in this tab or in another one of the site (the browser's `storage` event), stops the tag
-// (Google's `ga-disable-<id>`) and deletes its cookies on this host. Nothing is deleted where nothing was counted: a
-// page whose tag never started and whose consent was never granted touches no cookie. The choice is kept in the
+// A consent withdrawn, in this tab or in another one of the site (read from the browser's storage at each request, and
+// at its `storage` event), stops the tag (Google's `ga-disable-<id>`), closes the gate, so that a hit the tag queued
+// before is not sent either, and deletes the tag's cookies on this host. Nothing is deleted where nothing was counted:
+// a page whose tag never started and whose consent was never granted touches no cookie. The choice is kept in the
 // browser.
 import { useSyncExternalStore } from "react";
 import { routeOf } from "./routes";
@@ -79,8 +85,15 @@ export function countedPath(path: string): string {
   return path;
 }
 
+/** Everything Google is told of a page (the rule at the top of this file). */
+interface PageFields {
+  page_location: string;
+  page_title: string;
+  page_referrer: string;
+}
+
 /** Everything Google is told of the page at `path` (the rule at the top of this file). */
-export function pageFields(path: string): { page_location: string; page_title: string; page_referrer: string } {
+export function pageFields(path: string): PageFields {
   let referrer = "";
   try {
     const from = new URL(document.referrer);
@@ -110,6 +123,7 @@ export function startAnalytics(id: string, path: string): void {
   setDisabled(id, false);
   if (started === id) return;
   started = id;
+  installGate();
   const layer = (window.dataLayer ??= []);
   window.gtag = function gtag() {
     // eslint-disable-next-line prefer-rest-params -- Google's tag reads only an arguments object from its data layer.
@@ -140,13 +154,162 @@ export function startAnalytics(id: string, path: string): void {
   document.head.append(script);
 }
 
-/** Count the page at `path`: the tag is first given the page's fields (so that its own hits from now on carry them),
- *  then the page is counted with them. */
+/** The event parameter that marks a page view of this code's own (`ep.<MARK>` in a hit; never sent on). */
+export const MARK = "idtrack_view";
+const VIEWS_KEPT = 32;
+let sequence = 0;
+/** The fields of the page views this code sent, by their marks. */
+const views = new Map<string, PageFields>();
+
+/** Count the page at `path`: the tag is first given the page's fields, then the page is counted with them and with
+ *  its mark, by which the gate knows it as this code's own and writes its fields (the gate's rule below). */
 export function countPage(path: string): void {
   if (started === null || isDisabled(started)) return;
   const fields = pageFields(path);
+  sequence += 1;
+  const mark = String(sequence);
+  views.set(mark, fields);
+  // The page views of a long visit: the latest few are enough (a hit leaves within seconds of its view).
+  for (const old of views.keys()) if (views.size > VIEWS_KEPT) views.delete(old);
   window.gtag?.("set", fields);
-  window.gtag?.("event", "page_view", fields);
+  window.gtag?.("event", "page_view", { ...fields, [MARK]: mark });
+}
+
+// The gate (the rule at the top of this file).
+
+/** Whether a hit may leave now: the tag runs, and consent is granted, as the browser's storage holds it at this very
+ *  moment (another tab may have withdrawn it a moment ago), or as this page was told where storage is off. */
+function passing(): boolean {
+  if (started === null || isDisabled(started)) return false;
+  try {
+    return window.localStorage.getItem(KEY) === "granted";
+  } catch {
+    return current === "granted";
+  }
+}
+
+/** One request as it may leave. */
+export interface Hit {
+  url: string;
+  body: string;
+}
+
+/** Parameters a hit carries that are no event or user parameter and that the site does not write itself. */
+const OWN = /^(dl|dt|dr)$/;
+const PARAMETER = /^(ep|epn|up|upn)\./;
+
+/** The hit of one marked page view: the request's shared parameters and the event's own, without any event or user
+ *  parameter (the mark among them), with the address, name and referrer this code computed for the view. */
+function written(address: URL, event: URLSearchParams, fields: PageFields): Hit {
+  const query = new URLSearchParams(address.search);
+  for (const params of [query, event])
+    for (const key of [...params.keys()]) if (PARAMETER.test(key) || OWN.test(key)) params.delete(key);
+  query.set("dl", fields.page_location);
+  query.set("dt", fields.page_title);
+  if (fields.page_referrer) query.set("dr", fields.page_referrer);
+  return { url: `${address.origin}${address.pathname}?${query.toString()}`, body: event.toString() };
+}
+
+/** What of a request to another host may leave (the gate's rule): nothing while the gate is closed or where it is no
+ *  hit of Google Analytics' collection; else one request for each event of it (the request's own, or each line of its
+ *  body) that is a page view this code marked, written by `written`. */
+export function gate(address: string, body: string): Hit[] {
+  if (!passing()) return [];
+  let url: URL;
+  try {
+    url = new URL(address, window.location.href);
+  } catch {
+    return [];
+  }
+  if (!/(^|\.)(google-analytics\.com|analytics\.google\.com)$/.test(url.hostname) || url.pathname !== "/g/collect")
+    return [];
+  const lines = body.split(/\r?\n/).filter(Boolean);
+  const events = lines.length > 0 ? lines.map((line) => new URLSearchParams(line)) : [new URLSearchParams()];
+  return events.flatMap((event) => {
+    const of = (name: string) => event.get(name) ?? url.searchParams.get(name);
+    const fields = views.get(of(`ep.${MARK}`) ?? "");
+    return of("en") === "page_view" && fields ? [written(url, event, fields)] : [];
+  });
+}
+
+/** Whether an address is another host's (the site's own code asks its own server alone). */
+function elsewhere(address: string | URL): boolean {
+  try {
+    return new URL(address, window.location.href).origin !== window.location.origin;
+  } catch {
+    return true;
+  }
+}
+
+/** A request's body as the gate reads it: text, none (empty), or `null` where it is no text (it is not sent). */
+const text = (body: unknown): string | null =>
+  typeof body === "string" ? body : body === null || body === undefined ? "" : null;
+
+let gated = false;
+/** The browser's own `fetch`, before the gate (the gate's own requests go through it). */
+let unGated: typeof window.fetch | null = null;
+
+/** Put the gate in front of the browser's three ways of sending, once, before the tag is loaded. */
+function installGate(): void {
+  if (gated) return;
+  gated = true;
+  gateBeacon();
+  gateFetch();
+  gateRequest();
+}
+
+function gateBeacon(): void {
+  const beacon = Reflect.get(Navigator.prototype, "sendBeacon") as Navigator["sendBeacon"] | undefined;
+  if (!beacon) return;
+  Navigator.prototype.sendBeacon = function sendBeacon(this: Navigator, url: string | URL, data?: BodyInit | null) {
+    if (!elsewhere(url)) return beacon.call(this, url, data);
+    const body = text(data);
+    for (const hit of body === null ? [] : gate(String(url), body))
+      beacon.call(this, hit.url, hit.body === "" ? undefined : hit.body);
+    // What is dropped is answered as sent, so that the tag tries no other way.
+    return true;
+  };
+}
+
+function gateFetch(): void {
+  const fetcher = window.fetch.bind(window);
+  unGated = fetcher;
+  window.fetch = function fetch(input: RequestInfo | URL, init?: RequestInit) {
+    const address = input instanceof Request ? input.url : input;
+    if (!elsewhere(address)) return fetcher(input, init);
+    // A request object's body cannot be read in time (a hit sent as the page closes): only an address is let through.
+    const body = input instanceof Request ? null : text(init?.body);
+    const sent = (body === null ? [] : gate(String(address), body)).map((hit) =>
+      fetcher(hit.url, { ...init, body: hit.body === "" ? null : hit.body }),
+    );
+    return sent[0] ?? Promise.resolve(new Response(null, { status: 204 }));
+  };
+}
+
+function gateRequest(): void {
+  const opened = Reflect.get<XMLHttpRequest, "open">(XMLHttpRequest.prototype, "open");
+  const send = Reflect.get<XMLHttpRequest, "send">(XMLHttpRequest.prototype, "send");
+  const asked = new WeakMap<XMLHttpRequest, { method: string; url: string }>();
+  XMLHttpRequest.prototype.open = function open(this: XMLHttpRequest, ...args: unknown[]) {
+    asked.set(this, { method: String(args[0]), url: String(args[1]) });
+    Reflect.apply(opened, this, args);
+  };
+  XMLHttpRequest.prototype.send = function sendRequest(
+    this: XMLHttpRequest,
+    data?: Document | XMLHttpRequestBodyInit | null,
+  ) {
+    const request = asked.get(this);
+    if (!request || !elsewhere(request.url)) {
+      send.call(this, data);
+      return;
+    }
+    const body = text(data);
+    const [first, ...more] = body === null ? [] : gate(request.url, body);
+    for (const hit of more) void unGated?.(hit.url, { method: request.method, body: hit.body, keepalive: true });
+    if (!first) return;
+    opened.call(this, request.method, first.url, true);
+    send.call(this, first.body === "" ? null : first.body);
+  };
 }
 
 /** Stop counting for `id` where this page started its tag (a consent withdrawn here or in another tab): Google's tag is
