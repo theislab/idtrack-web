@@ -93,6 +93,7 @@
 }
 
 .load-panel__data--stale .mono,
+.load-panel__data--stale .load-figure .exact--strong .mono,
 .load-panel__data--stale .load-chart__line {
   color: var(--ink-3);
   stroke: var(--ink-3);

@@ -571,6 +571,37 @@ test.describe("the masthead's tools", () => {
     expect(new Set(shapes).size, shapes.join("\n")).toBe(9);
   });
 
+  test("a reading that is not current is quiet in the masthead and the panel alike, unanswered too", async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.startsWith("desktop"), "the readings at rest are a wide screen's");
+    let asked = 0;
+    await page.route("**/api/v1/status", async (route) => {
+      asked += 1;
+      if (asked > 1) await route.abort();
+      else await route.continue();
+    });
+    await page.clock.install();
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.locator(".load-monitor__trigger--ok, .load-monitor__trigger--busy").waitFor();
+    await page.clock.runFor(16_000);
+    const trigger = page.locator(".load-monitor__trigger--unreachable");
+    await expect(trigger).toBeVisible();
+    // The last values stay, in the quiet ink of the labels, in the masthead and in the panel.
+    await expect(trigger.locator(".load-monitor__readings")).toContainText("GiB");
+    await trigger.click();
+    const panel = page.getByRole("dialog", { name: "Server load" });
+    const quiet = await trigger
+      .locator(".load-monitor__label")
+      .first()
+      .evaluate((e) => getComputedStyle(e).color);
+    for (const value of [
+      trigger.locator(".load-monitor__value").first(),
+      panel.locator(".load-figure .exact--strong .mono").first(),
+    ])
+      await expect(value).toHaveCSS("color", quiet);
+  });
+
   test("the palette finds by every word, offers the pictures and the missing tasks, and says how many match", async ({
     page,
   }, info) => {

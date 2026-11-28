@@ -242,7 +242,13 @@
 }
 
 /* From 641 to 1279 px: at rest the word alone (where the state is not ok) beside the dot; the subject, the readings
-   and their lines in the pill. */
+   and their lines in the pill (not the word again: it stands at rest above). */
+@media (min-width: 641px) {
+  .load-monitor__shown .load-monitor__word {
+    display: none;
+  }
+}
+
 @media (max-width: 1279px) {
   .load-monitor__wide {
     display: none;
