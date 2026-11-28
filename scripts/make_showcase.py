@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -131,30 +132,43 @@ def chains_of(content: lineages.LineagesFile, serving: dict[int, int]) -> list[d
     return chains
 
 
-def naming_of(graph: LoadedGraph) -> tuple[str, int] | None:
-    """Return the organism's name database that answers from the earliest release, and that release.
+@dataclass(frozen=True)
+class Naming:
+    """Where the names of the search are read and answered (:py:func:`naming_of`).
 
-    The organism's name databases are its symbol databases (IDTrack's ``SYMBOL_DATABASES``, in their order) and NCBI's
-    official symbols; of those the graph answers in, the one it answers in from the earliest release (the first in
-    that order where two begin together), so that the names travel as far as the graph allows.
+    Attributes:
+        release: The release names are read at: the first at which the graph answers in any of the organism's name
+            databases.
+        read: The name databases that answer there, in their order: a gene's name is the first of them that names it.
+        answer: The database names are answered in: the first of the organism's name databases the graph answers in
+            at its last release.
+    """
+
+    release: int
+    read: tuple[str, ...]
+    answer: str
+
+
+def naming_of(graph: LoadedGraph) -> Naming | None:
+    """Return where the search reads names and answers them, so that the names travel as far as the graph allows.
+
+    The organism's name databases are its symbol databases (IDTrack's ``SYMBOL_DATABASES``, in their order), then
+    NCBI's official symbols.
 
     Args:
         graph: The graph.
 
     Returns:
-        tuple[str, int] | None: The database and the release (``None``: the graph answers in none).
+        Naming | None: Where (``None``: the graph answers in none of them).
     """
     ncbi = graph.graph.api.graph.label_names.get("EntrezGene")
     wanted = [*SYMBOL_DATABASES.get(graph.organism, ()), *([ncbi] if ncbi else [])]
-    first: dict[str, int] = {}
-    for release in graph.graph.releases():
-        for database in set(wanted) & set(graph.graph.final_databases(release)):
-            first.setdefault(database, release)
-    held = [d for d in wanted if d in first]
-    if not held:
+    releases = graph.graph.releases()
+    held = {r: [d for d in wanted if d in set(graph.graph.final_databases(r))] for r in releases}
+    first = next((r for r in releases if held[r]), None)
+    if first is None or not held[releases[-1]]:
         return None
-    database = min(held, key=lambda d: (first[d], wanted.index(d)))
-    return database, first[database]
+    return Naming(release=first, read=tuple(held[first]), answer=held[releases[-1]][0])
 
 
 def name_at(graph: LoadedGraph, stable: str, database: str, release: int) -> str | None:
@@ -260,7 +274,7 @@ def query_of(identifier: str, from_release: int | None, to_release: int | None, 
 
 
 def candidates_of(
-    chains: list[dict[str, Any]], answers: Answers, graph: LoadedGraph, naming: tuple[str, int] | None
+    chains: list[dict[str, Any]], answers: Answers, graph: LoadedGraph, naming: Naming | None
 ) -> list[dict[str, Any]]:
     """Return every conversion of the chains (``showcase.RULE``) with its answer, form and family.
 
@@ -268,7 +282,7 @@ def candidates_of(
         chains: The chains.
         answers: The answers.
         graph: The graph.
-        naming: The name database and the release names are read at (``None``: no names).
+        naming: Where names are read and answered (``None``: no names).
 
     Returns:
         list[dict[str, Any]]: ``query``, ``result``, ``error``, ``form``, ``family``.
@@ -294,10 +308,18 @@ def candidates_of(
             if read is not None:
                 take(query_of(read, None, to, None), form, family)
         if naming is not None:
-            # The first id's name where it is active at that release, else the last id's.
-            name = name_at(graph, chain["first"], *naming) or name_at(graph, chain["last"], *naming)
+            # The first id's name where one of the databases names it at that release, else the last id's.
+            name = next(
+                (
+                    found_name
+                    for stable in (chain["first"], chain["last"])
+                    for database in naming.read
+                    if (found_name := name_at(graph, stable, database, naming.release)) is not None
+                ),
+                None,
+            )
             if name is not None:
-                take(query_of(name, naming[1], None, naming[0]), "name", family)
+                take(query_of(name, naming.release, None, naming.answer), "name", family)
         if (i + 1) % 20 == 0:
             log.info("%d of %d chains converted (%d conversions made, %d read).", i + 1, len(chains),
                      answers.converted, len(answers.known) - answers.converted)  # fmt: skip
@@ -447,7 +469,10 @@ def main() -> int:
     log.info("%s: %d edges between stable ids, %d chains kept (heaviest %d, lightest %d).", graph.organism,
              len(content["edges"]), len(chains), chains[0]["weight"], chains[-1]["weight"])  # fmt: skip
     naming = naming_of(graph)
-    log.info("Names read in %s at %s.", *(naming or (None, None)))
+    log.info(
+        "Names read at %s in %s, answered in %s.",
+        *((naming.release, naming.read, naming.answer) if naming else (None,) * 3),
+    )
     arguments.folder.mkdir(parents=True, exist_ok=True)
     answers = Answers(arguments.folder / f"{graph.organism}.answers.jsonl", graph, settings)
     found = candidates_of(chains, answers, graph, naming)
@@ -471,7 +496,9 @@ def main() -> int:
             "edges": len(content["edges"]),
             "chains": len(chains),
             "conversions": len(found),
-            "names": {"database": naming[0], "release": naming[1]} if naming else None,
+            "names": {"release": naming.release, "read": list(naming.read), "answer": naming.answer}
+            if naming
+            else None,
         },
     }
     out = arguments.folder / f"{graph.organism}.json"
