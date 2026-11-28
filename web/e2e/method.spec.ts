@@ -235,12 +235,15 @@ test("a stage figure keeps two marks beside it and every other in its Key; the r
   await expect(figure.locator(".stage-fig__overview")).toHaveCount(0);
   expect(await figure.locator(".fig-band__range").count()).toBe(0);
   expect(await figure.locator(".stage-fig__band-ranges title").count()).toBeGreaterThan(0);
-  // At rest the replay is one button; once started, a step back and a step on beside it.
+  // At rest the replay is one button (the site's one replay control); once started, a step back and a step on beside
+  // it, and the step it stands on written out (reduced motion: each press moves it one step).
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const replay = figure.getByRole("group", { name: "Replay the walk" });
   await expect(replay.getByRole("button")).toHaveCount(1);
   await replay.getByRole("button", { name: "Replay the walk" }).click();
   await expect(replay.getByRole("button", { name: "Next step" })).toBeVisible();
   await expect(replay.getByRole("button", { name: "Previous step" })).toBeVisible();
+  await expect(figure.locator(".replay__readout")).toContainText(/^Step 1 of \d+/);
   await expectAccessible(page);
 });
 

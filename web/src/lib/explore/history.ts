@@ -227,3 +227,14 @@ export function columnWords(c: HistoryColumn): string {
       : `; ${plural(c.fanOut, "version is", "versions are")} mapped to two or more, ${plural(c.fanIn, "receives", "receive")} two or more`;
   return `${plural(changed(c), "history edge changes or retires", "history edges change or retire")} an id (${groupedInteger(c.versionChanges + c.idChanges)} changed, ${groupedInteger(c.retired)} retired); ${plural(c.kept, "keeps", "keep")} it and its version (re-mapped to itself)${fan}`;
 }
+
+/** The largest counts a graph's history draws in compact form, each rounded up to its scale (`niceMax`): the ids
+ *  changed or retired into a release, those created (the first release left out), and the fan of Ensembl's mapping
+ *  (null where the server does not count it). Several graphs drawn on one scale take the largest of each. */
+export function historyMaxima(columns: readonly HistoryColumn[]): { up: number; down: number; fan: number | null } {
+  return {
+    up: niceMax(Math.max(0, ...columns.map(changed))),
+    down: niceMax(Math.max(0, ...columns.filter((c) => !c.first).map((c) => c.created))),
+    fan: fansCounted(columns) ? niceMax(Math.max(0, ...columns.map((c) => Math.max(c.fanOut ?? 0, c.fanIn ?? 0)))) : null,
+  };
+}

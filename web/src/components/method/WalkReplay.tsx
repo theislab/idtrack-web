@@ -1,44 +1,20 @@
-// The controls of a walk's replay on the Method page (lib/method/useReplay.ts): at rest one button that starts it; once
-// it has started, a step back and a step on beside it, and the step it stands on written out (a polite live region,
-// present from the first so that what it says once the replay starts is announced).
+// The controls of a walk's replay on the Method page (lib/method/useReplay.ts): the site's one replay control
+// (components/figure/Replay.tsx), the step it stands on written out beside it.
 import type { Replay } from "../../lib/method/useReplay";
+import { ReplayControls as Controls } from "../figure/Replay";
 
 export function ReplayControls({ replay, total, readout }: { replay: Replay; total: number; readout: string }) {
-  const { cursor, running } = replay;
-  const started = running || cursor !== null;
   return (
-    <div className="stage-replay" role="group" aria-label="Replay the walk">
-      <button
-        type="button"
-        className="button button--secondary stage-replay__play"
-        onClick={replay.play}
-        aria-pressed={running}
-      >
-        {running ? "Pause" : cursor !== null && cursor < total ? "Continue" : "Replay the walk"}
-      </button>
-      {started ? (
-        <>
-          <button
-            type="button"
-            className="button button--quiet stage-replay__step"
-            disabled={cursor === null || cursor <= 0}
-            onClick={replay.back}
-          >
-            Previous step
-          </button>
-          <button
-            type="button"
-            className="button button--quiet stage-replay__step"
-            disabled={cursor !== null && cursor >= total}
-            onClick={replay.forward}
-          >
-            Next step
-          </button>
-        </>
-      ) : null}
-      <output className="stage-replay__readout mono" aria-live="polite">
-        {readout}
-      </output>
-    </div>
+    <Controls
+      label="Replay the walk"
+      start="Replay the walk"
+      cursor={replay.cursor}
+      total={total}
+      running={replay.running}
+      onPlay={replay.play}
+      onBack={replay.back}
+      onForward={replay.forward}
+      readout={readout}
+    />
   );
 }

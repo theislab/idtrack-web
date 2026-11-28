@@ -487,7 +487,7 @@ function FieldView({
           }}
         >
           {picked && frame && size ? (
-            <FamilyLit layout={layout} id={picked.id} frame={frame} width={size.width} height={size.height} />
+            <FamilyLit layout={layout} id={picked.id} frame={frame} width={size.width} />
           ) : null}
           {overlay ? (
             <>
@@ -614,18 +614,17 @@ function FamilyLit({
   id,
   frame,
   width,
-  height,
 }: {
   layout: LineageLayout;
   id: number;
   frame: FieldFrame;
   width: number;
-  height: number;
 }) {
   const drawn = useMemo(() => familyDrawing(layout, id, frame), [layout, id, frame]);
   return (
     <g className="lineage-field__family" aria-hidden="true">
-      <rect x={0} y={0} width={width} height={height} className="lineage-field__veil" />
+      {/* The veil stops above the release axis, whose names stay readable. */}
+      <rect x={0} y={0} width={width} height={Math.max(0, frame.near.bottom + 12)} className="lineage-field__veil" />
       {drawn.edges.map((e, i) => (
         <path key={`e${i}`} d={e.d} className={`lineage-field__edge${e.fan ? " lineage-field__edge--fan" : ""}`} />
       ))}

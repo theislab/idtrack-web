@@ -467,3 +467,59 @@
     content: none;
   }
 }
+
+/* ---- The replay of a path (components/figure/Replay.tsx): one control for Explore and Method -------------------- */
+
+.replay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+/* At rest one button; once started, Pause, Previous and Next in one style, on one row at every width. */
+.replay__buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+.replay .button {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.replay__step {
+  animation: replay-in var(--dur-2) var(--ease-out);
+}
+
+@keyframes replay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replay__step {
+    animation: none;
+  }
+}
+
+/* The step it stands on: a sentence first, its ids and values on a quieter line under it. */
+.replay__readout {
+  flex: 1 1 24rem;
+  display: grid;
+  gap: 2px;
+  min-height: 3em;
+  font-size: var(--text-sm);
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+
+.replay__values {
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+}

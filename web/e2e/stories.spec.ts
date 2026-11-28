@@ -138,8 +138,12 @@ test("Explore: the replay writes the product of the scores so far and ends on th
   test.skip(!lineage?.result, "the server's showcase holds no journey up close for this graph");
   const best = lineage?.result?.candidates.find((c) => c.best);
   await page.goto(`/organisms?organism=${data.organism}`);
+  // At rest the replay is one button; started, it steps on with Next.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const play = page.getByRole("button", { name: "Replay the path" });
+  await play.scrollIntoViewIfNeeded();
+  await play.click();
   const next = page.getByRole("button", { name: "Next step" });
-  await next.scrollIntoViewIfNeeded();
   const readout = page.locator(".replay__readout");
   let scored = false;
   while (await next.isEnabled()) {

@@ -13,6 +13,7 @@ import {
   lastRelease,
   shortProduct,
   SKETCH,
+  sketchLanes,
   sketchLayout,
   sketchRows,
 } from "../src/lib/explore/sketch";
@@ -39,12 +40,23 @@ describe("a case's sketch", () => {
         expect(layout.rows.length).toBe(sketchRows(result).length);
         expect(layout.more !== null).toBe(genesNotDrawn(result) > 0);
         if (layout.more === null && !(result.path?.refused ?? []).length)
-          expect(layout.bottom).toBe(SKETCH.TOP + (layout.rows.length - 1) * SKETCH.PITCH + 4);
+          expect(layout.bottom).toBe(
+            SKETCH.TOP + (layout.lanes - 1) * SKETCH.LANE + (layout.rows.length - 1) * SKETCH.PITCH + 4,
+          );
+        // The best path takes a lane for each stable id it passes through.
+        expect(layout.lanes).toBe(Math.max(1, sketchLanes(result).length));
       }
     }
     // One row is shorter than three: no sketch holds the room of a taller one.
     const heights = new Set(answers.filter((r) => sketchLayout(r).form === "path").map((r) => sketchLayout(r).height));
     expect(heights.size).toBeGreaterThan(1);
+  });
+
+  it("draws the merge of the showcase on a lane for each of its six stable ids", () => {
+    // Human ENSG00000258574, read at 64 and walked back to 48: its best path passes through six stable ids.
+    const merge = answers.find((r) => r.query_id === "ENSG00000258574" && r.to_release === 48);
+    expect(merge).toBeDefined();
+    if (merge) expect(sketchLayout(merge).lanes).toBe(6);
   });
 
   it("draws an answer that reaches nothing as one lane, a name with another meaning as two", () => {

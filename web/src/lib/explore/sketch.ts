@@ -1,7 +1,7 @@
 // What a case's small figure draws (components/explore/CaseSketch.tsx): its rows and the stretch of releases it shows.
 import type { ConversionResult } from "../../api/types";
 import { candidateSteps } from "../home/caseKinds";
-import { isEnsembl, marksOf } from "../home/journeyModel";
+import { isEnsembl, journeyModel, marksOf, stableRuns } from "../home/journeyModel";
 
 /** The rows a sketch draws: the best candidate first, then up to two others (a split's or a tie's). */
 export function sketchRows(result: ConversionResult): { candidate: number; strong: boolean; from: number }[] {
@@ -21,16 +21,15 @@ export function sketchRows(result: ConversionResult): { candidate: number; stron
   ];
 }
 
-/** The geometry of a sketch, top to bottom (px): the overview strip of the graph's whole axis (its line at
- *  `OVERVIEW_Y`, its end releases written beside it, every glyph of their text inside the drawing), the view's top
- *  (the bands, their names on its first line), the first row's line and the rows' pitch; under the last thing drawn,
- *  `AIR` and the release axis with its labels (`AXIS_ROOM`). */
+/** The geometry of a sketch, top to bottom (px): the view's top (the bands, their names on its first line), the first
+ *  row's line and the rows' pitch; under the last thing drawn, `AIR` and the release axis with its labels
+ *  (`AXIS_ROOM`). */
 export const SKETCH = {
-  OVERVIEW_Y: 7,
-  OVERVIEW_TEXT_Y: 11,
-  VIEW_TOP: 30,
-  TOP: 56,
+  VIEW_TOP: 2,
+  TOP: 30,
   PITCH: 16,
+  /** The best path's lanes, one per stable id it passes through, stepped down at each change of id. */
+  LANE: 10,
   /** A lane of its own with its words on a line above it (a retired gene, a name with another meaning). */
   LANE_PITCH: 30,
   AIR: 12,
@@ -41,12 +40,20 @@ export const SKETCH = {
  *  line of "+N more genes", a reading at one release as three marks in one column, the lanes of a name with another
  *  meaning or of a retired gene (each with its words above it), and a refused step. The figure is as tall as what it
  *  draws, plus a little air and its axis: no card of the gallery holds an empty band. */
+/** The stable ids of an answer's best path, one lane each in the walk's order (the identifier's own first). */
+export function sketchLanes(result: ConversionResult): string[] {
+  const model = journeyModel(result);
+  return model ? [...new Set(stableRuns(model).map((r) => r.id))] : [];
+}
+
 export interface SketchLayout {
   /** The kind of drawing: a path (with the other genes' rows), one release read as a crossing, two lanes (a name with
    *  another meaning), or a gene whose life ends before the release asked. */
   form: "path" | "crossing" | "meaning" | "ended";
-  /** The y of each row drawn (the best path's first). */
+  /** The y of each row drawn (the best path's first: its first lane). */
   rows: number[];
+  /** The best path's lanes (one per stable id; 1 where it keeps one id). */
+  lanes: number;
   /** The y of the line "+N more genes", or null. */
   more: number | null;
   /** The y of the lowest mark drawn. */
@@ -64,6 +71,7 @@ export function sketchLayout(result: ConversionResult): SketchLayout {
   let ys: number[];
   let more: number | null = null;
   let bottom: number;
+  let lanes = 1;
   if (rows.length === 0) {
     form = "ended";
     ys = [TOP + 12];
@@ -79,16 +87,18 @@ export function sketchLayout(result: ConversionResult): SketchLayout {
     bottom = (ys[ys.length - 1] ?? TOP) + 4;
   } else {
     form = "path";
-    ys = rows.map((_, r) => TOP + r * PITCH);
-    bottom = (ys[ys.length - 1] ?? TOP) + 4;
+    lanes = Math.max(1, sketchLanes(result).length);
+    const below = (lanes - 1) * SKETCH.LANE;
+    ys = rows.map((_, r) => TOP + (r ? below : 0) + r * PITCH);
+    bottom = Math.max(ys[ys.length - 1] ?? TOP, TOP + below) + 4;
     if (genesNotDrawn(result) > 0) {
-      more = TOP + rows.length * PITCH + 4;
+      more = (ys[ys.length - 1] ?? TOP) + PITCH + 4;
       bottom = more + 3;
     }
     if ((result.path?.refused ?? []).length) bottom = Math.max(bottom, TOP + Math.min(2, rows.length) * PITCH + 2);
   }
   const axisY = Math.ceil(bottom + AIR);
-  return { form, rows: ys, more, bottom, axisY, height: axisY + AXIS_ROOM };
+  return { form, rows: ys, lanes, more, bottom, axisY, height: axisY + AXIS_ROOM };
 }
 
 /** The releases at which a gene exists (its `active` ranges, an open end at the graph's last release) as runs. */

@@ -77,10 +77,13 @@ describe("the figure of one answer", () => {
         expect(g.first).toBeLessThanOrEqual(g.last);
         expect(g.node.kind).toBe("ensembl_gene");
       }
-      // Genes on one lane never share a release.
+      // Genes on one lane never share a release, and are versions of one stable id: each id has a lane of its own.
       for (const a of model.genes)
         for (const b of model.genes)
-          if (a !== b && a.lane === b.lane) expect(a.last < b.first || b.last < a.first).toBe(true);
+          if (a !== b && a.lane === b.lane) {
+            expect(a.last < b.first || b.last < a.first).toBe(true);
+            expect(a.node.id.replace(/\.\d+$/, "")).toBe(b.node.id.replace(/\.\d+$/, ""));
+          }
       expect(model.span[0]).toBeLessThanOrEqual(Math.min(result.from_release, result.to_release));
       expect(model.span[1]).toBeGreaterThanOrEqual(Math.max(result.from_release, result.to_release));
     }

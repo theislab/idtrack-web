@@ -23,6 +23,7 @@ import { prose } from "../../lib/values";
 import { spaced } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { assemblyBands, releaseScale } from "../figure/releases";
+import { ReplayControls } from "../figure/Replay";
 import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { GeneBar, StepGlyph } from "../figure/glyphs";
@@ -560,41 +561,30 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
           </FigureNote>
         ) : null}
       </div>
-      <div className="replay" role="group" aria-label="Replay the path">
-        <button type="button" className="button replay__play" onClick={replay} aria-pressed={running}>
-          {running ? "Pause" : cursor !== null && cursor < total ? "Continue" : "Replay the path"}
-        </button>
-        <button
-          type="button"
-          className="button replay__step"
-          disabled={cursor === null || cursor <= 0}
-          onClick={() => {
-            setRunning(false);
-            setCursor((c) => (c === null ? null : Math.max(0, c - 1)));
-          }}
-        >
-          Previous step
-        </button>
-        <button
-          type="button"
-          className="button replay__step"
-          disabled={cursor !== null && cursor >= total}
-          onClick={() => {
-            setRunning(false);
-            setCursor((c) => (c === null ? 0 : Math.min(total, c + 1)));
-          }}
-        >
-          Next step
-        </button>
-        <output className="replay__readout" aria-live="polite">
-          {readout ? (
+      <ReplayControls
+        label="Replay the path"
+        start="Replay the path"
+        cursor={cursor}
+        total={total}
+        running={running}
+        onPlay={replay}
+        onBack={() => {
+          setRunning(false);
+          setCursor((c) => (c === null ? null : Math.max(0, c - 1)));
+        }}
+        onForward={() => {
+          setRunning(false);
+          setCursor((c) => (c === null ? 0 : Math.min(total, c + 1)));
+        }}
+        readout={
+          readout ? (
             <>
               <span className="replay__words">{readout.words}</span>{" "}
               <span className="replay__values mono">{readout.values}</span>
             </>
-          ) : null}
-        </output>
-      </div>
+          ) : null
+        }
+      />
     </>
   );
 }

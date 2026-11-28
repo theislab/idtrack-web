@@ -387,20 +387,13 @@
   stroke-linecap: round;
 }
 
+/* Each assembly a hairline band in the home's ink weights, alternate ones a step lighter. */
 .arows__serve {
-  fill: var(--ink-2);
+  fill: var(--ink-1);
 }
 
 .arows__serve--b {
-  fill: var(--ink-3);
-}
-
-.arows__name {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  fill: var(--paper);
-  pointer-events: none;
+  fill: var(--ink-2);
 }
 
 .arows__name--out {
@@ -709,6 +702,11 @@
   outline: none;
 }
 
+/* A column of figure b leads to that release's counts on the graph's page. */
+.idh__hit--link {
+  cursor: pointer;
+}
+
 .idh__hit--on {
   fill: var(--ink-1);
   fill-opacity: 0.06;
@@ -940,9 +938,6 @@
     background: CanvasText;
   }
 
-  .arows__name {
-    fill: Canvas;
-  }
 
   .arows__held,
   .arows__focus,

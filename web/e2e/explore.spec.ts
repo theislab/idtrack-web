@@ -289,20 +289,32 @@ test("Explore: the page's title says what it holds; the stories, then the graphs
     ).toBeVisible();
   await page.getByRole("tab", { name: /^The graphs/ }).click();
   await expect(page).toHaveURL(/tab=graphs/);
-  // The tab's name is not said again as a heading; its sums in a few words each, what each counts in a hover card:
-  // the history's markers of creation and retirement are among what IDTrack counts.
+  // The tab's name is not said again as a heading; its sums in a few words each, on one line without a control each;
+  // what each counts and the field it is summed from in one hover card: the history's markers of creation and
+  // retirement are among what IDTrack counts.
   await expect(page.getByRole("heading", { name: "The graphs this server holds" })).toHaveCount(0);
   await expect(page.locator(".home-facts")).toContainText("identifiers");
-  await page.getByRole("button", { name: 'What "identifiers" counts' }).click();
-  await expect(page.locator(".fact__definition")).toContainText("with the markers of an id's creation and retirement");
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: 'What "history edges" counts' }).click();
-  await expect(page.locator(".fact__definition")).toContainText(
+  await expect(page.locator(".home-facts .facts button")).toHaveCount(0);
+  await page.getByRole("button", { name: "How each is summed" }).click();
+  await expect(page.locator(".facts__sources")).toContainText("counts.nodes");
+  await expect(page.locator(".facts__sources")).toContainText("with the markers of an id's creation and retirement");
+  await expect(page.locator(".facts__sources")).toContainText(
     "from each id's creation to its retirement or the last release",
   );
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "How each is summed" }).click();
-  await expect(page.locator(".facts__sources")).toContainText("counts.nodes");
+  // Figure b in counts: every row on one scale, so equal counts are equal heights; a column leads to its release's
+  // counts on the graph's page.
+  const rows = page.locator(".idh-rows > li");
+  await expect(rows.first().locator("svg")).toBeVisible();
+  await expect(page.locator(".idh-rows__scale")).toContainText("Every row on one scale");
+  await expect(page.locator(".idh-rows .idh-rows__label .idh-rows__scale")).toHaveCount(0);
+  const column = rows.first().getByRole("link", { name: /^Release \d+:/ }).nth(5);
+  const release = /^Release (\d+):/.exec((await column.getAttribute("aria-label")) ?? "")?.[1];
+  await column.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/organisms/[a-z_]+\\?tab=history&release=${release ?? ""}`));
+  await page.goBack();
+  await page.getByRole("tab", { name: /^The graphs/ }).click();
   await expectAccessible(page);
 });
 
@@ -495,8 +507,10 @@ test("Explore: the journey up close states its answer's cautions and names a bri
     await expect(up.locator(".hero-figure__cautions")).toContainText(caution.label);
   const bridged = ensemblSteps(lineage).some((s) => s.step.kind === "bridge_near");
   if (bridged) await expect(up.locator(".fig-legend")).toContainText("A bridge, IDTrack's inference");
-  // The replay writes each step as a sentence, its ids on a line of their own.
-  await up.getByRole("button", { name: "Next step" }).click();
+  // The replay writes each step as a sentence, its ids on a line of their own; at rest it is one button.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(up.getByRole("button", { name: "Next step" })).toHaveCount(0);
+  await up.getByRole("button", { name: "Replay the path" }).click();
   await expect(page.locator(".replay__words")).toContainText(/^Step 1 of \d+\./);
   await expect(page.locator(".replay__values")).not.toBeEmpty();
   // The veil over the releases ahead is clipped to the plot: nothing of it reaches past the card's border.

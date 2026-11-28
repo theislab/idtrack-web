@@ -99,6 +99,8 @@ export function IdHistory({
   organism,
   label,
   focusRelease = null,
+  maxima = null,
+  releaseHref = null,
 }: {
   history: HistoryResponse;
   description: GraphDescription;
@@ -115,6 +117,10 @@ export function IdHistory({
   label: string;
   /** A release to show at once (an address's `?release=`): its column is focused, its exact counts in its note. */
   focusRelease?: number | null;
+  /** The counts' scales, shared by several graphs drawn as rows (Explore): one height means one count in every row. */
+  maxima?: { up: number; down: number; fan: number | null } | null;
+  /** Where a press or Enter on a release's column leads (Explore: that release's counts on the graph's page). */
+  releaseHref?: ((release: number) => string) | null;
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(900);
   const patternId = useId().replace(/:/g, "");
@@ -161,8 +167,8 @@ export function IdHistory({
   const axisY = (compact ? fanMid + fanH : keptBase) + 6;
   const height = axis ? axisY + 26 : axisY + 2;
   const drawn = columns.filter((c) => !c.first);
-  const upMax = share ? 1 : niceMax(Math.max(0, ...columns.map(changed)));
-  const downMax = share ? 1 : niceMax(Math.max(0, ...drawn.map((c) => c.created)));
+  const upMax = share ? 1 : (maxima?.up ?? niceMax(Math.max(0, ...columns.map(changed))));
+  const downMax = share ? 1 : (maxima?.down ?? niceMax(Math.max(0, ...drawn.map((c) => c.created))));
   const perPixel = Math.max(upMax / upRoom, downMax / downRoom) || 1;
   const upH = upMax / perPixel;
   const downH = downMax / perPixel;
@@ -171,7 +177,7 @@ export function IdHistory({
     ? fanMaxShare <= FAN_SHARE
       ? FAN_SHARE
       : niceMax(fanMaxShare * 100) / 100
-    : niceMax(Math.max(0, ...columns.map((c) => Math.max(c.fanOut ?? 0, c.fanIn ?? 0))));
+    : (maxima?.fan ?? niceMax(Math.max(0, ...columns.map((c) => Math.max(c.fanOut ?? 0, c.fanIn ?? 0)))));
   const keptMax = niceMax(Math.max(0, ...columns.map((c) => c.kept)));
   const genesMax = niceMax(Math.max(0, ...columns.map((c) => c.genes)));
   // A value above zero is never drawn thinner than a hairline: it would read as none.
@@ -197,7 +203,7 @@ export function IdHistory({
         ? `${percent(s.changed)} of the ids active before changed or retired into it; ${columnWords(c)}`
         : columnWords(c);
     const cases = through(c);
-    return `Release ${c.release}: ${groupedInteger(c.genes)} gene ids active; ${changedWords}; ${c.first ? "the graph's first release" : `${groupedInteger(c.created)} created`}${cases.length ? `; ${cases.length === 1 ? "1 conversion of this server passes" : `${cases.length} conversions of this server pass`} through it, Enter opens the first` : ""}`;
+    return `Release ${c.release}: ${groupedInteger(c.genes)} gene ids active; ${changedWords}; ${c.first ? "the graph's first release" : `${groupedInteger(c.created)} created`}${cases.length ? `; ${cases.length === 1 ? "1 conversion of this server passes" : `${cases.length} conversions of this server pass`} through it${releaseHref ? "" : ", Enter opens the first"}` : ""}${releaseHref ? "; Enter opens its counts" : ""}`;
   };
   const hatch = `idh-hatch-${patternId}`;
   // The release an address names is focused once, when the figure is first drawn with its columns.
@@ -338,15 +344,22 @@ export function IdHistory({
               y={bandsTop}
               width={Math.max(scale.step, 6)}
               height={axisY - bandsTop}
-              className={`idh__hit${roving.focused === i ? " idh__hit--on" : ""}`}
-              role="img"
+              className={`idh__hit${roving.focused === i ? " idh__hit--on" : ""}${releaseHref ? " idh__hit--link" : ""}`}
+              role={releaseHref ? "link" : "img"}
               aria-label={columnLabel(c, i)}
               {...bound}
+              onClick={
+                releaseHref
+                  ? () => {
+                      navigate(releaseHref(c.release));
+                    }
+                  : undefined
+              }
               onKeyDown={(event: KeyboardEvent) => {
-                const first = cases[0];
-                if ((event.key === "Enter" || event.key === " ") && first) {
+                const to = releaseHref ? releaseHref(c.release) : cases[0] ? hrefOf(cases[0]) : null;
+                if ((event.key === "Enter" || event.key === " ") && to) {
                   event.preventDefault();
-                  navigate(hrefOf(first));
+                  navigate(to);
                   return;
                 }
                 bound.onKeyDown(event);

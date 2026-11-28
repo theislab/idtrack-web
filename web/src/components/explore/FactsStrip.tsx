@@ -1,13 +1,30 @@
 // What this server holds, summed from its graphs as /organisms describes them: the graphs, the releases they span,
 // their assemblies, and the counts of their builds (identifiers, steps of Ensembl's id history, links to other
 // databases: IDTrack's nodes, history edges and cross-reference edges, each said as what IDTrack counts, its markers
-// of an id's creation and retirement included), with the external databases. Each number says in a few words what it
-// counts, the rest in a hover card on its (i); the caption under the strip names the endpoint in one line, and how
-// each number is summed from it in a hover card.
+// of an id's creation and retirement included), with the external databases. One line of figures over a hairline,
+// each number with a few words of what it counts; the caption under it names the endpoint, and one hover card ("How
+// each is summed") says what each counts in full and the field it is summed from.
 import { useId } from "react";
 import type { GraphDescription } from "../../api/types";
 import { facts } from "../../lib/explore/facts";
 import { HoverCard } from "../v2/HoverCard";
+
+/** A field's words with its dotted names in the monospaced face. */
+function Source({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\b[a-z_]+(?:\.[a-z_]+)?\b(?=,))/).map((part, k) =>
+        k % 2 ? (
+          <span key={k} className="mono">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
 
 export function FactsStrip({ organisms }: { organisms: readonly GraphDescription[] }) {
   const id = useId();
@@ -18,19 +35,7 @@ export function FactsStrip({ organisms }: { organisms: readonly GraphDescription
       <dl className="facts" aria-describedby={`${id}-caption`}>
         {list.map((f) => (
           <div key={f.key} className="fact">
-            <dt className="fact__label">
-              {f.label}
-              {f.definition ? (
-                <HoverCard
-                  className="hint"
-                  triggerClassName="hint__trigger"
-                  label={`What "${f.label}" counts`}
-                  trigger={<span className="hint__mark" aria-hidden="true" />}
-                >
-                  <p className="fact__definition">{f.definition}</p>
-                </HoverCard>
-              ) : null}
-            </dt>
+            <dt className="fact__label">{f.label}</dt>
             <dd className="fact__value mono">{f.value}</dd>
           </div>
         ))}
@@ -41,16 +46,11 @@ export function FactsStrip({ organisms }: { organisms: readonly GraphDescription
           <ul className="facts__sources">
             {list.map((f) => (
               <li key={f.key}>
-                {f.label}:{" "}
-                {f.source.split(/(\b[a-z_]+(?:\.[a-z_]+)?\b(?=,))/).map((part, k) =>
-                  k % 2 ? (
-                    <span key={k} className="mono">
-                      {part}
-                    </span>
-                  ) : (
-                    part
-                  ),
-                )}
+                <strong>{f.label}</strong>
+                {f.definition ? <span className="fact__definition"> · {f.definition}</span> : null}{" "}
+                <span className="muted">
+                  (<Source text={f.source} />)
+                </span>
               </li>
             ))}
           </ul>

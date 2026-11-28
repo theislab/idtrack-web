@@ -5,7 +5,7 @@
 // with whether the benchmarks measured this very graph. Every value is the api's, IDTrack's documentation's or the
 // benchmarks' published results'.
 import { docsPage } from "../lib/links";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { api, ApiError, TimeoutError, UnreachableError, type AnyRequestError } from "../api/client";
 import type { AssemblyDescription, GraphDescription, GraphVersion, HistoryResponse } from "../api/types";
 import { AssemblyRows } from "../components/explore/AssemblyRows";
@@ -24,13 +24,12 @@ import { OrganismAssemblies } from "../components/explore/OrganismAssemblies";
 import { FactsStrip } from "../components/explore/FactsStrip";
 import {
   caseMarks,
-  changed,
   fansCounted,
   historyColumns,
+  historyMaxima,
   historyHeight,
   kindWords,
   largestFan,
-  niceMax,
   tallest,
 } from "../lib/explore/history";
 import { ReleaseTicks } from "../components/figure/axis";
@@ -227,14 +226,31 @@ function failureWords(error: AnyRequestError): string {
   return error.message;
 }
 
-function HistoryRow({ graph, releases, share }: { graph: GraphDescription; releases: number[]; share: boolean }) {
+type Maxima = ReturnType<typeof historyMaxima>;
+
+/** One graph's row of figure b: its name, then its history on the shared axis, in counts on the scale every row shares
+ *  (`maxima`, the largest of the rows read so far), or in shares; it says its own largest counts to the figure. */
+function HistoryRow({
+  graph,
+  releases,
+  share,
+  maxima,
+  onMaxima,
+}: {
+  graph: GraphDescription;
+  releases: number[];
+  share: boolean;
+  maxima: Maxima | null;
+  onMaxima: (organism: string, maxima: Maxima) => void;
+}) {
   const answer = useHistory(graph.organism);
-  const columns = answer.state === "done" ? historyColumns(answer.answer.data) : [];
-  const up = niceMax(Math.max(0, ...columns.map(changed)));
-  const down = niceMax(Math.max(0, ...columns.filter((c) => !c.first).map((c) => c.created)));
-  const fan = fansCounted(columns)
-    ? niceMax(Math.max(0, ...columns.map((c) => Math.max(c.fanOut ?? 0, c.fanIn ?? 0))))
-    : null;
+  const own = useMemo(
+    () => (answer.state === "done" ? historyMaxima(historyColumns(answer.answer.data)) : null),
+    [answer],
+  );
+  useEffect(() => {
+    if (own) onMaxima(graph.organism, own);
+  }, [own, graph.organism, onMaxima]);
   return (
     <li>
       <div className="idh-rows__label">
@@ -242,17 +258,6 @@ function HistoryRow({ graph, releases, share }: { graph: GraphDescription; relea
           <em>{organismName(graph.organism)}</em>
           {commonName(graph.organism) ? <span className="arows__common">{commonName(graph.organism)}</span> : null}
         </Link>
-        {columns.length && !share ? (
-          <span className="idh-rows__scale">
-            scales to <span className="mono">{groupedInteger(up)}</span> changed,{" "}
-            <span className="mono">{groupedInteger(down)}</span> created
-            {fan === null ? null : (
-              <>
-                , <span className="mono">{groupedInteger(fan)}</span> split or merged
-              </>
-            )}
-          </span>
-        ) : null}
       </div>
       {answer.state === "done" ? (
         <IdHistory
@@ -263,6 +268,8 @@ function HistoryRow({ graph, releases, share }: { graph: GraphDescription; relea
           share={share}
           axis={false}
           organism={graph.organism}
+          maxima={maxima}
+          releaseHref={(release) => href(`/organisms/${graph.organism}`, { tab: "history", release })}
           label={`Ensembl's id history of the ${organismName(graph.organism)} graph, release by release${share ? ", as shares of the gene ids active" : ""}`}
         />
       ) : answer.state === "failed" ? (
@@ -277,14 +284,31 @@ function HistoryRow({ graph, releases, share }: { graph: GraphDescription; relea
   );
 }
 
+/** The largest of each count over the rows read (the fan only over those that count it). */
+function sharedMaxima(all: readonly Maxima[]): Maxima | null {
+  if (!all.length) return null;
+  const fans = all.flatMap((m) => (m.fan === null ? [] : [m.fan]));
+  return {
+    up: Math.max(...all.map((m) => m.up)),
+    down: Math.max(...all.map((m) => m.down)),
+    fan: fans.length ? Math.max(...fans) : null,
+  };
+}
+
 const MODES = [
-  { value: "counts", words: "Counts", note: "each graph on its own scale" },
+  { value: "counts", words: "Counts", note: "every graph on one scale" },
   { value: "shares", words: "Share of the gene ids active", note: "every graph on one axis, 0 to 100 %" },
 ] as const;
 
 function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescription[]; releases: number[] }) {
   const [mode, setMode] = useState<"counts" | "shares">("counts");
   const share = mode === "shares";
+  // Every row in counts on one scale: the largest of each count over the graphs read.
+  const [read, setRead] = useState<Record<string, Maxima>>({});
+  const onMaxima = useCallback((organism: string, m: Maxima) => {
+    setRead((r) => (r[organism] === m ? r : { ...r, [organism]: m }));
+  }, []);
+  const maxima = sharedMaxima(Object.values(read));
   const { ref, width } = useWidth<HTMLDivElement>(900);
   if (!organisms.length) return null;
   const scale = releaseScale(releases, 4, width - 8);
@@ -311,9 +335,33 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
           ),
         }))}
       />
+      <p className="idh-rows__scale">
+        {share ? (
+          "Every row on one axis: 0 to 100 % of the gene ids active (the splits and merges on 0 to 10 %)"
+        ) : maxima ? (
+          <>
+            Every row on one scale: <span className="mono">{groupedInteger(maxima.up)}</span> changed,{" "}
+            <span className="mono">{groupedInteger(maxima.down)}</span> created
+            {maxima.fan === null ? null : (
+              <>
+                , <span className="mono">{groupedInteger(maxima.fan)}</span> split or merged
+              </>
+            )}
+          </>
+        ) : (
+          "\u00a0"
+        )}
+      </p>
       <ul className="idh-rows">
         {organisms.map((o) => (
-          <HistoryRow key={o.organism} graph={o} releases={releases} share={share} />
+          <HistoryRow
+            key={o.organism}
+            graph={o}
+            releases={releases}
+            share={share}
+            maxima={share ? null : maxima}
+            onMaxima={onMaxima}
+          />
         ))}
       </ul>
       <div className="idh-rows__axis" ref={ref} aria-hidden="true">
@@ -339,11 +387,12 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
           those that two or more are mapped to (a merge, downward).{" "}
           {share
             ? "As shares: what changed into a release over the gene ids active at the release before it, and the ids created over those active at the release, every graph on one axis from 0 to 100 % (the splits and merges on 0 to 10 %)."
-            : "As counts: each row has its own scale, its largest values written at the left."}{" "}
+            : "As counts: every row on one scale, its largest values written above the rows, so that one height is one count in every row."}{" "}
           The edges that keep an id and its version (a re-mapping to itself) are counted in each release&apos;s note and
           drawn on each graph&apos;s page. The ids of a graph&apos;s first release are where the graph begins and are
           not drawn. The tallest columns are not all changes of assembly: each graph&apos;s page names its tallest and
-          says which are. Focus a row and use the arrow keys for each release&apos;s exact counts.
+          says which are. Focus a row and use the arrow keys for each release&apos;s exact counts; a press or Enter on a
+          column opens that release&apos;s counts on the graph&apos;s page.
         </CaptionMore>
       </p>
     </section>

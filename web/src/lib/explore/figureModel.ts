@@ -95,15 +95,20 @@ export function figureModel(result: ConversionResult): FigureModel | null {
   if (current === null && isGene(answer.gene)) current = { id: answer.gene, start: from };
   if (current) held.push({ id: current.id, first: current.start, last: to });
 
-  // Lanes: a gene goes on the first lane where it shares no release with a gene already there (one lineage, one lane).
+  // Lanes: one per stable id, in the walk's order, so that each change of id steps to a lane of its own (the answer's
+  // path view's grammar); a gene of an id whose lane it would share a release on takes a new lane.
   const laneEnds: [number, number][][] = [];
+  const laneOfId = new Map<string, number>();
   const genes: FigureGene[] = held.map((h, order) => {
     const first = Math.min(h.first, h.last);
     const last = Math.max(h.first, h.last);
-    let lane = laneEnds.findIndex((spans) => spans.every(([a, b]) => last < a || first > b));
-    if (lane === -1) {
+    const stable = h.id.replace(/\.\d+$/, "");
+    const free = (k: number) => (laneEnds[k] ?? []).every(([a, b]) => last < a || first > b);
+    let lane = laneOfId.get(stable) ?? -1;
+    if (lane === -1 || !free(lane)) {
       lane = laneEnds.length;
       laneEnds.push([]);
+      laneOfId.set(stable, lane);
     }
     laneEnds[lane]?.push([first, last]);
     const node = nodes.get(h.id);

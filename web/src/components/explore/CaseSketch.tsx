@@ -14,7 +14,7 @@
 import { useEffect, useState } from "react";
 import type { ConversionResult, GraphDescription } from "../../api/types";
 import { candidateSteps } from "../../lib/home/caseKinds";
-import { isEnsembl, marksOf } from "../../lib/home/journeyModel";
+import { isEnsembl, journeyModel, marksOf, stableRuns } from "../../lib/home/journeyModel";
 import { clearEnds } from "../../lib/home/rowMarks";
 import { releaseRanges } from "../../lib/numbers";
 import {
@@ -32,6 +32,7 @@ import { isEvent, type Glyph } from "../figure/glyph";
 import { middleCut, textWidth } from "../figure/labels";
 import { assemblyBands, releaseScale, type ReleaseScale } from "../figure/releases";
 import { useWidth } from "../figure/useWidth";
+import { ForkStubs } from "./JourneysFigure";
 
 const ROW_GLYPH: Partial<Record<string, Glyph>> = {
   version: "version",
@@ -89,10 +90,6 @@ function runsIn(axis: readonly number[], releases: readonly number[]): [number, 
 
 const CLEAR = 9;
 
-/** The overview's line stands this far in from the drawing's edges, its end releases `OVERVIEW_GAP` outside its ends:
- *  a hairline that opens from the stretch at an end passes at least 4 px from them. */
-const OVERVIEW_INSET = 36;
-const OVERVIEW_GAP = 12;
 
 /** The words above a lane: `lead` (releases) then an identifier, the identifier cut in its middle where the line is too
  *  short (never the releases), set from `x` towards the side with room, inside [lo, hi]. */
@@ -106,56 +103,6 @@ function laneWords(lead: string, id: string, symbol: string | null, x: number, l
   const w = textWidth(text);
   const start = Math.max(lo, Math.min(x, hi - w));
   return { text, x: start };
-}
-
-/** The overview strip: the graph's whole axis, its assembly changes, the stretch drawn marked on it, and two solid
- *  hairlines that open from the stretch to the view (ending at the view's top, clear of every label). */
-function Overview({
-  all,
-  bands,
-  scale,
-  width,
-  lo,
-  hi,
-}: {
-  all: readonly number[];
-  bands: ReturnType<typeof assemblyBands>;
-  scale: ReleaseScale;
-  width: number;
-  lo: number;
-  hi: number;
-}) {
-  const { OVERVIEW_Y: y, OVERVIEW_TEXT_Y: ty, VIEW_TOP } = SKETCH;
-  const firstAll = all[0] ?? 0;
-  const lastAll = all[all.length - 1] ?? 0;
-  const overview = releaseScale(all, OVERVIEW_INSET, width - OVERVIEW_INSET);
-  const a = overview.x(lo - 0.5);
-  const b = overview.x(hi + 0.5);
-  return (
-    <g className="case-sketch__overview" aria-hidden="true">
-      <text x={overview.x0 - OVERVIEW_GAP} y={ty} textAnchor="end" className="fig-axis__label">
-        {firstAll}
-      </text>
-      <text x={overview.x1 + OVERVIEW_GAP} y={ty} textAnchor="start" className="fig-axis__label">
-        {lastAll}
-      </text>
-      <line x1={overview.x0} x2={overview.x1} y1={y} y2={y} className="case-sketch__axis" />
-      {bands.slice(1).map((band) => (
-        <line
-          key={band.first}
-          x1={overview.x(band.first - 0.5)}
-          x2={overview.x(band.first - 0.5)}
-          y1={y - 3}
-          y2={y + 3}
-          className="case-sketch__change"
-        />
-      ))}
-      <rect x={a} y={y - 2} width={Math.max(3, b - a)} height={4} className="case-sketch__window" />
-      {/* Down from the stretch's ends until clear of the written releases, then open to the view's top corners. */}
-      <polyline points={`${a},${y + 2} ${a},${ty + 7} ${scale.x0},${VIEW_TOP - 4}`} className="case-sketch__zoom" />
-      <polyline points={`${b},${y + 2} ${b},${ty + 7} ${scale.x1},${VIEW_TOP - 4}`} className="case-sketch__zoom" />
-    </g>
-  );
 }
 
 export function CaseSketch({
@@ -185,25 +132,18 @@ export function CaseSketch({
   const scale = releaseScale(releases, 8, width - 8);
   const bands = assemblyBands(graph);
   const layout: SketchLayout = sketchLayout(result);
-  const { VIEW_TOP } = SKETCH;
+  const { VIEW_TOP, AXIS_ROOM } = SKETCH;
   const lo = releases[0] ?? all[0] ?? 0;
   const hi = releases[releases.length - 1] ?? lastAll;
-  // The overview strip only where the sketch is a stretch of the axis; a sketch of the whole axis is its own overview.
-  const zoomed = lo !== all[0] || hi !== lastAll;
+  // Every sketch of the gallery stands in one room, its release axis on one baseline at the room's foot.
+  const height = Math.max(layout.height, room ?? 0);
+  const axisY = height - AXIS_ROOM;
   return (
-    <div className="case-sketch fig" ref={ref} style={{ height: Math.max(layout.height, room ?? 0) }}>
+    <div className="case-sketch fig" ref={ref} style={{ height }}>
       {near ? (
-        <svg width={width} height={layout.height} role="img" aria-label={label} className="case-sketch__svg">
-          {zoomed ? <Overview all={all} bands={bands} scale={scale} width={width} lo={lo} hi={hi} /> : null}
-          <Bands
-            bands={bands}
-            scale={scale}
-            top={VIEW_TOP}
-            bottom={layout.axisY - 2}
-            labelY={VIEW_TOP + 12}
-            view={[0, width]}
-          />
-          <ReleaseTicks scale={scale} y={layout.axisY} releases={releases} bounds={[0, width]} />
+        <svg width={width} height={height} role="img" aria-label={label} className="case-sketch__svg">
+          <Bands bands={bands} scale={scale} top={VIEW_TOP} bottom={axisY - 2} labelY={VIEW_TOP + 12} view={[0, width]} />
+          <ReleaseTicks scale={scale} y={axisY} releases={releases} bounds={[0, width]} />
           {layout.form === "ended" ? (
             <Ended result={result} scale={scale} layout={layout} life={life} lived={lived} width={width} />
           ) : layout.form === "meaning" ? (
@@ -361,6 +301,62 @@ function Crossing({ result, scale, layout }: { result: ConversionResult; scale: 
   );
 }
 
+/** A stretch of the best path on one stable id's lane, from where the walk enters it (`at`). */
+interface LaneSegment {
+  x0: number;
+  x1: number;
+  at: number;
+  lane: number;
+}
+
+/** The best path cut into its stable ids' stretches, each on its id's lane, from the path's start to its end. */
+function laneSegments(
+  runs: ReturnType<typeof stableRuns>,
+  laneIds: readonly string[],
+  start: number,
+  end: number,
+  xOf: (release: number) => number,
+): LaneSegment[] {
+  const out: LaneSegment[] = [];
+  let from = start;
+  runs.forEach((run, i) => {
+    const next = runs[i + 1];
+    const to = next?.from ? xOf(next.from.at) : end;
+    out.push({ x0: Math.min(from, to), x1: Math.max(from, to), at: from, lane: laneIds.indexOf(run.id) });
+    from = to;
+  });
+  return out;
+}
+
+/** The lane of the stretch a mark at x stands on (the later one where two meet: a step stands on the id it enters). */
+function laneAt(segments: readonly LaneSegment[], x: number): number {
+  let lane = segments[0]?.lane ?? 0;
+  for (const sg of segments) if (x >= sg.x0 - 0.5 && x <= sg.x1 + 0.5) lane = sg.lane;
+  return lane;
+}
+
+/** The best path over its lanes: each stable id's stretch a gene bar on its lane, each change of id a step between
+ *  two lanes, as the answer's path view draws it. */
+function BestLanes({ segments, laneY }: { segments: readonly LaneSegment[]; laneY: (lane: number) => number }) {
+  return (
+    <g className="case-sketch__lanes">
+      {segments.map((sg, k) => (
+        <GeneBar key={k} x0={sg.x0} x1={sg.x1} y={laneY(sg.lane)} size="thin" strong />
+      ))}
+      {segments.slice(1).map((sg, k) => (
+        <line
+          key={`s${k}`}
+          x1={sg.at}
+          x2={sg.at}
+          y1={laneY(segments[k]?.lane ?? 0)}
+          y2={laneY(sg.lane)}
+          className="case-sketch__stair"
+        />
+      ))}
+    </g>
+  );
+}
+
 /** The best path and the other genes' rows, with "+N more genes" and the refused steps. */
 function Paths({
   result,
@@ -379,6 +375,11 @@ function Paths({
   const from = result.from_release;
   const to = result.to_release;
   const y = (r: number) => layout.rows[r] ?? SKETCH.TOP + r * SKETCH.PITCH;
+  // The best path's lanes: one per stable id, entered at the step that reaches it (the walk's order), stepped down.
+  const model = journeyModel(result);
+  const runs = model ? stableRuns(model) : [];
+  const laneIds = [...new Set(runs.map((r) => r.id))];
+  const laneY = (lane: number) => y(0) + lane * SKETCH.LANE;
   const more = genesNotDrawn(result);
   const refused = (result.path?.refused ?? []).filter((s) => s.old_release !== null && s.new_release !== null);
   return (
@@ -398,6 +399,9 @@ function Paths({
         const x0 = Math.min(...xs);
         const x1 = Math.max(...xs);
         const yy = y(r);
+        // On the best path each mark stands on the lane of the id it is on (a step on the id it enters).
+        const segments = r === 0 ? laneSegments(runs, laneIds, ends.start, ends.end, scale.x) : [];
+        const yAt = (x: number) => (segments.length > 1 ? laneY(laneAt(segments, x)) : yy);
         const strong = row.strong;
         const bridge = own.filter((m) => m.kind === "bridge");
         return (
@@ -405,7 +409,11 @@ function Paths({
             {r > 0 ? (
               <line x1={scale.x(start)} x2={scale.x(start)} y1={y(0)} y2={yy} className="case-sketch__branch" />
             ) : null}
-            <GeneBar x0={x0} x1={x1} y={yy} size="thin" strong={strong} />
+            {segments.length > 1 ? (
+              <BestLanes segments={segments} laneY={laneY} />
+            ) : (
+              <GeneBar x0={x0} x1={x1} y={yy} size="thin" strong={strong} />
+            )}
             {bridge.length >= 2 ? (
               <line
                 x1={scale.x(bridge[0]?.at ?? lo)}
@@ -419,10 +427,24 @@ function Paths({
               <StepGlyph
                 glyph={result.from_databases.some((d) => !isEnsembl(d)) ? "read" : "form"}
                 x={ends.start}
-                y={yy}
+                y={yAt(ends.start)}
                 size="thin"
               />
             ) : null}
+            {r === 0
+              ? own.map((m) =>
+                  m.step.kind === "history" && (m.step.splits || m.step.merges) ? (
+                    <ForkStubs
+                      key={`f${m.number}`}
+                      x={scale.x(m.at)}
+                      y={yAt(scale.x(m.at))}
+                      splits={m.step.splits}
+                      merges={m.step.merges}
+                      reach={1.2}
+                    />
+                  ) : null,
+                )
+              : null}
             {own.map((m) => {
               if (m.kind === "bridge" && m.step.kind !== "bridge_near") return null;
               const glyph = m.kind === "bridge" ? "bridge" : m.kind === "final" ? null : ROW_GLYPH[m.kind];
@@ -431,7 +453,7 @@ function Paths({
                   key={m.number}
                   glyph={glyph}
                   x={scale.x(m.at)}
-                  y={yy}
+                  y={yAt(scale.x(m.at))}
                   size="thin"
                   strong={strong}
                   event={glyph === "handoff" && isEvent(m.step)}
@@ -441,11 +463,11 @@ function Paths({
             {result.final_database !== null &&
             !isEnsembl(result.final_database) &&
             own.some((m) => m.kind === "final") ? (
-              <StepGlyph glyph="final" x={ends.end} y={yy} size="thin" strong={strong} />
+              <StepGlyph glyph="final" x={ends.end} y={yAt(ends.end)} size="thin" strong={strong} />
             ) : (
               <rect
                 x={ends.end - 3}
-                y={yy - 3}
+                y={yAt(ends.end) - 3}
                 width={6}
                 height={6}
                 className={strong ? "jr-end" : "jr-end case-sketch__end--weak"}
