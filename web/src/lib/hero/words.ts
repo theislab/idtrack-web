@@ -121,7 +121,7 @@ export function journeyKind(result: ConversionResult, caseKind?: string): string
 }
 
 /** The answer of a journey: its best candidates, joined ("no answer" where none). */
-export function journeyAnswer(result: ConversionResult): string {
+function journeyAnswer(result: ConversionResult): string {
   return (
     result.candidates
       .filter((c) => c.best)

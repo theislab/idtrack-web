@@ -224,7 +224,7 @@ export interface HeroRoom {
 }
 
 /** How far short of a wide window's right edge a picture may run (CSS px). */
-export const WIDE_MARGIN = 48;
+const WIDE_MARGIN = 48;
 
 /** The right edge a picture may reach in a hero `width` wide whose content column ends at `right` (`HeroRoom.reach`). */
 export function reachOf(width: number, right: number): number {
