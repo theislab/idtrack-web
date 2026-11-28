@@ -945,7 +945,7 @@ function drawRope(
     context.lineTo(left, y + slant + strand);
     context.closePath();
     context.fill();
-    context.strokeStyle = css(dark ? [0, 0, 0] : (colours[hue] ?? [0, 0, 0]), (dark ? 0.35 : 0.9) * r.alpha * ink);
+    context.strokeStyle = css(dark ? [0, 0, 0] : (colours[hue] ?? [0, 0, 0]), (dark ? 0.35 : 0.6) * r.alpha * ink);
     context.lineWidth = Math.max(0.5, strand * 0.22);
     context.beginPath();
     context.moveTo(left, y + slant);
@@ -954,7 +954,7 @@ function drawRope(
   }
   const light = context.createLinearGradient(left, 0, left + w, 0);
   light.addColorStop(0, `rgb(0 0 0 / ${(0.3 * ink).toFixed(3)})`);
-  light.addColorStop(0.3, `rgb(255 255 255 / ${((dark ? 0.16 : 0.38) * ink).toFixed(3)})`);
+  light.addColorStop(0.3, `rgb(255 255 255 / ${((dark ? 0.16 : 0.45) * ink).toFixed(3)})`);
   light.addColorStop(0.55, "rgb(0 0 0 / 0)");
   light.addColorStop(1, `rgb(0 0 0 / ${(0.42 * ink).toFixed(3)})`);
   context.fillStyle = light;
