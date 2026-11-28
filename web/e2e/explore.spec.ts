@@ -579,7 +579,7 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
     await page.getByRole("searchbox", { name: "An id of this graph" }).fill(missing);
     await page.getByRole("searchbox", { name: "An id of this graph" }).press("Enter");
     await expect(page.locator(".lineage-field__readout")).toContainText(`${missing} is not among`);
-    await expect(page.locator(".lineage-field__readout")).not.toContainText(`${id} `);
+    await expect(page.locator(".lineage-field__readout")).not.toContainText("active at");
     await page.goto(`/organisms/${data.organism}?tab=history&id=${id}`);
     await expect(page.locator(".lineage-field__readout")).toContainText(id);
   }
