@@ -15,7 +15,7 @@ async function showcaseOf(page: Page, organism: string): Promise<ShowcaseRespons
   return (await (await page.request.get(`/api/v1/organisms/${organism}/showcase`)).json()) as ShowcaseResponse;
 }
 
-/** The gallery's cases (every case but the journey up close, the handoff card the most convoluted handoff). */
+/** The gallery's cases: every case but the journey up close, in the showcase's order. */
 const casesOf = (showcase: ShowcaseResponse) =>
   storiesOf(showcase).cases.filter((c) => c.result !== null && isCaseKind(c.kind));
 

@@ -8,16 +8,19 @@ import { isCaseKind } from "../src/lib/home/caseKinds";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
 import { data, expectAccessible, isPhone, waitForResult } from "./helpers";
 
-async function casesOf(page: Page): Promise<{ kind: string; href: string; identifier: string }[]> {
+async function casesOf(page: Page): Promise<{ kind: string; href: string; identifier: string; place: string }[]> {
   const showcase = (await (
     await page.request.get(`/api/v1/organisms/${data.organism}/showcase`)
   ).json()) as ShowcaseResponse;
-  return showcase.cases
-    .filter((c) => c.result !== null && c.result.candidates.some((x) => x.best) && isCaseKind(c.kind))
+  // Every case's place in the one sequence of the showcase (the strip above its answer, the gallery, the palette).
+  const known = showcase.cases.filter((c) => isCaseKind(c.kind));
+  return known
+    .filter((c) => c.result?.candidates.some((x) => x.best) === true)
     .map((c) => ({
       kind: c.kind,
       href: caseHref(caseQueryOf(data.organism, c.query)),
       identifier: c.query.identifier,
+      place: `Case ${known.indexOf(c) + 1} of ${known.length}`,
     }));
 }
 
@@ -36,6 +39,8 @@ test("every convoluted case: the verdict, its cautions, the tabs, the toolbar an
     const where = `${item.kind} ${item.identifier}`;
     await page.goto(item.href);
     await waitForResult(page);
+    // Its answer says its place among the showcase's cases.
+    await expect(page.locator(".case-tour"), where).toContainText(item.place);
     // The verdict's answer is on the first screen.
     const answer = page.locator(".answer__flow");
     const box = await answer.boundingBox();
