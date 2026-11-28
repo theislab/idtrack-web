@@ -143,7 +143,9 @@ export function IdMenu({
       key: "ensembl",
       node: (
         <a href={history} target="_blank" rel="noreferrer">
-          Ensembl&apos;s id history<span aria-hidden="true"> ↗</span>
+          <span>
+            Ensembl&apos;s id history<span aria-hidden="true"> ↗</span>
+          </span>
           <Note>of the gene, on Ensembl&apos;s site, in a new tab</Note>
         </a>
       ),
