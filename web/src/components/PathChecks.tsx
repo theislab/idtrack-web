@@ -70,8 +70,8 @@ function BridgeTable({
       <TableFrame label={label} className="table-frame--cards">
         <table className="table table--bridges table--cards">
           <caption className="visually-hidden">
-            {label}: the gene it would leave, the gene it would enter, where the two lie, whether its rules allowed it, and each
-            id the two genes shared with its rule.
+            {label}: the gene it would leave, the gene it would enter, where the two lie, whether its rules allowed it,
+            and each id the two genes shared with its rule.
           </caption>
           <thead>
             <tr>

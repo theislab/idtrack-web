@@ -199,10 +199,9 @@ function ToolLines({ tool }: { tool: Tool }) {
 export function NotRanking() {
   return (
     <p className="bench-caveat bench-caveat--first" role="note">
-      <strong>Not a ranking of the tools.</strong> The lines ask what IDTrack answers, a string as its own release
-      named it; most tools read today&apos;s tables, so many of their disagreements are questions they do not claim
-      to answer, how many said under each tool (
-      <a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>the reading</a>).
+      <strong>Not a ranking of the tools.</strong> The lines ask what IDTrack answers, a string as its own release named
+      it; most tools read today&apos;s tables, so many of their disagreements are questions they do not claim to answer,
+      how many said under each tool (<a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>the reading</a>).
     </p>
   );
 }
