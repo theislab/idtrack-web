@@ -3,6 +3,7 @@
 // functions of the layout (lib/hero/lineageLayout.ts) and the renderer's frame (components/hero/field.ts).
 import { placeOf, type FieldFrame } from "../../components/hero/field";
 import { EDGE_FLOATS, runsOf, type LineageLayout } from "../hero/lineageLayout";
+import { groupedInteger } from "../numbers";
 
 /** The room under the field for its release axis (px). */
 const AXIS_ROOM = 40;
@@ -163,4 +164,11 @@ export function idsStarting(layout: LineageLayout, typed: string, most = 8): str
     if (out.length >= most) break;
   }
   return out;
+}
+
+/** The History tab's option of the field, with how many of the graph's ids it draws once they are known. */
+export function fieldOption(layout: LineageLayout | null): string {
+  return layout
+    ? `Ids, a line each (${groupedInteger(layout.shown)} of ${groupedInteger(layout.genes)})`
+    : "Ids, a line each";
 }

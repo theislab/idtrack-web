@@ -18,7 +18,9 @@ import { Tabs } from "../components/v2/Tabs";
 import { Expandable } from "../components/v2/Expandable";
 import { HoverCard } from "../components/v2/HoverCard";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import { fieldOption, LineageField, useLineageLayout } from "../components/explore/LineageField";
+import { LineageField } from "../components/explore/LineageField";
+import { fieldOption } from "../lib/explore/lineageView";
+import { useLineageLayout } from "../lib/explore/useLineageLayout";
 import { OrganismAssemblies } from "../components/explore/OrganismAssemblies";
 import { FactsStrip } from "../components/explore/FactsStrip";
 import {

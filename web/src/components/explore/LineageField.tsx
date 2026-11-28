@@ -12,8 +12,8 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type P
 import type { GraphDescription } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
 import { idAt, layoutLineages, runsOf, type LineageLayout } from "../../lib/hero/lineageLayout";
-import { loadLineageLayout } from "../../lib/hero/lineageLoad";
 import { api } from "../../api/client";
+import { erasOf, useLineageLayout } from "../../lib/explore/useLineageLayout";
 import {
   familyDrawing,
   idsStarting,
@@ -30,8 +30,6 @@ import {
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { href, navigate } from "../../lib/router";
-import { usePhone } from "../../lib/usePhone";
-import { useRequest } from "../../lib/useRequest";
 import { readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../hero/canvas";
 import { createField, fanSampling, fieldAt, placeOf, sampledGaps, type Field, type FieldFrame } from "../hero/field";
 import { sampledWords } from "../../lib/hero/words";
@@ -41,42 +39,12 @@ import { ErrorPanel } from "../ErrorPanel";
 import { CaptionMore } from "../v2/CaptionMore";
 import { Button, Link, Mono, Skeleton } from "../ui";
 
-/** The ids a wide screen and a phone ask for (whole families; the same sample as the home's picture). */
-const WIDE_LIMIT = 4_000;
-const NARROW_LIMIT = 1_500;
-
 /** The theme's inks (components/hero/canvas.ts); in the light theme the version grains (the history hue) are set a
  *  step toward the paper, so that the columns of grains of a busy release do not read as a grid over the lines. */
 function inks(element: Element): Inks {
   const read = readInks(element);
   if (read.dark) return read;
   return { ...read, history: read.history.map((c, i) => c + ((read.paper[i] ?? 1) - c) * 0.35) as Rgb };
-}
-
-/** The first releases of a graph's later assemblies, by which the field's lines are coloured by era. */
-function erasOf(description: GraphDescription): number[] {
-  return assemblyBands(description)
-    .slice(1)
-    .map((b) => b.first);
-}
-
-/** The field's layout of a graph, as a request's answer (made in the worker): one per organism, size and assembly
- *  changes, shared by every view that asks it (the History tab's option names its counts). */
-export function useLineageLayout(description: GraphDescription) {
-  const phone = usePhone();
-  const limit = phone ? NARROW_LIMIT : WIDE_LIMIT;
-  const organism = description.organism;
-  const eras = erasOf(description);
-  return useRequest(`lineage-layout|${organism}|${limit}|${eras.join(",")}`, (signal, fresh) =>
-    loadLineageLayout(organism, limit, eras, signal, fresh),
-  );
-}
-
-/** The History tab's option of the field, with how many of the graph's ids it draws once they are known. */
-export function fieldOption(layout: LineageLayout | null): string {
-  return layout
-    ? `Ids, a line each (${groupedInteger(layout.shown)} of ${groupedInteger(layout.genes)})`
-    : "Ids, a line each";
 }
 
 export function LineageField({

@@ -177,8 +177,27 @@ function AlikeList({
   onClose: (refocus: boolean) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  // Escape closes the list and gives the focus back to its row; the focus leaving the list closes it.
   useEffect(() => {
-    ref.current?.querySelector("a")?.focus();
+    const element = ref.current;
+    if (!element) return;
+    element.querySelector("a")?.focus();
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      close.current(true);
+    };
+    const onOut = (event: FocusEvent) => {
+      if (!(event.relatedTarget instanceof Node) || !element.contains(event.relatedTarget)) close.current(false);
+    };
+    element.addEventListener("keydown", onKey);
+    element.addEventListener("focusout", onOut);
+    return () => {
+      element.removeEventListener("keydown", onKey);
+      element.removeEventListener("focusout", onOut);
+    };
   }, []);
   const noteWidth = Math.min(320, width - 8);
   const left = Math.max(4, Math.min(width - noteWidth - 4, x - noteWidth / 2));
@@ -189,15 +208,6 @@ function AlikeList({
       role="group"
       aria-label={`${journeys.length} journeys of this shape`}
       style={{ left, top: y, width: noteWidth }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          onClose(true);
-        }
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onClose(false);
-      }}
     >
       <p className="fig-note__title">{journeys.length} journeys of this shape</p>
       <ul className="jr-alike-list__ids">
@@ -584,6 +594,7 @@ export function JourneysFigure({
   };
   // A row of several journeys of one shape lists them on a press; a row of one opens its answer.
   const [listed, setListed] = useState<number | null>(null);
+  const listedRow = listed === null ? null : (list[listed] ?? null);
   const openAnswer = (j: number) => {
     const journey = list[j];
     if (!journey) return;
@@ -1088,12 +1099,12 @@ export function JourneysFigure({
             : null}
         </g>
       </svg>
-      {listed !== null && list[listed] ? (
+      {listedRow ? (
         <AlikeList
-          journeys={[list[listed], ...(list[listed]?.alike ?? [])].filter((x): x is Journey => Boolean(x))}
+          journeys={[listedRow, ...(listedRow.alike ?? [])]}
           hrefOf={answerHref}
           x={noteX}
-          y={g.lineY(listed) + 14}
+          y={g.lineY(listed ?? 0) + 14}
           width={width}
           onClose={(refocus) => {
             setListed(null);
