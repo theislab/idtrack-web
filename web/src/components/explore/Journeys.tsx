@@ -16,7 +16,7 @@ import {
   journeyList,
   journeySets,
   legendMarks,
-  readDatabases,
+  setReading,
   type Journey,
   type LegendMark,
 } from "../../lib/home/journeys";
@@ -254,7 +254,7 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
                       <ul className="journeys-story__sets">
                         {ranked.map((set, s) => (
                           <li key={s}>
-                            {setDatabases(set, graph.snapshot_release, readDatabases(set).map(databaseLabel))}
+                            {setDatabases(set, graph.snapshot_release, setReading(set), databaseLabel)}
                           </li>
                         ))}
                       </ul>

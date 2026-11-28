@@ -5,6 +5,7 @@
 // databases a bridge passes through, the database the answer is given in).
 import type { Candidate, ConversionResult, PathStep } from "../../api/types";
 import { glyphOf } from "../../components/figure/glyph";
+import { stableId } from "../path/steps";
 import { bestSteps } from "./caseKinds";
 
 type MarkKind = "version" | "event" | "loop" | "handoff" | "entry" | "bridge" | "final" | "identity";
@@ -99,6 +100,27 @@ export function journeyModel(result: ConversionResult): JourneyModel | null {
     hi: Math.max(...releases),
     backward: to < from,
   };
+}
+
+/** The stable gene ids a journey's best path holds, in the walk's order, each with the mark at which the path enters
+ *  it (null for the first: the identifier's own gene, where the walk starts from an Ensembl gene, or else the first
+ *  gene a step reaches). A new id begins where a step enters a gene of another stable id (a history step between two
+ *  ids, the far side of a bridge). */
+export function stableRuns(m: JourneyModel): { id: string; from: JourneyMark | null }[] {
+  const genes = new Set((m.result.path?.nodes ?? []).filter((n) => n.kind === "ensembl_gene").map((n) => n.id));
+  const source = m.marks[0]?.step.source ?? null;
+  const first =
+    (source !== null && genes.has(source) ? source : null) ??
+    m.marks.map((mk) => mk.step.target).find((t) => genes.has(t)) ??
+    m.best[0]?.gene ??
+    m.result.query_id;
+  const runs: { id: string; from: JourneyMark | null }[] = [{ id: stableId(first), from: null }];
+  for (const mk of m.marks) {
+    if (!genes.has(mk.step.target)) continue;
+    const id = stableId(mk.step.target);
+    if (id !== runs[runs.length - 1]?.id) runs.push({ id, from: mk });
+  }
+  return runs;
 }
 
 /** The best answer's targets in words: one target, or a tie and its number of targets. */

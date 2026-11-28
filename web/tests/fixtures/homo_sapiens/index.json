@@ -1574,5 +1574,18 @@
   "status": 200,
   "content_type": "application/json",
   "file": "showcase.json"
+ },
+ {
+  "name": "convert_journey_first_id",
+  "method": "GET",
+  "path": "/organisms/homo_sapiens/convert",
+  "query": {
+   "identifier": "ENSG00000240318.1",
+   "explain": "true"
+  },
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "convert_journey_first_id.json"
  }
 ]

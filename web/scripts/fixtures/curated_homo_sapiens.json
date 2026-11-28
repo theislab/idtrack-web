@@ -217,5 +217,11 @@
       "from_release": 115,
       "to_release": 48
     }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_journey_first_id",
+    "identifier": "ENSG00000240318.1",
+    "arguments": {}
   }
 ]

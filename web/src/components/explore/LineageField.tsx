@@ -228,7 +228,12 @@ function FieldView({
   const find = () => {
     const i = idIndex(layout, query);
     setFound({ name: query.trim(), drawn: i >= 0 });
-    if (i < 0) return;
+    // A miss drops what was lifted before, so the readout says of the id searched that it is not drawn, never another
+    // id's words.
+    if (i < 0) {
+      setPicked(null);
+      return;
+    }
     const p = pickAt(layout, i, null);
     setPicked(p);
     const x = n > 1 ? p.k / (n - 1) : 0.5;

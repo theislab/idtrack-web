@@ -58,14 +58,24 @@ export function journeyList(sets: readonly JourneySet[]): Journey[] {
   return sets.flatMap((s) => s.journeys);
 }
 
-/** The external databases every journey of a set is read in (in the order the first journey's answer gives them):
- *  named once, in the set's words; a database only some of its journeys are read in is named in each journey's note
- *  and in the list. */
-export function readDatabases(set: JourneySet): string[] {
-  const results = set.journeys.flatMap((j) => (j.result ? [j.result] : []));
-  if (!results.length) return [];
-  const [first, ...rest] = results;
-  return (first?.from_databases ?? []).filter((d) => !isEnsembl(d) && rest.every((r) => r.from_databases.includes(d)));
+/** How a set's journeys are read: the external databases any of them is read in (in the order the answers give
+ *  them), whether every journey is read in each of those (`every`), and whether some are read as Ensembl ids while
+ *  others are read in an external database (`mixed`). The set's words name them by this (`setWords`): "Ensembl ids"
+ *  only where every journey is read as an Ensembl id. */
+export interface SetReading {
+  databases: string[];
+  every: boolean;
+  mixed: boolean;
+}
+
+export function setReading(set: JourneySet): SetReading {
+  const read = set.journeys.flatMap((j) => (j.result ? [j.result.from_databases.filter((d) => !isEnsembl(d))] : []));
+  const databases = [...new Set(read.flat())];
+  return {
+    databases,
+    every: read.every((r) => databases.every((d) => r.includes(d))),
+    mixed: databases.length > 0 && read.some((r) => r.length === 0),
+  };
 }
 
 /** The bridges a journey's best answer passes through: each id two genes carry, with its databases. */

@@ -114,9 +114,10 @@ function Page() {
       </div>
     );
   }
-  if (status === "loading" && route.page === "convert") {
-    // The Convert page's head names no organism: it is drawn at once, its form and figures when the organisms arrive
-    // (in the place it keeps when they have: the second of two, so nothing of it is drawn anew).
+  if (status === "loading" && (route.page === "convert" || route.page === "organisms")) {
+    // The Convert and Explore pages' heads name no organism: each is drawn at once (Explore's over the head its frame
+    // already shows), its form and figures when the organisms arrive (in the place it keeps when they have: the
+    // second of two, so nothing of it is drawn anew).
     return (
       <>
         {null}

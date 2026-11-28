@@ -384,7 +384,8 @@ export function OrganismsIndex() {
           {
             id: "graphs",
             label: "The graphs",
-            panel: () => <TheGraphs organisms={organisms} />,
+            // Until the organisms arrive the tab holds its room (main keeps a screen's height): no figure of no graph.
+            panel: () => (organisms.length ? <TheGraphs organisms={organisms} /> : null),
           },
         ]}
       />
@@ -569,10 +570,18 @@ export function OrganismPage() {
   useEffect(() => {
     if (named !== null && named !== asked) navigate(href(`/organisms/${named}`), { replace: true });
   }, [named, asked]);
-  if (status !== "done") return null;
+  // "No graph named" is said only once both answers are in (the organisms' status and the list with each graph's
+  // names); until then the page's frame, the one prerender.tsx serves.
+  if (status !== "done" || listed.state !== "done") return <OrganismReserve />;
   if (!description) return <UnknownOrganism asked={asked} organisms={organisms} />;
   const file = version?.graphs.find((g) => g.organism === description.organism) ?? null;
   return <OrganismDetail key={description.organism} description={description} file={file} others={organisms} />;
+}
+
+/** The organism page while the graph its address names is resolved: the page's frame, as the server serves it
+ *  (prerender.tsx), held at the screen's height by `main`, so that the footer stays out of the first screen. */
+function OrganismReserve() {
+  return <div className="page page--organism" aria-busy="true" />;
 }
 
 /** An address that names no graph of this server: a page that says so under its own heading, titled "Not found". */

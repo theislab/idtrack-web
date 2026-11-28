@@ -18,8 +18,15 @@ import { crossesAssembly } from "../src/lib/path/assembly";
 import { KIND_TEXT } from "../src/lib/home/cases";
 import { facts } from "../src/lib/explore/facts";
 import { figureModel, previousOnLane, shortLabel, type FigureGene } from "../src/lib/explore/figureModel";
-import { eventWords, isEnsembl, journeyModel, releaseEvents, spans } from "../src/lib/home/journeyModel";
-import { bridgesOf, journeyList, journeySets, readDatabases, sameAnswerGroups } from "../src/lib/home/journeys";
+import { eventWords, isEnsembl, journeyModel, releaseEvents, spans, stableRuns } from "../src/lib/home/journeyModel";
+import {
+  bridgesOf,
+  journeyList,
+  journeySets,
+  sameAnswerGroups,
+  setReading,
+  type JourneySet,
+} from "../src/lib/home/journeys";
 import { clearEnds } from "../src/lib/home/rowMarks";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
 import { convolution } from "../src/lib/path/steps";
@@ -41,7 +48,7 @@ import { prose } from "../src/lib/values";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary, spaced } from "../src/lib/vocabulary";
 import { OrganismsProvider } from "../src/lib/organisms";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
-import { conversions, description, vocabularyResponse } from "./fixtures";
+import { conversions, description, fixture, vocabularyResponse } from "./fixtures";
 
 afterEach(cleanup);
 
@@ -233,14 +240,74 @@ describe("the journeys", () => {
     }
   });
 
-  it("name the databases every journey of a set is read in, and the bridges a journey passes through", () => {
+  it("name the databases a set's journeys are read in, and the bridges a journey passes through", () => {
     const sets = journeySets(showcaseOf(withPath));
     for (const set of sets) {
-      const read = readDatabases(set);
-      for (const j of set.journeys) for (const d of read) expect(j.result?.from_databases).toContain(d);
-      for (const d of read) expect(isEnsembl(d)).toBe(false);
+      const read = setReading(set);
+      for (const d of read.databases) expect(isEnsembl(d)).toBe(false);
+      for (const d of read.databases) expect(set.journeys.some((j) => j.result?.from_databases.includes(d))).toBe(true);
+      if (read.every)
+        for (const j of set.journeys) for (const d of read.databases) expect(j.result?.from_databases).toContain(d);
       for (const j of set.journeys)
         expect(bridgesOf(j).length).toBe(j.model?.marks.filter((m) => m.step.kind === "bridge_near").length ?? 0);
+    }
+  });
+
+  it("say 'Ensembl ids' only where every journey of a set is read as an Ensembl id", () => {
+    // The crab-eating macaque's first set as its showcase gives it: three symbols read in HGNC Symbol and seven ids
+    // read in NCBI gene, at 91, answered in NCBI gene at the last release.
+    const ncbi = "NCBI gene (formerly Entrezgene)";
+    const journey = (identifier: string, from_databases: string[]) => ({
+      set: 0,
+      identifier,
+      result: { from_databases } as unknown as ConversionResult,
+      error: null,
+      model: null,
+    });
+    const set: JourneySet = {
+      from: 91,
+      to: null,
+      db: ncbi,
+      journeys: [
+        ...["HIST1H2AA", "HIST1H2BA", "HIST2H2AB"].map((id) => journey(id, ["HGNC Symbol"])),
+        ...[
+          "LOC102115783",
+          "LOC102116804",
+          "LOC102117721",
+          "LOC102123903",
+          "LOC102126513",
+          "LOC102144294",
+          "LOC102144483",
+        ].map((id) => journey(id, [ncbi])),
+      ],
+    };
+    const reading = setReading(set);
+    expect(reading).toEqual({ databases: ["HGNC Symbol", ncbi], every: false, mixed: false });
+    expect(setWords(set, 115, reading)).toBe("Ids of 2 other databases at 91 → one of those databases at 115");
+    expect(setDatabases(set, 115, reading)).toBe(`HGNC Symbol or ${ncbi} at 91 → ${ncbi} at 115`);
+    // Some read as Ensembl ids, some in another database: both named.
+    const mixed = setReading({ ...set, journeys: [journey("ENSMFAG00000002621.1", []), ...set.journeys.slice(0, 1)] });
+    expect(mixed.mixed).toBe(true);
+    expect(setWords({ from: 91, to: null, db: null }, 115, mixed)).toBe(
+      "Ensembl ids and ids of another database at 91 → an Ensembl gene at 115",
+    );
+  });
+
+  it("list a journey's stable ids from the identifier's own, also where its first step leaves it", () => {
+    // ENSG00000240318.1, read at 67: its best path steps to ENSG00000264977.1 at 67→68, then to ENSG00000274186.1.
+    const result = JSON.parse(fixture("homo_sapiens", "convert_journey_first_id").raw) as ConversionResult;
+    const model = journeyModel(result);
+    expect(model).not.toBeNull();
+    if (!model) return;
+    expect(stableRuns(model).map((r) => r.id)).toEqual(["ENSG00000240318", "ENSG00000264977", "ENSG00000274186"]);
+    expect(stableRuns(model)[0]?.from).toBeNull();
+    // Every journey's runs start from the identifier's own gene where its first step leaves an Ensembl gene.
+    for (const r of withPath) {
+      const m = journeyModel(r);
+      const first = m?.marks[0]?.step;
+      if (!m || !first?.source) continue;
+      const genes = new Set((r.path?.nodes ?? []).filter((n) => n.kind === "ensembl_gene").map((n) => n.id));
+      if (genes.has(first.source)) expect(stableRuns(m)[0]?.id).toBe(first.source.replace(/\.\d+$/, ""));
     }
   });
 
@@ -312,18 +379,19 @@ describe("the journeys", () => {
   });
 
   it("name each set by the parameters its request sends, in words first, the defaults by the api's rule", () => {
-    expect(setWords({ from: 48, to: null, db: "HGNC Symbol" }, 115, ["HGNC Symbol"])).toBe(
+    const reading = (databases: string[]) => ({ databases, every: true, mixed: false });
+    expect(setWords({ from: 48, to: null, db: "HGNC Symbol" }, 115, reading(["HGNC Symbol"]))).toBe(
       "Ids of another database at 48 → the same database at 115",
     );
-    expect(setWords({ from: 50, to: null, db: "HGNC Symbol" }, 115, ["HGNC Symbol", "NCBI gene"])).toBe(
+    expect(setWords({ from: 50, to: null, db: "HGNC Symbol" }, 115, reading(["HGNC Symbol", "NCBI gene"]))).toBe(
       "Ids of 2 other databases at 50 → one of those databases at 115",
     );
-    expect(setWords({ from: null, to: 48, db: null }, 115, [], true)).toBe(
+    expect(setWords({ from: null, to: 48, db: null }, 115, reading([]), true)).toBe(
       "Ensembl ids at the release IDTrack infers → back to an Ensembl gene at 48",
     );
     expect(setWords({ from: 101, to: 48, db: null }, 115)).toBe("Ensembl ids at 101 → back to an Ensembl gene at 48");
     // The databases themselves, in the figure's key.
-    expect(setDatabases({ from: 50, to: null, db: "HGNC Symbol" }, 115, ["HGNC Symbol", "NCBI gene"])).toBe(
+    expect(setDatabases({ from: 50, to: null, db: "HGNC Symbol" }, 115, reading(["HGNC Symbol", "NCBI gene"]))).toBe(
       "HGNC Symbol and NCBI gene at 50 → HGNC Symbol at 115",
     );
   });

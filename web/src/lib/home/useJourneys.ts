@@ -8,7 +8,7 @@
 // on a halo of the paper so that no band edge or guide crosses them.
 import { byConvolution, convolution } from "../path/steps";
 import { isEnsembl } from "./journeyModel";
-import type { JourneySet } from "./journeys";
+import type { JourneySet, SetReading } from "./journeys";
 
 /** The height of one line of the figure's words (sets, events). */
 const LINE = 15;
@@ -241,28 +241,26 @@ export function headHeight(events: number): number {
 /** A set's parameters in words first, as a short line with the figure's arrow: what is read, at which release, and
  *  what it is answered as, at which release ("Ids of 2 other databases at 50 → one of those databases at 115"; the
  *  api's defaults named: an Ensembl id read at the release IDTrack infers, an Ensembl gene at the graph's last
- *  release); a set whose journeys walk back in time (`back`) says so. The databases themselves are named in the
- *  figure's key (`setDatabases`) and in each journey's note. */
+ *  release); a set whose journeys walk back in time (`back`) says so. What is read counts the external databases any
+ *  journey of the set is read in (`setReading`): "Ensembl ids" only where every journey is read as an Ensembl id.
+ *  The databases themselves are named in the figure's key (`setDatabases`) and in each journey's note. */
 export function setWords(
   set: { from: number | null; to: number | null; db: string | null },
   snapshot: number,
-  readIn: readonly string[] = [],
+  reading: SetReading = { databases: [], every: true, mixed: false },
   back = false,
 ): string {
-  const what =
-    readIn.length === 0
-      ? "Ensembl ids"
-      : readIn.length === 1
-        ? "Ids of another database"
-        : `Ids of ${readIn.length} other databases`;
+  const n = reading.databases.length;
+  const others = n === 1 ? "another database" : `${n} other databases`;
+  const what = n === 0 ? "Ensembl ids" : reading.mixed ? `Ensembl ids and ids of ${others}` : `Ids of ${others}`;
   const from = set.from !== null ? `at ${set.from}` : "at the release IDTrack infers";
   const to = set.to ?? snapshot;
   const backward = back || (set.from !== null && to < set.from);
   const db =
     set.db === null || isEnsembl(set.db)
       ? "an Ensembl gene"
-      : readIn.includes(set.db)
-        ? readIn.length === 1
+      : reading.databases.includes(set.db)
+        ? n === 1
           ? "the same database"
           : "one of those databases"
         : "another database";
@@ -270,13 +268,16 @@ export function setWords(
 }
 
 /** A set's parameters with the databases named (the key's words of each set): "HGNC Symbol and NCBI gene at 50 →
- *  HGNC Symbol at 115". */
+ *  HGNC Symbol at 115", "or" between them where each journey is read in only some of them. */
 export function setDatabases(
   set: { from: number | null; to: number | null; db: string | null },
   snapshot: number,
-  readIn: readonly string[] = [],
+  reading: SetReading = { databases: [], every: true, mixed: false },
+  label: (database: string) => string = (d) => d,
 ): string {
-  const what = readIn.length ? readIn.join(" and ") : "Ensembl ids";
+  const names = reading.databases.map(label);
+  const read = names.join(reading.every ? " and " : " or ");
+  const what = !names.length ? "Ensembl ids" : reading.mixed ? `Ensembl ids or ${read}` : read;
   const from = set.from !== null ? `at ${set.from}` : "at the release IDTrack infers";
-  return `${what} ${from} → ${set.db ?? "Ensembl gene"} at ${set.to ?? snapshot}`;
+  return `${what} ${from} → ${set.db ? label(set.db) : "Ensembl gene"} at ${set.to ?? snapshot}`;
 }

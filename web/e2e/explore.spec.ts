@@ -534,6 +534,12 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
     await page.getByRole("searchbox", { name: "An id of this graph" }).fill(id.toLowerCase());
     await page.getByRole("button", { name: "Find" }).click();
     await expect(page.locator(".lineage-field__readout")).toContainText(id);
+    // A search that misses after a find says the id searched is not drawn, never the id found before.
+    const missing = `${id.replace(/\.\d+$/, "")}0`;
+    await page.getByRole("searchbox", { name: "An id of this graph" }).fill(missing);
+    await page.getByRole("searchbox", { name: "An id of this graph" }).press("Enter");
+    await expect(page.locator(".lineage-field__readout")).toContainText(`${missing} is not among`);
+    await expect(page.locator(".lineage-field__readout")).not.toContainText(`${id} `);
     await page.goto(`/organisms/${data.organism}?tab=history&id=${id}`);
     await expect(page.locator(".lineage-field__readout")).toContainText(id);
   }

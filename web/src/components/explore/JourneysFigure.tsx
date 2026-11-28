@@ -38,6 +38,7 @@ import {
   type JourneyMark,
   type JourneyModel,
   type ReleaseEvent,
+  stableRuns,
 } from "../../lib/home/journeyModel";
 import {
   bridgesOf,
@@ -48,7 +49,7 @@ import {
   sameAnswerGroups,
   type Journey,
   type LegendMark,
-  readDatabases,
+  setReading,
   type JourneySet,
 } from "../../lib/home/journeys";
 import { caseHref } from "../../lib/home/links";
@@ -112,32 +113,18 @@ interface Segment {
   id: string;
 }
 
-/** A row's segments, one per stable gene id in the walk's order: the line from its start to its end, cut where a step
- *  enters a gene of another stable id (a history step between two ids, the far side of a bridge). */
+/** A row's segments, one per stable gene id in the walk's order (`stableRuns`): the line from its start to its end,
+ *  cut where a step enters a gene of another stable id (a history step between two ids, the far side of a bridge). */
 function segmentsOf(m: JourneyModel, start: number, end: number, xOf: (release: number) => number): Segment[] {
-  const genes = new Set((m.result.path?.nodes ?? []).filter((n) => n.kind === "ensembl_gene").map((n) => n.id));
-  const cuts: { x: number; id: string }[] = [];
-  let current: string | null = null;
-  for (const mk of m.marks) {
-    const target = mk.step.target;
-    if (!genes.has(target)) continue;
-    const id = stableId(target);
-    if (current === null) current = id;
-    else if (id !== current) {
-      cuts.push({ x: xOf(mk.at), id });
-      current = id;
-    }
-  }
-  const first = m.marks.map((mk) => mk.step.target).find((t) => genes.has(t)) ?? m.best[0]?.gene ?? m.result.query_id;
+  const runs = stableRuns(m);
   const out: Segment[] = [];
   let from = start;
-  let id = stableId(first);
-  for (const c of cuts) {
-    out.push({ x0: Math.min(from, c.x), x1: Math.max(from, c.x), id });
-    from = c.x;
-    id = c.id;
-  }
-  out.push({ x0: Math.min(from, end), x1: Math.max(from, end), id });
+  runs.forEach((run, i) => {
+    const next = runs[i + 1];
+    const to = next?.from ? xOf(next.from.at) : end;
+    out.push({ x0: Math.min(from, to), x1: Math.max(from, to), id: run.id });
+    from = to;
+  });
   return out;
 }
 
@@ -180,7 +167,7 @@ export function JourneysFigure({
     setWords(
       set,
       graph.snapshot_release,
-      readDatabases(set).map(databaseLabel),
+      setReading(set),
       set.journeys.length > 0 && set.journeys.every((j) => j.model?.backward ?? false),
     );
   const allLines = allSets.map((set) => wrapWords(setText(set), width - 8, FIG_TEXT, "sans"));
