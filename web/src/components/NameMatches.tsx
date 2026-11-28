@@ -1,8 +1,8 @@
-// The answer of a names lookup as a figure. The genes a name names: one group per gene (its id, its versions, what the
-// databases call it at the graph's last release), one lane per database on the graph's releases with the assemblies
-// that serve them, holding every version, and the exact releases of each version written beside it; the genes paged.
-// The names of a gene: one row per attachment, its lane and its exact releases. Pointing at a lane names the first
-// and last release of each of its runs on the scale above.
+// The answer of a names lookup as a figure. The genes a name names: one group per gene (its id, its name at the graph's
+// last release, whose card gives each database's and its versions), one lane per database on the graph's releases with
+// the assemblies that serve them, holding every version, and the exact releases of each version written beside it; the
+// genes paged; the lanes' marks in the caption's Key card. The names of a gene: one row per attachment, its lane and its
+// exact releases. Pointing at a lane names the first and last release of each of its runs on the scale above.
 import { useMemo, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { GraphDescription, NameMatch } from "../api/types";

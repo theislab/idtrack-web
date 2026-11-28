@@ -838,7 +838,15 @@
 }
 
 .batch-tools__line > .batch-names {
+  display: grid;
+  gap: 4px;
   margin: 0;
+}
+
+.batch-tools__line > .batch-names .batch-names__label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  color: var(--ink-2);
 }
 
 .batch-tools__sort,
@@ -1653,6 +1661,7 @@ th[aria-sort] .sort-state {
 
 /* A not-found identifier in the form of a spreadsheet's date: one line, its sentence in the (i)'s card. */
 .batch-date {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 2px;

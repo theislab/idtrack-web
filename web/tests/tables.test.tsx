@@ -253,9 +253,9 @@ describe("the table a batch saves", () => {
 
   it("names the filter of the rows it holds, in its notes and in the methods sentence", () => {
     const shown = rows.slice(0, 2);
-    const subset = { of: rows.length, words: "those that need care" };
+    const subset = { of: rows.length, words: "answers that need care" };
     expect(tableNotes(shown, provenance, null, null, subset)).toContain(
-      `rows: 2 of the ${String(rows.length)} rows of the batch, those the page showed under its filter: those that need care`,
+      `rows: 2 of the ${String(rows.length)} rows of the batch, those the page showed under its filter: answers that need care`,
     );
     const sentence = methodsSentence({
       provenance,
@@ -266,7 +266,7 @@ describe("the table a batch saves", () => {
       subset: { ...subset, rows: 2 },
     });
     expect(sentence).toContain("were converted, each read at the release IDTrack inferred for it, to Ensembl release");
-    expect(sentence).toContain(`The table holds 2 of the ${String(rows.length)} rows: those that need care.`);
+    expect(sentence).toContain(`The table holds 2 of the ${String(rows.length)} rows: answers that need care.`);
   });
 });
 

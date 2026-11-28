@@ -396,7 +396,6 @@ function BatchPanels({
                 <ResultsTable
                   description={description}
                   rows={rows}
-                  summary={summary}
                   counts={counts}
                   statusOrder={statusOrder}
                   request={request}
@@ -436,7 +435,6 @@ function BatchPanels({
                       <ResultsTable
                         description={description}
                         rows={unanswered}
-                        summary={summary}
                         counts={statusCounts(
                           unanswered.map((r) => r.result),
                           statusOrder,
@@ -658,7 +656,7 @@ const onlyCrossing = (current: Filter, kind: Crossing): Filter =>
 function filterWords(filter: Filter, find: string, counted: readonly Count[]): string {
   const parts: string[] = [];
   const byCount = counted.filter((c) => c.on(filter));
-  for (const c of byCount) parts.push(lowerFirst(c.chip));
+  for (const c of byCount) parts.push(lowerFirst(c.label));
   // A crossing a count already names (a split or merge, a bridge) is not said again.
   const named = new Set(
     byCount.flatMap((c) => (c.key === "events" ? ["split", "merge"] : c.key === "bridge" ? ["bridge"] : [])),
@@ -1274,7 +1272,6 @@ function sharedReading(rows: readonly BatchRow[]): string | null {
 function ResultsTable({
   description,
   rows,
-  summary,
   counts,
   statusOrder,
   request,
@@ -1291,7 +1288,6 @@ function ResultsTable({
 }: {
   description: GraphDescription;
   rows: BatchRow[];
-  summary: BatchSummary;
   counts: [string, number][];
   statusOrder: string[];
   request: Required<BatchRequest>;
@@ -1446,7 +1442,8 @@ function ResultsTable({
         width: monoWidth(
           longest(
             all.flatMap((r) => [r.query_id, r.graph_id ?? ""]),
-            10,
+            // A row in the form of a spreadsheet's date says so in one line under its identifier.
+            rows.some(spreadsheetDate) ? 22 : 10,
             26,
           ),
         ),
@@ -1525,12 +1522,14 @@ function ResultsTable({
         ? "in input order, reversed"
         : `by ${(columns.find((c) => c.sort === sort.key)?.title ?? sort.key).toLowerCase()}, ${sort.descending ? "descending" : "ascending"}`;
   const shownWords = `${visible.length === rows.length ? `All ${groupedInteger(rows.length)}` : `${groupedInteger(visible.length)} of ${groupedInteger(rows.length)}`} rows${isFiltered(filter) || needle.trim() ? " (filtered)" : ""}, ${orderWords}`;
+  // The kinds of step the table's own rows cross, each with its rows (the No answer tab's rows cross none).
   const crossingCounts = useMemo(
     () =>
-      CROSSINGS.flatMap((k): [Crossing, number][] =>
-        (summary.crossings.get(k) ?? 0) > 0 ? [[k, summary.crossings.get(k) ?? 0]] : [],
-      ),
-    [summary],
+      CROSSINGS.flatMap((k): [Crossing, number][] => {
+        const n = rows.filter((r) => r.crossed?.kinds.has(k)).length;
+        return n > 0 ? [[k, n]] : [];
+      }),
+    [rows],
   );
   const beside = names.database;
   const columnCount = columns.length;
