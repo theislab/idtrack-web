@@ -25,7 +25,7 @@ import { refusedArguments } from "../lib/refusals";
 import { BATCH_CONVERT_DRAFT, BATCH_TEXT_DRAFT } from "../lib/batchList";
 import { draftOver, isRecord, keepDraftOver, readDraft, writeDraft } from "../lib/drafts";
 import { revealArea, useFocusMove } from "../lib/focus";
-import { lazyPart } from "../lib/lazyPart";
+import { ResultView } from "../lib/resultPart";
 import { groupedInteger } from "../lib/numbers";
 import { conversionSentence, conversionTitle } from "../lib/outcomes";
 import { href, navigate, useLocation } from "../lib/router";
@@ -36,10 +36,6 @@ import { examplesOf, pathSketch, placeholderOf, type Example } from "../lib/home
 import { CONVOLUTION_WORDS } from "../lib/path/steps";
 import { useShowcase } from "../lib/showcase";
 import "../styles/convert.css";
-
-// The answer's view (with the path view and its d3 modules) is fetched when a result needs it: the first load stays
-// small, and the skeleton of the result stands in while it loads.
-const ResultView = lazyPart(() => import("../components/ResultView").then((m) => ({ default: m.ResultView })));
 
 const isRelease = (text: string) => text.trim() === "" || /^\d+$/.test(text.trim());
 
@@ -161,9 +157,12 @@ function ConvertForOrganism({
   // A conversion the person cancelled while it was on its way: asked no more until Convert is pressed again.
   const [cancelled, setCancelled] = useState<string | null>(null);
   const isCancelled = key !== null && key === cancelled;
-  const result = useRequest(isCancelled ? null : key, (signal, fresh) => {
+  // A conversion is done once its answer and the answer's view have both arrived (the view's code is fetched beside
+  // the conversion), so that the answer's first drawing never waits on its code: it is drawn as its data arrive.
+  const result = useRequest(isCancelled ? null : key, async (signal, fresh) => {
     if (!query) throw new Error("No identifier to convert.");
-    return api.convert(organism, query, { signal, fresh });
+    const [answer] = await Promise.all([api.convert(organism, query, { signal, fresh }), ResultView.preload()]);
+    return answer;
   });
   const area = useRef<HTMLElement>(null);
   // A conversion asked after the page opened (the form, an example, a link of the page, Back) is brought into view
@@ -714,7 +713,7 @@ function ConvertForm({
                   setFinalDatabase(e.target.value);
                 }}
               >
-                <option value="">Ensembl gene (with version), the default</option>
+                <option value="">Ensembl gene (with version)</option>
                 {finalOptions
                   .filter((d) => d !== "ensembl_gene")
                   .map((d) => (

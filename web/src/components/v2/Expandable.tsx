@@ -1,8 +1,10 @@
 // An expandable row (DIRECTION.md, "The disclosure components"): a summary on one line (what it is, and a quiet count
-// or word) that opens its body below with a height transition. A button with `aria-expanded`; the body a region
-// labelled by the summary, drawn only while open. With `expanded`, the page holds the state (a form opens its folded
-// settings where one of their values is refused).
+// or word) that opens its body below with a height transition, and closes it with one too (DIRECTION.md, "Motion":
+// every closing moves). A button with `aria-expanded`; the body a region labelled by the summary, drawn while open and
+// while it closes (`--dur-exit`, then gone; inert meanwhile). With `expanded`, the page holds the state (a form opens
+// its folded settings where one of their values is refused).
 import { useId, useState, type ReactNode } from "react";
+import { useExit } from "./useExit";
 
 export function Expandable({
   summary,
@@ -26,6 +28,7 @@ export function Expandable({
   const id = useId();
   const [own, setOwn] = useState(initial);
   const open = expanded ?? own;
+  const { shown, closing } = useExit(open);
   return (
     <div className={`expandable${open ? " expandable--open" : ""} ${className}`}>
       <button
@@ -45,8 +48,14 @@ export function Expandable({
       </button>
       <div className="expandable__frame">
         <div className="expandable__clip">
-          {open ? (
-            <div className="expandable__body" id={`${id}-body`} role="region" aria-labelledby={`${id}-summary`}>
+          {shown ? (
+            <div
+              className="expandable__body"
+              id={`${id}-body`}
+              role="region"
+              aria-labelledby={`${id}-summary`}
+              inert={closing}
+            >
               {children}
             </div>
           ) : null}

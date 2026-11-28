@@ -2,6 +2,7 @@
 // path steps (`/vocabulary` `step_reasons`, whose meanings are sentences) said as a noun with its number, in the words
 // of the figure's legend; a reason this list does not name is said by its code's words.
 import type { PathStep } from "../../api/types";
+import { groupedInteger, plural } from "../numbers";
 import { spaced } from "../vocabulary";
 
 const NOUNS: Record<string, [string, string]> = {
@@ -19,15 +20,10 @@ const NOUNS: Record<string, [string, string]> = {
   final_other_release: ["answer through another release's form", "answers through another release's form"],
 };
 
-/** A number and its noun ("1 step", "3 steps"). */
-export function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
 /** A count of one reason of step in words ("13 new versions"). */
 function reasonCount(reason: string, n: number): string {
   const noun = NOUNS[reason];
-  return noun ? plural(n, noun[0], noun[1]) : `${n} ${spaced(reason)}`;
+  return noun ? plural(n, noun[0], noun[1]) : `${groupedInteger(n)} ${spaced(reason)}`;
 }
 
 /** The steps of a path in words, by reason in the order they first occur ("18 steps: 1 reading of the identifier,

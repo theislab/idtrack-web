@@ -13,7 +13,8 @@
 // image: its accessible name says what it shows, and the card's words say it again.
 import { useEffect, useState } from "react";
 import type { ConversionResult, GraphDescription } from "../../api/types";
-import { candidateSteps, isEnsembl, marksOf } from "../../lib/home/journeyModel";
+import { candidateSteps } from "../../lib/home/caseKinds";
+import { isEnsembl, marksOf } from "../../lib/home/journeyModel";
 import { clearEnds } from "../../lib/home/rowMarks";
 import { releaseRanges } from "../../lib/numbers";
 import {

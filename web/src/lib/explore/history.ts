@@ -7,7 +7,7 @@ import type { ConversionResult, HistoryResponse, PathStep, ShowcaseResponse } fr
 import { bestSteps, isCaseKind } from "../home/caseKinds";
 import { crossesAssembly } from "../path/assembly";
 import { KIND_TEXT } from "../home/cases";
-import { groupedInteger } from "../numbers";
+import { groupedInteger, plural } from "../numbers";
 
 type HistoryTransition = HistoryResponse["transitions"][number];
 export type ShowcaseCase = ShowcaseResponse["cases"][number];
@@ -208,8 +208,6 @@ export function casesThrough(marks: readonly CaseMark[], release: number): CaseM
       ),
   );
 }
-
-const plural = (n: number, one: string, many: string) => `${groupedInteger(n)} ${n === 1 ? one : many}`;
 
 /** A transition's counts in words, each kind once, the scored edges as a count of edges. */
 export function transitionWords(t: HistoryTransition): string {

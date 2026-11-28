@@ -65,7 +65,7 @@ export function HomePage() {
   let picture;
   if (status === "failed" && error)
     picture = (
-      <HomeStatement words={`The picture could not be drawn: ${failureWords("GET /api/v1/organisms", error, true)}`} />
+      <HomeStatement words={`The picture could not be drawn: ${failureWords("GET /api/v1/organisms", error)}`} />
     );
   else if (status === "done" && !organisms.length)
     picture = (
@@ -73,7 +73,12 @@ export function HomePage() {
     );
   else if (current && idle)
     picture = (
-      <ErrorBoundary part={`The picture “${label}”`} resetKey={`${current.organism}|${choice}`} size="inline">
+      <ErrorBoundary
+        part={`The picture “${label}”`}
+        resetKey={`${current.organism}|${choice}`}
+        size="inline"
+        control={false}
+      >
         <Suspense fallback={<HomeStatement words={null} />}>
           <HeroField key={`${current.organism}|${choice}`} description={current} choice={choice} note={note} />
         </Suspense>

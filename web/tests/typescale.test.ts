@@ -1,5 +1,6 @@
-// The type system's rules, read from every stylesheet: three weights (the tokens), and the headings' tiers set once in
-// app.css (no page's stylesheet sets the face, size or weight of a section's heading).
+// The type system's rules, read from every stylesheet: three weights (the tokens), sizes from the tokens only (no size
+// written in rem outside tokens.css), and the headings' three tiers set once in app.css (no page's stylesheet sets the
+// face, size or weight of a section's heading or a panel's title).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -58,6 +59,7 @@ describe("the type system", () => {
       ".home-section-head h3",
       ".hero-figure__title h3",
       ".explore-head h2",
+      ".method-panel__titles h3",
     ]);
     for (const { name, text } of sheets.filter((s) => s.name !== "app.css")) {
       for (const rule of rules(text)) {
@@ -65,6 +67,31 @@ describe("the type system", () => {
         if (!parts.some((p) => selectors.includes(p))) continue;
         expect(rule.body, `${name}: ${rule.selector}`).not.toMatch(/font-(family|size|weight)\s*:/);
       }
+    }
+  });
+
+  it("sets the panels' titles once, in app.css, in the third tier: h3, h4 and the cards' titles", () => {
+    const app = sheets.find((s) => s.name === "app.css")?.text ?? "";
+    const registry = /\/\* A panel's title inside a section[^*]*\*\/\s*([^{]+)\{([^}]*)\}/.exec(app);
+    const selectors = (registry?.[1] ?? "").split(",").map((s) => s.trim());
+    expect(selectors).toEqual(["h3", "h4", ".case__title", ".endpoint__title"]);
+    expect(registry?.[2]).toMatch(/font-size:\s*var\(--heading-panel\)/);
+    for (const { name, text } of sheets.filter((s) => s.name !== "app.css")) {
+      for (const rule of rules(text)) {
+        const parts = rule.selector.split(",").map((s) => s.trim());
+        if (!parts.some((p) => selectors.includes(p) && p.startsWith("."))) continue;
+        expect(rule.body, `${name}: ${rule.selector}`).not.toMatch(/font-(family|size|weight)\s*:/);
+      }
+    }
+  });
+
+  it("writes no size in rem outside tokens.css: a size is a token of the scale", () => {
+    for (const { name, text } of sheets.filter((s) => s.name !== "tokens.css")) {
+      const plain = text.replace(/\/\*[\s\S]*?\*\//g, "");
+      const literal = [...plain.matchAll(/font-size:\s*([^;]+);/g)]
+        .map((m) => (m[1] ?? "").trim())
+        .filter((v) => /\d(\.\d+)?rem\b/.test(v));
+      expect(literal, name).toEqual([]);
     }
   });
 });

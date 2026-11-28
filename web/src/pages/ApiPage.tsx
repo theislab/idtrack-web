@@ -1160,7 +1160,7 @@ export function ApiHead() {
 export function ApiPage() {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const base = `${origin}${API_BASE}`;
-  const document = useRequest("openapi", (signal) => api.openapi(signal));
+  const document = useRequest("openapi", (signal, fresh) => api.openapi({ signal, fresh }));
   const limits = useLimits();
   const vocabulary = useVocabulary();
   const { organisms, facts, status: organismsStatus, retry: retryOrganisms } = useOrganisms();

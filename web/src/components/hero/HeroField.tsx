@@ -9,10 +9,10 @@
 //   (`GET /organisms/{organism}/showcase`).
 // Each visit follows one of the showcase's journeys (the next each time the home is opened in this browser): it is the
 // lineages' focal thread and carries their first light, the rings mark the releases of its steps, its cord is drawn at
-// full ink and carries the cords' light. The three pictures read their data through one request state (lib/useRequest.ts: asked again
-// after the wait a refusal names, and when the connection returns), and the caption line says, in words, that a
-// picture is on its way or what failed. A picture is drawn only in the room the words and the caption leave; where
-// none is left it is not drawn and its caption says nothing of it. Each is hidden from the accessibility tree and never
+// full ink and carries the cords' light. The three pictures read their data through one request state (lib/useRequest.ts:
+// the one recovery rule of every read, asked again by itself where waiting is the remedy), and the caption line says, in
+// words, that a picture is on its way or what failed. A picture is drawn only in the room the words and the caption
+// leave; where none is left it is not drawn and its caption says nothing of it. Each is hidden from the accessibility tree and never
 // focused or pressed; its caption says what is drawn and where it comes from, and a sentence for screen readers gives
 // the counts. The pointer only lights it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -86,16 +86,6 @@ function pictureState(parts: readonly Part<unknown>[]): PictureState {
 }
 
 const answerOf = <T,>(state: RequestState<T>): T | null => (state.state === "done" ? state.answer.data : null);
-
-/** Whether a picture's failure is the first since its last answer (a refusal that names its wait is asked again once,
- *  after it: the caption says so only of the first). */
-function useFirstFailure(state: PictureState): boolean {
-  const [seen, setSeen] = useState<{ error: AnyRequestError | null; failures: number }>({ error: null, failures: 0 });
-  const error = state.state === "failed" ? state.error : null;
-  if (state.state === "done" && seen.failures !== 0) setSeen({ error: null, failures: 0 });
-  else if (error && seen.error !== error) setSeen({ error, failures: seen.failures + 1 });
-  return seen.failures <= 1;
-}
 
 /** True once a picture has been on its way for `SAY_WAITING_MS`. */
 function useLate(waiting: boolean): boolean {
@@ -416,7 +406,6 @@ export function HeroField({
   if (choice !== "cords") parts.unshift({ endpoint: `GET /api/v1/organisms/${organism}/history`, state: history });
   if (lineal) parts.unshift({ endpoint: `GET /api/v1/organisms/${organism}/lineages`, state: lineages });
   const state = pictureState(parts);
-  const first = useFirstFailure(state);
   const late = useLate(state.state === "loading");
 
   const layout = lineal ? answerOf(lineages) : null;
@@ -514,7 +503,7 @@ export function HeroField({
   const moving = (lineal ? lineagesState : choice === "rings" ? ringsState : cordsState).moving;
   let status: ReactNode = note;
   if (state.state === "failed")
-    status = `${note ? `${note} ` : ""}The picture could not be drawn: ${failureWords(state.endpoint, state.error, first)}`;
+    status = `${note ? `${note} ` : ""}The picture could not be drawn: ${failureWords(state.endpoint, state.error)}`;
   else if (state.state === "loading" && late)
     status = `${note ? `${note} ` : ""}${waitingWords(choice, organismName(organism))}`;
   else if (cords?.cords.length === 0)

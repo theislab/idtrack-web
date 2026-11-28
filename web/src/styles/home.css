@@ -423,8 +423,6 @@
 }
 
 .case__title {
-  font-size: var(--text-md);
-  font-weight: var(--weight-strong);
   line-height: 1.3;
 }
 

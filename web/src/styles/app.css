@@ -145,7 +145,8 @@ h2,
 .figure-panel__title,
 .home-section-head h3,
 .hero-figure__title h3,
-.explore-head h2 {
+.explore-head h2,
+.method-panel__titles h3 {
   font-family: var(--font-display);
   font-size: var(--heading-section);
   font-weight: var(--weight-medium);
@@ -153,13 +154,14 @@ h2,
   line-height: var(--leading-tight);
 }
 
-/* A panel's title inside a section. */
-h3 {
+/* A panel's title inside a section (an h4 too: there is no fourth tier). */
+h3,
+h4,
+.case__title,
+.endpoint__title {
+  font-family: var(--font-sans);
   font-size: var(--heading-panel);
-}
-
-h4 {
-  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
 }
 
 strong,
@@ -509,6 +511,9 @@ code {
 .select__control {
   appearance: none;
   padding-right: 34px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
@@ -621,6 +626,41 @@ code {
   }
 }
 
+/* On a touch screen every small press has a finger's hit area (44 by 44 px at least), an inset of its own box that
+   changes nothing of its look: the answer's Edit, its caution and note links, the case tour's arrows, the consent
+   bar's Details, the masthead's round buttons. */
+@media (pointer: coarse) {
+  .answer__edit,
+  .answer__no-caution,
+  .answer__note-link,
+  .case-tour__prev,
+  .case-tour__next,
+  .consent__link,
+  .mast__palette,
+  .theme-button,
+  .hero-menu__button {
+    position: relative;
+  }
+
+  .answer__edit::after,
+  .answer__no-caution::after,
+  .answer__note-link::after,
+  .case-tour__prev::after,
+  .case-tour__next::after,
+  .consent__link::after,
+  .mast__palette::after,
+  .theme-button::after,
+  .hero-menu__button::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 .switch {
   display: grid;
   gap: 6px;
@@ -710,12 +750,6 @@ code {
   font-size: var(--text-lg);
 }
 
-.convert-form__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--space-5);
-}
-
 .convert-form__range {
   margin-top: calc(-1 * var(--space-2));
   font-size: var(--text-sm);
@@ -726,17 +760,12 @@ code {
   color: var(--ink-1);
 }
 
-.convert-form__advanced > summary,
 .disclosure__summary {
   cursor: pointer;
   font-weight: var(--weight-strong);
   color: var(--ink-2);
   padding: var(--space-1) 0;
   width: fit-content;
-}
-
-.convert-form__advanced[open] > summary {
-  margin-bottom: var(--space-4);
 }
 
 .batch-form {
@@ -1028,6 +1057,14 @@ code {
   display: grid;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
+}
+
+/* A page-level statement (an organism the server does not hold) is a box in the content column: inside its 16 px
+   edges on a phone, never running to the window's edges. */
+.notice.page {
+  width: auto;
+  max-width: min(var(--content), calc(100% - 2 * var(--space-4)));
+  padding: var(--space-4) var(--space-5);
 }
 
 .notice--danger {

@@ -1,5 +1,6 @@
 // A row of choices wider than its room (a tab list, a segmented control on a phone) scrolls sideways and says so: which
-// of its edges have more beyond them (for a fade and a chevron there), and the chosen one brought into its view.
+// of its edges have more beyond them (for a fade and a chevron there), and the chosen one brought into its view; and
+// where the page stands when its address names a tab of a list (`addressedScroll`).
 import { useLayoutEffect, useState, type RefObject } from "react";
 
 /** The edges of `row` with more beyond them, measured again when it scrolls or changes size, or `deps` change. */
@@ -33,4 +34,27 @@ export function revealIn(row: HTMLElement, item: HTMLElement): void {
   const right = left + item.offsetWidth;
   if (left < row.scrollLeft + pad) row.scrollLeft = Math.max(0, left - pad);
   else if (right > row.scrollLeft + row.clientWidth - pad) row.scrollLeft = right - row.clientWidth + pad;
+}
+
+/** Where the tab list falls low in the window (its top below this share of the window's height, the page at its top),
+ *  an address that names a tab brings the list up; else the page stays at its top, its context in view. */
+const LOW = 0.6;
+
+/** The scroll at which an address that names a tab shows it: 0 where the tab list starts in the upper 60 % of the
+ *  window at the page's top; else the list's top edge under the masthead (its `scroll-margin-top`), or less where the
+ *  page is too short to scroll that far, so that no heading is cut by the masthead's edge. */
+export function addressedScroll(list: HTMLElement): number {
+  const top = list.getBoundingClientRect().top + window.scrollY;
+  if (top <= window.innerHeight * LOW) return 0;
+  const margin = Number.parseFloat(getComputedStyle(list).scrollMarginTop) || 0;
+  const most = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  let y = Math.min(Math.max(0, top - margin), most);
+  // A heading that the masthead's edge would cut (it starts above the edge and ends below it) is shown whole.
+  const edge = y + margin;
+  for (const heading of document.querySelectorAll<HTMLElement>("main h1, main h2, main h3, main h4")) {
+    const box = heading.getBoundingClientRect();
+    const start = box.top + window.scrollY;
+    if (box.height > 0 && start < edge && start + box.height > edge - 1) y = Math.min(y, Math.max(0, start - margin));
+  }
+  return y;
 }

@@ -6,11 +6,11 @@
 import { memo, useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
 import type { ConversionResult, GraphDescription } from "../api/types";
 import { anatomyOf } from "../lib/anatomy";
-import { allStepsText, journeySteps, journeyStepsText } from "../lib/path/steps";
+import { allStepsCount, journeySteps, journeyStepsCount } from "../lib/path/steps";
 import { evidenceHrefs, evidenceOf, type EvidenceAsk, type EvidenceMark } from "../lib/evidence";
 import { createHighlight } from "../lib/highlight";
 import { indentJson } from "../lib/jsonView";
-import { groupedInteger } from "../lib/numbers";
+import { groupedInteger, noun } from "../lib/numbers";
 import { atOneRelease, buildModel, type PathModel } from "../lib/pathModel";
 import { CrossingView } from "./CrossingView";
 import { useSymbols } from "../lib/symbols";
@@ -251,7 +251,7 @@ export const ResultView = memo(function ResultView({
   const readingId = id("words");
   // The Path tab counts the journey's steps, the one count of a journey on every page (lib/path/steps.ts): the best
   // answer's path as "In words" lists it; without a best answer, every step drawn, named over the candidates.
-  const stepsText = journeySteps(result).length ? journeyStepsText(result) : allStepsText(result);
+  const stepsCount = journeySteps(result).length ? journeyStepsCount(result) : allStepsCount(result);
   const { askHref, readAtHref } = evidenceHrefs(description.organism, result, requestedDatabase);
 
   const viewChoice = (
@@ -270,7 +270,7 @@ export const ResultView = memo(function ResultView({
     items.push({
       id: "path",
       label: "Path",
-      count: stepsText,
+      count: stepsCount,
       panel: () => (
         <FigurePanel
           title={oneRelease !== null ? `The reading at release ${oneRelease}` : "The path through the releases"}
@@ -328,7 +328,7 @@ export const ResultView = memo(function ResultView({
     items.push({
       id: "decision",
       label: "Decision",
-      count: `${groupedInteger(result.candidates.length)} candidate${result.candidates.length === 1 ? "" : "s"}`,
+      count: { n: result.candidates.length, words: noun(result.candidates.length, "candidate") },
       panel: () => (
         <FigurePanel title="The decision" id={id("decision")} className="result__candidates">
           <DecisionPanelBody
@@ -371,7 +371,7 @@ export const ResultView = memo(function ResultView({
     items.push({
       id: "evidence",
       label: "Evidence",
-      count: groupedInteger(marks.length),
+      count: { n: marks.length },
       panel: () => (
         <FigurePanel title="The evidence to weigh" id={id("evidence")} className="result__evidence">
           <EvidenceList marks={marks} readAtHref={readAtHref} askHref={askHref} />

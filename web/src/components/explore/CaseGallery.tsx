@@ -14,7 +14,7 @@ import { caseLine, KIND_TEXT } from "../../lib/home/cases";
 import { isEnsembl } from "../../lib/home/journeyModel";
 import { caseHref, caseQueryOf } from "../../lib/home/links";
 import { databaseLabel } from "../../lib/databases";
-import { pythonFloat, releaseRanges } from "../../lib/numbers";
+import { plural, pythonFloat, releaseRanges } from "../../lib/numbers";
 import { prose } from "../../lib/values";
 import { spaced, type Vocabulary } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
@@ -31,8 +31,6 @@ import { GeneBar, GlyphSwatch } from "../figure/glyphs";
 import { keyMarks, lastRelease, sketchLayout, type KeyMark } from "../../lib/explore/sketch";
 
 type ShowcaseCase = ShowcaseResponse["cases"][number];
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const rangeOf = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 

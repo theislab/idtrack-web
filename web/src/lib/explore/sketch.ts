@@ -1,6 +1,7 @@
 // What a case's small figure draws (components/explore/CaseSketch.tsx): its rows and the stretch of releases it shows.
 import type { ConversionResult } from "../../api/types";
-import { candidateSteps, isEnsembl, marksOf } from "../home/journeyModel";
+import { candidateSteps } from "../home/caseKinds";
+import { isEnsembl, marksOf } from "../home/journeyModel";
 
 /** The rows a sketch draws: the best candidate first, then up to two others (a split's or a tie's). */
 export function sketchRows(result: ConversionResult): { candidate: number; strong: boolean; from: number }[] {

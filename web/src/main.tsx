@@ -3,7 +3,7 @@ import "@fontsource-variable/inter/wght-italic.css";
 import "@fontsource-variable/source-serif-4/wght.css";
 import "@fontsource-variable/source-serif-4/wght-italic.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
-import { StrictMode } from "react";
+import { startTransition, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { firstPageReady } from "./lib/pageParts";
@@ -38,43 +38,75 @@ else
 
 const root = document.getElementById("root");
 if (!root) throw new Error("The page has no #root element.");
+
+/** What names a control for the handoff of the focus: its kind, its address (where it has one) and its words. */
+const markOf = (e: Element) => ({ tag: e.tagName, href: e.getAttribute("href"), text: e.textContent.trim() });
+
+/** Hand the focus a control of the frame held on to the same control of the page, once it is drawn: the same kind of
+ *  element with the same words (and address, where it has one). It waits for the control to be drawn (a change of the
+ *  root's content, not a poll) for at most 10 s, and gives up when the reader moves the focus themselves. */
+function handOn(within: HTMLElement, frame: Set<Element>, wanted: ReturnType<typeof markOf>): void {
+  const find = () => {
+    const candidates = [...within.querySelectorAll<HTMLElement>(wanted.tag)].filter(
+      (e) => !frame.has(e) && e.textContent.trim() === wanted.text,
+    );
+    return candidates.find((e) => e.getAttribute("href") === wanted.href) ?? candidates[0] ?? null;
+  };
+  const give = () => {
+    const now = document.activeElement;
+    if (now && now !== document.body && within.contains(now)) return true; // the reader moved it: nothing is due
+    const same = find();
+    // Handed on from the keyboard, so its ring shows (`focusVisible`, where the browser knows it).
+    if (same) same.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+    return same !== null;
+  };
+  if (give()) return;
+  const observer = new MutationObserver(() => {
+    if (give()) stop();
+  });
+  const timer = window.setTimeout(() => {
+    stop();
+  }, 10_000);
+  function stop() {
+    observer.disconnect();
+    window.clearTimeout(timer);
+  }
+  observer.observe(within, { childList: true, subtree: true });
+}
+
 // The root holds the page's frame the server wrote into it (src/prerender.tsx): the masthead and the page's head, drawn
 // before any code ran. The app is drawn once the page's own code has arrived (it was fetched beside this entry), so its
-// first commit, which replaces the frame, is the page whole.
-// A control of the frame that holds the focus when the app replaces the frame (a reader who pressed Tab early) hands
-// it on to the same control of the page: the same kind of element with the same words (and address, where one has
-// it). The frame's control that holds the focus is followed until the app's first commit replaces it.
+// first commit, which replaces the frame, is the page whole. That first drawing is made as a transition, so that the
+// browser keeps answering while it is made (React yields every few milliseconds) and the frame stays until the one
+// commit that replaces it. A control of the frame that holds the focus when the app replaces the frame (a reader who
+// pressed Tab early) hands it on to the same control of the page (`handOn`).
 void firstPageReady.then(() => {
   const frame = new Set(root.querySelectorAll("*"));
-  const markOf = (e: Element) => ({ tag: e.tagName, href: e.getAttribute("href"), text: e.textContent.trim() });
   let mark: ReturnType<typeof markOf> | null = null;
-  createRoot(root).render(
-    <StrictMode>
-      <RootBoundary>
-        <App />
-      </RootBoundary>
-    </StrictMode>,
-  );
-  let frames = 0;
-  const follow = () => {
-    const now = document.activeElement;
-    if (now && now !== document.body && root.contains(now)) {
-      // Still a control of the frame: remember it; else the page's own control holds the focus, and nothing is due.
-      if (!frame.has(now)) return;
-      mark = markOf(now);
-    } else if (mark) {
-      const wanted = mark;
-      const candidates = [...root.querySelectorAll<HTMLElement>(wanted.tag)].filter(
-        (e) => !frame.has(e) && e.textContent.trim() === wanted.text,
-      );
-      const same = candidates.find((e) => e.getAttribute("href") === wanted.href) ?? candidates[0];
-      // Handed on from the keyboard, so its ring shows (`focusVisible`, where the browser knows it).
-      if (same) {
-        same.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
-        return;
-      }
-    }
-    if (++frames < 600) requestAnimationFrame(follow);
+  const held = (element: Element | null) => {
+    if (element && frame.has(element)) mark = markOf(element);
   };
-  requestAnimationFrame(follow);
+  held(document.activeElement);
+  const onFocusIn = (event: FocusEvent) => {
+    held(event.target instanceof Element ? event.target : null);
+  };
+  root.addEventListener("focusin", onFocusIn);
+  // The app's first commit takes the frame's own elements out of the root: the focus is handed on then.
+  const tops = [...root.children];
+  const replaced = new MutationObserver(() => {
+    if (tops.some((e) => root.contains(e))) return;
+    replaced.disconnect();
+    root.removeEventListener("focusin", onFocusIn);
+    if (mark) handOn(root, frame, mark);
+  });
+  replaced.observe(root, { childList: true });
+  startTransition(() => {
+    createRoot(root).render(
+      <StrictMode>
+        <RootBoundary>
+          <App />
+        </RootBoundary>
+      </StrictMode>,
+    );
+  });
 });

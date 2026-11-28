@@ -851,7 +851,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
             <div className="batch-form__pair">
               <Field
                 label="Target database"
-                hint="The database of the answers, among those of the target release. Every row also gives the Ensembl gene at that release."
+                hint="The database of the answers (the default: the Ensembl gene, with its version), among those of the target release. Every row also gives the Ensembl gene at that release."
               >
                 {({ id, describedBy }) => (
                   <Select
@@ -862,7 +862,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
                       setFinalDatabase(e.target.value);
                     }}
                   >
-                    <option value="">Ensembl gene (with version), the default</option>
+                    <option value="">Ensembl gene (with version)</option>
                     <DatabaseGroups databases={finalOptions.filter((d) => d !== "ensembl_gene")} synonyms={synonyms} />
                   </Select>
                 )}

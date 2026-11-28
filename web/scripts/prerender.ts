@@ -22,7 +22,7 @@ interface Chunk {
 }
 
 interface FramesModule {
-  FRAMES: Record<string, { address: string; module: string | null }>;
+  FRAMES: Record<string, { address: string; modules: string[] }>;
   frameHtml: (frame: unknown) => string;
   frameMeta: (frame: unknown) => string;
 }
@@ -44,10 +44,10 @@ const entry = Object.keys(manifest).find((k) => manifest[k]?.isEntry);
 if (!entry) throw new Error("The build's manifest names no entry.");
 const ofEntry = new Set(chunksOf(entry));
 
-/** The links of a page's module: what the entry already loads is left out. */
-function links(module: string | null): string {
-  if (module === null) return "";
-  const own = chunksOf(module).filter((k) => !ofEntry.has(k));
+/** The links of a page's modules (each module's chunk and what it imports, each once): what the entry already loads
+ *  is left out. */
+function links(modules: string[]): string {
+  const own = [...new Set(modules.flatMap((m) => chunksOf(m)))].filter((k) => !ofEntry.has(k));
   const scripts = own.map((k) => `<link rel="modulepreload" crossorigin href="/${manifest[k]?.file ?? ""}">`);
   const styles = [...new Set(own.flatMap((k) => manifest[k]?.css ?? []))].map(
     (css) => `<link rel="preload" as="style" crossorigin href="/${css}">`,
@@ -99,7 +99,7 @@ try {
     // The page's security policy allows no inline style or script: a frame that held one would be refused by the
     // browser (and said so in its console).
     if (/\sstyle="|<script/i.test(html)) throw new Error(`The frame ${name} holds an inline style or script.`);
-    out[name] = { html: frameHtml, head: links(frame.module), meta: frames.frameMeta(frame) };
+    out[name] = { html: frameHtml, head: links(frame.modules), meta: frames.frameMeta(frame) };
   }
   writeFileSync(`${dist}/frames.json`, `${JSON.stringify({ frames: out, pages: PAGE_PATHS }, null, 1)}\n`);
   console.log(

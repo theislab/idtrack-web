@@ -53,7 +53,8 @@ import {
 } from "../../lib/home/journeys";
 import { caseHref } from "../../lib/home/links";
 import { clearEnds } from "../../lib/home/rowMarks";
-import { plural, stepsInWords } from "../../lib/home/stepWords";
+import { plural } from "../../lib/numbers";
+import { stepsInWords } from "../../lib/home/stepWords";
 import { chooseJourneys, headHeight, journeysGeometry, ROW, setHeight, setWords } from "../../lib/home/useJourneys";
 import { pythonFloat } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";

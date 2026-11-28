@@ -5,7 +5,8 @@
 // the lines are drawn from the first answer rather than from the page's first minutes. A request that
 // has waited longer than LATE_MS makes the reading late (its values are then the last answer's, said to be old, and the
 // line has a gap); one unanswered after STATUS_TIMEOUT_MS is given up; a refusal's Retry-After is waited before the
-// next ask.
+// next ask. Each answer of `/status` is told to whatever waits for the server to answer again (`onAnswer`: a read that
+// found no server asks again then), without asking more often for it.
 import { useSyncExternalStore } from "react";
 import { ApiError, api, isRequestError, UnexpectedAnswerError, type Answer } from "../api/client";
 import type { StatusResponse } from "../api/types";
@@ -68,6 +69,7 @@ function gapAt(at: number): Sample {
 export class LoadStore {
   private snapshot: LoadSnapshot = { latest: null, failure: null, late: null, samples: [], open: false };
   private readonly listeners = new Set<() => void>();
+  private readonly answered = new Set<() => void>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private lateTimer: ReturnType<typeof setTimeout> | null = null;
   private controller: AbortController | null = null;
@@ -87,6 +89,14 @@ export class LoadStore {
   }
 
   getSnapshot = (): LoadSnapshot => this.snapshot;
+
+  /** Call `listener` after each answer of `/status` from now on (it asks nothing by itself: the monitor asks). */
+  onAnswer = (listener: () => void): (() => void) => {
+    this.answered.add(listener);
+    return () => {
+      this.answered.delete(listener);
+    };
+  };
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -182,6 +192,7 @@ export class LoadStore {
         late: null,
         samples: withAnswer(this.snapshot.samples, answer.data, at),
       });
+      for (const listener of [...this.answered]) listener();
     } catch (error) {
       if (this.controller !== controller) return;
       const reason: unknown = controller.signal.aborted ? controller.signal.reason : error;

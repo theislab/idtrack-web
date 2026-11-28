@@ -148,6 +148,40 @@ test("a refusal that names its wait is said in the caption's line and asked agai
   await expect(page.locator(".hero2__state")).toBeEmpty();
 });
 
+for (const outage of ["no answer", "a maintenance page"] as const)
+  test(`after ${outage}, the picture is drawn on the same page once the server answers again`, async ({ page }) => {
+    // The server is away for the first 3 s of the page (nothing answers, or the proxy's maintenance page answers 503
+    // with its wait), then answers: the read is asked again by itself, and nothing reloads the page.
+    let first = 0;
+    let asked = 0;
+    await page.route("**/api/v1/organisms/*/lineages*", (route) => {
+      asked++;
+      first ||= Date.now();
+      if (Date.now() - first > 3000) return route.continue();
+      if (outage === "no answer") return route.abort("connectionrefused");
+      return route.fulfill({
+        status: 503,
+        contentType: "text/html",
+        headers: { "retry-after": "4" },
+        body: "<!doctype html><title>Down for maintenance</title>",
+      });
+    });
+    let loads = 0;
+    page.on("load", () => {
+      loads++;
+    });
+    await page.goto(`/?organism=${data.organism}`);
+    await expect(caption(page)).toContainText(
+      outage === "no answer"
+        ? `GET /api/v1/organisms/${data.organism}/lineages: no answer; it is asked again in 5 s.`
+        : `GET /api/v1/organisms/${data.organism}/lineages: a gateway answered 503; it is asked again in 4 s.`,
+    );
+    await drawn(page);
+    expect(asked).toBeGreaterThan(1);
+    expect(loads).toBe(1);
+    await expect(page.locator(".hero2__state")).toBeEmpty();
+  });
+
 test("the server unreachable, no graph, an organism not held: each said in the caption's line, on the one screen", async ({
   page,
 }) => {
@@ -156,7 +190,7 @@ test("the server unreachable, no graph, an organism not held: each said in the c
   await page.goto("/");
   const state = page.locator(".hero2__state");
   await expect(state).toHaveText(
-    "The picture could not be drawn: the server cannot be reached; GET /api/v1/organisms is asked again when the connection returns.",
+    "The picture could not be drawn: GET /api/v1/organisms: no answer; it is asked again in 5 s.",
   );
   const box = await state.boundingBox();
   expect((box?.y ?? 1e6) + (box?.height ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);

@@ -439,8 +439,6 @@
   grid-area: title;
   margin: 0;
   min-width: 0;
-  font-size: inherit;
-  font-weight: var(--weight-medium);
 }
 
 /* The row's control: its method and path, and a press anywhere on the row (its area covers the row). */

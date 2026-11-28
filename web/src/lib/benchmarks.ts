@@ -1,7 +1,7 @@
 // The benchmarks' published results (src/generated/benchmarks.json, made by scripts/benchmarks.ts from the files of
 // idtrack-reproducibility at the commit it names): what the Method page and the organism pages read of them.
 import data from "../generated/benchmarks.json" with { type: "json" };
-import { groupedInteger } from "./numbers";
+import { groupedInteger, plural } from "./numbers";
 import { commonName, organismName } from "./organismNames";
 
 export type FamilyRow = (typeof data.families)[number]["rows"][number];
@@ -342,8 +342,6 @@ export function judgeWords(judge: string): string {
   if (judge === "now") return "by the base set: each line as IDTrack documented it before its decided rules";
   return judge;
 }
-
-const plural = (n: number, one: string, many = `${one}s`) => `${groupedInteger(n)} ${n === 1 ? one : many}`;
 
 const percent = (share: number) => `${(share * 100).toFixed(1)} %`;
 

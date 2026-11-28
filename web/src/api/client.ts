@@ -64,17 +64,31 @@ export class ApiError extends Error {
   }
 }
 
-/** No answer from the api: the browser offline, the network, the server down, or a proxy answering for it. */
+/** No answer from the api: the browser offline, the network, the server down, or a proxy answering for it (a
+ *  gateway's 502, 503 or 504, whose status and `Retry-After` are kept). */
 export class UnreachableError extends Error {
+  /** The status of what answered in the api's place (a gateway), or null where nothing answered. */
   readonly status: number | null;
   /** The browser said it was offline when the request failed (`navigator.onLine`). */
   readonly offline: boolean;
-  constructor(message: string, status: number | null = null, offline = false) {
+  /** The seconds the gateway asks to wait before asking again (`Retry-After`), or null. */
+  readonly retryAfter: number | null;
+  /** When the failure came (`Date.now()`), from which a wait is counted. */
+  readonly receivedAt: number;
+  constructor(message: string, status: number | null = null, offline = false, retryAfter: number | null = null) {
     super(message);
     this.name = "UnreachableError";
     this.status = status;
     this.offline = offline;
+    this.retryAfter = retryAfter;
+    this.receivedAt = Date.now();
   }
+}
+
+/** The seconds of a `Retry-After` header given in seconds, or null (none, a date, or not a positive number). */
+function retryAfterOf(response: Response): number | null {
+  const seconds = Number(response.headers.get("retry-after"));
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
 /** The browser says it has no network (`navigator.onLine` is false). */
@@ -206,13 +220,15 @@ async function request(path: string, options: RequestOptions = {}): Promise<Answ
         parsed = null;
       }
     }
-    if (isErrorBody(parsed)) {
-      const retry = Number(response.headers.get("retry-after"));
-      throw new ApiError(response.status, parsed.error, Number.isFinite(retry) && retry > 0 ? retry : null);
-    }
-    // Not the api's own error: a proxy or gateway answered because the api did not.
+    if (isErrorBody(parsed)) throw new ApiError(response.status, parsed.error, retryAfterOf(response));
+    // Not the api's own error: a proxy or gateway answered because the api did not (its status and wait kept).
     if ([502, 503, 504].includes(response.status) || !requestId) {
-      throw new UnreachableError(`The server in front of the api answered ${response.status}.`, response.status);
+      throw new UnreachableError(
+        `The server in front of the api answered ${response.status}.`,
+        response.status,
+        false,
+        retryAfterOf(response),
+      );
     }
     throw new UnexpectedAnswerError(`The api answered ${response.status} without an error body.`, response.status);
   }
@@ -474,9 +490,7 @@ const SHOWCASE_SHAPE: Shape = RESPONSES[SHOWCASE_ENDPOINT] ?? {
 /** A conversion that ended in an error of its own (a time budget, for example) is asked again, not held. */
 const keepConversion = (answer: Answer<ConversionResult>) => answer.data.status !== "error";
 
-type Share = ShareOptions | AbortSignal | undefined;
-/** The options of a shared GET from a signal (the views' older form) or the options themselves. */
-const share = (value: Share): ShareOptions => (value instanceof AbortSignal ? { signal: value } : (value ?? {}));
+const share = (value: ShareOptions | undefined): ShareOptions => value ?? {};
 
 export const api = {
   health: (signal?: AbortSignal) =>
@@ -484,50 +498,51 @@ export const api = {
   status: (signal?: AbortSignal) =>
     request("/status", { signal, endpoint: "GET /status" }) as Promise<Answer<StatusResponse>>,
   /** The api's OpenAPI document, as it serves it (the api page reads every endpoint from it). */
-  openapi: (options?: Share) => get<unknown>("/openapi.json", "GET /openapi.json", share(options), { shape: "object" }),
-  version: (options?: Share) => get<VersionResponse>("/version", "GET /version", share(options)),
-  vocabulary: (options?: Share) => get<VocabularyResponse>("/vocabulary", "GET /vocabulary", share(options)),
-  limits: (options?: Share) => get<LimitsResponse>("/limits", "GET /limits", share(options)),
-  organisms: (options?: Share) => get<OrganismsResponse>("/organisms", "GET /organisms", share(options)),
-  organism: (organism: string, options?: Share) =>
+  openapi: (options?: ShareOptions) =>
+    get<unknown>("/openapi.json", "GET /openapi.json", share(options), { shape: "object" }),
+  version: (options?: ShareOptions) => get<VersionResponse>("/version", "GET /version", share(options)),
+  vocabulary: (options?: ShareOptions) => get<VocabularyResponse>("/vocabulary", "GET /vocabulary", share(options)),
+  limits: (options?: ShareOptions) => get<LimitsResponse>("/limits", "GET /limits", share(options)),
+  organisms: (options?: ShareOptions) => get<OrganismsResponse>("/organisms", "GET /organisms", share(options)),
+  organism: (organism: string, options?: ShareOptions) =>
     get<GraphDescription>(organismPath(organism), "GET /organisms/{organism}", share(options)),
-  finalDatabases: (organism: string, toRelease: number | null, options?: Share) =>
+  finalDatabases: (organism: string, toRelease: number | null, options?: ShareOptions) =>
     get<FinalDatabasesResponse>(
       `${organismPath(organism)}/final-databases`,
       "GET /organisms/{organism}/final-databases",
       share(options),
       { query: { to_release: toRelease } },
     ),
-  databases: (organism: string, options?: Share) =>
+  databases: (organism: string, options?: ShareOptions) =>
     get<DatabasesResponse>(
       `${organismPath(organism)}/databases`,
       "GET /organisms/{organism}/databases",
       share(options),
     ),
-  convert: (organism: string, query: ConvertQuery, options?: Share) =>
+  convert: (organism: string, query: ConvertQuery, options?: ShareOptions) =>
     get<ConversionResult>(`${organismPath(organism)}/convert`, "GET /organisms/{organism}/convert", share(options), {
       query: { ...query },
       keep: keepConversion,
     }),
   /** The home's figures of a graph, from one answer the server computed once. */
-  showcase: (organism: string, options?: Share) =>
+  showcase: (organism: string, options?: ShareOptions) =>
     get<ShowcaseResponse>(`${organismPath(organism)}/showcase`, SHOWCASE_ENDPOINT, share(options), {
       shape: SHOWCASE_SHAPE,
     }),
   /** The showcase's queries and the cases' kinds, without their answers (which answer is a case, and of which kind). */
-  showcaseQueries: (organism: string, options?: Share) =>
+  showcaseQueries: (organism: string, options?: ShareOptions) =>
     get<ShowcaseQueriesResponse>(
       `${organismPath(organism)}/showcase/queries`,
       "GET /organisms/{organism}/showcase/queries",
       share(options),
     ),
   /** Ensembl's gene id history in a graph, counted once by the server. */
-  history: (organism: string, options?: Share) =>
+  history: (organism: string, options?: ShareOptions) =>
     get<HistoryResponse>(`${organismPath(organism)}/history`, "GET /organisms/{organism}/history", share(options)),
   /** The lineages of a graph's gene ids (whole families, at most `limit` ids), read once by the server. Checked as an
    *  object only: its thousands of small arrays are read by the home's layout (lib/hero/lineageLayout.ts), which places
    *  only what it can, and a check of every element took a long task on a slow phone. */
-  lineages: (organism: string, limit: number, options?: Share) =>
+  lineages: (organism: string, limit: number, options?: ShareOptions) =>
     get<LineagesResponse>(`${organismPath(organism)}/lineages`, "GET /organisms/{organism}/lineages", share(options), {
       query: { limit },
       shape: "object",
@@ -555,7 +570,7 @@ export const api = {
       signal,
       expect: "text",
     }) as Promise<Answer<string>>,
-  genesNamed: (organism: string, name: string, foldCase: boolean, release: number | null, options?: Share) =>
+  genesNamed: (organism: string, name: string, foldCase: boolean, release: number | null, options?: ShareOptions) =>
     get<NamesResponse>(
       `${organismPath(organism)}/genes-named`,
       "GET /organisms/{organism}/genes-named",
@@ -564,7 +579,7 @@ export const api = {
         query: { name, fold_case: foldCase, release },
       },
     ),
-  namesOf: (organism: string, gene: string, release: number | null, options?: Share) =>
+  namesOf: (organism: string, gene: string, release: number | null, options?: ShareOptions) =>
     get<NamesResponse>(`${organismPath(organism)}/names-of`, "GET /organisms/{organism}/names-of", share(options), {
       query: { gene, release },
     }),

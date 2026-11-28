@@ -13,19 +13,12 @@ import { MethodStages } from "../src/components/method/MethodFigure";
 import { readMatrix } from "../src/lib/explore/databaseMatrix";
 import { runs } from "../src/lib/explore/runs";
 import { releaseScale, shortNames } from "../src/components/figure/releases";
-import { bestSteps, CASE_KINDS, holdsKind, isRenamedAnswer } from "../src/lib/home/caseKinds";
+import { bestSteps, candidateSteps, CASE_KINDS, holdsKind, isRenamedAnswer } from "../src/lib/home/caseKinds";
 import { crossesAssembly } from "../src/lib/path/assembly";
 import { KIND_TEXT } from "../src/lib/home/cases";
 import { facts } from "../src/lib/explore/facts";
 import { figureModel, previousOnLane, shortLabel, type FigureGene } from "../src/lib/explore/figureModel";
-import {
-  candidateSteps,
-  eventWords,
-  isEnsembl,
-  journeyModel,
-  releaseEvents,
-  spans,
-} from "../src/lib/home/journeyModel";
+import { eventWords, isEnsembl, journeyModel, releaseEvents, spans } from "../src/lib/home/journeyModel";
 import { bridgesOf, journeyList, journeySets, readDatabases, sameAnswerGroups } from "../src/lib/home/journeys";
 import { clearEnds } from "../src/lib/home/rowMarks";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";

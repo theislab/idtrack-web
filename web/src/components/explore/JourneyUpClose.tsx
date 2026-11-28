@@ -10,7 +10,7 @@ import { apiAddress, caseHref } from "../../lib/home/links";
 import type { CaseQuery } from "../../lib/home/cases";
 import { lazyPart } from "../../lib/lazyPart";
 import { allStepsText, journeyStepsText } from "../../lib/path/steps";
-import { pythonFloat } from "../../lib/numbers";
+import { plural, pythonFloat } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { prose } from "../../lib/values";
 import { spaced } from "../../lib/vocabulary";
@@ -214,10 +214,6 @@ export function JourneyUpClose({
       </figcaption>
     </figure>
   );
-}
-
-function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
 }
 
 function lowerFirst(text: string): string {

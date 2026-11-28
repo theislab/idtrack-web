@@ -398,7 +398,7 @@ function TryIt({
                       }}
                     >
                       <option value="">
-                        {p.default === undefined ? "not sent" : `not sent (default ${defaultText(p.default) ?? ""})`}
+                        {p.default === undefined ? "not sent" : `default (${defaultText(p.default) ?? ""})`}
                       </option>
                       {(p.kind === "boolean" ? ["true", "false"] : p.enumValues).map((v) => (
                         <option key={v} value={v}>

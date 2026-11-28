@@ -49,6 +49,17 @@ export function groupedInteger(value: number): string {
   return GROUPED.format(value).replace(/,/g, "\u202f");
 }
 
+/** A count and its noun, the count grouped as every count is ("1 step", "1\u202f234 steps"): the one way the site
+ *  writes how many of a thing there are. */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${groupedInteger(n)} ${n === 1 ? one : many}`;
+}
+
+/** The noun of a count alone ("step" of 1, "steps" of 3), for a place that shows the number apart from its words. */
+export function noun(n: number, one: string, many = `${one}s`): string {
+  return n === 1 ? one : many;
+}
+
 /** A byte size in words beside its exact number of bytes. */
 export function byteSize(bytes: number): string {
   const units = ["bytes", "KiB", "MiB", "GiB"];

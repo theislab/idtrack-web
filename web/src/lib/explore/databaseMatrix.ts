@@ -36,7 +36,11 @@ export function readMatrix(data: DatabasesResponse): DatabaseMatrix {
   return { ...data, databases, partial: partial.length, source: `/api/v1/organisms/${data.organism}/databases` };
 }
 
-export async function loadDatabaseMatrix(organism: string, signal: AbortSignal): Promise<Answer<DatabaseMatrix>> {
-  const answer = await api.databases(organism, signal);
+export async function loadDatabaseMatrix(
+  organism: string,
+  signal: AbortSignal,
+  fresh: boolean,
+): Promise<Answer<DatabaseMatrix>> {
+  const answer = await api.databases(organism, { signal, fresh });
   return { ...answer, data: readMatrix(answer.data) };
 }

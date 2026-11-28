@@ -25,8 +25,12 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   const group = useRef<HTMLDivElement>(null);
-  const edges = useOverflow(group, [options.length]);
-  // The pill under the chosen option, measured after layout (it slides where motion is allowed).
+  // The options as they stand, in their order: a new order of the same options (a page that puts them in the site's
+  // order once it knows it) moves the chosen one, and the pill with it.
+  const order = options.map((o) => o.value).join("\u0000");
+  const edges = useOverflow(group, [order]);
+  // The pill under the chosen option, measured after layout (it slides where motion is allowed), and again whenever
+  // the row or any option changes size (a label that arrives or changes, a font, a narrower window).
   const [pill, setPill] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   useLayoutEffect(() => {
     const row = group.current;
@@ -34,20 +38,24 @@ export function Segmented<T extends string>({
     if (!row || !checked) return;
     revealIn(row, checked);
     const measure = () => {
-      setPill({
+      const next = {
         left: checked.offsetLeft,
         top: checked.offsetTop,
         width: checked.offsetWidth,
         height: checked.offsetHeight,
-      });
+      };
+      setPill((p) =>
+        p?.left === next.left && p.top === next.top && p.width === next.width && p.height === next.height ? p : next,
+      );
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(checked);
+    observer?.observe(row);
+    for (const option of row.querySelectorAll<HTMLElement>('[role="radio"]')) observer?.observe(option);
     return () => {
       observer?.disconnect();
     };
-  }, [value, options.length]);
+  }, [value, order]);
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const index = options.findIndex((o) => o.value === value);
     const step =

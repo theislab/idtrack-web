@@ -4,7 +4,7 @@
 
 /* ---- Tabs ---------------------------------------------------------------------------------------------------- */
 
-/* A tab list an address names comes to rest just under the masthead (Tabs.tsx). */
+/* A tab list an address names and that starts low in the window comes to rest just under the masthead (Tabs.tsx). */
 .tabs {
   scroll-margin-top: calc(var(--masthead-offset, 0px) + var(--space-4));
 }
@@ -41,14 +41,16 @@
   mask-image: linear-gradient(to right, transparent 0, #000000 56px, #000000 calc(100% - 56px), transparent 100%);
 }
 
+/* The chevron stands on an opaque fade of the ground (40 px), so no glyph of a tab shows under it; the list's rule
+   still runs beneath. */
 .tabs__more {
   position: absolute;
   top: 0;
-  bottom: 0;
-  width: 28px;
+  bottom: 1px;
+  width: 40px;
   padding: 0;
   border: 0;
-  background: none;
+  background: linear-gradient(to left, var(--tabs-ground, var(--paper)) 60%, transparent);
   color: var(--ink-2);
   cursor: pointer;
 }
@@ -59,6 +61,7 @@
 
 .tabs__more--start {
   left: 0;
+  background: linear-gradient(to right, var(--tabs-ground, var(--paper)) 60%, transparent);
 }
 
 /* The chevron: two strokes of the ink, pointing to the tabs beyond. */
@@ -66,7 +69,7 @@
   content: "";
   position: absolute;
   top: 50%;
-  left: 50%;
+  left: 60%;
   width: 7px;
   height: 7px;
   border-right: 1.5px solid currentcolor;
@@ -75,7 +78,23 @@
 }
 
 .tabs__more--start::before {
+  left: 40%;
   transform: translate(-30%, -50%) rotate(135deg);
+}
+
+/* A tab's short name, where its room is a phone's (TabItem `short`). */
+.tabs__label-short {
+  display: none;
+}
+
+@media (max-width: 420px) {
+  .tabs__label--has-short > .tabs__label-long {
+    display: none;
+  }
+
+  .tabs__label--has-short > .tabs__label-short {
+    display: inline;
+  }
 }
 
 @media (hover: hover) {
@@ -343,11 +362,12 @@
 .expandable__frame {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows var(--dur-3) var(--ease-out);
+  transition: grid-template-rows var(--dur-exit) var(--ease-in-out);
 }
 
 .expandable--open > .expandable__frame {
   grid-template-rows: 1fr;
+  transition: grid-template-rows var(--dur-3) var(--ease-out);
 }
 
 .expandable__clip {
@@ -704,6 +724,18 @@
   color: var(--ink-1);
 }
 
+/* The palette's frame when its code could not be fetched: the statement in the sheet (PaletteFailure.tsx). */
+.palette__sheet--failure {
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface-raised);
+}
+
+.palette__sheet--failure > p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
 .palette__detail {
   margin-left: auto;
   font-size: var(--text-xs);
@@ -719,8 +751,28 @@
 
 /* ---- A caption's claim, and the rest on a press (DIRECTION.md, rule 4) --------------------------------------- */
 
-.caption-more:not(.is-open) .caption-more__rest {
-  display: none;
+/* The rest unfolds under the claim as an expandable row does: from no height (its starting style) to its own over
+   200 ms, and back over 160 ms while it closes (CaptionMore.tsx keeps it drawn for the exit). */
+.caption-more__frame {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--dur-2) var(--ease-out);
+}
+
+@starting-style {
+  .caption-more__frame {
+    grid-template-rows: 0fr;
+  }
+}
+
+.caption-more.is-closing .caption-more__frame {
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-exit) var(--ease-in-out);
+}
+
+.caption-more__clip {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .caption-more__toggle {

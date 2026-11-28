@@ -25,9 +25,9 @@ import { PrivacyPage } from "./pages/site/PrivacyPage";
 export interface Frame {
   /** The address the frame is drawn at (its path decides the masthead's current link). */
   address: string;
-  /** The page's module whose code (and the code it imports) the page sent for this frame preloads; none for the
-   *  home and the Convert page, whose code is the entry's. */
-  module: string | null;
+  /** The page's modules whose code (and the code they import) the page sent for this frame preloads, beside the
+   *  entry: the page's own (none for the home, whose code is the entry's), and on an answer the answer's view. */
+  modules: string[];
   body: () => ReactNode;
   /** The page's own entry of lib/pageMeta.ts (its path, or a frame's name for an organism, an answer and no page). */
   meta: string;
@@ -35,17 +35,22 @@ export interface Frame {
 
 /** The frames by name; the server picks one by the address it answers (api/idtrack_web_api/frontend.py). */
 export const FRAMES: Record<string, Frame> = {
-  home: { address: "/", module: null, body: () => <HomePage />, meta: "/" },
-  convert: { address: "/convert", module: null, body: () => <ConvertPage />, meta: "/convert" },
+  home: { address: "/", modules: [], body: () => <HomePage />, meta: "/" },
+  convert: {
+    address: "/convert",
+    modules: ["src/pages/ConvertPage.tsx"],
+    body: () => <ConvertPage />,
+    meta: "/convert",
+  },
   answer: {
     address: "/convert?id=_",
-    module: "src/components/ResultView.tsx",
+    modules: ["src/pages/ConvertPage.tsx", "src/components/ResultView.tsx"],
     body: () => <ConvertPage />,
     meta: "answer",
   },
   batch: {
     address: "/batch",
-    module: "src/pages/BatchPage.tsx",
+    modules: ["src/pages/BatchPage.tsx"],
     meta: "/batch",
     body: () => (
       <div className="page page--batch">
@@ -55,7 +60,7 @@ export const FRAMES: Record<string, Frame> = {
   },
   names: {
     address: "/names",
-    module: "src/pages/NamesPage.tsx",
+    modules: ["src/pages/NamesPage.tsx"],
     meta: "/names",
     body: () => (
       <div className="page page--names">
@@ -65,7 +70,7 @@ export const FRAMES: Record<string, Frame> = {
   },
   organisms: {
     address: "/organisms",
-    module: "src/pages/OrganismPage.tsx",
+    modules: ["src/pages/OrganismPage.tsx"],
     meta: "/organisms",
     body: () => (
       <div className="page page--explore">
@@ -75,13 +80,13 @@ export const FRAMES: Record<string, Frame> = {
   },
   organism: {
     address: "/organisms/_",
-    module: "src/pages/OrganismPage.tsx",
+    modules: ["src/pages/OrganismPage.tsx"],
     meta: "organism",
     body: () => <div className="page page--organism" />,
   },
   developers: {
     address: "/developers",
-    module: "src/pages/ApiPage.tsx",
+    modules: ["src/pages/ApiPage.tsx"],
     meta: "/developers",
     body: () => (
       <div className="page api-page">
@@ -91,7 +96,7 @@ export const FRAMES: Record<string, Frame> = {
   },
   method: {
     address: "/method",
-    module: "src/pages/MethodPage.tsx",
+    modules: ["src/pages/MethodPage.tsx"],
     meta: "/method",
     body: () => (
       <div className="page page--about page--method">
@@ -100,44 +105,44 @@ export const FRAMES: Record<string, Frame> = {
     ),
   },
   // The site's own pages are drawn whole: they are text, readable before any code has run.
-  legal: { address: "/legal", module: "src/pages/site/LegalPage.tsx", body: () => <LegalPage />, meta: "/legal" },
+  legal: { address: "/legal", modules: ["src/pages/site/LegalPage.tsx"], body: () => <LegalPage />, meta: "/legal" },
   "legal-de": {
     address: "/legal/de",
-    module: "src/pages/site/LegalPage.tsx",
+    modules: ["src/pages/site/LegalPage.tsx"],
     body: () => <LegalPage lang="de" />,
     meta: "/legal/de",
   },
   privacy: {
     address: "/privacy",
-    module: "src/pages/site/PrivacyPage.tsx",
+    modules: ["src/pages/site/PrivacyPage.tsx"],
     body: () => <PrivacyPage />,
     meta: "/privacy",
   },
   "privacy-de": {
     address: "/privacy/de",
-    module: "src/pages/site/PrivacyPage.tsx",
+    modules: ["src/pages/site/PrivacyPage.tsx"],
     body: () => <PrivacyPage lang="de" />,
     meta: "/privacy/de",
   },
   licences: {
     address: "/licences",
-    module: "src/pages/site/LicencesPage.tsx",
+    modules: ["src/pages/site/LicencesPage.tsx"],
     body: () => <LicencesPage />,
     meta: "/licences",
   },
   accessibility: {
     address: "/accessibility",
-    module: "src/pages/site/AccessibilityPage.tsx",
+    modules: ["src/pages/site/AccessibilityPage.tsx"],
     body: () => <AccessibilityPage />,
     meta: "/accessibility",
   },
   "accessibility-de": {
     address: "/accessibility/de",
-    module: "src/pages/site/AccessibilityPage.tsx",
+    modules: ["src/pages/site/AccessibilityPage.tsx"],
     body: () => <AccessibilityPage lang="de" />,
     meta: "/accessibility/de",
   },
-  none: { address: "/_", module: null, body: () => <div className="page" />, meta: "none" },
+  none: { address: "/_", modules: [], body: () => <div className="page" />, meta: "none" },
 };
 
 /** The tags of a frame's head: the title the app gives its address, the page's description, canonical address and

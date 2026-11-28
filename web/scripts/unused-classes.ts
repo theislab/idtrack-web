@@ -58,14 +58,41 @@ export function classesOf(css: string): Map<string, number> {
   return found;
 }
 
-/** The names the code gives: every word that can be a class, and the beginnings of the classes it builds. */
+/** The names the code gives: every word that can be a class, and the beginnings of the classes it builds. A beginning
+ *  is the text glued to a value in a template (`name--${x}`) or a concatenation ("name--" + x) whose value is a class's
+ *  last part: a template whose value is a text of its own (`name${open ? " name--open" : ""}`, a sentence) builds no
+ *  class from its beginning. */
 export function namesOf(code: string): { words: Set<string>; prefixes: string[] } {
   const words = new Set(code.match(/[\w-]+/g) ?? []);
   const prefixes = new Set<string>();
-  // `name--${x}`, `name--row${x}` and the like in a template; "name--" + x in a concatenation.
-  for (const m of code.matchAll(/([A-Za-z][\w-]*)\$\{/g)) prefixes.add(m[1] ?? "");
+  for (const m of code.matchAll(/([A-Za-z][\w-]*)\$\{(?=([^}]*))/g)) {
+    if (opensText(m[2] ?? "")) continue;
+    prefixes.add(m[1] ?? "");
+  }
   for (const m of code.matchAll(/["'`]([A-Za-z][\w-]*)["'`]\s*\+/g)) prefixes.add(m[1] ?? "");
   return { words, prefixes: [...prefixes].filter((p) => p.length > 2) };
+}
+
+/** Whether a template's value holds a literal that begins with anything but a class's character (a text of its own). */
+function opensText(value: string): boolean {
+  let quote: string | null = null;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i] ?? "";
+    if (quote !== null) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      if (!/[\w-]/.test(value[i + 1] ?? "")) return true;
+      quote = ch;
+    }
+  }
+  return false;
+}
+
+/** A class is built from a beginning when what follows it is one value's text: words joined by single hyphens or underscores (a
+ *  state, a kind, a number), never another element or modifier of the class (`__`, `--`). */
+export function builtFrom(name: string, prefix: string): boolean {
+  return name.startsWith(prefix) && /^[A-Za-z0-9]+([_-][A-Za-z0-9]+)*$/.test(name.slice(prefix.length));
 }
 
 export function unusedClasses(): { file: string; line: number; name: string }[] {
@@ -77,7 +104,7 @@ export function unusedClasses(): { file: string; line: number; name: string }[] 
   const out: { file: string; line: number; name: string }[] = [];
   for (const file of files(src, (n) => n.endsWith(".css")).sort()) {
     for (const [name, line] of classesOf(readFileSync(file, "utf8"))) {
-      if (words.has(name) || prefixes.some((p) => name.startsWith(p))) continue;
+      if (words.has(name) || prefixes.some((p) => builtFrom(name, p))) continue;
       out.push({ file: relative(root, file), line, name });
     }
   }

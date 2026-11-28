@@ -2,7 +2,7 @@
 // best candidate's path, the other readings, the status, the refused steps), never from the identifier. The api's
 // showcase tests check every case of its data with the same rules (api/tests/test_real_showcase.py), the end-to-end
 // tests check the cards the page draws, and the unit tests check the rules on recorded answers.
-import type { ConversionResult, PathStep } from "../../api/types";
+import type { Candidate, ConversionResult, PathStep } from "../../api/types";
 import { crossesAssembly } from "../path/assembly";
 
 /** The kinds of the showcase's cases (`ShowcaseCase.kind`). */
@@ -39,12 +39,18 @@ export const CASE_KINDS: readonly CaseKind[] = [
 
 export const isCaseKind = (kind: string): kind is CaseKind => (CASE_KINDS as readonly string[]).includes(kind);
 
-/** The steps of the first best candidate, in order (its path, then its final path). */
+/** The steps of one candidate, in order (its path, then its final path). */
+export function candidateSteps(result: ConversionResult, candidate: Candidate): PathStep[] {
+  const steps = result.path?.steps ?? [];
+  return [...candidate.path, ...candidate.final_path]
+    .map((i) => steps[i])
+    .filter((s): s is PathStep => s !== undefined);
+}
+
+/** The steps of the first best candidate, in order (none without a best candidate). */
 export function bestSteps(result: ConversionResult): PathStep[] {
   const best = result.candidates.find((c) => c.best);
-  const steps = result.path?.steps ?? [];
-  if (!best) return [];
-  return [...best.path, ...best.final_path].map((i) => steps[i]).filter((s): s is PathStep => s !== undefined);
+  return best ? candidateSteps(result, best) : [];
 }
 
 /** A symbol read in the database it is answered in, whose best answer is another string. */

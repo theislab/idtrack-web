@@ -3,14 +3,15 @@
 // activation), Home and End go to the ends; Tab leaves to the panel. Only the chosen panel is drawn, and it follows
 // the choice a moment later (a deferred value), so the tab answers at once. A tab marked `keep` stays drawn, hidden,
 // once it has been chosen (a figure costly to build, such as a WebGL field), so that coming back to it is a paint;
-// hidden, it is out of the reading order like any panel not chosen. With `param`, the choice is kept in the page's address (`?tab=`), so every view can be
-// linked to and survives a reload; an address that names a tab other than the first brings the tab list just under
-// the masthead, so a shared link shows the view it names. With `value`, the page holds the choice (a count that shows
-// its rows chooses the table's tab).
+// hidden, it is out of the reading order like any panel not chosen. With `param`, the choice is kept in the page's
+// address (`?tab=`), so every view can be linked to and survives a reload; an address that names a tab shows it with
+// its context: the page stays at its top unless the tab list would start low in the window (`addressedScroll`). With
+// `value`, the page holds the choice (a count that shows its rows chooses the table's tab).
 //
 // A list wider than its room scrolls sideways and says so: the chosen tab is always brought into view, a fade marks
-// each edge with more tabs beyond, and a chevron there moves the list by one tab. On a phone a count shows its number
-// alone (its words stay in the tab's name).
+// each edge with more tabs beyond, and a chevron there moves the list by one tab. A count is given as its number and its
+// words apart, so that the number is written whole (grouped as every count is) and never read out of a text; on a
+// phone a count shows its number alone (its words stay in the tab's name).
 import {
   useCallback,
   useDeferredValue,
@@ -22,36 +23,32 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { groupedInteger } from "../../lib/numbers";
 import { navigate, useLocation } from "../../lib/router";
-import { revealIn, useOverflow } from "./overflow";
+import { addressedScroll, revealIn, useOverflow } from "./overflow";
 
 export interface TabItem {
   id: string;
   label: ReactNode;
-  /** A quiet count or word after the label ("2", "7 steps"). */
-  count?: ReactNode;
+  /** A shorter name for a phone's width (420 px and less), where the label would make the row scroll; the tab keeps
+   *  its whole name (`label`, a text then) for screen readers, which begins with the short one. */
+  short?: string;
+  /** A quiet count after the label: its number, and the words that say what it counts (7, "steps"). */
+  count?: { n: number; words?: string } | undefined;
   panel: () => ReactNode;
   /** Keep the panel drawn (hidden) after another tab is chosen. */
   keep?: boolean;
 }
 
-/** A count's number and its words ("21 steps" -> "21", " steps"), so a phone can show the number alone. */
-function countParts(count: ReactNode): { number: ReactNode; words: string } {
-  if (typeof count !== "string") return { number: count, words: "" };
-  const match = /^([\d\u202f\u00a0,.]+)(\s.+)$/.exec(count);
-  return match?.[1] && match[2] ? { number: match[1], words: match[2] } : { number: count, words: "" };
-}
-
 const reduced = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Bring a tab list to just under the masthead (its `scroll-margin-top`), and keep it there while what stands above
- *  it is still being drawn, until the reader scrolls, presses or types (at most 3 s). */
-function bringUnderMasthead(element: HTMLElement): () => void {
+/** Show the tab list an address names by `addressedScroll`, and keep it so while what stands above it is still being
+ *  drawn, until the reader scrolls, presses or types (at most 3 s). */
+function showAddressed(element: HTMLElement): () => void {
   let stopped = false;
   const place = () => {
-    if (!stopped && typeof element.scrollIntoView === "function")
-      element.scrollIntoView({ block: "start", behavior: "instant" });
+    if (!stopped) window.scrollTo({ top: addressedScroll(element), behavior: "instant" });
   };
   const frame = requestAnimationFrame(place);
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
@@ -141,16 +138,17 @@ export function Tabs({
     };
   }, [chosen, items.length]);
 
-  // An address that names another tab than the first (a shared link, a reload, a way in from elsewhere) shows it:
-  // the tab list comes just under the masthead. A press of a tab moves nothing.
+  // An address that names a tab (a shared link, a reload, a way in from elsewhere; the first tab too) shows it by one
+  // rule (`addressedScroll`): the list is brought up only where it would start low in the window. A press of a tab
+  // moves nothing.
   useEffect(() => {
     if (pressed.current) {
       pressed.current = false;
       return;
     }
-    if (!param || fromAddress === null || fromAddress === first || !root.current) return;
-    return bringUnderMasthead(root.current);
-  }, [param, fromAddress, first]);
+    if (!param || fromAddress === null || !root.current) return;
+    return showAddressed(root.current);
+  }, [param, fromAddress]);
 
   const edges = useOverflow(list, [items.length]);
   const step = (direction: 1 | -1) => {
@@ -198,7 +196,6 @@ export function Tabs({
         <div className="tabs__list" role="tablist" aria-label={label} ref={list}>
           {items.map((t) => {
             const selected = t.id === chosen;
-            const count = t.count !== undefined && t.count !== null ? countParts(t.count) : null;
             return (
               <button
                 key={t.id}
@@ -207,6 +204,7 @@ export function Tabs({
                 id={`${base}-tab-${t.id}`}
                 aria-selected={selected}
                 aria-controls={`${base}-panel-${t.id}`}
+                aria-label={t.short && typeof t.label === "string" && !t.count ? t.label : undefined}
                 tabIndex={selected ? 0 : -1}
                 className="tabs__tab"
                 onClick={() => {
@@ -214,11 +212,18 @@ export function Tabs({
                 }}
                 onKeyDown={onKeyDown}
               >
-                <span className="tabs__label">{t.label}</span>
-                {count ? (
+                {t.short ? (
+                  <span className="tabs__label tabs__label--has-short">
+                    <span className="tabs__label-long">{t.label}</span>
+                    <span className="tabs__label-short">{t.short}</span>
+                  </span>
+                ) : (
+                  <span className="tabs__label">{t.label}</span>
+                )}
+                {t.count ? (
                   <span className="tabs__count">
-                    {count.number}
-                    {count.words ? <span className="tabs__count-words">{count.words}</span> : null}
+                    <span className="tabs__count-number">{groupedInteger(t.count.n)}</span>
+                    {t.count.words ? <span className="tabs__count-words"> {t.count.words}</span> : null}
                   </span>
                 ) : null}
               </button>

@@ -1,8 +1,10 @@
 // A figure as one tab stop: the arrow keys move along its elements in reading order, Home and End jump; pointing at an
 // element shows the same note as focusing it. The note holds the element's exact values (as the api sent them) and
 // sits over the figure without moving anything around it. It can be pointed at itself without vanishing, and Escape
-// hides it without moving focus (WCAG 1.4.13): it shows again on the next move of the pointer or of focus.
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+// hides it without moving focus (WCAG 1.4.13): it shows again on the next move of the pointer or of focus. What the
+// keyboard chose stays shown until the pointer really moves: a pointer at rest that finds itself over another element
+// (the figure drawn anew, the window narrowed, the page scrolled under it) does not take the note away.
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 /** How long a note stays after the pointer leaves its element, so that the pointer can reach the note. */
 const LEAVE_MS = 160;
@@ -72,6 +74,7 @@ export interface Roving {
     onFocus: () => void;
     onBlur: () => void;
     onPointerEnter: () => void;
+    onPointerMove: (event: PointerEvent) => void;
     onPointerLeave: () => void;
     onKeyDown: (event: KeyboardEvent) => void;
     "data-index": number;
@@ -85,7 +88,19 @@ export function useRoving(count: number, container: () => HTMLElement | SVGEleme
   const [current, setCurrent] = useState(0);
   const [focused, setFocused] = useState<number | null>(null);
   const pointer = useHover<number>();
-  const visible = pointer.hover ?? focused;
+  // The keyboard chose last: a pointer's entering is not a choice until the pointer moves (by a non-zero distance).
+  const [keyed, setKeyed] = useState(false);
+  useEffect(() => {
+    if (!keyed) return;
+    const moved = (event: globalThis.PointerEvent) => {
+      if (event.movementX !== 0 || event.movementY !== 0) setKeyed(false);
+    };
+    window.addEventListener("pointermove", moved, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", moved);
+    };
+  }, [keyed]);
+  const visible = (keyed ? null : pointer.hover) ?? focused;
   const dismiss = useDismiss(visible !== null);
   const move = useCallback(
     (index: number) => {
@@ -108,6 +123,13 @@ export function useRoving(count: number, container: () => HTMLElement | SVGEleme
       setFocused((f) => (f === index ? null : f));
     },
     onPointerEnter: () => {
+      if (keyed) return;
+      pointer.enter(index);
+      dismiss.reset();
+    },
+    onPointerMove: (event: PointerEvent) => {
+      if (!keyed || (event.movementX === 0 && event.movementY === 0)) return;
+      setKeyed(false);
       pointer.enter(index);
       dismiss.reset();
     },
@@ -140,6 +162,7 @@ export function useRoving(count: number, container: () => HTMLElement | SVGEleme
       if (action) {
         event.preventDefault();
         pointer.drop();
+        setKeyed(true);
         action();
       }
     },

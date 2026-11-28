@@ -609,7 +609,7 @@ function UnknownOrganism({ asked, organisms }: { asked: string; organisms: Graph
 }
 
 function MatrixPanel({ description: d }: { description: GraphDescription }) {
-  const matrix = useRequest(`matrix|${d.organism}`, (signal) => loadDatabaseMatrix(d.organism, signal));
+  const matrix = useRequest(`matrix|${d.organism}`, (signal, fresh) => loadDatabaseMatrix(d.organism, signal, fresh));
   const rows = matrix.state === "done" ? matrix.answer.data.databases.length : d.final_databases.length + 4;
   return (
     <section className="explore-panel" aria-labelledby="matrix" aria-busy={matrix.state === "loading"}>
@@ -1114,7 +1114,12 @@ function OrganismDetail({
             ),
           },
           { id: "build", label: "Build", panel: () => <BuildPanel description={d} file={file} /> },
-          { id: "databases", label: "Databases by release", panel: () => <MatrixPanel description={d} /> },
+          {
+            id: "databases",
+            label: "Databases by release",
+            short: "Databases",
+            panel: () => <MatrixPanel description={d} />,
+          },
           { id: "history", label: "History", keep: true, panel: () => <HistoryTab description={d} /> },
         ]}
       />

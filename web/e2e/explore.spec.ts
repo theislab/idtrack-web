@@ -212,6 +212,8 @@ test("Explore: Ensembl's id history from the server's counts, and the assembly c
     // The release columns, one per release, each with its exact counts on focus.
     const last = columns[columns.length - 1];
     if (last) {
+      // The figure's data drawn first: every release's column stands before the keys move along them.
+      await expect(figure.locator(`[data-index="${String(columns.length - 1)}"]`)).toBeAttached();
       await figure.locator("[data-index]").first().focus();
       await page.keyboard.press("End");
       await expect(page.getByRole("tooltip")).toContainText(`Release ${last.release}`);

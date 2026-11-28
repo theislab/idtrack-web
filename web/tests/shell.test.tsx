@@ -26,6 +26,7 @@ import { refusedArguments } from "../src/lib/refusals";
 import { routeOf } from "../src/lib/routes";
 import { fromShowcase } from "../src/lib/showcase";
 import { useRequest } from "../src/lib/useRequest";
+import { loadStore } from "../src/lib/loadStore";
 import { OrganismsProvider, useOrganisms } from "../src/lib/organisms";
 import { description, fixture, ORGANISMS, recorded } from "./fixtures";
 
@@ -144,8 +145,8 @@ describe("the client", () => {
     );
     const first = new AbortController();
     const second = new AbortController();
-    const a = api.organisms(first.signal);
-    const b = api.organisms(second.signal);
+    const a = api.organisms({ signal: first.signal });
+    const b = api.organisms({ signal: second.signal });
     first.abort();
     await expect(a).rejects.toThrow();
     expect(signals[0]?.aborted).toBe(false);
@@ -153,7 +154,7 @@ describe("the client", () => {
     await expect(b).resolves.toMatchObject({ requestId: "rid" });
     const third = new AbortController();
     forgetAnswers();
-    const c = api.organisms(third.signal);
+    const c = api.organisms({ signal: third.signal });
     third.abort();
     await expect(c).rejects.toThrow();
     expect(signals[1]?.aborted).toBe(true);
@@ -397,7 +398,7 @@ describe("a read that failed", () => {
     expect(load).toHaveBeenLastCalledWith(expect.anything(), true);
   });
 
-  it("is asked again once after the wait a refusal names, not again and again", async () => {
+  it("is asked again after each wait a refusal names, never sooner", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const limited = () =>
       new ApiError(
@@ -412,13 +413,70 @@ describe("a read that failed", () => {
     });
     expect(load).toHaveBeenCalledTimes(1);
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2100);
+      await vi.advanceTimersByTimeAsync(1800);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
     });
     expect(load).toHaveBeenCalledTimes(2);
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(2100);
     });
+    expect(load).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  it("found no server: is asked again on a backoff of 5, 10, 20, 40, then 60 s, while the browser is online", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const load = vi.fn().mockImplementation(() => Promise.reject(new UnreachableError("down")));
+    render(<Reader load={load} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    const times: number[] = [];
+    let at = 0;
+    for (const wait of [5, 10, 20, 40, 60, 60]) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(wait * 1000 - 200);
+      });
+      times.push(load.mock.calls.length);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      at += wait;
+      times.push(load.mock.calls.length);
+    }
+    // Before each wait ends, no ask; just after it, one more.
+    expect(times).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7]);
+    expect(at).toBe(195);
+    vi.useRealTimers();
+  });
+
+  it("found no server: is asked again at once when the server answers the load monitor again", async () => {
+    let answered: (() => void) | null = null;
+    const spy = vi.spyOn(loadStore, "onAnswer").mockImplementation((listener) => {
+      answered = listener;
+      return () => {
+        answered = null;
+      };
+    });
+    const load = vi.fn().mockRejectedValueOnce(new UnreachableError("down")).mockResolvedValue({ data: 1, raw: "1" });
+    render(<Reader load={load} />);
+    expect(await screen.findByText("failed")).toBeTruthy();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(answered).not.toBeNull();
+    await act(async () => {
+      answered?.();
+      await Promise.resolve();
+    });
+    expect(await screen.findByText("done", undefined, { timeout: 5000 })).toBeTruthy();
     expect(load).toHaveBeenCalledTimes(2);
+    expect(answered).toBeNull();
+    spy.mockRestore();
   });
 });
 

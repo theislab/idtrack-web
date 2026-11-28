@@ -24,6 +24,7 @@ import { LogoMark } from "../Logo";
 import { ThemeSwitch } from "../ThemeSwitch";
 import { Link } from "../ui";
 import { Drawer } from "../v2/Drawer";
+import { PaletteFailure } from "../v2/PaletteFailure";
 import { HoverCard } from "../v2/HoverCard";
 import { HeroMenu } from "./HeroMenu";
 import "../../styles/masthead.css";
@@ -359,7 +360,17 @@ export function Masthead() {
         {page === "home" ? <PictureChoice /> : null}
       </Drawer>
       {palette ? (
-        <ErrorBoundary part="The command palette" size="inline">
+        <ErrorBoundary
+          part="The command palette"
+          statement={(statement) => (
+            <PaletteFailure
+              {...statement}
+              onClose={() => {
+                setPalette(false);
+              }}
+            />
+          )}
+        >
           <Suspense fallback={null}>
             <CommandPalette
               onClose={() => {

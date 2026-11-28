@@ -47,6 +47,7 @@ import {
 } from "../src/lib/hero/cordsModel";
 import { failureWords } from "../src/lib/hero/failure";
 import { journeyReleases } from "../src/lib/hero/journey";
+import { planOf } from "../src/lib/useRequest";
 import {
   DOT_FLOATS,
   EDGE_FLOATS,
@@ -848,16 +849,25 @@ describe("the caption's words of a failure", () => {
     { code: "server_busy", message: "Busy.", argument: null, allowed: null, details: null, request_id: "x" },
     3,
   );
-  it("name the endpoint, its answer and what happens next", () => {
+  it("name the endpoint, what answered and what happens next, as the read's plan says", () => {
     const endpoint = "GET /api/v1/organisms/homo_sapiens/lineages";
-    expect(failureWords(endpoint, busy, true)).toBe(`${endpoint} answered 503 server_busy; it is asked again in 3 s.`);
-    expect(failureWords(endpoint, busy, false)).toBe(
+    expect(failureWords(endpoint, busy, planOf(busy, 1))).toBe(
+      `${endpoint} answered 503 server_busy; it is asked again in 3 s.`,
+    );
+    expect(failureWords(endpoint, busy, null)).toBe(
       `${endpoint} answered 503 server_busy; reload the page to ask again.`,
     );
-    expect(failureWords(endpoint, new UnreachableError("down"), true)).toBe(
-      `the server cannot be reached; ${endpoint} is asked again when the connection returns.`,
+    const down = new UnreachableError("down");
+    expect(failureWords(endpoint, down, planOf(down, 2))).toBe(`${endpoint}: no answer; it is asked again in 10 s.`);
+    const gateway = new UnreachableError("gateway", 503, false, 60);
+    expect(failureWords(endpoint, gateway, planOf(gateway, 1))).toBe(
+      `${endpoint}: a gateway answered 503; it is asked again in 60 s.`,
     );
-    expect(failureWords(endpoint, new TimeoutError(), true)).toMatch(/did not answer in time/);
+    const offline = new UnreachableError("offline", null, true);
+    expect(failureWords(endpoint, offline, planOf(offline, 1))).toBe(
+      `the browser is offline; ${endpoint} is asked again when the connection returns.`,
+    );
+    expect(failureWords(endpoint, new TimeoutError(), null)).toMatch(/did not answer in time/);
   });
 });
 

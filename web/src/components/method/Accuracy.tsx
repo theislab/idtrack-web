@@ -26,7 +26,7 @@ import {
   type FamilyRow,
 } from "../../lib/benchmarks";
 import { firstSentence } from "../../lib/method/readerText";
-import { groupedInteger } from "../../lib/numbers";
+import { groupedInteger, plural } from "../../lib/numbers";
 import { useOrganisms } from "../../lib/organisms";
 import { navigate, useLocation } from "../../lib/router";
 import { Prose } from "../ui";
@@ -37,8 +37,6 @@ import { Tabs } from "../v2/Tabs";
 import { AccuracyPanel, NotRanking, ToolsPanel, WrongAxis } from "./Benchmarks";
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-const plural = (n: number, one: string, many = `${one}s`) => `${groupedInteger(n)} ${n === 1 ? one : many}`;
 
 type Family = (typeof BENCHMARKS.families)[number];
 

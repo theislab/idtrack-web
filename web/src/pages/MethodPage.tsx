@@ -363,7 +363,7 @@ export function MethodPage() {
             {
               id: "limitations",
               label: "What it does not do yet",
-              count: docs.limitations.items.length,
+              count: { n: docs.limitations.items.length },
               panel: () => <KnownLimitations />,
             },
             { id: "data", label: "Data of this server", panel: () => <ServerData /> },

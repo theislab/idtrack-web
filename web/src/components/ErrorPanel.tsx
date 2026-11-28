@@ -4,6 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ApiError, TimeoutError, UnexpectedAnswerError, UnreachableError, type AnyRequestError } from "../api/client";
 import { databaseLabel, sortDatabases } from "../lib/databases";
+import { nextAskOf } from "../lib/useRequest";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { Button, Mono, Prose } from "./ui";
 
@@ -24,6 +25,19 @@ function allowedText(allowed: (string | number)[]): string {
     if (contiguous) return `${sorted[0] ?? ""} to ${sorted[sorted.length - 1] ?? ""} (${sorted.length} values)`;
   }
   return allowed.map(String).join(", ");
+}
+
+/** What happens next after a read that found no server, as its plan says (lib/useRequest.ts), in a sentence. */
+function unreachableNext(error: UnreachableError): string {
+  const next = nextAskOf(error);
+  if (next?.by === "wait") return `It is asked again in ${String(next.seconds)} s, or when the server answers.`;
+  if (next?.by === "server") return "It is asked again when the server answers.";
+  return "Try again when it is back.";
+}
+
+/** A refusal's wait, as its read plans it: asked again by itself then, where it is. */
+function waitWords(error: ApiError): string {
+  return nextAskOf(error)?.by === "wait" ? "; it is asked again by itself then" : "";
 }
 
 /** The seconds left of a refusal's wait, counted down each second (0: it may be asked again). */
@@ -87,7 +101,7 @@ export function ErrorPanel({
           {context ? `${context} could not be asked: ` : ""}
           {error.offline
             ? "the browser has no network connection. It is asked again by itself when the connection returns."
-            : `no answer came from the server${error.status !== null ? ` (a gateway answered ${error.status})` : ""}. Check your connection; if it works, the server may be starting (it loads its graphs first) or down. It is asked again when the browser is back online or this tab is shown again, or try again now.`}
+            : `no answer came from the server${error.status !== null ? ` (a gateway answered ${error.status})` : ""}. Check your connection; if it works, the server may be starting (it loads its graphs first) or down. ${unreachableNext(error)}`}
         </p>
         {actionRow(retryButton())}
       </div>
@@ -162,7 +176,8 @@ export function ErrorPanel({
         {error.retryAfter ? (
           <p>
             The api asks to wait {error.retryAfter} s before asking again
-            {left > 0 ? `: ${left} s left` : ": the wait is over"}.
+            {left > 0 ? `: ${left} s left` : ": the wait is over"}
+            {waitWords(error)}.
           </p>
         ) : null}
         <p className="notice__meta">

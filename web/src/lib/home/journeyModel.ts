@@ -53,14 +53,6 @@ function kindOf(step: PathStep): MarkKind {
   return "entry";
 }
 
-/** The steps of one candidate, in order (its path, then its final path). */
-export function candidateSteps(result: ConversionResult, candidate: Candidate): PathStep[] {
-  const steps = result.path?.steps ?? [];
-  return [...candidate.path, ...candidate.final_path]
-    .map((i) => steps[i])
-    .filter((s): s is PathStep => s !== undefined);
-}
-
 /** The marks of a list of steps on the release axis (a history step halfway between its two releases). */
 export function marksOf(steps: readonly PathStep[], to: number): JourneyMark[] {
   return steps.map((step, i) => {

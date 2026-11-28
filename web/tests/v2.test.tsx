@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 const items = [
-  { id: "path", label: "Path", count: "3 steps", panel: () => <p>the path</p> },
+  { id: "path", label: "Path", count: { n: 3, words: "steps" }, panel: () => <p>the path</p> },
   { id: "decision", label: "Decision", panel: () => <p>the decision</p> },
   { id: "record", label: "Record", panel: () => <p>the record</p> },
 ];

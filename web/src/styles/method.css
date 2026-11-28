@@ -158,11 +158,6 @@
 
 .method-panel__titles h3 {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 1.5rem;
-  font-weight: var(--weight-strong);
-  line-height: 1.25;
-  letter-spacing: -0.01em;
 }
 
 .method-panel__claim {

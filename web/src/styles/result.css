@@ -416,12 +416,6 @@
   max-width: 80ch;
 }
 
-.answer__decision {
-  color: var(--ink-1);
-  max-width: 88ch;
-  line-height: 1.55;
-}
-
 .answer__notes {
   margin: 0;
   padding: 0;
@@ -478,12 +472,6 @@
   min-height: 30px;
   font-size: var(--text-xs);
   border-color: var(--line);
-}
-
-.answer__api {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
 }
 
 /* The record's nine facts in three columns of three (two on a phone): no value wraps, no fact stands alone on a row. */
@@ -2219,13 +2207,34 @@ a.anatomy__link:hover .anatomy__go {
   gap: 2px;
 }
 
-.idmenu__item a,
-.idmenu__item .button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
+/* An item as the Copy menu sets one: its title, and a quiet second line under it; no underline, a ground on pointing. */
+.idmenu__item a {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  align-content: center;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
   font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-1);
+  text-decoration: none;
+  transition: background var(--dur-1);
 }
+
+@media (hover: hover) {
+  .idmenu__item a:hover {
+    background: color-mix(in srgb, var(--ink-1) 6%, transparent);
+  }
+}
+
+.idmenu__note {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
+}
+
 
 .term .toggletip__term {
   text-decoration-color: var(--line-control);
@@ -2784,6 +2793,10 @@ th.cand__path {
 
 /* The menu's copy stands on the links' line. */
 .idmenu__item .button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-size: var(--text-sm);
   padding-left: 0;
   border-color: transparent;
   background: none;

@@ -2418,16 +2418,6 @@ th[aria-sort] .sort__mark {
   }
 }
 
-/* An evidence mark's card in the table's last columns opens towards the table, so that the table's frame (which
-   scrolls) never cuts it. */
-@media (min-width: 641px) {
-  .table--batch .b-decided .toggletip__card,
-  .table--batch .b-evidence .toggletip__card {
-    left: auto;
-    right: 0;
-  }
-}
-
 /* A column's name that explains itself on a press keeps the head's one style. */
 .table thead th .toggletip__term {
   font: inherit;

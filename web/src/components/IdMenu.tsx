@@ -50,6 +50,16 @@ export function SymbolOf({
   );
 }
 
+/** An item's quiet second line (what the item does, exactly), read with its title as one name. */
+function Note({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {" "}
+      <span className="idmenu__note">{children}</span>
+    </>
+  );
+}
+
 export function IdMenu({
   id,
   release,
@@ -83,7 +93,10 @@ export function IdMenu({
       key: "convert",
       node: (
         <Link to={convertHref(organism, { ...plainConversion(id), fromRelease: release, toRelease, finalDatabase })}>
-          Convert it{release !== null ? ` from release ${release}` : ""} to {asked} at {toRelease}
+          Convert it
+          <Note>
+            {release !== null ? `from release ${release} ` : ""}to {asked} at {toRelease}
+          </Note>
         </Link>
       ),
     });
@@ -91,7 +104,7 @@ export function IdMenu({
     key: "database",
     node: (
       <Link to={convertHref(organism, { ...plainConversion(id), fromRelease: at, toRelease: at })}>
-        Open it in Convert at release {at}, to choose another database
+        Open it in Convert<Note>at release {at}, to choose another database</Note>
       </Link>
     ),
   });
@@ -99,7 +112,11 @@ export function IdMenu({
     items.push(
       {
         key: "names",
-        node: <Link to={href("/names", { organism, gene: id, release: at })}>Its names at release {at}</Link>,
+        node: (
+          <Link to={href("/names", { organism, gene: id, release: at })}>
+            Its names<Note>at release {at}</Note>
+          </Link>
+        ),
       },
       {
         key: "history",
@@ -107,7 +124,7 @@ export function IdMenu({
           <Link
             to={`${href(`/organisms/${organism}`, { tab: "history", id: id.replace(/\.\d+$/, ""), release: at })}#history`}
           >
-            In the graph&apos;s history at release {at}
+            In the graph&apos;s history<Note>at release {at}</Note>
           </Link>
         ),
       },
@@ -115,16 +132,19 @@ export function IdMenu({
   else if (!ensembl)
     items.push({
       key: "named",
-      node: <Link to={href("/names", { organism, name: id })}>The genes this name names, by release</Link>,
+      node: (
+        <Link to={href("/names", { organism, name: id })}>
+          The genes this name names<Note>by release</Note>
+        </Link>
+      ),
     });
   if (history)
     items.push({
       key: "ensembl",
       node: (
         <a href={history} target="_blank" rel="noreferrer">
-          Ensembl&apos;s id history of the gene
-          <span className="visually-hidden"> (Ensembl&apos;s site, opens in a new tab)</span>
-          <span aria-hidden="true"> ↗</span>
+          Ensembl&apos;s id history<span aria-hidden="true"> ↗</span>
+          <Note>of the gene, on Ensembl&apos;s site, in a new tab</Note>
         </a>
       ),
     });

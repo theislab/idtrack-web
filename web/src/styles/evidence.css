@@ -1,5 +1,7 @@
 /* The evidence marks of an answer (components/Evidence.tsx) and the toggletip they open (components/Toggletip.tsx).
-   A caution: a small triangle in the state's warning ink; a note: a dot in the third ink. Words always beside. */
+   A caution: a small triangle in the state's warning ink; a note: a dot in the third ink. Words always beside. The
+   card is placed by the rule of every card (Toggletip.tsx: fixed in the window, below or above its term, inside the
+   window's edges and below the masthead) and opens and closes as every card does (v2.css, "Hover card"). */
 
 .toggletip {
   position: relative;
@@ -30,13 +32,16 @@
 }
 
 .toggletip__card {
-  position: absolute;
-  top: calc(100% + 4px);
+  position: fixed;
+  top: 0;
   left: 0;
-  z-index: 30;
+  z-index: 70;
   display: block;
   width: max-content;
   max-width: min(26rem, calc(100vw - 32px));
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
@@ -51,6 +56,16 @@
   text-transform: none;
   white-space: normal;
   overflow-wrap: anywhere;
+  animation: v2-pop var(--dur-2) var(--ease-out);
+}
+
+.toggletip__card--above {
+  animation-name: v2-pop-up;
+}
+
+.toggletip__card--closing {
+  pointer-events: none;
+  animation: v2-out var(--dur-exit) var(--ease-in-out) forwards;
 }
 
 /* The marks */

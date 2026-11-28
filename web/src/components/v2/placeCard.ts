@@ -1,6 +1,7 @@
-// Where a hover card or a popover goes (HoverCard.tsx): below its trigger where it fits, else above, else on the side
-// with more room with its own scroll; aligned with the trigger's left, else its right; at least 16 px inside every
-// edge of the window, 8 px from its trigger.
+// Where a hover card, a popover or a toggletip's card goes (HoverCard.tsx, Toggletip.tsx): below its trigger where it
+// fits, else above, else on the side with more room with its own scroll; aligned with the trigger's left, else its
+// right; at least 16 px inside every edge of the window and 8 px below the masthead where the masthead stands over the
+// page, 8 px from its trigger.
 
 /** The least room between a card and every edge of the window, and between a card and its trigger. */
 export const EDGE = 16;
@@ -8,14 +9,23 @@ const GAP = 8;
 /** A side of the trigger with less room than this is no place for a card: it then covers the window's height. */
 const LEAST_ROOM = 120;
 
+/** The room a card has: the window's size, and the least top a card may take (`top`, from the window's top edge). */
+export interface Room {
+  width: number;
+  height: number;
+  /** The least top of a card (default EDGE): below the masthead where it stands over the page. */
+  top?: number;
+}
+
 /** Where a card goes, by the trigger's box and the card's size, in the window's coordinates (the rule above). */
 export function placeCard(
   trigger: { left: number; right: number; top: number; bottom: number },
   card: { width: number; height: number },
-  window: { width: number; height: number },
+  window: Room,
 ): { left: number; top: number; maxHeight: number | null; above: boolean } {
+  const least = Math.max(EDGE, window.top ?? EDGE);
   const below = window.height - trigger.bottom - GAP - EDGE;
-  const above = trigger.top - GAP - EDGE;
+  const above = trigger.top - GAP - least;
   let top: number;
   let maxHeight: number | null = null;
   let up = false;
@@ -24,13 +34,13 @@ export function placeCard(
     top = trigger.top - GAP - card.height;
     up = true;
   } else if (Math.max(below, above) < LEAST_ROOM) {
-    top = EDGE;
-    maxHeight = window.height - 2 * EDGE;
+    top = least;
+    maxHeight = window.height - least - EDGE;
   } else if (below >= above) {
     top = trigger.bottom + GAP;
     maxHeight = below;
   } else {
-    top = EDGE;
+    top = least;
     maxHeight = above;
     up = true;
   }
@@ -39,4 +49,14 @@ export function placeCard(
   if (left + card.width > window.width - EDGE) left = trigger.right - card.width;
   left = Math.max(EDGE, Math.min(left, window.width - EDGE - card.width));
   return { left, top, maxHeight, above: up };
+}
+
+/** The room of a card whose trigger is `anchor`: the window less its scroll bar, and below the masthead while the
+ *  masthead stands in view over the page (not for a trigger inside a dialog, which stands over the masthead). */
+export function roomOf(anchor: Element): Room {
+  const width = document.documentElement.clientWidth;
+  const height = window.innerHeight;
+  if (anchor.closest("dialog")) return { width, height };
+  const mast = document.querySelector(".mast")?.getBoundingClientRect();
+  return { width, height, top: mast && mast.bottom > 0 ? mast.bottom + GAP : EDGE };
 }

@@ -372,7 +372,7 @@ function BatchPanels({
             {
               id: "table",
               label: "Table",
-              count: groupedInteger(rows.length),
+              count: { n: rows.length },
               panel: () => (
                 <ResultsTable
                   description={description}
@@ -409,7 +409,7 @@ function BatchPanels({
                   {
                     id: "none",
                     label: "No answer",
-                    count: groupedInteger(unanswered.length),
+                    count: { n: unanswered.length },
                     panel: () => (
                       <ResultsTable
                         description={description}

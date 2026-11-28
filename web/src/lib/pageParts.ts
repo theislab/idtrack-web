@@ -1,6 +1,7 @@
 // The pages loaded when first visited (all but the home, so that the first page loads small), the code of the page of
 // the address the app starts at, asked for at once, and a page's code asked for when a link to it is pointed at.
 import { lazyPart } from "./lazyPart";
+import { ResultView } from "./resultPart";
 import { routeOf } from "./routes";
 
 export const ConvertPage = lazyPart(() => import("../pages/ConvertPage").then((m) => ({ default: m.ConvertPage })));
@@ -49,8 +50,7 @@ export function preloadRoute(path: string, search = ""): Promise<void> {
     accessibility: AccessibilityPage,
     "accessibility-de": AccessibilityPage,
   }[route.page as string];
-  if (route.page === "convert" && new URLSearchParams(search).has("id"))
-    import("../components/ResultView").catch(() => undefined);
+  if (route.page === "convert" && new URLSearchParams(search).has("id")) void ResultView.preload();
   return part?.preload() ?? Promise.resolve();
 }
 

@@ -6,9 +6,12 @@
 // One rule places every card, whatever holds its trigger: it is drawn over the page (in the body, or in the dialog
 // that holds its trigger), never clipped by a frame that scrolls or folds; it opens below its trigger where it fits,
 // else above, else on the side with more room and scrolls inside; it lies at least 16 px inside every edge of the
-// window and is never taller than the window less 96 px. A card that closes while it holds the focus gives the focus
-// back to its trigger, so a reader never lands on the page's top. Tab from the trigger of an open popover goes into
-// its card, and Tab from the card's last control goes on to what follows the trigger.
+// window, 8 px below the masthead, and is never taller than the window less 96 px. A card that closes while it holds
+// the focus gives the focus back to its trigger, so a reader never lands on the page's top. Tab from the trigger of a
+// card opened by a press goes into its card, and Tab from the card's last control goes on to what follows the trigger.
+// A hover card opened by the focus alone (or by pointing) is read, not entered: Tab goes on past it, so the keyboard's
+// path through a page of cards is one stop a card; Enter or Space on its trigger then moves the focus into the card
+// and keeps it open.
 //
 // A card is never the only place of a caution or of the answer. A trigger that does something of its own when pressed
 // (an example that fills a form: `onPress`) shows its card on pointing and on focus instead. `Hint` is a field's
@@ -26,7 +29,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { EDGE, placeCard } from "./placeCard";
+import { EDGE, placeCard, roomOf } from "./placeCard";
 import { useExit } from "./useExit";
 
 const OPEN_MS = 350;
@@ -90,6 +93,8 @@ export function HoverCard({
   const card = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const refocus = useRef(0);
+  // How the card was opened: by a press (it may be entered with Tab), or by the focus or pointing (it is only read).
+  const pressed = useRef(false);
   const triggerId = `${id}-trigger`;
   const cardId = `${id}-card`;
   // Opened: drawn over the page, in the dialog that holds the trigger where one does (a modal's page is inert).
@@ -107,6 +112,7 @@ export function HoverCard({
   const later = (value: boolean, ms: number) => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
+      if (value && !open) pressed.current = false;
       setOpen(value);
     }, ms);
   };
@@ -176,7 +182,7 @@ export function HoverCard({
       const at = placeCard(
         anchor.getBoundingClientRect(),
         { width: element.offsetWidth, height: element.offsetHeight },
-        { width: document.documentElement.clientWidth, height: window.innerHeight },
+        roomOf(anchor),
       );
       element.style.left = `${at.left}px`;
       element.style.top = `${at.top}px`;
@@ -223,7 +229,7 @@ export function HoverCard({
       }
     : {};
   const onTriggerKey = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== "Tab" || event.shiftKey || !open || onPress) return;
+    if (event.key !== "Tab" || event.shiftKey || !open || onPress || !pressed.current) return;
     const first = card.current?.querySelector<HTMLElement>(FOCUSABLE);
     if (!first) return;
     event.preventDefault();
@@ -272,12 +278,19 @@ export function HoverCard({
         aria-controls={open && !onPress ? cardId : undefined}
         aria-label={label}
         aria-describedby={describedBy}
-        onClick={() => {
+        onClick={(event) => {
           window.clearTimeout(timer.current);
           if (onPress) {
             setOpen(false);
             onPress();
-          } else setOpen(!open);
+          } else if (open && !pressed.current && event.detail === 0) {
+            // Enter or Space on the trigger of a card the focus opened: the card is entered, not closed.
+            pressed.current = true;
+            card.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+          } else {
+            pressed.current = !open;
+            setOpen(!open);
+          }
         }}
         onKeyDown={onTriggerKey}
         {...focusing}

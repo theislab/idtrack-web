@@ -7,6 +7,7 @@
 // the same path (`convolution`), stated in words by `CONVOLUTION_WORDS`.
 import type { ConversionResult, PathStep } from "../../api/types";
 import { bestSteps, type CaseKind } from "../home/caseKinds";
+import { groupedInteger, noun, plural } from "../numbers";
 import { buildModel } from "../pathModel";
 import { crossesAssembly } from "./assembly";
 
@@ -15,19 +16,35 @@ export function journeySteps(result: ConversionResult): PathStep[] {
   return bestSteps(result);
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+/** A count in its two parts: the number, and the words that say what it counts (a tab shows them apart). */
+export interface Counted {
+  n: number;
+  words: string;
+}
+
+/** The steps of a journey, counted (15, "steps"). */
+export function journeyStepsCount(result: ConversionResult): Counted {
+  const n = journeySteps(result).length;
+  return { n, words: noun(n, "step") };
+}
 
 /** The steps of a journey in words ("15 steps"). */
 export function journeyStepsText(result: ConversionResult): string {
   return plural(journeySteps(result).length, "step");
 }
 
-/** Every step of the explained path of all candidates (the Path tab's drawing), in words: "21 steps over 16
+/** Every step of the explained path of all candidates (the Path tab's drawing), counted: 21, "steps over 16
  *  candidates" where more than one candidate shares it, else as a journey's steps. */
-export function allStepsText(result: ConversionResult): string {
-  const steps = result.path?.steps.length ?? 0;
+export function allStepsCount(result: ConversionResult): Counted {
+  const n = result.path?.steps.length ?? 0;
   const candidates = result.candidates.length;
-  return candidates > 1 ? `${plural(steps, "step")} over ${plural(candidates, "candidate")}` : plural(steps, "step");
+  return { n, words: candidates > 1 ? `${noun(n, "step")} over ${plural(candidates, "candidate")}` : noun(n, "step") };
+}
+
+/** Every step of the explained path of all candidates in words ("21 steps over 16 candidates"). */
+export function allStepsText(result: ConversionResult): string {
+  const { n, words } = allStepsCount(result);
+  return `${groupedInteger(n)} ${words}`;
 }
 
 /** A history step in Ensembl's direction: the event's earlier id (at its last release, `old`) and its later id (at
@@ -51,7 +68,7 @@ export function ensemblSteps(result: ConversionResult): EnsemblStep[] {
   if (!steps.length) return [];
   const model = buildModel(result);
   const direction = new Map(model.steps.map((s) => [s.api, s.direction]));
-  const conversionBack = result.from_release !== null && result.to_release < result.from_release;
+  const conversionBack = walksBack(result);
   return steps.map((step) => {
     if (!isHistory(step))
       return { step, earlier: step.source, later: step.target, old: null, new: null, backward: false };
