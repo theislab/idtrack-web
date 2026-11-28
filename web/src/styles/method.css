@@ -1085,29 +1085,24 @@
   }
 }
 
-/* What IDTrack does not do yet: each limitation a one-line row by its title; its whole first sentence, the sentence
-   after it and the link to its section one press away. Two columns where the panel is wide. */
+/* What IDTrack does not do yet: each limitation a row by its lead sentence; opened, its whole section of the
+   documentation (every paragraph, code as code) and the link to it. One column, so that an opened section reads at the
+   measure and moves no other row sideways. */
 .limitations-list {
   margin: var(--space-3) 0;
   padding: 0;
   list-style: none;
-  columns: 2 30rem;
-  column-gap: var(--space-7);
   font-size: var(--text-sm);
 }
 
-.limitations-list li {
-  break-inside: avoid;
-}
-
-/* A row's title takes the rest of its line and wraps within it, beside its chevron. */
+/* A row's lead takes the rest of its line and wraps within it, beside its chevron. */
 .limitations-list__row .expandable__title {
   flex: 1 1 0;
   min-width: 0;
   text-align: start;
 }
 
-/* Each row's number in the list, quiet, before its title (the list's order is the documentation's). */
+/* Each row's number in the list, quiet, before its lead (the list's order is the documentation's). */
 .limitations-list__n {
   display: inline-block;
   min-inline-size: 2ch;
@@ -1117,13 +1112,14 @@
   text-align: end;
 }
 
-.limitations-list__lead {
-  margin: 0 0 var(--space-2);
+.limitations-list__body {
+  max-width: var(--measure);
+  padding-inline-start: calc(2ch + var(--space-2));
   color: var(--ink-1);
 }
 
-.limitations-list__next {
-  color: var(--ink-2);
+.limitations-list__body p {
+  margin: 0 0 var(--space-2);
 }
 
 .limitations-list__link {
@@ -1344,4 +1340,59 @@
   display: block;
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
+}
+
+/* ---- A figure's key, folded (components/method/FigureKey.tsx): a quiet "Key" button whose card holds the legend --- */
+
+.figure-key {
+  position: relative;
+  display: inline-block;
+}
+
+.figure-key:has(.hovercard__card) {
+  z-index: 41;
+}
+
+.figure-key__button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink-1) 6%, transparent);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition:
+    background var(--dur-1),
+    color var(--dur-1);
+}
+
+.figure-key__button[aria-expanded="true"] {
+  color: var(--ink-1);
+  background: color-mix(in srgb, var(--ink-1) 8%, transparent);
+}
+
+@media (hover: hover) {
+  .figure-key__button:hover {
+    color: var(--ink-1);
+    background: color-mix(in srgb, var(--ink-1) 8%, transparent);
+  }
+}
+
+.figure-key .hovercard__card {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.figure-key__body {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.figure-key__body .fig-legend {
+  margin: 0;
 }

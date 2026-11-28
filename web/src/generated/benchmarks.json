@@ -39,7 +39,12 @@
         "opening": "Nothing of idtrack. A imports A*'s truth and never copies it, so a correction of that truth reaches A as a revision set: the strict walk with living ids, sessions placed where their effect appears; the broad walk with returned ids; copies on haplotypes, patches and alternative loci reported apart; the locus rule, with places projected through Ensembl's assembly exceptions and mapped across assemblies by the chain files; the core genes the GTF lacks (human 48 to 51, cynomolgus 112).",
         "items": [],
         "history": true,
-        "openWithin": null
+        "openWithin": null,
+        "undetermined": [
+          "an answer in `broad` but not in `expect` is undetermined.",
+          "the locus rule: where the history reaches nothing, an answer at the old place is undetermined and one elsewhere wrong.",
+          "A forward line (target after the release read) whose walk and second reading are both complete and give other genes is `open` (undetermined), with REST's genes in `rest` and the record's source in `rest_source`."
+        ]
       },
       "rows": [
         {
@@ -154,7 +159,8 @@
             "rate": "0.9992",
             "low": "0.9991",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -166,7 +172,8 @@
             "rate": "0.9985",
             "low": "0.9983",
             "high": "0.9988",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -178,7 +185,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -190,7 +198,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -202,7 +211,8 @@
             "rate": "1.0000",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -214,7 +224,8 @@
             "rate": "0.9998",
             "low": "0.9998",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -226,7 +237,8 @@
             "rate": "0.9977",
             "low": "0.9972",
             "high": "0.9980",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -238,7 +250,8 @@
             "rate": "0.9867",
             "low": "0.9845",
             "high": "0.9889",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 66 to 67 (Sscrofa9 to Sscrofa10.2), ids born at 67"
           },
           {
             "organism": "sus_scrofa",
@@ -250,7 +263,8 @@
             "rate": "0.9971",
             "low": "0.9954",
             "high": "0.9986",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 66 to 67 (Sscrofa9 to Sscrofa10.2), ids present at 66, not at 67"
           },
           {
             "organism": "sus_scrofa",
@@ -262,7 +276,8 @@
             "rate": "0.9999",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -274,7 +289,8 @@
             "rate": "0.9977",
             "low": "0.9970",
             "high": "0.9984",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -286,7 +302,8 @@
             "rate": "0.9995",
             "low": "0.9993",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -298,7 +315,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -310,7 +328,8 @@
             "rate": "0.9990",
             "low": "0.9987",
             "high": "0.9993",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -322,7 +341,8 @@
             "rate": "0.9992",
             "low": "0.9989",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -334,7 +354,8 @@
             "rate": "0.9992",
             "low": "0.9990",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -346,7 +367,8 @@
             "rate": "0.9993",
             "low": "0.9990",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -358,7 +380,8 @@
             "rate": "0.9994",
             "low": "0.9992",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -370,7 +393,8 @@
             "rate": "0.9992",
             "low": "0.9991",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -382,7 +406,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -394,7 +419,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -406,7 +432,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -418,7 +445,8 @@
             "rate": "0.9999",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -430,7 +458,8 @@
             "rate": "0.9969",
             "low": "0.9965",
             "high": "0.9973",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -442,7 +471,8 @@
             "rate": "0.9977",
             "low": "0.9943",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 102 to 103 (GRCm38 to GRCm39), ids born at 103"
           },
           {
             "organism": "mus_musculus",
@@ -454,7 +484,8 @@
             "rate": "0.9962",
             "low": "0.9938",
             "high": "0.9983",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 102 to 103 (GRCm38 to GRCm39), ids present at 102, not at 103"
           },
           {
             "organism": "mus_musculus",
@@ -466,7 +497,8 @@
             "rate": "0.9927",
             "low": "0.9888",
             "high": "0.9958",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 67 to 68 (NCBIM37 to GRCm38), ids born at 68"
           },
           {
             "organism": "mus_musculus",
@@ -478,7 +510,8 @@
             "rate": "0.9937",
             "low": "0.9909",
             "high": "0.9962",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 67 to 68 (NCBIM37 to GRCm38), ids present at 67, not at 68"
           },
           {
             "organism": "mus_musculus",
@@ -490,7 +523,8 @@
             "rate": "0.9992",
             "low": "0.9989",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -502,7 +536,8 @@
             "rate": "0.9957",
             "low": "0.9945",
             "high": "0.9969",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -514,7 +549,8 @@
             "rate": "0.9998",
             "low": "0.9995",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -526,7 +562,8 @@
             "rate": "0.9975",
             "low": "0.9965",
             "high": "0.9984",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -538,7 +575,8 @@
             "rate": "0.9985",
             "low": "0.9982",
             "high": "0.9988",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -550,7 +588,8 @@
             "rate": "0.9994",
             "low": "0.9992",
             "high": "0.9996",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -562,7 +601,8 @@
             "rate": "0.9994",
             "low": "0.9993",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -574,7 +614,8 @@
             "rate": "0.9996",
             "low": "0.9995",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -586,7 +627,8 @@
             "rate": "0.9993",
             "low": "0.9992",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -598,7 +640,8 @@
             "rate": "0.9988",
             "low": "0.9987",
             "high": "0.9990",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -610,7 +653,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -622,7 +666,8 @@
             "rate": "0.9999",
             "low": "0.9999",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -634,7 +679,8 @@
             "rate": "0.9998",
             "low": "0.9998",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -646,7 +692,8 @@
             "rate": "0.9995",
             "low": "0.9995",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -658,7 +705,8 @@
             "rate": "0.9889",
             "low": "0.9881",
             "high": "0.9896",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -670,7 +718,8 @@
             "rate": "0.9819",
             "low": "0.9770",
             "high": "0.9861",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -682,7 +731,8 @@
             "rate": "0.9947",
             "low": "0.9923",
             "high": "0.9967",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -694,7 +744,8 @@
             "rate": "0.9972",
             "low": "0.9959",
             "high": "0.9983",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 54 to 55 (NCBI36 to GRCh37), ids born at 55"
           },
           {
             "organism": "homo_sapiens",
@@ -706,7 +757,8 @@
             "rate": "0.9975",
             "low": "0.9965",
             "high": "0.9985",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 54 to 55 (NCBI36 to GRCh37), ids present at 54, not at 55"
           },
           {
             "organism": "homo_sapiens",
@@ -718,7 +770,8 @@
             "rate": "0.9700",
             "low": "0.9647",
             "high": "0.9747",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 75 to 76 (GRCh37 to GRCh38), ids born at 76"
           },
           {
             "organism": "homo_sapiens",
@@ -730,7 +783,8 @@
             "rate": "0.9918",
             "low": "0.9894",
             "high": "0.9941",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the handoff 75 to 76 (GRCh37 to GRCh38), ids present at 75, not at 76"
           },
           {
             "organism": "homo_sapiens",
@@ -742,7 +796,8 @@
             "rate": "0.9949",
             "low": "0.9941",
             "high": "0.9957",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -754,7 +809,8 @@
             "rate": "0.9900",
             "low": "0.9882",
             "high": "0.9917",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -766,7 +822,8 @@
             "rate": "0.9995",
             "low": "0.9993",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -778,7 +835,8 @@
             "rate": "0.9976",
             "low": "0.9967",
             "high": "0.9983",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -790,7 +848,8 @@
             "rate": "0.9984",
             "low": "0.9981",
             "high": "0.9987",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -802,7 +861,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -814,7 +874,8 @@
             "rate": "0.9994",
             "low": "0.9992",
             "high": "0.9996",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -826,7 +887,8 @@
             "rate": "0.9990",
             "low": "0.9989",
             "high": "0.9992",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -838,7 +900,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -850,7 +913,8 @@
             "rate": "0.9996",
             "low": "0.9994",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -862,7 +926,8 @@
             "rate": "0.9993",
             "low": "0.9992",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           }
         ],
         "clean": {
@@ -921,27 +986,47 @@
         "items": [
           {
             "lead": "the strict walk with living ids",
-            "text": "the genes the history carries the id to at the target, where an id present in the GTFs on both sides of a session is kept; sessions are crossed where their effect appears in the GTFs, not at their recorded old release; a step between the mitochondrial genome and a nuclear sequence is not followed, also where the id stays the same."
+            "text": "the genes the history carries the id to at the target, where an id present in the GTFs on both sides of a session is kept; sessions are crossed where their effect appears in the GTFs, not at their recorded old release; a step between the mitochondrial genome and a nuclear sequence is not followed, also where the id stays the same.",
+            "part": null,
+            "kind": null,
+            "history": true
           },
           {
             "lead": "the broad walk with returned ids",
-            "text": "also the genes reached through ids that Ensembl retired and brought back; an answer in `broad` but not in `expect` is undetermined."
+            "text": "also the genes reached through ids that Ensembl retired and brought back; an answer in `broad` but not in `expect` is undetermined.",
+            "part": null,
+            "kind": null,
+            "history": true
           },
           {
             "lead": "copies apart",
-            "text": "genes on haplotypes, patches and alternative loci are expected in the list idtrack reports apart; before release 82, where the GTFs label every gene `primary`, the copies are read from Ensembl's assembly exceptions."
+            "text": "genes on haplotypes, patches and alternative loci are expected in the list idtrack reports apart; before release 82, where the GTFs label every gene `primary`, the copies are read from Ensembl's assembly exceptions.",
+            "part": null,
+            "kind": null,
+            "history": false
           },
           {
             "lead": "the locus rule",
-            "text": "where the history reaches nothing, an answer at the old place is undetermined and one elsewhere wrong; places on haplotypes, patches and the Y pseudoautosomal regions are projected onto the reference through Ensembl's assembly exceptions and the GRC's alignments, and mapped across assemblies by Ensembl's chain files."
+            "text": "where the history reaches nothing, an answer at the old place is undetermined and one elsewhere wrong; places on haplotypes, patches and the Y pseudoautosomal regions are projected onto the reference through Ensembl's assembly exceptions and the GRC's alignments, and mapped across assemblies by Ensembl's chain files.",
+            "part": null,
+            "kind": null,
+            "history": true
           },
           {
             "lead": "genes the GTF lacks",
-            "text": "the core genes of human 48 to 51 and cynomolgus 112 are present (from Ensembl's core gene tables), compared by stable id where the GTF writes no versions, and placed by the core."
+            "text": "the core genes of human 48 to 51 and cynomolgus 112 are present (from Ensembl's core gene tables), compared by stable id where the GTF writes no versions, and placed by the core.",
+            "part": null,
+            "kind": null,
+            "history": false
           }
         ],
         "history": true,
-        "openWithin": null
+        "openWithin": null,
+        "undetermined": [
+          "an answer in `broad` but not in `expect` is undetermined.",
+          "the locus rule: where the history reaches nothing, an answer at the old place is undetermined and one elsewhere wrong.",
+          "A forward line (target after the release read) whose walk and second reading are both complete and give other genes is `open` (undetermined), with REST's genes in `rest` and the record's source in `rest_source`."
+        ]
       },
       "rows": [
         {
@@ -1098,7 +1183,8 @@
             "rate": "0.9998",
             "low": "0.9994",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1110,7 +1196,8 @@
             "rate": "0.9996",
             "low": "0.9993",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1122,7 +1209,8 @@
             "rate": "0.9879",
             "low": "0.9825",
             "high": "0.9923",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the direction of travel: db, to the name database of the travel matrix"
           },
           {
             "organism": "sus_scrofa",
@@ -1134,7 +1222,8 @@
             "rate": "0.9997",
             "low": "0.9995",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the direction of travel: default (no `from_release`)"
           },
           {
             "organism": "sus_scrofa",
@@ -1146,7 +1235,8 @@
             "rate": "0.9996",
             "low": "0.9993",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1158,7 +1248,8 @@
             "rate": "0.9999",
             "low": "0.9998",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1170,7 +1261,8 @@
             "rate": "0.9995",
             "low": "0.9992",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1182,7 +1274,8 @@
             "rate": "0.9967",
             "low": "0.9955",
             "high": "0.9977",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1194,7 +1287,8 @@
             "rate": "0.9999",
             "low": "0.9998",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the direction of travel: db, to the name database of the travel matrix"
           },
           {
             "organism": "mus_musculus",
@@ -1206,7 +1300,8 @@
             "rate": "0.9972",
             "low": "0.9966",
             "high": "0.9977",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the direction of travel: default (no `from_release`)"
           },
           {
             "organism": "mus_musculus",
@@ -1218,7 +1313,8 @@
             "rate": "0.9999",
             "low": "0.9998",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1230,7 +1326,8 @@
             "rate": "0.9960",
             "low": "0.9949",
             "high": "0.9969",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -1242,7 +1339,8 @@
             "rate": "0.9964",
             "low": "0.9951",
             "high": "0.9973",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -1254,7 +1352,8 @@
             "rate": "0.9875",
             "low": "0.9853",
             "high": "0.9895",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -1266,7 +1365,8 @@
             "rate": "0.9989",
             "low": "0.9981",
             "high": "0.9996",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the direction of travel: db, to the name database of the travel matrix"
           },
           {
             "organism": "homo_sapiens",
@@ -1278,7 +1378,8 @@
             "rate": "0.9926",
             "low": "0.9915",
             "high": "0.9936",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the direction of travel: default (no `from_release`)"
           },
           {
             "organism": "homo_sapiens",
@@ -1290,7 +1391,8 @@
             "rate": "0.9992",
             "low": "0.9988",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -1302,7 +1404,8 @@
             "rate": "0.9930",
             "low": "0.9916",
             "high": "0.9943",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -1314,7 +1417,8 @@
             "rate": "0.9938",
             "low": "0.9870",
             "high": "0.9985",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the direction of travel: db, to the name database of the travel matrix"
           },
           {
             "organism": "macaca_fascicularis",
@@ -1326,7 +1430,8 @@
             "rate": "0.9912",
             "low": "0.9804",
             "high": "0.9986",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "the direction of travel: db, to the name database of the travel matrix"
           }
         ],
         "clean": {
@@ -1361,35 +1466,57 @@
         "items": [
           {
             "lead": "Display names at every release",
-            "text": "the GTF's `gene_name` of every release of the window (pig 56 to 115, human, mouse and rhesus 48 to 115, cynomolgus 91 to 115), with the region where the release's GTF marks patches (human and mouse from 82): copies on patches are reported apart."
+            "text": "the GTF's `gene_name` of every release of the window (pig 56 to 115, human, mouse and rhesus 48 to 115, cynomolgus 91 to 115), with the region where the release's GTF marks patches (human and mouse from 82): copies on patches are reported apart.",
+            "part": null,
+            "kind": null,
+            "history": false
           },
           {
             "lead": "Other name sources at R",
-            "text": "where an archive BioMart answers, its HGNC, MGI, UniProt gene name, NCBI label and WikiGene tables, VGNC's symbol of BioMart's VGNC id and the Vega names, as the accuracy harness reads them; and at every release Ensembl's cross-references of the release: the labels of HGNC, MGI, VGNC, UniProt gene name, NCBI gene, WikiGene, Vega and the clone-based names."
+            "text": "where an archive BioMart answers, its HGNC, MGI, UniProt gene name, NCBI label and WikiGene tables, VGNC's symbol of BioMart's VGNC id and the Vega names, as the accuracy harness reads them; and at every release Ensembl's cross-references of the release: the labels of HGNC, MGI, VGNC, UniProt gene name, NCBI gene, WikiGene, Vega and the clone-based names.",
+            "part": null,
+            "kind": null,
+            "history": true
           },
           {
             "lead": "Synonyms at R",
-            "text": "BioMart's synonym table where an archive answers (it holds the synonyms of a gene's display cross-reference only), and Ensembl's synonyms of every cross-reference where `core_synonyms/<R>.tsv.gz` is fetched."
+            "text": "BioMart's synonym table where an archive answers (it holds the synonyms of a gene's display cross-reference only), and Ensembl's synonyms of every cross-reference where `core_synonyms/<R>.tsv.gz` is fetched.",
+            "part": null,
+            "kind": null,
+            "history": false
           },
           {
             "lead": "The reach",
-            "text": "where the synonyms of R are not read, the genes that carry the string as a synonym at any release read; where no name source of R is read, the genes that carry it as a name at any release."
+            "text": "where the synonyms of R are not read, the genes that carry the string as a synonym at any release read; where no name source of R is read, the genes that carry it as a name at any release.",
+            "part": null,
+            "kind": null,
+            "history": false
           },
           {
             "lead": "The history",
-            "text": "A*'s walks: the strict walk with living ids is `expect`, the broad walk with ids brought back goes into `broad`; where the history ends for a name of one gene, the locus rule with the corrected judge's places across assemblies, assembly exceptions and core places; one gene that split is judged `set`; mouse display names that are projected HGNC symbols and no name in another source are left out."
+            "text": "A*'s walks: the strict walk with living ids is `expect`, the broad walk with ids brought back goes into `broad`; where the history ends for a name of one gene, the locus rule with the corrected judge's places across assemblies, assembly exceptions and core places; one gene that split is judged `set`; mouse display names that are projected HGNC symbols and no name in another source are left out.",
+            "part": null,
+            "kind": null,
+            "history": true
           },
           {
             "lead": "Display cross-references",
-            "text": "each gene's display cross-reference of every release as the release's core database holds it: the name, the gene and the database it is filed under; Ensembl's GTF writes this label as `gene_name`, and the two differ at a few releases only: mouse 49, where the GTF writes the MGI accession of 21,182 genes for their symbol; release 78 of pig, mouse and human, where the label of a UniProt gene name ends in a stray `;` the GTF leaves out (418, 13, 26 genes); human 50, where the GTF adds a `.` to 412 HGNC projections; and where a GTF writes no name or an older one (cynomolgus 108: 15,619 genes; cynomolgus 112: 120; pig 105: 405; mouse 103 and 105: 24)."
+            "text": "each gene's display cross-reference of every release as the release's core database holds it: the name, the gene and the database it is filed under; Ensembl's GTF writes this label as `gene_name`, and the two differ at a few releases only: mouse 49, where the GTF writes the MGI accession of 21,182 genes for their symbol; release 78 of pig, mouse and human, where the label of a UniProt gene name ends in a stray `;` the GTF leaves out (418, 13, 26 genes); human 50, where the GTF adds a `.` to 412 HGNC projections; and where a GTF writes no name or an older one (cynomolgus 108: 15,619 genes; cynomolgus 112: 120; pig 105: 405; mouse 103 and 105: 24).",
+            "part": null,
+            "kind": null,
+            "history": false
           },
           {
             "lead": "The authorities",
-            "text": "HGNC's complete set and withdrawn list; MGI's `MRK_List1.rpt` (withdrawn symbols with their current marker, synonyms) and `MRK_ENSEMBL.rpt` (MGI's own Ensembl ids); VGNC's gene sets; NCBI's `gene_info`."
+            "text": "HGNC's complete set and withdrawn list; MGI's `MRK_List1.rpt` (withdrawn symbols with their current marker, synonyms) and `MRK_ENSEMBL.rpt` (MGI's own Ensembl ids); VGNC's gene sets; NCBI's `gene_info`.",
+            "part": null,
+            "kind": null,
+            "history": false
           }
         ],
         "history": true,
-        "openWithin": null
+        "openWithin": null,
+        "undetermined": ["An answer within the reach is open, one outside it wrong."]
       },
       "rows": [
         {
@@ -1546,7 +1673,8 @@
             "rate": "0.9951",
             "low": "0.9924",
             "high": "0.9974",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1558,7 +1686,8 @@
             "rate": "0.9997",
             "low": "0.9997",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1570,7 +1699,8 @@
             "rate": "0.9795",
             "low": "0.9727",
             "high": "0.9852",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1582,7 +1712,8 @@
             "rate": "0.9999",
             "low": "0.9998",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1594,7 +1725,8 @@
             "rate": "0.9999",
             "low": "0.9997",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1606,7 +1738,8 @@
             "rate": "0.9974",
             "low": "0.9920",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1618,7 +1751,8 @@
             "rate": "0.9875",
             "low": "0.9843",
             "high": "0.9906",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1630,7 +1764,8 @@
             "rate": "0.8333",
             "low": "0.5000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1642,7 +1777,8 @@
             "rate": "0.9996",
             "low": "0.9994",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1654,7 +1790,8 @@
             "rate": "0.9977",
             "low": "0.9972",
             "high": "0.9982",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1666,7 +1803,8 @@
             "rate": "0.9654",
             "low": "0.9463",
             "high": "0.9825",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1678,7 +1816,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1690,7 +1829,8 @@
             "rate": "0.9991",
             "low": "0.9990",
             "high": "0.9991",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1702,7 +1842,8 @@
             "rate": "0.9978",
             "low": "0.9972",
             "high": "0.9983",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1714,7 +1855,8 @@
             "rate": "0.9980",
             "low": "0.9974",
             "high": "0.9985",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1726,7 +1868,8 @@
             "rate": "0.9993",
             "low": "0.9993",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1738,7 +1881,8 @@
             "rate": "0.9990",
             "low": "0.9968",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1750,7 +1894,8 @@
             "rate": "0.9995",
             "low": "0.9993",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1762,7 +1907,8 @@
             "rate": "0.9994",
             "low": "0.9991",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1774,7 +1920,8 @@
             "rate": "0.9975",
             "low": "0.9960",
             "high": "0.9989",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -1786,7 +1933,8 @@
             "rate": "0.98566",
             "low": "0.98342",
             "high": "0.98760",
-            "interval": "wilson"
+            "interval": "wilson",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1798,7 +1946,8 @@
             "rate": "0.8469",
             "low": "0.8188",
             "high": "0.8724",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1810,7 +1959,8 @@
             "rate": "0.9461",
             "low": "0.9411",
             "high": "0.9508",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1822,7 +1972,8 @@
             "rate": "0.9929",
             "low": "0.9928",
             "high": "0.9930",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1834,7 +1985,8 @@
             "rate": "0.9000",
             "low": "0.8049",
             "high": "0.9756",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1846,7 +1998,8 @@
             "rate": "0.9436",
             "low": "0.9154",
             "high": "0.9664",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1858,7 +2011,8 @@
             "rate": "0.9024",
             "low": "0.8926",
             "high": "0.9115",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1870,7 +2024,8 @@
             "rate": "0.9928",
             "low": "0.9926",
             "high": "0.9929",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1882,7 +2037,8 @@
             "rate": "0.9859",
             "low": "0.9825",
             "high": "0.9893",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1894,7 +2050,8 @@
             "rate": "0.9993",
             "low": "0.9991",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1906,7 +2063,8 @@
             "rate": "0.9968",
             "low": "0.9958",
             "high": "0.9977",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1918,7 +2076,8 @@
             "rate": "0.9995",
             "low": "0.9993",
             "high": "0.9996",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1930,7 +2089,8 @@
             "rate": "0.9979",
             "low": "0.9976",
             "high": "0.9982",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1942,7 +2102,8 @@
             "rate": "0.9999",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1954,7 +2115,8 @@
             "rate": "0.9907",
             "low": "0.9904",
             "high": "0.9911",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1966,7 +2128,8 @@
             "rate": "0.9910",
             "low": "0.9907",
             "high": "0.9914",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1978,7 +2141,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -1990,7 +2154,8 @@
             "rate": "0.9994",
             "low": "0.9993",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2002,7 +2167,8 @@
             "rate": "0.9984",
             "low": "0.9979",
             "high": "0.9988",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2014,7 +2180,8 @@
             "rate": "0.9928",
             "low": "0.9735",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2026,7 +2193,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2038,7 +2206,8 @@
             "rate": "0.9763",
             "low": "0.9692",
             "high": "0.9829",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2050,7 +2219,8 @@
             "rate": "0.8479",
             "low": "0.8213",
             "high": "0.8722",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2062,7 +2232,8 @@
             "rate": "0.9970",
             "low": "0.9925",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2074,7 +2245,8 @@
             "rate": "0.3973",
             "low": "0.3322",
             "high": "0.4634",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2086,7 +2258,8 @@
             "rate": "0.3594",
             "low": "0.2483",
             "high": "0.4756",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2098,7 +2271,8 @@
             "rate": "0.9964",
             "low": "0.9944",
             "high": "0.9980",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -2110,7 +2284,8 @@
             "rate": "0.99970",
             "low": "0.99942",
             "high": "0.99984",
-            "interval": "wilson"
+            "interval": "wilson",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2122,7 +2297,8 @@
             "rate": "0.9167",
             "low": "0.8222",
             "high": "0.9808",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2134,7 +2310,8 @@
             "rate": "1.0000",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2146,7 +2323,8 @@
             "rate": "0.9943",
             "low": "0.9922",
             "high": "0.9960",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2158,7 +2336,8 @@
             "rate": "0.9851",
             "low": "0.9829",
             "high": "0.9870",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2170,7 +2349,8 @@
             "rate": "0.9995",
             "low": "0.9995",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2182,7 +2362,8 @@
             "rate": "0.8627",
             "low": "0.7551",
             "high": "0.9464",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2194,7 +2375,8 @@
             "rate": "0.7045",
             "low": "0.6136",
             "high": "0.8182",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2206,7 +2388,8 @@
             "rate": "0.9937",
             "low": "0.9916",
             "high": "0.9956",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2218,7 +2401,8 @@
             "rate": "0.9678",
             "low": "0.9648",
             "high": "0.9709",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2230,7 +2414,8 @@
             "rate": "0.9989",
             "low": "0.9988",
             "high": "0.9990",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2242,7 +2427,8 @@
             "rate": "0.9670",
             "low": "0.9626",
             "high": "0.9713",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2254,7 +2440,8 @@
             "rate": "0.9989",
             "low": "0.9984",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2266,7 +2453,8 @@
             "rate": "0.9953",
             "low": "0.9938",
             "high": "0.9966",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2278,7 +2466,8 @@
             "rate": "0.9986",
             "low": "0.9982",
             "high": "0.9990",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2290,7 +2479,8 @@
             "rate": "0.9830",
             "low": "0.9821",
             "high": "0.9841",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2302,7 +2492,8 @@
             "rate": "0.9997",
             "low": "0.9996",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2314,7 +2505,8 @@
             "rate": "0.9894",
             "low": "0.9890",
             "high": "0.9898",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2326,7 +2518,8 @@
             "rate": "0.9895",
             "low": "0.9891",
             "high": "0.9898",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2338,7 +2531,8 @@
             "rate": "1.0000",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2350,7 +2544,8 @@
             "rate": "0.9998",
             "low": "0.9996",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2362,7 +2557,8 @@
             "rate": "0.9940",
             "low": "0.9907",
             "high": "0.9968",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2374,7 +2570,8 @@
             "rate": "0.9999",
             "low": "0.9998",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2386,7 +2583,8 @@
             "rate": "0.9841",
             "low": "0.9683",
             "high": "0.9960",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2398,7 +2596,8 @@
             "rate": "0.9608",
             "low": "0.8936",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2410,7 +2609,8 @@
             "rate": "0.9998",
             "low": "0.9998",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2422,7 +2622,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2434,7 +2635,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2446,7 +2648,8 @@
             "rate": "0.9992",
             "low": "0.9991",
             "high": "0.9992",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2458,7 +2661,8 @@
             "rate": "0.9999",
             "low": "0.9998",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2470,7 +2674,8 @@
             "rate": "1.0000",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2482,7 +2687,8 @@
             "rate": "0.9745",
             "low": "0.9678",
             "high": "0.9808",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2494,7 +2700,8 @@
             "rate": "0.9960",
             "low": "0.9949",
             "high": "0.9969",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2506,7 +2713,8 @@
             "rate": "0.9765",
             "low": "0.9689",
             "high": "0.9834",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2518,7 +2726,8 @@
             "rate": "0.8881",
             "low": "0.8445",
             "high": "0.9284",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2530,7 +2739,8 @@
             "rate": "0.9337",
             "low": "0.9100",
             "high": "0.9545",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2542,7 +2752,8 @@
             "rate": "0.1000",
             "low": "0.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2554,7 +2765,8 @@
             "rate": "0.8857",
             "low": "0.7493",
             "high": "0.9725",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2566,7 +2778,8 @@
             "rate": "0.9817",
             "low": "0.9784",
             "high": "0.9847",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2578,7 +2791,8 @@
             "rate": "0.9987",
             "low": "0.9969",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -2590,7 +2804,8 @@
             "rate": "0.99362",
             "low": "0.99285",
             "high": "0.99430",
-            "interval": "wilson"
+            "interval": "wilson",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2602,7 +2817,8 @@
             "rate": "0.9945",
             "low": "0.9910",
             "high": "0.9972",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2614,7 +2830,8 @@
             "rate": "0.9999",
             "low": "0.9999",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2626,7 +2843,8 @@
             "rate": "0.9773",
             "low": "0.9318",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2638,7 +2856,8 @@
             "rate": "0.9691",
             "low": "0.9592",
             "high": "0.9784",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2650,7 +2869,8 @@
             "rate": "1.0000",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2662,7 +2882,8 @@
             "rate": "0.9940",
             "low": "0.9922",
             "high": "0.9956",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2674,7 +2895,8 @@
             "rate": "0.9878",
             "low": "0.9848",
             "high": "0.9907",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2686,7 +2908,8 @@
             "rate": "0.9995",
             "low": "0.9993",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2698,7 +2921,8 @@
             "rate": "0.9981",
             "low": "0.9975",
             "high": "0.9987",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2710,7 +2934,8 @@
             "rate": "0.9907",
             "low": "0.9812",
             "high": "0.9984",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2722,7 +2947,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2734,7 +2960,8 @@
             "rate": "0.9997",
             "low": "0.9995",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2746,7 +2973,8 @@
             "rate": "0.9997",
             "low": "0.9996",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2758,7 +2986,8 @@
             "rate": "0.9996",
             "low": "0.9988",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2770,7 +2999,8 @@
             "rate": "0.9995",
             "low": "0.9992",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2782,7 +3012,8 @@
             "rate": "0.9995",
             "low": "0.9987",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2794,7 +3025,8 @@
             "rate": "0.9970",
             "low": "0.9950",
             "high": "0.9986",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2806,7 +3038,8 @@
             "rate": "0.9982",
             "low": "0.9967",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -2818,7 +3051,8 @@
             "rate": "0.97914",
             "low": "0.97692",
             "high": "0.98115",
-            "interval": "wilson"
+            "interval": "wilson",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -2830,7 +3064,8 @@
             "rate": "0.9986",
             "low": "0.9973",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -2842,7 +3077,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -2854,7 +3090,8 @@
             "rate": "0.9697",
             "low": "0.9563",
             "high": "0.9820",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -2866,7 +3103,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -2878,7 +3116,8 @@
             "rate": "0.9968",
             "low": "0.9941",
             "high": "0.9991",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -2890,7 +3129,8 @@
             "rate": "0.9920",
             "low": "0.9886",
             "high": "0.9950",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -2902,7 +3142,8 @@
             "rate": "0.98320",
             "low": "0.97809",
             "high": "0.98713",
-            "interval": "wilson"
+            "interval": "wilson",
+            "words": null
           }
         ],
         "clean": {
@@ -2976,24 +3217,43 @@
         "items": [
           {
             "lead": "Ensembl's cross-references of every release",
-            "text": "the extract of each release's MySQL dumps: one row per Ensembl object and cross-reference of C's databases, with its gene, `db_name`, `db_display_name`, accession, label, version and info type."
+            "text": "the extract of each release's MySQL dumps: one row per Ensembl object and cross-reference of C's databases, with its gene, `db_name`, `db_display_name`, accession, label, version and info type.",
+            "part": null,
+            "kind": null,
+            "history": false
           },
           {
             "lead": "The graph's scope",
-            "text": "which of the graph's databases the reference tree's externals configuration includes at which release (by the assembly of the release's GTF) and from which object form, read from the configured `d4c2dda` checkout, with `d4c2dda`'s naming."
+            "text": "which of the graph's databases the reference tree's externals configuration includes at which release (by the assembly of the release's GTF) and from which object form, read from the configured `d4c2dda` checkout, with `d4c2dda`'s naming.",
+            "part": null,
+            "kind": null,
+            "history": false
           },
-          { "lead": "The history to the target", "text": "family A's `GenA`." },
+          {
+            "lead": "The history to the target",
+            "text": "family A's `GenA`.",
+            "part": null,
+            "kind": null,
+            "history": true
+          },
           {
             "lead": "Each database's own file",
-            "text": "NCBI's `gene2ensembl`, `gene2refseq`, `gene_history`; RefSeq's catalog; UniProt's `idmapping_selected`, secondary and deleted accessions, isoforms; RFAM's family list; RNAcentral's mappings; miRBase's genome and sequence files; CCDS's sequence table; VGNC's gene sets."
+            "text": "NCBI's `gene2ensembl`, `gene2refseq`, `gene_history`; RefSeq's catalog; UniProt's `idmapping_selected`, secondary and deleted accessions, isoforms; RFAM's family list; RNAcentral's mappings; miRBase's genome and sequence files; CCDS's sequence table; VGNC's gene sets.",
+            "part": null,
+            "kind": null,
+            "history": false
           },
           {
             "lead": "The check",
-            "text": "BioMart agrees with the core reading at every archive release and database read, except release 75's Swiss-Prot table, which holds entry names where the core holds accessions (pig 566, rhesus 171, mouse 15,301, human 19,095 values); the FTP `tsv/` tables agree with it except at one release per organism (cynomolgus and rhesus 112, pig 105, mouse 103), where they lack values the core holds and pig's holds 217 RefSeq peptides the core does not, and mouse's 103 gives 2 NCBI ids one gene where the core gives two; human's NCBI ids of 87 to 116 (675 to 1,348 values per release, BioMart's tables of 105, 110, 115 and 116 alike) differ from the core reading only by the LRG records the core lists beside the Ensembl gene, which no GTF holds and the truth leaves out."
+            "text": "BioMart agrees with the core reading at every archive release and database read, except release 75's Swiss-Prot table, which holds entry names where the core holds accessions (pig 566, rhesus 171, mouse 15,301, human 19,095 values); the FTP `tsv/` tables agree with it except at one release per organism (cynomolgus and rhesus 112, pig 105, mouse 103), where they lack values the core holds and pig's holds 217 RefSeq peptides the core does not, and mouse's 103 gives 2 NCBI ids one gene where the core gives two; human's NCBI ids of 87 to 116 (675 to 1,348 values per release, BioMart's tables of 105, 110, 115 and 116 alike) differ from the core reading only by the LRG records the core lists beside the Ensembl gene, which no GTF holds and the truth leaves out.",
+            "part": null,
+            "kind": null,
+            "history": false
           }
         ],
         "history": true,
-        "openWithin": null
+        "openWithin": null,
+        "undetermined": []
       },
       "rows": [
         {
@@ -3080,7 +3340,8 @@
             "rate": "0.9999",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3092,7 +3353,8 @@
             "rate": "0.9999",
             "low": "0.9998",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3104,7 +3366,8 @@
             "rate": "0.9994",
             "low": "0.9992",
             "high": "0.9996",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3116,7 +3379,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3128,7 +3392,8 @@
             "rate": "0.9993",
             "low": "0.9990",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3140,7 +3405,8 @@
             "rate": "0.9997",
             "low": "0.9992",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3152,7 +3418,8 @@
             "rate": "0.9986",
             "low": "0.9965",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "RNA databases, RFAM label: held before, not at the target"
           },
           {
             "organism": "sus_scrofa",
@@ -3164,7 +3431,8 @@
             "rate": "0.9989",
             "low": "0.9985",
             "high": "0.9992",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3176,7 +3444,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3188,7 +3457,8 @@
             "rate": "0.9983",
             "low": "0.9979",
             "high": "0.9986",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3200,7 +3470,8 @@
             "rate": "0.9986",
             "low": "0.9985",
             "high": "0.9987",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -3212,7 +3483,8 @@
             "rate": "0.9991",
             "low": "0.9988",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3224,7 +3496,8 @@
             "rate": "0.9919",
             "low": "0.9915",
             "high": "0.9924",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3236,7 +3509,8 @@
             "rate": "0.9773",
             "low": "0.9716",
             "high": "0.9825",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3248,7 +3522,8 @@
             "rate": "0.9971",
             "low": "0.9955",
             "high": "0.9986",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3260,7 +3535,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3272,7 +3548,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3284,7 +3561,8 @@
             "rate": "0.9987",
             "low": "0.9985",
             "high": "0.9988",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3296,7 +3574,8 @@
             "rate": "0.9992",
             "low": "0.9990",
             "high": "0.9993",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3308,7 +3587,8 @@
             "rate": "0.9994",
             "low": "0.9985",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3320,7 +3600,8 @@
             "rate": "0.9982",
             "low": "0.9975",
             "high": "0.9988",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3332,7 +3613,8 @@
             "rate": "0.9986",
             "low": "0.9982",
             "high": "0.9989",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3344,7 +3626,8 @@
             "rate": "0.9989",
             "low": "0.9983",
             "high": "0.9994",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3356,7 +3639,8 @@
             "rate": "0.9894",
             "low": "0.9833",
             "high": "0.9947",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3368,7 +3652,8 @@
             "rate": "0.2308",
             "low": "0.0000",
             "high": "0.5000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "RNA databases, RFAM label: Ensembl's ids the configuration never holds"
           },
           {
             "organism": "mus_musculus",
@@ -3380,7 +3665,8 @@
             "rate": "0.9885",
             "low": "0.9782",
             "high": "0.9971",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "RNA databases, RFAM label: held before, not at the target"
           },
           {
             "organism": "mus_musculus",
@@ -3392,7 +3678,8 @@
             "rate": "0.9979",
             "low": "0.9974",
             "high": "0.9984",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3404,7 +3691,8 @@
             "rate": "0.9979",
             "low": "0.9942",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3416,7 +3704,8 @@
             "rate": "0.9838",
             "low": "0.9824",
             "high": "0.9852",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3428,7 +3717,8 @@
             "rate": "0.9919",
             "low": "0.9908",
             "high": "0.9930",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3440,7 +3730,8 @@
             "rate": "0.9892",
             "low": "0.9883",
             "high": "0.9901",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3452,7 +3743,8 @@
             "rate": "0.9997",
             "low": "0.9996",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3464,7 +3756,8 @@
             "rate": "0.9998",
             "low": "0.9997",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3476,7 +3769,8 @@
             "rate": "0.9999",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3488,7 +3782,8 @@
             "rate": "0.9998",
             "low": "0.9997",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3500,7 +3795,8 @@
             "rate": "0.9999",
             "low": "0.9998",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3512,7 +3808,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3524,7 +3821,8 @@
             "rate": "0.9750",
             "low": "0.9746",
             "high": "0.9754",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3536,7 +3834,8 @@
             "rate": "0.9963",
             "low": "0.9963",
             "high": "0.9964",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3548,7 +3847,8 @@
             "rate": "0.9964",
             "low": "0.9963",
             "high": "0.9965",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3560,7 +3860,8 @@
             "rate": "0.9998",
             "low": "0.9997",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3572,7 +3873,8 @@
             "rate": "0.9995",
             "low": "0.9995",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3584,7 +3886,8 @@
             "rate": "0.9985",
             "low": "0.9953",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3596,7 +3899,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -3608,7 +3912,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3620,7 +3925,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3632,7 +3938,8 @@
             "rate": "0.9882",
             "low": "0.9877",
             "high": "0.9887",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3644,7 +3951,8 @@
             "rate": "0.9904",
             "low": "0.9865",
             "high": "0.9939",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3656,7 +3964,8 @@
             "rate": "0.9980",
             "low": "0.9968",
             "high": "0.9991",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3668,7 +3977,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3680,7 +3990,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3692,7 +4003,8 @@
             "rate": "0.9994",
             "low": "0.9993",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3704,7 +4016,8 @@
             "rate": "0.9986",
             "low": "0.9985",
             "high": "0.9988",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3716,7 +4029,8 @@
             "rate": "0.9997",
             "low": "0.9992",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3728,7 +4042,8 @@
             "rate": "0.9985",
             "low": "0.9982",
             "high": "0.9988",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3740,7 +4055,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3752,7 +4068,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3764,7 +4081,8 @@
             "rate": "0.9987",
             "low": "0.9985",
             "high": "0.9989",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3776,7 +4094,8 @@
             "rate": "0.9989",
             "low": "0.9986",
             "high": "0.9993",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3788,7 +4107,8 @@
             "rate": "0.9995",
             "low": "0.9987",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3800,7 +4120,8 @@
             "rate": "0.9978",
             "low": "0.9957",
             "high": "0.9995",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3812,7 +4133,8 @@
             "rate": "0.9794",
             "low": "0.9723",
             "high": "0.9857",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3824,7 +4146,8 @@
             "rate": "0.9994",
             "low": "0.9983",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "RNA databases, RFAM label: every id at every table release where the graph holds it"
           },
           {
             "organism": "homo_sapiens",
@@ -3836,7 +4159,8 @@
             "rate": "0.9875",
             "low": "0.9605",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3848,7 +4172,8 @@
             "rate": "0.2778",
             "low": "0.0714",
             "high": "0.5000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "RNA databases, RFAM label: Ensembl's ids the configuration never holds"
           },
           {
             "organism": "homo_sapiens",
@@ -3860,7 +4185,8 @@
             "rate": "0.9946",
             "low": "0.9904",
             "high": "0.9980",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "RNA databases, RFAM label: held before, not at the target"
           },
           {
             "organism": "homo_sapiens",
@@ -3872,7 +4198,8 @@
             "rate": "0.9994",
             "low": "0.9992",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3884,7 +4211,8 @@
             "rate": "0.9957",
             "low": "0.9929",
             "high": "0.9983",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3896,7 +4224,8 @@
             "rate": "0.9852",
             "low": "0.9712",
             "high": "0.9967",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3908,7 +4237,8 @@
             "rate": "0.9985",
             "low": "0.9971",
             "high": "0.9997",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3920,7 +4250,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3932,7 +4263,8 @@
             "rate": "0.9925",
             "low": "0.9920",
             "high": "0.9930",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3944,7 +4276,8 @@
             "rate": "0.9988",
             "low": "0.9986",
             "high": "0.9991",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3956,7 +4289,8 @@
             "rate": "0.9817",
             "low": "0.9811",
             "high": "0.9824",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3968,7 +4302,8 @@
             "rate": "0.9906",
             "low": "0.9712",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3980,7 +4315,8 @@
             "rate": "0.9995",
             "low": "0.9995",
             "high": "0.9996",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -3992,7 +4328,8 @@
             "rate": "0.9994",
             "low": "0.9992",
             "high": "0.9996",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4004,7 +4341,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4016,7 +4354,8 @@
             "rate": "0.9998",
             "low": "0.9997",
             "high": "0.9998",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4028,7 +4367,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4040,7 +4380,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4052,7 +4393,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4064,7 +4406,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4076,7 +4419,8 @@
             "rate": "0.9999",
             "low": "0.9997",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4088,7 +4432,8 @@
             "rate": "0.9995",
             "low": "0.9988",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4100,7 +4445,8 @@
             "rate": "0.9999",
             "low": "0.9998",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4112,7 +4458,8 @@
             "rate": "0.9997",
             "low": "0.9992",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4124,7 +4471,8 @@
             "rate": "0.9997",
             "low": "0.9992",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4136,7 +4484,8 @@
             "rate": "1.0000",
             "low": "0.9999",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -4148,7 +4497,8 @@
             "rate": "0.9987",
             "low": "0.9968",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "RNA databases, RFAM label: held before, not at the target"
           },
           {
             "organism": "macaca_mulatta",
@@ -4160,7 +4510,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -4172,7 +4523,8 @@
             "rate": "0.9993",
             "low": "0.9980",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": "RNA databases, RFAM label: held before, not at the target"
           }
         ],
         "clean": {
@@ -4250,23 +4602,41 @@
         "items": [
           {
             "lead": "D1, the place",
-            "text": "the feature's gene model in Ensembl's GTF of R against the models of every gene of 115 (main GTF) by exon bases shared on the strand."
+            "text": "the feature's gene model in Ensembl's GTF of R against the models of every gene of 115 (main GTF) by exon bases shared on the strand.",
+            "part": "D1",
+            "kind": "the place",
+            "history": false
           },
           {
             "lead": "D2",
-            "text": "per release r of the window, the distinct items of the list that are genes of r on the assembly that serves r."
+            "text": "per release r of the window, the distinct items of the list that are genes of r on the assembly that serves r.",
+            "part": "D2",
+            "kind": null,
+            "history": false
           },
           {
             "lead": "D3",
-            "text": "the genes whose GTF display name the symbol is at the release read (primary region; exactly, else without letter case), walked to 115 by the strict walk with living ids; without a release, read as rule `start_release` reads it."
+            "text": "the genes whose GTF display name the symbol is at the release read (primary region; exactly, else without letter case), walked to 115 by the strict walk with living ids; without a release, read as rule `start_release` reads it.",
+            "part": "D3",
+            "kind": null,
+            "history": true
           },
           {
             "lead": "D4",
-            "text": "each item is a published line of the accuracy harness (the latest line of its qid, the corrected judge) asked without a release to 115, and keeps that line's truth whole, so F0's scorer judges the item exactly as the harness judges the single call."
+            "text": "each item is a published line of the accuracy harness (the latest line of its qid, the corrected judge) asked without a release to 115, and keeps that line's truth whole, so F0's scorer judges the item exactly as the harness judges the single call.",
+            "part": "D4",
+            "kind": null,
+            "history": true
           }
         ],
         "history": true,
-        "openWithin": "nothing or a gene at the place is undetermined, a gene elsewhere wrong"
+        "openWithin": "nothing or a gene at the place is undetermined, a gene elsewhere wrong",
+        "undetermined": [
+          "open (`several`, `below_share`, `none`, `unmapped`, an id only on a patch at R, an id or a name R does not hold, a made-unique name `X.1`), judged with F0's `open_within` (nothing or a gene at the place is undetermined, a gene elsewhere wrong).",
+          "A symbol line follows the corrected judge's `names_broad` (`d1_r3`, rule `judge_corrections`, as the accuracy harness and family B read it): the genes of R's primary assembly that carry the symbol as a name in another name source at R (BioMart's HGNC, MGI, UniProt gene name, NCBI and WikiGene tables, the VGNC symbol and the Vega name where an archive answers; the labels of the name databases of Ensembl's core cross-references of R at every release), other than the genes the GTF names so, cannot be told from them by the name: the genes Ensembl's history walks them to at 115 (the broad walk with living ids) are `broad` (an answer among them is undetermined), and on an open line with a place they are within it (`open_within`).",
+          "A symbol that is no display name at the release read is `open`.",
+          "one whose genes Ensembl retired without successor is `open` within the genes that carry it at 115."
+        ]
       },
       "rows": [
         {
@@ -4465,7 +4835,8 @@
             "rate": "0.8909",
             "low": "0.8736",
             "high": "0.9082",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -4477,7 +4848,8 @@
             "rate": "0.9488",
             "low": "0.9458",
             "high": "0.9520",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -4489,7 +4861,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -4501,7 +4874,8 @@
             "rate": "0.9052",
             "low": "0.8867",
             "high": "0.9238",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -4513,7 +4887,8 @@
             "rate": "0.9982",
             "low": "0.9975",
             "high": "0.9988",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -4525,7 +4900,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -4537,7 +4913,8 @@
             "rate": "0.9321",
             "low": "0.9255",
             "high": "0.9388",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -4549,7 +4926,8 @@
             "rate": "0.9711",
             "low": "0.9700",
             "high": "0.9722",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -4561,7 +4939,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -4573,7 +4952,8 @@
             "rate": "0.9551",
             "low": "0.9484",
             "high": "0.9618",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -4585,7 +4965,8 @@
             "rate": "0.9950",
             "low": "0.9945",
             "high": "0.9955",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -4597,7 +4978,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4609,7 +4991,8 @@
             "rate": "0.9355",
             "low": "0.9276",
             "high": "0.9431",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4621,7 +5004,8 @@
             "rate": "0.9784",
             "low": "0.9768",
             "high": "0.9802",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4633,7 +5017,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4645,7 +5030,8 @@
             "rate": "0.9601",
             "low": "0.9565",
             "high": "0.9636",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4657,7 +5043,8 @@
             "rate": "0.9948",
             "low": "0.9941",
             "high": "0.9954",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4669,7 +5056,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4681,7 +5069,8 @@
             "rate": "0.9109",
             "low": "0.9044",
             "high": "0.9174",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4693,7 +5082,8 @@
             "rate": "0.9951",
             "low": "0.9945",
             "high": "0.9958",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4705,7 +5095,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4717,7 +5108,8 @@
             "rate": "0.9076",
             "low": "0.8999",
             "high": "0.9158",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4729,7 +5121,8 @@
             "rate": "0.9821",
             "low": "0.9808",
             "high": "0.9835",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4741,7 +5134,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4753,7 +5147,8 @@
             "rate": "0.9299",
             "low": "0.9247",
             "high": "0.9349",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4765,7 +5160,8 @@
             "rate": "0.9953",
             "low": "0.9948",
             "high": "0.9958",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -4777,7 +5173,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           }
         ],
         "clean": { "sus_scrofa": 0, "mus_musculus": 0, "homo_sapiens": 0 },
@@ -4820,7 +5217,8 @@
         "opening": "Nothing of idtrack. The made-unique forms are read against every release's names too: the core cross-references and the GTF of each release; synonyms only where the truth holds them (BioMart's synonym tables, the core synonym extract of 115), recorded on each such line.",
         "items": [],
         "history": false,
-        "openWithin": null
+        "openWithin": null,
+        "undetermined": []
       },
       "rows": [
         {
@@ -4977,7 +5375,8 @@
             "rate": "0.9947",
             "low": "0.9866",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -4989,7 +5388,8 @@
             "rate": "0.9692",
             "low": "0.8956",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -5001,7 +5401,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -5013,7 +5414,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "sus_scrofa",
@@ -5025,7 +5427,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -5037,7 +5440,8 @@
             "rate": "1.0000",
             "low": "1.0000",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -5049,7 +5453,8 @@
             "rate": "0.9776",
             "low": "0.9527",
             "high": "0.9930",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -5061,7 +5466,8 @@
             "rate": "0.1053",
             "low": "0.0000",
             "high": "0.2857",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "mus_musculus",
@@ -5073,7 +5479,8 @@
             "rate": "0.1333",
             "low": "0.0000",
             "high": "0.3333",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -5085,7 +5492,8 @@
             "rate": "0.9998",
             "low": "0.9997",
             "high": "0.9999",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -5097,7 +5505,8 @@
             "rate": "0.9973",
             "low": "0.9920",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -5109,7 +5518,8 @@
             "rate": "0.9999",
             "low": "0.9995",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -5121,7 +5531,8 @@
             "rate": "0.9971",
             "low": "0.9955",
             "high": "0.9983",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -5133,7 +5544,8 @@
             "rate": "0.0909",
             "low": "0.0000",
             "high": "0.3000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "homo_sapiens",
@@ -5145,7 +5557,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -5157,7 +5570,8 @@
             "rate": "0.9920",
             "low": "0.9812",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -5169,7 +5583,8 @@
             "rate": "0.1084",
             "low": "0.0139",
             "high": "0.2319",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_mulatta",
@@ -5181,7 +5596,8 @@
             "rate": "0.0000",
             "low": "0.0000",
             "high": "0.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -5193,7 +5609,8 @@
             "rate": "0.9993",
             "low": "0.9989",
             "high": "0.9996",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           },
           {
             "organism": "macaca_fascicularis",
@@ -5205,7 +5622,8 @@
             "rate": "0.9960",
             "low": "0.9879",
             "high": "1.0000",
-            "interval": "cluster"
+            "interval": "cluster",
+            "words": null
           }
         ],
         "clean": {
@@ -5242,6 +5660,33 @@
       "c": "a symbol or name",
       "d": "a previous symbol, alias or synonym",
       "e": "an external identifier"
+    },
+    "taskFamilies": {
+      "a": [
+        { "family": "a", "part": "A1" },
+        { "family": "astar", "part": null },
+        { "family": "d", "part": "D1" }
+      ],
+      "b": [
+        { "family": "a", "part": "A1" },
+        { "family": "astar", "part": null },
+        { "family": "d", "part": "D1" }
+      ],
+      "c": [
+        { "family": "b", "part": "B1" },
+        { "family": "b", "part": "B2" },
+        { "family": "b", "part": "B7" },
+        { "family": "d", "part": "D1" }
+      ],
+      "d": [
+        { "family": "b", "part": "B4" },
+        { "family": "b", "part": "B5" }
+      ],
+      "e": [
+        { "family": "c", "part": "C1" },
+        { "family": "c", "part": "C2" },
+        { "family": "c", "part": "C3" }
+      ]
     },
     "organisms": ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"],
     "tools": [
@@ -5406,7 +5851,9 @@
           "truly": 16,
           "another": 18,
           "notClaimed": 66,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 110,
+          "idtrackKnown": 83
         }
       },
       {
@@ -5492,7 +5939,9 @@
           "truly": 21,
           "another": 6,
           "notClaimed": 74,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 28,
+          "idtrackKnown": 100
         }
       },
       {
@@ -5578,7 +6027,9 @@
           "truly": 0,
           "another": 15,
           "notClaimed": 85,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 19,
+          "idtrackKnown": 100
         }
       },
       {
@@ -5651,7 +6102,9 @@
           "truly": 100,
           "another": 0,
           "notClaimed": 0,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 0,
+          "idtrackKnown": null
         }
       },
       {
@@ -5685,7 +6138,9 @@
           "truly": 4,
           "another": 22,
           "notClaimed": 73,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 32,
+          "idtrackKnown": 72
         }
       },
       {
@@ -5758,7 +6213,9 @@
           "truly": 3,
           "another": 13,
           "notClaimed": 84,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 19,
+          "idtrackKnown": 100
         }
       },
       {
@@ -5922,7 +6379,9 @@
           "truly": 29,
           "another": 19,
           "notClaimed": 53,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 114,
+          "idtrackKnown": 80
         }
       },
       {
@@ -6008,7 +6467,9 @@
           "truly": 0,
           "another": 0,
           "notClaimed": 100,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 132,
+          "idtrackKnown": 97
         }
       },
       {
@@ -6094,7 +6555,9 @@
           "truly": 1,
           "another": 99,
           "notClaimed": 0,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 96,
+          "idtrackKnown": 100
         }
       },
       {
@@ -6258,7 +6721,9 @@
           "truly": 0,
           "another": 42,
           "notClaimed": 53,
-          "failed": 5
+          "failed": 5,
+          "idtrackRead": 76,
+          "idtrackKnown": 87
         }
       },
       {
@@ -6344,7 +6809,9 @@
           "truly": 0,
           "another": 14,
           "notClaimed": 86,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 29,
+          "idtrackKnown": 97
         }
       },
       {
@@ -6430,7 +6897,9 @@
           "truly": 2,
           "another": 17,
           "notClaimed": 82,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 20,
+          "idtrackKnown": 95
         }
       },
       {
@@ -6516,7 +6985,9 @@
           "truly": 13,
           "another": 43,
           "notClaimed": 44,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 111,
+          "idtrackKnown": 85
         }
       },
       {
@@ -6602,7 +7073,9 @@
           "truly": 5,
           "another": 0,
           "notClaimed": 95,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 29,
+          "idtrackKnown": 100
         }
       },
       {
@@ -6766,7 +7239,9 @@
           "truly": 100,
           "another": 0,
           "notClaimed": 0,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 0,
+          "idtrackKnown": null
         }
       },
       {
@@ -6852,7 +7327,9 @@
           "truly": 17,
           "another": 23,
           "notClaimed": 60,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 94,
+          "idtrackKnown": 85
         }
       },
       {
@@ -6938,7 +7415,9 @@
           "truly": 84,
           "another": 0,
           "notClaimed": 16,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 29,
+          "idtrackKnown": 100
         }
       },
       {
@@ -7024,7 +7503,9 @@
           "truly": 1,
           "another": 14,
           "notClaimed": 85,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 20,
+          "idtrackKnown": 95
         }
       },
       {
@@ -7051,7 +7532,17 @@
           null,
           null
         ],
-        "reading": { "tool": "HGNC", "task": "c", "read": 46, "truly": 0, "another": 28, "notClaimed": 72, "failed": 0 }
+        "reading": {
+          "tool": "HGNC",
+          "task": "c",
+          "read": 46,
+          "truly": 0,
+          "another": 28,
+          "notClaimed": 72,
+          "failed": 0,
+          "idtrackRead": 38,
+          "idtrackKnown": 76
+        }
       },
       {
         "tool": "HGNC",
@@ -7084,7 +7575,9 @@
           "truly": 3,
           "another": 38,
           "notClaimed": 59,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 0,
+          "idtrackKnown": null
         }
       },
       {
@@ -7118,7 +7611,9 @@
           "truly": 32,
           "another": 1,
           "notClaimed": 67,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 6,
+          "idtrackKnown": 100
         }
       },
       {
@@ -7165,7 +7660,9 @@
           "truly": 44,
           "another": 18,
           "notClaimed": 38,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 66,
+          "idtrackKnown": 94
         }
       },
       {
@@ -7212,7 +7709,9 @@
           "truly": 81,
           "another": 7,
           "notClaimed": 12,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 26,
+          "idtrackKnown": 81
         }
       },
       {
@@ -7259,7 +7758,9 @@
           "truly": 51,
           "another": 7,
           "notClaimed": 41,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 66,
+          "idtrackKnown": 98
         }
       },
       {
@@ -7306,7 +7807,9 @@
           "truly": 70,
           "another": 20,
           "notClaimed": 10,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 46,
+          "idtrackKnown": 19
         }
       },
       {
@@ -7392,7 +7895,9 @@
           "truly": 100,
           "another": 0,
           "notClaimed": 0,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 0,
+          "idtrackKnown": null
         }
       },
       {
@@ -7478,7 +7983,9 @@
           "truly": 41,
           "another": 25,
           "notClaimed": 33,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 99,
+          "idtrackKnown": 87
         }
       },
       {
@@ -7564,7 +8071,9 @@
           "truly": 58,
           "another": 24,
           "notClaimed": 19,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 12,
+          "idtrackKnown": 33
         }
       },
       {
@@ -7650,7 +8159,9 @@
           "truly": 15,
           "another": 14,
           "notClaimed": 71,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 15,
+          "idtrackKnown": 100
         }
       },
       {
@@ -7736,7 +8247,9 @@
           "truly": 44,
           "another": 37,
           "notClaimed": 19,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 121,
+          "idtrackKnown": 75
         }
       },
       {
@@ -7822,7 +8335,9 @@
           "truly": 50,
           "another": 41,
           "notClaimed": 9,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 96,
+          "idtrackKnown": 94
         }
       },
       {
@@ -7908,7 +8423,9 @@
           "truly": 22,
           "another": 32,
           "notClaimed": 46,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 79,
+          "idtrackKnown": 99
         }
       },
       {
@@ -7968,7 +8485,9 @@
           "truly": 60,
           "another": 12,
           "notClaimed": 29,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 67,
+          "idtrackKnown": 85
         }
       },
       {
@@ -8015,7 +8534,9 @@
           "truly": 89,
           "another": 5,
           "notClaimed": 7,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 46,
+          "idtrackKnown": 18
         }
       },
       {
@@ -8075,7 +8596,9 @@
           "truly": 9,
           "another": 11,
           "notClaimed": 80,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 102,
+          "idtrackKnown": 98
         }
       },
       {
@@ -8239,7 +8762,9 @@
           "truly": 34,
           "another": 20,
           "notClaimed": 46,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 128,
+          "idtrackKnown": 60
         }
       },
       {
@@ -8273,7 +8798,9 @@
           "truly": 32,
           "another": 24,
           "notClaimed": 43,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 36,
+          "idtrackKnown": 83
         }
       },
       {
@@ -8307,7 +8834,9 @@
           "truly": 93,
           "another": 3,
           "notClaimed": 4,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 0,
+          "idtrackKnown": null
         }
       },
       {
@@ -8393,7 +8922,9 @@
           "truly": 7,
           "another": 3,
           "notClaimed": 90,
-          "failed": 0
+          "failed": 0,
+          "idtrackRead": 2,
+          "idtrackKnown": 100
         }
       }
     ],

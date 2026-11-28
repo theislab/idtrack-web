@@ -96,34 +96,21 @@
   font-weight: var(--weight-regular);
 }
 
-.bench__title {
+.bench__title-line {
   display: block;
+}
+
+.bench__title {
   font-weight: var(--weight-strong);
   color: var(--ink-1);
 }
 
 .bench__measures,
-.bench__parts,
-.bench__history {
+.bench__parts {
   display: block;
   margin-top: var(--space-1);
   font-size: var(--text-xs);
   color: var(--ink-3);
-}
-
-.bench__history {
-  color: var(--ink-2);
-}
-
-.bench__history::before {
-  content: "";
-  display: inline-block;
-  inline-size: 6px;
-  block-size: 6px;
-  margin-inline-end: var(--space-2);
-  border-radius: 50%;
-  background: var(--hue-history);
-  vertical-align: 1px;
 }
 
 .bench__name .disclosure {
@@ -300,6 +287,10 @@
   font-size: var(--text-2xs);
 }
 
+.bench__hard-value {
+  display: block;
+}
+
 .bench__hard-rate {
   font-weight: var(--weight-strong);
   color: var(--ink-1);
@@ -338,7 +329,10 @@
   background: var(--line-strong);
 }
 
+/* The labelled axis names fewer ticks as it narrows (every tick stays drawn): 10⁻⁴ goes under 200 px, 10⁻² under
+   140 px, so that no two labels touch. */
 .wrong-axis--labels {
+  container-type: inline-size;
   position: relative;
   display: block;
   block-size: 24px;
@@ -380,9 +374,60 @@
   transform: translateX(-100%);
 }
 
-.bench__dot {
+@container (max-width: 200px) {
+  .wrong-axis__tick:nth-child(2) .wrong-axis__label {
+    display: none;
+  }
+}
+
+@container (max-width: 140px) {
+  .wrong-axis__tick:nth-child(3) .wrong-axis__label {
+    display: none;
+  }
+}
+
+/* A wrong share's mark (components/method/WrongAxis.tsx, WrongMark): on a hairline track, a faint line at every
+   decade, the interval as a whisker and the dot at the share; a ring at the left end where none is wrong. */
+.wrong-mark {
+  position: relative;
+  display: block;
+  block-size: 14px;
+  inline-size: 100%;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.wrong-mark--legend {
+  display: inline-block;
+  inline-size: 48px;
+  margin-inline-end: var(--space-2);
+  vertical-align: middle;
+}
+
+.wrong-axis--grid {
   position: absolute;
-  inset-block-start: 2px;
+  inset: 0;
+}
+
+.wrong-axis__grid {
+  position: absolute;
+  inset-block: 0 -1px;
+  inset-inline-start: calc(var(--at) * (100% - 1px));
+  inline-size: 1px;
+  background: var(--line);
+}
+
+.wrong-mark__whisker {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: calc(var(--lo) * (100% - 8px) + 4px);
+  inline-size: max(1px, calc((var(--hi) - var(--lo)) * (100% - 8px)));
+  block-size: 1.5px;
+  background: color-mix(in srgb, var(--state-danger) 70%, transparent);
+}
+
+.wrong-mark__dot {
+  position: absolute;
+  inset-block-start: 3px;
   inset-inline-start: calc(var(--at) * (100% - 8px));
   inline-size: 8px;
   block-size: 8px;
@@ -390,10 +435,76 @@
   background: var(--state-danger);
 }
 
-.bench__dot--none {
+.wrong-mark__dot--none {
   inset-inline-start: 0;
   background: transparent;
   border: 1.5px solid var(--ink-3);
+}
+
+.bench__mark {
+  max-inline-size: 10rem;
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+/* A figure panel's head (f, g): its letter and its title together at the left, the link to its source at the right;
+   under the title where there is no room. */
+.bench-panel__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.bench-panel__head h3 {
+  margin: 0;
+  font-size: var(--heading-panel);
+  font-weight: var(--weight-strong);
+  line-height: 1.3;
+}
+
+.bench-panel__docs {
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+  .bench-panel__head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .bench-panel__docs {
+    grid-column: 2;
+  }
+}
+
+/* g: the claim of the task chosen, under its chips; its numbers one row away. */
+.tools__claim {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--ink-1);
+}
+
+.tools__task-words {
+  max-width: var(--measure);
+}
+
+/* The comparison's limits, as IDTrack's documentation states them: three rows under panel g. */
+.tools-limits {
+  display: grid;
+  margin-top: var(--space-4);
+}
+
+.tools-limits__list {
+  margin: var(--space-2) 0;
+  padding-inline-start: var(--space-5);
+  max-width: var(--measure);
+}
+
+.tools-limits__list li + li {
+  margin-top: var(--space-1);
+}
+
+.tools-limits__table {
+  font-size: var(--text-sm);
 }
 
 /* The undetermined share of all lines: a quiet linear bar. */
@@ -554,13 +665,6 @@
 .tools__idtrack--none {
   background: var(--surface);
   border: 2px solid var(--ink-1);
-}
-
-/* Where an organism's column is narrow, the labelled axis names its ends and 10⁻² only (every tick is drawn). */
-@media (min-width: 1001px) and (max-width: 1300px) {
-  .wrong-axis--labels .wrong-axis__tick:nth-child(2) .wrong-axis__label {
-    display: none;
-  }
 }
 
 /* Below the width the five organisms' columns need, each family (each tool) is a card: its name across, then a grid
@@ -737,16 +841,27 @@
 }
 
 @media (forced-colors: active) {
-  .bench__dot,
+  .wrong-mark__dot,
+  .wrong-mark__whisker,
   .tools__idtrack,
   .bench__und > span,
   .wrong-axis__tick,
-  .bench__history::before {
+  .history-mark--all .history-mark__dot {
     background: CanvasText;
     forced-color-adjust: none;
   }
 
-  .tools__segment {
+  .history-mark__dot {
+    border-color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .history-mark--some .history-mark__dot {
+    background: linear-gradient(90deg, CanvasText 50%, transparent 50%);
+  }
+
+  .tools__segment,
+  .wrong-axis__grid {
     background: GrayText;
     forced-color-adjust: none;
   }
@@ -778,14 +893,9 @@
 
 .accuracy__table {
   width: 100%;
-  max-width: 60rem;
   border-collapse: collapse;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-}
-
-.accuracy__table--all {
-  max-width: none;
 }
 
 .accuracy__table th,
@@ -809,6 +919,10 @@
 
 /* One organism: the rate in a column of fixed width (the numbers never move when the organism changes), the share
    judged beside it, then the mark on the axis labelled once in the head. */
+.accuracy__table:not(.accuracy__table--all) thead th:first-child {
+  inline-size: 17rem;
+}
+
 .accuracy__rate-head {
   inline-size: 7.5rem;
 }
@@ -817,14 +931,14 @@
   inline-size: 8.5rem;
 }
 
+/* The axis takes the width the three columns before it leave: the drawing uses the content column whole. */
 .accuracy__axis-col {
-  inline-size: 15rem;
+  inline-size: auto;
 }
 
 .accuracy__axis-head {
   display: grid;
   gap: var(--space-2);
-  max-inline-size: 14rem;
 }
 
 .accuracy__axis-name {
@@ -835,7 +949,7 @@
 
 .accuracy__axis-head .wrong-axis--labels,
 .accuracy__axis-row .wrong-axis--labels {
-  max-inline-size: 14rem;
+  max-inline-size: none;
 }
 
 .accuracy__axis-row td {
@@ -855,26 +969,34 @@
   color: var(--ink-1);
 }
 
-/* The families whose truth walks Ensembl's history: a quiet tag after the name. */
-.accuracy__tag {
+/* The mark of a truth that walks Ensembl's history (components/method/HistoryMark.tsx): one keyed glyph after a
+   name, a full dot where the whole truth walks it, a half dot where some of its parts do. */
+.history-mark {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-2xs);
-  line-height: 1.6;
-  color: var(--ink-2);
+  margin-inline: var(--space-1);
+  vertical-align: 1px;
+}
+
+.history-mark__dot {
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1.5px solid var(--hue-history);
+  border-radius: 50%;
+  background: var(--hue-history);
+}
+
+.history-mark--some .history-mark__dot {
+  background: linear-gradient(90deg, var(--hue-history) 50%, transparent 50%);
+}
+
+.history-key {
   white-space: nowrap;
 }
 
-.accuracy__tag::before {
-  content: "";
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: var(--hue-history);
+.history-key .history-mark {
+  margin-inline: 0;
 }
 
 .accuracy__about-button {
@@ -900,10 +1022,11 @@
   }
 }
 
+/* The card's content takes the card's own width inside its padding, never more (the card is at most 360 px). */
 .accuracy__measures {
   display: grid;
   gap: var(--space-2);
-  width: min(360px, calc(100vw - 48px));
+  width: auto;
   font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--ink-2);
@@ -916,6 +1039,22 @@
 
 .accuracy__card-link {
   justify-self: start;
+}
+
+.accuracy__card-lead {
+  color: var(--ink-1);
+}
+
+.accuracy__in-full .expandable__body {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* A quotation of the benchmarks' or the documentation's words: quiet, in its own marks. */
+.accuracy__measures q,
+.accuracy__judged-card q,
+.bench__quote q {
+  color: var(--ink-2);
 }
 
 .accuracy__rate {
@@ -935,10 +1074,42 @@
   text-underline-offset: 3px;
 }
 
+/* Every target at least 24 px tall (WCAG 2.5.8), the rate's above the share's with 4 px between them. */
+.accuracy__judged-button,
+.accuracy__rate--rounded,
+.accuracy__apart-button {
+  min-block-size: 24px;
+}
+
 .accuracy__judged-button {
   font-size: var(--text-xs);
   color: var(--ink-3);
   white-space: nowrap;
+}
+
+.accuracy__apart-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted color-mix(in srgb, currentcolor 55%, transparent);
+  text-underline-offset: 3px;
+}
+
+.accuracy__judged-line {
+  display: block;
+}
+
+.accuracy__judged-line + .accuracy__judged-line,
+.accuracy__judged-card .accuracy__card-link {
+  display: block;
+  margin-top: var(--space-2);
+}
+
+.accuracy__judged-clause + .accuracy__judged-clause::before {
+  content: " ";
 }
 
 .accuracy__judged-card,
@@ -950,32 +1121,6 @@
   color: var(--ink-2);
 }
 
-/* A wrong share: a hairline from the axis's left end to its dot (a longer line, more wrong), on the row's middle. */
-.accuracy__mark {
-  position: relative;
-  display: block;
-  block-size: 10px;
-  inline-size: 100%;
-  max-inline-size: 14rem;
-  border-bottom: 1px solid var(--line-strong);
-}
-
-.accuracy__stem {
-  position: absolute;
-  inset-block-start: 4px;
-  inset-inline-start: 0;
-  inline-size: calc(var(--at) * (100% - 7px));
-  block-size: 1.5px;
-  background: color-mix(in srgb, var(--state-danger) 55%, transparent);
-}
-
-.accuracy__mark .bench__dot {
-  inset-block-start: 1px;
-  inline-size: 7px;
-  block-size: 7px;
-  inset-inline-start: calc(var(--at) * (100% - 7px));
-}
-
 .accuracy__none {
   font-size: var(--text-xs);
 }
@@ -985,43 +1130,16 @@
   color: var(--ink-3);
 }
 
-/* Every organism at once: each cell its rate, the share judged and the mark, stacked. */
-.accuracy__table--all .accuracy__rate,
-.accuracy__table--all .accuracy__rated,
-.accuracy__table--all .accuracy__judged {
-  display: block;
+/* Every organism at once: each cell its rate, the share judged and the mark, stacked, 4 px between the targets. */
+.accuracy__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 
 .accuracy__table--all .accuracy__mark {
-  margin-top: var(--space-2);
-}
-
-.accuracy__tasks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
-  gap: 0 var(--space-6);
-  margin: 0 0 var(--space-6);
-  padding: 0;
-  list-style: none;
-}
-
-.accuracy__task {
-  display: grid;
-  align-content: start;
-  gap: var(--space-1);
-  max-width: 68ch;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--text-sm);
-}
-
-.accuracy__task-name {
-  color: var(--ink-1);
-  font-weight: var(--weight-medium);
-}
-
-.accuracy__task-words {
-  color: var(--ink-2);
+  margin-top: var(--space-1);
 }
 
 /* Below the width the five organisms' columns need, the matrix is a block per family, its organisms in a grid. */
@@ -1077,11 +1195,6 @@
   }
 }
 
-/* In the matrix's narrow columns the axis names its ends and 10⁻² (every tick is drawn). */
-.accuracy__axis-row .wrong-axis__tick:nth-child(2) .wrong-axis__label {
-  display: none;
-}
-
 /* On a phone a family's card (and a value's counts) stands at the foot of the window, its full width less the page's
    gutters, wherever its trigger is in the row: never off the screen's edge. */
 @media (max-width: 640px) {
@@ -1127,10 +1240,6 @@
     inline-size: 9rem;
   }
 
-  .accuracy__axis-head .wrong-axis__tick:nth-child(2) .wrong-axis__label {
-    display: none;
-  }
-
   .accuracy__table:not(.accuracy__table--all) tbody tr {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr);
@@ -1153,6 +1262,10 @@
 
   .accuracy__table:not(.accuracy__table--all) .accuracy__mark {
     margin-inline-start: auto;
+    max-inline-size: 9rem;
+  }
+
+  .accuracy__table:not(.accuracy__table--all) .accuracy__axis-head .wrong-axis--labels {
     max-inline-size: 9rem;
   }
 

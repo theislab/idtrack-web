@@ -110,12 +110,19 @@ export function readerText(markdown: string): string {
   return plainCell(withoutAsides(marked).replace(/\[\[([^\]]+)\]\]/g, "$1")).replace(/\*\*([^*]+)\*\*/g, "$1");
 }
 
+/** Whether a text of a truth reads Ensembl's history: it walks it, names it, or keeps the accuracy harness's line
+ *  truth, which is the history's (the harness's first limit, `historyCaveatOf`). */
+const READS_HISTORY = /\bhistory\b|\bwalk|\baccuracy harness\b/i;
+
 /** What a family is judged against, from its document's section "Truth": the opening sentences (where it says that
  *  nothing of idtrack is read, and what is read), each top-level item by its lead and its first sentence, and whether
- *  any of it walks Ensembl's history (the shared source the harness names). */
+ *  any of it walks Ensembl's history (the shared source the harness names). An item whose lead names one of the
+ *  family's parts (`D1, the place`) is that part's truth: it carries the part's code, the kind of truth its lead names
+ *  after the code ("the place"), and whether that part's own truth reads the history, so that the caveat of the
+ *  shared table stands on exactly the parts it applies to. */
 export function truthOf(markdown: string): {
   opening: string;
-  items: { lead: string; text: string }[];
+  items: { lead: string; text: string; part: string | null; kind: string | null; history: boolean }[];
   history: boolean;
 } {
   const lines = section(markdown, "## Truth");
@@ -134,15 +141,50 @@ export function truthOf(markdown: string): {
         .replace(/^\([^)]*\)\s*/, "")
         .replace(/^[:,;]\s*/, ""),
     ).replace(/[;:,]$/, ".");
-    return { lead: readerText(lead).replace(/:$/, ""), text: body };
+    const name = readerText(lead).replace(/:$/, "");
+    const [, part = null, kind = null] = /^([A-Z]\d+)\b(?:,\s*(.+))?$/.exec(name) ?? [];
+    return { lead: name, text: body, part, kind, history: READS_HISTORY.test(`${name} ${body}`) };
   });
   const summary = [said, ...items.flatMap((i) => [i.lead, i.text])].join(" ");
   if (!said.startsWith("Nothing of idtrack")) throw new Error("a truth section does not open by what it reads");
   return {
     opening: said.replace(/:$/, "."),
     items,
-    history: /\bhistory\b|\bwalk/i.test(summary),
+    history: READS_HISTORY.test(summary),
   };
+}
+
+/** The clauses of a family's truth that say which answers it leaves undetermined (open), in its words: from its own
+ *  section "Truth" and from the truth it imports (a link to another family's truth, `[A*'s truth](astar.md#truth)`),
+ *  each clause up to its semicolon. */
+export function undeterminedOf(markdown: string, imported: (file: string) => string | null): string[] {
+  const own = section(markdown, "## Truth").join("\n");
+  const links = [...own.matchAll(/\]\((\w+)\.md#truth\)/g)].map(([, file = ""]) => imported(file));
+  const texts = [own, ...links.filter((t): t is string => t !== null).map((t) => section(t, "## Truth").join("\n"))];
+  const clauses = texts.flatMap((t) =>
+    clausesOf(plainCell(t.replace(/^- \*\*([^*]+)\*\*:?/gm, "$1:").replace(/\s+/g, " ")))
+      .filter((c) => /\bundetermined\b|\b(?:is|are) `?open`?/.test(c))
+      .map((c) => c.replace(/[;,]$/, ".").trim()),
+  );
+  return [...new Set(clauses)];
+}
+
+/** A text's clauses: up to each semicolon or full stop that stands outside brackets. */
+function clausesOf(text: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "(") depth += 1;
+    else if (c === ")") depth = Math.max(0, depth - 1);
+    else if ((c === ";" || c === ".") && depth === 0 && (text[i + 1] === " " || i === text.length - 1)) {
+      out.push(text.slice(start, i + 1).trim());
+      start = i + 1;
+    }
+  }
+  if (text.slice(start).trim()) out.push(text.slice(start).trim());
+  return out;
 }
 
 /** The harness's first statement of what it cannot check independently: that the history truth is the table idtrack
@@ -447,6 +489,126 @@ export function strataMeaningsOf(markdown: string, codes: readonly string[]): Re
   return out;
 }
 
+/** The assemblies of each organism over its releases, as the harness's table of chain files names them ("NCBI36
+ *  (48-54), GRCh37 (55-75), GRCh38 (76-)"), by organism key: each assembly's name and its first and last release
+ *  (null: to the snapshot). */
+export function assembliesOf(
+  harness: string,
+  organisms: [string, string][],
+): Record<string, { name: string; first: number; last: number | null }[]> {
+  const ORGANISM = new Map(organisms);
+  const lines = section(harness, "## Places across assemblies");
+  const start = lines.findIndex((l) => l.startsWith("| organism | assemblies (GTF) |"));
+  if (start < 0) throw new Error("the harness has no table of the assemblies");
+  const end = lines.findIndex((l, i) => i > start && !l.startsWith("|"));
+  const out: Record<string, { name: string; first: number; last: number | null }[]> = {};
+  for (const [word = "", cell = ""] of tableRows(lines.slice(start + 1, end < 0 ? lines.length : end))) {
+    const key = ORGANISM.get(word);
+    if (!key) throw new Error(`the harness's table of assemblies names an organism '${word}'`);
+    out[key] = [...cell.matchAll(/([\w.]+) \((\d+)-(\d*)\)/g)].map(([, name = "", first = "", last = ""]) => ({
+      name,
+      first: Number(first),
+      last: last ? Number(last) : null,
+    }));
+    if (!out[key].length) throw new Error(`the harness names no assembly of ${word}`);
+  }
+  return out;
+}
+
+/** The side of an assembly handoff a stratum of handoff lines asks about, by the word its code ends with (the
+ *  generator's own word for the id's fate there, `A5_<L>_<F>_<lives|dies|born>`): an id present at both releases,
+ *  present at the last release of the old assembly only, or present at the first release of the new one only. The
+ *  sets table names the three words and not their meaning in prose, so their meaning is kept here, beside the rule
+ *  that reads them. */
+const HANDOFF_SIDES: Record<string, (last: number, first: number) => string> = {
+  lives: () => "ids present on both sides",
+  dies: (last, first) => `ids present at ${last}, not at ${first}`,
+  born: (_, first) => `ids born at ${first}`,
+};
+
+/** A stratum named by its own code's parts, where its family's sets table gives the pattern of its code: a handoff
+ *  (`A5_<L>_<F>_<side>`, where the row says L is the last release of one assembly and F the first of the next) by
+ *  its two releases, the organism's two assemblies there and its side; a stratum of a pattern whose option the row
+ *  leaves unglossed (`c4_rfam_label_<...>`) by its literal parts as the row writes them and the gloss the table gives
+ *  the same option in another row (`c1_not_held` (Ensembl's ids the configuration never holds)); a stratum the
+ *  sentence on the strata lists (`The strata are the direction of travel: ..., \`default\` (no \`from_release\`);
+ *  \`db\``) by that sentence's gloss of it, else by where the family's kind of that name sends its lines. Null where
+ *  none applies: the page then names the stratum by its row's meaning. */
+export function stratumWordsOf(
+  markdown: string,
+  code: string,
+  organism: string,
+  assemblies: Record<string, { name: string; first: number; last: number | null }[]>,
+): string | null {
+  const lines = section(markdown, "## The sets");
+  const table = lines.filter((l) => l.startsWith("|"));
+  const handoff = table.find(
+    (l) => /`(\w+)_<L>_<F>_\w+`/.test(l) && l.includes("last release L of one assembly, first F of the next"),
+  );
+  const prefix = handoff ? /`(\w+)_<L>_<F>_\w+`/.exec(handoff)?.[1] : undefined;
+  if (prefix !== undefined) {
+    const [, last = "", first = "", side = ""] = new RegExp(`^${prefix}_(\\d+)_(\\d+)_(\\w+)$`).exec(code) ?? [];
+    const words = HANDOFF_SIDES[side];
+    if (last && words) {
+      const own = assemblies[organism] ?? [];
+      const before = own.find((a) => a.last === Number(last));
+      const after = own.find((a) => a.first === Number(first));
+      if (!before || !after || Number(first) !== Number(last) + 1)
+        throw new Error(`${code}: ${last} to ${first} is no handoff of ${organism}'s assemblies in the harness`);
+      return `the handoff ${last} to ${first} (${before.name} to ${after.name}), ${words(Number(last), Number(first))}`;
+    }
+  }
+  return optionWordsOf(table, code) ?? listedWordsOf(lines, code);
+}
+
+/** A stratum of a pattern with an unglossed option (`c4_rfam_label_<...>` after `c4_rfam_acc_<at\|...>`): its row's
+ *  meaning, its literal parts as the row writes their words (`rfam` as "RFAM"), and the option's gloss from another
+ *  row of the same table; null where the code matches no such pattern or the option has no gloss. */
+function optionWordsOf(table: string[], code: string): string | null {
+  const glosses = new Map<string, string>();
+  for (const row of table)
+    for (const [, name = "", gloss = ""] of row.matchAll(/`[a-z]\d+_(\w+?)` \(([^()`]+)\)/g))
+      if (!glosses.has(name)) glosses.set(name, firstClause(readerText(gloss)));
+  for (const row of table) {
+    const cells = tableRows([row])[0] ?? [];
+    const label = plainCell(cells[0] ?? "").replace(/`/g, "");
+    const options = [...row.matchAll(/`(\w+)_<([^>`]+)>`/g)];
+    for (const [, literal = "", choice = ""] of options) {
+      if (!code.startsWith(`${literal}_`)) continue;
+      const option = code.slice(literal.length + 1);
+      const listed = choice === "..." ? options.find(([, , c]) => c !== "...")?.[2] : choice;
+      if (!listed?.replace(/\\\|/g, "|").split("|").includes(option)) continue;
+      const gloss = glosses.get(option);
+      if (!gloss) continue;
+      const parts = literal
+        .split("_")
+        .slice(1)
+        .map((word) => new RegExp(`\\b(${word})\\b`, "i").exec(plainCell(row).replace(/`/g, ""))?.[1] ?? word);
+      const meaning = /^[a-z]\d+ (.+)$/.exec(label)?.[1] ?? label;
+      return `${meaning}, ${parts.join(" ")}: ${gloss}`;
+    }
+  }
+  return null;
+}
+
+/** A stratum the sentence on the strata lists ("The strata are the direction of travel: `same`, ..."): that
+ *  sentence's words and its gloss of the stratum (`default` (no `from_release`)), else where the family's kind of
+ *  that name (`- \`astar_db\`: ...`) sends its lines (its last clause, "to the name database ..."). */
+function listedWordsOf(lines: string[], code: string): string | null {
+  const flat = lines.join(" ");
+  const kinds = /The strata are ([^:]+): (.*?)\.(?= [A-Z]|$)/.exec(flat);
+  if (!kinds) return null;
+  const [, what = "", list = ""] = kinds;
+  if (!new RegExp(`\`${code}\``).test(list)) return null;
+  const glossed = new RegExp(`\`${code}\` \\(([^()]*)\\)`).exec(list)?.[1];
+  if (glossed) return `${readerText(what)}: ${code} (${plainCell(glossed)})`;
+  const kind = lines.find((l) => new RegExp(`^- \`\\w+_${code}\`:`).test(l));
+  if (!kind) return null;
+  const clauses = withoutAsides(plainCell(kind.replace(/^- `[^`]+`:\s*/, ""))).split(/,\s+/);
+  const last = (clauses[clauses.length - 1] ?? "").replace(/[.;]$/, "");
+  return last.startsWith("to ") ? `${readerText(what)}: ${code}, ${last}` : null;
+}
+
 /** The lines of a section: from its heading to the next heading of its level or above. */
 export function section(markdown: string, heading: string): string[] {
   const lines = markdown.split("\n");
@@ -670,8 +832,25 @@ export function toolsOf(
   const ORGANISM = new Map(organismWords);
   const tasksText = section(markdown, "## The tasks and the lines").join("\n");
   const tasks: Record<string, string> = {};
-  for (const [, task = "", words = ""] of tasksText.matchAll(/\*\*([a-e])\*\* ([^;.]+?)(?: \([^)]*\))?(?=;|\. )/g))
+  // The families each task's lines are drawn from, by the parts its sentence names ("A1 from an earlier release, A*
+  // from its origins, D1's ids from their source release": A, A*, D).
+  const taskFamilies: Record<string, { family: string; part: string | null }[]> = {};
+  for (const [, task = "", words = "", sources = ""] of tasksText.matchAll(
+    /\*\*([a-e])\*\* ([^;.]+?)(?: \(([^)]*)\))?(?=;|\. )/g,
+  )) {
     tasks[task] = words.trim();
+    // Each source as its family and the part the sentence names (`D1's ids`; none for A*): the page reads a part's
+    // truth where its family's truth names that part (`D1, the place`), else the family's.
+    const seen = new Set<string>();
+    taskFamilies[task] = [...sources.matchAll(/\b([A-F])(\*|\d+)/g)].flatMap(([, letter = "", mark = ""]) => {
+      const family = mark === "*" ? `${letter.toLowerCase()}star` : letter.toLowerCase();
+      const part = mark === "*" ? null : `${letter}${mark}`;
+      const key = `${family}|${part ?? ""}`;
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ family, part }];
+    });
+  }
   if (Object.keys(tasks).length !== 5) throw new Error("G's document names not five tasks");
   const results = section(markdown, "## Results");
   const start = results.findIndex((l) => l.trim() === "<!-- table g:rates -->");
@@ -761,6 +940,7 @@ export function toolsOf(
   if (!coverage || !all) throw new Error("G's document does not say what coverage and the view `all` are");
   return {
     tasks,
+    taskFamilies,
     organisms,
     tools,
     reading: plainCell(after).replace(/ is read below:/g, ":"),
@@ -779,6 +959,10 @@ export function readingOf(markdown: string): {
   another: number;
   notClaimed: number;
   failed: number;
+  /** IDTrack's wrong lines on the same row's lines, read the same way, and the share of them (per cent) that is a
+   *  limitation IDTrack states; null where IDTrack was wrong on none. */
+  idtrackRead: number;
+  idtrackKnown: number | null;
 }[] {
   const lines = section(markdown, "## The reading of the disagreements");
   const start = lines.findIndex((l) => l.trim() === "<!-- table g:reading -->");
@@ -786,9 +970,16 @@ export function readingOf(markdown: string): {
   if (start < 0) throw new Error("G's document has no table g:reading");
   const [header = [], ...rows] = tableRows(lines.slice(start + 1, end < 0 ? lines.length : end));
   const expected = ["tool", "task", "tool wrong, read", "truly wrong", "right under another reading"];
-  if (expected.some((h, i) => header[i] !== h) || header[5] !== "not a question the tool claims")
+  if (
+    expected.some((h, i) => header[i] !== h) ||
+    header[5] !== "not a question the tool claims" ||
+    header[7] !== "idtrack wrong, read" ||
+    header[8] !== "of them a known limitation"
+  )
     throw new Error(`G's table g:reading has the columns ${header.join(" | ")}`);
-  return rows.map(([tool = "", task = "", read = "", truly = "", another = "", notClaimed = "", failed = ""]) => {
+  return rows.map((cells) => {
+    const [tool = "", task = "", read = "", truly = "", another = "", notClaimed = "", failed = ""] = cells;
+    const [idtrackRead = "", idtrackKnown = ""] = cells.slice(7);
     const share = (text: string) => {
       if (!/^\d+$/.test(text)) throw new Error(`G's table g:reading has a share '${text}'`);
       return Number(text);
@@ -801,6 +992,8 @@ export function readingOf(markdown: string): {
       another: share(another),
       notClaimed: share(notClaimed),
       failed: share(failed),
+      idtrackRead: integer(idtrackRead),
+      idtrackKnown: idtrackKnown === "–" ? null : share(idtrackKnown),
     };
   });
 }
@@ -834,10 +1027,15 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
     eSummary: (o) => fileOf(e, o),
     eReport: (o, judge) => fileOf(eReports, `${o}|${judge}`),
   };
+  const harness = await read("docs/harness.md");
+  const assemblies = assembliesOf(harness, ORGANISMS);
+  const documents = new Map<string, string>();
+  for (const key of FAMILIES) documents.set(key, await read(`docs/families/${key}.md`));
   const families = [];
   for (const key of FAMILIES) {
     const path = `docs/families/${key}.md`;
-    const rows = totalsOf(await read(path), key, ORGANISMS);
+    const document = documents.get(key) ?? "";
+    const rows = totalsOf(document, key, ORGANISMS);
     for (const row of rows) {
       const counted = countsFromResults(key, row, files);
       for (const field of ["n", "right", "wrong", "undetermined"] as const)
@@ -852,7 +1050,6 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
       if (!close(row.right / judged, row.rate) || !close(low, row.low) || !close(high, row.high))
         throw new Error(`${key} ${row.organism}: the rate ${row.rate} (${row.low}–${row.high}) is not its counts'`);
     }
-    const document = await read(path);
     // The judges in the order the document's totals give them, the one it says to read on the tree first.
     const judges = [...new Set(rows.map((r) => r.judge))];
     const readJudge = readJudgeOf(document);
@@ -861,6 +1058,10 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
     const order = readJudge === null ? judges : [readJudge, ...judges.filter((j) => j !== readJudge)];
     rows.sort((x, y) => order.indexOf(x.judge) - order.indexOf(y.judge));
     const strata = strataOf(key, ORGANISMS, files, order[0] ?? null);
+    const rowsNamed = strata.rows.map((r) => ({
+      ...r,
+      words: stratumWordsOf(document, r.stratum, r.organism, assemblies),
+    }));
     const family = described[key];
     if (!family) throw new Error(`the README describes no family ${key}`);
     families.push({
@@ -869,10 +1070,16 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
       measures: readerText(family.measures),
       source: `${path}#on-main`,
       readJudge,
-      truth: { source: `${path}#truth`, ...truthOf(document), openWithin: openWithinOf(document) },
+      truth: {
+        source: `${path}#truth`,
+        ...truthOf(document),
+        openWithin: openWithinOf(document),
+        undetermined: undeterminedOf(document, (file) => documents.get(file) ?? null),
+      },
       rows,
       strata: {
         ...strata,
+        rows: rowsNamed,
         meanings: strataMeaningsOf(document, [...new Set(strata.rows.map((r) => r.stratum))]),
         source: `${path}#the-sets`,
       },
@@ -894,7 +1101,7 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
     commit,
     tree: { ...tree, answers: releaseOf(tree.what) },
     truth: readmeTruthOf(readme),
-    historyCaveat: historyCaveatOf(await read("docs/harness.md")),
+    historyCaveat: historyCaveatOf(harness),
     intervals: intervalsOf(await read("docs/methods.md")),
     judges: judgesOf(await read("docs/families/e.md")),
     graphs: graphsOf(await read("results.toml")),

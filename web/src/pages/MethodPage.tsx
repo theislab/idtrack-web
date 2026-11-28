@@ -18,6 +18,7 @@ import { href } from "../lib/router";
 import { useLimits } from "../lib/vocabularyContext";
 import docs from "../generated/idtrack_docs.json";
 import { Accuracy } from "../components/method/Accuracy";
+import { limitationBody } from "../lib/method/limitations";
 import { MethodStages } from "../components/method/MethodFigure";
 import { BENCHMARKS, benchmarkFile, measuredGraph } from "../lib/benchmarks";
 import "../styles/method.css";
@@ -47,9 +48,11 @@ function limitRows(l: LimitsResponse): [string, string, string | undefined][] {
 /** How many limitations stand as rows at once; the rest are one press away (a list is bounded by design). */
 const LIMITATIONS_SHOWN = 8;
 
-/** A limitation as one row: its title on the surface; its whole first sentence (never cut short), the sentence after
- *  it and the link to the section that sizes it one press away. */
-function LimitationItem({ item, n }: { item: (typeof docs.limitations.items)[number]; n: number }) {
+type LimitationSection = (typeof docs.limitations.items)[number];
+
+/** A limitation as one row: its lead sentence on the surface; opened, its whole section of IDTrack's documentation
+ *  (every paragraph, with its counts and its examples, code as code) and the link to it. */
+function LimitationItem({ item, n }: { item: LimitationSection; n: number }) {
   return (
     <li>
       <Expandable
@@ -58,31 +61,27 @@ function LimitationItem({ item, n }: { item: (typeof docs.limitations.items)[num
             <span className="limitations-list__n mono" aria-hidden="true">
               {n}
             </span>
-            <Prose text={item.title} />
+            <Prose text={item.lead} />
           </>
         }
         className="limitations-list__row"
       >
-        <p className="limitations-list__lead">
-          <Prose text={item.sentence} />
-          {item.next ? (
-            <>
-              {" "}
-              <span className="limitations-list__next">
-                <Prose text={item.next} />
-              </span>
-            </>
-          ) : null}
-        </p>
-        <a href={`${docs.limitations.source.replace(/#.*$/, "")}#${item.anchor}`} className="limitations-list__link">
-          Its section in IDTrack&apos;s documentation
-        </a>
+        <div className="limitations-list__body">
+          {limitationBody(item).map((paragraph, i) => (
+            <p key={i}>
+              <Prose text={paragraph} />
+            </p>
+          ))}
+          <a href={`${docs.limitations.source.replace(/#.*$/, "")}#${item.anchor}`} className="limitations-list__link">
+            {item.title}, in IDTrack&apos;s documentation
+          </a>
+        </div>
       </Expandable>
     </li>
   );
 }
 
-/** IDTrack's limitations, each a row by its title: the first few, then the rest on request. */
+/** IDTrack's limitations, each a row by its lead sentence: the first few, then the rest on request. */
 function Limitations() {
   const items = docs.limitations.items;
   return (
@@ -115,7 +114,6 @@ export function MethodHead() {
         Five stages find an answer within one organism&apos;s releases, each drawn here on a real answer of this server.
       </p>
       <nav className="method-index" aria-label="On this page">
-        <a href="#method-stages">The five stages</a>
         <a href="#accuracy">How often it is right</a>
         <a href="#method-using">Using its answers</a>
       </nav>
@@ -254,7 +252,7 @@ function ServerData() {
                       className="cell-digest__card"
                       triggerClassName="cell-digest__short mono"
                       trigger={g.content_digest.slice(0, 12)}
-                      label={`The content digest of ${organismName(g.organism)}, whole`}
+                      label={`${g.content_digest.slice(0, 12)}: the content digest of ${organismName(g.organism)}, whole`}
                     >
                       <span className="mono cell-digest__whole">{g.content_digest}</span>
                     </HoverCard>{" "}
@@ -273,7 +271,7 @@ function ServerData() {
   );
 }
 
-/** IDTrack's known limitations, each a row by its title. */
+/** IDTrack's known limitations, each a row by its lead sentence. */
 function KnownLimitations() {
   return (
     <>
@@ -283,8 +281,9 @@ function KnownLimitations() {
         <a href={docsPage("_notebooks/05_tutorial_humanization_mouse_pig_to_human.html")}>across species</a>).
       </p>
       <p className="method-using__intro">
-        The known limitations of the IDTrack that answers here, each from{" "}
-        <a href={docs.limitations.source}>its documentation</a> with how often it matters where that can be counted.
+        The known limitations of the IDTrack that answers here, each by its lead sentence in{" "}
+        <a href={docs.limitations.source}>its documentation</a>; opened, its whole section there, with the counts and
+        the examples that size it.
       </p>
       <Limitations />
       <p className="method-using__sources small muted">

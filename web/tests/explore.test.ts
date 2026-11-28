@@ -22,7 +22,7 @@ import {
   viewFrame,
 } from "../src/lib/explore/lineageView";
 import { conversions, description } from "./fixtures";
-import { changesOf, codeWords, forReaders, learnRefTitles, plain } from "../scripts/idtrack-docs.ts";
+import { changesOf, forReaders, learnRefTitles, plain } from "../scripts/idtrack-docs.ts";
 
 describe("assembly changes", () => {
   it("are every change of the serving assembly, each with its mapping as idtrack's documentation lists it", () => {
@@ -85,16 +85,7 @@ describe("database names", () => {
     expect(plain("(:ref:`an-unknown-label`)")).toBe("(an unknown label)");
     // The limitations as the page lists them name no label of the documentation's build.
     for (const item of docs.limitations.items)
-      for (const text of [item.sentence, item.next]) expect(text).not.toMatch(/\((?:[a-z]+-)+[a-z]+\)/);
-  });
-
-  it("say a field or a table named in code in words, other code kept", () => {
-    expect(codeWords("reported in `result.other_readings`, not answered")).toBe(
-      "reported in the result's other readings, not answered",
-    );
-    expect(codeWords("and `Candidate.score`, the product")).toBe("and the candidate's score, the product");
-    expect(codeWords("(Ensembl's `assembly_exception`)")).toBe("(Ensembl's assembly exception)");
-    expect(codeWords('in `RefSeq_dna` and `view("all")`')).toBe('in `RefSeq_dna` and `view("all")`');
+      for (const text of [item.lead, ...item.paragraphs]) expect(text).not.toMatch(/\((?:[a-z]+-)+[a-z]+\)/);
   });
 });
 

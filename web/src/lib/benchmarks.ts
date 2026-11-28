@@ -48,6 +48,14 @@ export const WRONG_TICKS: { exponent: number; at: number }[] = [-6, -4, -2, 0].m
   at: (exponent + WRONG_DECADES) / WRONG_DECADES,
 }));
 
+/** A gridline at every decade of the wrong-share axis (10⁻⁶, 10⁻⁵, ..., 1), the labelled ticks among them. */
+export const WRONG_GRID: number[] = Array.from({ length: WRONG_DECADES + 1 }, (_, i) => i / WRONG_DECADES);
+
+/** The 95 % interval of a wrong share, Wilson's, from the counts (never from a rounded rate): its two ends. */
+export function wrongInterval(row: Pick<FamilyRow, "right" | "wrong">): [number, number] {
+  return wilsonInterval(row.wrong, row.right + row.wrong);
+}
+
 /** The place of a wrong share on the logarithmic axis from one in a million (0) to one (1); none at 0. */
 export function wrongPosition(share: number): number | null {
   if (share <= 0) return null;
@@ -154,10 +162,69 @@ export function wrongOnlyCounts(family: Family, organism: string): { strata: num
   };
 }
 
-/** What a stratum asks, in its family document's words, or null where the document does not describe it. */
-export function stratumMeaning(family: Family, stratum: string): string | null {
+/** What a stratum asks, in its family document's words, or null where the document does not describe it: its own
+ *  words where its code's parts name it (a handoff by its releases and assemblies: the generator's `words`), else its
+ *  row's meaning; with the row's meaning apart where the two differ (the hover card's second line). */
+export function stratumMeaning(
+  family: Family,
+  stratum: { stratum: string; words?: string | null },
+): { words: string; row: string | null } | null {
   const meanings: Record<string, string | null | undefined> = family.strata.meanings;
-  return meanings[stratum] ?? null;
+  const row = meanings[stratum.stratum] ?? null;
+  const own = stratum.words ?? null;
+  if (own) return { words: own, row: row === own ? null : row };
+  return row ? { words: row, row: null } : null;
+}
+
+/** How a family's truth reads Ensembl's history: "all" where it walks it (and names no part that does not), "some"
+ *  where only some of the parts its truth names do (D: D3 and D4, D1 by place), none where it does not; with the
+ *  parts of each kind. */
+export function historyOf(family: Family): {
+  reads: "all" | "some" | null;
+  history: string[];
+  other: { part: string; kind: string | null }[];
+} {
+  const parts = family.truth.items.flatMap((i) => (i.part === null ? [] : [{ ...i, part: i.part }]));
+  const history = parts.filter((i) => i.history).map((i) => i.part);
+  const other = parts.filter((i) => !i.history).map((i) => ({ part: i.part, kind: i.kind }));
+  if (!family.truth.history) return { reads: null, history, other };
+  return { reads: parts.length && other.length ? "some" : "all", history, other };
+}
+
+/** A family's truth in one sentence, built from what its document flags: by Ensembl's history where it walks it, by
+ *  the kind of truth each other part names ("by place (D1)"), else Ensembl's files and the authorities; always read by
+ *  code of the benchmarks, written apart from IDTrack's. */
+export function truthLine(family: Family): string {
+  const h = historyOf(family);
+  const byHistory = "Ensembl's history (its `stable_id_event` table)";
+  if (h.reads === "all") return `${byHistory}, with Ensembl's files and the authorities`;
+  if (h.reads === "some") {
+    const kinds = h.other.filter((o) => o.kind).map((o) => `by ${(o.kind ?? "").replace(/^the /, "")} (${o.part})`);
+    return [...kinds, `by ${byHistory} (${h.history.join(", ")})`].join("; ");
+  }
+  return "Ensembl's files and the authorities";
+}
+
+/** Whether a task of family G is judged by a truth that walks Ensembl's history: "all" where every family and part its
+ *  lines are drawn from does, "some" where some do, null where none does. */
+export function taskHistory(task: string): "all" | "some" | null {
+  const sources: { family: string; part: string | null }[] =
+    (data.tools.taskFamilies as Record<string, { family: string; part: string | null }[] | undefined>)[task] ?? [];
+  const flags = sources.map(({ family, part }) => {
+    const f = data.families.find((x) => x.key === family);
+    if (!f) return false;
+    const item = f.truth.items.find((i) => i.part !== null && i.part === part);
+    return item ? item.history : f.truth.history;
+  });
+  if (!flags.length || !flags.some(Boolean)) return null;
+  return flags.every(Boolean) ? "all" : "some";
+}
+
+/** Whether a family's truth leaves an answer at the old gene's place undetermined (the locus rule, or D's open lines
+ *  judged within their place), so that an answer a bridge reaches there is never counted right. */
+export function placeUndetermined(family: Family): boolean {
+  const said = [...family.truth.undetermined, family.truth.openWithin ?? ""].join(" ");
+  return /\bat the (?:old )?place is undetermined\b/.test(said);
 }
 
 /** The 95 % interval of a stratum as the page writes it: the published one, unless its two ends are written alike
@@ -396,4 +463,17 @@ export function taskWords(c: ReturnType<typeof taskComparison>): string {
         })()
     : "";
   return `${lead}${range}${unrated}${apart}.${read}`;
+}
+
+/** A task's one claim: of its comparisons on the same lines, how many find the tool disagreeing with the truth more
+ *  often than IDTrack, as often and less often; the cells not compared counted apart. */
+export function taskClaim(c: ReturnType<typeof taskComparison>): string {
+  const rest = [
+    c.same ? `as often in ${groupedInteger(c.same)}` : null,
+    c.fewer ? `less often in ${groupedInteger(c.fewer)}` : null,
+    c.apart ? `${groupedInteger(c.apart)} not compared` : null,
+  ].filter(Boolean);
+  const unit = c.tools === 1 ? "organism" : "tool and organism comparison";
+  const of = `${groupedInteger(c.more)} of ${groupedInteger(c.compared)} ${c.compared === 1 ? unit : `${unit}s`}`;
+  return `In ${of}, the tool disagrees with the truth more often than IDTrack${rest.length ? ` (${rest.join(", ")})` : ""}.`;
 }

@@ -1,7 +1,7 @@
 // The Method page holds still and says only what is true: nothing moves after its first paint on any of its views (a
 // layout shift under 0.05 at a laptop's and a phone's size), the notice that the api's vocabulary could not be read
-// never shows while it is being read, the index under the title leads to each section, and on a phone the stepper is
-// five dots.
+// never shows while it is being read, the index under the title leads to the sections below the stepper, and on a phone
+// the stepper is five dots. Its figures of accuracy say no more than their lines and keep every target accessible.
 import { expect, test } from "@playwright/test";
 import { expectAccessible } from "./helpers";
 
@@ -52,27 +52,91 @@ test.describe("the Method page holds still", () => {
   }
 });
 
-test("the index under the title leads to each section; on a phone the stages are five dots", async ({ page }, info) => {
+test("the index under the title leads to the two sections below the stepper; on a phone the stages are five dots", async ({
+  page,
+}, info) => {
   await page.goto("/method");
   const index = page.getByRole("navigation", { name: "On this page" });
-  for (const [name, target] of [
-    ["How often it is right", "#accuracy"],
-    ["Using its answers", "#method-using"],
-    ["The five stages", "#method-stages"],
-  ] as const) {
-    await index.getByRole("link", { name }).click();
-    await expect(page).toHaveURL(new RegExp(`${target}$`));
-    await expect(page.locator(target)).toBeInViewport();
-  }
   const tabs = page.getByRole("tablist", { name: "The stages of an answer" }).getByRole("tab");
   await expect(tabs).toHaveCount(5);
   if (info.project.name.startsWith("phone")) {
-    // Five numbered dots on one line, each named for assistive technology; the stage's name is its panel's title.
+    // The stepper stands under the head: no index; five numbered dots on one line, each named for assistive
+    // technology; the stage's name is its panel's title.
+    await expect(index).toBeHidden();
     const tops = await tabs.evaluateAll((all) => all.map((t) => Math.round(t.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(1);
     const list = page.getByRole("tablist", { name: "The stages of an answer" });
     expect(await list.evaluate((l) => l.scrollWidth <= l.clientWidth + 1)).toBe(true);
     await expect(tabs.nth(1)).toHaveAccessibleName(/Walk/);
+  } else {
+    await expect(index.getByRole("link")).toHaveCount(2);
+    for (const [name, target] of [
+      ["How often it is right", "#accuracy"],
+      ["Using its answers", "#method-using"],
+    ] as const) {
+      await index.getByRole("link", { name }).click();
+      await expect(page).toHaveURL(new RegExp(`${target}$`));
+      await expect(page.locator(target)).toBeInViewport();
+    }
   }
   await expectAccessible(page);
+});
+
+test("the accuracy's matrix and the server's data are accessible: targets of 24 px, names that begin with their text", async ({
+  page,
+}) => {
+  await page.goto("/method?accuracy=all");
+  const rates = page.locator(
+    ".accuracy__table--all .accuracy__rate--rounded, .accuracy__table--all .accuracy__judged-button",
+  );
+  await expect(rates.first()).toBeVisible();
+  for (const box of await rates.evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height)))
+    expect(box).toBeGreaterThanOrEqual(24);
+  await expectAccessible(page);
+  await page.goto("/method?about=data");
+  const digest = page.locator("button.cell-digest__short").first();
+  await expect(digest).toBeVisible();
+  const shown = (await digest.innerText()).trim();
+  await expect(digest).toHaveAccessibleName(new RegExp(`^${shown}: the content digest of `));
+  await expectAccessible(page);
+});
+
+test("a family's card says first against which truth, and fits inside itself", async ({ page }) => {
+  await page.goto("/method?accuracy=organism&organism=sus_scrofa");
+  for (const family of ["A, history travel", "D, real-world inputs"]) {
+    await page.getByRole("button", { name: `What ${family} is judged against` }).click();
+    const card = page.getByRole("region", { name: `What ${family} is judged against` });
+    await expect(card).toContainText(/^Truth: /);
+    expect(await card.evaluate((c) => c.scrollWidth <= c.clientWidth + 1)).toBe(true);
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("the weakest part is named by what its own lines ask: pig's handoff 66 to 67, the ids born at 67", async ({
+  page,
+}) => {
+  await page.goto("/method?accuracy=family");
+  await expect(page.locator(".bench__hard").first()).toContainText(
+    "the handoff 66 to 67 (Sscrofa9 to Sscrofa10.2), ids born at 67",
+  );
+});
+
+test("other tools: the caution first, then panel g; the comparison's limits as IDTrack's documentation states them", async ({
+  page,
+}) => {
+  await page.goto("/method?accuracy=tools");
+  const caution = page.getByRole("note").filter({ hasText: "Not a ranking of the tools." });
+  const panel = page.getByRole("heading", { name: "The same lines asked of other tools" });
+  await expect(caution).toBeVisible();
+  const [a, b] = await Promise.all([caution.boundingBox(), panel.boundingBox()]);
+  expect((a?.y ?? 0) < (b?.y ?? 0)).toBe(true);
+  for (const row of [
+    "The limits of this comparison",
+    "When another tool is the better choice",
+    "Where IDTrack was wrong on these lines",
+  ])
+    await expect(page.getByRole("button", { name: new RegExp(`^${row}`) })).toBeVisible();
+  await page.getByRole("button", { name: /^Where IDTrack was wrong on these lines/ }).click();
+  await expect(page.getByRole("table", { name: /causes/ }).or(page.getByText("1,015").first())).toBeVisible();
+  await expect(page.locator(".tools__reading--idtrack").first()).toContainText("IDTrack on these lines");
 });

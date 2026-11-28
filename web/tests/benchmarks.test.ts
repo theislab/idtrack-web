@@ -8,7 +8,11 @@ import {
   comparable,
   familyRows,
   hardest,
+  historyOf,
+  placeUndetermined,
   powerParts,
+  taskHistory,
+  truthLine,
   shownInterval,
   stratumMeaning,
   taskComparison,
@@ -25,14 +29,19 @@ import {
   wrongPosition,
   wrongRatio,
 } from "../src/lib/benchmarks";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { WrongMark } from "../src/components/method/WrongAxis";
 import { description } from "./fixtures";
 import {
   firstClause,
   firstSentence,
   openWithinOf,
   percent,
+  assembliesOf,
   readingOf,
   readJudgeOf,
+  stratumWordsOf,
   strataMeaningsOf,
   strataPattern,
   releaseOf,
@@ -213,7 +222,7 @@ describe("the benchmarks as the page shows them", () => {
     );
     expect(truth).toEqual({
       opening: "Nothing of idtrack.",
-      items: [{ lead: "The walk", text: "the strict walk." }],
+      items: [{ lead: "The walk", text: "the strict walk.", part: null, kind: null, history: true }],
       history: true,
     });
   });
@@ -301,7 +310,7 @@ describe("the benchmarks' rules for what a rate may say", () => {
       c9: null,
     });
     const a = BENCHMARKS.families.find((f) => f.key === "a");
-    expect(a && stratumMeaning(a, "A1")).toMatch(/^every gene id at every release R/);
+    expect(a && stratumMeaning(a, { stratum: "A1" })?.words).toMatch(/^every gene id at every release R/);
   });
 
   it("compare a tool with idtrack only where its kept lines hold answers, and read G's reading of the wrong lines", () => {
@@ -331,12 +340,92 @@ describe("the benchmarks' rules for what a rate may say", () => {
       ].join("\n"),
     );
     expect(reading).toEqual([
-      { tool: "BioMart", task: "c", read: 311, truly: 16, another: 18, notClaimed: 66, failed: 0 },
+      {
+        tool: "BioMart",
+        task: "c",
+        read: 311,
+        truly: 16,
+        another: 18,
+        notClaimed: 66,
+        failed: 0,
+        idtrackRead: 110,
+        idtrackKnown: 83,
+      },
     ]);
   });
 
   it("write a tick's exponent apart, with a true minus, so it is drawn at the type scale's floor", () => {
     expect(powerParts(-6)).toEqual({ base: "10", exponent: "−6" });
     expect(powerParts(0)).toBeNull();
+  });
+});
+
+describe("what a rate's words and marks say, no wider than its lines", () => {
+  const family = (key: string) => {
+    const f = BENCHMARKS.families.find((x) => x.key === key);
+    if (!f) throw new Error(key);
+    return f;
+  };
+
+  it("name a weakest part by its own code's parts: a handoff by its releases, assemblies and side", () => {
+    const pig = hardest(family("a"), "sus_scrofa");
+    const named = pig && stratumMeaning(family("a"), pig);
+    expect(named?.words).toBe("the handoff 66 to 67 (Sscrofa9 to Sscrofa10.2), ids born at 67");
+    expect(named?.row).toMatch(/^every assembly handoff/);
+    for (const f of BENCHMARKS.families)
+      for (const s of f.strata.rows)
+        if (s.stratum.startsWith("A5_")) expect(s.words).toMatch(/^the handoff \d+ to \d+ \(.+ to .+\), ids /);
+    const c = family("c").strata.rows.find((r) => r.stratum === "c4_rfam_label_not_held");
+    expect(c?.words).toMatch(/^RNA databases, RFAM label: /);
+    const harness = [
+      "## Places across assemblies",
+      "",
+      "| organism | assemblies (GTF) | chains |",
+      "| --- | --- | --- |",
+      "| pig | Sscrofa9 (56-66), Sscrofa10.2 (67-89), Sscrofa11.1 (90-) | x |",
+      "",
+    ].join("\n");
+    const assemblies = assembliesOf(harness, [["pig", "sus_scrofa"]]);
+    expect(assemblies["sus_scrofa"]?.[2]).toEqual({ name: "Sscrofa11.1", first: 90, last: null });
+    const doc = [
+      "## The sets",
+      "",
+      "| stratum | what is asked | truth |",
+      "| --- | --- | --- |",
+      "| A5 | every assembly handoff (last release L of one assembly, first F of the next): strata `A5_<L>_<F>_lives`, `_dies`, `_born` | walks |",
+      "",
+    ].join("\n");
+    expect(stratumWordsOf(doc, "A5_89_90_dies", "sus_scrofa", assemblies)).toBe(
+      "the handoff 89 to 90 (Sscrofa10.2 to Sscrofa11.1), ids present at 89, not at 90",
+    );
+    expect(() => stratumWordsOf(doc, "A5_70_71_born", "sus_scrofa", assemblies)).toThrow();
+  });
+
+  it("mark the history's caveat on exactly the parts whose truth walks it", () => {
+    expect(historyOf(family("a")).reads).toBe("all");
+    expect(historyOf(family("e")).reads).toBeNull();
+    const d = historyOf(family("d"));
+    expect(d.reads).toBe("some");
+    expect(d.history).toEqual(["D3", "D4"]);
+    expect(d.other.find((o) => o.part === "D1")?.kind).toBe("the place");
+    expect(truthLine(family("d"))).toMatch(/^by place \(D1\); by Ensembl's history .*\(D3, D4\)$/);
+    expect(taskHistory("e")).toBe("all");
+    expect(taskHistory("a")).toBe("some");
+  });
+
+  it("say what the lines not judged are, and that a bridge's answer at the old place is among them", () => {
+    expect(placeUndetermined(family("a"))).toBe(true);
+    expect(placeUndetermined(family("d"))).toBe(true);
+    expect(placeUndetermined(family("e"))).toBe(false);
+    expect(family("astar").truth.undetermined.join(" ")).toMatch(/at the old place is undetermined/);
+    expect(family("d").truth.undetermined.join(" ")).toMatch(/a gene elsewhere wrong/);
+  });
+
+  it("draw a wrong share as a dot with its interval, never a stem from the axis's floor", () => {
+    const html = renderToStaticMarkup(createElement(WrongMark, { share: 1e-3, interval: [5e-4, 2e-3] }));
+    expect(html).toContain("wrong-mark__dot");
+    expect(html).toContain("wrong-mark__whisker");
+    expect(html).not.toMatch(/stem/);
+    expect(html.match(/wrong-axis__grid/g)?.length).toBe(7);
   });
 });

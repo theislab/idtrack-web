@@ -320,8 +320,8 @@ code {
   max-width: var(--measure);
 }
 
-/* Method's index under its title: three quiet links to its sections. Here, with the page's head, because the page's
-   frame draws it before the page's own stylesheet has come (pages/MethodPage.tsx, MethodHead). */
+/* Method's index under its title: two quiet links to the sections below the stepper. Here, with the page's head,
+   because the page's frame draws it before the page's own stylesheet has come (pages/MethodPage.tsx, MethodHead). */
 .method-index {
   display: flex;
   flex-wrap: wrap;
@@ -342,6 +342,13 @@ code {
 .method-index a:hover {
   color: var(--ink-1);
   border-bottom-color: currentcolor;
+}
+
+/* On a phone the stepper stands right under the head and the other sections follow it: the index is left out. */
+@media (max-width: 640px) {
+  .method-index {
+    display: none;
+  }
 }
 
 .lede {

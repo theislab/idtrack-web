@@ -26,7 +26,6 @@ import {
   countMeaningsOf,
   eventsOf,
   isDocumentation,
-  limitationSentencesOf,
   projectionsOf,
   sourcesOf,
 } from "../scripts/idtrack-docs.ts";
@@ -127,17 +126,6 @@ describe("idtrack's documentation, read by the generator", () => {
     expect(eventsOf(concepts).map((e) => e.reasons)).toEqual([["a"], ["b", "c"], ["d"], ["e"]]);
     expect(isDocumentation("docs/limitations.rst")).toBe(true);
     expect(isDocumentation("idtrack/api.py")).toBe(false);
-  });
-
-  it("gives every limitation its whole first sentence, never cut short", () => {
-    const rst =
-      "Limitations\n-----------\n\nOne\n~~~\n\n**A lead** that goes on. A second.\n\nTwo\n~~~\n\n**Whole.** Next.\n";
-    expect(limitationSentencesOf(rst).map((l) => [l.sentence, l.next])).toEqual([
-      ["A lead that goes on.", "A second."],
-      ["Whole.", "Next."],
-    ]);
-    for (const item of docs.limitations.items) expect(item.sentence).not.toMatch(/…$/);
-    expect(docs.limitations.items.length).toBeGreaterThanOrEqual(26);
   });
 });
 

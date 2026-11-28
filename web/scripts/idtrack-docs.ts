@@ -10,8 +10,10 @@
 //   its lead, its paragraphs, and the assembly changes its two lists name);
 // - what Ensembl's mapping score is and what each version event of Ensembl's history records (docs/concepts.rst: the
 //   paragraph that defines the **mapping score**, and the table of events of "History travel and Ensembl's scores");
-// - the limitations (docs/limitations.rst, "Limitations": each subsection's title, anchor, lead and whole first
-//   sentence);
+// - the limitations (docs/limitations.rst, "Limitations": each subsection's title, anchor, lead and every paragraph,
+//   code kept as code);
+// - the comparison with other tools (docs/comparison.rst: when another tool is the better choice, where idtrack was
+//   wrong on the same lines with the table of causes, and the limits of the comparison);
 // - the counts of a graph's build and what idtrack's code says of each (idtrack/build/builder.py's `counts`, with the
 //   concepts' page on a graph's nodes and edges, or the docstring of the member of the same name of TheGraph or of the
 //   graph's record, read at the code commit).
@@ -78,18 +80,6 @@ export function plain(text: string): string {
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-/** A field or a table named in code, said in words for a reader of the page: a member of a result or a candidate
- *  (`result.other_readings`: "the result's other readings"), a name of lower-case words joined by underscores
- *  (`assembly_exception`: "assembly exception"). Other code (a database's name, a call, an identifier) stays code. */
-export function codeWords(text: string): string {
-  return text
-    .replace(
-      /`(result|candidate)\.([a-z_]+)`/gi,
-      (_, owner: string, field: string) => `the ${owner.toLowerCase()}'s ${field.replace(/_/g, " ")}`,
-    )
-    .replace(/`([a-z]+(?:_[a-z]+)+)`/g, (_, name: string) => name.replace(/_/g, " "));
 }
 
 /** Text for a reader of the page rather than a programmer: an aside in parentheses that opens with code (a reference
@@ -372,25 +362,102 @@ export function eventsOf(rst: string): { reasons: string[]; recorded: string }[]
   return out;
 }
 
-/** Each limitation of "Limitations" (one per subsection, opened by its lead in bold): its title, its anchor, the lead
- *  and its whole first sentence (the lead continued to the sentence's end, so that a lead that is the start of its
- *  sentence is never cut short), with the sentence after it (what the page shows where the first is short). */
-export function limitationSentencesOf(
+/** Each limitation of "Limitations" (one per subsection, opened by its lead in bold): its title, its anchor, its lead
+ *  (the opening text in bold, a lead that is the start of its sentence marked as continued) and every paragraph of the
+ *  section as the documentation writes it (its counts, its examples and the other leads in bold among them), code kept
+ *  as code and a cross-reference read as the title of the section it names. */
+export function limitationSectionsOf(
   rst: string,
-): { title: string; anchor: string; lead: string; sentence: string; next: string | null }[] {
+): { title: string; anchor: string; lead: string; paragraphs: string[] }[] {
   const lines = sectionOf(rst, "Limitations", "-");
   const heads = lines.flatMap((l, i) => (/^\S/.test(l) && /^~{3,}$/.test(lines[i + 1] ?? "") ? [i] : []));
   if (!heads.length) throw new Error("the section 'Limitations' has no subsections");
   return heads.map((head, k) => {
     const title = (lines[head] ?? "").trim();
-    const body = paragraphs(lines.slice(head + 2, heads[k + 1] ?? lines.length))[0] ?? "";
-    const lead = /^\*\*([\s\S]+?)\*\*/.exec(body)?.[1];
+    const body = paragraphs(lines.slice(head + 2, heads[k + 1] ?? lines.length));
+    const lead = /^\*\*([\s\S]+?)\*\*/.exec(body[0] ?? "")?.[1];
     if (lead === undefined) throw new Error(`the limitation '${title}' does not open with a lead in bold`);
-    const text = codeWords(plain(body));
-    const sentences = text.split(/(?<=[.?!])\s+(?=[A-Z`(])/);
-    const [sentence = text, next = null] = sentences.map((x) => forReaders(x));
-    return { title, anchor: sectionId(title), lead: codeWords(plain(lead)), sentence, next };
+    const text = plain(lead);
+    return {
+      title,
+      anchor: sectionId(title),
+      lead: /[.?!]$/.test(text) ? text : `${text} …`,
+      paragraphs: body.map((p) => plain(p)),
+    };
   });
+}
+
+/** A section's bullet items (`* ...`, continued on indented lines), each as one line of text. */
+function bulletsOf(lines: string[]): string[] {
+  const out: string[] = [];
+  for (const line of lines) {
+    if (line.startsWith("* ")) out.push(line.slice(2).trim());
+    else if (/^\s+\S/.test(line) && out.length) out[out.length - 1] = `${out[out.length - 1] ?? ""} ${line.trim()}`;
+  }
+  return out.map((item) => plain(item));
+}
+
+/** A `list-table` of a section: its rows of cells (the header row first), each cell one line of text. */
+function listTableOf(lines: string[]): string[][] {
+  const start = lines.findIndex((l) => l.trim().startsWith(".. list-table::"));
+  if (start < 0) throw new Error("the section has no list table");
+  const rows: string[][] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^\S/.test(line)) break;
+    const row = /^\s+\* - (.*)$/.exec(line);
+    const cell = /^\s+- (.*)$/.exec(line);
+    if (row) rows.push([row[1] ?? ""]);
+    else if (cell) rows[rows.length - 1]?.push(cell[1] ?? "");
+    else if (line.trim() && !line.trim().startsWith(":") && rows.length) {
+      const last = rows[rows.length - 1] ?? [];
+      last[last.length - 1] = `${last[last.length - 1] ?? ""} ${line.trim()}`;
+    }
+  }
+  return rows.map((cells) => cells.map((c) => plain(c)));
+}
+
+/** The comparison with other tools: what its documentation says where the comparison is shown (docs/comparison.rst):
+ *  when another tool is the better choice (its items and the paragraph after them), where IDTrack was wrong on the
+ *  same lines (the paragraph that counts them, the table of causes with the lines of each and where IDTrack states it,
+ *  the paragraph after it), and the limits of the comparison (its items). */
+export function comparisonOf(rst: string): {
+  better: { items: string[]; after: string | null };
+  wrong: { lead: string; causes: { cause: string; lines: number; stated: string }[]; after: string | null };
+  limits: string[];
+  asked: string;
+} {
+  const better = sectionOf(rst, "When another tool is the better choice", "-");
+  const wrong = sectionOf(rst, "Where idtrack was wrong on these lines", "-");
+  const limits = sectionOf(rst, "The limits of the comparison", "-");
+  const prose = (lines: string[]) => paragraphs(lines).filter((p) => !p.startsWith("* ") && !p.startsWith(":"));
+  const [header, ...rows] = listTableOf(wrong);
+  if (header?.[0] !== "Cause" || header[1] !== "Lines")
+    throw new Error(`the table of causes has the columns ${header?.join(" | ") ?? "none"}`);
+  const causes = rows.map(([cause = "", lines = "", stated = ""]) => {
+    if (!/^\d+$/.test(lines)) throw new Error(`a cause counts '${lines}' lines`);
+    return { cause, lines: Number(lines), stated };
+  });
+  const wrongProse = prose(wrong);
+  const items = bulletsOf(better);
+  const limitItems = bulletsOf(limits);
+  if (!items.length || !limitItems.length) throw new Error("the comparison states no better choice or no limit");
+  // How the lines were asked of a tool and of idtrack: the sentence of "The questions and the lines" on versions.
+  const asked = paragraphs(sectionOf(rst, "The questions and the lines", "-"))
+    .map((p) => plain(p))
+    .join(" ")
+    .split(/(?<=\.)\s+(?=[A-Z])/)
+    .find((sentence) => sentence.includes("without its version"));
+  if (!asked) throw new Error("the comparison does not say how a tool is asked an identifier's version");
+  return {
+    better: { items, after: prose(better).map((p) => plain(p))[0] ?? null },
+    wrong: {
+      lead: plain(wrongProse[0] ?? ""),
+      causes,
+      after: wrongProse[1] !== undefined ? plain(wrongProse[1]) : null,
+    },
+    limits: limitItems,
+    asked,
+  };
 }
 
 const argument = (name: string): string | null => {
@@ -493,8 +560,10 @@ async function main() {
   const databases = await read("docs/databases.rst");
   const concepts = await read("docs/concepts.rst");
   const limitations = await read("docs/limitations.rst");
+  const comparison = await read("docs/comparison.rst");
   // The titles cross-references show, from every page read and the page of reading (whose sections they name).
-  for (const page of [authors, databases, concepts, limitations, await read("docs/reading.rst")]) learnRefTitles(page);
+  for (const page of [authors, databases, concepts, limitations, comparison, await read("docs/reading.rst")])
+    learnRefTitles(page);
   const document = {
     about: "Generated by scripts/idtrack-docs.ts from idtrack's documentation at the commit: do not edit.",
     commit,
@@ -516,7 +585,13 @@ async function main() {
       source: blob("docs/concepts.rst", "history-travel-and-ensembl-s-scores"),
     },
     events: { source: blob("docs/concepts.rst", "history-travel-and-ensembl-s-scores"), items: eventsOf(concepts) },
-    limitations: { source: blob("docs/limitations.rst", "limitations"), items: limitationSentencesOf(limitations) },
+    limitations: { source: blob("docs/limitations.rst", "limitations"), items: limitationSectionsOf(limitations) },
+    comparison: {
+      ...comparisonOf(comparison),
+      betterSource: blob("docs/comparison.rst", "when-another-tool-is-the-better-choice"),
+      wrongSource: blob("docs/comparison.rst", "where-idtrack-was-wrong-on-these-lines"),
+      limitsSource: blob("docs/comparison.rst", "the-limits-of-the-comparison"),
+    },
     counts: {
       source: `${REPOSITORY}/blob/${commit}/idtrack/build/builder.py`,
       concepts: blob("docs/concepts.rst", "the-graph"),

@@ -255,8 +255,8 @@ function BridgePlaces({ result }: { result: ConversionResult }) {
   return (
     <p className="method-caveat" role="note">
       <strong>Places not compared.</strong> This bridge joins genes on two assemblies ({spaced(bridge.places)}), so
-      their places are not compared; in IDTrack&apos;s words: <Prose text={limitation.sentence} />{" "}
-      {limitation.next ? <Prose text={limitation.next} /> : null}{" "}
+      their places are not compared; in IDTrack&apos;s words:{" "}
+      <Prose text={limitation.paragraphs[0] ?? limitation.lead} />{" "}
       <a href={`${docs.limitations.source.replace(/#.*$/, "")}#${limitation.anchor}`}>{limitation.title}</a>
     </p>
   );
