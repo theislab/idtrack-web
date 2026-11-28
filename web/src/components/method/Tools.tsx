@@ -92,19 +92,20 @@ function ToolStrip({ cell }: { cell: ToolCell }) {
 function Coverage({ cell }: { cell: ToolCell }) {
   return (
     <span className="tools__kept">
-      <span className="mono">{groupedInteger(cell.kept)}</span> lines kept of{" "}
-      <span className="mono">{groupedInteger(cell.posed)}</span> posed; coverage{" "}
-      <Rate published={cell.coverage} counts={{ right: 0, wrong: 0 }} className="" /> (kept lines with an answer)
+      {organismWord(cell.organism)}: kept <span className="mono">{groupedInteger(cell.kept)}</span> of{" "}
+      <span className="mono">{groupedInteger(cell.posed)}</span> · coverage{" "}
+      <Rate published={cell.coverage} counts={{ right: 0, wrong: 0 }} className="" />
       {cell.notAnswered ? (
         <>
-          ; <span className="mono">{groupedInteger(cell.notAnswered)}</span> not answered by the service
+          {" "}
+          · unanswered <span className="mono">{groupedInteger(cell.notAnswered)}</span>
         </>
       ) : null}
     </span>
   );
 }
 
-/** A comparable cell: the two rates first, then the strip, then the ratio of the wrong shares and the coverage. */
+/** A comparable cell: the two rates first, then the strip, then the ratio of the wrong shares. */
 function ToolValues({ cell }: { cell: ToolCell }): ReactNode {
   const tool = toolWrongShare(cell);
   const ours = idtrackWrongShare(cell);
@@ -138,7 +139,6 @@ function ToolValues({ cell }: { cell: ToolCell }): ReactNode {
             ? `wrong share ${ratio} IDTrack's`
             : "the tool: none wrong"}
       </span>
-      <Coverage cell={cell} />
     </>
   );
 }
@@ -153,38 +153,47 @@ function NotComparable({ cell }: { cell: ToolCell }) {
         those whose truth is nothing.{" "}
         <a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>Why, in the family&apos;s reading</a>
       </span>
-      <Coverage cell={cell} />
     </>
   );
 }
 
-/** What the family's reading of a sample of the tool's wrong lines found, per task (every organism together), and
- *  beside it IDTrack's wrong lines on the same row read the same way: how many, and how many of them a limitation
- *  IDTrack states. */
-function ToolReading({ tool }: { tool: Tool }) {
+/** A tool's lines, one gesture from its name: per organism the lines kept of those posed, the coverage and the lines
+ *  the service did not answer; what the family's reading of a sample of its wrong lines found (every organism
+ *  together), and beside it IDTrack's wrong lines on the same row read the same way (how many, and how many of them a
+ *  limitation IDTrack states). */
+function ToolLines({ tool }: { tool: Tool }) {
   const r = tool.reading;
-  if (!r) return null;
   const pc = (n: number) => `${String(n)}\u00a0%`;
   return (
-    <>
-      <span className="tools__reading">
-        Of <span className="mono">{groupedInteger(r.read)}</span> sampled wrong lines (weighted shares, every organism):{" "}
-        {pc(r.truly)} truly wrong, {pc(r.another)} right under another reading, {pc(r.notClaimed)} not a question it
-        claims{r.failed ? `, ${pc(r.failed)} the service failed` : ""}.
-      </span>
-      <span className="tools__reading tools__reading--idtrack">
-        IDTrack on these lines:{" "}
-        {r.idtrackRead ? (
+    <HoverCard className="tools__read" triggerClassName="tools__read-button" trigger={<>Its lines, read</>}>
+      <span className="accuracy__judged-card">
+        <span className="tools__reading">
+          Lines kept of those posed, coverage (kept lines with an answer) and lines the service did not answer:
+        </span>
+        {tool.cells.map((c) => (c ? <Coverage key={c.organism} cell={c} /> : null))}
+        {r ? (
           <>
-            <span className="mono">{groupedInteger(r.idtrackRead)}</span> wrong lines read,{" "}
-            {r.idtrackKnown === null ? "none" : pc(r.idtrackKnown)} a stated{" "}
-            <a href={docs.comparison.wrongSource}>known limitation</a>.
+            <span className="tools__reading">
+              Of <span className="mono">{groupedInteger(r.read)}</span> sampled wrong lines (weighted shares, every
+              organism): {pc(r.truly)} truly wrong, {pc(r.another)} right under another reading, {pc(r.notClaimed)} not
+              a question it claims{r.failed ? `, ${pc(r.failed)} the service failed` : ""}.
+            </span>
+            <span className="tools__reading tools__reading--idtrack">
+              IDTrack on these lines:{" "}
+              {r.idtrackRead ? (
+                <>
+                  <span className="mono">{groupedInteger(r.idtrackRead)}</span> wrong lines read,{" "}
+                  {r.idtrackKnown === null ? "none" : pc(r.idtrackKnown)} a stated{" "}
+                  <a href={docs.comparison.wrongSource}>known limitation</a>.
+                </>
+              ) : (
+                "no wrong line."
+              )}
+            </span>
           </>
-        ) : (
-          "no wrong line."
-        )}
+        ) : null}
       </span>
-    </>
+    </HoverCard>
   );
 }
 
@@ -241,14 +250,7 @@ function ToolsTable({ task, captionId }: { task: string; captionId: string }) {
           </tr>
           <tr className="bench__axis-row">
             <td>
-              <span className="bench__key">
-                <span className="bench__key-line">
-                  <strong>Numbers</strong>: right / judged, the tool&apos;s · IDTrack&apos;s
-                </span>
-                <span className="bench__key-line">
-                  <strong>Marks</strong>: wrong / judged, log scale
-                </span>
-              </span>
+              <span className="accuracy__axis-name">Wrong / judged, log scale</span>
             </td>
             {tools.organisms.map((o) => (
               <td key={o}>
@@ -264,7 +266,7 @@ function ToolsTable({ task, captionId }: { task: string; captionId: string }) {
                 <span className="tools__tool-name">
                   <Prose text={r.tool} />
                 </span>
-                <ToolReading tool={r} />
+                <ToolLines tool={r} />
               </th>
               {r.cells.map((c, i) =>
                 c ? (
@@ -314,11 +316,13 @@ function ToolsCaption({ id }: { id: string }) {
           range that half a unit of IDTrack&apos;s last decimal leaves, or one value (&quot;about&quot;) where that
           range is narrow. Coverage, in the document&apos;s words: <Prose text={tools.coverage} />; a right line may
           hold no answer where the truth is nothing, so a tool whose kept lines hold no answer is not compared. The
-          lines a service did not answer on the dates asked are never scored. &quot;Not posed&quot;: the tool cannot
+          lines kept of those posed, the coverage and the lines the service did not answer are under each tool's name.
+          The lines a service did not answer on the dates asked are never scored. &quot;Not posed&quot;: the tool cannot
           pose the task for the organism. In the repository&apos;s words: <Prose text={tools.reading} />
         </CaptionMore>{" "}
         <FigureKey what="reading panel g">
           <ul className="fig-legend" aria-label="The marks of panel g">
+            <li>The numbers: right / judged, the tool&apos;s · IDTrack&apos;s, to four decimals</li>
             <li>
               <span className="bench__track bench__track--legend" aria-hidden="true">
                 <WrongAxis />

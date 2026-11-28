@@ -138,5 +138,7 @@ test("other tools: the caution first, then panel g; the comparison's limits as I
     await expect(page.getByRole("button", { name: new RegExp(`^${row}`) })).toBeVisible();
   await page.getByRole("button", { name: /^Where IDTrack was wrong on these lines/ }).click();
   await expect(page.getByRole("table", { name: /causes/ }).or(page.getByText("1,015").first())).toBeVisible();
+  // Beside each tool's reading of its wrong lines stands IDTrack's on the same row, one gesture from the tool's name.
+  await page.getByRole("button", { name: "Its lines, read" }).first().click();
   await expect(page.locator(".tools__reading--idtrack").first()).toContainText("IDTrack on these lines");
 });

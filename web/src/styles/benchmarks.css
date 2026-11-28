@@ -159,18 +159,6 @@
   color: var(--ink-3);
 }
 
-.bench__key {
-  display: grid;
-  gap: 2px;
-  font-size: var(--text-2xs);
-  line-height: var(--leading-caption);
-  color: var(--ink-3);
-}
-
-.bench__key strong {
-  color: var(--ink-2);
-}
-
 .bench__second th,
 .bench__second td {
   border-top: 1px dotted var(--line-strong);
@@ -218,7 +206,9 @@
 }
 
 /* The tab of the other tools opens on this, before any comparison: in the caution's tone, at body size. */
+/* Wider than the measure, so that the caution stays a short block above the figure it qualifies. */
 .bench-caveat--first {
+  max-width: 96ch;
   border-inline-start-color: var(--state-warn);
   font-size: var(--text-md);
 }
@@ -592,14 +582,35 @@
   font-weight: var(--weight-medium);
 }
 
-/* What the family's reading of a sample of the tool's wrong lines found: under its name. */
+/* What the family's reading of a sample of the tool's wrong lines found, and IDTrack's on the same row: one quiet
+   trigger under the tool's name, the two readings side by side in its card. */
+.tools__tool-name {
+  display: block;
+}
+
+.tools__read {
+  margin-top: var(--space-1);
+}
+
+.tools__read-button {
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
+  text-align: inherit;
+  text-decoration: underline dotted color-mix(in srgb, currentcolor 55%, transparent);
+  text-underline-offset: 3px;
+}
+
 .tools__reading {
   display: block;
-  margin-top: var(--space-1);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-regular);
-  line-height: var(--leading-caption);
-  color: var(--ink-3);
+}
+
+.tools__reading + .tools__reading {
+  margin-top: var(--space-2);
 }
 
 .tools__apart {
@@ -608,9 +619,12 @@
   color: var(--ink-2);
 }
 
-.tools__values,
-.tools__ratio,
 .tools__kept {
+  display: block;
+}
+
+.tools__values,
+.tools__ratio {
   display: block;
   font-size: var(--text-2xs);
   color: var(--ink-3);

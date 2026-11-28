@@ -478,14 +478,7 @@ export function AccuracyPanel() {
             </tr>
             <tr className="bench__axis-row">
               <td>
-                <span className="bench__key">
-                  <span className="bench__key-line">
-                    <strong>Number</strong>: right / judged, its 95 % interval per line
-                  </span>
-                  <span className="bench__key-line">
-                    <strong>Dot</strong>: wrong / judged, log scale
-                  </span>
-                </span>
+                <span className="accuracy__axis-name">Wrong / judged, log scale</span>
               </td>
               {BENCHMARK_ORGANISMS.map((o) => (
                 <td key={o}>
@@ -578,6 +571,7 @@ export function AccuracyPanel() {
           </CaptionMore>{" "}
           <FigureKey what="reading panel f">
             <ul className="fig-legend" aria-label="The marks of panel f">
+              <li>The number: right / judged, its 95 % interval per line</li>
               <li>
                 <WrongMark share={1e-3} interval={[4e-4, 2.5e-3]} className="wrong-mark--legend" />
                 The wrong share of the answers judged (wrong / judged), its 95 % interval as a whisker, on a logarithmic
