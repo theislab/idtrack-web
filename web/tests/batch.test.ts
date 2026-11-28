@@ -212,7 +212,7 @@ describe("the rows of a batch", () => {
       { ...source, rows: source.rows.map((r) => ({ ...r, cells: [r.cells[0] ?? "", "a,b"] })) },
       null,
       null,
-      "csv",
+      { format: "csv" },
     );
     expect(csv.split("\n").find((l) => l.startsWith("1,"))).toContain('"a,b"');
   });

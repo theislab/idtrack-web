@@ -39,13 +39,13 @@ import { pathEvents } from "../lib/answerWords";
 import { IdMenu, SymbolOf, type IdContext } from "./IdMenu";
 import { Reasons, Term } from "./ResultParts";
 import { Drawer } from "./v2/Drawer";
-import { Segmented } from "./v2/Segmented";
 import { HoverCard } from "./v2/HoverCard";
 import { usePhone } from "../lib/usePhone";
 import { answerFileName, kindsText, MATCH_WORDS, pinnedLink, shortDigest } from "../lib/answerLinks";
-import { answerProvenance, citationOf, methodsSentence, referenceRis, referenceText } from "../lib/answerProvenance";
+import { answerProvenance, citationOf, methodsSentence } from "../lib/answerProvenance";
 import { saveText } from "../lib/save";
 import { useRequest } from "../lib/useRequest";
+import { CiteReference } from "./CiteReference";
 import { RetiredLife } from "./ResultLife";
 import { Button, CopyButton, Link, Mono, Prose, StatusBadge } from "./ui";
 
@@ -759,9 +759,6 @@ function CiteBlock({
         date: new Date().toISOString().slice(0, 10),
       })
     : null;
-  const [form, setForm] = useState<"text" | "bibtex" | "ris">("bibtex");
-  const reference = form === "text" ? referenceText(bibtex) : form === "ris" ? referenceRis(bibtex) : bibtex;
-  const formName = form === "text" ? "text" : form === "ris" ? "RIS" : "BibTeX";
   return (
     <section className="answer__cite" id={id} aria-label="How to cite this conversion">
       {citation ? (
@@ -774,24 +771,7 @@ function CiteBlock({
             </a>
             , with the version that answered here.
           </p>
-          <div className="answer__cite-block">
-            <div className="answer__cite-head">
-              <Segmented
-                label="The reference as"
-                value={form}
-                onChange={setForm}
-                options={[
-                  { value: "text", label: "Text" },
-                  { value: "bibtex", label: "BibTeX" },
-                  { value: "ris", label: "RIS" },
-                ]}
-              />
-              <CopyButton text={reference} what={`the citation in ${formName}`} />
-            </div>
-            <pre className="raw raw--cite" role="region" aria-label={`Citation in ${formName}`} tabIndex={0}>
-              {reference}
-            </pre>
-          </div>
+          <CiteReference bibtex={bibtex} />
         </>
       ) : (
         <p className="muted">Reading IDTrack&apos;s citation…</p>
@@ -805,8 +785,8 @@ function CiteBlock({
           <p className="answer__cite-sentence">{sentence}</p>
           <p className="muted small">
             Written from this answer, the graph&apos;s description and <span className="mono">GET /api/v1/version</span>
-            , with today&apos;s date; the digest names the graph exactly. A batch, or a whole study, is cited from the
-            Method page.
+            , with today&apos;s date; the digest names the graph exactly. A list is cited from its own{" "}
+            <em>Download and cite</em>; IDTrack itself from <Link to="/method#cite">Method</Link>.
           </p>
         </div>
       ) : null}

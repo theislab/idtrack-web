@@ -2,6 +2,7 @@
 // an answer is asked again when the connection returns), work started is never dropped by an organism switch, the
 // answer is kept for the session once (typing does not write it again), a row named in another row is reached by a
 // press, and a large insertion never holds the page. The summary and the tabs of the results.
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { data, expectAccessible, expectWholeAndTyped } from "./helpers";
 
@@ -212,9 +213,12 @@ test("an item read as another item's copy opens the path of that item, whose ans
   const word = /(Converted|Tie|No target|Not found|Unknown version|No conversion)/.exec(
     await row.locator(".b-status .status").first().innerText(),
   )?.[1];
-  const href = await row.getByRole("link", { name: /^Path/ }).getAttribute("href");
+  // The path is in the opened row.
+  await row.locator(".batch-toggle").click();
+  const path = row.getByRole("link", { name: /^Path/ });
+  const href = await path.getAttribute("href");
   expect(new URL(href ?? "", "http://x").searchParams.get("id")).toBe(name);
-  await row.getByRole("link", { name: /^Path/ }).click();
+  await path.click();
   await expect(page.locator("main .status").first()).toContainText(word ?? "?");
 });
 
@@ -403,6 +407,82 @@ test("a table that fits its frame scrolls with the page, never in a box of its o
   expect(["visible", "clip"]).toContain(overflowY);
 });
 
+test("the names beside the genes are asked for every gene a row reaches, not only those a closed row shows", async ({
+  page,
+}) => {
+  const bodies: { identifiers: string[]; from_release: number | null; to_release: number | null; explain: boolean }[] =
+    [];
+  await page.route("**/convert/batch?format=json", (route) => {
+    bodies.push(route.request().postDataJSON() as (typeof bodies)[number]);
+    return route.continue();
+  });
+  const answer = page.waitForResponse(
+    (r) =>
+      r.url().includes("/convert/batch") &&
+      (r.request().postDataJSON() as { explain?: boolean } | null)?.explain === true,
+  );
+  await page.goto(`/batch?organism=${data.organism}`);
+  await page.getByLabel("Identifiers", { exact: true }).fill(list());
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  const parsed = (await (await answer).json()) as {
+    to_release: number;
+    results: { to_release: number; no_target: boolean; candidates: { gene: string }[] }[];
+  };
+  await expect(page.locator("table.table--batch")).toBeVisible();
+  const target = parsed.results[0]?.to_release;
+  // The names: one more batch of the genes, read and answered at the target, without the paths.
+  await expect.poll(() => bodies.filter((b) => !b.explain && b.from_release === target).length).toBeGreaterThan(0);
+  const asked = new Set(bodies.filter((b) => !b.explain && b.from_release === target).flatMap((b) => b.identifiers));
+  for (const r of parsed.results.filter((x) => !x.no_target))
+    for (const c of r.candidates) expect(asked.has(c.gene), `the names of ${c.gene} are asked`).toBe(true);
+});
+
+test("one filter: a count's Show lights its chip, and the download offers the rows shown, the filter named", async ({
+  page,
+}) => {
+  await page.goto(`/batch?organism=${data.organism}`);
+  await page.getByLabel("Identifiers", { exact: true }).fill(list());
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  const rows = page.getByRole("region", { name: /^Results: / }).locator("tbody:not(.batch-spacer) > tr");
+  await expect(rows).toHaveCount(data.batch.length);
+  await page.getByRole("button", { name: /^How the batch was answered/ }).click();
+  const show = page.getByRole("button", { name: /^Show only these rows: / }).first();
+  const n = Number(/, (\d+)$/.exec((await show.getAttribute("aria-label")) ?? "")?.[1] ?? "0");
+  test.skip(n === 0 || n === data.batch.length, "no count narrows this list");
+  await show.click();
+  await expect(rows).toHaveCount(n);
+  const toggle = page.getByRole("button", { name: /^Filter and sort/ });
+  await expect(toggle).toContainText("a filter is on");
+  await toggle.click();
+  await expect(
+    page.getByRole("group", { name: "Show the rows by counted" }).locator('button[aria-pressed="true"]'),
+  ).toHaveCount(1);
+  // The drawer offers the rows shown (the default) or all, and names the filter in the file and the sentence.
+  await page.getByRole("button", { name: "Download and cite" }).click();
+  await expect(page.getByRole("radio", { name: `The ${String(n)} rows shown` })).toBeChecked();
+  await expect(page.locator(".cite__sentence")).toContainText(
+    `The table holds ${String(n)} of the ${String(data.batch.length)} rows`,
+  );
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save the table as CSV" }).click();
+  const lines = readFileSync(await (await download).path(), "utf8")
+    .trimEnd()
+    .split("\n");
+  expect(lines.filter((l) => !l.startsWith("#"))).toHaveLength(n + 1);
+  expect(lines.some((l) => l.startsWith(`# rows: ${String(n)} of the ${String(data.batch.length)} rows`))).toBe(true);
+  // For a spreadsheet: the header on line 1, the notes a text file of their own.
+  const sheet = page.waitForEvent("download");
+  await page.getByRole("button", { name: /^Save the table for a spreadsheet/ }).click();
+  const first = readFileSync(await (await sheet).path(), "utf8").split("\n")[0] ?? "";
+  expect(first.startsWith("index,line,identifier")).toBe(true);
+  const notes = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save the table's notes as text" }).click();
+  expect((await notes).suggestedFilename()).toMatch(/_notes\.txt$/);
+  await page.getByRole("radio", { name: `All ${String(data.batch.length)} rows` }).click();
+  await expect(page.locator(".cite__sentence")).not.toContainText("The table holds");
+  await expectAccessible(page);
+});
+
 test("Names refuses a release that is no whole number without asking the api", async ({ page }) => {
   let asked = 0;
   await page.route("**/names-of**", (route) => {
@@ -422,16 +502,21 @@ test("Names: a gene id without its version offers its versions with their releas
 }) => {
   const gene = data.unknownVersion.identifier.replace(/\.\d+$/, "");
   await page.goto(`/names?organism=${data.organism}&gene=${gene}`);
-  const choice = page.getByRole("group", { name: new RegExp(`^${gene} has .+ in this graph`) });
-  await expect(choice).toBeVisible();
-  // Every version the api names, one press each, with the releases its own path gives.
+  // Every version the api names, in one menu, each with the releases its own path gives, one press each.
   const refusal = (await (await request.get(`/api/v1/organisms/${data.organism}/names-of?gene=${gene}`)).json()) as {
     error: { allowed: string[] };
   };
-  const chips = choice.getByRole("button");
-  await expect(chips).toHaveCount(refusal.error.allowed.length);
-  await expect(chips.first().locator(".chip__count")).toHaveText(/^\d+(–\d+)?(, \d+(–\d+)?)*$/);
+  const menu = page.locator(".names-versions-menu__button");
+  await expect(menu).toContainText(
+    refusal.error.allowed.length === 1 ? "one version" : `${String(refusal.error.allowed.length)} versions`,
+  );
+  await expect(page.locator(".names-version-choice .chip")).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
+  await expectAccessible(page);
+  await menu.click();
+  const chips = page.locator(".names-versions-menu").getByRole("button");
+  await expect(chips).toHaveCount(refusal.error.allowed.length);
+  await expect(chips.first().locator(".names-versions-menu__releases")).toHaveText(/^\d+(–\d+)?(, \d+(–\d+)?)*$/);
   await expectAccessible(page);
   await chips.last().click();
   await expect(page).toHaveURL(new RegExp(`gene=${refusal.error.allowed.at(-1)?.replace(".", "\\.") ?? ""}`));
@@ -465,14 +550,25 @@ test("Names: the name question is asked at a release, which is marked on the lan
     return route.continue();
   });
   await page.goto(`/names?organism=${data.organism}`);
+  // The form is one field and its button; its settings are folded in one line of words, a press from their fields.
+  await expect(page.getByLabel("At release", { exact: true })).toBeHidden();
   await page.getByLabel("Name", { exact: true }).fill(data.name);
+  await page.getByRole("button", { name: /^Settings/ }).click();
   await page.getByLabel("At release", { exact: true }).fill(String(top));
+  await expect(page.getByRole("button", { name: /^Settings/ })).toContainText(`at release ${String(top)}`);
   await page.getByRole("button", { name: "Find genes" }).click();
   await expect(page).toHaveURL(new RegExp(`release=${String(top)}`));
   await expect(page.locator(".names-verdict").first()).toContainText(`at release ${String(top)}`);
+  // The lanes' key is the caption's Key card.
+  await page.getByRole("button", { name: "Key: reading the lanes" }).click();
   await expect(page.locator(".names-legend")).toContainText("the release asked");
+  await page.keyboard.press("Escape");
   expect(asked).toEqual([String(top)]);
-  // The answer is the page's subject: the head is the title alone, and the examples have left.
+  // The answer is the page's subject: the head is the title alone, the examples have left, and the form is folded to
+  // one line that says the question; Change opens it with the focus in its field.
   await expect(page.locator(".page-head .lede")).toHaveCount(0);
-  await expect(page.locator(".names-examples")).toHaveCount(0);
+  await expect(page.locator(".names-try")).toHaveCount(0);
+  await expect(page.locator(".names-folded")).toContainText(`The name: ${data.name} · at release ${String(top)}`);
+  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
 });

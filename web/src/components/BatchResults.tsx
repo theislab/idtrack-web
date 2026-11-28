@@ -31,6 +31,7 @@ import {
   batchProvenance,
   methodsSentence,
   rowTable,
+  tableNotes,
   type BatchProvenance,
   type BatchSource,
   type GeneNames,
@@ -57,6 +58,7 @@ import {
   isCopy,
   readAt,
   readAtCounts,
+  reachedGenes,
   releaseHow,
   renamedRows,
   type RenamedRow,
@@ -79,18 +81,20 @@ import { GlyphSwatch } from "./figure/glyphs";
 import { useRowWindow } from "../lib/useRowWindow";
 import { organismName } from "../lib/organismNames";
 import { saveText } from "../lib/save";
-import { href, navigate, useLocation } from "../lib/router";
+import { navigate, useLocation } from "../lib/router";
 import { useAction, useRequest } from "../lib/useRequest";
 import { ABSENT, criterionValue, firstWords, yesNo } from "../lib/values";
 import { criterionOf, matchParts, spaced, statusTitle, type Vocabulary } from "../lib/vocabulary";
 import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { readDraft, writeDraft, isText } from "../lib/drafts";
 import { authorityOf } from "../lib/symbols";
+import { citationOf } from "../lib/answerProvenance";
 import { limitationAt, LIMITATION_OF } from "../lib/evidence";
 import { EventStrip, ReleaseScale, TravelArcs } from "./ReleaseScale";
 import { lifeText, useRetiredLives, type Life, type Lives } from "../lib/batchLives";
 import type { PathsRefused } from "../lib/batchRun";
 import { ListRelease } from "./BatchInference";
+import { CiteReference } from "./CiteReference";
 import { ErrorPanel } from "./ErrorPanel";
 import { ScoreValue } from "./ResultParts";
 import { Toggletip } from "./Toggletip";
@@ -99,6 +103,7 @@ import { CaptionMore } from "./v2/CaptionMore";
 import { Drawer } from "./v2/Drawer";
 import { Expandable } from "./v2/Expandable";
 import { Hint, HoverCard } from "./v2/HoverCard";
+import { Segmented } from "./v2/Segmented";
 import { Tabs } from "./v2/Tabs";
 
 /** How many ids a cell shows before "and N more" (the rest are in the opened row). */
@@ -283,7 +288,8 @@ function useBatchRows(results: ConversionResult[], vocabulary: Vocabulary): Batc
 
 /** The batch's answer under its head: the summary (statuses and counts), then the tabs (the table, the way through the
  *  releases, the identifiers with no answer), and the drawer of the files and the citation. Every count, row and figure
- *  is read from the results. */
+ *  is read from the results. The table's filter is one state: the counts' Show, the chips of Filter and sort and the
+ *  search set it, and the drawer offers the rows it shows. */
 function BatchPanels({
   description,
   answer,
@@ -308,6 +314,7 @@ function BatchPanels({
   );
   const lives = useRetiredLives(description, rows ?? [], names.authority);
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [find, setFind] = useState("");
   // The tab is kept in the address (`view`: the table, the default, is left out), as an answer keeps its tab.
   const location = useLocation();
   const asked = location.search.get("view");
@@ -326,6 +333,22 @@ function BatchPanels({
   const tabs = useRef<HTMLDivElement>(null);
   const target = request.to_release ?? description.snapshot_release;
   const unanswered = useMemo(() => (rows ?? []).filter((r) => r.answers.length === 0), [rows]);
+  const counted = useCounts(summary, request, target, renamed);
+  const renamedIndices = useMemo(
+    () => (renamed?.state === "done" ? new Set(renamed.rows.map((r) => r.index)) : null),
+    [renamed],
+  );
+  // The rows the table shows under its filter and search (in the order given), which the drawer offers to save.
+  const shown = useMemo(() => {
+    const all = rows ?? [];
+    if (!isFiltered(filter) && !find.trim()) return null;
+    const visible = filterRows(all, {
+      ...filter,
+      text: find,
+      only: filter.renamed ? (renamedIndices ?? new Set()) : null,
+    });
+    return { rows: visible, of: all.length, words: filterWords(filter, find, counted) };
+  }, [rows, filter, find, renamedIndices, counted]);
   if (!rows) return <p className="batch-loading">Reading the answer…</p>;
   // A count's rows, shown in the table: the filter set, the table's tab chosen and brought into view.
   const show = (next: Filter) => {
@@ -338,36 +361,32 @@ function BatchPanels({
       });
     });
   };
-  const renamedIndices = renamed?.state === "done" ? new Set(renamed.rows.map((r) => r.index)) : null;
   return (
     <>
       <Summary
         organism={description.organism}
         results={results}
         counts={counts}
-        summary={summary}
-        request={request}
+        counted={counted}
         filter={filter}
         show={show}
         target={target}
-        renamed={renamed}
       />
       <div className="batch-tabs" ref={tabs}>
-        {tab === "table" || tab === "none" ? (
-          <TableTools
-            description={description}
-            request={request}
-            names={names}
-            toolsOpen={toolsOpen}
-            setToolsOpen={setToolsOpen}
-            controls={`batch-tools-${tab}`}
-            filtered={tab === "table" && isFiltered(filter)}
-          />
-        ) : null}
         <Tabs
           label="The results"
           value={tab}
           onChange={setTab}
+          tools={
+            tab === "table" || tab === "none" ? (
+              <FilterToggle
+                toolsOpen={toolsOpen}
+                setToolsOpen={setToolsOpen}
+                controls={`batch-tools-${tab}`}
+                filtered={tab === "table" && shown !== null}
+              />
+            ) : null
+          }
           items={[
             {
               id: "table",
@@ -383,6 +402,9 @@ function BatchPanels({
                   request={request}
                   filter={filter}
                   setFilter={setFilter}
+                  find={find}
+                  setFind={setFind}
+                  counted={counted}
                   names={names}
                   renamed={renamedIndices}
                   lives={lives}
@@ -445,6 +467,7 @@ function BatchPanels({
           description={description}
           answer={answer}
           rows={rows}
+          shown={shown}
           names={names}
           lives={lives}
           counts={counts}
@@ -456,77 +479,22 @@ function BatchPanels({
   );
 }
 
-/** The controls of the tables, on the tab row: the database whose ids stand beside each gene, and the toggle of the
- *  filters and the sort (which open above the rows). */
-function TableTools({
-  description,
-  request,
-  names,
+/** The toggle of the tables' tools, on the tab row after the tabs (the filters, the database beside each gene and the
+ *  sort, which open above the rows); it says when a filter is on. */
+function FilterToggle({
   toolsOpen,
   setToolsOpen,
   controls,
   filtered,
 }: {
-  description: GraphDescription;
-  request: Required<BatchRequest>;
-  names: NamesState;
   toolsOpen: boolean;
   setToolsOpen: (open: boolean) => void;
   /** The id of the tools the toggle opens. */
   controls: string;
   filtered: boolean;
 }) {
-  const target = request.to_release ?? description.snapshot_release;
-  const database = request.final_database ?? "ensembl_gene";
-  const finalOptions = useMemo(() => {
-    const listed = sortDatabases(description.final_databases).filter((d) => d !== "ensembl_gene" && d !== database);
-    const first = names.authority && listed.includes(names.authority) ? [names.authority] : [];
-    return [...first, ...listed.filter((d) => d !== names.authority)];
-  }, [description, database, names.authority]);
   return (
     <div className="batch-table-tools">
-      <div className="batch-names">
-        <span className="field__head">
-          <label className="batch-names__label" htmlFor="batch-names">
-            Beside each gene
-          </label>
-          <Hint descriptionId="batch-names-hint">
-            {names.state === "loading"
-              ? "Asking the server…"
-              : names.state === "failed"
-                ? "The server did not give them."
-                : request.final_database !== null && request.final_database === (names.authority ?? "")
-                  ? `The answers are in ${databaseLabel(request.final_database)}, the organism's symbols: nothing more is asked.`
-                  : `Its id in this database. ${names.authority ? `${databaseLabel(names.authority)} gives the organism's symbols. ` : ""}One more request of the same endpoint, with the genes as identifiers, read and answered at release ${String(target)}.`}
-          </Hint>
-        </span>
-        <Select
-          id="batch-names"
-          className="batch-names__select"
-          value={names.database ?? NONE}
-          aria-describedby="batch-names-hint"
-          onChange={(e) => {
-            names.setDatabase(e.target.value === NONE ? null : e.target.value);
-          }}
-        >
-          {finalOptions.map((d) => (
-            <option key={d} value={d}>
-              {databaseLabel(d)}
-              {d === names.authority ? " (the organism's symbols)" : ""}
-            </option>
-          ))}
-          <option value={NONE}>no other database</option>
-        </Select>
-        {names.state === "loading" ? <span className="batch-names__state muted">asking the server…</span> : null}
-        {names.state === "failed" ? (
-          <span className="batch-names__state">
-            The server did not give them.{" "}
-            <button type="button" className="link-button" onClick={names.retry}>
-              Try again
-            </button>
-          </span>
-        ) : null}
-      </div>
       <button
         type="button"
         className="batch-tools__toggle"
@@ -540,6 +508,69 @@ function TableTools({
         Filter and sort
         {filtered ? <span className="batch-tools__summary-state"> · a filter is on</span> : null}
       </button>
+    </div>
+  );
+}
+
+/** The database whose ids stand beside each gene (the organism's symbols by default), in Filter and sort. */
+function BesideSelect({
+  description,
+  request,
+  names,
+}: {
+  description: GraphDescription;
+  request: Required<BatchRequest>;
+  names: NamesState;
+}) {
+  const target = request.to_release ?? description.snapshot_release;
+  const database = request.final_database ?? "ensembl_gene";
+  const finalOptions = useMemo(() => {
+    const listed = sortDatabases(description.final_databases).filter((d) => d !== "ensembl_gene" && d !== database);
+    const first = names.authority && listed.includes(names.authority) ? [names.authority] : [];
+    return [...first, ...listed.filter((d) => d !== names.authority)];
+  }, [description, database, names.authority]);
+  return (
+    <div className="batch-names">
+      <span className="field__head">
+        <label className="batch-names__label" htmlFor="batch-names">
+          Beside each gene
+        </label>
+        <Hint descriptionId="batch-names-hint">
+          {names.state === "loading"
+            ? "Asking the server…"
+            : names.state === "failed"
+              ? "The server did not give them."
+              : request.final_database !== null && request.final_database === (names.authority ?? "")
+                ? `The answers are in ${databaseLabel(request.final_database)}, the organism's symbols: nothing more is asked.`
+                : `Its id in this database, for every gene a row reaches. ${names.authority ? `${databaseLabel(names.authority)} gives the organism's symbols. ` : ""}One more request of the same endpoint, with the genes as identifiers, read and answered at release ${String(target)}.`}
+        </Hint>
+      </span>
+      <Select
+        id="batch-names"
+        className="batch-names__select"
+        value={names.database ?? NONE}
+        aria-describedby="batch-names-hint"
+        onChange={(e) => {
+          names.setDatabase(e.target.value === NONE ? null : e.target.value);
+        }}
+      >
+        {finalOptions.map((d) => (
+          <option key={d} value={d}>
+            {databaseLabel(d)}
+            {d === names.authority ? " (the organism's symbols)" : ""}
+          </option>
+        ))}
+        <option value={NONE}>no other database</option>
+      </Select>
+      {names.state === "loading" ? <span className="batch-names__state muted">asking the server…</span> : null}
+      {names.state === "failed" ? (
+        <span className="batch-names__state">
+          The server did not give them.{" "}
+          <button type="button" className="link-button" onClick={names.retry}>
+            Try again
+          </button>
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -614,14 +645,34 @@ const isFiltered = (f: Filter) =>
   f.byScore ||
   f.renamed ||
   f.copies;
-/** The one filter a count sets, or none when it is already the filter (a second press shows every row). */
-type Flag = "care" | "shared" | "several" | "elsewhere" | "dates" | "byScore" | "renamed" | "copies";
-const only = (current: Filter, flag: Flag): Filter =>
-  current[flag] && !isFiltered({ ...current, [flag]: false }) ? NO_FILTER : { ...NO_FILTER, [flag]: true };
+/** A count's Show: only its rows, or every row when they are already all the filter shows (a second press). */
+const showOnly = (current: Filter, count: Count): Filter =>
+  count.on(current) && !isFiltered(count.set(current, false)) ? NO_FILTER : count.set(NO_FILTER, true);
 const onlyCrossing = (current: Filter, kind: Crossing): Filter =>
   current.crossings.has(kind) && current.crossings.size === 1 && !isFiltered({ ...current, crossings: new Set() })
     ? NO_FILTER
     : { ...NO_FILTER, crossings: new Set([kind]) };
+
+/** The filter in words, for the files and the sentence that hold only the rows it shows: each part of it, the counts'
+ *  by their names ("those that need care; status converted"). */
+function filterWords(filter: Filter, find: string, counted: readonly Count[]): string {
+  const parts: string[] = [];
+  const byCount = counted.filter((c) => c.on(filter));
+  for (const c of byCount) parts.push(lowerFirst(c.chip));
+  // A crossing a count already names (a split or merge, a bridge) is not said again.
+  const named = new Set(
+    byCount.flatMap((c) => (c.key === "events" ? ["split", "merge"] : c.key === "bridge" ? ["bridge"] : [])),
+  );
+  if (filter.statuses.size)
+    parts.push(`status ${[...filter.statuses].map((s) => statusTitle(s).toLowerCase()).join(" or ")}`);
+  if (filter.reads.size) parts.push(`read ${[...filter.reads].map((k) => READ_WORDS[k]).join(" or ")}`);
+  if (filter.decided.size)
+    parts.push(`decided by ${[...filter.decided].map((code) => DECIDED_WORDS[code] ?? spaced(code)).join(" or ")}`);
+  const crossings = [...filter.crossings].filter((k) => !named.has(k));
+  if (crossings.length) parts.push(`whose path crosses ${crossings.map((k) => CROSSING_WORDS[k]).join(" or ")}`);
+  if (find.trim()) parts.push(`holding "${find.trim()}"`);
+  return parts.join("; ") || "every row";
+}
 
 // ---- The names of the genes in another database ------------------------------------------------------------------
 
@@ -665,10 +716,7 @@ function useGeneNames(description: GraphDescription, rows: readonly BatchRow[], 
       ? authorityOf(matrix.answer.data.symbol_databases, matrix.answer.data.databases, target)
       : null;
   const database = chosen === NONE ? null : (chosen ?? authority);
-  const genes = useMemo(
-    () => [...new Set(rows.flatMap((r) => [...r.genes, ...r.otherGenes.slice(0, SHOWN)]))].sort(),
-    [rows],
-  );
+  const genes = useMemo(() => reachedGenes(rows), [rows]);
   const bound = limits?.batch_max ?? 1000;
   const fromAnswers = database !== null && database === request.final_database;
   const asked =
@@ -740,308 +788,335 @@ const namesOfGene = (names: NamesState, gene: string): string[] => names.names?.
 
 // ---- Panel a ----------------------------------------------------------------------------------------------------
 
-/** A count of rows of the summary: its number, its name, a line of plain words, how it is counted (on a press) and, where
- *  it counts rows, the filter that shows only them; `value` null where it cannot be counted (said in `sub`). */
+/** A count of rows of the summary: its number, its name, a line of plain words, how it is counted (on a press), and the
+ *  flag of the table's filter that shows only its rows (`on`, `set`), which is also its chip in Filter and sort under
+ *  its short name (`chip`); `value` null where it cannot be counted (said in `sub`). */
 interface Count {
   key: string;
   label: string;
+  /** Its name as a chip of the filter. */
+  chip: string;
   value: number | null;
+  /** The rows it counts (the chip's number): its value, or for answers shared the rows that share them. */
+  rows: number | null;
   unit?: string | undefined;
   sub: ReactNode;
   how: ReactNode;
-  pressed?: boolean;
-  onShow?: (() => void) | undefined;
+  /** The filter shows only its rows. */
+  on: (f: Filter) => boolean;
+  /** The filter with its rows' flag on or off. */
+  set: (f: Filter, on: boolean) => Filter;
+}
+
+/** A count whose rows are one flag of the filter. */
+const flagged = (flag: "care" | "shared" | "several" | "elsewhere" | "dates" | "byScore" | "renamed" | "copies") => ({
+  on: (f: Filter) => f[flag],
+  set: (f: Filter, on: boolean): Filter => ({ ...f, [flag]: on }),
+});
+
+/** A count whose rows are those whose best paths cross some kinds of step. */
+const crossing = (kinds: readonly Crossing[]) => ({
+  on: (f: Filter) => kinds.every((k) => f.crossings.has(k)),
+  set: (f: Filter, on: boolean): Filter => {
+    const next = new Set(f.crossings);
+    for (const k of kinds) {
+      if (on) next.add(k);
+      else next.delete(k);
+    }
+    return { ...f, crossings: next };
+  },
+});
+
+/** Every count of the batch, in the summary's order: the rows that need care, reach other genes, were ranked by score
+ *  alone, crossed a split or merge or a bridge, are named otherwise at the target, share an answer, were read elsewhere,
+ *  look like a spreadsheet's date, were read as a copy. */
+function useCounts(
+  summary: BatchSummary,
+  request: Required<BatchRequest>,
+  target: number,
+  renamed: Renamed | null,
+): Count[] {
+  const vocabulary = useVocabulary();
+  return useMemo(() => {
+    const noPaths = "The batch was answered without its paths, so this is not counted.";
+    const of = (c: Omit<Count, "rows">): Count => ({ ...c, rows: c.value });
+    return [
+      of({
+        key: "care",
+        label: "Answers that need care",
+        chip: "Needs care",
+        value: summary.care,
+        sub: "a caution in their evidence (the column Cautions)",
+        how: (
+          <>
+            Answers whose evidence holds a caution: a bridge, a step that puts the gene elsewhere, places not compared
+            across assemblies, a step without Ensembl&rsquo;s score, a target attached at another release, a reading at
+            another release than the one given, a synonym, letter case or separators ignored, a version newer than the
+            graph, another item&rsquo;s copy, another meaning at other releases, another reading.
+          </>
+        ),
+        ...flagged("care"),
+      }),
+      of({
+        key: "several",
+        label: "Other genes reached",
+        chip: "Other genes reached",
+        value: summary.several,
+        sub: "one gene ranked best; the others are named in the row",
+        how: (
+          <>
+            Converted answers whose candidates below the best are other genes (<Mono>candidates[].gene</Mono> where{" "}
+            <Mono>best</Mono> is no): the identifier leads to them too, through a split, another reading or a bridge.
+            The row names them, and the opened row says what put the best first.
+          </>
+        ),
+        ...flagged("several"),
+      }),
+      of({
+        key: "score",
+        label: "Another gene ranked by score alone",
+        chip: "Ranked by score alone",
+        value: summary.byScore,
+        sub: "the runner-up is another gene, equal to the best in every criterion before Ensembl's score",
+        how: (
+          <>
+            Converted answers decided by the criterion <em>score</em> (<Mono>decided_by</Mono>) whose runner-up is
+            another gene: the two are equal in every criterion before it, and the gene with the higher product of
+            Ensembl&rsquo;s mapping scores along its path is the answer. The column <em>Decided by</em> gives both
+            scores, exactly as the api sends them; for a count matrix, keeping both genes may be wiser where they are
+            close.
+          </>
+        ),
+        ...flagged("byScore"),
+      }),
+      of({
+        key: "events",
+        label: "Through a split or a merge",
+        chip: "Through a split or merge",
+        value: summary.paths ? summary.splitOrMerge : null,
+        sub: summary.paths ? "a step of Ensembl's history on the best path" : "the paths were not sent",
+        how: summary.paths ? (
+          <>
+            Answers whose best path holds a split or a merge of Ensembl&rsquo;s history (
+            <Mono>path.steps[].reason</Mono> split, merge, or both).
+          </>
+        ) : (
+          noPaths
+        ),
+        ...crossing(["split", "merge"]),
+      }),
+      of({
+        key: "bridge",
+        label: "Through a bridge",
+        chip: "Through a bridge",
+        value: summary.bridged,
+        sub: "IDTrack's inference where Ensembl's history ends",
+        how: (
+          <>
+            Answers whose best candidate crosses a bridge (<Mono>candidates[].bridges</Mono> above 0): an id two genes
+            carry, where Ensembl&rsquo;s history gives the first no successor. No record of Ensembl states it.
+          </>
+        ),
+        ...crossing(["bridge"]),
+      }),
+      ...(renamed ? [renamedCount(renamed, target)] : []),
+      {
+        key: "shared",
+        label: "Answers shared",
+        chip: "Shared",
+        value: summary.shared.answers,
+        rows: summary.shared.rows,
+        unit: summary.shared.answers ? `in ${groupedInteger(summary.shared.rows)} rows` : undefined,
+        sub: "the best answer of more than one different identifier",
+        how: (
+          <>
+            Targets that are the best answer of several different identifiers: rows that would become one feature of a
+            count matrix.
+          </>
+        ),
+        ...flagged("shared"),
+      },
+      of(
+        request.from_release === null
+          ? {
+              key: "elsewhere",
+              label: "Read at a release inferred",
+              chip: "Read at an inferred release",
+              value: summary.inferred,
+              sub: "no release given: each read where IDTrack infers",
+              how: (
+                <>
+                  No release was given, so IDTrack chose the release each identifier is read at (
+                  <Mono>from_release_inferred</Mono>): a symbol is read with its meaning at that release.{" "}
+                  {limitationAt(LIMITATION_OF.other_release)?.lead ?? ""} For a dataset, give the Ensembl release of its
+                  annotation.
+                </>
+              ),
+              ...flagged("elsewhere"),
+            }
+          : {
+              key: "elsewhere",
+              label: `Read elsewhere than ${String(request.from_release)}`,
+              chip: `Read elsewhere than ${String(request.from_release)}`,
+              value: summary.fallback,
+              sub: "the graph does not hold them at the release given",
+              how: (
+                <>
+                  <Prose
+                    text={
+                      vocabulary.reasons.get("read_at_another_release") ??
+                      "The graph does not hold the identifier at the release given."
+                    }
+                  />{" "}
+                  (<Mono>from_release_fallback</Mono>)
+                </>
+              ),
+              ...flagged("elsewhere"),
+            },
+      ),
+      of({
+        key: "dates",
+        label: "In the form of a date",
+        chip: "Like a spreadsheet date",
+        value: summary.dates,
+        sub: "a spreadsheet's date made of a symbol: not found",
+        how: <>{DATE_HOW}</>,
+        ...flagged("dates"),
+      }),
+      of({
+        key: "copies",
+        label: "Read as another item's copy",
+        chip: "Another item's copy",
+        value: summary.copies,
+        sub: "a name with a separator and a number after another item of the list (-1, .2, _3)",
+        how: <Prose text={vocabulary.matchPrefixes.get("copy") ?? "Results whose match carries the prefix copy."} />,
+        ...flagged("copies"),
+      }),
+    ];
+  }, [summary, request, target, renamed, vocabulary]);
+}
+
+/** How the rows in the form of a date are counted, and what a person does about them. */
+const DATE_HOW =
+  "Identifiers not found whose text has the form of a date a spreadsheet makes of a cell (1-Mar, Sep-2, 2023-09-02): a symbol such as MARCH1 or SEPT2 opened in a spreadsheet becomes one. The form alone is judged; no symbol is guessed back. Convert the column as its source wrote it, before a spreadsheet opened it.";
+
+/** The count of the rows named otherwise at the target, as far as it is known. */
+function renamedCount(renamed: Renamed, target: number): Count {
+  const value = renamed.state === "done" ? renamed.rows.length : null;
+  return {
+    key: "renamed",
+    label: `Named otherwise at ${String(target)}`,
+    chip: "Named otherwise",
+    value,
+    rows: value,
+    sub:
+      renamed.state === "done" ? (
+        renamed.rows.length ? (
+          <RenamedPairs pairs={renamed.rows} />
+        ) : (
+          `a name of ${databaseLabel(renamed.database)} that names its answer so at ${String(target)} too`
+        )
+      ) : renamed.state === "failed" ? (
+        `${databaseLabel(renamed.database)} at ${String(target)}: the server did not give it`
+      ) : (
+        `asking ${databaseLabel(renamed.database)} at ${String(target)}…`
+      ),
+    how: (
+      <>
+        Identifiers read as a name of {databaseLabel(renamed.database)} (the database is among the result&rsquo;s{" "}
+        <Mono>from_databases</Mono>) whose answer that database names otherwise at release <Mono>{target}</Mono>: none
+        of the gene&rsquo;s ids there is the name as read (<Mono>graph_id</Mono>).
+        {renamed.fromAnswers
+          ? " The names at the target are the batch's own answers."
+          : " The names at the target are those beside the genes in the table (one more request)."}{" "}
+        A name read through a synonym or in another letter case is compared as the graph holds it.
+      </>
+    ),
+    ...flagged("renamed"),
+  };
 }
 
 function Summary({
   organism,
   results,
   counts,
-  summary,
-  request,
+  counted,
   filter,
   show,
   target,
-  renamed,
 }: {
   organism: string;
   results: ConversionResult[];
   counts: [string, number][];
-  summary: BatchSummary;
-  request: Required<BatchRequest>;
+  counted: readonly Count[];
   filter: Filter;
   show: (f: Filter) => void;
   target: number;
-  renamed: Renamed | null;
 }) {
   const vocabulary = useVocabulary();
   const total = results.length;
   const endpoint = `POST /api/v1/organisms/${organism}/convert/batch`;
-  const noPaths = "The batch was answered without its paths, so this is not counted.";
-  const all: Count[] = [
-    {
-      key: "care",
-      label: "Answers that need care",
-      value: summary.care,
-      sub: "a caution in their evidence (the column Cautions)",
-      how: (
-        <>
-          Answers whose evidence holds a caution: a bridge, a step that puts the gene elsewhere, places not compared
-          across assemblies, a step without Ensembl&rsquo;s score, a target attached at another release, a reading at
-          another release than the one given, a synonym, letter case or separators ignored, a version newer than the
-          graph, another item&rsquo;s copy, another meaning at other releases, another reading.
-        </>
-      ),
-      pressed: filter.care,
-      onShow: () => {
-        show(only(filter, "care"));
-      },
-    },
-    {
-      key: "several",
-      label: "Other genes reached",
-      value: summary.several,
-      sub: "one gene ranked best; the others are named in the row",
-      how: (
-        <>
-          Converted answers whose candidates below the best are other genes (<Mono>candidates[].gene</Mono> where{" "}
-          <Mono>best</Mono> is no): the identifier leads to them too, through a split, another reading or a bridge. The
-          row names them, and the opened row says what put the best first.
-        </>
-      ),
-      pressed: filter.several,
-      onShow: () => {
-        show(only(filter, "several"));
-      },
-    },
-    {
-      key: "score",
-      label: "Another gene ranked by score alone",
-      value: summary.byScore,
-      sub: "the runner-up is another gene, equal to the best in every criterion before Ensembl's score",
-      how: (
-        <>
-          Converted answers decided by the criterion <em>score</em> (<Mono>decided_by</Mono>) whose runner-up is another
-          gene: the two are equal in every criterion before it, and the gene with the higher product of Ensembl&rsquo;s
-          mapping scores along its path is the answer. The column <em>Decided by</em> gives both scores, exactly as the
-          api sends them; for a count matrix, keeping both genes may be wiser where they are close.
-        </>
-      ),
-      pressed: filter.byScore,
-      onShow: () => {
-        show(only(filter, "byScore"));
-      },
-    },
-    {
-      key: "events",
-      label: "Through a split or a merge",
-      value: summary.paths ? summary.splitOrMerge : null,
-      sub: summary.paths ? "a step of Ensembl's history on the best path" : "the paths were not sent",
-      how: summary.paths ? (
-        <>
-          Answers whose best path holds a split or a merge of Ensembl&rsquo;s history (<Mono>path.steps[].reason</Mono>{" "}
-          split, merge, or both).
-        </>
-      ) : (
-        noPaths
-      ),
-      pressed: filter.crossings.has("split") && filter.crossings.has("merge"),
-      onShow: () => {
-        const on = filter.crossings.has("split") && filter.crossings.has("merge");
-        show(on ? NO_FILTER : { ...NO_FILTER, crossings: new Set<Crossing>(["split", "merge"]) });
-      },
-    },
-    {
-      key: "bridge",
-      label: "Through a bridge",
-      value: summary.bridged,
-      sub: "IDTrack's inference where Ensembl's history ends",
-      how: (
-        <>
-          Answers whose best candidate crosses a bridge (<Mono>candidates[].bridges</Mono> above 0): an id two genes
-          carry, where Ensembl&rsquo;s history gives the first no successor. No record of Ensembl states it.
-        </>
-      ),
-      pressed: filter.crossings.has("bridge") && filter.crossings.size === 1,
-      onShow: () => {
-        show(onlyCrossing(filter, "bridge"));
-      },
-    },
-    ...(renamed
-      ? [
-          {
-            key: "renamed",
-            label: `Named otherwise at ${String(target)}`,
-            value: renamed.state === "done" ? renamed.rows.length : null,
-            sub:
-              renamed.state === "done" ? (
-                renamed.rows.length ? (
-                  <RenamedPairs pairs={renamed.rows} />
-                ) : (
-                  `a name of ${databaseLabel(renamed.database)} that names its answer so at ${String(target)} too`
-                )
-              ) : renamed.state === "failed" ? (
-                `${databaseLabel(renamed.database)} at ${String(target)}: the server did not give it`
-              ) : (
-                `asking ${databaseLabel(renamed.database)} at ${String(target)}…`
-              ),
-            how: (
-              <>
-                Identifiers read as a name of {databaseLabel(renamed.database)} (the database is among the
-                result&rsquo;s <Mono>from_databases</Mono>) whose answer that database names otherwise at release{" "}
-                <Mono>{target}</Mono>: none of the gene&rsquo;s ids there is the name as read (<Mono>graph_id</Mono>).
-                {renamed.fromAnswers
-                  ? " The names at the target are the batch's own answers."
-                  : " The names at the target are those beside the genes in the table (one more request)."}{" "}
-                A name read through a synonym or in another letter case is compared as the graph holds it.
-              </>
-            ),
-            pressed: filter.renamed,
-            onShow: () => {
-              show(only(filter, "renamed"));
-            },
-          } satisfies Count,
-        ]
-      : []),
-    {
-      key: "shared",
-      label: "Answers shared",
-      value: summary.shared.answers,
-      unit: summary.shared.answers ? `in ${groupedInteger(summary.shared.rows)} rows` : undefined,
-      sub: "the best answer of more than one different identifier",
-      how: (
-        <>
-          Targets that are the best answer of several different identifiers: rows that would become one feature of a
-          count matrix.
-        </>
-      ),
-      pressed: filter.shared,
-      onShow: () => {
-        show(only(filter, "shared"));
-      },
-    },
-    request.from_release === null
-      ? {
-          key: "elsewhere",
-          label: "Read at a release inferred",
-          value: summary.inferred,
-          sub: "no release given: each read where IDTrack infers",
-          how: (
-            <>
-              No release was given, so IDTrack chose the release each identifier is read at (
-              <Mono>from_release_inferred</Mono>): a symbol is read with its meaning at that release.{" "}
-              {limitationAt(LIMITATION_OF.other_release)?.lead ?? ""} For a dataset, give the Ensembl release of its
-              annotation.
-            </>
-          ),
-          pressed: filter.elsewhere,
-          onShow: () => {
-            show(only(filter, "elsewhere"));
-          },
-        }
-      : {
-          key: "elsewhere",
-          label: `Read elsewhere than ${String(request.from_release)}`,
-          value: summary.fallback,
-          sub: "the graph does not hold them at the release given",
-          how: (
-            <>
-              <Prose
-                text={
-                  vocabulary.reasons.get("read_at_another_release") ??
-                  "The graph does not hold the identifier at the release given."
-                }
-              />{" "}
-              (<Mono>from_release_fallback</Mono>)
-            </>
-          ),
-          pressed: filter.elsewhere,
-          onShow: () => {
-            show(only(filter, "elsewhere"));
-          },
-        },
-    {
-      key: "dates",
-      label: "In the form of a date",
-      value: summary.dates,
-      sub: "a spreadsheet's date made of a symbol: not found",
-      how: (
-        <>
-          Identifiers not found whose text has the form of a date a spreadsheet makes of a cell (<Mono>1-Mar</Mono>,{" "}
-          <Mono>Sep-2</Mono>, <Mono>2023-09-02</Mono>): a symbol such as MARCH1 or SEPT2 opened in a spreadsheet becomes
-          one. The form alone is judged; no symbol is guessed back.
-        </>
-      ),
-      pressed: filter.dates,
-      onShow: () => {
-        show(only(filter, "dates"));
-      },
-    },
-    {
-      key: "copies",
-      label: "Read as another item's copy",
-      value: summary.copies,
-      sub: "a name with a separator and a number after another item of the list (-1, .2, _3)",
-      how: <Prose text={vocabulary.matchPrefixes.get("copy") ?? "Results whose match carries the prefix copy."} />,
-      pressed: filter.copies,
-      onShow: () => {
-        show(only(filter, "copies"));
-      },
-    },
-  ];
   // The counts that hold rows are drawn; those of none are named on one quiet line (a spreadsheet's dates and copies
   // only where there are any: they are rare and their absence says nothing); those that cannot be counted, on another.
-  const shown = all.filter((c) => (c.value === null ? c.key === "renamed" : c.value > 0));
-  const none = all.filter((c) => c.value === 0 && c.key !== "dates" && c.key !== "copies");
-  const unknown = all.filter((c) => c.value === null && c.key !== "renamed");
-  const care = summary.care;
+  const shown = counted.filter((c) => (c.value === null ? c.key === "renamed" : c.value > 0));
+  const none = counted.filter((c) => c.value === 0 && c.key !== "dates" && c.key !== "copies");
+  const unknown = counted.filter((c) => c.value === null && c.key !== "renamed");
+  const care = counted.find((c) => c.key === "care")?.value ?? 0;
   return (
     <section className="batch-summary" aria-label="What came back">
-      <figure className="batch-bar-figure">
-        {/* One grid track per status, as wide as its share of the row less the gaps; a track whose share is under the
-            minimum takes the minimum, out of the others' room (the grid's own rule for flexible tracks), so that the
-            bar is exactly as wide as its column whatever the shares. */}
-        <div className="batch-bar-line">
-          <div
-            className="sbar"
-            role="img"
-            aria-label={counts.map(([s, n]) => `${statusTitle(s)} ${n}`).join(", ")}
-            style={{ gridTemplateColumns: counts.map(([, n]) => `minmax(var(--sbar-min), ${String(n)}fr)`).join(" ") }}
-          >
-            {counts.map(([status]) => (
-              <span key={status} className={`sbar__segment ${statusFill(status)}`} />
-            ))}
-          </div>
-          <ul className="slegend" aria-label="The statuses and what they mean">
-            {counts.map(([status, n]) => {
-              const meaning = vocabulary.statuses.get(status);
-              return (
-                <li key={status} className="slegend__item">
-                  <span className={`slegend__swatch ${statusFill(status)}`} aria-hidden="true" />
-                  <span className="slegend__count mono">{groupedInteger(n)}</span>
-                  {meaning ? (
-                    <HoverCard
-                      trigger={statusTitle(status)}
-                      className="slegend__name"
-                      triggerClassName="slegend__term"
-                      label={`${statusTitle(status)}: what it means`}
-                    >
-                      <Prose text={meaning} />
-                    </HoverCard>
-                  ) : (
-                    <span className="slegend__name">{statusTitle(status)}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+      {/* One grid track per status, as wide as its share of the row less the gaps; a track whose share is under the
+          minimum takes the minimum, out of the others' room (the grid's own rule for flexible tracks), so that the
+          bar is exactly as wide as its column whatever the shares. Its key, in words, is its caption; what the bar
+          draws and what each status means are in the key's card. */}
+      <figure className="batch-bar-figure batch-bar-line">
+        <div
+          className="sbar"
+          role="img"
+          aria-label={counts.map(([s, n]) => `${statusTitle(s)} ${n}`).join(", ")}
+          style={{ gridTemplateColumns: counts.map(([, n]) => `minmax(var(--sbar-min), ${String(n)}fr)`).join(" ") }}
+        >
+          {counts.map(([status]) => (
+            <span key={status} className={`sbar__segment ${statusFill(status)}`} />
+          ))}
         </div>
-        <figcaption className="fig-caption batch-bar-figure__caption">
-          <CaptionMore lead={<>The status of each result, in proportion.</>}>
-            A segment is as wide as the share of the {groupedInteger(total)} identifiers with that status (a segment of
-            a few is at least 3 px wide, its room taken from the others, so that the bar keeps the width of its column);
-            each status&rsquo;s name gives the api&rsquo;s meaning of it (<Mono>GET /api/v1/vocabulary</Mono>).
-          </CaptionMore>
+        <figcaption className="batch-bar-figure__key">
+          <ul className="slegend" aria-label="The statuses">
+            {counts.map(([status, n]) => (
+              <li key={status} className="slegend__item">
+                <span className={`slegend__swatch ${statusFill(status)}`} aria-hidden="true" />
+                <span className="slegend__count mono">{groupedInteger(n)}</span>
+                <span className="slegend__name">{statusTitle(status)}</span>
+              </li>
+            ))}
+          </ul>
+          <HoverCard
+            className="batch-key"
+            triggerClassName="batch-key__button"
+            label="Key: the bar and what each status means"
+            trigger={<>Key</>}
+          >
+            <p className="batch-key__lead">
+              The status of each result, in proportion: a segment is as wide as the share of the {groupedInteger(total)}{" "}
+              identifiers with that status (a segment of a few is at least 3 px wide, its room taken from the others, so
+              that the bar keeps the width of its column).
+            </p>
+            <dl className="batch-key__terms">
+              {counts.map(([status]) => (
+                <div key={status} className="batch-key__term">
+                  <dt>
+                    <span className={`slegend__swatch ${statusFill(status)}`} aria-hidden="true" />{" "}
+                    {statusTitle(status)}
+                  </dt>
+                  <dd>
+                    <Prose text={vocabulary.statuses.get(status) ?? "The api gives no text for this status."} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="batch-key__source">
+              The meanings are the api&rsquo;s (<Mono>GET /api/v1/vocabulary</Mono>).
+            </p>
+          </HoverCard>
         </figcaption>
       </figure>
       <Expandable
@@ -1056,8 +1131,15 @@ function Summary({
         <div className="counts" role="group" aria-label="How the batch was answered">
           {shown.length ? (
             <ul className="counts__list">
-              {shown.map(({ key, ...c }) => (
-                <CountRow key={key} {...c} />
+              {shown.map((c) => (
+                <CountRow
+                  key={c.key}
+                  count={c}
+                  pressed={c.on(filter)}
+                  onShow={() => {
+                    show(showOnly(filter, c));
+                  }}
+                />
               ))}
             </ul>
           ) : null}
@@ -1088,7 +1170,8 @@ function Summary({
         </div>
         <p className="fig-caption">
           Counts of rows, from the answer of <Mono>{endpoint}</Mono> at release <Mono>{target}</Mono>; <em>Show</em>{" "}
-          shows only a count&rsquo;s rows in the table, a count&rsquo;s name says how it is counted.
+          shows only a count&rsquo;s rows in the table (its chip in <em>Filter and sort</em> lights), a count&rsquo;s
+          name says how it is counted.
         </p>
       </Expandable>
     </section>
@@ -1118,7 +1201,8 @@ function RenamedPairs({ pairs }: { pairs: readonly RenamedRow[] }) {
 
 /** One count of the summary: the number in the monospaced face, its unit beside it; its name, which opens how it is
  *  counted; a line of plain words; the button that shows only its rows. */
-function CountRow({ label, value, unit, sub, how, pressed = false, onShow }: Omit<Count, "key">) {
+function CountRow({ count, pressed, onShow }: { count: Count; pressed: boolean; onShow: () => void }) {
+  const { label, value, unit, sub, how } = count;
   return (
     <li className={`count ${pressed ? "is-pressed" : ""}`}>
       <span className="count__value">
@@ -1135,7 +1219,7 @@ function CountRow({ label, value, unit, sub, how, pressed = false, onShow }: Omi
         {unit ? <span className="count__unit"> {unit}</span> : null}
         <span className="count__sub">{sub}</span>
       </span>
-      {onShow && value ? (
+      {value ? (
         <button
           type="button"
           className="count__show"
@@ -1196,6 +1280,9 @@ function ResultsTable({
   request,
   filter: shownFilter,
   setFilter: setShownFilter,
+  find: shownFind,
+  setFind: setShownFind,
+  counted,
   names,
   renamed,
   lives,
@@ -1211,6 +1298,11 @@ function ResultsTable({
   /** The filter, where the summary's counts set it too; none: the table's own. */
   filter?: Filter;
   setFilter?: (f: Filter) => void;
+  /** The search, where the page holds it with the filter; none: the table's own. */
+  find?: string;
+  setFind?: (text: string) => void;
+  /** The summary's counts, whose flags are the first chips of the filter (the table whose filter they set). */
+  counted?: readonly Count[];
   names: NamesState;
   /** The rows named otherwise at the target (the filter of that count), where known. */
   renamed: ReadonlySet<number> | null;
@@ -1228,7 +1320,9 @@ function ResultsTable({
   const target = request.to_release ?? description.snapshot_release;
   const database = request.final_database ?? "ensembl_gene";
   const [sort, setSort] = useState<Sort>({ key: "order", descending: false });
-  const [text, setText] = useState("");
+  const [ownText, setOwnText] = useState("");
+  const text = shownFind ?? ownText;
+  const setText = setShownFind ?? setOwnText;
   const [open, setOpen] = useState<Set<number>>(() => new Set());
   const [flash, setFlash] = useState<number | null>(null);
   const needle = useDeferredValue(text);
@@ -1262,18 +1356,9 @@ function ResultsTable({
   );
   const reading = useMemo(() => sharedReading(rows), [rows]);
   const anyEvidence = useMemo(() => rows.some((r) => r.care), [rows]);
-  const toggle = <T,>(set: Set<T>, value: T) => {
-    const next = new Set(set);
-    if (next.has(value)) next.delete(value);
-    else next.add(value);
-    return next;
-  };
   // One row open at a time: opening another closes the one before.
   const toggleRow = (index: number) => {
     setOpen(open.has(index) ? new Set() : new Set([index]));
-  };
-  const sortBy = (key: SortKey) => {
-    setSort((s) => (s.key === key ? { key, descending: !s.descending } : { key, descending: false }));
   };
   const table = useRef<HTMLTableElement>(null);
   const keys = useMemo(() => visible.map((row) => row.index), [visible]);
@@ -1414,7 +1499,6 @@ function ResultsTable({
       ),
     });
     if (anyEvidence) list.push({ key: "evidence", title: "Cautions", sort: "evidence", width: 172 });
-    list.push({ key: "path", title: "", width: 58 });
     return list;
   }, [rows, target, database, names, reading, anyEvidence]);
   const tableWidth = columns.reduce((sum, c) => sum + c.width, 0);
@@ -1450,135 +1534,47 @@ function ResultsTable({
   );
   const beside = names.database;
   const columnCount = columns.length;
+  const dated = useMemo(() => rows.filter(spreadsheetDate), [rows]);
+  const noAnswer = label !== "Results";
+  const chips = counted?.filter((c) => (c.rows ?? 0) > 0) ?? [];
   return (
     <section className="batch-table" aria-label={label === "Results" ? "The results, one row per identifier" : label}>
-      {reading || !anyEvidence ? (
+      {noAnswer ? (
+        <p className="batch-lead">
+          <NoAnswerWhy counts={counts} dated={dated} />
+        </p>
+      ) : reading || !anyEvidence || dated.length > 1 ? (
         <p className="batch-lead">
           {reading ? <>Every identifier was read {reading.replace(/^as written/, "as written,")}.</> : null}
           {anyEvidence ? null : <> No row here has a caution.</>}
+          {dated.length > 1 ? (
+            <>
+              {" "}
+              <DatedRows dated={dated} />
+            </>
+          ) : null}
         </p>
       ) : null}
-      <div className="batch-tools" id={`batch-tools-${label === "Results" ? "table" : "none"}`} hidden={!toolsOpen}>
-        <div className="batch-tools__body">
-          <ChipGroup label="Status">
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={!isFiltered(filter)}
-              onClick={() => {
-                setFilter(NO_FILTER);
-              }}
-            >
-              All <span className="chip__count mono">{groupedInteger(rows.length)}</span>
-            </button>
-            {counts.map(([status, n]) => (
-              <button
-                key={status}
-                type="button"
-                className="chip"
-                aria-pressed={filter.statuses.has(status)}
-                onClick={() => {
-                  setFilter({ ...filter, statuses: toggle(filter.statuses, status) });
-                }}
-              >
-                <span className={`chip__swatch ${statusFill(status)}`} aria-hidden="true" />
-                {statusTitle(status)} <span className="chip__count mono">{groupedInteger(n)}</span>
-              </button>
-            ))}
-          </ChipGroup>
-          {reads.length > 1 ? (
-            <ChipGroup label="Read">
-              {reads.map(([kind, n]) => (
-                <button
-                  key={kind}
-                  type="button"
-                  className="chip"
-                  aria-pressed={filter.reads.has(kind)}
-                  onClick={() => {
-                    setFilter({ ...filter, reads: toggle(filter.reads, kind) });
-                  }}
-                >
-                  {READ_WORDS[kind]} <span className="chip__count mono">{groupedInteger(n)}</span>
-                </button>
-              ))}
-            </ChipGroup>
-          ) : null}
-          {criteria.some(([code]) => code !== DECIDED_ALONE) ? (
-            <ChipGroup label="Decided by">
-              {criteria.map(([code, n]) => (
-                <button
-                  key={code || "none"}
-                  type="button"
-                  className="chip"
-                  aria-pressed={filter.decided.has(code)}
-                  onClick={() => {
-                    setFilter({ ...filter, decided: toggle(filter.decided, code) });
-                  }}
-                >
-                  {DECIDED_WORDS[code] ?? spaced(code)} <span className="chip__count mono">{groupedInteger(n)}</span>
-                </button>
-              ))}
-            </ChipGroup>
-          ) : null}
-          {crossingCounts.length ? (
-            <ChipGroup label="Path crosses">
-              {crossingCounts.map(([kind, n]) => (
-                <button
-                  key={kind}
-                  type="button"
-                  className="chip"
-                  aria-pressed={filter.crossings.has(kind)}
-                  onClick={() => {
-                    setFilter({ ...filter, crossings: toggle(filter.crossings, kind) });
-                  }}
-                >
-                  {CROSSING_WORDS[kind]} <span className="chip__count mono">{groupedInteger(n)}</span>
-                </button>
-              ))}
-            </ChipGroup>
-          ) : null}
-          <div className="batch-tools__line">
-            <div className="batch-tools__sort">
-              <label className="batch-tools__sort-label" htmlFor="batch-sort">
-                Sort by
-              </label>
-              <Select
-                id="batch-sort"
-                value={`${sort.key}|${sort.descending ? "desc" : "asc"}`}
-                onChange={(e) => {
-                  const [key = "order", direction] = e.target.value.split("|");
-                  setSort({ key: key as SortKey, descending: direction === "desc" });
-                }}
-              >
-                {columns
-                  .filter((c) => c.sort)
-                  .flatMap((c) => [
-                    <option key={`${c.key}|asc`} value={`${String(c.sort)}|asc`}>
-                      {c.sort === "order" ? "Input order" : `${c.title}, ascending`}
-                    </option>,
-                    <option key={`${c.key}|desc`} value={`${String(c.sort)}|desc`}>
-                      {c.sort === "order" ? "Input order, reversed" : `${c.title}, descending`}
-                    </option>,
-                  ])}
-              </Select>
-            </div>
-            <div className="batch-tools__find">
-              <label className="visually-hidden" htmlFor="batch-find">
-                Find in the results
-              </label>
-              <TextInput
-                id="batch-find"
-                className="input--mono input--small"
-                placeholder="Find an identifier or answer"
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value);
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      <TableTools
+        id={`batch-tools-${noAnswer ? "none" : "table"}`}
+        open={toolsOpen}
+        chips={chips}
+        filter={filter}
+        setFilter={setFilter}
+        total={rows.length}
+        counts={counts}
+        reads={reads}
+        criteria={criteria}
+        crossings={crossingCounts}
+        description={description}
+        request={request}
+        names={names}
+        sort={sort}
+        setSort={setSort}
+        sorts={columns}
+        text={text}
+        setText={setText}
+      />
       {/* The rows shown, said where a filter or a sort makes them other than the tab's count in input order. */}
       <p className="batch-tools__shown" aria-live="polite">
         {isFiltered(filter) || needle.trim() || sort.key !== "order" || sort.descending ? `${shownWords}.` : null}
@@ -1601,38 +1597,34 @@ function ResultsTable({
                 <col key={c.key} style={{ width: `${String(c.width)}px` }} />
               ))}
             </colgroup>
+            {/* The head names the columns and marks the one the rows are sorted by; the sort is chosen in Filter and
+                sort, the one place that orders and narrows the rows. */}
             <thead>
               <tr aria-rowindex={span.windowed ? 1 : undefined}>
-                {columns.map((c) =>
-                  c.sort ? (
+                {columns.map((c) => {
+                  const sorted =
+                    c.sort !== undefined && sort.key === c.sort && !(c.sort === "order" && !sort.descending);
+                  return (
                     <th
                       key={c.key}
                       scope="col"
                       className={c.className}
-                      aria-sort={sort.key === c.sort ? (sort.descending ? "descending" : "ascending") : undefined}
+                      aria-sort={sorted ? (sort.descending ? "descending" : "ascending") : undefined}
                     >
-                      <button
-                        type="button"
-                        className="sort"
-                        onClick={() => {
-                          if (c.sort) sortBy(c.sort);
-                        }}
-                      >
+                      <span className="sort-state">
                         {c.title}
                         {c.key === "gene" && beside ? (
-                          <span className="sort__beside"> · {databaseLabel(beside)}</span>
+                          <span className="sort-state__beside"> · {databaseLabel(beside)}</span>
                         ) : null}
-                        <span className="sort__mark" aria-hidden="true">
-                          {sort.key === c.sort ? (sort.descending ? "↓" : "↑") : "↕"}
-                        </span>
-                      </button>
+                        {sorted ? (
+                          <span className="sort-state__mark" aria-hidden="true">
+                            {sort.descending ? "↓" : "↑"}
+                          </span>
+                        ) : null}
+                      </span>
                     </th>
-                  ) : (
-                    <th key={c.key} scope="col" className={c.className}>
-                      {c.title || <span className="visually-hidden">Path</span>}
-                    </th>
-                  ),
-                )}
+                  );
+                })}
               </tr>
             </thead>
             {span.above ? <Spacer height={span.above} span={columnCount} /> : null}
@@ -1669,12 +1661,12 @@ function ResultsTable({
           lead={
             <>
               <span className="when-table">
-                One row per identifier, in the order given (<Mono>#</Mono>); a column&rsquo;s name sorts by it, and a
-                row opens to its answer.
+                One row per identifier, in the order given (<Mono>#</Mono>); <em>Filter and sort</em> narrows and orders
+                them, and a row opens to its answer.
               </span>
               <span className="when-cards">
-                One card per identifier, in the order given (<Mono>#</Mono>); the menu above sorts them, and a card
-                opens to its answer.
+                One card per identifier, in the order given (<Mono>#</Mono>); <em>Filter and sort</em> narrows and
+                orders them, and a card opens to its answer.
               </span>
             </>
           }
@@ -1697,11 +1689,202 @@ function ResultsTable({
             </>
           ) : null}
           . An opened row gives its notes (exact facts that are no fault, such as the lowest of Ensembl&rsquo;s mapping
-          scores on the path) and every candidate, ranked as IDTrack ranks them; <em>Path</em> opens the conversion with
-          the path that leads to each answer (for an item read as another item&rsquo;s copy, the path of that item).
+          scores on the path), every candidate, ranked as IDTrack ranks them, and <em>Path</em>, the conversion with the
+          path that leads to each answer (for an item read as another item&rsquo;s copy, the path of that item).
         </CaptionMore>
       </p>
     </section>
+  );
+}
+
+/** The tables' tools, folded behind Filter and sort: the counts' flags as chips (the summary's Show sets the same), the
+ *  statuses, readings, deciding criteria and kinds of step, the database beside each gene, the sort and the search. */
+function TableTools({
+  id,
+  open,
+  chips,
+  filter,
+  setFilter,
+  total,
+  counts,
+  reads,
+  criteria,
+  crossings,
+  description,
+  request,
+  names,
+  sort,
+  setSort,
+  sorts,
+  text,
+  setText,
+}: {
+  id: string;
+  open: boolean;
+  chips: readonly Count[];
+  filter: Filter;
+  setFilter: (f: Filter) => void;
+  total: number;
+  counts: [string, number][];
+  reads: [ReadKind, number][];
+  criteria: [string, number][];
+  crossings: [Crossing, number][];
+  description: GraphDescription;
+  request: Required<BatchRequest>;
+  names: NamesState;
+  sort: Sort;
+  setSort: (sort: Sort) => void;
+  /** The columns, those that sort the rows among them. */
+  sorts: readonly Column[];
+  text: string;
+  setText: (text: string) => void;
+}) {
+  const toggle = <T,>(set: Set<T>, value: T) => {
+    const next = new Set(set);
+    if (next.has(value)) next.delete(value);
+    else next.add(value);
+    return next;
+  };
+  return (
+    <div className="batch-tools" id={id} hidden={!open}>
+      <div className="batch-tools__body">
+        {chips.length ? (
+          <ChipGroup label="Counted">
+            {chips.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                className="chip"
+                aria-pressed={c.on(filter)}
+                onClick={() => {
+                  setFilter(c.set(filter, !c.on(filter)));
+                }}
+              >
+                {c.chip} <span className="chip__count mono">{groupedInteger(c.rows ?? 0)}</span>
+              </button>
+            ))}
+          </ChipGroup>
+        ) : null}
+        <ChipGroup label="Status">
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={!isFiltered(filter)}
+            onClick={() => {
+              setFilter(NO_FILTER);
+            }}
+          >
+            All <span className="chip__count mono">{groupedInteger(total)}</span>
+          </button>
+          {counts.map(([status, n]) => (
+            <button
+              key={status}
+              type="button"
+              className="chip"
+              aria-pressed={filter.statuses.has(status)}
+              onClick={() => {
+                setFilter({ ...filter, statuses: toggle(filter.statuses, status) });
+              }}
+            >
+              <span className={`chip__swatch ${statusFill(status)}`} aria-hidden="true" />
+              {statusTitle(status)} <span className="chip__count mono">{groupedInteger(n)}</span>
+            </button>
+          ))}
+        </ChipGroup>
+        {reads.length > 1 ? (
+          <ChipGroup label="Read">
+            {reads.map(([kind, n]) => (
+              <button
+                key={kind}
+                type="button"
+                className="chip"
+                aria-pressed={filter.reads.has(kind)}
+                onClick={() => {
+                  setFilter({ ...filter, reads: toggle(filter.reads, kind) });
+                }}
+              >
+                {READ_WORDS[kind]} <span className="chip__count mono">{groupedInteger(n)}</span>
+              </button>
+            ))}
+          </ChipGroup>
+        ) : null}
+        {criteria.some(([code]) => code !== DECIDED_ALONE) ? (
+          <ChipGroup label="Decided by">
+            {criteria.map(([code, n]) => (
+              <button
+                key={code || "none"}
+                type="button"
+                className="chip"
+                aria-pressed={filter.decided.has(code)}
+                onClick={() => {
+                  setFilter({ ...filter, decided: toggle(filter.decided, code) });
+                }}
+              >
+                {DECIDED_WORDS[code] ?? spaced(code)} <span className="chip__count mono">{groupedInteger(n)}</span>
+              </button>
+            ))}
+          </ChipGroup>
+        ) : null}
+        {crossings.length ? (
+          <ChipGroup label="Path crosses">
+            {crossings.map(([kind, n]) => (
+              <button
+                key={kind}
+                type="button"
+                className="chip"
+                aria-pressed={filter.crossings.has(kind)}
+                onClick={() => {
+                  setFilter({ ...filter, crossings: toggle(filter.crossings, kind) });
+                }}
+              >
+                {CROSSING_WORDS[kind]} <span className="chip__count mono">{groupedInteger(n)}</span>
+              </button>
+            ))}
+          </ChipGroup>
+        ) : null}
+        <div className="batch-tools__line">
+          <BesideSelect description={description} request={request} names={names} />
+          <div className="batch-tools__sort">
+            <label className="batch-tools__sort-label" htmlFor={`${id}-sort`}>
+              Sort by
+            </label>
+            <Select
+              id={`${id}-sort`}
+              value={`${sort.key}|${sort.descending ? "desc" : "asc"}`}
+              onChange={(e) => {
+                const [key = "order", direction] = e.target.value.split("|");
+                setSort({ key: key as SortKey, descending: direction === "desc" });
+              }}
+            >
+              {sorts
+                .filter((c) => c.sort)
+                .flatMap((c) => [
+                  <option key={`${c.key}|asc`} value={`${String(c.sort)}|asc`}>
+                    {c.sort === "order" ? "Input order" : `${c.title}, ascending`}
+                  </option>,
+                  <option key={`${c.key}|desc`} value={`${String(c.sort)}|desc`}>
+                    {c.sort === "order" ? "Input order, reversed" : `${c.title}, descending`}
+                  </option>,
+                ])}
+            </Select>
+          </div>
+          <div className="batch-tools__find">
+            <label className="batch-tools__sort-label" htmlFor={`${id}-find`}>
+              Find
+            </label>
+            <TextInput
+              id={`${id}-find`}
+              className="input--mono input--small"
+              placeholder="An identifier or an answer"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1715,6 +1898,61 @@ const CROSSING_WORDS: Record<Crossing, string> = {
   bridge: "a bridge",
   external: "an external database",
 };
+
+/** The rows in the form of a spreadsheet's date, said once above the table with their items (each row says it in one
+ *  line, its sentence in a hover card). */
+function DatedRows({ dated }: { dated: readonly BatchRow[] }) {
+  const items = dated.slice(0, 6).map((r) => r.result.query_id);
+  return (
+    <>
+      {groupedInteger(dated.length)} rows look like spreadsheet dates (
+      {items.map((item, i) => (
+        <Fragment key={item}>
+          {i ? ", " : ""}
+          <Mono>{item}</Mono>
+        </Fragment>
+      ))}
+      {dated.length > items.length ? ` and ${groupedInteger(dated.length - items.length)} more` : ""}).
+    </>
+  );
+}
+
+/** Why the rows of the No answer tab have none: each status with the first clause of the api's meaning of it, then the
+ *  rows in the form of a spreadsheet's date. */
+function NoAnswerWhy({ counts, dated }: { counts: readonly [string, number][]; dated: readonly BatchRow[] }) {
+  const vocabulary = useVocabulary();
+  return (
+    <>
+      {counts.map(([status, n], i) => {
+        const meaning = vocabulary.statuses.get(status);
+        return (
+          <Fragment key={status}>
+            {i ? "; " : ""}
+            <Mono>{groupedInteger(n)}</Mono> {statusTitle(status).toLowerCase()}
+            {meaning ? (
+              <>
+                : <Prose text={lowerFirst(firstSentence(meaning).replace(/\.$/, ""))} />
+              </>
+            ) : null}
+          </Fragment>
+        );
+      })}
+      .
+      {dated.length ? (
+        <>
+          {" "}
+          {dated.length === 1 ? (
+            <>
+              <Mono>{dated[0]?.result.query_id}</Mono> looks like a spreadsheet date.
+            </>
+          ) : (
+            <DatedRows dated={dated} />
+          )}
+        </>
+      ) : null}
+    </>
+  );
+}
 
 function ChipGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -1749,14 +1987,25 @@ function GeneWithNames({ gene, names, strong }: { gene: string; names: NamesStat
   );
 }
 
-/** A value a criterion compared, as the cell shows it: a long decimal as IDTrack's text cut after its sixth
- *  significant digit with "…" (never rounded; the whole on focus and to a screen reader), anything else as written. */
-function CriterionText({ text }: { text: string }) {
+/** A decimal of a criterion's text that is the api's float as IDTrack writes it (a score, a product of scores). */
+const isScoreText = (text: string) => {
   const value = Number(text);
-  return /^-?\d+\.\d+$/.test(text) && Number.isFinite(value) && pythonFloat(value) === text ? (
-    <ScoreValue score={value} />
-  ) : (
-    <Mono>{text}</Mono>
+  return /^-?\d+\.\d+$/.test(text) && Number.isFinite(value) && pythonFloat(value) === text;
+};
+
+/** A value a criterion compared, as the row shows it: each decimal by the score component (IDTrack's text cut after
+ *  its sixth significant digit with "…", never rounded; the whole on focus and to a screen reader), the rest as
+ *  written ("steps without score 0, score 0.663413…"). */
+function CriterionText({ text }: { text: string }) {
+  const parts = text.split(/(-?\d+\.\d+)/);
+  if (parts.length === 3 && parts[0] === "" && parts[2] === "" && isScoreText(parts[1] ?? ""))
+    return <ScoreValue score={Number(parts[1])} />;
+  return (
+    <Mono>
+      {parts.map((part, i) =>
+        i % 2 && isScoreText(part) ? <ScoreValue key={i} score={Number(part)} /> : <Fragment key={i}>{part}</Fragment>,
+      )}
+    </Mono>
   );
 }
 
@@ -1880,8 +2129,6 @@ function Row({
   const decision = decisionOf(r, vocabulary);
   const cautions = row.evidence.filter((m) => m.tone === "caution");
   const notes = row.evidence.length - cautions.length;
-  // A row answered as another item's copy opens the path of that item: its answer is that item's (`graph_id`).
-  const copy = isCopy(r);
   return (
     <tbody ref={measure} data-row={row.index} className={flash ? "is-flash" : undefined}>
       <tr className={open ? "is-open" : undefined} aria-rowindex={rowIndex}>
@@ -1906,9 +2153,12 @@ function Row({
             </span>
           ) : null}
           {spreadsheetDate(row) ? (
-            <span className="sub batch-why batch-why--hint">
-              <Mono>{r.query_id}</Mono> has the form of a date a spreadsheet makes of a symbol it opens; the symbol
-              cannot be read back from it. Convert the column as its source wrote it, before a spreadsheet opened it.
+            <span className="sub batch-date">
+              looks like a spreadsheet date{" "}
+              <Hint descriptionId={`batch-date-${String(row.index)}`}>
+                <Mono>{r.query_id}</Mono> has the form of a date a spreadsheet makes of a symbol it opens; the symbol
+                cannot be read back from it. Convert the column as its source wrote it, before a spreadsheet opened it.
+              </Hint>
             </span>
           ) : null}
         </td>
@@ -1926,6 +2176,16 @@ function Row({
             </span>
           ) : !answered && r.reason ? (
             <span className="sub batch-why">{spaced(r.reason)}</span>
+          ) : null}
+          {showRead && how !== "none" ? (
+            <span className="b-status__read">
+              {READ_WORDS[row.read]} at <Mono>{r.from_release}</Mono>
+              {how === "inferred"
+                ? ", inferred"
+                : how === "fallback"
+                  ? `, not ${String(r.from_release_given)} as given`
+                  : ""}
+            </span>
           ) : null}
         </td>
         <td
@@ -2077,32 +2337,16 @@ function Row({
             )}
           </td>
         ) : null}
-        <td className="b-path" data-label="">
-          {r.graph_id !== null ? (
-            <Link
-              className="row-link"
-              to={convertHref(organism, {
-                identifier: copy ? r.graph_id : r.query_id,
-                fromRelease: request.from_release,
-                toRelease: request.to_release,
-                finalDatabase: request.final_database,
-                fromDatabase: request.from_database,
-                allowBridges: request.allow_bridges,
-                explain: true,
-              })}
-            >
-              Path
-              <span className="visually-hidden">
-                {copy ? ` of ${r.graph_id}, the item ${r.query_id} is read as a copy of` : ` of ${r.query_id}`}
-              </span>
-            </Link>
-          ) : null}
-        </td>
       </tr>
       {open ? (
         <tr className="batch-detail" id={detailId} aria-rowindex={rowIndex === undefined ? undefined : rowIndex + 1}>
           <td colSpan={columns} data-label="">
-            <Detail row={row} names={names} />
+            <Detail
+              row={row}
+              names={names}
+              path={<PathLink row={row} organism={organism} request={request} />}
+              goTo={goTo}
+            />
           </td>
         </tr>
       ) : null}
@@ -2210,7 +2454,8 @@ function DecisionWords({ result }: { result: ConversionResult }) {
     <p className="batch-detail__decision">
       <span className="batch-detail__decision-label">Why the best is first</span> Decided by{" "}
       <strong>{spaced(criterion.code)}</strong> (criterion {criterion.index + 1} of {vocabulary.criteria.length}):{" "}
-      <Mono>{best.gene}</Mono> has <Mono>{a}</Mono>, the runner-up <Mono>{runnerUp.gene}</Mono> <Mono>{b}</Mono>
+      <Mono>{best.gene}</Mono> has <CriterionText text={a} />, the runner-up <Mono>{runnerUp.gene}</Mono>{" "}
+      <CriterionText text={b} />
       {order.length ? <> ({order.join("; ")})</> : null}.{" "}
       {criterion.meaning ? (
         <span className="batch-detail__meaning">
@@ -2267,15 +2512,65 @@ function LifeLine({ life, pending }: { life: Life | null; pending: boolean }) {
   );
 }
 
-/** Everything the result holds beyond its row: its evidence in words, how it was read, the decision, every candidate in
- *  rank order with its names, every reason. */
-function Detail({ row, names }: { row: BatchRow; names: NamesState }) {
+/** The conversion of a row's identifier with its path (for an item read as another item's copy, of that item, whose
+ *  answer the row's is: its `graph_id`), in the opened row. */
+function PathLink({ row, organism, request }: { row: BatchRow; organism: string; request: Required<BatchRequest> }) {
+  const r = row.result;
+  if (r.graph_id === null) return null;
+  const copy = isCopy(r);
+  return (
+    <p className="batch-detail__path">
+      <Link
+        className="row-link"
+        to={convertHref(organism, {
+          identifier: copy ? r.graph_id : r.query_id,
+          fromRelease: request.from_release,
+          toRelease: request.to_release,
+          finalDatabase: request.final_database,
+          fromDatabase: request.from_database,
+          allowBridges: request.allow_bridges,
+          explain: true,
+        })}
+      >
+        Path
+        <span className="visually-hidden">
+          {copy ? ` of ${r.graph_id}, the item ${r.query_id} is read as a copy of` : ` of ${r.query_id}`}
+        </span>
+      </Link>{" "}
+      <span className="muted">
+        {copy ? (
+          <>
+            the conversion of <Mono>{r.graph_id}</Mono>, which this item is read as a copy of, with its path
+          </>
+        ) : (
+          "the conversion with the path to each answer"
+        )}
+      </span>
+    </p>
+  );
+}
+
+/** Everything the result holds beyond its row: the way to its path, its evidence in words, how it was read, the
+ *  decision, the other rows it shares an answer with, every candidate in rank order with its names and its score (the
+ *  score component: six significant digits, the exact value on focus), every reason. */
+function Detail({
+  row,
+  names,
+  path,
+  goTo,
+}: {
+  row: BatchRow;
+  names: NamesState;
+  path: ReactNode;
+  goTo: (index: number) => void;
+}) {
   const r = row.result;
   const vocabulary = useVocabulary();
   const criterion = criterionOf(vocabulary, r.decided_by);
   const geneIsTarget = r.candidates.every((c) => c.gene === c.target);
   return (
     <div className="batch-detail__body">
+      {path}
       {row.evidence.length ? (
         <ul className="batch-detail__evidence">
           {row.evidence.map((m) => (
@@ -2363,6 +2658,25 @@ function Detail({ row, names }: { row: BatchRow; names: NamesState }) {
           </Fact>
         ) : null}
         {row.crossed?.events.length ? <Fact label="History on the path">{eventsText(row)}</Fact> : null}
+        {row.shared.length ? (
+          <Fact label="Also the answer of">
+            {row.shared.map((j, i) => (
+              <Fragment key={j}>
+                {i ? ", " : ""}
+                <button
+                  type="button"
+                  className="link-button batch-shared__go"
+                  onClick={() => {
+                    goTo(j);
+                  }}
+                  aria-label={`Go to row ${String(j + 1)}`}
+                >
+                  #{j + 1}
+                </button>
+              </Fragment>
+            ))}
+          </Fact>
+        ) : null}
         {r.known_versions.length ? (
           <Fact label="Versions held">
             <Mono>{r.known_versions.join(", ")}</Mono>
@@ -2456,7 +2770,7 @@ function Detail({ row, names }: { row: BatchRow; names: NamesState }) {
                     <Mono>{c.entry_gene}</Mono>
                   </td>
                   <td className="num">
-                    <Mono>{pythonFloat(c.score)}</Mono>
+                    <ScoreValue score={c.score} />
                   </td>
                   <td className="num">
                     <Mono>{c.history_steps}</Mono>
@@ -2866,6 +3180,218 @@ function TablePreview({ text }: { text: string }) {
   );
 }
 
+/** The rows the table shows under its filter and search (in the order given), how many the batch has, and the filter
+ *  in words. */
+interface Shown {
+  rows: BatchRow[];
+  of: number;
+  words: string;
+}
+
+/** The card of the table of one row per identifier in the drawer: with a filter on, the rows to save (those shown or
+ *  all) and the filter in words; its first rows; its size and its lines of notes; how a spreadsheet, pandas and R read
+ *  it; its saves (TSV and CSV with their notes; for a spreadsheet, the CSV with its header on line 1 and the notes as
+ *  a text file). */
+function TableFile({
+  shown,
+  which,
+  setWhich,
+  rows,
+  preview,
+  ownColumns,
+  pending,
+  saveTable,
+  saveSheet,
+  saveNotes,
+}: {
+  shown: Shown | null;
+  which: "shown" | "all";
+  setWhich: (which: "shown" | "all") => void;
+  rows: number;
+  preview: { table: string; head: number; columns: number };
+  ownColumns: boolean;
+  pending: boolean;
+  saveTable: (format: TableFormat) => void;
+  saveSheet: () => void;
+  saveNotes: () => void;
+}) {
+  return (
+    <li className="file">
+      <div className="file__head">
+        <span className="file__name">Download the table</span>
+        <span className="file__kind">one row per identifier</span>
+      </div>
+      {shown ? (
+        <div className="file__which">
+          <Segmented
+            label="The rows to save"
+            value={which}
+            onChange={setWhich}
+            options={[
+              { value: "shown", label: `The ${groupedInteger(shown.rows.length)} rows shown` },
+              { value: "all", label: `All ${groupedInteger(shown.of)} rows` },
+            ]}
+          />
+          <p className="file__filter">
+            {which === "shown" ? "Shown under the filter: " : "The filter on the table, not applied: "}
+            {shown.words}.
+          </p>
+        </div>
+      ) : null}
+      <TablePreview text={preview.table} />
+      <p className="file__facts">
+        <Mono>{groupedInteger(rows)}</Mono> rows × <Mono>{preview.columns}</Mono> columns, in your order
+        {ownColumns ? ", your own columns first" : ""}; the TSV and the CSV begin with <Mono>{preview.head}</Mono> lines
+        that start with <Mono>#</Mono>: where it came from, what each column holds and every code it writes.
+      </p>
+      <dl className="file__read">
+        <dt>A spreadsheet</dt>
+        <dd>
+          <em>For a spreadsheet</em>: the CSV with its header on line 1, and its notes as a text file beside it.
+        </dd>
+        <dt>pandas</dt>
+        <dd>
+          <code className="code-quiet">{`pd.read_csv(path, sep="\\t", skiprows=${String(preview.head)})`}</code>{" "}
+          <span className="muted">(the CSV: </span>
+          <code className="code-quiet">{`pd.read_csv(path, skiprows=${String(preview.head)})`}</code>
+          <span className="muted">)</span>
+        </dd>
+        <dt>R</dt>
+        <dd>
+          <code className="code-quiet">{`read.delim(path, skip = ${String(preview.head)})`}</code>{" "}
+          <span className="muted">(the CSV: </span>
+          <code className="code-quiet">{`read.csv(path, skip = ${String(preview.head)})`}</code>
+          <span className="muted">)</span>
+        </dd>
+      </dl>
+      <div className="file__actions">
+        {pending ? (
+          <span className="file__wait">Waiting for the names…</span>
+        ) : (
+          <span className="file__save">Save as</span>
+        )}
+        <Button
+          aria-label="Save the table as TSV"
+          onClick={() => {
+            saveTable("tsv");
+          }}
+          disabled={pending}
+        >
+          TSV
+        </Button>
+        <Button
+          aria-label="Save the table as CSV"
+          onClick={() => {
+            saveTable("csv");
+          }}
+          disabled={pending}
+        >
+          CSV
+        </Button>
+      </div>
+      <div className="file__actions">
+        <span className="file__save">For a spreadsheet</span>
+        <Button
+          aria-label="Save the table for a spreadsheet: CSV, header on line 1"
+          onClick={saveSheet}
+          disabled={pending}
+        >
+          CSV
+        </Button>
+        <Button aria-label="Save the table's notes as text" onClick={saveNotes} disabled={pending}>
+          Its notes (.txt)
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+/** The sentence for a methods section, with its copy, and IDTrack's reference (Text first, then BibTeX and RIS). */
+function Citing({ sentence, organism, bibtex }: { sentence: string; organism: string; bibtex: string }) {
+  const [copied, setCopied] = useState(false);
+  const copySentence = () => {
+    void navigator.clipboard.writeText(sentence).then(
+      () => {
+        setCopied(true);
+        window.setTimeout(() => {
+          setCopied(false);
+        }, 2000);
+      },
+      () => undefined,
+    );
+  };
+  return (
+    <>
+      <figure className="cite">
+        <figcaption className="cite__title setting__label">For a methods section</figcaption>
+        <blockquote className="cite__sentence">
+          {sentence.split(organism).map((piece, i) => (
+            <Fragment key={i}>
+              {i ? <i>{organism}</i> : null}
+              {piece}
+            </Fragment>
+          ))}
+        </blockquote>
+        <p className="cite__actions">
+          <Button onClick={copySentence}>{copied ? "Copied" : "Copy the sentence"}</Button>{" "}
+          <span className="muted cite__note" role="status">
+            {copied ? "The sentence is on the clipboard." : null}
+          </span>
+        </p>
+      </figure>
+      <figure className="cite">
+        <figcaption className="cite__title setting__label">IDTrack&rsquo;s reference</figcaption>
+        <p className="cite__lead">
+          As{" "}
+          <a href={docs.citation.source} target="_blank" rel="noreferrer">
+            its documentation gives it<span className="visually-hidden"> (opens in a new tab)</span>
+            <span aria-hidden="true">&nbsp;↗</span>
+          </a>
+          , with the version that answered here.
+        </p>
+        <CiteReference bibtex={bibtex} />
+      </figure>
+    </>
+  );
+}
+
+/** The other requests whose answers the table holds beside the batch's own: the names beside the genes, and what the
+ *  identifiers that convert to nothing were at their release. */
+function otherRequests(names: NamesState, lives: Lives | null): OtherRequest[] {
+  const list: OtherRequest[] = [];
+  if (names.names)
+    list.push({
+      about: `the ids in ${names.names.database} beside each gene (names_ columns): the ${String(names.asked.genes)} genes, read and answered at release ${String(names.asked.release)}`,
+      body: {
+        identifiers: names.asked.genes,
+        from_release: names.asked.release,
+        to_release: names.asked.release,
+        final_database: names.names.database,
+        from_database: null,
+        explain: false,
+        allow_bridges: false,
+        read_copies: false,
+      },
+      request_ids: names.names.requestIds,
+    });
+  if (lives?.requestIds.length)
+    list.push({
+      about: `what the identifiers that convert to nothing were at their release (last_release, name_at_read_release): ${lives.asked.map(([release, n]) => `${String(n)} at ${String(release)}`).join(", ")}, each read and answered at its release, with the paths${names.authority ? ` and in ${names.authority}` : ""}`,
+      body: {
+        identifiers: lives.asked.reduce((sum, [, n]) => sum + n, 0),
+        from_release: null,
+        to_release: null,
+        final_database: names.authority,
+        from_database: null,
+        explain: true,
+        allow_bridges: false,
+        read_copies: false,
+      },
+      request_ids: lives.requestIds,
+    });
+  return list;
+}
+
 /** The api's TSV as asked: its request, when, and its size. */
 type TsvAsked = BatchProvenance["tsv"] & { bytes: number };
 
@@ -2874,6 +3400,7 @@ function Downloads({
   description,
   answer,
   rows,
+  shown,
   names,
   lives,
   counts,
@@ -2883,6 +3410,8 @@ function Downloads({
   description: GraphDescription;
   answer: BatchAnswer;
   rows: BatchRow[];
+  /** The rows the table shows under its filter, where one is on. */
+  shown: Shown | null;
   names: NamesState;
   lives: Lives | null;
   counts: [string, number][];
@@ -2893,42 +3422,12 @@ function Downloads({
   const organism = description.organism;
   const version = useRequest("version", (signal, fresh) => api.version({ signal, fresh }));
   const tsv = useAction((signal, body: BatchRequest) => api.batchTsv(organism, body, signal));
-  const [copied, setCopied] = useState(false);
+  // With a filter on, the table saved is the rows shown (the default) or every row, as chosen.
+  const [which, setWhich] = useState<"shown" | "all">("shown");
+  const part = shown && which === "shown" ? shown : null;
+  const saved = part ? part.rows : rows;
+  const subset = part ? { of: part.of, words: part.words } : null;
   const resolvedTo = results[0]?.to_release ?? request.to_release ?? description.snapshot_release;
-  const others = (): OtherRequest[] => {
-    const list: OtherRequest[] = [];
-    if (names.names)
-      list.push({
-        about: `the ids in ${names.names.database} beside each gene (names_ columns): the ${String(names.asked.genes)} genes, read and answered at release ${String(names.asked.release)}`,
-        body: {
-          identifiers: names.asked.genes,
-          from_release: names.asked.release,
-          to_release: names.asked.release,
-          final_database: names.names.database,
-          from_database: null,
-          explain: false,
-          allow_bridges: false,
-          read_copies: false,
-        },
-        request_ids: names.names.requestIds,
-      });
-    if (lives?.requestIds.length)
-      list.push({
-        about: `what the identifiers that convert to nothing were at their release (last_release, name_at_read_release): ${lives.asked.map(([release, n]) => `${String(n)} at ${String(release)}`).join(", ")}, each read and answered at its release, with the paths${names.authority ? ` and in ${names.authority}` : ""}`,
-        body: {
-          identifiers: lives.asked.reduce((sum, [, n]) => sum + n, 0),
-          from_release: null,
-          to_release: null,
-          final_database: names.authority,
-          from_database: null,
-          explain: true,
-          allow_bridges: false,
-          read_copies: false,
-        },
-        request_ids: lives.requestIds,
-      });
-    return list;
-  };
   const provenance = () => {
     const made = batchProvenance({
       description,
@@ -2944,17 +3443,36 @@ function Downloads({
       tsv: tsvAsked
         ? { request_id: tsvAsked.request_id, server_timing: tsvAsked.server_timing, answered_at: tsvAsked.answered_at }
         : null,
-      others: others(),
+      others: otherRequests(names, lives),
     });
     const stamp = made.exported_at.slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
     return { made, stamp };
   };
+  // The table's files are named for what they hold: the whole batch, or the rows shown under the filter.
+  const tableName = (stamp: string) => `idtrack_${organism}_batch_${stamp}_${part ? "rows_shown" : "table"}`;
   const saveTable = (format: TableFormat) => {
     const { made, stamp } = provenance();
     saveText(
-      rowTable(rows, made, source, names.names, lives?.byRow ?? null, format),
-      `idtrack_${organism}_batch_${stamp}_table.${format}`,
+      rowTable(saved, made, source, names.names, lives?.byRow ?? null, { format, subset }),
+      `${tableName(stamp)}.${format}`,
       format === "tsv" ? "text/tab-separated-values" : "text/csv",
+    );
+  };
+  // For a spreadsheet: the CSV with its header on line 1, and its notes as a text file of their own.
+  const saveSheet = () => {
+    const { made, stamp } = provenance();
+    saveText(
+      rowTable(saved, made, source, names.names, lives?.byRow ?? null, { format: "csv", notes: false, subset }),
+      `${tableName(stamp)}_spreadsheet.csv`,
+      "text/csv",
+    );
+  };
+  const saveNotes = () => {
+    const { made, stamp } = provenance();
+    saveText(
+      `${tableNotes(saved, made, source, names.names, subset).join("\n")}\n`,
+      `${tableName(stamp)}_notes.txt`,
+      "text/plain",
     );
   };
   const saveProvenance = () => {
@@ -2988,26 +3506,14 @@ function Downloads({
   // The previews are the files' own first lines, made from the first rows (the files hold every row).
   const preview = useMemo(() => {
     const { made } = provenance();
-    const table = rowTable(rows.slice(0, 3), made, source, names.names, lives?.byRow ?? null);
-    // The lines of notes the files begin with, counted in the whole table (its notes define every code its rows
-    // write, so the first rows alone may hold fewer).
-    const whole = (format: TableFormat) =>
-      rowTable(rows, made, source, names.names, lives?.byRow ?? null, format)
-        .split("\n")
-        .findIndex((l) => !l.startsWith("#"));
-    const head = { tsv: whole("tsv"), csv: whole("csv") };
-    const columns = (table.split("\n").find((l) => !l.startsWith("#")) ?? "").split("\t").length;
-    return {
-      table: table
-        .split("\n")
-        .filter((l) => !l.startsWith("#"))
-        .join("\n"),
-      head,
-      columns,
-      provenance: JSON.stringify(made, null, 2),
-    };
+    const table = rowTable(saved.slice(0, 3), made, source, names.names, lives?.byRow ?? null, { notes: false });
+    // The lines of notes the files begin with: the notes of the whole table (they define every code its rows write,
+    // so the first rows alone may hold fewer).
+    const head = tableNotes(saved, made, source, names.names, subset).length;
+    const columns = (table.split("\n")[0] ?? "").split("\t").length;
+    return { table, head, columns, provenance: JSON.stringify(made, null, 2) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the provenance is read again on each save
-  }, [rows, source, names.names, lives, version.state]);
+  }, [saved, subset?.words, source, names.names, lives, version.state]);
   const jsonBytes = useMemo(() => new TextEncoder().encode(raw).length, [raw]);
   const sentence = (() => {
     const { made } = provenance();
@@ -3020,97 +3526,29 @@ function Downloads({
         request.final_database === null
           ? "as Ensembl genes"
           : `in ${databaseLabel(request.final_database)}, beside the Ensembl genes`,
+      subset: part ? { rows: part.rows.length, of: part.of, words: part.words } : null,
     });
   })();
-  const copySentence = () => {
-    void navigator.clipboard.writeText(sentence).then(
-      () => {
-        setCopied(true);
-        window.setTimeout(() => {
-          setCopied(false);
-        }, 2000);
-      },
-      () => undefined,
-    );
-  };
+  const bibtex = citationOf(docs.citation.bibtex, version.state === "done" ? version.answer.data : null);
   const timing = parseServerTiming(serverTiming);
   const app = timing.find((t) => t.name === "app" && t.dur !== null);
   return (
     <div className="batch-downloads">
       <ul className="files">
-        <li className="file">
-          <div className="file__head">
-            <span className="file__name">Download the table</span>
-            <span className="file__kind">one row per identifier</span>
-          </div>
-          <TablePreview text={preview.table} />
-          <p className="file__facts">
-            <Mono>{groupedInteger(rows.length)}</Mono> rows × <Mono>{preview.columns}</Mono> columns, in your order
-            {source?.separator ? ", your own columns first" : ""}; begun by <Mono>{preview.head.tsv}</Mono> lines that
-            start with <Mono>#</Mono>: where it came from, what each column holds and every code it writes. To read it,
-            skip them:
-          </p>
-          <dl className="file__read">
-            <dt>pandas</dt>
-            <dd>
-              <code className="code-quiet">{`pd.read_csv(path, sep="\\t", skiprows=${String(preview.head.tsv)})`}</code>{" "}
-              <span className="muted">(the CSV: </span>
-              <code className="code-quiet">{`pd.read_csv(path, skiprows=${String(preview.head.csv)})`}</code>
-              <span className="muted">)</span>
-            </dd>
-            <dt>R</dt>
-            <dd>
-              <code className="code-quiet">{`read.delim(path, skip = ${String(preview.head.tsv)})`}</code>{" "}
-              <span className="muted">(the CSV: </span>
-              <code className="code-quiet">{`read.csv(path, skip = ${String(preview.head.csv)})`}</code>
-              <span className="muted">)</span>
-            </dd>
-          </dl>
-          <div className="file__actions">
-            {namesPending ? (
-              <span className="file__wait">Waiting for the names…</span>
-            ) : (
-              <span className="file__save">Save as</span>
-            )}
-            <Button
-              aria-label="Save the table as TSV"
-              onClick={() => {
-                saveTable("tsv");
-              }}
-              disabled={namesPending}
-            >
-              TSV
-            </Button>
-            <Button
-              aria-label="Save the table as CSV"
-              onClick={() => {
-                saveTable("csv");
-              }}
-              disabled={namesPending}
-            >
-              CSV
-            </Button>
-          </div>
-        </li>
+        <TableFile
+          shown={shown}
+          which={which}
+          setWhich={setWhich}
+          rows={saved.length}
+          preview={preview}
+          ownColumns={Boolean(source?.separator)}
+          pending={namesPending}
+          saveTable={saveTable}
+          saveSheet={saveSheet}
+          saveNotes={saveNotes}
+        />
       </ul>
-      <figure className="cite">
-        <figcaption className="cite__title setting__label">For a methods section</figcaption>
-        <blockquote className="cite__sentence">
-          {sentence.split(organismName(organism)).map((part, i) => (
-            <Fragment key={i}>
-              {i ? <i>{organismName(organism)}</i> : null}
-              {part}
-            </Fragment>
-          ))}
-        </blockquote>
-        <p className="cite__actions">
-          <Button onClick={copySentence}>{copied ? "Copied" : "Copy the sentence"}</Button>{" "}
-          <span className="muted cite__note" role="status">
-            {copied ? "The sentence is on the clipboard." : null}
-          </span>
-          <Link to={href("/method", {})}>Cite IDTrack itself (Method)</Link>
-        </p>
-      </figure>
+      <Citing sentence={sentence} organism={organismName(organism)} bibtex={bibtex} />
       <Expandable
         className="batch-downloads__more"
         summary="For programs and provenance"

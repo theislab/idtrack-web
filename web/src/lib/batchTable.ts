@@ -218,6 +218,13 @@ export function batchRow(result: ConversionResult, index: number, vocabulary: Vo
   };
 }
 
+/** Every gene the rows reach, each once and sorted: the genes of each best answer and every other gene reached below
+ *  it. Whatever a row draws or a file writes of a gene's names is asked for all of them, never only for those a
+ *  closed row shows, so that no gene reached is drawn or written without the names it has. */
+export function reachedGenes(rows: readonly BatchRow[]): string[] {
+  return [...new Set(rows.flatMap((r) => [...r.genes, ...r.otherGenes]))].sort();
+}
+
 /** Each row's `shared`: the other rows, of another identifier, whose best answer shares a target with its own. */
 export function linkShared(rows: BatchRow[]): BatchRow[] {
   const byAnswer = new Map<string, number[]>();

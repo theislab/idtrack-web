@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { BatchRequest, BatchResponse, ConversionResult, NamesResponse } from "../src/api/types";
 import { BatchResults, type BatchAnswer } from "../src/components/BatchResults";
 import { NameMatches } from "../src/components/NameMatches";
+import { batchProvenance, methodsSentence, rowTable, tableNotes } from "../src/lib/batchExport";
 import {
   batchRows,
   DECIDED_ALONE,
@@ -18,6 +19,7 @@ import {
   matchPrefixes,
   readAt,
   readAtCounts,
+  reachedGenes,
   releaseHow,
   sortRows,
   statusCounts,
@@ -195,6 +197,79 @@ describe("the batch's rows", () => {
   });
 });
 
+describe("the names of the genes a batch reaches", () => {
+  it("are asked for every gene of a row, the best and every other one reached, not only the few a closed row shows", () => {
+    const rows = batchRows(batch("homo_sapiens"));
+    const genes = reachedGenes(rows);
+    for (const row of rows) for (const gene of [...row.genes, ...row.otherGenes]) expect(genes).toContain(gene);
+    expect(new Set(genes).size).toBe(genes.length);
+    // A row that leads to seven other genes: all seven are asked (a closed row shows three of them).
+    const [first] = rows;
+    if (!first) throw new Error("no row");
+    const others = Array.from({ length: 7 }, (_, i) => `ENSG0000000000${String(i)}.1`);
+    expect(reachedGenes([{ ...first, otherGenes: others }])).toEqual([...new Set([...first.genes, ...others])].sort());
+  });
+});
+
+describe("the table a batch saves", () => {
+  const graph = description("homo_sapiens");
+  const results = batch("homo_sapiens");
+  const dated = {
+    ...(results.find((r) => r.status === "not_found") ?? results[0]),
+    query_id: "1-Mar",
+  } as ConversionResult;
+  const all: ConversionResult[] = [...results, { ...dated, status: "not_found", graph_id: null, candidates: [] }];
+  const rows = batchRows(all, vocabulary);
+  const provenance = batchProvenance({
+    description: graph,
+    version: null,
+    request: { ...request(all), from_release: null },
+    requestId: "r1",
+    serverTiming: null,
+    answeredAt: "2026-11-28T00:00:00.000Z",
+    count: all.length,
+    source: null,
+    resolvedTo: 115,
+  });
+
+  it("for a spreadsheet: the header on line 1, the notes a file of their own", () => {
+    const sheet = rowTable(rows, provenance, null, null, null, { format: "csv", notes: false });
+    expect(sheet.split("\n")[0]?.startsWith("index,line,identifier,status")).toBe(true);
+    expect(sheet).not.toMatch(/^#/m);
+    const notes = tableNotes(rows, provenance, null, null);
+    const inline = rowTable(rows, provenance, null, null, null, { format: "csv" }).split("\n");
+    expect(inline.slice(0, notes.length)).toEqual(notes.map((n) => `# ${n}`));
+    expect(inline[notes.length]).toBe(sheet.split("\n")[0]);
+  });
+
+  it("carries the page's flag of a spreadsheet's date, its code defined in the notes", () => {
+    const table = rowTable(rows, provenance, null, null).split("\n");
+    const head = table.find((l) => l.startsWith("index\t"))?.split("\t") ?? [];
+    const line = table.find((l) => l.split("\t")[head.indexOf("identifier")] === "1-Mar")?.split("\t") ?? [];
+    expect(line[head.indexOf("evidence")]).toContain("spreadsheet_date");
+    expect(line[head.indexOf("evidence_words")]).toContain("looks like a spreadsheet date");
+    expect(tableNotes(rows, provenance, null, null).some((n) => n.startsWith("  spreadsheet_date "))).toBe(true);
+  });
+
+  it("names the filter of the rows it holds, in its notes and in the methods sentence", () => {
+    const shown = rows.slice(0, 2);
+    const subset = { of: rows.length, words: "those that need care" };
+    expect(tableNotes(shown, provenance, null, null, subset)).toContain(
+      `rows: 2 of the ${String(rows.length)} rows of the batch, those the page showed under its filter: those that need care`,
+    );
+    const sentence = methodsSentence({
+      provenance,
+      organismName: "Homo sapiens",
+      counts: [["converted", 2]],
+      statusWords: (status, n) => `${status} ${String(n)}`,
+      databaseWords: "as Ensembl genes",
+      subset: { ...subset, rows: 2 },
+    });
+    expect(sentence).toContain("were converted, each read at the release IDTrack inferred for it, to Ensembl release");
+    expect(sentence).toContain(`The table holds 2 of the ${String(rows.length)} rows: those that need care.`);
+  });
+});
+
 describe("the release axis", () => {
   for (const organism of ORGANISMS) {
     const graph = description(organism);
@@ -269,8 +344,49 @@ describe("the batch's figure", () => {
         expect(detail?.textContent).toContain(candidate.target);
       const spelling = /\b(None|True|False|null|undefined|NaN)\b/.exec(shownText());
       expect(spelling?.[0]).toBeUndefined();
+      // The opened row holds the way to its path; a score is written by the score component, never as a raw float.
+      if (results[withCandidates]?.graph_id)
+        expect(within(detail ?? document.body).getByRole("link", { name: /^Path/ })).toBeTruthy();
+      expect(detail?.textContent ?? "").not.toMatch(/\d\.\d{8,}/);
     });
   }
+
+  it("has one filter: a count's Show lights its chip in Filter and sort, and the head shows the sort without buttons", () => {
+    const results = batch("homo_sapiens");
+    render(
+      <VocabularyContext.Provider value={vocabulary}>
+        <BatchResults description={description("homo_sapiens")} answer={answerOf(results, null)} />
+      </VocabularyContext.Provider>,
+    );
+    // The tabs come before the tools in the reading order.
+    const tablist = screen.getByRole("tablist", { name: "The results" });
+    const toggle = screen.getByRole("button", { name: /^Filter and sort/ });
+    expect(tablist.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const region = screen.getByRole("region", { name: /^Results: / });
+    expect(
+      within(region)
+        .queryAllByRole("columnheader")
+        .some((h) => h.querySelector("button")),
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /^How the batch was answered/ }));
+    const show = screen.getAllByRole("button", { name: /^Show only these rows: / })[0];
+    if (!show) throw new Error("no count to show");
+    const label = /^Show only these rows: (.+), \d+$/.exec(show.getAttribute("aria-label") ?? "")?.[1] ?? "";
+    fireEvent.click(show);
+    expect(toggle.textContent).toContain("a filter is on");
+    fireEvent.click(toggle);
+    const counted = screen.getByRole("group", { name: "Show the rows by counted" });
+    const lit = within(counted)
+      .getAllByRole("button")
+      .filter((b) => b.getAttribute("aria-pressed") === "true");
+    expect(lit).toHaveLength(1);
+    // The chip lit is the count's (its short name), and pressing it again shows every row.
+    expect(label.length).toBeGreaterThan(0);
+    fireEvent.click(lit[0] ?? document.body);
+    expect(toggle.textContent).not.toContain("a filter is on");
+    // Beside each gene is one of the tools.
+    expect(screen.getByLabelText("Beside each gene")).toBeTruthy();
+  });
 
   it("states the server's time from its header", () => {
     const results = batch("sus_scrofa");

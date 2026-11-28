@@ -5,13 +5,14 @@
 // is asked, the page's head is its title alone and the answer the screen's subject. A gene id without its version is
 // answered by IDTrack's own reading: at a release, convert says which version is active there; without one, its
 // versions are offered, each with the releases its path gives, one press each.
-import { useEffect, useRef, useState, type RefObject, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from "react";
 import { api, ApiError } from "../api/client";
-import type { ConversionResult, GraphDescription } from "../api/types";
+import type { ConversionResult, GraphDescription, NamesResponse } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { NameMatches as Matches } from "../components/NameMatches";
 import { Button, Field, Mono, Skeleton, Switch, TextInput } from "../components/ui";
 import { Expandable } from "../components/v2/Expandable";
+import { HoverCard } from "../components/v2/HoverCard";
 import { Segmented } from "../components/v2/Segmented";
 import { nameExamples } from "../lib/batchExamples";
 import { useShowcase } from "../lib/showcase";
@@ -24,6 +25,7 @@ import { useOrganisms } from "../lib/organisms";
 import { organismName } from "../lib/organismNames";
 import { databaseLabel, sortDatabases } from "../lib/databases";
 import { href, navigate, useLocation } from "../lib/router";
+import { usePhone } from "../lib/usePhone";
 import { useRequest, type RequestState } from "../lib/useRequest";
 import "../styles/tables.css";
 
@@ -134,6 +136,25 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
     navigate(href("/names", { organism, ...kept, ask: plain ? null : next }), { replace: true });
   };
   const answered = question === "genes" ? Boolean(asked.name) : Boolean(asked.gene);
+  // Once a question is asked its form folds to one line that says it, as Convert and A list fold theirs; Change opens
+  // it, and the next question folds it again.
+  const [formOpen, setFormOpen] = useState(false);
+  const opened = formOpen || !answered;
+  const phone = usePhone();
+  const examplesOf = question === "genes" ? examples.names : examples.genes;
+  const tryThem = answered ? null : (
+    <TryExamples
+      label={question === "genes" ? "Try a name" : "Try a gene"}
+      values={examplesOf}
+      onPick={(value) => {
+        go(
+          question === "genes"
+            ? { name: value, fold_case: null, ask: null }
+            : { gene: value, release: null, ask: "names" },
+        );
+      }}
+    />
+  );
   return (
     <div className={`page page--names${answered ? " page--answered" : ""}`}>
       <NamesHead folded={answered} />
@@ -145,40 +166,61 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
           className="names-choice"
           label="The question"
           value={question}
-          onChange={choose}
+          onChange={(next) => {
+            setFormOpen(false);
+            choose(next);
+          }}
           options={[
             { value: "genes", label: "A name → its genes" },
             { value: "names", label: "A gene → its names" },
           ]}
         />
+        {opened ? null : (
+          <NamesFolded
+            question={question}
+            asked={question === "genes" ? asked.name : asked.gene}
+            release={asked.release}
+            foldCase={asked.foldCase}
+            onChange={() => {
+              setFormOpen(true);
+            }}
+          />
+        )}
         {question === "genes" ? (
           <div className="names-view" key="genes">
-            <Expandable className="names-about" summary="What this answers">
-              <p className="names-panel__intro">
-                Every gene of the reference sequence to which a database attaches the name, at which releases, and
-                whether as the name or as a synonym; for each gene, what the same databases call it at the graph&rsquo;s
-                last release.
-              </p>
-            </Expandable>
-            <NameForm
-              placeholder={examples.names[0] ?? ""}
-              databases={description.synonym_databases}
-              name={asked.name}
-              foldCase={asked.foldCase}
-              release={asked.release}
-              onSubmit={(name, foldCase, release) => {
-                go({ name: name || null, fold_case: foldCase ? "true" : null, release: release || null, ask: null });
-              }}
-            />
-            {asked.name ? null : (
-              <Examples
-                label="Try a name"
-                values={examples.names}
-                onPick={(name) => {
-                  go({ name, fold_case: null, ask: null });
-                }}
-              />
-            )}
+            {opened ? (
+              <>
+                <Expandable className="names-about" summary="What this answers">
+                  <p className="names-panel__intro">
+                    Every gene of the reference sequence to which a database attaches the name, at which releases, and
+                    whether as the name or as a synonym; for each gene, what the same databases call it at the
+                    graph&rsquo;s last release. The name is a symbol or an id of an external database
+                    {description.synonym_databases.length
+                      ? ` (${sortDatabases(description.synonym_databases).slice(0, 3).map(databaseLabel).join(", ")}, accessions…)`
+                      : ""}
+                    .
+                  </p>
+                  {phone ? tryThem : null}
+                </Expandable>
+                <NameForm
+                  placeholder={examples.names[0] ?? ""}
+                  name={asked.name}
+                  foldCase={asked.foldCase}
+                  release={asked.release}
+                  focus={formOpen}
+                  onSubmit={(name, foldCase, release) => {
+                    setFormOpen(false);
+                    go({
+                      name: name || null,
+                      fold_case: foldCase ? "true" : null,
+                      release: release || null,
+                      ask: null,
+                    });
+                  }}
+                />
+                {phone ? null : tryThem}
+              </>
+            ) : null}
             <div aria-busy={named.state === "loading"} ref={namedArea}>
               {notRelease ? (
                 <NotRelease
@@ -216,31 +258,32 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
           </div>
         ) : (
           <div className="names-view" key="names">
-            <Expandable className="names-about" summary="What this answers">
-              <p className="names-panel__intro">
-                Every name a database attaches to the gene itself (symbols, their synonyms, gene numbers such as
-                NCBI&rsquo;s), grouped as IDTrack lists them, at which releases. The accessions of its transcripts and
-                proteins (RefSeq, UniProt and others) are not names of the gene: convert the gene to their database to
-                get them.
-              </p>
-            </Expandable>
-            <GeneForm
-              genePlaceholder={examples.genes[0] ?? ""}
-              gene={asked.gene}
-              release={asked.release}
-              onSubmit={(gene, release) => {
-                go({ gene: gene || null, release: release || null, ask: "names" });
-              }}
-            />
-            {asked.gene ? null : (
-              <Examples
-                label="Try a gene"
-                values={examples.genes}
-                onPick={(gene) => {
-                  go({ gene, release: null, ask: "names" });
-                }}
-              />
-            )}
+            {opened ? (
+              <>
+                <Expandable className="names-about" summary="What this answers">
+                  <p className="names-panel__intro">
+                    Every name a database attaches to the gene itself (symbols, their synonyms, gene numbers such as
+                    NCBI&rsquo;s), grouped as IDTrack lists them, at which releases. The accessions of its transcripts
+                    and proteins (RefSeq, UniProt and others) are not names of the gene: convert the gene to their
+                    database to get them. The gene is written as Ensembl writes it at a release: its id, a dot and its
+                    version; without its version, give a release (the version active there is asked), or pick one of its
+                    versions.
+                  </p>
+                  {phone ? tryThem : null}
+                </Expandable>
+                <GeneForm
+                  genePlaceholder={examples.genes[0] ?? ""}
+                  gene={asked.gene}
+                  release={asked.release}
+                  focus={formOpen}
+                  onSubmit={(gene, release) => {
+                    setFormOpen(false);
+                    go({ gene: gene || null, release: release || null, ask: "names" });
+                  }}
+                />
+                {phone ? null : tryThem}
+              </>
+            ) : null}
             <div aria-busy={names.state === "loading"} ref={namesArea}>
               {notRelease ? (
                 <NotRelease
@@ -253,39 +296,18 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
               ) : null}
               {names.state === "loading" ? <TableSkeleton /> : null}
               {versions ? (
-                <VersionChoice
-                  organism={organism}
-                  first={description.releases[0] ?? description.snapshot_release}
-                  last={description.snapshot_release}
+                <UnversionedGene
+                  description={description}
+                  address={address}
                   gene={asked.gene}
                   versions={versions}
                   release={releaseValue}
                   versionAt={versionAt}
                   resolved={resolved}
+                  namesAt={namesAt}
                   pick={(version) => {
                     go({ gene: version, ask: "names" });
                   }}
-                />
-              ) : null}
-              {versions && resolved && namesAt.state === "loading" ? <TableSkeleton /> : null}
-              {versions && resolved && namesAt.state === "failed" ? (
-                <ErrorPanel error={namesAt.error} onRetry={namesAt.retry} context="The names" level={3} />
-              ) : null}
-              {versions && resolved && namesAt.state === "done" ? (
-                <Matches
-                  matches={namesAt.answer.data.matches}
-                  description={description}
-                  address={address}
-                  empty={
-                    <>
-                      No external database attaches a name to <Mono>{resolved}</Mono> on the reference sequence at
-                      release {releaseValue}.
-                    </>
-                  }
-                  asked={resolved}
-                  first="name"
-                  release={releaseValue}
-                  endpoint={`GET /api/v1/organisms/${organism}/names-of`}
                 />
               ) : null}
               {names.state === "failed" && !versions ? (
@@ -332,20 +354,143 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
   );
 }
 
+/** A gene id without its version: its versions to pick (or, at a release, the one IDTrack reads there), then the names
+ *  of the version read. */
+function UnversionedGene({
+  description,
+  address,
+  gene,
+  versions,
+  release,
+  versionAt,
+  resolved,
+  namesAt,
+  pick,
+}: {
+  description: GraphDescription;
+  address: Record<string, string>;
+  gene: string;
+  versions: string[];
+  release: number | null;
+  versionAt: RequestState<ConversionResult> & { retry: () => void };
+  resolved: string | null;
+  namesAt: RequestState<NamesResponse> & { retry: () => void };
+  pick: (version: string) => void;
+}) {
+  const organism = description.organism;
+  return (
+    <>
+      <VersionChoice
+        organism={organism}
+        first={description.releases[0] ?? description.snapshot_release}
+        last={description.snapshot_release}
+        gene={gene}
+        versions={versions}
+        release={release}
+        versionAt={versionAt}
+        resolved={resolved}
+        pick={pick}
+      />
+      {resolved && namesAt.state === "loading" ? <TableSkeleton /> : null}
+      {resolved && namesAt.state === "failed" ? (
+        <ErrorPanel error={namesAt.error} onRetry={namesAt.retry} context="The names" level={3} />
+      ) : null}
+      {resolved && namesAt.state === "done" ? (
+        <Matches
+          matches={namesAt.answer.data.matches}
+          description={description}
+          address={address}
+          empty={
+            <>
+              No external database attaches a name to <Mono>{resolved}</Mono> on the reference sequence at release{" "}
+              {release}.
+            </>
+          }
+          asked={resolved}
+          first="name"
+          release={release}
+          endpoint={`GET /api/v1/organisms/${organism}/names-of`}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** A question once asked, folded to one line that says it ("The name: INS · every release · exact letter case"), and
+ *  Change, which opens its form with the focus in its field. */
+function NamesFolded({
+  question,
+  asked,
+  release,
+  foldCase,
+  onChange,
+}: {
+  question: Question;
+  asked: string;
+  release: string;
+  foldCase: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <p className="names-folded">
+      <span>
+        {question === "genes" ? "The name: " : "The gene: "}
+        <Mono>{asked}</Mono> · {releaseWords(release)}
+        {question === "genes" ? ` · ${foldCase ? "any letter case" : "exact letter case"}` : ""}.
+      </span>{" "}
+      <Button variant="quiet" className="names-folded__change" aria-expanded="false" onClick={onChange}>
+        Change
+      </Button>
+    </p>
+  );
+}
+
+/** The release a question is asked at, in words. */
+const releaseWords = (release: string) => (release.trim() ? `at release ${release.trim()}` : "every release");
+
+/** A form's settings, folded in one line of words that says them (as the Convert page folds its own), a press away
+ *  from their fields. */
+function SettingsLine({
+  id,
+  open,
+  setOpen,
+  children,
+}: {
+  id: string;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="names-form__settings-toggle"
+      aria-expanded={open}
+      aria-controls={id}
+      onClick={() => {
+        setOpen(!open);
+      }}
+    >
+      <span className="names-form__settings-label">Settings</span>{" "}
+      <span className="names-form__settings-value">{children}</span>
+    </button>
+  );
+}
+
 function NameForm({
   name: addressName,
   foldCase: addressFoldCase,
   release: addressRelease,
   onSubmit,
   placeholder,
-  databases,
+  focus,
 }: {
   placeholder: string;
-  /** The graph's databases of names, named in the hint. */
-  databases: readonly string[];
   name: string;
   foldCase: boolean;
   release: string;
+  /** Put the focus in the field when the form appears (opened by Change). */
+  focus: boolean;
   onSubmit: (name: string, foldCase: boolean, release: string) => void;
 }) {
   // The form follows the address (a link, Back) without being made anew, so that a submit keeps its focus; a name
@@ -355,6 +500,9 @@ function NameForm({
   const [name, setNameState] = useState(() => draftOver("names.name", addressName));
   const [foldCase, setFoldCase] = useState(addressFoldCase);
   const [release, setRelease] = useState(addressRelease);
+  // The settings open by themselves where the address set one (a release, any letter case).
+  const settingsId = useId();
+  const [settingsOpen, setSettingsOpen] = useState(() => addressFoldCase || addressRelease.trim() !== "");
   if (synced !== addressKey) {
     setSynced(addressKey);
     setNameState(draftOver("names.name", addressName));
@@ -370,12 +518,10 @@ function NameForm({
     keepDraftOver("names.name", name.trim(), name.trim());
     onSubmit(name.trim(), foldCase, release.trim());
   };
+  const form = useFocusOnOpen(focus);
   return (
-    <form onSubmit={submit} noValidate className="names-form" aria-label="Genes a name names">
-      <Field
-        label="Name"
-        hint={`A symbol or an id of an external database${databases.length ? ` (${sortDatabases(databases).slice(0, 3).map(databaseLabel).join(", ")}, accessions…)` : ""}.`}
-      >
+    <form ref={form} onSubmit={submit} noValidate className="names-form" aria-label="Genes a name names">
+      <Field label="Name" className="names-form__field">
         {({ id, describedBy }) => (
           <TextInput
             id={id}
@@ -393,23 +539,28 @@ function NameForm({
           />
         )}
       </Field>
-      <ReleaseInput
-        value={release}
-        onChange={setRelease}
-        hint="Only the genes it names at this release. Empty: every release."
-      />
-      <div className="names-form__switch">
-        <Switch
-          checked={foldCase}
-          onChange={setFoldCase}
-          label="Ignore letter case"
-          hint="Also match the name written in other letter case (Ins, INS)."
-        />
-      </div>
       <div className="names-form__submit">
         <Button type="submit" variant="primary">
           Find genes
         </Button>
+      </div>
+      <SettingsLine id={settingsId} open={settingsOpen} setOpen={setSettingsOpen}>
+        {releaseWords(release)} · {foldCase ? "any letter case" : "exact letter case"}
+      </SettingsLine>
+      <div id={settingsId} className="names-form__settings" role="group" aria-label="Settings" hidden={!settingsOpen}>
+        <ReleaseInput
+          value={release}
+          onChange={setRelease}
+          hint="Only the genes it names at this release. Empty: every release."
+        />
+        <div className="names-form__switch">
+          <Switch
+            checked={foldCase}
+            onChange={setFoldCase}
+            label="Ignore letter case"
+            hint="Also match the name written in other letter case (Ins, INS)."
+          />
+        </div>
       </div>
     </form>
   );
@@ -420,16 +571,21 @@ function GeneForm({
   release: addressRelease,
   onSubmit,
   genePlaceholder,
+  focus,
 }: {
   genePlaceholder: string;
   gene: string;
   release: string;
+  /** Put the focus in the field when the form appears (opened by Change). */
+  focus: boolean;
   onSubmit: (gene: string, release: string) => void;
 }) {
   const addressKey = `${addressGene}|${addressRelease}`;
   const [synced, setSynced] = useState(addressKey);
   const [gene, setGene] = useState(addressGene);
   const [release, setRelease] = useState(addressRelease);
+  const settingsId = useId();
+  const [settingsOpen, setSettingsOpen] = useState(() => addressRelease.trim() !== "");
   if (synced !== addressKey) {
     setSynced(addressKey);
     setGene(addressGene);
@@ -439,12 +595,10 @@ function GeneForm({
     event.preventDefault();
     onSubmit(gene.trim(), release.trim());
   };
+  const form = useFocusOnOpen(focus);
   return (
-    <form onSubmit={submit} noValidate className="names-form names-form--gene" aria-label="Names of a gene">
-      <Field
-        label="Ensembl gene"
-        hint="The gene as Ensembl writes it at a release: its id, a dot and its version. Without its version, give a release (the version active there is asked), or pick one of its versions."
-      >
+    <form ref={form} onSubmit={submit} noValidate className="names-form names-form--gene" aria-label="Names of a gene">
+      <Field label="Ensembl gene" className="names-form__field">
         {({ id, describedBy }) => (
           <TextInput
             id={id}
@@ -462,18 +616,32 @@ function GeneForm({
           />
         )}
       </Field>
-      <ReleaseInput
-        value={release}
-        onChange={setRelease}
-        hint="Only the names that hold at this release. Empty: every release."
-      />
       <div className="names-form__submit">
         <Button type="submit" variant="primary">
           List names
         </Button>
       </div>
+      <SettingsLine id={settingsId} open={settingsOpen} setOpen={setSettingsOpen}>
+        {releaseWords(release)}
+      </SettingsLine>
+      <div id={settingsId} className="names-form__settings" role="group" aria-label="Settings" hidden={!settingsOpen}>
+        <ReleaseInput
+          value={release}
+          onChange={setRelease}
+          hint="Only the names that hold at this release. Empty: every release."
+        />
+      </div>
     </form>
   );
+}
+
+/** A form opened by Change: the focus goes into its field once it appears. */
+function useFocusOnOpen(focus: boolean) {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (focus) form.current?.querySelector<HTMLInputElement>(".names-form__field input")?.focus();
+  }, [focus]);
+  return form;
 }
 
 /** The field of the release a question is asked at (empty: every release). */
@@ -533,8 +701,8 @@ function versionsOf(error: unknown, gene: string): string[] | null {
 }
 
 /** A gene id without its version: at a release, the version IDTrack's convert reads there (its names follow); without
- *  one, every version the graph holds as a chip with the releases its path gives (one batch of the versions, each with
- *  its path), a press asking its names. */
+ *  one, every version the graph holds in one menu, each with the releases its path gives (one batch of the versions,
+ *  each with its path), a press asking its names. */
 function VersionChoice({
   organism,
   first,
@@ -615,37 +783,54 @@ function VersionChoice({
     );
   }
   const active = lives.state === "done" ? lives.answer.data : null;
+  const count = versions.length === 1 ? "one version" : `${groupedInteger(versions.length)} versions`;
   return (
-    <div className="names-version-choice" role="group" aria-labelledby="names-version-choice">
-      <p className="names-version-line" id="names-version-choice">
-        <Mono>{gene}</Mono> has {versions.length === 1 ? "one version" : `${groupedInteger(versions.length)} versions`}{" "}
-        in this graph: pick one, or give a release.
-      </p>
-      <ul className="names-version-chips">
-        {versions.map((version) => {
-          const runs = active?.get(version);
-          return (
-            <li key={version}>
-              <button
-                type="button"
-                className="chip names-version-chip"
-                onClick={() => {
-                  pick(version);
-                }}
-              >
-                <Mono>{version.slice(gene.trim().length)}</Mono>
-                {runs?.length ? (
-                  <span className="chip__count mono">
-                    {runs.map(([a, b]) => (a === b ? String(a) : `${String(a)}–${String(b)}`)).join(", ")}
-                  </span>
-                ) : null}
-                <span className="visually-hidden">{`: the names of ${version}`}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <p className="names-version-line names-version-choice">
+      <Mono>{gene}</Mono> is written without its version: pick one of its{" "}
+      <HoverCard
+        hover={false}
+        className="names-try__menu"
+        triggerClassName="names-versions-menu__button"
+        label={`${count} of ${gene}: pick one`}
+        trigger={
+          <>
+            {count}
+            <span className="names-try__mark" aria-hidden="true" />
+          </>
+        }
+      >
+        {(close) => (
+          <ul className="names-try__list names-versions-menu" aria-label={`The versions of ${gene}`}>
+            {versions.map((version) => {
+              const runs = active?.get(version);
+              return (
+                <li key={version}>
+                  <button
+                    type="button"
+                    className="names-try__value"
+                    onClick={() => {
+                      close();
+                      pick(version);
+                    }}
+                  >
+                    <Mono>{version.slice(gene.trim().length)}</Mono>
+                    <span className="names-versions-menu__releases mono">
+                      {runs?.length
+                        ? runs.map(([a, b]) => (a === b ? String(a) : `${String(a)}–${String(b)}`)).join(", ")
+                        : lives.state === "failed"
+                          ? "releases not given"
+                          : "…"}
+                    </span>
+                    <span className="visually-hidden">{`: the names of ${version}`}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </HoverCard>
+      , or give a release.
+    </p>
   );
 }
 
@@ -675,27 +860,47 @@ function useFollow(
   }, [settled, state, area, sentence, moveFocus]);
 }
 
-/** One-click examples under a form: identifiers of the Convert page's figures for this organism. */
-function Examples({ label, values, onPick }: { label: string; values: string[]; onPick: (value: string) => void }) {
-  // The row holds its height before the examples come (the showcase is asked beside the page), so that nothing under
-  // it moves when they arrive.
-  if (!values.length) return <p className="names-examples" aria-hidden="true" />;
+/** The examples of a question behind one control, Try a name (or a gene): a popover of the identifiers of the Convert
+ *  page's figures for this organism, a press of one asking it. The control stands before they come (the showcase is
+ *  asked beside the page), so nothing moves when they arrive. */
+function TryExamples({ label, values, onPick }: { label: string; values: string[]; onPick: (value: string) => void }) {
   return (
-    <p className="names-examples">
-      <span className="names-examples__label">{label}</span>
-      {values.map((value) => (
-        <button
-          key={value}
-          type="button"
-          className="example names-examples__value"
-          onClick={() => {
-            onPick(value);
-          }}
-        >
-          <Mono>{value}</Mono>
-        </button>
-      ))}
-    </p>
+    <div className="names-try">
+      <HoverCard
+        hover={false}
+        className="names-try__menu"
+        triggerClassName="names-try__button"
+        trigger={
+          <>
+            {label}
+            <span className="names-try__mark" aria-hidden="true" />
+          </>
+        }
+      >
+        {(close) =>
+          values.length ? (
+            <ul className="names-try__list" aria-label={label}>
+              {values.map((value) => (
+                <li key={value}>
+                  <button
+                    type="button"
+                    className="names-try__value"
+                    onClick={() => {
+                      close();
+                      onPick(value);
+                    }}
+                  >
+                    <Mono>{value}</Mono>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Reading this graph&rsquo;s examples…</p>
+          )
+        }
+      </HoverCard>
+    </div>
   );
 }
 

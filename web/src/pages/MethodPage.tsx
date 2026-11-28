@@ -5,6 +5,7 @@
 import { docsPage } from "../lib/links";
 import { useState } from "react";
 import { Absent, Button, CopyButton, Link, Mono, Prose, TableFrame } from "../components/ui";
+import { CiteReference } from "../components/CiteReference";
 import { Drawer } from "../components/v2/Drawer";
 import { Expandable } from "../components/v2/Expandable";
 import { HoverCard } from "../components/v2/HoverCard";
@@ -172,12 +173,7 @@ function Cite({ open, onClose }: { open: boolean; onClose: () => void }) {
           (<span className="mono">GET /api/v1/version</span>, <span className="mono">idtrack_version</span>), which the
           entry below carries. For IDTrack run as a package, its documentation says: <Prose text={docs.citation.note} />
         </p>
-        <div className="method-cite__copy">
-          <CopyButton text={bibtex} what="the citation in BibTeX" />
-        </div>
-        <pre className="raw raw--cite" role="region" aria-label="Citation in BibTeX" tabIndex={0}>
-          {bibtex}
-        </pre>
+        <CiteReference bibtex={bibtex} />
         {methodsSentence ? (
           <>
             <h3 className="method-sub method-cite__sub">For a methods section</h3>

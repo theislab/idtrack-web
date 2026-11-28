@@ -1225,6 +1225,22 @@ code {
   white-space: pre-wrap;
 }
 
+/* IDTrack's reference (components/CiteReference.tsx): its form (Text, BibTeX, RIS) and its copy on one head, then the
+   entry. */
+.cite-reference {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.cite-reference__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .limits__note {
   display: block;
   color: var(--ink-3);

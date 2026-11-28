@@ -76,6 +76,7 @@ export function Tabs({
   className = "",
   onChange,
   value,
+  tools,
 }: {
   items: TabItem[];
   /** The tab list's accessible name. */
@@ -87,6 +88,9 @@ export function Tabs({
   onChange?: (id: string) => void;
   /** The chosen tab, where the page holds the choice (with `onChange`). */
   value?: string;
+  /** Controls of the panels that stand after the tab list and before the panel, in the reading order (the page places
+   *  them; a batch's Filter and sort on the tab row). */
+  tools?: ReactNode;
 }) {
   const base = useId().replace(/:/g, "");
   const location = useLocation();
@@ -255,6 +259,7 @@ export function Tabs({
           />
         ) : null}
       </div>
+      {tools}
       {items
         .filter((t) => t === current || (t.keep && kept.includes(t.id)))
         .map((t) => (

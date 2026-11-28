@@ -9,7 +9,7 @@ import type { BatchRequest, GraphDescription, VersionResponse } from "../api/typ
 import type { Life } from "./batchLives";
 import { SEPARATOR_WORDS, type Separator } from "./batchList";
 import type { PathsRefused } from "./batchRun";
-import { eventsWords, releaseHow, type BatchRow } from "./batchTable";
+import { eventsWords, releaseHow, spreadsheetDate, type BatchRow } from "./batchTable";
 import { pythonFloat } from "./numbers";
 
 /** Where the identifiers of a batch came from: the column read of the list or table given, with the person's cells,
@@ -186,16 +186,39 @@ function cellOf(value: string | number | boolean | null, format: TableFormat): s
 /** A mark's label in plain words (its code spans without their backticks). */
 const plain = (text: string) => text.replace(/`/g, "");
 
-/** The table of one row per identifier, in the order given, begun by lines starting with `#` that give its
- *  provenance and define its columns (most readers skip them: R `comment.char = "#"`, pandas `comment="#"`). */
+/** The rows a table holds where they are a part of the batch: those the page shows under its filter, how many the
+ *  batch has in all, and the filter in words. */
+export interface TableSubset {
+  of: number;
+  words: string;
+}
+
+/** How a table is written: TSV (the default) or CSV; its notes (provenance, the columns, the codes) as lines starting
+ *  with `#` before its header, or left out (a spreadsheet's table, whose notes go to a file of their own,
+ *  `tableNotes`); the part of the batch it holds, where it is one. */
+export interface TableOptions {
+  format?: TableFormat;
+  notes?: boolean;
+  subset?: TableSubset | null;
+}
+
+/** The code and words a file writes for a not-found identifier in the form of a spreadsheet's date: the page's own
+ *  judgement of the form, not the api's. */
+const DATE_CODE = "spreadsheet_date";
+const DATE_WORDS = "looks like a spreadsheet date";
+
+/** The table of one row per identifier, in the order given, begun (unless `notes` is false) by lines starting with
+ *  `#` that give its provenance and define its columns (most readers skip them: R `comment.char = "#"`, pandas
+ *  `comment="#"`). */
 export function rowTable(
   rows: readonly BatchRow[],
   provenance: BatchProvenance,
   source: BatchSource | null,
   names: GeneNames | null,
   lives: ReadonlyMap<number, Life> | null = null,
-  format: TableFormat = "tsv",
+  options: TableOptions = {},
 ): string {
+  const format = options.format ?? "tsv";
   const request = provenance.request.body;
   const target = provenance.request.resolved.to_release;
   const database = request.final_database ?? "ensembl_gene";
@@ -247,6 +270,7 @@ export function rowTable(
     const runnerUp = r.decided_by ? r.candidates.find((c) => !c.best) : undefined;
     const life = lives?.get(row.index) ?? null;
     const lifeGene = life?.genes[0];
+    const dated = spreadsheetDate(row);
     return [
       row.index + 1,
       lineOf(row.index),
@@ -270,45 +294,76 @@ export function rowTable(
       eventsWords(row.crossed),
       lifeGene?.last ?? "",
       life?.names?.join(",") ?? "",
-      [...new Set(row.evidence.map((m) => m.kind))].join(";"),
-      row.evidence.map((m) => plain(m.label)).join("; "),
+      [...new Set(row.evidence.map((m) => m.kind)), ...(dated ? [DATE_CODE] : [])].join(";"),
+      [...row.evidence.map((m) => plain(m.label)), ...(dated ? [DATE_WORDS] : [])].join("; "),
       row.shared.map((j) => String(j + 1)).join(";"),
       r.reasons.join(";"),
     ].map((value) => cellOf(value, format));
   });
-  // Each class of evidence the file writes, with the api's text of it (`GET /api/v1/vocabulary`, `cautions`).
-  const kinds = new Map(rows.flatMap((row) => row.evidence.map((m) => [m.kind, m.meaning] as const)));
+  const notes = options.notes === false ? [] : tableNotes(rows, provenance, source, names, options.subset ?? null);
   const lines = [
-    `# ${provenance.about}`,
-    `# One row per identifier, in the order given; ${source ? sourceWords(source) : "one identifier per line."}`,
-    `# organism ${provenance.organism}; idtrack ${provenance.idtrack_version ?? "unknown"} (commit ${provenance.idtrack_commit ?? "unknown"}); api ${provenance.api_version ?? "unknown"}`,
-    `# graph content digest ${provenance.graph.content_digest ?? "unknown"}; snapshot release ${String(provenance.graph.snapshot_release)}; built ${provenance.graph.build_date ?? "at an unknown date"}`,
-    `# request ${provenance.request.method} ${provenance.request.path} ${JSON.stringify({ ...request, identifiers: `${String(request.identifiers.length)} identifiers: the column identifier` })}; answered at release ${String(target)}${request.from_release === null ? ", each identifier read at the release inferred for it" : ""}`,
-    `# answer request id ${provenance.answer.request_id ?? "none"}; answered ${provenance.answer.answered_at ?? "at an unknown time"}; exported ${provenance.exported_at}`,
-    ...(provenance.source_inference
-      ? [
-          `# from_release ${String(provenance.source_inference.release)} as IDTrack's source inference of the list gave it (POST /api/v1/organisms/${provenance.organism}/source-inference, request id ${provenance.source_inference.request_id ?? "none"}): releases ${provenance.source_inference.band.join(",")} cannot be told apart from it`,
-        ]
-      : []),
-    ...provenance.other_requests.map(
-      (o) => `# ${o.about}: request ids ${o.request_ids.map((id) => id ?? "none").join(", ")}`,
-    ),
-    "# index: the row's place in the list (# on the page); line: its line in what was given; shared_with: the index of every other row whose best answer shares a target with this one",
-    `# score: the score of the best answer's candidate of each gene (the product of Ensembl's mapping scores along its path), as the api sends it; runner_up_gene and runner_up_score: the first candidate below the best, which decided_by compares with it`,
-    ...(namesColumn && names
-      ? [
-          `# ${namesColumn}: the ids in ${names.database} of each gene at release ${String(target)} (genes separated by ; in the order of gene_at_${String(target)}, a gene's ids by ,), from a second request of the same endpoint with the genes as identifiers, read and answered at ${String(target)}`,
-        ]
-      : []),
-    `# other_genes: the genes of the candidates below the best answer (the identifier leads to them too); history_events: the steps of Ensembl's history on the best answer's path, in Ensembl's direction (old release->new release)${request.explain ? "" : ", empty: the batch was answered without its paths"}`,
-    "# last_release and name_at_read_release: for an identifier that converts to nothing, the last release of the gene it was at its release, and the name the organism's name authority gave it there",
-    "# status, match, from_release_how, decided_by, reasons and evidence are the api's codes (GET /api/v1/vocabulary); evidence holds the api's cautions of the result (what the answer rests on beyond Ensembl's history of the identifier as written), evidence_words each in words with its values:",
-    ...[...kinds].map(([k, meaning]) => `#   ${k}: ${meaning ?? "(the api gives no text for this code)"}`),
-    `# a cell that begins with = + - @ and is no number is written after an apostrophe, so that a spreadsheet shows it as text`,
+    ...notes.map((line) => `# ${line}`),
     header.map((h) => cellOf(h, format)).join(format === "tsv" ? "\t" : ","),
     ...body.map((cells) => cells.join(format === "tsv" ? "\t" : ",")),
   ];
   return `${lines.join("\n")}\n`;
+}
+
+/** The notes of a table of one row per identifier, one a line: where it came from (the server, the graph, the
+ *  request, every other request whose answers it holds, the part of the batch it holds) and what each column and each
+ *  code it writes means. A table that opens in a spreadsheet has them as a file of their own; the others begin with
+ *  them, each line after `# `. */
+export function tableNotes(
+  rows: readonly BatchRow[],
+  provenance: BatchProvenance,
+  source: BatchSource | null,
+  names: GeneNames | null,
+  subset: TableSubset | null = null,
+): string[] {
+  const request = provenance.request.body;
+  const target = provenance.request.resolved.to_release;
+  const namesColumn = names ? `names_${slug(names.database)}` : null;
+  // Each class of evidence the file writes, with the api's text of it (`GET /api/v1/vocabulary`, `cautions`).
+  const kinds = new Map(rows.flatMap((row) => row.evidence.map((m) => [m.kind, m.meaning] as const)));
+  const dated = rows.some(spreadsheetDate);
+  return [
+    provenance.about,
+    `One row per identifier, in the order given; ${source ? sourceWords(source) : "one identifier per line."}`,
+    ...(subset
+      ? [
+          `rows: ${String(rows.length)} of the ${String(subset.of)} rows of the batch, those the page showed under its filter: ${subset.words}`,
+        ]
+      : []),
+    `organism ${provenance.organism}; idtrack ${provenance.idtrack_version ?? "unknown"} (commit ${provenance.idtrack_commit ?? "unknown"}); api ${provenance.api_version ?? "unknown"}`,
+    `graph content digest ${provenance.graph.content_digest ?? "unknown"}; snapshot release ${String(provenance.graph.snapshot_release)}; built ${provenance.graph.build_date ?? "at an unknown date"}`,
+    `request ${provenance.request.method} ${provenance.request.path} ${JSON.stringify({ ...request, identifiers: `${String(request.identifiers.length)} identifiers: the column identifier` })}; answered at release ${String(target)}${request.from_release === null ? ", each identifier read at the release inferred for it" : ""}`,
+    `answer request id ${provenance.answer.request_id ?? "none"}; answered ${provenance.answer.answered_at ?? "at an unknown time"}; exported ${provenance.exported_at}`,
+    ...(provenance.source_inference
+      ? [
+          `from_release ${String(provenance.source_inference.release)} as IDTrack's source inference of the list gave it (POST /api/v1/organisms/${provenance.organism}/source-inference, request id ${provenance.source_inference.request_id ?? "none"}): releases ${provenance.source_inference.band.join(",")} cannot be told apart from it`,
+        ]
+      : []),
+    ...provenance.other_requests.map(
+      (o) => `${o.about}: request ids ${o.request_ids.map((id) => id ?? "none").join(", ")}`,
+    ),
+    "index: the row's place in the list (# on the page); line: its line in what was given; shared_with: the index of every other row whose best answer shares a target with this one",
+    `score: the score of the best answer's candidate of each gene (the product of Ensembl's mapping scores along its path), as the api sends it; runner_up_gene and runner_up_score: the first candidate below the best, which decided_by compares with it`,
+    ...(namesColumn && names
+      ? [
+          `${namesColumn}: the ids in ${names.database} of each gene at release ${String(target)} (genes separated by ; in the order of gene_at_${String(target)}, a gene's ids by ,), from a second request of the same endpoint with the genes as identifiers, read and answered at ${String(target)}; other_genes_${namesColumn}: the same of each gene of other_genes`,
+        ]
+      : []),
+    `other_genes: the genes of the candidates below the best answer (the identifier leads to them too); history_events: the steps of Ensembl's history on the best answer's path, in Ensembl's direction (old release->new release)${request.explain ? "" : ", empty: the batch was answered without its paths"}`,
+    "last_release and name_at_read_release: for an identifier that converts to nothing, the last release of the gene it was at its release, and the name the organism's name authority gave it there",
+    `status, match, from_release_how, decided_by, reasons and evidence are the api's codes (GET /api/v1/vocabulary)${dated ? `, but for ${DATE_CODE}` : ""}; evidence holds the api's cautions of the result (what the answer rests on beyond Ensembl's history of the identifier as written), evidence_words each in words with its values:`,
+    ...[...kinds].map(([k, meaning]) => `  ${k}: ${meaning ?? "(the api gives no text for this code)"}`),
+    ...(dated
+      ? [
+          `  ${DATE_CODE} (${DATE_WORDS}): the page's own judgement, not the api's: an identifier not found whose text has the form of a date a spreadsheet makes of a cell (1-Mar, Sep-2, 2023-09-02), as a symbol such as MARCH1 or SEPT2 becomes once opened in a spreadsheet; the form alone is judged and no symbol is guessed back: convert the column as its source wrote it`,
+        ]
+      : []),
+    `a cell that begins with = + - @ and is no number is written after an apostrophe, so that a spreadsheet shows it as text`,
+  ];
 }
 
 /** The sentence of a methods section that says what the batch did, written from the run: the number of identifiers and
@@ -320,23 +375,26 @@ export function methodsSentence({
   counts,
   statusWords,
   databaseWords,
+  subset = null,
 }: {
   provenance: BatchProvenance;
   organismName: string;
   counts: readonly [string, number][];
   statusWords: (status: string, n: number) => string;
   databaseWords: string;
+  /** The part of the batch a table saved with it holds, where it is one (the rows the page showed under a filter). */
+  subset?: (TableSubset & { rows: number }) | null;
 }): string {
   const body = provenance.request.body;
   const n = body.identifiers.length;
   const from =
     body.from_release === null
-      ? "each read at the release IDTrack inferred for it"
-      : `from Ensembl release ${String(body.from_release)}`;
+      ? ", each read at the release IDTrack inferred for it,"
+      : ` from Ensembl release ${String(body.from_release)}`;
   const date = (provenance.answer.answered_at ?? provenance.exported_at).slice(0, 10);
   const digest = provenance.graph.content_digest ? provenance.graph.content_digest.slice(0, 12) : "unknown";
   const outcome = counts.map(([status, count]) => statusWords(status, count)).join(", ");
-  return `${String(n)} gene identifier${n === 1 ? "" : "s"} of ${organismName} were converted ${from} to Ensembl release ${String(provenance.request.resolved.to_release)} (${databaseWords}) with IDTrack ${provenance.idtrack_version ?? "(version unknown)"} through its web server (api ${provenance.api_version ?? "unknown"}; graph content digest ${digest}; bridges ${body.allow_bridges ? "allowed" : "not allowed"}) on ${date}, with these statuses: ${outcome}.`;
+  return `${String(n)} gene identifier${n === 1 ? "" : "s"} of ${organismName} were converted${from} to Ensembl release ${String(provenance.request.resolved.to_release)} (${databaseWords}) with IDTrack ${provenance.idtrack_version ?? "(version unknown)"} through its web server (api ${provenance.api_version ?? "unknown"}; graph content digest ${digest}; bridges ${body.allow_bridges ? "allowed" : "not allowed"}) on ${date}, with these statuses: ${outcome}.${subset ? ` The table holds ${String(subset.rows)} of the ${String(subset.of)} rows: ${subset.words}.` : ""}`;
 }
 
 /** A database's name as a part of a column's name: letters and digits, the rest as `_`. */

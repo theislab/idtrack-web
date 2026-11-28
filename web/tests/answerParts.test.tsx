@@ -195,9 +195,10 @@ describe("citing one answer", () => {
   it("opens the citation from the answer's actions", async () => {
     show("convert_tp53");
     fireEvent.click(screen.getByRole("button", { name: /^Cite/ }));
-    expect((await screen.findByRole("region", { name: "Citation in BibTeX" })).textContent).toContain(
-      "@software{idtrack",
-    );
+    // The reference opens as plain text, for a reader without a reference manager; BibTeX and RIS are a press away.
+    expect((await screen.findByRole("region", { name: "Citation in text" })).textContent).toContain("[Software]");
+    fireEvent.click(screen.getByRole("radio", { name: "BibTeX" }));
+    expect(screen.getByRole("region", { name: "Citation in BibTeX" }).textContent).toContain("@software{idtrack");
     // The sentence waits for the server's versions (here none is recorded under that address: only the citation).
     expect(screen.getByRole("button", { name: /^Cite/ }).getAttribute("aria-expanded")).toBe("true");
   });

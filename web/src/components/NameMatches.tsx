@@ -19,6 +19,7 @@ import { placeLabels, type PlacedLabel } from "./figure/labels";
 import { useWidth } from "./figure/useWidth";
 import { Button, Link, Mono, TableFrame, TextInput } from "./ui";
 import { CaptionMore } from "./v2/CaptionMore";
+import { HoverCard } from "./v2/HoverCard";
 
 /** Genes drawn at first, and how many more each press draws. */
 const PAGE = 12;
@@ -63,9 +64,6 @@ export function NameMatches({
   const scale = <ReleaseScale axis={axis} bands={bands} marks={marks} highlight={pointed ?? []} />;
   return (
     <figure className="names-figure">
-      <div className="names-summary">
-        <Legend marks={marks.length > 0} />
-      </div>
       {first === "gene" ? (
         <GenesNamed
           matches={matches}
@@ -125,36 +123,51 @@ export function NameMatches({
           )}{" "}
           Behind the lanes, the assemblies that serve the releases; pointing at a lane names the first and last release
           of each run on the scale. As IDTrack lists them, from <Mono>{endpoint}</Mono>.
-        </CaptionMore>
+        </CaptionMore>{" "}
+        <HoverCard
+          className="names-key"
+          triggerClassName="names-key__button"
+          label="Key: reading the lanes"
+          trigger={<>Key</>}
+        >
+          <Legend marks={marks.length > 0} />
+        </HoverCard>
       </figcaption>
     </figure>
   );
 }
 
+/** The marks of the lanes, in the figure's Key card. */
 function Legend({ marks }: { marks: boolean }) {
   return (
-    <span className="names-legend" aria-hidden="true">
-      <span className="names-legend__item">
-        <span className="names-legend__swatch">
+    <ul className="names-legend">
+      <li className="names-legend__item">
+        <span className="names-legend__swatch" aria-hidden="true">
           <span className="rlane__run rlane__run--fill" />
         </span>
-        the name
-      </span>
-      <span className="names-legend__item">
-        <span className="names-legend__swatch">
+        filled: the database&rsquo;s name of the gene
+      </li>
+      <li className="names-legend__item">
+        <span className="names-legend__swatch" aria-hidden="true">
           <span className="rlane__run rlane__run--synonym" />
         </span>
-        a synonym
-      </span>
+        hatched: one of its synonyms
+      </li>
+      <li className="names-legend__item">
+        <span className="names-legend__swatch names-legend__swatch--tick" aria-hidden="true">
+          <span className="rlane__version" />
+        </span>
+        a tick: the gene&rsquo;s next version
+      </li>
       {marks ? (
-        <span className="names-legend__item">
-          <span className="names-legend__swatch names-legend__swatch--mark">
+        <li className="names-legend__item">
+          <span className="names-legend__swatch names-legend__swatch--mark" aria-hidden="true">
             <span className="rlane__mark" />
           </span>
           the release asked
-        </span>
+        </li>
       ) : null}
-    </span>
+    </ul>
   );
 }
 
@@ -220,7 +233,9 @@ function useToday(description: GraphDescription, groups: readonly GeneGroup[]) {
   return answer.state === "done" ? answer.answer.data : answer.state === "failed" ? "failed" : "loading";
 }
 
-function TodayLine({
+/** What a gene is called now, in its group's head: its name at the graph's last release (the first database of its
+ *  lanes that names it), whose card gives what each database of its lanes calls it there and the gene's versions. */
+function GeneNow({
   group,
   today,
   snapshot,
@@ -229,52 +244,66 @@ function TodayLine({
   today: Today | "failed" | "loading";
   snapshot: number;
 }) {
-  if (today === "loading") return <span className="names-today muted">Asking what it is called at {snapshot}…</span>;
-  if (today === "failed")
-    return <span className="names-today muted">What it is called at {snapshot}: the server did not say.</span>;
-  const databases = [...new Set(group.lanes.map((l) => l.database))];
-  const parts = databases.flatMap((database) => {
-    const found = today.byDatabase.get(database)?.get(group.gene);
-    return found ? [{ database, ...found }] : [];
-  });
-  if (!parts.length) return null;
+  const parts =
+    typeof today === "string"
+      ? []
+      : [...new Set(group.lanes.map((l) => l.database))].flatMap((database) => {
+          const found = today.byDatabase.get(database)?.get(group.gene);
+          return found ? [{ database, ...found }] : [];
+        });
+  const symbol = parts.find((p) => p.targets.length)?.targets[0] ?? null;
   const genes = [...new Set(parts.flatMap((p) => p.genes))];
+  const versions = `${group.versions.length === 1 ? "1 version" : `${String(group.versions.length)} versions`} ${versionsWords(group.versions)}`;
   return (
-    <span className="names-today">
-      <span className="names-today__label">at {snapshot}</span>{" "}
-      {genes.length ? (
-        <>
-          {genes.slice(0, 3).map((g, i) => (
-            <span key={g}>
-              {i ? ", " : ""}
-              <Mono strong>{g}</Mono>
-            </span>
-          ))}
-          {genes.length > 3 ? ` and ${String(genes.length - 3)} more` : ""}
-        </>
-      ) : (
-        <span>{statusTitle(parts[0]?.status ?? "no_conversion")}: no gene</span>
-      )}
-      {parts.map((p) => (
-        <span key={p.database} className="names-today__db">
-          {" · "}
-          {p.targets.length ? (
-            <>
-              {p.targets.slice(0, 3).map((t, i) => (
-                <span key={t}>
+    <HoverCard
+      className="names-now"
+      triggerClassName={`names-now__button${symbol ? " mono" : ""}`}
+      label={`${group.gene}: ${symbol ? `${symbol}, ` : ""}what it is called at ${String(snapshot)}, and its versions`}
+      trigger={symbol ?? (today === "loading" ? "…" : `at ${String(snapshot)}`)}
+    >
+      <p className="names-now__lead">
+        At release <Mono>{snapshot}</Mono>, the graph&rsquo;s last
+        {today === "loading" ? ": asking…" : today === "failed" ? ": the server did not say." : ""}
+      </p>
+      {parts.length ? (
+        <ul className="names-now__list">
+          {genes.length ? (
+            <li>
+              {genes.slice(0, 3).map((g, i) => (
+                <span key={g}>
                   {i ? ", " : ""}
-                  <Mono strong>{t}</Mono>
+                  <Mono strong>{g}</Mono>
                 </span>
               ))}
-              {p.targets.length > 3 ? ` and ${String(p.targets.length - 3)} more` : ""}
-            </>
+              {genes.length > 3 ? ` and ${String(genes.length - 3)} more` : ""}
+            </li>
           ) : (
-            <span className="muted">none</span>
-          )}{" "}
-          <span className="muted">in {databaseLabel(p.database)}</span>
-        </span>
-      ))}
-    </span>
+            <li>{statusTitle(parts[0]?.status ?? "no_conversion")}: no gene</li>
+          )}
+          {parts.map((p) => (
+            <li key={p.database}>
+              {p.targets.length ? (
+                <>
+                  {p.targets.slice(0, 3).map((t, i) => (
+                    <span key={t}>
+                      {i ? ", " : ""}
+                      <Mono strong>{t}</Mono>
+                    </span>
+                  ))}
+                  {p.targets.length > 3 ? ` and ${String(p.targets.length - 3)} more` : ""}
+                </>
+              ) : (
+                <span className="muted">none</span>
+              )}{" "}
+              <span className="muted">in {databaseLabel(p.database)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="names-now__versions">
+        The name is attached to <Mono>{versions}</Mono>.
+      </p>
+    </HoverCard>
   );
 }
 
@@ -343,29 +372,6 @@ function GenesNamed({
             at release <Mono>{release}</Mono>
           </>
         ) : null}
-        {groups.length <= 4 ? (
-          <>
-            :{" "}
-            {groups.map((g, i) => {
-              const now = renamedNow(g, today, asked);
-              return (
-                <span key={g.gene}>
-                  {i ? (i === groups.length - 1 ? " and " : ", ") : ""}
-                  <Mono>{g.gene}</Mono> at {releaseRanges(g.releases)}
-                  {now ? (
-                    <>
-                      {" "}
-                      <span className="names-verdict__now">
-                        (named <Mono strong>{now.names.join(", ")}</Mono> in {databaseLabel(now.database)} at{" "}
-                        {description.snapshot_release})
-                      </span>
-                    </>
-                  ) : null}
-                </span>
-              );
-            })}
-          </>
-        ) : null}
         .
       </p>
       {groups.length > PAGE ? (
@@ -419,12 +425,8 @@ function GenesNamed({
                     >
                       <Mono strong>{group.gene}</Mono>
                     </Link>
-                    <span className="names-gene__versions">
-                      {group.versions.length === 1 ? "1 version" : `${String(group.versions.length)} versions`}{" "}
-                      <Mono>{versionsWords(group.versions)}</Mono>
-                    </span>
+                    <GeneNow group={group} today={today} snapshot={description.snapshot_release} />
                   </span>
-                  <TodayLine group={group} today={today} snapshot={description.snapshot_release} />
                   <Link
                     className="row-link names-gene__convert"
                     to={convertHref(organism, plainConversion(group.gene))}
@@ -470,24 +472,6 @@ function GenesNamed({
       ) : null}
     </>
   );
-}
-
-/** What a database that gives the name to the gene (as its name, not a synonym) calls the gene at the graph's last
- *  release, where that is another name than the one asked (in any letter case): the first such database in the order of the lanes. */
-function renamedNow(
-  group: GeneGroup,
-  today: Today | "failed" | "loading",
-  asked: string,
-): { database: string; names: string[] } | null {
-  if (typeof today === "string" || !asked) return null;
-  for (const lane of group.lanes) {
-    if (lane.synonym) continue;
-    const found = today.byDatabase.get(lane.database)?.get(group.gene);
-    // Compared without letter case: a name asked in other letter case is the same name.
-    const same = found?.targets.some((t) => t.toLowerCase() === asked.toLowerCase());
-    if (found?.targets.length && !same) return { database: lane.database, names: found.targets };
-  }
-  return null;
 }
 
 /** The versions of a gene in short (`.4–.11` for a run of consecutive versions, else each). */

@@ -186,16 +186,13 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
     await chip.click();
   }
   await expect(rows).toHaveCount(data.batch.length);
-  if (isPhone(info)) await page.getByLabel("Sort by").selectOption("identifier|desc");
-  else {
-    await table.getByRole("button", { name: /^Identifier/ }).click();
-    await table.getByRole("button", { name: /^Identifier/ }).click();
-    await expect(table.locator("th[aria-sort=descending]")).toContainText("Identifier");
-  }
+  // The sort is chosen in Filter and sort, the one place that orders the rows; the head shows it, without buttons.
+  await page.getByLabel("Sort by").selectOption("identifier|desc");
+  if (!isPhone(info)) await expect(table.locator("th[aria-sort=descending]")).toContainText("Identifier");
+  await expect(table.locator("thead button")).toHaveCount(0);
   const sorted = [...data.batch].sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
   await expect(rows.first().locator("td").nth(1)).toContainText(sorted[0] ?? "");
-  if (isPhone(info)) await page.getByLabel("Sort by").selectOption("order|asc");
-  else await table.getByRole("button", { name: /^#/ }).click();
+  await page.getByLabel("Sort by").selectOption("order|asc");
 
   // A row opens to every candidate, ranked as the api ranks them, and links to the conversion with its path.
   const index = parsed.results.findIndex((r) => r.candidates.length > 0);
@@ -205,7 +202,7 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   const detail = page.locator(`#batch-detail-${index}`);
   await expect(detail).toBeVisible();
   for (const candidate of result?.candidates ?? []) await expect(detail).toContainText(candidate.target);
-  const link = rows.nth(index).getByRole("link", { name: `Path of ${result?.query_id ?? ""}` });
+  const link = detail.getByRole("link", { name: `Path of ${result?.query_id ?? ""}` });
   await expect(link).toHaveAttribute("href", new RegExp(`id=${encodeURIComponent(result?.query_id ?? "")}`));
   await expectAccessible(page);
   await shot(page, info, "25-batch-opened");
@@ -405,7 +402,8 @@ test("names: the genes a name names, then the names of one of them", async ({ pa
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
     .at(-1);
   await groups.first().locator(".names-gene__id").getByRole("link").click();
-  await expect(page.getByLabel("Ensembl gene", { exact: true })).toHaveValue(latest ?? "");
+  // Once asked, the form is folded to one line that says the question.
+  await expect(page.locator(".names-folded")).toContainText(`The gene: ${latest ?? ""}`);
   // One question at a time, each table named by what it holds: the names of the gene opened, and the genes the name
   // names one press back, both kept in the address.
   await expect(page.getByRole("region", { name: /^The names of / })).toHaveCount(1);
@@ -421,8 +419,10 @@ test("names: the genes a name names, then the names of one of them", async ({ pa
     const written = await first.locator(".names-exact__line").allInnerTexts();
     for (const m of answer.matches) expect(written.some((w) => w.includes(releaseRanges(m.releases)))).toBe(true);
   }
-  // What the databases call each gene at the graph's last release, asked of the server.
-  await expect(first.locator(".names-today").first()).toContainText("at ");
+  // What the databases call each gene at the graph's last release, asked of the server: in its head's card.
+  await first.locator(".names-now__button").first().click();
+  await expect(page.locator(".names-now .hovercard__card").first()).toContainText("At release");
+  await page.keyboard.press("Escape");
   const rows = first.locator("tr.names-lane-row");
   if (!isPhone(info)) {
     // The answer asked by the link is brought into view (a smooth scroll): hover once the page stands still.
