@@ -146,14 +146,12 @@ function ToolValues({ cell }: { cell: ToolCell }): ReactNode {
 /** A cell that cannot be set beside IDTrack's: no kept line has an answer. */
 function NotComparable({ cell }: { cell: ToolCell }) {
   return (
-    <>
-      <span className="tools__apart">
-        Not compared: no kept line has an answer, so its right lines (
-        <Rate published={cell.rate} counts={{ right: cell.right, wrong: cell.wrong + cell.error }} className="" />) are
-        those whose truth is nothing.{" "}
-        <a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>Why, in the family&apos;s reading</a>
-      </span>
-    </>
+    <span className="tools__apart">
+      Not compared: no kept line has an answer, so its right lines (
+      <Rate published={cell.rate} counts={{ right: cell.right, wrong: cell.wrong + cell.error }} className="" />) are
+      those whose truth is nothing.{" "}
+      <a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>Why, in the family&apos;s reading</a>
+    </span>
   );
 }
 
@@ -201,10 +199,10 @@ function ToolLines({ tool }: { tool: Tool }) {
 export function NotRanking() {
   return (
     <p className="bench-caveat bench-caveat--first" role="note">
-      <strong>Not a ranking of the tools.</strong> The lines ask what IDTrack answers: a string as the release it was
-      read at named it. Most tools read today&apos;s tables, so many of their disagreements with the truth are questions
-      they do not claim to answer; under each tool, the family&apos;s reading of a sample of them says how many (
-      <a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>the reading of the disagreements</a>).
+      <strong>Not a ranking of the tools.</strong> The lines ask what IDTrack answers, a string as its own release
+      named it; most tools read today&apos;s tables, so many of their disagreements are questions they do not claim
+      to answer, how many said under each tool (
+      <a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>the reading</a>).
     </p>
   );
 }
