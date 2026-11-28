@@ -52,7 +52,7 @@ CHAINS_PER_FAMILY = 3
 #: for (the hero draws the 18 most convoluted; Explore's figure draws the sets, a phone three).
 JOURNEY_FORMS = (("name", 10), ("version", 14), ("back", 8))
 #: The forms of query a chain gives (``showcase.RULE``).
-FORMS = ("forward", "version", "backward", "back", "name")
+FORMS = ("forward", "version", "backward", "back", "name", "today")
 
 
 def chains_of(content: lineages.LineagesFile, serving: dict[int, int]) -> list[dict[str, Any]]:
@@ -322,6 +322,9 @@ def candidates_of(
                 take(query_of(named[0], naming.release, None, naming.answer), "name", family)
                 if named[1] != naming.answer:
                     take(query_of(named[0], naming.release, None, named[1]), "name", family)
+                # Read without a release, a string is what it means today: where it named other genes at other
+                # releases, the answer says so.
+                take(query_of(named[0], None, None, None), "today", family)
         if (i + 1) % 20 == 0:
             log.info("%d of %d chains converted (%d conversions made, %d read).", i + 1, len(chains),
                      answers.converted, len(answers.known) - answers.converted)  # fmt: skip
