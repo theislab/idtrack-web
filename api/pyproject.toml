@@ -121,7 +121,7 @@ module = [
     "idtrack_web_api.guard", "idtrack_web_api.history", "idtrack_web_api.limits", "idtrack_web_api.monitor",
     "idtrack_web_api.openapi", "idtrack_web_api.schemas", "idtrack_web_api.server", "idtrack_web_api.service",
     "idtrack_web_api.showcase", "idtrack_web_api.tsv", "idtrack_web_api.vocabulary", "idtrack_web_api.writing",
-    "tests.*", "check_endpoints", "record_examples", "record_fixtures", "scan_features",
+    "tests.*", "check_endpoints", "make_showcase", "record_examples", "record_fixtures", "scan_features",
 ]
 disallow_any_explicit = false
 
