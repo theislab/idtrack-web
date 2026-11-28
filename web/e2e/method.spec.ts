@@ -3,6 +3,10 @@
 // never shows while it is being read, the index under the title leads to the sections below the stepper, and on a phone
 // the stepper is five dots. Its figures of accuracy say no more than their lines and keep every target accessible.
 import { expect, test } from "@playwright/test";
+import type { ConversionResult, GraphDescription, ShowcaseResponse, VocabularyResponse } from "../src/api/types";
+import { apiQuery } from "../src/lib/home/links";
+import { holdsStage, showcaseCase, STAGE_CASES, stageCase } from "../src/lib/method/cases";
+import { readVocabulary } from "../src/lib/vocabulary";
 import { expectAccessible } from "./helpers";
 
 const VIEWS = [
@@ -141,4 +145,52 @@ test("other tools: the caution first, then panel g; the comparison's limits as I
   // Beside each tool's reading of its wrong lines stands IDTrack's on the same row, one gesture from the tool's name.
   await page.getByRole("button", { name: "Its lines, read" }).first().click();
   await expect(page.locator(".tools__reading--idtrack").first()).toContainText("IDTrack on these lines");
+});
+test("each stage is drawn on the case its rule chooses from the showcase of the graph in view, linked to it", async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith("desktop-light"), "the rule is the same at every size");
+  const graphs = ((await (await page.request.get("/api/v1/organisms")).json()) as { organisms: GraphDescription[] })
+    .organisms;
+  const digests = new Map(graphs.map((g) => [g.organism, g.content_digest]));
+  const vocabulary = readVocabulary(
+    (await (await page.request.get("/api/v1/vocabulary")).json()) as VocabularyResponse,
+  );
+  for (const graph of graphs) {
+    const showcase = (await (
+      await page.request.get(`/api/v1/organisms/${graph.organism}/showcase`)
+    ).json()) as ShowcaseResponse;
+    for (const stage of ["read", "walk", "bridge", "rank", "answer"] as const) {
+      const chosen = showcaseCase(stage, showcase, vocabulary);
+      const documented = chosen ? null : stageCase(stage, digests);
+      const identifier = chosen?.query.identifier ?? documented?.query.identifier;
+      if (!identifier) continue;
+      if (chosen) expect(holdsStage(stage, chosen.result), `${graph.organism} ${stage}`).toBe(true);
+      await page.goto(`/method?stage=${stage}&organism=${graph.organism}`);
+      const figure = page.locator("figure.stage-case");
+      await figure.scrollIntoViewIfNeeded();
+      await expect(figure.locator(".stage-case__query")).toContainText(identifier);
+      await expect(figure.getByRole("link", { name: "Open this answer" })).toHaveAttribute(
+        "href",
+        new RegExp(`id=${encodeURIComponent(identifier)}`),
+      );
+      await expect(figure.locator(".stage-case__loading")).toHaveCount(0);
+      // A documented case stands under one line naming the graph it is from; a case of the showcase needs none.
+      await expect(figure.locator(".stage-case__elsewhere")).toHaveCount(documented ? 1 : 0);
+      if (stage === "rank") await expect(page.locator(".rank-fig__row--decides")).toHaveCount(1);
+      if (stage === "read") await expect(page.locator(".read-fig__step--matched")).toHaveCount(1);
+    }
+  }
+  // Every documented case of a graph this server holds with its digest still shows what it is drawn for.
+  for (const c of STAGE_CASES.filter((x) => digests.get(x.query.organism) === x.checkedOn)) {
+    const q = apiQuery(c.query);
+    const parameters = new URLSearchParams({ identifier: q.identifier, explain: "true" });
+    if (q.from_release !== null) parameters.set("from_release", String(q.from_release));
+    if (q.to_release !== null) parameters.set("to_release", String(q.to_release));
+    if (q.final_database !== null) parameters.set("final_database", q.final_database);
+    const result = (await (
+      await page.request.get(`/api/v1/organisms/${c.query.organism}/convert?${parameters.toString()}`)
+    ).json()) as ConversionResult;
+    expect(holdsStage(c.stage, result), `${c.stage}: ${c.query.identifier}`).toBe(true);
+  }
 });

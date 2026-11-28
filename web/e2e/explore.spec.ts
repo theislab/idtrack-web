@@ -18,10 +18,8 @@ import { readMatrix } from "../src/lib/explore/databaseMatrix";
 import { BENCHMARKS, comparable, familyRows, measuredGraph, rateText } from "../src/lib/benchmarks";
 import { handoffsOf, MAPPING_WORDS } from "../src/lib/explore/handoffs";
 import { historyColumns } from "../src/lib/explore/history";
-import { apiQuery } from "../src/lib/home/links";
 import { ensemblSteps, walksBack } from "../src/lib/path/steps";
 import { storiesOf } from "../src/lib/explore/gallery";
-import { holdsStage, STAGE_CASES, stageCase, walkCase } from "../src/lib/method/cases";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
 import { data, expectAccessible, shot } from "./helpers";
 
@@ -41,65 +39,6 @@ async function scrollThrough(page: Page): Promise<void> {
     }
   });
 }
-
-test("Method: every stage is drawn on the real answer its case claims, linked to it", async ({ page }, info) => {
-  const graphs = await organisms(page);
-  const digests = new Map(graphs.map((g) => [g.organism, g.content_digest]));
-  const shown = (["read", "bridge", "rank", "answer"] as const)
-    .map((stage) => stageCase(stage, digests))
-    .filter((c) => c !== null);
-  // The walk's case is the showcase's answer of the graph in view chosen by its stated measure: it walks through a
-  // split and is drawn, with its thread and replay.
-  const current = graphs.find((g) => g.organism === "homo_sapiens") ?? graphs[0];
-  if (current) {
-    const showcase = (await (
-      await page.request.get(`/api/v1/organisms/${current.organism}/showcase`)
-    ).json()) as ShowcaseResponse;
-    const walk = walkCase(showcase);
-    if (walk) {
-      expect(holdsStage("walk", walk.result)).toBe(true);
-      await page.goto(`/method?stage=walk&organism=${current.organism}`);
-      await scrollThrough(page);
-      const figure = page.locator("figure.stage-case");
-      await expect(figure).toContainText(walk.query.identifier);
-      await expect(figure.locator(".stage-fig .stage-thread__lit")).toHaveCount(1);
-      await figure.getByRole("button", { name: "Next step" }).click();
-      await expect(figure.locator(".stage-replay__readout")).toContainText(/^Step 1 of \d+/);
-    }
-  }
-  // Every case of a graph this server holds with its digest (the one drawn and those after it) still shows what it is
-  // drawn for.
-  for (const c of STAGE_CASES.filter((x) => digests.get(x.query.organism) === x.checkedOn)) {
-    const q = apiQuery(c.query);
-    const parameters = new URLSearchParams({ identifier: q.identifier, explain: "true" });
-    if (q.from_release !== null) parameters.set("from_release", String(q.from_release));
-    if (q.to_release !== null) parameters.set("to_release", String(q.to_release));
-    if (q.final_database !== null) parameters.set("final_database", q.final_database);
-    const result = (await (
-      await page.request.get(`/api/v1/organisms/${c.query.organism}/convert?${parameters.toString()}`)
-    ).json()) as ConversionResult;
-    expect(holdsStage(c.stage, result), `${c.stage}: ${c.query.identifier}`).toBe(true);
-  }
-  // One stage at a time: each stage's tab shows its figure.
-  await page.goto("/method");
-  for (const c of shown) {
-    await page.goto(`/method?stage=${c.stage}`);
-    await scrollThrough(page);
-    const figure = page.locator("figure.stage-case");
-    await expect(figure).toHaveCount(1);
-    await expect(figure).toContainText(c.query.identifier);
-    await expect(figure.getByRole("link", { name: "Open this answer" })).toHaveAttribute(
-      "href",
-      new RegExp(`id=${encodeURIComponent(c.query.identifier)}`),
-    );
-    await expect(figure.locator(".stage-case__loading")).toHaveCount(0);
-    if (c.stage === "rank") await expect(page.locator(".rank-fig__row--decides")).toHaveCount(1);
-    if (c.stage === "read") await expect(page.locator(".read-fig__step--matched")).toHaveCount(1);
-  }
-  expect(new Set(STAGE_CASES.map((c) => c.stage)).size).toBe(4);
-  await expectAccessible(page);
-  await shot(page, info, "28-method-stages");
-});
 
 test("Method: the benchmarks' rates as published, and whether this server's graphs are the ones measured", async ({
   page,

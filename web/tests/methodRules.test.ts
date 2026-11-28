@@ -1,4 +1,4 @@
-// The Method page's rules of what it may say and draw: the walk's case taken from the showcase by its stated measure;
+// The Method page's rules of what it may say and draw: each stage's case taken from the showcase by its stated rule;
 // the walk's thread, in the order taken; the other tools in words no wider than their evidence; a rate beside the share
 // of its lines judged; the parts of a truth read from IDTrack's own code; the vocabulary's three states.
 import { describe, expect, it } from "vitest";
@@ -16,7 +16,8 @@ import {
   idtrackWrongShare,
   comparable,
 } from "../src/lib/benchmarks";
-import { bestPathSize, holdsStage, walkCase } from "../src/lib/method/cases";
+import { holdsStage, showcaseCase, type Stage } from "../src/lib/method/cases";
+import { convolution } from "../src/lib/path/steps";
 import { litPoint, stageModel, stepLanes, threadLength, walkThread } from "../src/lib/method/stageFigure";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary } from "../src/lib/vocabulary";
 import { conversions, description, vocabularyResponse } from "./fixtures";
@@ -43,25 +44,57 @@ function showcaseOf(results: readonly ConversionResult[]): ShowcaseResponse {
   };
 }
 
-describe("the walk's case", () => {
-  it("is the showcase's answer that walks through a split without a bridge and passes the most ids and steps", () => {
-    const results = all.map((c) => c.result);
-    const chosen = walkCase(showcaseOf(results));
+describe("each stage's case", () => {
+  const results = all.map((c) => c.result);
+  const v = readVocabulary(vocabularyResponse());
+  const STAGES: Stage[] = ["read", "walk", "bridge", "rank", "answer"];
+
+  it("is the walk's most convoluted answer that walks through a split without a bridge, not the longest chain", () => {
+    const chosen = showcaseCase("walk", showcaseOf(results), v);
     const eligible = results.filter(
       (r) => holdsStage("walk", r) && !bestSteps(r).some((s) => s.kind === "bridge_near"),
     );
     expect(eligible.length).toBeGreaterThan(0);
     if (!chosen) throw new Error("no walk case chosen");
-    const size = bestPathSize(chosen.result);
-    for (const r of eligible) expect(bestPathSize(r)).toBeLessThanOrEqual(size);
-    expect(holdsStage("walk", chosen.result)).toBe(true);
-    // Whatever order the showcase gives them in, the same answer is chosen.
-    expect(walkCase(showcaseOf([...results].reverse()))?.result.query_id).toBe(chosen.result.query_id);
+    const c = convolution(chosen.result);
+    for (const r of eligible) {
+      const o = convolution(r);
+      expect(o.total < c.total || (o.total === c.total && o.history <= c.history)).toBe(true);
+    }
+    // An answer that is a long chain of new versions of one id but changes id once is never chosen over one that
+    // changes id, splits and merges more often, however many steps it takes.
+    const chain = eligible.reduce((a, b) => (bestSteps(b).length > bestSteps(a).length ? b : a));
+    if (convolution(chain).total < c.total) expect(chosen.result.query_id).not.toBe(chain.query_id);
+  }, 30_000);
+
+  it("shows what its stage draws, and is the same whatever order the showcase gives the answers in", () => {
+    for (const stage of STAGES) {
+      const chosen = showcaseCase(stage, showcaseOf(results), v);
+      if (!chosen) continue;
+      expect(holdsStage(stage, chosen.result), stage).toBe(true);
+      expect(showcaseCase(stage, showcaseOf([...results].reverse()), v)?.result.query_id, stage).toBe(
+        chosen.result.query_id,
+      );
+    }
+  }, 30_000);
+
+  it("ranks the rank stage by the latest criterion that decided, and the answer stage by its targets", () => {
+    const rank = showcaseCase("rank", showcaseOf(results), v);
+    const at = (r: ConversionResult) => v.criteria.findIndex((c) => c.code === r.decided_by);
+    if (rank)
+      for (const r of results.filter((x) => holdsStage("rank", x))) expect(at(r)).toBeLessThanOrEqual(at(rank.result));
+    const answer = showcaseCase("answer", showcaseOf(results), v);
+    const targets = (r: ConversionResult) => new Set(r.candidates.filter((c) => c.best).map((c) => c.target)).size;
+    if (answer)
+      for (const r of results.filter((x) => holdsStage("answer", x)))
+        expect(targets(r)).toBeLessThanOrEqual(targets(answer.result));
   }, 30_000);
 
   it("is none where the showcase holds no such answer", () => {
-    const plain = all.map((c) => c.result).filter((r) => !holdsStage("walk", r));
-    expect(walkCase(showcaseOf(plain))).toBeNull();
+    for (const stage of STAGES) {
+      const plain = results.filter((r) => !holdsStage(stage, r));
+      expect(showcaseCase(stage, showcaseOf(plain), v), stage).toBeNull();
+    }
   });
 });
 

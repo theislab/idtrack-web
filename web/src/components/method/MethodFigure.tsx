@@ -24,7 +24,8 @@ import { HistoryKinds } from "./HistoryKinds";
 import { RankFigure } from "./RankFigure";
 import { ReadFigure } from "./ReadFigure";
 import { StageCase } from "./StageCase";
-import { StageFigure, StageLegend } from "./StageFigure";
+import { StageFigure, StageKey } from "./StageFigure";
+import { pathBridges } from "../../lib/method/stageFigure";
 import "../../styles/evidence.css";
 
 function Meaning({ text }: { text: string | null | undefined }) {
@@ -187,18 +188,18 @@ function WalkPanel({ v }: { v: Vocabulary }) {
         caption={
           <>
             The best answer&apos;s path through Ensembl&apos;s history, each step where one version ends and the next
-            begins, drawn over the releases the path spans and two on each side (the strip above places them on the
-            graph&apos;s whole axis), over the bands of the assemblies that serve each release; Replay walks the thread
-            step by step; below, Ensembl&apos;s mapping score of each history step. Focus the figure and use the arrow
-            keys for each element&apos;s exact values. The case is the answer of this graph&apos;s showcase whose best
-            path walks through a split and passes the most ids and steps (bridges are the next stage).
+            begins, drawn over the releases the path spans and two on each side (where that is not every release, a
+            strip above places them on the graph&apos;s whole axis), over the bands of the assemblies that serve each
+            release (their releases on pointing at a name); Replay walks the thread step by step; below, Ensembl&apos;s
+            mapping score of each history step; every mark in the Key. Focus the figure and use the arrow keys for each
+            element&apos;s exact values.
           </>
         }
       >
         {({ result, graph }) => (
           <>
             <StageFigure result={result} graph={graph} replay />
-            <StageLegend result={result} graph={graph} replay />
+            <StageKey result={result} graph={graph} replay />
           </>
         )}
       </StageCase>
@@ -244,11 +245,9 @@ function WalkPanel({ v }: { v: Vocabulary }) {
  *  published mapping), the answer rests on the shared id and the chromosomes' names alone: said under the figure, in
  *  IDTrack's words, with its limitation. */
 function BridgePlaces({ result }: { result: ConversionResult }) {
-  const steps = result.path?.steps ?? [];
-  const near = steps.find((s) => s.kind === "bridge_near");
-  const far = steps.find((s) => s.kind === "bridge_far");
+  const [taken] = pathBridges(result);
   const bridge = (result.path?.bridges ?? []).find(
-    (b) => b.taken && b.source === near?.source && b.target === far?.target,
+    (b) => b.taken && b.source === taken?.source && b.target === taken.target,
   );
   const limitation = docs.limitations.items.find((l) => l.anchor === PLACES_LIMITATION);
   if (!bridge || bridge.places === "same_place" || !limitation) return null;
@@ -286,7 +285,7 @@ function BridgePanel({ v }: { v: Vocabulary }) {
         {({ result, graph }) => (
           <>
             <StageFigure result={result} graph={graph} />
-            <StageLegend result={result} graph={graph} />
+            <StageKey result={result} graph={graph} />
             <BridgePlaces result={result} />
             <BridgeChecks result={result} />
           </>
@@ -296,13 +295,13 @@ function BridgePanel({ v }: { v: Vocabulary }) {
         <StageAbout docs={stage.docs}>
           No record of Ensembl states a bridge: it is IDTrack&apos;s inference that one gene became the other, so it is
           taken only where the identifier is evidence of that. With the path, a result lists every bridge the search
-          considered, taken or refused, with its rule.
+          considered, allowed or refused, with its rule.
         </StageAbout>
         <Glossary
           lists={[
             ["the two steps of a bridge", 2],
-            ["the rules it is taken by", rules.filter(([, r]) => r.taken).length],
-            ["the rules it is refused by", rules.filter(([, r]) => !r.taken).length],
+            ["the rules that allow it", rules.filter(([, r]) => r.taken).length],
+            ["the rules that refuse it", rules.filter(([, r]) => !r.taken).length],
           ]}
         >
           <div className="method-columns">
@@ -311,7 +310,7 @@ function BridgePanel({ v }: { v: Vocabulary }) {
               entries={["bridge_near", "bridge_far"].map((code) => [code, v.stepReasons.get(code)])}
             />
             <TermList
-              title="Taken when"
+              title="Allowed when"
               entries={rules.filter(([, r]) => r.taken).map(([code, r]) => [code, r.meaning])}
             />
             <TermList
@@ -383,11 +382,11 @@ function AnswerPanel({ v }: { v: Vocabulary }) {
       <StageHead id="method-answer" stage={stage} />
       <StageCase
         stage="answer"
-        claim="The number read as its gene, then every id of the database asked attached to that gene."
+        claim="The identifier read as its gene, then every id of the database asked attached to that gene."
         caption={
           <>
-            The last steps of the answer, at the target release: the number is read as its gene through the database
-            that attaches it; each id of the database asked that IDTrack attaches to that gene there stands with the
+            The last steps of the answer, at the target release: the identifier is read as its gene through the
+            database that attaches it; each id of the database asked that IDTrack attaches to that gene there stands with the
             transcript and translation that carry it.
           </>
         }

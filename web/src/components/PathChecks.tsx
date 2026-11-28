@@ -1,4 +1,4 @@
-// What the search weighed beside the path drawn: every bridge it considered, taken or refused, with the rule of each
+// What the search weighed beside the path drawn: every bridge it considered, allowed or refused, with the rule of each
 // id the two genes shared and where the genes lie relative to each other, and the history steps it did not follow,
 // each with its rule. The values are the api's (`path.bridges`, `path.refused`); the meanings are idtrack's texts.
 import type { ExplainedPath } from "../api/types";
@@ -70,7 +70,7 @@ function BridgeTable({
       <TableFrame label={label} className="table-frame--cards">
         <table className="table table--bridges table--cards">
           <caption className="visually-hidden">
-            {label}: the gene it would leave, the gene it would enter, where the two lie, whether it was taken, and each
+            {label}: the gene it would leave, the gene it would enter, where the two lie, whether its rules allowed it, and each
             id the two genes shared with its rule.
           </caption>
           <thead>
@@ -78,7 +78,7 @@ function BridgeTable({
               <th scope="col">Leaves</th>
               <th scope="col">Enters</th>
               <th scope="col">Places</th>
-              <th scope="col">Taken</th>
+              <th scope="col">Allowed</th>
               <th scope="col">Through (id: rule)</th>
             </tr>
           </thead>
@@ -103,7 +103,7 @@ function BridgeTable({
                       {spaced(bridge.places)}
                     </span>
                   </td>
-                  <td data-label="Taken">
+                  <td data-label="Allowed">
                     <span className={`bridge-verdict bridge-verdict--${bridge.taken ? "taken" : "refused"}`}>
                       {yesNo(bridge.taken)}
                     </span>
@@ -152,16 +152,16 @@ export function BridgesConsidered({ path, model, id }: { path: ExplainedPath; mo
       <h3 className="figure-panel__subtitle" id={`${id}-bridges`}>
         Bridges the search considered{" "}
         <span className="muted">
-          {path.bridges.length}: {taken.length} taken, {refused.length} refused
+          {path.bridges.length}: {taken.length} allowed, {refused.length} refused
         </span>
       </h3>
       <p className="reading-part__lede">
         Where Ensembl&apos;s history leads to no gene at the target release, the search may leave a gene through an id
         it carries for another gene that carries it. Each pair of genes it considered, with every id they shared and the
-        rule that took or refused it: the bridges of the chosen path first, the versions of an id in their order.
+        rule that allowed or refused it: the bridges of the chosen path first, the versions of an id in their order.
       </p>
       {taken.length ? (
-        <BridgeTable bridges={taken} model={model} label="Bridges taken, one row per pair of genes" onPath={onPath} />
+        <BridgeTable bridges={taken} model={model} label="Bridges allowed, one row per pair of genes" onPath={onPath} />
       ) : null}
       {refused.length ? (
         <div className="bridges__refused">

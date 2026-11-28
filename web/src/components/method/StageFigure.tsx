@@ -11,6 +11,7 @@ import { useCallback, useId, useMemo, type ReactNode } from "react";
 import type { ConversionResult, GraphDescription } from "../../api/types";
 import { figureModel, type FigureStep } from "../../lib/explore/figureModel";
 import {
+  bridgeFar,
   litPoint,
   replayReadout,
   stageModel,
@@ -34,6 +35,7 @@ import { ScoreTrack } from "../figure/ScoreTrack";
 import { useRoving } from "../figure/roving";
 import { useWidth } from "../figure/useWidth";
 import { useReplay } from "../../lib/method/useReplay";
+import { FigureKey } from "./FigureKey";
 import { ReplayControls } from "./WalkReplay";
 
 interface Item {
@@ -122,6 +124,84 @@ function stageLegend(stage: StageModel, replay: boolean): LegendEntry[] {
   return entries;
 }
 
+type Bands_ = ReturnType<typeof assemblyBands>;
+
+/** The graph's whole axis, its assemblies and the window drawn below it, with leads to the window's ends: the window's
+ *  place on the whole axis, which its own release axis below does not show. */
+function Overview({
+  bands,
+  overview,
+  window: [w0, w1],
+  lead: [l0, l1],
+  x: [x0, x1],
+  top,
+}: {
+  bands: Bands_;
+  overview: ReturnType<typeof releaseScale>;
+  window: [number, number];
+  lead: [number, number];
+  x: [number, number];
+  top: number;
+}) {
+  return (
+    <g className="stage-fig__overview" aria-hidden="true">
+      {bands.map((b, i) => (
+        <rect
+          key={`${b.assembly}-${b.first}`}
+          x={overview.x(b.first - 0.5)}
+          y={8}
+          width={Math.max(0, overview.x(b.last + 0.5) - overview.x(b.first - 0.5))}
+          height={8}
+          className={i % 2 ? "stage-fig__ov-band stage-fig__ov-band--b" : "stage-fig__ov-band"}
+        />
+      ))}
+      <rect
+        x={overview.x(w0 - 0.5)}
+        y={4}
+        width={Math.max(0, overview.x(w1 + 0.5) - overview.x(w0 - 0.5))}
+        height={16}
+        className="stage-fig__ov-window"
+      />
+      <text x={x0} y={OVERVIEW} className="fig-text stage-fig__ov-text">
+        {overview.first}
+      </text>
+      <text x={x1} y={OVERVIEW} textAnchor="end" className="fig-text stage-fig__ov-text">
+        {overview.last}
+      </text>
+      <line x1={overview.x(w0 - 0.5)} x2={l0} y1={20} y2={top - 2} className="stage-fig__ov-lead" />
+      <line x1={overview.x(w1 + 0.5)} x2={l1} y1={20} y2={top - 2} className="stage-fig__ov-lead" />
+    </g>
+  );
+}
+
+/** Each assembly's releases on pointing at its name (the band's name stands written; its range is the axis's to say). */
+function BandRanges({
+  bands,
+  scale,
+  height,
+}: {
+  bands: Bands_;
+  scale: ReturnType<typeof releaseScale>;
+  height: number;
+}) {
+  return (
+    <g className="stage-fig__band-ranges" aria-hidden="true">
+      {bands.map((b) => (
+        <rect
+          key={`${b.assembly}-${b.first}`}
+          x={scale.x(b.first - 0.5)}
+          y={0}
+          width={Math.max(0, scale.x(b.last + 0.5) - scale.x(b.first - 0.5))}
+          height={height}
+          className="fig-hit"
+        >
+          <title>{`${b.name}: releases ${b.first}–${b.last}`}</title>
+        </rect>
+      ))}
+    </g>
+  );
+}
+
 export function StageFigure({
   result,
   graph,
@@ -149,7 +229,9 @@ function StageDrawing({ stage, graph, replay }: { stage: StageModel; graph: Grap
   const scale = releaseScale(window, x0, x1);
   const overview = releaseScale(graph.releases, x0, x1);
   const bands = assemblyBands(graph);
-  const top = OVERVIEW + 44;
+  // The overview strip places the window on the graph's whole axis: only where the window is not that whole axis.
+  const windowed = window.length < graph.releases.length;
+  const top = windowed ? OVERVIEW + 44 : 8;
   // The assemblies' names stand in a header of their own over the bands (two rows: the names that fit inside, then
   // those of the narrow bands), and the lanes start under it, so that no name is drawn on a lane, a bar or an edge. On a
   // phone each lane's id stands on a line of its own above its bar and above the mark of the identifier read.
@@ -215,7 +297,7 @@ function StageDrawing({ stage, graph, replay }: { stage: StageModel; graph: Grap
       y = laneY(to ?? 0) - 24;
     } else if (step.kind === "bridge_near" || step.kind === "bridge_far") {
       const near = model.steps.find((t) => t.step.kind === "bridge_near" && t.step.target === step.target) ?? s;
-      const far = model.steps.find((t) => t.step.kind === "bridge_far" && t.step.source === near.step.target) ?? s;
+      const far = bridgeFar(model.steps, near) ?? s;
       const a = stepLanes(stage, near).from ?? 0;
       const b = stepLanes(stage, far).to ?? 0;
       const ra = near.step.release ?? 0;
@@ -349,7 +431,7 @@ function StageDrawing({ stage, graph, replay }: { stage: StageModel; graph: Grap
   });
   const bridge = bridgeNode as { x: number; y: number; id: string } | null;
   const near = model.steps.find((s) => s.step.kind === "bridge_near");
-  const far = model.steps.find((s) => s.step.kind === "bridge_far");
+  const far = near ? bridgeFar(model.steps, near) : null;
   if (bridge && near && far) {
     const a = stepLanes(stage, near).from ?? 0;
     const b = stepLanes(stage, far).to ?? 0;
@@ -391,54 +473,16 @@ function StageDrawing({ stage, graph, replay }: { stage: StageModel; graph: Grap
           aria-label={`The path of ${query} from release ${result(model).from_release ?? "—"} to ${result(model).to_release}, drawn over releases ${window0} to ${window1}: ${model.steps.length} steps over ${lanes.length} stable ${lanes.length === 1 ? "id" : "ids"}. Arrow keys move along its genes and steps.`}
           className="stage-fig__svg"
         >
-          {/* The overview: the graph's whole axis, its assemblies, and the window drawn below. */}
-          <g className="stage-fig__overview" aria-hidden="true">
-            {bands.map((b, i) => (
-              <rect
-                key={`${b.assembly}-${b.first}`}
-                x={overview.x(b.first - 0.5)}
-                y={8}
-                width={Math.max(0, overview.x(b.last + 0.5) - overview.x(b.first - 0.5))}
-                height={8}
-                className={i % 2 ? "stage-fig__ov-band stage-fig__ov-band--b" : "stage-fig__ov-band"}
-              />
-            ))}
-            <rect
-              x={overview.x(window0 - 0.5)}
-              y={4}
-              width={Math.max(0, overview.x(window1 + 0.5) - overview.x(window0 - 0.5))}
-              height={16}
-              className="stage-fig__ov-window"
+          {windowed ? (
+            <Overview
+              bands={bands}
+              overview={overview}
+              window={[window0, window1]}
+              lead={[scale.x0 - scale.step / 2, scale.x1 + scale.step / 2]}
+              x={[x0, x1]}
+              top={top}
             />
-            <text x={x0} y={OVERVIEW} className="fig-text stage-fig__ov-text">
-              {overview.first}
-            </text>
-            <text x={x1} y={OVERVIEW} textAnchor="end" className="fig-text stage-fig__ov-text">
-              {overview.last}
-            </text>
-            <text
-              x={Math.min(x1 - 60, Math.max(x0 + 40, (overview.x(window0 - 0.5) + overview.x(window1 + 0.5)) / 2))}
-              y={OVERVIEW}
-              textAnchor="middle"
-              className="fig-text fig-text--sans stage-fig__ov-text"
-            >
-              drawn: {window0}–{window1}
-            </text>
-            <line
-              x1={overview.x(window0 - 0.5)}
-              x2={scale.x0 - scale.step / 2}
-              y1={20}
-              y2={top - 2}
-              className="stage-fig__ov-lead"
-            />
-            <line
-              x1={overview.x(window1 + 0.5)}
-              x2={scale.x1 + scale.step / 2}
-              y1={20}
-              y2={top - 2}
-              className="stage-fig__ov-lead"
-            />
-          </g>
+          ) : null}
           <defs>
             <clipPath id={clip}>
               <rect x={scale.x0 - scale.step / 2} y={0} width={scale.x1 - scale.x0 + scale.step} height={height} />
@@ -452,8 +496,10 @@ function StageDrawing({ stage, graph, replay }: { stage: StageModel; graph: Grap
               bottom={axisY - top}
               labelY={13}
               outerY={27}
+              ranges={false}
               view={[scale.x0 - scale.step / 2, scale.x1 + scale.step / 2]}
             />
+            <BandRanges bands={bands} scale={scale} height={NAMES} />
           </g>
           {lanes.map((lane, i) => (
             <text
@@ -561,7 +607,15 @@ function result(model: { result: ConversionResult }): ConversionResult {
   return model.result;
 }
 
-export function StageLegend({
+/** The marks each stage is about, kept beside the figure in short words; every other mark is in the figure's Key. */
+const ABOUT: Record<"walk" | "bridge", Record<string, string>> = {
+  walk: { version: "a new version", event: "a split or merge" },
+  bridge: { bridge: "the id a bridge passes through", gene: "a gene version, one lane per stable id" },
+};
+
+/** A stage figure's key: the two marks the stage is about, inline in short words, and every mark the figure draws, in
+ *  full, in the Key's hover card (also on focus and on a press). */
+export function StageKey({
   result: answer,
   graph,
   replay = false,
@@ -572,5 +626,15 @@ export function StageLegend({
 }) {
   const model = useMemo(() => figureModel(answer), [answer]);
   if (!model) return null;
-  return <FigureLegend entries={stageLegend(stageModel(model, graph), replay)} />;
+  const entries = stageLegend(stageModel(model, graph), replay);
+  const about = ABOUT[replay ? "walk" : "bridge"];
+  const inline = entries.filter((e) => e.key in about).map((e) => ({ ...e, text: about[e.key] ?? e.text }));
+  return (
+    <div className="stage-key">
+      <FigureLegend entries={inline} label="The marks this stage is about" />
+      <FigureKey what="every mark of the figure">
+        <FigureLegend entries={entries} label="Every mark of the figure" />
+      </FigureKey>
+    </div>
+  );
 }

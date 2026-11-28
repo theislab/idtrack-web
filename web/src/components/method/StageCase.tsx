@@ -1,21 +1,22 @@
-// A stage of the method seen on a real answer of this server. The walk's case is the showcase's answer of the graph in
-// view chosen by a stated measure (lib/method/cases.ts, `walkCase`: the showcase is asked when the panel comes into
-// view); every other stage's case is converted when the panel comes into view (with the path, as the Convert page asks
-// it). The head names the query and opens it on the Convert page; the answer, its line and the figure the stage gives
-// stand in the body, whose height is held while the answer comes (styles/method.css, by stage), so nothing above or
-// beside it moves; the caption says
-// its claim and the rest on a press, with the endpoint. A server that does not hold the graph a case was checked on
-// shows no case rather than a claim nobody checked, in a place as tall as the case's.
+// A stage of the method seen on a real answer of this server. Every stage's case is the answer of the showcase of the
+// graph in view chosen by the stage's stated rule (lib/method/cases.ts, `showcaseCase`: the showcase is asked when the
+// panel comes into view); where that showcase holds none, the stage's documented case is converted instead (with the
+// path, as the Convert page asks it) and a line above the figure names the graph it is from. The head names the query
+// and opens it on the Convert page; the answer, its line and the figure the stage gives stand in the body, whose height
+// is held while the answer comes (styles/method.css, by stage), so nothing above or beside it moves; the caption says
+// its claim and the rest on a press, with the rule and the endpoint. A server that does not hold the graph a
+// documented case was checked on shows no case rather than a claim nobody checked, in a place as tall as the case's.
 import { useId, type ReactNode } from "react";
 import { api } from "../../api/client";
 import type { ConversionResult, GraphDescription } from "../../api/types";
 import { apiAddress, apiQuery, caseHref, caseQueryOf } from "../../lib/home/links";
 import type { CaseQuery } from "../../lib/home/cases";
-import { holdsStage, stageCase, walkCase, type Stage } from "../../lib/method/cases";
+import { CASE_RULES, holdsStage, showcaseCase, stageCase, type Stage } from "../../lib/method/cases";
 import { commonName, organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
 import { useShowcase } from "../../lib/showcase";
 import { useInView } from "../../lib/useInView";
+import { useVocabulary } from "../../lib/vocabularyContext";
 import { useRequest } from "../../lib/useRequest";
 import { databaseLabel } from "../../lib/databases";
 import { Button, Link, Mono } from "../ui";
@@ -31,36 +32,71 @@ interface Asked {
   query: CaseQuery | null;
   result: ConversionResult | null;
   failed: { message: string; retry: () => void } | null;
-  /** The showcase was read and holds no answer of what the stage draws. */
+  /** Where the case comes from: the showcase of the graph in view, or the stage's documented case. */
+  from: "showcase" | "documented" | null;
+  /** The showcase was read and holds no answer of the stage, and no documented case of it is held either. */
   none?: boolean;
 }
 
-/** The walk's case, from the showcase of the graph in view (asked once the panel is in view). */
-function useWalk(organism: string | null, seen: boolean): Asked {
+/** The stage's case from the showcase of the graph in view (asked once the panel is in view): undefined while it is
+ *  read (and, for the stages whose rule reads IDTrack's orders, while the vocabulary is), null where it holds none. */
+function useShowcaseCase(stage: Stage, organism: string | null, seen: boolean): Asked | null | undefined {
   const showcase = useShowcase(seen ? organism : null);
-  if (!organism) return { query: null, result: null, failed: null };
+  const vocabulary = useVocabulary();
+  if (!organism) return null;
   if (showcase.state === "failed")
-    return { query: null, result: null, failed: { message: showcase.error.message, retry: showcase.retry } };
-  if (showcase.state !== "done") return { query: null, result: null, failed: null };
-  const found = walkCase(showcase.answer.data);
+    return {
+      query: null,
+      result: null,
+      from: "showcase",
+      failed: { message: showcase.error.message, retry: showcase.retry },
+    };
+  if (showcase.state !== "done" || vocabulary.state === "loading") return undefined;
+  const found = showcaseCase(stage, showcase.answer.data, vocabulary);
   return found
-    ? { query: caseQueryOf(organism, found.query), result: found.result, failed: null }
-    : { query: null, result: null, failed: null, none: true };
+    ? { query: caseQueryOf(organism, found.query), result: found.result, failed: null, from: "showcase" }
+    : null;
 }
 
-/** Another stage's case, converted once the panel is in view. */
-function useConverted(stage: Stage, digests: ReadonlyMap<string, string | null>, seen: boolean): Asked {
-  const chosen = stage === "walk" ? null : stageCase(stage, digests);
-  const key = chosen && seen ? `method|${JSON.stringify(chosen.query)}` : null;
+/** The stage's documented case, converted once the panel is in view and only where the showcase holds none
+ *  (`wanted`). */
+function useDocumented(stage: Stage, digests: ReadonlyMap<string, string | null>, wanted: boolean): Asked {
+  const chosen = wanted ? stageCase(stage, digests) : null;
+  const key = chosen ? `method|${JSON.stringify(chosen.query)}` : null;
   const answer = useRequest(key, (signal, fresh) => {
     // The key is null, and nothing is asked, without a case.
     if (!chosen) throw new Error("No case of this stage on this server.");
     return api.convert(chosen.query.organism, apiQuery(chosen.query), { signal, fresh });
   });
-  if (!chosen) return { query: null, result: null, failed: null };
+  if (!chosen) return { query: null, result: null, failed: null, from: null, none: wanted };
   if (answer.state === "failed")
-    return { query: chosen.query, result: null, failed: { message: answer.error.message, retry: answer.retry } };
-  return { query: chosen.query, result: answer.state === "done" ? answer.answer.data : null, failed: null };
+    return {
+      query: chosen.query,
+      result: null,
+      from: "documented",
+      failed: { message: answer.error.message, retry: answer.retry },
+    };
+  return {
+    query: chosen.query,
+    result: answer.state === "done" ? answer.answer.data : null,
+    failed: null,
+    from: "documented",
+  };
+}
+
+/** The case a stage draws: the showcase's, else the documented one. */
+function useStageCase(
+  stage: Stage,
+  organism: string | null,
+  digests: ReadonlyMap<string, string | null>,
+): Asked & {
+  ref: ReturnType<typeof useInView>["ref"];
+} {
+  const { ref, seen } = useInView();
+  const fromShowcase = useShowcaseCase(stage, organism, seen);
+  const documented = useDocumented(stage, digests, seen && fromShowcase === null);
+  if (fromShowcase === undefined) return { query: null, result: null, failed: null, from: null, ref };
+  return { ...(fromShowcase ?? documented), ref };
 }
 
 /** The answer's line: what the query is answered by, at which release (a tie said as one). */
@@ -104,6 +140,25 @@ function AnswerLine({ result, readAt }: { result: ConversionResult; readAt: bool
   );
 }
 
+/** Where the showcase of the graph in view holds no answer of the stage: one line above the figure naming the graph its
+ *  documented case is from. */
+function FromElsewhere({ inView, organism }: { inView: string; organism: string }) {
+  return (
+    <p className="stage-case__elsewhere">
+      The showcase of the <em>{organismName(inView)}</em> graph holds no answer of this stage: this is IDTrack&apos;s
+      documented case
+      {inView === organism ? (
+        ""
+      ) : (
+        <>
+          , from the <em>{organismName(organism)}</em> graph
+        </>
+      )}
+      .
+    </p>
+  );
+}
+
 export function StageCase({
   stage,
   claim,
@@ -119,19 +174,18 @@ export function StageCase({
 }) {
   const { organisms, current } = useOrganisms();
   const digests = new Map(organisms.map((o) => [o.organism, o.content_digest]));
-  const { ref, seen } = useInView();
   const headId = useId();
-  const walk = useWalk(stage === "walk" ? (current?.organism ?? null) : null, seen);
-  const converted = useConverted(stage, digests, seen);
-  const asked = stage === "walk" ? walk : converted;
-  // The walk's query is known once the showcase is read; the head holds the graph's name until then.
-  const organism = stage === "walk" ? (current?.organism ?? null) : asked.query?.organism;
+  const inView = current?.organism ?? null;
+  const asked = useStageCase(stage, inView, digests);
+  const { ref } = asked;
+  // The case's graph once it is known; until then the graph in view, whose showcase is asked first.
+  const organism = asked.query?.organism ?? inView;
   const graph = organisms.find((o) => o.organism === organism) ?? null;
   // Before the server's graphs are known (the page's frame, drawn before its code runs), the figure's place is held as
   // tall as it will be while its answer comes, so the page does not move when it arrives.
-  if (!organisms.length)
+  if (!organisms.length || !graph)
     return (
-      <figure className={`stage-case stage-case--${stage}`} aria-hidden="true">
+      <figure className={`stage-case stage-case--${stage}`} ref={ref} aria-hidden="true">
         <div className="stage-case__head">
           <p className="stage-case__query">
             <span className="stage-case__pending">A real answer</span>
@@ -140,14 +194,15 @@ export function StageCase({
         <div className="stage-case__body stage-case__body--waiting" />
       </figure>
     );
-  // A server that does not hold the graph this stage's case was checked on shows no case rather than a claim nobody
-  // checked; the figure's place stays as tall as it was held, so nothing under it moves.
-  if (!graph || (stage !== "walk" && !asked.query))
+  // Neither the showcase of the graph in view nor a graph this server holds with the documented case's digest gives a
+  // case: no case is drawn rather than a claim nobody checked; the figure's place stays as tall as it was held.
+  if (asked.none)
     return (
-      <figure className={`stage-case stage-case--${stage}`}>
+      <figure className={`stage-case stage-case--${stage}`} ref={ref}>
         <div className="stage-case__body stage-case__body--waiting">
           <p className="stage-case__failed">
-            This server does not hold the graph this stage&apos;s case was checked on (by its content digest), so no
+            The showcase of the <em>{organismName(inView ?? graph.organism)}</em> graph holds no answer of this stage,
+            and this server does not hold the graph its documented case was checked on (by its content digest), so no
             case is drawn here; the stage is described above and its terms below.
           </p>
         </div>
@@ -183,16 +238,13 @@ export function StageCase({
               Try again
             </Button>
           </p>
-        ) : asked.none ? (
-          <p className="stage-case__failed">
-            The showcase of this graph holds no answer whose best path walks through a split without a bridge.
-          </p>
         ) : result && holds === false ? (
           <p className="stage-case__failed">
             This server&apos;s answer no longer shows what this stage is drawn for; it is not drawn here.
           </p>
         ) : result ? (
           <>
+            {asked.from === "documented" && inView ? <FromElsewhere inView={inView} organism={graph.organism} /> : null}
             {/* The reading stage draws the release read itself. */}
             <AnswerLine result={result} readAt={stage !== "read"} />
             {children({ result, graph })}
@@ -205,9 +257,13 @@ export function StageCase({
       </div>
       <figcaption className="stage-case__caption fig-caption">
         <CaptionMore lead={claim}>
-          {caption} The answer this server gave when the panel came into view. Source:{" "}
+          {caption}{" "}
+          {asked.from === "documented"
+            ? "The case is IDTrack's documented case of this stage, since the showcase of the graph in view holds none."
+            : `The case is, ${CASE_RULES[stage]}.`}{" "}
+          The answer this server gave when the panel came into view. Source:{" "}
           <span className="mono stage-case__source">
-            GET {stage === "walk" ? `/api/v1/organisms/${graph.organism}/showcase` : q ? apiAddress(q) : ""}
+            GET {asked.from === "documented" && q ? apiAddress(q) : `/api/v1/organisms/${graph.organism}/showcase`}
           </span>
         </CaptionMore>
       </figcaption>

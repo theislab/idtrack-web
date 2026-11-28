@@ -11,6 +11,7 @@ import { useVocabulary } from "../../lib/vocabularyContext";
 import { GlyphSwatch, StepGlyph } from "../figure/glyphs";
 import { Prose, StatusBadge } from "../ui";
 import { FigureLegend } from "../figure/Legend";
+import { FigureKey } from "./FigureKey";
 import { middleCut, textWidth } from "../figure/labels";
 import { useWidth } from "../figure/useWidth";
 
@@ -38,26 +39,42 @@ export function AnswerFigure({ result }: { result: ConversionResult }) {
   const glyph = (p: Placed) =>
     p.column === "target" ? "final" : p.column === "read" ? "read" : p.column === "ensembl_gene" ? "identity" : "form";
   const finalDb = result.final_database ?? "ensembl_gene";
+  const forms = layout.placed.some((p) => glyph(p) === "form");
+  const entries = [
+    { key: "read", glyph: "read" as const, text: "The identifier, read through the database that attaches it" },
+    { key: "gene", glyph: "identity" as const, text: "The gene it is read as, at the target release" },
+    ...(forms
+      ? [{ key: "form", glyph: "form" as const, text: "An Ensembl form of the gene that carries a target" }]
+      : []),
+    {
+      key: "final",
+      glyph: "final" as const,
+      text: `An id of ${databaseLabel(finalDb)} attached to the gene: an answer`,
+    },
+  ];
+  const meaning = vocabulary.statuses.get(result.status);
+  // The answer's mark stays beside the figure; every mark, and what the status means, in the Key.
   const legend = (
-    <FigureLegend
-      entries={[
-        { key: "read", glyph: "read", text: "The identifier, read through the database that attaches it" },
-        { key: "gene", glyph: "identity", text: "The gene it is read as, at the target release" },
-        { key: "form", glyph: "form", text: "An Ensembl form of the gene that carries a target" },
-        { key: "final", glyph: "final", text: `An id of ${databaseLabel(finalDb)} attached to the gene: an answer` },
-      ]}
-    />
+    <div className="stage-key">
+      <FigureLegend
+        entries={entries.filter((e) => e.key === "final").map((e) => ({ ...e, text: "an answer" }))}
+        label="The mark this stage is about"
+      />
+      <FigureKey what="every mark of the figure, and its status">
+        <FigureLegend entries={entries} label="Every mark of the figure" />
+        {meaning ? (
+          <p>
+            <StatusBadge status={result.status} said />: <Prose text={meaning} />
+          </p>
+        ) : null}
+      </FigureKey>
+    </div>
   );
   const status = (
     <p className="answer-fig__status">
       <span className="label">Status</span> <StatusBadge status={result.status} said />{" "}
       <span className="muted">
         {layout.rows} {layout.rows === 1 ? "answer" : "answers"} of one gene
-        {vocabulary.statuses.get(result.status) ? (
-          <>
-            : <Prose text={vocabulary.statuses.get(result.status) ?? ""} />
-          </>
-        ) : null}
       </span>
     </p>
   );

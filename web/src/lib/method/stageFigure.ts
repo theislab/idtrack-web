@@ -8,7 +8,8 @@
 // - **One stable id, one lane**: the genes of one stable id (`ENSSSCG00000040178.1`, `.2`) lie on one lane, named in the
 //   gutter by the stable id; each bar is labelled by its version alone, which therefore always resolves to its lane's
 //   id. A bridge or a change of id moves to another lane.
-import type { GraphDescription } from "../../api/types";
+import type { ConversionResult, GraphDescription } from "../../api/types";
+import { bestSteps } from "../home/caseKinds";
 import type { FigureGene, FigureModel, FigureStep } from "../explore/figureModel";
 import { pythonFloat } from "../numbers";
 import { spaced } from "../vocabulary";
@@ -163,4 +164,33 @@ export function replayReadout(model: FigureModel, walked: readonly FigureStep[],
   return `Step ${String(cursor + 1)} of ${String(n)} · ${stepReleases(at)} · ${st.source ?? "—"} → ${st.target} · ${spaced(st.reason)}${
     st.weight === null ? " · no score" : ` · Ensembl's score ${pythonFloat(st.weight)}`
   }`;
+}
+
+/** The bridges an answer's best path takes: each `bridge_near` step and the `bridge_far` steps that follow it from the id
+ *  it reached (through the gene's translation and transcript where the id is attached to one) to the gene it enters,
+ *  as the two genes the bridge joins and the id it passes through (`path.bridges` names a bridge by its two genes). */
+export function pathBridges(result: ConversionResult): { source: string; target: string; through: string }[] {
+  const steps = bestSteps(result);
+  return steps.flatMap((near, i) => {
+    if (near.kind !== "bridge_near" || near.source === null) return [];
+    let end = near.target;
+    for (const s of steps.slice(i + 1)) {
+      if (s.kind !== "bridge_far" || s.source !== end) break;
+      end = s.target;
+    }
+    return end === near.target ? [] : [{ source: near.source, target: end, through: near.target }];
+  });
+}
+
+/** The last of the `bridge_far` steps that follow a `bridge_near` step from the id it reached (through the gene's
+ *  translation and transcript where the id is attached to one): the step that enters the gene the bridge joins. */
+export function bridgeFar(steps: readonly FigureStep[], near: FigureStep): FigureStep | null {
+  let far: FigureStep | null = null;
+  let end = near.step.target;
+  for (const s of steps) {
+    if (s.step.kind !== "bridge_far" || s.step.source !== end) continue;
+    far = s;
+    end = s.step.target;
+  }
+  return far;
 }

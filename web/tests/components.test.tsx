@@ -215,7 +215,7 @@ describe("ResultView", () => {
     for (const button of screen.queryAllByRole("button", { name: /^Show all \d+$/ })) fireEvent.click(button);
     for (const button of screen.queryAllByRole("button", { name: /^and \d+ more$/ })) fireEvent.click(button);
     const rows = [
-      ...within(screen.getByRole("region", { name: "Bridges taken, one row per pair of genes" })).getAllByRole("row"),
+      ...within(screen.getByRole("region", { name: "Bridges allowed, one row per pair of genes" })).getAllByRole("row"),
       ...within(screen.getByRole("region", { name: "Bridges refused, one row per pair of genes" })).getAllByRole("row"),
     ].filter((row) => row.closest("tbody"));
     expect(rows).toHaveLength(bridges.length);

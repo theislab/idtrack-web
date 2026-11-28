@@ -1176,6 +1176,26 @@
   color: var(--ink-2);
 }
 
+/* A stage figure's key: the two marks the stage is about, inline, and the Key that holds every mark. */
+.stage-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.stage-key > .fig-legend {
+  margin: 0;
+}
+
+/* Where the showcase of the graph in view holds no answer of the stage: the graph its documented case is from. */
+.stage-case__elsewhere {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stage-thread__lit {
     transition: none;
