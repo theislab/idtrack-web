@@ -306,25 +306,6 @@ test("Explore: the page's title says what it holds; the stories, then the graphs
   await expectAccessible(page);
 });
 
-test("Method: the terms of each stage folded behind one line", async ({ page }) => {
-  await page.goto("/method");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How IDTrack answers, and how often it is right");
-  // Read, walk, bridge and answer fold their lists of terms; rank's ladder of criteria is its figure.
-  let folded = 0;
-  for (const stage of ["read", "walk", "bridge", "rank", "answer"]) {
-    await page.goto(`/method?stage=${stage}`);
-    await expect(page.locator(".method-panel").first()).toBeVisible();
-    const glossary = page.locator(".method-glossary > .expandable__summary");
-    folded += await glossary.count();
-    for (const g of await glossary.all()) {
-      await expect(g).toHaveAttribute("aria-expanded", "false");
-      await expect(g).toContainText("The terms of this stage");
-    }
-  }
-  expect(folded).toBe(4);
-  await expectAccessible(page);
-});
-
 test("Organism: the counts are text, not stops; the build says how to check a graph file", async ({ page }) => {
   await page.goto(`/organisms/${data.organism}`);
   await expect(page.locator(".counts__row").first()).toBeVisible();

@@ -102,7 +102,7 @@
 
 .method-steps {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-3);
   margin-top: var(--space-7);
   padding-top: var(--space-4);
@@ -463,56 +463,57 @@
   overflow-wrap: anywhere;
 }
 
+/* The query, a link to its answer on the Convert page. */
 .stage-case__open {
-  font-size: var(--text-sm);
-  white-space: nowrap;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .stage-case__body {
   min-width: 0;
 }
 
-/* The height held for a stage's answer while it comes: its answer's line and figure as drawn on this server's graphs
-   (measured at 1440 and 390 px), so that nothing under it moves when the answer arrives. */
+/* The height held for a stage's answer while it comes: its answer's line and figure as drawn for the case of the
+   default graph (human; measured at 1440 and 390 px), so that nothing under it moves when the answer arrives. */
 .stage-case--read .stage-case__body--waiting {
-  min-height: 216px;
+  min-height: 243px;
 }
 
 .stage-case--walk .stage-case__body--waiting {
-  min-height: 486px;
+  min-height: 402px;
 }
 
 .stage-case--bridge .stage-case__body--waiting {
-  min-height: 700px;
+  min-height: 736px;
 }
 
 .stage-case--rank .stage-case__body--waiting {
-  min-height: 609px;
+  min-height: 653px;
 }
 
 .stage-case--answer .stage-case__body--waiting {
-  min-height: 269px;
+  min-height: 184px;
 }
 
 @media (max-width: 640px) {
   .stage-case--read .stage-case__body--waiting {
-    min-height: 466px;
+    min-height: 499px;
   }
 
   .stage-case--walk .stage-case__body--waiting {
-    min-height: 820px;
+    min-height: 528px;
   }
 
   .stage-case--bridge .stage-case__body--waiting {
-    min-height: 1088px;
+    min-height: 1096px;
   }
 
   .stage-case--rank .stage-case__body--waiting {
-    min-height: 913px;
+    min-height: 1185px;
   }
 
   .stage-case--answer .stage-case__body--waiting {
-    min-height: 561px;
+    min-height: 228px;
   }
 }
 

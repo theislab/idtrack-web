@@ -185,13 +185,17 @@ export function StageCase({
   // tall as it will be while its answer comes, so the page does not move when it arrives.
   if (!organisms.length || !graph)
     return (
-      <figure className={`stage-case stage-case--${stage}`} ref={ref} aria-hidden="true">
+      // Its caption's claim stands as it will, so the figure keeps its height when the graph is known.
+      <figure className={`stage-case stage-case--${stage}`} ref={ref} aria-hidden="true" inert>
         <div className="stage-case__head">
           <p className="stage-case__query">
             <span className="stage-case__pending">A real answer</span>
           </p>
         </div>
         <div className="stage-case__body stage-case__body--waiting" />
+        <figcaption className="stage-case__caption fig-caption">
+          <CaptionMore lead={claim}>{caption}</CaptionMore>
+        </figcaption>
       </figure>
     );
   // Neither the showcase of the graph in view nor a graph this server holds with the documented case's digest gives a
@@ -217,18 +221,21 @@ export function StageCase({
     <figure className={`stage-case stage-case--${stage}`} ref={ref} aria-labelledby={headId}>
       <div className="stage-case__head">
         <p className="stage-case__query" id={headId}>
-          {q ? <Mono strong>{q.identifier}</Mono> : <span className="stage-case__pending">A real answer</span>}
+          {q ? (
+            // The query is the way to its answer: one link, named by what it shows first.
+            <Link to={caseHref(q)} className="stage-case__open">
+              <Mono strong>{q.identifier}</Mono>
+              <span className="visually-hidden">: open this answer on the Convert page</span>
+            </Link>
+          ) : (
+            <span className="stage-case__pending">A real answer</span>
+          )}
           <span className="stage-case__at">
             {" "}
             · <em>{organismName(graph.organism)}</em>
             {commonName(graph.organism) ? ` (${commonName(graph.organism) ?? ""})` : ""}
           </span>
         </p>
-        {q ? (
-          <Link to={caseHref(q)} className="stage-case__open">
-            Open this answer
-          </Link>
-        ) : null}
       </div>
       <div className={`stage-case__body${result && holds ? "" : " stage-case__body--waiting"}`}>
         {asked.failed ? (

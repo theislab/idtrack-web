@@ -33,15 +33,16 @@ function Meaning({ text }: { text: string | null | undefined }) {
   return <Prose text={text} />;
 }
 
-/** How a stage works, in a paragraph folded behind one line under the stage's head: the stage's sentence above the
+/** How a stage works and its terms, folded behind one row under the stage's figure: the stage's sentence above the
  *  tabs' panel says it in brief. */
-function StageAbout({ children, docs }: { children: ReactNode; docs: string }) {
+function StageAbout({ children, docs, terms }: { children: ReactNode; docs: string; terms?: ReactNode }) {
   return (
-    <Expandable className="method-panel__about" summary="How this stage works">
+    <Expandable className="method-panel__about" summary="How this stage works, and its terms">
       <p className="method-panel__about-text">{children}</p>
       <a className="method-panel__docs" href={docs}>
         This stage in IDTrack&apos;s documentation
       </a>
+      {terms}
     </Expandable>
   );
 }
@@ -100,12 +101,14 @@ function TermList({
   );
 }
 
-/** The terms of a stage, folded behind one line that names them and how many each list holds: the figure and its two
- *  sentences stay open, the glossary is one press away. */
+/** The terms of a stage, inside the row of how it works: a line that names the lists and how many each holds, the
+ *  lists, and their sources at the end. */
 function Glossary({ lists, children }: { lists: [string, number][]; children: ReactNode }) {
   const words = lists.map(([what, n]) => (n ? `${what} (${n})` : what)).join(", ");
   return (
-    <Expandable className="method-glossary" summary="The terms of this stage" meta={words}>
+    <div className="method-glossary">
+      <h3 className="method-sub">Its terms</h3>
+      <p className="method-glossary__lists">{capitalised(words)}.</p>
       {children}
       <p className="method-source">
         Meanings: <span className="mono">GET /api/v1/vocabulary</span> (IDTrack&apos;s own tables; the statuses in the
@@ -113,9 +116,11 @@ function Glossary({ lists, children }: { lists: [string, number][]; children: Re
         <a href={docsPage("concepts.html")}>How IDTrack Answers</a> and{" "}
         <a href={docsPage("reading.html")}>How an Identifier Is Read</a>.
       </p>
-    </Expandable>
+    </div>
   );
 }
+
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** A stage's head: its title and its one claim, the link to IDTrack's documentation of it at the right. */
 function StageHead({ id, stage }: { id: string; stage: StageInfo }) {
@@ -153,25 +158,35 @@ function ReadPanel({ v }: { v: Vocabulary }) {
         {({ result }) => <ReadFigure result={result} />}
       </StageCase>
       <StageMore>
-        <StageAbout docs={stage.docs}>
+        <StageAbout
+          docs={stage.docs}
+          terms={
+            <Glossary
+              lists={[
+                ["the steps of a match", v.matchSteps.size],
+                ["its prefixes", v.matchPrefixes.size],
+                ["the other readings beside an answer", v.readingReasons.size],
+              ]}
+            >
+              <FullWords
+                entries={[...v.matchSteps.entries()]}
+                summary="The steps of a match, in IDTrack's full words"
+              />
+              <div className="method-columns">
+                <TermList title="Prefixes of a match" entries={[...v.matchPrefixes.entries()]} />
+                <TermList
+                  title="Other readings, reported beside the answer"
+                  entries={[...v.readingReasons.entries()]}
+                />
+              </div>
+            </Glossary>
+          }
+        >
           Before anything is looked up, the typed string is read as a person who pasted it meant it: where it is read
           (the starting release), what is cleaned from it, how it is matched against the identifiers of the graph. The
           steps of a match are tried in IDTrack&apos;s order, each on names, then on synonyms, before the next; the
           match a result names is the step that matched, after the prefixes that applied.
         </StageAbout>
-        <Glossary
-          lists={[
-            ["the steps of a match", v.matchSteps.size],
-            ["its prefixes", v.matchPrefixes.size],
-            ["the other readings beside an answer", v.readingReasons.size],
-          ]}
-        >
-          <FullWords entries={[...v.matchSteps.entries()]} summary="The steps of a match, in IDTrack's full words" />
-          <div className="method-columns">
-            <TermList title="Prefixes of a match" entries={[...v.matchPrefixes.entries()]} />
-            <TermList title="Other readings, reported beside the answer" entries={[...v.readingReasons.entries()]} />
-          </div>
-        </Glossary>
       </StageMore>
     </section>
   );
@@ -184,7 +199,7 @@ function WalkPanel({ v }: { v: Vocabulary }) {
       <StageHead id="method-walk" stage={stage} />
       <StageCase
         stage="walk"
-        claim="One lane per stable id, one bar per version; the thread is the walk, in the order taken."
+        claim="One lane per stable id; the thread is the walk, in the order taken."
         caption={
           <>
             The best answer&apos;s path through Ensembl&apos;s history, each step where one version ends and the next
@@ -204,7 +219,34 @@ function WalkPanel({ v }: { v: Vocabulary }) {
         )}
       </StageCase>
       <StageMore>
-        <StageAbout docs={stage.docs}>
+        <StageAbout
+          docs={stage.docs}
+          terms={
+            <Glossary
+              lists={[
+                ["each kind of step in IDTrack's full words", 0],
+                ["where the later gene lies", v.placeRelations.size],
+              ]}
+            >
+              <FullWords
+                entries={[
+                  "new_version",
+                  "replaced",
+                  "split",
+                  "merge",
+                  "split_and_merge",
+                  "self_loop",
+                  "mitochondrial_genome",
+                ].map((code) => [code, v.stepReasons.get(code)])}
+                summary="Each kind of step in IDTrack's full words"
+              />
+              <TermList
+                title="Where the later gene lies, for a step between two genes"
+                entries={[...v.placeRelations.entries()]}
+              />
+            </Glossary>
+          }
+        >
           From the gene an identifier names at the starting release (its entry gene), the search follows Ensembl&apos;s
           history forward or backward to the target release. Each history step is a version event of Ensembl. In
           IDTrack&apos;s words: <Prose text={docs.mappingScore.text} />{" "}
@@ -213,29 +255,6 @@ function WalkPanel({ v }: { v: Vocabulary }) {
         <Expandable className="method-kinds-row" summary="The kinds of history step" meta="what Ensembl recorded">
           <HistoryKinds v={v} />
         </Expandable>
-        <Glossary
-          lists={[
-            ["each kind of step in IDTrack's full words", 0],
-            ["where the later gene lies", v.placeRelations.size],
-          ]}
-        >
-          <FullWords
-            entries={[
-              "new_version",
-              "replaced",
-              "split",
-              "merge",
-              "split_and_merge",
-              "self_loop",
-              "mitochondrial_genome",
-            ].map((code) => [code, v.stepReasons.get(code)])}
-            summary="Each kind of step in IDTrack's full words"
-          />
-          <TermList
-            title="Where the later gene lies, for a step between two genes"
-            entries={[...v.placeRelations.entries()]}
-          />
-        </Glossary>
       </StageMore>
     </section>
   );
@@ -292,33 +311,37 @@ function BridgePanel({ v }: { v: Vocabulary }) {
         )}
       </StageCase>
       <StageMore>
-        <StageAbout docs={stage.docs}>
+        <StageAbout
+          docs={stage.docs}
+          terms={
+            <Glossary
+              lists={[
+                ["the two steps of a bridge", 2],
+                ["the rules that allow it", rules.filter(([, r]) => r.taken).length],
+                ["the rules that refuse it", rules.filter(([, r]) => !r.taken).length],
+              ]}
+            >
+              <div className="method-columns">
+                <TermList
+                  title="The two steps of a bridge"
+                  entries={["bridge_near", "bridge_far"].map((code) => [code, v.stepReasons.get(code)])}
+                />
+                <TermList
+                  title="Allowed when"
+                  entries={rules.filter(([, r]) => r.taken).map(([code, r]) => [code, r.meaning])}
+                />
+                <TermList
+                  title="Refused when"
+                  entries={rules.filter(([, r]) => !r.taken).map(([code, r]) => [code, r.meaning])}
+                />
+              </div>
+            </Glossary>
+          }
+        >
           No record of Ensembl states a bridge: it is IDTrack&apos;s inference that one gene became the other, so it is
           taken only where the identifier is evidence of that. With the path, a result lists every bridge the search
           considered, allowed or refused, with its rule.
         </StageAbout>
-        <Glossary
-          lists={[
-            ["the two steps of a bridge", 2],
-            ["the rules that allow it", rules.filter(([, r]) => r.taken).length],
-            ["the rules that refuse it", rules.filter(([, r]) => !r.taken).length],
-          ]}
-        >
-          <div className="method-columns">
-            <TermList
-              title="The two steps of a bridge"
-              entries={["bridge_near", "bridge_far"].map((code) => [code, v.stepReasons.get(code)])}
-            />
-            <TermList
-              title="Allowed when"
-              entries={rules.filter(([, r]) => r.taken).map(([code, r]) => [code, r.meaning])}
-            />
-            <TermList
-              title="Refused when"
-              entries={rules.filter(([, r]) => !r.taken).map(([code, r]) => [code, r.meaning])}
-            />
-          </div>
-        </Glossary>
       </StageMore>
     </section>
   );
@@ -382,11 +405,11 @@ function AnswerPanel({ v }: { v: Vocabulary }) {
       <StageHead id="method-answer" stage={stage} />
       <StageCase
         stage="answer"
-        claim="The identifier read as its gene, then every id of the database asked attached to that gene."
+        claim="The identifier, its gene, and the ids of the database asked attached to it."
         caption={
           <>
-            The last steps of the answer, at the target release: the identifier is read as its gene through the
-            database that attaches it; each id of the database asked that IDTrack attaches to that gene there stands with the
+            The last steps of the answer, at the target release: the identifier is read as its gene through the database
+            that attaches it; each id of the database asked that IDTrack attaches to that gene there stands with the
             transcript and translation that carry it.
           </>
         }
@@ -394,26 +417,30 @@ function AnswerPanel({ v }: { v: Vocabulary }) {
         {({ result }) => <AnswerFigure result={result} />}
       </StageCase>
       <StageMore>
-        <StageAbout docs={stage.docs}>
+        <StageAbout
+          docs={stage.docs}
+          terms={
+            <Glossary
+              lists={[
+                ["the last step of a path", 3],
+                ["the statuses of a result", v.statuses.size],
+              ]}
+            >
+              <div className="method-columns">
+                <TermList
+                  title="The last step of a path"
+                  entries={["identity", "final", "final_other_release"].map((code) => [code, v.stepReasons.get(code)])}
+                />
+                <TermList title="Every result has one status" entries={[...v.statuses.entries()]} status />
+              </div>
+            </Glossary>
+          }
+        >
           With a target database the answer is first a gene: the genes are ranked as Ensembl genes, and a target is an
           id that the database attaches at the target release to a gene of that best answer, through the gene itself or
           its transcripts and translations. Where no gene of the best answer has one, the result is the genes
           themselves, never an id of a lower-ranked gene.
         </StageAbout>
-        <Glossary
-          lists={[
-            ["the last step of a path", 3],
-            ["the statuses of a result", v.statuses.size],
-          ]}
-        >
-          <div className="method-columns">
-            <TermList
-              title="The last step of a path"
-              entries={["identity", "final", "final_other_release"].map((code) => [code, v.stepReasons.get(code)])}
-            />
-            <TermList title="Every result has one status" entries={[...v.statuses.entries()]} status />
-          </div>
-        </Glossary>
       </StageMore>
     </section>
   );
@@ -472,8 +499,8 @@ const STAGES: { id: Stage; panel: (v: Vocabulary) => ReactNode }[] = [
   { id: "answer", panel: (v) => <AnswerPanel v={v} /> },
 ];
 
-/** The way on from a stage: the previous and the next, each a button that chooses its tab, brings the stepper's
- *  top into view and moves the focus to the chosen tab (the arrow keys of the tab list do the same). */
+/** The way on from a stage: the next, a button that chooses its tab, brings the stepper's top into view and moves the
+ *  focus to the chosen tab (the stepper above is the way back; the arrow keys of the tab list do the same). */
 function StageSteps({ at }: { at: number }) {
   const go = (i: number) => {
     const search = new URLSearchParams(window.location.search);
@@ -487,34 +514,19 @@ function StageSteps({ at }: { at: number }) {
       stepper?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
     }, 0);
   };
-  const previous = STAGES[at - 1];
   const next = STAGES[at + 1];
+  if (!next) return null;
   return (
     <div className="method-steps">
-      {previous ? (
-        <Button
-          variant="quiet"
-          onClick={() => {
-            go(at - 1);
-          }}
-        >
-          <span aria-hidden="true">← </span>
-          {at}. {STAGE_INFO[previous.id].title}
-        </Button>
-      ) : (
-        <span />
-      )}
-      {next ? (
-        <Button
-          variant="secondary"
-          onClick={() => {
-            go(at + 1);
-          }}
-        >
-          Next: {at + 2}. {STAGE_INFO[next.id].title}
-          <span aria-hidden="true"> →</span>
-        </Button>
-      ) : null}
+      <Button
+        variant="secondary"
+        onClick={() => {
+          go(at + 1);
+        }}
+      >
+        Next: {at + 2}. {STAGE_INFO[next.id].title}
+        <span aria-hidden="true"> →</span>
+      </Button>
     </div>
   );
 }

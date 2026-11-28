@@ -170,7 +170,7 @@ test("each stage is drawn on the case its rule chooses from the showcase of the 
       const figure = page.locator("figure.stage-case");
       await figure.scrollIntoViewIfNeeded();
       await expect(figure.locator(".stage-case__query")).toContainText(identifier);
-      await expect(figure.getByRole("link", { name: "Open this answer" })).toHaveAttribute(
+      await expect(figure.getByRole("link", { name: new RegExp(`^${identifier}\\s*: open this answer`) })).toHaveAttribute(
         "href",
         new RegExp(`id=${encodeURIComponent(identifier)}`),
       );
@@ -193,4 +193,69 @@ test("each stage is drawn on the case its rule chooses from the showcase of the 
     ).json()) as ConversionResult;
     expect(holdsStage(c.stage, result), `${c.stage}: ${c.query.identifier}`).toBe(true);
   }
+});
+
+test("how each stage works and its terms are one closed row under the figure, and the stage's way on is one button", async ({
+  page,
+}) => {
+  // Read, walk, bridge and answer hold their lists of terms in that row; rank's ladder of criteria is its figure.
+  let terms = 0;
+  for (const stage of ["read", "walk", "bridge", "rank", "answer"]) {
+    await page.goto(`/method?stage=${stage}`);
+    const panel = page.locator(".method-panel").first();
+    await expect(panel).toBeVisible();
+    const row = panel.getByRole("button", { name: "How this stage works, and its terms" });
+    await expect(row).toHaveCount(1);
+    await expect(row).toHaveAttribute("aria-expanded", "false");
+    await row.click();
+    terms += await panel.locator(".method-glossary").count();
+    // The stepper above is the way back; under the stage only the way on, and none after the last.
+    await expect(page.locator(".method-steps button")).toHaveCount(stage === "answer" ? 0 : 1);
+  }
+  expect(terms).toBe(4);
+  await expectAccessible(page);
+});
+
+test("a stage figure keeps two marks beside it and every other in its Key; the replay is one button at rest", async ({
+  page,
+}) => {
+  await page.goto("/method?stage=walk&organism=homo_sapiens");
+  const figure = page.locator("figure.stage-case");
+  await figure.scrollIntoViewIfNeeded();
+  await expect(figure.locator(".stage-fig svg")).toBeVisible();
+  // Beside the figure, at most the two marks the stage is about; every mark it draws in the Key's card.
+  await expect(figure.locator(".stage-key > .fig-legend li")).toHaveCount(2);
+  await figure.getByRole("button", { name: /^Key/ }).click();
+  const card = page.locator(".figure-key .hovercard__card, .hovercard__card").filter({ hasText: "A gene version" });
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  // No strip of the whole axis where the figure already shows every release; the bands named, their releases on
+  // pointing.
+  const texts = await figure.locator(".stage-fig text").evaluateAll((all) => all.map((t) => t.textContent));
+  expect(texts.some((t) => t.startsWith("drawn:"))).toBe(false);
+  await expect(figure.locator(".stage-fig__overview")).toHaveCount(0);
+  expect(await figure.locator(".fig-band__range").count()).toBe(0);
+  expect(await figure.locator(".stage-fig__band-ranges title").count()).toBeGreaterThan(0);
+  // At rest the replay is one button; once started, a step back and a step on beside it.
+  const replay = figure.getByRole("group", { name: "Replay the walk" });
+  await expect(replay.getByRole("button")).toHaveCount(1);
+  await replay.getByRole("button", { name: "Replay the walk" }).click();
+  await expect(replay.getByRole("button", { name: "Next step" })).toBeVisible();
+  await expect(replay.getByRole("button", { name: "Previous step" })).toBeVisible();
+  await expectAccessible(page);
+});
+
+test("the bridge list leads with the bridge the answer's path takes, through the id it passes, allowed or refused", async ({
+  page,
+}) => {
+  await page.goto("/method?stage=bridge&organism=homo_sapiens");
+  const figure = page.locator("figure.stage-case");
+  await figure.scrollIntoViewIfNeeded();
+  const first = figure.locator(".bridge-checks li").first();
+  await expect(first).toContainText("on the answer's path, through");
+  // The id it passes is the one the figure draws between the two genes.
+  const drawn = ((await figure.locator(".fig-labels text").last().textContent()) ?? "").trim();
+  await expect(first.locator(".bridge-checks__on")).toContainText(drawn);
+  const verdicts = await figure.locator(".bridge-checks__verdict").allTextContents();
+  expect(verdicts.every((v) => v === "allowed" || v === "refused")).toBe(true);
 });
