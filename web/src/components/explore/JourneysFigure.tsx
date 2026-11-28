@@ -1,12 +1,13 @@
 // The first figure of Explore's stories: real conversions of one graph, answered by this server once when it started (its
 // showcase), drawn together on one release axis over the assembly bands, in the figure grammar (components/figure/).
 // Each row is one identifier's journey: its best answer's path as a thin line, one segment for each stable gene id it
-// passes through (the tone alternates where the id changes), with Ensembl's history steps marked by their glyphs and,
-// at a split or a merge, a stub for each other id the event's earlier id passed to (above, toward later releases) or
-// its later id received (below, from earlier ones); a journey back in time carries chevrons pointing back. Every mark
-// is local to its row: where the identifier is read through an external database its start is an open square, an
-// answer in an external database is a filled square, a bridge is the square with a dot on the row itself, dashed to
-// where it lands; no line leaves a row.
+// passes through, with Ensembl's history steps marked by their glyphs and, at a split or a merge, a stub for each
+// other id the event's earlier id passed to (above, toward later releases) or its later id received (below, from
+// earlier ones). The row in focus (the first at rest) unfolds: each stable id on a lane of its own, stepped down at
+// each change of id, as the answer's path view draws it. A journey back in time carries one arrowhead before its
+// answer; journeys of one shape are one row with their count. Every mark is local to its row: where the identifier is
+// read through an external database its start is an open square, an answer in an external database is a filled
+// square, a bridge is the square with a dot on the row itself, dashed to where it lands; no line leaves a row.
 //
 // At rest the figure draws its lines and marks only: a row's ids (the identifier, each id it passes through, the
 // answer) are written on the row in focus, under the pointer or tapped once, and in its note; the figure's text
@@ -42,7 +43,9 @@ import {
   stableRuns,
 } from "../../lib/home/journeyModel";
 import {
+  alikeSets,
   journeyClauses,
+  journeysIn,
   answerChanged,
   isRenamed,
   journeyList,
@@ -72,6 +75,7 @@ import { FIG_TEXT, middleCut, placeLabels, textWidth, wrapWords } from "../figur
 import { assemblyBands, releaseScale } from "../figure/releases";
 import { useDismiss, useHover } from "../figure/roving";
 import { useWidth } from "../figure/useWidth";
+import { Link } from "../ui";
 
 /** The journeys travel once a page session, the first time the figure is drawn. */
 let played = false;
@@ -111,22 +115,240 @@ export interface JourneysDrawn {
 interface Segment {
   x0: number;
   x1: number;
+  /** Where the walk enters it (its start in the walk's order). */
+  at: number;
   id: string;
+  /** Its stable id's lane (0 for the identifier's own, then each new id in the walk's order). */
+  lane: number;
 }
 
 /** A row's segments, one per stable gene id in the walk's order (`stableRuns`): the line from its start to its end,
  *  cut where a step enters a gene of another stable id (a history step between two ids, the far side of a bridge). */
 function segmentsOf(m: JourneyModel, start: number, end: number, xOf: (release: number) => number): Segment[] {
   const runs = stableRuns(m);
+  const lanes = [...new Set(runs.map((r) => r.id))];
   const out: Segment[] = [];
   let from = start;
   runs.forEach((run, i) => {
     const next = runs[i + 1];
     const to = next?.from ? xOf(next.from.at) : end;
-    out.push({ x0: Math.min(from, to), x1: Math.max(from, to), id: run.id });
+    out.push({ x0: Math.min(from, to), x1: Math.max(from, to), at: from, id: run.id, lane: lanes.indexOf(run.id) });
     from = to;
   });
   return out;
+}
+
+/** The lane of the segment a mark at x stands on (the later one where two meet: a step stands on the id it enters). */
+function laneAt(segments: readonly Segment[], x: number): number {
+  let lane = segments[0]?.lane ?? 0;
+  for (const sg of segments) if (x >= sg.x0 - 0.5 && x <= sg.x1 + 0.5) lane = sg.lane;
+  return lane;
+}
+
+/** The pitch of a row's lanes when it unfolds: its stable ids stepped down from its line, within the row. */
+function lanePitch(row: number, lanes: number): number {
+  return lanes > 1 ? Math.min(5, (row / 2 - 3) / (lanes - 1)) : 0;
+}
+
+/** A group moved down to a lane (its move is the row's unfolding, 240 ms; none under reduced motion). */
+function OnLane({ dy, children }: { dy: number; children: ReactNode }) {
+  return (
+    <g className="jr-lane" style={{ transform: `translateY(${dy.toFixed(2)}px)` }}>
+      {children}
+    </g>
+  );
+}
+
+/** The journeys of one shape that a row stands for, listed on a press of the row: each a link to its answer. The
+ *  first link takes the focus; Escape (or the focus leaving the list) closes it, Escape giving the focus back. */
+function AlikeList({
+  journeys,
+  hrefOf,
+  x,
+  y,
+  width,
+  onClose,
+}: {
+  journeys: readonly Journey[];
+  hrefOf: (j: Journey) => string;
+  x: number;
+  y: number;
+  width: number;
+  onClose: (refocus: boolean) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.querySelector("a")?.focus();
+  }, []);
+  const noteWidth = Math.min(320, width - 8);
+  const left = Math.max(4, Math.min(width - noteWidth - 4, x - noteWidth / 2));
+  return (
+    <div
+      ref={ref}
+      className="fig-note jr-alike-list"
+      role="group"
+      aria-label={`${journeys.length} journeys of this shape`}
+      style={{ left, top: y, width: noteWidth }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onClose(true);
+        }
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onClose(false);
+      }}
+    >
+      <p className="fig-note__title">{journeys.length} journeys of this shape</p>
+      <ul className="jr-alike-list__ids">
+        {journeys.map((j) => (
+          <li key={j.identifier}>
+            <Link to={hrefOf(j)} className="mono">
+              {j.identifier}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The lanes a row's segments take. */
+const lanesOf = (segments: readonly Segment[]) => Math.max(1, ...segments.map((sg) => sg.lane + 1));
+
+/** A row's line and marks: one segment for each stable id, unfolded onto lanes of their own where `pitch` is given (the
+ *  row in focus, the first at rest), each change of id a step between two lanes; its start and end marks, its steps'
+ *  glyphs on the lane of the id each enters, the stubs of a split or merge; a walk back in time with one arrowhead
+ *  before its answer; journeys of its shape counted after it. */
+function JourneyRow({
+  m,
+  ends,
+  y,
+  pitch,
+  xOf,
+  readExternal,
+  answeredExternal,
+  focusAt,
+  alike,
+  labelled,
+  width,
+}: {
+  m: JourneyModel;
+  ends: { start: number; end: number; lo: number; hi: number; crossing: boolean; segments: Segment[] };
+  y: number;
+  pitch: number;
+  xOf: (release: number) => number;
+  readExternal: boolean;
+  answeredExternal: boolean;
+  focusAt: number | null;
+  alike: number;
+  /** Whether its ids are written over it (in focus or pointed at). */
+  labelled: boolean;
+  width: number;
+}) {
+  const segments = ends.segments;
+  const dyAt = (x: number) => laneAt(segments, x) * pitch;
+  const bridgeMarks = m.marks.filter((mk) => mk.kind === "bridge");
+  const endDy = segments.length ? (segments[segments.length - 1]?.lane ?? 0) * pitch : 0;
+  const startDy = (segments[0]?.lane ?? 0) * pitch;
+  // The count of a row's journeys stands beside it where there is room (before its start, else after its end), else
+  // just above its line's start; the row in focus says it in its note instead.
+  const count = alike && !labelled ? `${alike + 1} journeys` : null;
+  const countWidth = count === null ? 0 : textWidth(count, FIG_TEXT, "sans");
+  const countPlace =
+    ends.lo - 10 - countWidth >= 2
+      ? { x: ends.lo - 10, y: y + 4, anchor: "end" as const }
+      : ends.hi + 10 + countWidth <= width - 2
+        ? { x: ends.hi + 10, y: y + 4, anchor: "start" as const }
+        : { x: ends.lo + 8, y: y - 5, anchor: "start" as const };
+  return (
+    <g className={`jr-path${pitch ? " is-unfolded" : ""}`}>
+      {ends.crossing ? (
+        <line x1={ends.lo} x2={ends.hi} y1={y} y2={y} className="fig-cross jr-crossing" />
+      ) : (
+        segments.map((sg, k) => (
+          <OnLane key={k} dy={sg.lane * pitch}>
+            <GeneBar x0={sg.x0} x1={sg.x1} y={y} size="thin" className={`jr-line${k % 2 ? " jr-line--b" : ""}`} />
+          </OnLane>
+        ))
+      )}
+      {/* Each change of stable id, a step from one lane to the next: drawn as the row unfolds. */}
+      <g className="jr-stairs" aria-hidden="true">
+        {segments.slice(1).map((sg, k) => (
+          <line
+            key={k}
+            x1={sg.at}
+            x2={sg.at}
+            y1={y + (segments[k]?.lane ?? 0) * pitch}
+            y2={y + sg.lane * pitch}
+            className="jr-stair"
+          />
+        ))}
+      </g>
+      {bridgeMarks.length >= 2 ? (
+        <line
+          x1={xOf(bridgeMarks[0]?.at ?? m.lo)}
+          x2={xOf(bridgeMarks[bridgeMarks.length - 1]?.at ?? m.hi)}
+          y1={y}
+          y2={y}
+          className="fig-cross jr-bridge"
+        />
+      ) : null}
+      {m.marks.map((mk, k) =>
+        mk.step.kind === "history" && (mk.step.splits || mk.step.merges) ? (
+          <OnLane key={`f${k}`} dy={dyAt(xOf(mk.at))}>
+            <ForkStubs x={xOf(mk.at)} y={y} splits={mk.step.splits} merges={mk.step.merges} />
+          </OnLane>
+        ) : null,
+      )}
+      <OnLane dy={startDy}>
+        <StepGlyph glyph={readExternal ? "read" : "form"} x={ends.start} y={y} size="thin" />
+      </OnLane>
+      {m.marks.map((mk, k) => {
+        const glyph = ROW_GLYPH[mk.kind];
+        // A bridge's two steps share its id: one square marks where it passes.
+        if (!glyph || (mk.kind === "bridge" && mk.step.kind !== "bridge_near")) return null;
+        const x = xOf(mk.at);
+        return (
+          <OnLane key={k} dy={dyAt(x)}>
+            <StepGlyph glyph={glyph} x={x} y={y} size="thin" event={glyph === "handoff" && isEvent(mk.step)} />
+          </OnLane>
+        );
+      })}
+      <OnLane dy={endDy}>
+        {m.backward ? <Arrowhead x={ends.end + 7} y={y} left /> : null}
+        {answeredExternal ? (
+          <StepGlyph glyph="final" x={ends.end} y={y} size="thin" />
+        ) : (
+          <rect x={ends.end - 3} y={y - 3} width={6} height={6} className="jr-end" />
+        )}
+      </OnLane>
+      {count ? (
+        <text
+          x={countPlace.x}
+          y={countPlace.y}
+          textAnchor={countPlace.anchor}
+          className="fig-text fig-text--sans jr-alike"
+          aria-hidden="true"
+        >
+          {count}
+        </text>
+      ) : null}
+      {focusAt !== null ? <circle cx={xOf(focusAt)} cy={y + dyAt(xOf(focusAt))} r={8} className="fig-focus" /> : null}
+    </g>
+  );
+}
+
+/** The direction of a walk back in time: one arrowhead on the line before its answer's mark, pointing to it. */
+function Arrowhead({ x, y, left }: { x: number; y: number; left: boolean }) {
+  const d = left ? 1 : -1;
+  return (
+    <path
+      d={`M${x + d * 4},${y - 3.5}L${x},${y}L${x + d * 4},${y + 3.5}`}
+      className="jr-arrowhead"
+      aria-hidden="true"
+    />
+  );
 }
 
 /** How much wider than its measure the figure's sans text is drawn (1: as measured; more where a reader's styles add
@@ -210,7 +432,8 @@ export function JourneysFigure({
   const vocabulary = useVocabulary();
   const { ref, width } = useWidth<HTMLDivElement>(800);
   const waiting = given === null;
-  const allSets = given ?? [];
+  // Journeys of one shape are one row with their count (`alikeSets`), so no two rows drawn are the same.
+  const allSets = alikeSets(given ?? []);
   const every = journeyList(allSets);
   const idOf = (j: Journey) => (j.model ? j.model.result.query_id : j.identifier);
   const narrow = width < PHONE;
@@ -266,12 +489,12 @@ export function JourneysFigure({
   useEffect(() => {
     if (!waiting)
       onDrawn?.({
-        drawn: list.length,
-        of: every.length,
+        drawn: journeysIn(list),
+        of: journeysIn(every),
         narrow,
         marks: marksKey ? (marksKey.split(" ") as LegendMark[]) : [],
       });
-  }, [onDrawn, waiting, list.length, every.length, narrow, marksKey]);
+  }, [onDrawn, waiting, list, every, narrow, marksKey]);
 
   const id = useId();
   // The figure is laid out again once the faces have loaded, so every word is measured in the face that draws it.
@@ -349,19 +572,26 @@ export function JourneysFigure({
     };
   });
 
+  const answerHref = (journey: Journey) => {
+    const set = sets[journey.set];
+    return caseHref({
+      organism: graph.organism,
+      identifier: journey.identifier,
+      ...(set?.from !== null && set?.from !== undefined ? { from: set.from } : {}),
+      ...(set?.to !== null && set?.to !== undefined ? { to: set.to } : {}),
+      ...(set?.db !== null && set?.db !== undefined ? { db: set.db } : {}),
+    });
+  };
+  // A row of several journeys of one shape lists them on a press; a row of one opens its answer.
+  const [listed, setListed] = useState<number | null>(null);
   const openAnswer = (j: number) => {
     const journey = list[j];
     if (!journey) return;
-    const set = sets[journey.set];
-    navigate(
-      caseHref({
-        organism: graph.organism,
-        identifier: journey.identifier,
-        ...(set?.from !== null && set?.from !== undefined ? { from: set.from } : {}),
-        ...(set?.to !== null && set?.to !== undefined ? { to: set.to } : {}),
-        ...(set?.db !== null && set?.db !== undefined ? { db: set.db } : {}),
-      }),
-    );
+    if (journey.alike?.length) {
+      setListed((l) => (l === j ? null : j));
+      return;
+    }
+    navigate(answerHref(journey));
     window.scrollTo({ top: 0 });
   };
 
@@ -502,6 +732,11 @@ export function JourneysFigure({
         <p className="fig-note__title">
           <span className="mono">{r.query_id}</span> → <span className="mono">{targets.join(", ")}</span>
         </p>
+        {journey.alike?.length ? (
+          <p className="fig-note__quiet">
+            and {plural(journey.alike.length, "other journey")} of this shape; a press lists them
+          </p>
+        ) : null}
         <p>
           Read at release <span className="mono">{r.from_release}</span>
           {read.length ? ` in ${read.map(databaseLabel).join(", ")}` : ""}; answered at release{" "}
@@ -725,7 +960,6 @@ export function JourneysFigure({
           const asked = m?.result.final_database ?? null;
           const answeredExternal =
             m !== null && asked !== null && !isEnsembl(asked) && m.marks.some((mk) => mk.kind === "final");
-          const bridgeMarks = m?.marks.filter((mk) => mk.kind === "bridge") ?? [];
           const ids = ends?.segments.map((sg) => sg.id) ?? [];
           return (
             <g
@@ -782,57 +1016,19 @@ export function JourneysFigure({
             >
               <rect x={0} y={g.rowTop(j)} width={width} height={g.row} className="fig-hit" />
               {m && ends ? (
-                <g className="jr-path">
-                  {ends.crossing ? (
-                    <line x1={ends.lo} x2={ends.hi} y1={y} y2={y} className="fig-cross jr-crossing" />
-                  ) : (
-                    ends.segments.map((sg, k) => (
-                      <GeneBar
-                        key={k}
-                        x0={sg.x0}
-                        x1={sg.x1}
-                        y={y}
-                        size="thin"
-                        className={`jr-line${k % 2 ? " jr-line--b" : ""}`}
-                      />
-                    ))
-                  )}
-                  {m.backward ? <Chevrons x0={ends.lo} x1={ends.hi} y={y} /> : null}
-                  {bridgeMarks.length >= 2 ? (
-                    <line
-                      x1={scale.x(bridgeMarks[0]?.at ?? m.lo)}
-                      x2={scale.x(bridgeMarks[bridgeMarks.length - 1]?.at ?? m.hi)}
-                      y1={y}
-                      y2={y}
-                      className="fig-cross jr-bridge"
-                    />
-                  ) : null}
-                  <Forks marks={m.marks} x={(r) => scale.x(r)} y={y} />
-                  <StepGlyph glyph={readExternal ? "read" : "form"} x={ends.start} y={y} size="thin" />
-                  {m.marks.map((mk, k) => {
-                    const glyph = ROW_GLYPH[mk.kind];
-                    // A bridge's two steps share its id: one square marks where it passes.
-                    if (!glyph || (mk.kind === "bridge" && mk.step.kind !== "bridge_near")) return null;
-                    return (
-                      <StepGlyph
-                        key={k}
-                        glyph={glyph}
-                        x={scale.x(mk.at)}
-                        y={y}
-                        size="thin"
-                        event={glyph === "handoff" && isEvent(mk.step)}
-                      />
-                    );
-                  })}
-                  {answeredExternal ? (
-                    <StepGlyph glyph="final" x={ends.end} y={y} size="thin" />
-                  ) : (
-                    <rect x={ends.end - 3} y={y - 3} width={6} height={6} className="jr-end" />
-                  )}
-                  {step?.j === j ? (
-                    <circle cx={scale.x(m.marks[step.k]?.at ?? m.lo)} cy={y} r={8} className="fig-focus" />
-                  ) : null}
-                </g>
+                <JourneyRow
+                  m={m}
+                  ends={ends}
+                  y={y}
+                  pitch={(active ?? 0) === j ? lanePitch(g.row, lanesOf(ends.segments)) : 0}
+                  xOf={(r) => scale.x(r)}
+                  readExternal={readExternal}
+                  answeredExternal={answeredExternal}
+                  focusAt={step?.j === j ? (m.marks[step.k]?.at ?? m.lo) : null}
+                  alike={entry.alike?.length ?? 0}
+                  labelled={isActive}
+                  width={width}
+                />
               ) : (
                 <line x1={scale.x0} x2={scale.x1} y1={y} y2={y} className="jr-wait" />
               )}
@@ -888,7 +1084,19 @@ export function JourneysFigure({
             : null}
         </g>
       </svg>
-      {shownNote !== null ? (
+      {listed !== null && list[listed] ? (
+        <AlikeList
+          journeys={[list[listed], ...(list[listed]?.alike ?? [])].filter((x): x is Journey => Boolean(x))}
+          hrefOf={answerHref}
+          x={noteX}
+          y={g.lineY(listed) + 14}
+          width={width}
+          onClose={(refocus) => {
+            setListed(null);
+            if (refocus) svgRef.current?.querySelector<SVGGElement>(`[data-journey="${listed}"]`)?.focus();
+          }}
+        />
+      ) : shownNote !== null ? (
         <FigureNote x={noteX} y={g.lineY(shownNote) + 14} width={width} pointer={pointer.note}>
           {noteFor(shownNote)}
         </FigureNote>
@@ -938,21 +1146,6 @@ function Waiting() {
   );
 }
 
-/** The stubs of a row's splits and merges: at a step whose earlier id passed to other ids too, a stub for each (at
- *  most `STUBS`) leaving the step above the line toward later releases; at a step whose later id received other ids
- *  too, a stub for each entering it below the line from earlier releases, in the event's hue. */
-function Forks({ marks, x, y }: { marks: readonly JourneyMark[]; x: (release: number) => number; y: number }) {
-  return (
-    <g className="jr-forks" aria-hidden="true">
-      {marks.map((mk, k) =>
-        mk.step.kind === "history" ? (
-          <ForkStubs key={k} x={x(mk.at)} y={y} splits={mk.step.splits} merges={mk.step.merges} />
-        ) : null,
-      )}
-    </g>
-  );
-}
-
 /** The stubs of one split or merge at (x, y): a stub for each other id (at most `STUBS`), leaving above the line
  *  toward later releases (a split) or entering below it from earlier ones (a merge); `reach` scales their length. */
 export function ForkStubs({
@@ -995,16 +1188,3 @@ export function ForkStubs({
   );
 }
 
-/** Chevrons along a journey that travels back in time, pointing the way it goes. */
-function Chevrons({ x0, x1, y }: { x0: number; x1: number; y: number }) {
-  const n = Math.max(1, Math.floor((x1 - x0) / 64));
-  const step = (x1 - x0) / (n + 1);
-  return (
-    <g className="jr-chevrons" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => {
-        const x = x0 + step * (i + 1);
-        return <path key={i} d={`M${x + 3},${y - 3.5}L${x - 0.5},${y}L${x + 3},${y + 3.5}`} />;
-      })}
-    </g>
-  );
-}

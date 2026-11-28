@@ -11,11 +11,15 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { GraphDescription } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
-import { idAt, runsOf, type LineageLayout } from "../../lib/hero/lineageLayout";
+import { idAt, layoutLineages, runsOf, type LineageLayout } from "../../lib/hero/lineageLayout";
 import { loadLineageLayout } from "../../lib/hero/lineageLoad";
+import { api } from "../../api/client";
 import {
+  familyDrawing,
+  idsStarting,
   keyMove,
   LEAST_SPAN,
+  stableName,
   linePath,
   lineWords,
   moveView,
@@ -25,7 +29,7 @@ import {
 } from "../../lib/explore/lineageView";
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
-import { navigate } from "../../lib/router";
+import { href, navigate } from "../../lib/router";
 import { usePhone } from "../../lib/usePhone";
 import { useRequest } from "../../lib/useRequest";
 import { readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../hero/canvas";
@@ -49,6 +53,32 @@ function inks(element: Element): Inks {
   return { ...read, history: read.history.map((c, i) => c + ((read.paper[i] ?? 1) - c) * 0.35) as Rgb };
 }
 
+/** The first releases of a graph's later assemblies, by which the field's lines are coloured by era. */
+function erasOf(description: GraphDescription): number[] {
+  return assemblyBands(description)
+    .slice(1)
+    .map((b) => b.first);
+}
+
+/** The field's layout of a graph, as a request's answer (made in the worker): one per organism, size and assembly
+ *  changes, shared by every view that asks it (the History tab's option names its counts). */
+export function useLineageLayout(description: GraphDescription) {
+  const phone = usePhone();
+  const limit = phone ? NARROW_LIMIT : WIDE_LIMIT;
+  const organism = description.organism;
+  const eras = erasOf(description);
+  return useRequest(`lineage-layout|${organism}|${limit}|${eras.join(",")}`, (signal, fresh) =>
+    loadLineageLayout(organism, limit, eras, signal, fresh),
+  );
+}
+
+/** The History tab's option of the field, with how many of the graph's ids it draws once they are known. */
+export function fieldOption(layout: LineageLayout | null): string {
+  return layout
+    ? `Ids, a line each (${groupedInteger(layout.shown)} of ${groupedInteger(layout.genes)})`
+    : "Ids, a line each";
+}
+
 export function LineageField({
   description,
   id = null,
@@ -59,32 +89,46 @@ export function LineageField({
   id?: string | null;
   release?: number | null;
 }) {
-  const phone = usePhone();
-  const limit = phone ? NARROW_LIMIT : WIDE_LIMIT;
-  const organism = description.organism;
   const bands = useMemo(() => assemblyBands(description), [description]);
-  const eras = bands
-    .slice(1)
-    .map((b) => b.first)
-    .join(",");
-  // The layout is the request's answer (made in the worker): one per organism, size and assembly changes.
-  const answer = useRequest(`lineage-layout|${organism}|${limit}|${eras}`, (signal, fresh) =>
-    loadLineageLayout(organism, limit, eras.split(",").filter(Boolean).map(Number), signal, fresh),
-  );
+  const answer = useLineageLayout(description);
   if (answer.state === "failed")
     return <ErrorPanel error={answer.error} onRetry={answer.retry} context="The lineages of this graph" level={3} />;
-  if (answer.state !== "done") return <Skeleton height={phone ? 360 : 480} />;
+  if (answer.state !== "done") return <FieldReserve />;
   return (
     <FieldView description={description} layout={answer.answer.data} bands={bands} asked={id} askedRelease={release} />
   );
 }
 
+/** The field's room while its layout comes: its tools' line, its box (the same height, by the same rule), its readout
+ *  and its caption, so that nothing below moves when it is drawn. */
+function FieldReserve() {
+  return (
+    <figure className="lineage-field lineage-field--reserve" aria-busy="true">
+      <p className="visually-hidden">The lineages of this graph are being laid out.</p>
+      <div className="lineage-field__tools" aria-hidden="true">
+        <Skeleton width="12rem" height={40} />
+      </div>
+      <div className="lineage-field__box" aria-hidden="true" />
+      <p className="lineage-field__readout" aria-hidden="true">
+        &nbsp;
+      </p>
+      <p className="fig-caption" aria-hidden="true">
+        &nbsp;
+      </p>
+    </figure>
+  );
+}
+
+/** A family the field does not draw, asked of the api by one of its ids (`GET …/lineages?id=`) and laid out alone,
+ *  for the band above the field. */
+async function loadFamily(organism: string, id: string, eras: readonly number[], signal: AbortSignal) {
+  const answer = await api.lineageOf(organism, stableName(id), { signal });
+  return layoutLineages(answer.data, eras);
+}
+
 /** An id of the layout by its name, with or without its version, in any letter case (-1: not drawn). */
 function idIndex(layout: LineageLayout, name: string): number {
-  const wanted = name
-    .trim()
-    .replace(/\.\d+$/, "")
-    .toUpperCase();
+  const wanted = stableName(name);
   if (!wanted) return -1;
   return layout.ids.findIndex((x) => x.toUpperCase() === wanted);
 }
@@ -138,6 +182,8 @@ function FieldView({
   const sampled = frame
     ? sampledGaps(layout, fanSampling(layout, frame, Math.min(2, window.devicePixelRatio || 1)))
     : [];
+  // An id searched (or named by the address) that the field does not draw: its family, asked of the API, drawn above.
+  const family = useAbsentFamily(organism, found && !found.drawn ? found.name : null, description);
 
   // The renderer, made once per layout; its canvas is the box's first child.
   useEffect(() => {
@@ -228,6 +274,7 @@ function FieldView({
   const find = () => {
     const i = idIndex(layout, query);
     setFound({ name: query.trim(), drawn: i >= 0 });
+    keepInAddress(query, i >= 0 ? releaseFor(layout, i, pickAt(layout, i, null).k) : null);
     // A miss drops what was lifted before, so the readout says of the id searched that it is not drawn, never another
     // id's words.
     if (i < 0) {
@@ -339,11 +386,17 @@ function FieldView({
             placeholder="Find an id"
             spellCheck={false}
             autoComplete="off"
+            list={`${id}-ids`}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
             }}
           />
+          <datalist id={`${id}-ids`}>
+            {idsStarting(layout, query).map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
           <Button variant="quiet" type="submit">
             Find
           </Button>
@@ -400,6 +453,9 @@ function FieldView({
           </Button>
         </div>
       </div>
+      {family && size ? (
+        <FamilyBand family={family} name={found?.name ?? ""} view={view} width={size.width} />
+      ) : null}
       <div
         className={`lineage-field__box${dragging ? " is-dragging" : ""}`}
         ref={box}
@@ -430,6 +486,9 @@ function FieldView({
             setFocused(false);
           }}
         >
+          {picked && frame && size ? (
+            <FamilyLit layout={layout} id={picked.id} frame={frame} width={size.width} height={size.height} />
+          ) : null}
           {overlay ? (
             <>
               <path d={overlay.d} className="lineage-field__halo" />
@@ -454,6 +513,8 @@ function FieldView({
             </Link>
             <span className="visually-hidden">; at release {pickedRelease}</span>
           </>
+        ) : found && !found.drawn && family ? (
+          <FamilyWords family={family} name={found.name} organism={organism} shown={layout.shown} />
         ) : found && !found.drawn ? (
           <span className="muted">
             <Mono>{found.name}</Mono> is not among the <Mono>{groupedInteger(layout.shown)}</Mono> ids drawn (whole
@@ -483,7 +544,12 @@ function FieldView({
               </span>{" "}
               ·{" "}
               <span className="lineage-field__key">
-                <span className="lineage-field__key-curve" aria-hidden="true" /> an edge to another id
+                <span className="lineage-field__key-curve lineage-field__key-curve--event" aria-hidden="true" /> a fan
+                of Ensembl&apos;s mapping
+              </span>{" "}
+              ·{" "}
+              <span className="lineage-field__key">
+                <span className="lineage-field__key-curve" aria-hidden="true" /> one id continued by another
               </span>
             </>
           }
@@ -500,6 +566,137 @@ function FieldView({
         </CaptionMore>
       </figcaption>
     </figure>
+  );
+}
+
+/** The family of an id the field does not draw, asked of the api once the id is searched (null until it comes, and
+ *  where the api gives none: an id the graph does not hold, or an api that answers no single family). */
+function useAbsentFamily(organism: string, name: string | null, description: GraphDescription) {
+  const eras = erasOf(description).join(",");
+  const [got, setGot] = useState<{ name: string; layout: LineageLayout | null } | null>(null);
+  useEffect(() => {
+    if (!name) return;
+    const control = new AbortController();
+    loadFamily(organism, name, eras.split(",").filter(Boolean).map(Number), control.signal).then(
+      (layout) => {
+        setGot({ name, layout });
+      },
+      () => {
+        if (!control.signal.aborted) setGot({ name, layout: null });
+      },
+    );
+    return () => {
+      control.abort();
+    };
+  }, [organism, name, eras]);
+  return name && got?.name === name && got.layout && idIndex(got.layout, name) >= 0 ? got.layout : null;
+}
+
+/** The address keeps the id found and its release (replacing the entry), so a reload or a shared link lifts it. */
+function keepInAddress(name: string, release: number | null) {
+  const search = new URLSearchParams(window.location.search);
+  const id = stableName(name);
+  navigate(
+    href(window.location.pathname, {
+      ...Object.fromEntries(search.entries()),
+      tab: "history",
+      id: id || null,
+      release,
+    }),
+    { replace: true },
+  );
+}
+
+/** The family of the id lifted, lit over the field: the rest of the field veiled to a fifth of its ink, the family's
+ *  lines in full ink and its edges in the hue of their kind (the picked line itself is drawn over them). */
+function FamilyLit({
+  layout,
+  id,
+  frame,
+  width,
+  height,
+}: {
+  layout: LineageLayout;
+  id: number;
+  frame: FieldFrame;
+  width: number;
+  height: number;
+}) {
+  const drawn = useMemo(() => familyDrawing(layout, id, frame), [layout, id, frame]);
+  return (
+    <g className="lineage-field__family" aria-hidden="true">
+      <rect x={0} y={0} width={width} height={height} className="lineage-field__veil" />
+      {drawn.edges.map((e, i) => (
+        <path key={`e${i}`} d={e.d} className={`lineage-field__edge${e.fan ? " lineage-field__edge--fan" : ""}`} />
+      ))}
+      {drawn.lines.map((d, i) => (
+        <path key={i} d={d} className="lineage-field__kin" />
+      ))}
+    </g>
+  );
+}
+
+/** A family the field does not draw, on a band of its own above it, on the field's releases and view: its ids' lines,
+ *  its edges, the id searched strongest. */
+function FamilyBand({
+  family,
+  name,
+  view,
+  width,
+}: {
+  family: LineageLayout;
+  name: string;
+  view: [number, number];
+  width: number;
+}) {
+  const index = idIndex(family, name);
+  const height = Math.max(56, Math.min(140, 16 + family.widest * 10));
+  // The same frame as the field's, for a box this tall (its axis room taken off by viewFrame).
+  const frame = viewFrame(width, height + 40, view);
+  const drawn = familyDrawing(family, index, frame);
+  const own = linePath(family, { id: index, k: 0 }, frame).d;
+  return (
+    <svg className="lineage-field__band" width={width} height={height} aria-hidden="true">
+      {drawn.edges.map((e, i) => (
+        <path key={`e${i}`} d={e.d} className={`lineage-field__edge${e.fan ? " lineage-field__edge--fan" : ""}`} />
+      ))}
+      {drawn.lines.map((d, i) => (
+        <path key={i} d={d} className="lineage-field__kin" />
+      ))}
+      <path d={own} className="lineage-field__halo" />
+      <path d={own} className="lineage-field__line" />
+    </svg>
+  );
+}
+
+/** The readout of an id not drawn in the field, whose family stands above it. */
+function FamilyWords({
+  family,
+  name,
+  organism,
+  shown,
+}: {
+  family: LineageLayout;
+  name: string;
+  organism: string;
+  shown: number;
+}) {
+  const i = idIndex(family, name);
+  const id = family.ids[i] ?? name;
+  const release = releaseFor(family, i, family.releases.length - 1);
+  return (
+    <>
+      <Mono strong>{id}</Mono> <span className="lineage-field__words">{lineWords(family, i)}</span>{" "}
+      <span className="muted">
+        (its family above the field: not among its <Mono>{groupedInteger(shown)}</Mono> ids)
+      </span>{" "}
+      <Link
+        to={convertHref(organism, { ...plainConversion(id), fromRelease: release })}
+        className="lineage-field__open"
+      >
+        Convert it from release {release}
+      </Link>
+    </>
   );
 }
 

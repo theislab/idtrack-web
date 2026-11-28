@@ -49,11 +49,12 @@ function legendEntries(marks: readonly LegendMark[]): LegendEntry[] {
       key: "idchange",
       swatch: swatch(
         <>
-          <line x1={2} x2={15} y1={8} y2={8} className="jr-line" />
-          <line x1={15} x2={28} y1={8} y2={8} className="jr-line jr-line--b" />
+          <line x1={2} x2={15} y1={5} y2={5} className="jr-line" />
+          <line x1={15} x2={15} y1={5} y2={11} className="jr-stair jr-stair--key" />
+          <line x1={15} x2={28} y1={11} y2={11} className="jr-line jr-line--b" />
         </>,
       ),
-      text: "a change of stable id (the line's tone changes)",
+      text: "another stable id: its own lane on the row in focus",
     },
     version: { key: "version", glyph: "version", text: "new version or replacement" },
     event: { key: "event", glyph: "event", text: "split or merge" },
@@ -81,11 +82,13 @@ function legendEntries(marks: readonly LegendMark[]): LegendEntry[] {
     back: {
       key: "back",
       swatch: swatch(
-        <text x={15} y={12} textAnchor="middle" className="jr-legend-back">
-          ←
-        </text>,
+        <>
+          <line x1={9} x2={28} y1={8} y2={8} className="jr-line" />
+          <path d="M13,4.5L9,8L13,11.5" className="jr-arrowhead" />
+          <rect x={3} y={5} width={6} height={6} className="jr-end" />
+        </>,
       ),
-      text: "back in time",
+      text: "back in time, to the answer",
     },
     same: { key: "same", swatch: swatch(<path d="M13,2h4V14h-4" className="jr-same" />), text: "same answer" },
   };

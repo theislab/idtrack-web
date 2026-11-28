@@ -24,10 +24,18 @@
   overflow: visible;
 }
 
-/* The folded primer for a reader new to gene ids, under the journeys. */
+/* The folded primer for a reader new to gene ids: one quiet line first in the stories, under the lede, without a rule
+   of its own. */
 .stories-primer {
   max-width: 48rem;
-  margin-top: calc(-1 * var(--space-6));
+  margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+  border-bottom: 0;
+}
+
+.stories-primer > .expandable__summary {
+  min-height: 44px;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
 }
 
 .stories-primer .expandable__body p {
@@ -51,12 +59,13 @@
 
 /* ---- The journeys, Explore's first figure (components/explore/Journeys.tsx) ------------------------------------- */
 
-/* The figure's room: the window less the page's head and the tabs, within bounds (it never grows with the figure):
+/* The figure's room: the window less the page's head, the tabs and the primer's line, within bounds (it never grows
+   with the figure):
    the frame within it holds the drawing and its caption; the filter stands under the room, below the first screen. */
 .journeys-story__figure {
   position: relative;
   min-width: 0;
-  height: clamp(24rem, calc(100svh - var(--masthead-height) - 20rem), 40rem);
+  height: clamp(22rem, calc(100svh - var(--masthead-height) - 23rem), 40rem);
   margin: 0;
 }
 
@@ -1482,6 +1491,52 @@
   stroke-linejoin: round;
 }
 
+/* The family of the id lifted: the rest of the field veiled to a fifth of its ink, its lines in full ink, its edges
+   in the hue of their kind; it comes and goes with the site's motion. */
+.lineage-field__family {
+  animation: lineage-lit 200ms var(--ease-out);
+}
+
+@keyframes lineage-lit {
+  from {
+    opacity: 0;
+  }
+}
+
+.lineage-field__veil {
+  fill: var(--paper);
+  opacity: 0.8;
+}
+
+.lineage-field__kin {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.lineage-field__edge {
+  fill: none;
+  stroke: var(--hue-history);
+  stroke-width: 1.2;
+}
+
+.lineage-field__edge--fan {
+  stroke: var(--hue-event);
+}
+
+/* A family the field does not draw: a band of its own above the field, on the same releases. */
+.lineage-field__band {
+  display: block;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lineage-field__family {
+    animation: none;
+  }
+}
+
 .lineage-field__at {
   fill: var(--paper);
   stroke: var(--ink-1);
@@ -1516,13 +1571,19 @@
   background: var(--hue-history);
 }
 
+/* The key's two curves, one per hue the field draws: one id continued by another (the history hue), a fan of
+   Ensembl's mapping (the event hue). */
 .lineage-field__key-curve {
   width: 16px;
   height: 8px;
-  border: 1.5px solid var(--hue-event);
-  border-color: var(--hue-event) transparent transparent;
+  border: 1.5px solid var(--hue-history);
+  border-color: var(--hue-history) transparent transparent;
   border-radius: 50% 50% 0 0;
   transform: translateY(2px);
+}
+
+.lineage-field__key-curve--event {
+  border-color: var(--hue-event) transparent transparent;
 }
 
 /* The release axis under the field: each assembly's first release and name, the last release; the changes as faint
@@ -1587,6 +1648,15 @@
 
   .lineage-field__halo {
     stroke: Canvas;
+  }
+
+  .lineage-field__veil {
+    fill: Canvas;
+  }
+
+  .lineage-field__kin,
+  .lineage-field__edge {
+    stroke: CanvasText;
   }
 }
 

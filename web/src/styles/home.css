@@ -618,11 +618,61 @@
   fill: var(--ink-3);
 }
 
-.jr-chevrons path {
+/* The journeys' caption runs the figure's width, its claim and Key on one line where they fit. */
+.journeys-story__caption {
+  max-width: none;
+}
+
+/* A walk back in time: one arrowhead before its answer. */
+.jr-arrowhead {
   fill: none;
   stroke: var(--ink-1);
   stroke-width: 1.3;
+  stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* The row in focus unfolds: each stable id onto its lane, the steps between lanes drawn as it does (240 ms). */
+.jr-lane {
+  transition: transform 240ms var(--ease-in-out);
+}
+
+.jr-stair {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  opacity: 0;
+  transition: opacity 240ms var(--ease-in-out);
+}
+
+.jr-path.is-unfolded .jr-stair,
+.jr-stair--key {
+  opacity: 1;
+}
+
+/* Journeys of one shape drawn as one row: their count beside it, quiet; a press lists them. */
+.jr-alike {
+  fill: var(--ink-3);
+}
+
+.jr-alike-list {
+  pointer-events: auto;
+}
+
+.jr-alike-list__ids {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-lane,
+  .jr-stair {
+    transition: none;
+  }
 }
 
 /* Release-wide events: the mark on its note's line, a leader down to the rows, a faint guide down through the sets
@@ -726,12 +776,6 @@
   color: var(--ink-2);
 }
 
-.jr-legend-back {
-  font-size: 14px;
-  fill: var(--ink-1);
-  stroke: none;
-}
-
 .jr-event__link:focus-visible {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: 2px;
@@ -807,7 +851,8 @@
     fill: CanvasText;
   }
 
-  .jr-chevrons path,
+  .jr-arrowhead,
+  .jr-stair,
   .jr-same,
   .jr-fork,
   .jr-event__tick,

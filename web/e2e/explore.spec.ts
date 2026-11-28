@@ -365,7 +365,7 @@ test("Organism: the History tab's lineage field, by keyboard: a line's words rea
   const lineages = await page.request.get(`/api/v1/organisms/${data.organism}/lineages?limit=50`);
   expect(lineages.status()).toBe(200);
   await page.goto(`/organisms/${data.organism}?tab=history`);
-  await expect(page.getByRole("radio", { name: "Every id, a line" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /^Ids, a line each/ })).toBeChecked();
   const field = page.getByRole("application", { name: /^The lineages of [\d  ,]+ gene ids of the/ });
   await field.focus();
   const readout = page.locator(".lineage-field__readout");
@@ -540,7 +540,7 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
   await page.getByRole("button", { name: "Show every release" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   // The field: zoomed in, the earlier and later buttons move the view by half of it, without a drag.
-  await page.getByRole("radio", { name: "Every id, a line" }).click();
+  await page.getByRole("radio", { name: /^Ids, a line each/ }).click();
   await page.getByRole("button", { name: "Zoom in" }).click();
   const view = page.locator(".lineage-field__view");
   const before = await view.innerText();
@@ -557,6 +557,9 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
     await page.getByRole("searchbox", { name: "An id of this graph" }).fill(id.toLowerCase());
     await page.getByRole("button", { name: "Find" }).click();
     await expect(page.locator(".lineage-field__readout")).toContainText(id);
+    // The id found is kept in the address, and its family lit over the veiled field.
+    await expect(page).toHaveURL(new RegExp(`[?&]id=${id.replace(/\.\d+$/, "")}(&|$)`));
+    await expect(page.locator(".lineage-field__veil")).toHaveCount(1);
     // A search that misses after a find says the id searched is not drawn, never the id found before.
     const missing = `${id.replace(/\.\d+$/, "")}0`;
     await page.getByRole("searchbox", { name: "An id of this graph" }).fill(missing);
@@ -570,5 +573,37 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
   await page.goto(`/organisms/${data.organism}?tab=databases`);
   const link = page.getByRole("list", { name: "The matrix, one database a line" }).getByRole("link").first();
   await expect(link).toHaveAttribute("href", /\/convert\?organism=[^&]+&to=\d+&db=/);
+  await expectAccessible(page);
+});
+
+test("History: an id the field does not draw has its family drawn above it, from the api's lineage of that id", async ({
+  page,
+}) => {
+  // The api's family of one id (GET …/lineages?id=): here the first family the api gives, its first id renamed so
+  // that the field does not draw it, standing for the family of an id outside the field's sample.
+  const given = (await (await page.request.get(`/api/v1/organisms/${data.organism}/lineages?limit=1`)).json()) as {
+    ids: string[];
+    active: unknown[];
+    versions: unknown[];
+    family_starts: number[];
+    edges: number[][];
+  };
+  const size = given.family_starts[1] ?? given.ids.length;
+  const absent = "ENSABSENT0000001";
+  const family = {
+    ...given,
+    ids: [absent, ...given.ids.slice(1, size)],
+    active: given.active.slice(0, size),
+    versions: given.versions.slice(0, size),
+    family_starts: [0],
+    families: 1,
+    focus_families: 0,
+    edges: given.edges.filter((e) => (e[0] ?? 0) < size && (e[1] ?? 0) < size),
+  };
+  await page.route(/\/lineages\?id=/, (route) => route.fulfill({ json: family }));
+  await page.goto(`/organisms/${data.organism}?tab=history&id=${absent}`);
+  await expect(page.locator(".lineage-field__band")).toBeVisible();
+  await expect(page.locator(".lineage-field__readout")).toContainText(absent);
+  await expect(page.locator(".lineage-field__readout")).toContainText("its family above the field");
   await expectAccessible(page);
 });

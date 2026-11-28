@@ -21,11 +21,14 @@ import { figureModel, previousOnLane, shortLabel, type FigureGene } from "../src
 import { eventWords, isEnsembl, journeyModel, releaseEvents, spans, stableRuns } from "../src/lib/home/journeyModel";
 import {
   alertsOf,
+  alikeSets,
   bridgesOf,
   journeyClauses,
   journeyList,
   journeySets,
+  journeysIn,
   sameAnswerGroups,
+  shapeOf,
   setReading,
   type JourneySet,
 } from "../src/lib/home/journeys";
@@ -253,6 +256,24 @@ describe("the journeys", () => {
       for (const j of set.journeys)
         expect(bridgesOf(j).length).toBe(j.model?.marks.filter((m) => m.step.kind === "bridge_near").length ?? 0);
     }
+  });
+
+  it("draw journeys of one shape as one row with their count, so no two rows of a set are the same", () => {
+    const sets = journeySets(showcaseOf(withPath));
+    const rows = alikeSets(sets);
+    expect(journeysIn(journeyList(rows))).toBe(journeyList(sets).length);
+    for (const set of rows) {
+      const keys = set.journeys.map(shapeOf).filter((k) => k !== null);
+      expect(new Set(keys).size).toBe(keys.length);
+      for (const j of set.journeys) for (const a of j.alike ?? []) expect(shapeOf(a)).toBe(shapeOf(j));
+    }
+    // Two copies of one journey are one row of two.
+    const one = sets.find((s) => s.journeys.some((j) => j.model));
+    const j = one?.journeys.find((x) => x.model);
+    if (!one || !j) return;
+    const [row] = alikeSets([{ ...one, journeys: [j, { ...j, identifier: `${j.identifier}-copy` }] }]);
+    expect(row?.journeys).toHaveLength(1);
+    expect(row?.journeys[0]?.alike?.map((a) => a.identifier)).toEqual([`${j.identifier}-copy`]);
   });
 
   it("tell every alert of a journey's answer wherever the journey is told", () => {

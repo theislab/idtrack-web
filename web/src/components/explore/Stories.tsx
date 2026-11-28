@@ -1,7 +1,7 @@
 // Explore's stories, the page's first tab, for the organism chosen with the chips above them (`?organism=`), from the
 // server's showcase of that graph (`GET /organisms/{organism}/showcase`, one answer computed when the server started:
-// the page converts nothing itself): a folded primer for a reader new to gene ids, the journeys of the graph (the
-// first figure), what can happen to a gene id (the cases, each drawn from its answer: lib/explore/gallery.ts) and one
+// the page converts nothing itself), under a folded primer for a reader new to gene ids (`GeneIdPrimer`, first in the
+// tab): the journeys of the graph (the first figure), what can happen to a gene id (the cases, each drawn from its answer: lib/explore/gallery.ts) and one
 // journey up close with its replay, then a quiet way on to every id of the graph drawn as a line. The parts stand in
 // their final order from the first paint, each in the room it will take, so that nothing the reader sees moves when
 // the showcase and the gallery's code arrive.
@@ -73,11 +73,11 @@ function GalleryReserve() {
 
 /** For a reader new to gene ids: what an id is, what Ensembl's releases record of it and what IDTrack does with that,
  *  folded under one line (IDTrack's documentation says it in full). */
-function GeneIdPrimer() {
+export function GeneIdPrimer() {
   return (
     <Expandable className="stories-primer" summary="New to gene ids?">
       <p>
-        Ensembl names every gene with a stable id, such as <span className="mono">ENSG00000141510</span>, and a version
+        Ensembl, the public catalogue of genomes and their genes, names every gene with a stable id, such as <span className="mono">ENSG00000141510</span>, and a version
         after its dot that changes when the gene&apos;s model changes. Each release of Ensembl records what became of
         every id since the release before: kept with a new version, replaced by another id, split into several or merged
         into one, or retired; and a gene&apos;s names and the ids other databases give it change too.
@@ -117,7 +117,6 @@ function StoriesOf({ graph }: { graph: GraphDescription }) {
   return (
     <div className="home stories">
       <JourneysStory graph={graph} />
-      <GeneIdPrimer />
       {!showcase ? (
         <GalleryReserve />
       ) : (

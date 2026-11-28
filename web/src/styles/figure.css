@@ -319,10 +319,10 @@
 }
 
 /* A journal's caption: small type, about 75 characters a line; under a wide figure, two columns. */
+/* A caption stands under its figure on the paper, without a rule of its own: a rule shorter than its figure would
+   draw an edge on no line of the grid (the figure's own hairlines frame it). */
 .fig-caption {
   margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
   font-size: var(--text-sm);
   line-height: var(--leading-caption);
   color: var(--ink-2);

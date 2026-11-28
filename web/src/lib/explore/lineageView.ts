@@ -2,7 +2,7 @@
 // a view of the release axis, how a view moves and zooms, and an id's words and the release it is opened at. Pure
 // functions of the layout (lib/hero/lineageLayout.ts) and the renderer's frame (components/hero/field.ts).
 import { placeOf, type FieldFrame } from "../../components/hero/field";
-import { runsOf, type LineageLayout } from "../hero/lineageLayout";
+import { EDGE_FLOATS, runsOf, type LineageLayout } from "../hero/lineageLayout";
 
 /** The room under the field for its release axis (px). */
 const AXIS_ROOM = 40;
@@ -109,4 +109,58 @@ export function linePath(
   }
   const y = layout.y[picked.id * n + picked.k] ?? 0;
   return { d: parts.join(""), at: placeOf(frame, xAt(picked.k), Number.isNaN(y) ? 0 : y) };
+}
+
+/** The most lines and edges of one family drawn over the field (a family larger is drawn in its first ids; the
+ *  renderer's own lift draws it whole). */
+const FAMILY_MOST = 400;
+
+/** The family of a picked id, drawn over the field in its frame: each id's line (as `linePath`) and each history edge
+ *  between two of its ids, a curve leaving and entering level, with its kind (a fan of Ensembl's mapping, or one id
+ *  continued by another). */
+export function familyDrawing(
+  layout: LineageLayout,
+  id: number,
+  frame: FieldFrame,
+): { lines: string[]; edges: { d: string; fan: boolean }[] } {
+  const first = layout.familyOf[2 * id] ?? id;
+  const last = Math.min(layout.familyOf[2 * id + 1] ?? id, first + FAMILY_MOST - 1);
+  const lines: string[] = [];
+  for (let other = first; other <= last; other++)
+    if (other !== id) lines.push(linePath(layout, { id: other, k: 0 }, frame).d);
+  const edges: { d: string; fan: boolean }[] = [];
+  const e0 = layout.edgeStart[first] ?? 0;
+  const e1 = Math.min(layout.edgeStart[(layout.familyOf[2 * id + 1] ?? id) + 1] ?? e0, e0 + FAMILY_MOST);
+  for (let e = e0; e < e1; e++) {
+    const o = e * EDGE_FLOATS;
+    const a = placeOf(frame, layout.edges[o] ?? 0, layout.edges[o + 1] ?? 0);
+    const b = placeOf(frame, layout.edges[o + 2] ?? 0, layout.edges[o + 3] ?? 0);
+    const mx = (a.x + b.x) / 2;
+    const f = (v: number) => v.toFixed(1);
+    edges.push({
+      d: `M${f(a.x)},${f(a.y)}C${f(mx)},${f(a.y)} ${f(mx)},${f(b.y)} ${f(b.x)},${f(b.y)}`,
+      fan: (layout.edges[o + 4] ?? 0) > 0.5,
+    });
+  }
+  return { lines, edges };
+}
+
+/** An identifier as the field names its ids: its stable id, without version, in upper case. */
+export function stableName(name: string): string {
+  return name
+    .trim()
+    .replace(/\.\d+$/, "")
+    .toUpperCase();
+}
+
+/** The drawn ids that begin with what is typed (at least three characters, in any letter case), at most `most`. */
+export function idsStarting(layout: LineageLayout, typed: string, most = 8): string[] {
+  const start = stableName(typed);
+  if (start.length < 3) return [];
+  const out: string[] = [];
+  for (const id of layout.ids) {
+    if (id.toUpperCase().startsWith(start)) out.push(id);
+    if (out.length >= most) break;
+  }
+  return out;
 }

@@ -9,6 +9,8 @@ import type { LineagesResponse } from "../src/api/types";
 import { layoutLineages } from "../src/lib/hero/lineageLayout";
 import type * as FieldModule from "../src/components/hero/field";
 import { description } from "./fixtures";
+import { familyDrawing, idsStarting, stableName, viewFrame } from "../src/lib/explore/lineageView";
+import { fieldOption } from "../src/components/explore/LineageField";
 
 const lineages: LineagesResponse = {
   organism: "sus_scrofa",
@@ -88,5 +90,28 @@ describe("an organism's lineage field", () => {
       });
     expect(made.layouts).toBe(1);
     expect(made.fields).toBe(1);
+  });
+});
+
+describe("the lift of a family and the field's search", () => {
+  const layout = layoutLineages(lineages);
+  const frame = viewFrame(400, 300, [0, 1]);
+
+  it("draws the lifted id's family (its other lines and its edges, each with its kind), nothing of another family", () => {
+    const a = layout.ids.indexOf("A");
+    const drawn = familyDrawing(layout, a, frame);
+    // A's family is A and B, joined by one edge; C and D are families of their own.
+    expect(drawn.lines).toHaveLength(1);
+    expect(drawn.edges).toHaveLength(1);
+    expect(drawn.edges[0]?.fan).toBe(false);
+    expect(familyDrawing(layout, layout.ids.indexOf("C"), frame)).toEqual({ lines: [], edges: [] });
+  });
+
+  it("suggests drawn ids by what is typed, and names the field's counts in its option", () => {
+    expect(idsStarting(layout, "a")).toEqual([]);
+    expect(idsStarting({ ...layout, ids: ["ENSG1", "ENSG2", "ENSX3"] }, "ensg")).toEqual(["ENSG1", "ENSG2"]);
+    expect(stableName(" ensg00000141510.17 ")).toBe("ENSG00000141510");
+    expect(fieldOption(null)).toBe("Ids, a line each");
+    expect(fieldOption({ ...layout, shown: 4000, genes: 127247 })).toBe("Ids, a line each (4\u202f000 of 127\u202f247)");
   });
 });

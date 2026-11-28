@@ -7,7 +7,7 @@
 import type { ConversionResult, ShowcaseResponse } from "../../api/types";
 import { stableId } from "../path/steps";
 import { prose } from "../values";
-import { isEnsembl, journeyModel, type JourneyModel } from "./journeyModel";
+import { isEnsembl, journeyModel, stableRuns, type JourneyModel } from "./journeyModel";
 
 interface JourneyParameters {
   from: number | null;
@@ -23,6 +23,9 @@ export interface Journey {
   /** The api's refusal of this conversion when the server started, in its own words (else null). */
   error: { code: string; message: string } | null;
   model: JourneyModel | null;
+  /** The other journeys of its set drawn as its row: of the same shape (`shapeOf`), so the figure draws one row with
+   *  their count (absent: none). */
+  alike?: Journey[];
 }
 
 export interface JourneySet extends JourneyParameters {
@@ -54,6 +57,45 @@ export function journeySets(showcase: ShowcaseResponse): JourneySet[] {
   return sets;
 }
 
+/** What a journey's row draws, as a key: its releases read and answered, its direction, where it is read and answered
+ *  (Ensembl or another database), each step's mark and release (a split or merge apart), and its stable ids' count.
+ *  Two journeys of one key draw the same row; null for a journey without a path to draw. */
+export function shapeOf(j: Journey): string | null {
+  const m = j.model;
+  if (!m) return null;
+  const r = m.result;
+  const external = (d: string | null) => (d !== null && !isEnsembl(d) ? "x" : "e");
+  const marks = m.marks.map((mk) => `${mk.kind}@${mk.at}${mk.step.splits || mk.step.merges ? "*" : ""}`).join(",");
+  const read = r.from_databases.some((d) => !isEnsembl(d)) ? "x" : "e";
+  return `${r.from_release ?? ""}>${r.to_release}|${read}${external(r.final_database)}|${stableRuns(m).length}|${marks}`;
+}
+
+/** Each set with its journeys of one shape drawn as one row: the first of them (the most convoluted, in the set's
+ *  order) holds the others in `alike`. */
+export function alikeSets<T extends JourneySet>(sets: readonly T[]): T[] {
+  return sets.map((set) => {
+    const first = new Map<string, Journey>();
+    const journeys: Journey[] = [];
+    for (const j of set.journeys) {
+      const key = shapeOf(j);
+      const held = key === null ? undefined : first.get(key);
+      if (held) {
+        held.alike = [...(held.alike ?? []), j];
+        continue;
+      }
+      const row = { ...j, alike: [] };
+      if (key !== null) first.set(key, row);
+      journeys.push(row);
+    }
+    return { ...set, journeys: journeys.map((j) => (j.alike?.length ? j : { ...j, alike: undefined })) };
+  });
+}
+
+/** How many journeys the rows stand for (each row its journey and those of its shape). */
+export function journeysIn(list: readonly Journey[]): number {
+  return list.reduce((t, j) => t + 1 + (j.alike?.length ?? 0), 0);
+}
+
 /** Every journey of the figure, in the order of its rows. */
 export function journeyList(sets: readonly JourneySet[]): Journey[] {
   return sets.flatMap((s) => s.journeys);
@@ -70,7 +112,9 @@ export interface SetReading {
 }
 
 export function setReading(set: JourneySet): SetReading {
-  const read = set.journeys.flatMap((j) => (j.result ? [j.result.from_databases.filter((d) => !isEnsembl(d))] : []));
+  const read = set.journeys
+    .flatMap((j) => [j, ...(j.alike ?? [])])
+    .flatMap((j) => (j.result ? [j.result.from_databases.filter((d) => !isEnsembl(d))] : []));
   const databases = [...new Set(read.flat())];
   return {
     databases,

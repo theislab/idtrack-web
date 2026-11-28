@@ -11,7 +11,7 @@ import type { AssemblyDescription, GraphDescription, GraphVersion, HistoryRespon
 import { AssemblyRows } from "../components/explore/AssemblyRows";
 import { IdHistory } from "../components/explore/IdHistory";
 import { BenchmarkProvenance } from "../components/method/BenchmarkProvenance";
-import { ExploreStories, StoriesOrganism } from "../components/explore/Stories";
+import { ExploreStories, GeneIdPrimer, StoriesOrganism } from "../components/explore/Stories";
 import { chipName } from "../lib/explore/chips";
 import { CaptionMore } from "../components/v2/CaptionMore";
 import { Segmented } from "../components/v2/Segmented";
@@ -19,7 +19,7 @@ import { Tabs } from "../components/v2/Tabs";
 import { Expandable } from "../components/v2/Expandable";
 import { HoverCard } from "../components/v2/HoverCard";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import { LineageField } from "../components/explore/LineageField";
+import { fieldOption, LineageField, useLineageLayout } from "../components/explore/LineageField";
 import { OrganismAssemblies } from "../components/explore/OrganismAssemblies";
 import { FactsStrip } from "../components/explore/FactsStrip";
 import {
@@ -376,6 +376,7 @@ export function OrganismsIndex() {
             label: "Stories",
             panel: () => (
               <>
+                <GeneIdPrimer />
                 <StoriesOrganism />
                 <ExploreStories />
               </>
@@ -815,6 +816,8 @@ function HistoryTab({ description: d }: { description: GraphDescription }) {
   const asked = askedRelease(search.get("release"), d);
   const id = search.get("id");
   const [view, setView] = useState<"lineages" | "counts">(asked && !id ? "counts" : "lineages");
+  // The field's option names how many of the graph's ids it draws (the field's own request, shared).
+  const field = useLineageLayout(d);
   const first = d.releases[0];
   const last = d.releases[d.releases.length - 1];
   return (
@@ -848,7 +851,7 @@ function HistoryTab({ description: d }: { description: GraphDescription }) {
         value={view}
         onChange={setView}
         options={[
-          { value: "lineages", label: "Every id, a line" },
+          { value: "lineages", label: fieldOption(field.state === "done" ? field.answer.data : null) },
           { value: "counts", label: "Counts per release" },
         ]}
       />
