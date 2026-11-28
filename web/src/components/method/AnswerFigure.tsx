@@ -70,12 +70,10 @@ export function AnswerFigure({ result }: { result: ConversionResult }) {
       </FigureKey>
     </div>
   );
+  // The status in IDTrack's word; what it means, and the answers it counts, are the figure's and its Key's.
   const status = (
     <p className="answer-fig__status">
-      <span className="label">Status</span> <StatusBadge status={result.status} said />{" "}
-      <span className="muted">
-        {layout.rows} {layout.rows === 1 ? "answer" : "answers"} of one gene
-      </span>
+      <span className="label">Status</span> <StatusBadge status={result.status} said />
     </p>
   );
   if (phone) {

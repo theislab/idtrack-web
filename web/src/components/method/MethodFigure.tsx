@@ -405,7 +405,7 @@ function AnswerPanel({ v }: { v: Vocabulary }) {
       <StageHead id="method-answer" stage={stage} />
       <StageCase
         stage="answer"
-        claim="The identifier, its gene, and the ids of the database asked attached to it."
+        claim="The identifier, its gene, and its ids in the database asked."
         caption={
           <>
             The last steps of the answer, at the target release: the identifier is read as its gene through the database
@@ -467,7 +467,7 @@ const STAGE_INFO: Record<Stage, StageInfo> = {
   walk: {
     title: "Walk",
     heading: "Walk Ensembl's history",
-    claim: "From the entry gene, Ensembl's version events lead forward or backward to the target release.",
+    claim: "Ensembl's version events lead from the entry gene, forward or backward, to the target release.",
     docs: docsPage("concepts.html#concept-history"),
   },
   bridge: {
@@ -485,7 +485,7 @@ const STAGE_INFO: Record<Stage, StageInfo> = {
   answer: {
     title: "Answer",
     heading: "Answer in the database asked",
-    claim: "The best answer's gene, or its id in the database asked; a tie, not a guess, where the evidence is equal.",
+    claim: "The best answer's gene, or its ids in the database asked; a tie where the evidence is equal.",
     docs: docsPage("concepts.html#concept-statuses"),
   },
 };

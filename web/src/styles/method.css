@@ -1190,6 +1190,13 @@
   margin: 0;
 }
 
+/* On a phone the Key alone: every mark is one press away, the figure has the width to itself. */
+@media (max-width: 640px) {
+  .stage-key > .fig-legend {
+    display: none;
+  }
+}
+
 /* Where the showcase of the graph in view holds no answer of the stage: the graph its documented case is from. */
 .stage-case__elsewhere {
   margin: 0 0 var(--space-2);
