@@ -83,10 +83,10 @@ RULE = (
 #: ``note``) is an exact fact that is no fault, and any case may carry it.
 CAUTIONS_ANY_KIND = frozenset({"bridge", "places_unknown"})
 #: The further cautions a kind allows: those that are what the kind shows (a bridge's own doubts; a string's other
-#: meanings).
+#: meanings, among them its reading as another gene's synonym).
 CAUTIONS_OF_KIND: dict[str, frozenset[str]] = {
     "bridge": frozenset({"bridge_beside", "bridge_rival"}),
-    "other_release": frozenset({"other_release", "other_reading"}),
+    "other_release": frozenset({"other_release", "other_reading", "match_synonym"}),
 }
 _HISTORY = frozenset({"history", "self_loop"})
 _VERSION = re.compile(r"\.\d+$")
