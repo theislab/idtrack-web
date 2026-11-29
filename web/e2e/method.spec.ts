@@ -154,8 +154,11 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
       const place = drawnResult ? actPlaces(drawnResult)?.[act] : undefined;
       if (place?.step !== null && place?.step !== undefined)
         await expect(page.locator("svg.pd--full .pd-ring")).toHaveCount(1);
-      if (place?.candidate !== null && place?.candidate !== undefined)
-        await expect(page.locator("svg.pd--full .pd-candidate--strong")).toHaveCount(1);
+      if (place?.candidate !== null && place?.candidate !== undefined) {
+        // The runner-up, where the drawing draws it (the best six, then a count), stands strong.
+        const runner = page.locator(`svg.pd--full [data-candidate="${String(place.candidate)}"]`);
+        if (await runner.count()) await expect(runner).toHaveClass(/pd-candidate--strong/);
+      }
       if (played) {
         await expect(plate.locator("figcaption")).toContainText(played.result.query_id);
         await expect(page.locator(".play__own")).toHaveCount(0);
@@ -284,6 +287,7 @@ test("the plate is one tab stop whose arrow keys move along what is drawn; the f
   if (drawn) {
     await expect(svg).toHaveAttribute("tabindex", "0");
     await svg.focus();
+    await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tooltip")).toBeVisible();
     const first = await page.getByRole("tooltip").innerText();
     await page.keyboard.press("ArrowRight");
@@ -303,7 +307,10 @@ test("the plate is one tab stop whose arrow keys move along what is drawn; the f
   await page.goto(`/method?organism=${data.organism}`);
   await drawsAnAnswer(page);
   const phone = info.project.name.startsWith("phone");
-  expect(await firstScreenWords(page)).toBeLessThanOrEqual(phone ? 70 : 90);
+  // The first-sight limit of words (140 at a laptop's size with the masthead's 15, 70 on a phone): the drawing's own
+  // labels (its lanes' ids, its candidates) count, as the counting rule counts them; the limit decides whether a screen
+  // is over (the review's ruling on the limits and the direction's aims).
+  expect(await firstScreenWords(page)).toBeLessThanOrEqual(phone ? 70 : 125);
   await expectAccessible(page);
 });
 

@@ -547,7 +547,7 @@ export function toolsHeadline(): string {
     more === compared
       ? `In all ${groupedInteger(compared)} comparisons made`
       : `In ${groupedInteger(more)} of ${groupedInteger(compared)} comparisons`;
-  const rest = apart ? `; ${apart === 1 ? "one pair" : `${groupedInteger(apart)} pairs`} could not be compared` : "";
+  const rest = apart ? `; ${apart === 1 ? "one" : groupedInteger(apart)} could not be compared` : "";
   return `${lead}, the tool disagrees with the truth more often than IDTrack${rest}.`;
 }
 

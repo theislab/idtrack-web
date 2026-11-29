@@ -36,7 +36,20 @@
    the path drawing's) arrives. */
 .play__room {
   position: relative;
-  min-height: 160px;
+}
+
+/* While the answer is on its way the room holds a drawing's usual height (a full drawing of a few lanes and its
+   rule), so that the signature line, the acts and the page under them barely move when it comes. */
+.play__room--waiting {
+  min-height: 300px;
+}
+
+/* On a phone the drawing runs down the page: while it is on its way the room holds most of the window, so that what
+   follows it stays below the first screen until the drawing stands. */
+@media (max-width: 640px) {
+  .play__room--waiting {
+    min-height: 70svh;
+  }
 }
 
 /* The typed string, in the plate's gutter above the drawing (a phone: above it, at the column's edge). */

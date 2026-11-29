@@ -4,6 +4,7 @@
 // citation, and a sentence for a methods section from this server's versions) in a drawer.
 import { docsPage } from "../lib/links";
 import { useState } from "react";
+import { usePhone } from "../lib/usePhone";
 import { Absent, Button, CopyButton, Link, Mono, Prose, TableFrame } from "../components/ui";
 import { ReleaseSpan } from "../components/ReleaseDate";
 import { CiteReference } from "../components/CiteReference";
@@ -47,9 +48,11 @@ function limitRows(l: LimitsResponse): [string, string, string | undefined][] {
   ];
 }
 
-/** How many limitations stand as rows that open at once; the rest are one fold away, each its lead and the link to its
- *  section (a list is bounded by design, and nothing a fold reveals opens further). */
+/** How many limitations stand as rows that open at once (fewer on a phone, whose first screen holds fewer words); the
+ *  rest are one fold away, each its lead and the link to its section (a list is bounded by design, and nothing a fold
+ *  reveals opens further). */
 const LIMITATIONS_SHOWN = 5;
+const LIMITATIONS_SHOWN_PHONE = 3;
 
 type LimitationSection = (typeof docs.limitations.items)[number];
 
@@ -89,21 +92,22 @@ function LimitationItem({ item, n }: { item: LimitationSection; n: number }) {
  *  lead sentence and the link to its section of the documentation. */
 function Limitations() {
   const items = docs.limitations.items;
+  const shown = usePhone() ? LIMITATIONS_SHOWN_PHONE : LIMITATIONS_SHOWN;
   const page = docs.limitations.source.replace(/#.*$/, "");
   return (
     <>
       <ol className="limitations-list">
-        {items.slice(0, LIMITATIONS_SHOWN).map((item, i) => (
+        {items.slice(0, shown).map((item, i) => (
           <LimitationItem key={item.anchor} item={item} n={i + 1} />
         ))}
       </ol>
-      {items.length > LIMITATIONS_SHOWN ? (
-        <Expandable summary={`And ${String(items.length - LIMITATIONS_SHOWN)} more`} className="limitations-more">
-          <ol className="limitations-list limitations-list--flat" start={LIMITATIONS_SHOWN + 1}>
-            {items.slice(LIMITATIONS_SHOWN).map((item, i) => (
+      {items.length > shown ? (
+        <Expandable summary={`And ${String(items.length - shown)} more`} className="limitations-more">
+          <ol className="limitations-list limitations-list--flat" start={shown + 1}>
+            {items.slice(shown).map((item, i) => (
               <li key={item.anchor}>
                 <span className="limitations-list__n mono" aria-hidden="true">
-                  {LIMITATIONS_SHOWN + i + 1}
+                  {shown + i + 1}
                 </span>
                 <Prose text={item.lead} />{" "}
                 <a href={`${page}#${item.anchor}`} className="limitations-list__link">

@@ -12,7 +12,8 @@
 // finished; a play pauses when the tab is hidden. At the end "Play another journey" plays the next answer of one
 // stated order (lib/method/play.ts, `playOrder`), with a line of what it lacks. A graph whose showcase holds no answer
 // that passes every stage draws each act on that act's own case of the same graph and says so in one line.
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePhone } from "../../lib/usePhone";
 import type { ConversionResult, GraphDescription } from "../../api/types";
 import type { CaseQuery } from "../../lib/home/cases";
 import { caseHref, caseQueryOf } from "../../lib/home/links";
@@ -311,12 +312,15 @@ function StagePlateView({
   places,
   onPen,
   svgRef,
+  controls,
 }: {
   drawn: Drawn;
   act: Stage;
   places: Record<Stage, ActPlace> | null;
   onPen: (pen: PenControl | null) => void;
   svgRef: (element: SVGSVGElement | null) => void;
+  /** The acts and the transport above the drawing (a phone, where the drawing runs down the page). */
+  controls?: ReactNode;
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(1232);
   const { result, graph } = drawn;
@@ -348,6 +352,17 @@ function StagePlateView({
   ) : (
     <>Each act&apos;s case is, {drawn.lacks ? LACKING_RULE : CASE_RULES[act]}.</>
   );
+  // Nothing to draw (no answer of the showcase travels, or the server did not answer): one sentence, no figure.
+  if (drawn.none || drawn.failed)
+    return (
+      <p className="play__waiting">
+        {drawn.failed ? (
+          <>The server did not answer: {drawn.failed.message}</>
+        ) : (
+          <>No answer of this graph&apos;s showcase travels between two releases: nothing is drawn.</>
+        )}
+      </p>
+    );
   return (
     <Plate
       claim={claim}
@@ -355,9 +370,10 @@ function StagePlateView({
       legend={legend}
       more={more}
       {...(result ? { summary: drawingSummary(result, act) } : {})}
+      {...(controls ? { controls } : {})}
       className="play"
     >
-      <div ref={ref} className="play__room">
+      <div ref={ref} className={`play__room${result ? "" : " play__room--waiting"}`}>
         {result && graph ? (
           <StageDrawing
             result={result}
@@ -368,15 +384,7 @@ function StagePlateView({
             onPen={onPen}
             svgRef={svgRef}
           />
-        ) : (
-          <p className="play__waiting">
-            {drawn.failed ? (
-              <>The server did not answer: {drawn.failed.message}</>
-            ) : drawn.none ? (
-              <>No answer of this graph&apos;s showcase travels between two releases: nothing is drawn.</>
-            ) : null}
-          </p>
-        )}
+        ) : null}
       </div>
     </Plate>
   );
@@ -536,29 +544,44 @@ export function MethodStages() {
     asked.current = pick;
     play.play();
   }, [pick, play]);
+  // On a phone the drawing runs down the page: the acts and the transport stand above it, so that Play is on the first
+  // screen; elsewhere they stand under the plate, beside the act's words.
+  const phone = usePhone();
+  const transport = (
+    <>
+      <ActThread
+        act={act}
+        panelId={panelId}
+        onChoose={(a) => {
+          play.rest();
+          choose(a);
+        }}
+      />
+      <Transport
+        play={play}
+        act={act}
+        drawn={drawn}
+        onAnother={() => {
+          setPick((p) => p + 1);
+        }}
+        onStep={choose}
+      />
+    </>
+  );
   return (
     <div className="method-play">
       <VocabularyFailure />
-      <StagePlateView drawn={drawn} act={act} places={places} onPen={setPen} svgRef={setSvg} />
+      <StagePlateView
+        drawn={drawn}
+        act={act}
+        places={places}
+        onPen={setPen}
+        svgRef={setSvg}
+        {...(phone ? { controls: <div className="play__controls">{transport}</div> } : {})}
+      />
       <div className="play__under">
         <div className="play__controls">
-          <ActThread
-            act={act}
-            panelId={panelId}
-            onChoose={(a) => {
-              play.rest();
-              choose(a);
-            }}
-          />
-          <Transport
-            play={play}
-            act={act}
-            drawn={drawn}
-            onAnother={() => {
-              setPick((p) => p + 1);
-            }}
-            onStep={choose}
-          />
+          {phone ? null : transport}
           {drawn.played === null && drawn.graph && !drawn.waiting && !drawn.none ? (
             <p className="play__own">
               The showcase of the <em>{organismName(drawn.graph.organism)}</em> graph holds no answer that passes every
