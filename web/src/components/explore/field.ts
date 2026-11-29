@@ -15,7 +15,7 @@
 // - a new version: a tick of the history hue, only where the lines drawn are 6 device pixels apart or more.
 // No hue lies anywhere but at a knot or a tick; nothing is a wash or a veil. Drawn once to a canvas of its own, then
 // shown from the left along time once (at once under reduced motion) and held: a field given no size (its tab hidden)
-// or the same size and place keeps its drawing. For print the drawing is made again at once in ink on white.
+// or the same size and place keeps its drawing. For print the drawing is made again at once in dark ink on white.
 import { EDGE_FLOATS, idAt, type LineageLayout } from "../../lib/explore/lineageLayout";
 import { groupedInteger } from "../../lib/numbers";
 import { devicePixels, type Inks, type Picture, type Point, type Rgb } from "../figure/canvas";
@@ -203,8 +203,9 @@ const LIGHT_INKS: Inks = {
   dark: false,
 };
 
-/** The inks of a printed plate: the light theme's ink on white paper. */
-const PRINT_INKS: Inks = { ...LIGHT_INKS, paper: [1, 1, 1] };
+/** The inks of a printed plate: the light theme's on white paper, the lines a dark grey (a hairline of the screen's
+ *  grey prints too faint to read). */
+const PRINT_INKS: Inks = { ...LIGHT_INKS, context: [0.3, 0.32, 0.35], paper: [1, 1, 1] };
 
 const css = (rgb: Rgb) => `rgb(${rgb.map((v) => Math.round(v * 255)).join(" ")})`;
 

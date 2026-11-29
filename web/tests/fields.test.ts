@@ -491,6 +491,7 @@ describe("the lineages' drawing on its canvas", () => {
     window.dispatchEvent(new Event("beforeprint"));
     expect(shown.at(-1)).toBe(600);
     expect(record.marks.some((m) => m.colour === "rgb(255 255 255)")).toBe(true);
+    expect(record.marks.some((m) => m.kind === "rect" && m.colour === "rgb(77 82 89)")).toBe(true);
     window.dispatchEvent(new Event("afterprint"));
     field.destroy();
   });
