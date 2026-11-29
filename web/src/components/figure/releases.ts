@@ -113,20 +113,6 @@ export function releaseScale(releases: readonly number[], x0: number, x1: number
   };
 }
 
-/** A scale from any monotone function of releases (the path view's zoomed scale), over [x0, x1]. */
-export function scaleOf(releases: readonly number[], x: (release: number) => number, x0: number, x1: number) {
-  const sorted = [...releases].sort((a, b) => a - b);
-  return {
-    first: sorted[0] ?? 0,
-    last: sorted[sorted.length - 1] ?? 0,
-    x0,
-    x1,
-    x,
-    step: Math.abs(x(1) - x(0)),
-    releases: sorted,
-  } satisfies ReleaseScale;
-}
-
 /** Which releases may carry a label, for the room a release has: every 5th, every 10th or every 20th. */
 export function labelEvery(step: number): number {
   if (step >= 7) return 5;

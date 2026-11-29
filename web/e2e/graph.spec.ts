@@ -40,7 +40,12 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   // One gene with its first targets, the rest on request; the drawing bounded; the candidates paged (the Decision
   // tab); one candidate's steps at a time (the Path tab, in words).
   await expect(page.locator(".answer__list-ids li")).toHaveCount(6);
-  await expect(page.locator(".pv__more")).toContainText(`of ${answer.candidates.length} candidates are drawn`);
+  const others = answer.candidates.length - 1;
+  await expect(page.locator(".pv__more")).toContainText(
+    isPhone(info)
+      ? `${String(others)} other candidates are not drawn`
+      : `The best 6 of ${String(others)} other candidates are drawn`,
+  );
   // The page stays light: a bounded number of elements, with the tab of the drawing open.
   expect(await page.evaluate(() => document.getElementsByTagName("*").length)).toBeLessThan(6000);
   await page.getByRole("switch", { name: "In words" }).check();
@@ -61,6 +66,7 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   await shot(page, info, "31-large-answer");
   await page.getByRole("tab", { name: /^Path/ }).click();
   await page.getByRole("switch", { name: "In words" }).uncheck();
-  await page.getByRole("button", { name: `Draw all ${answer.candidates.length}` }).click();
-  await expect(page.locator(".pv__more")).toContainText(`All ${answer.candidates.length} candidates are drawn`);
+  if (isPhone(info)) return;
+  await page.getByRole("button", { name: `Draw all ${String(others)}` }).click();
+  await expect(page.locator(".pv__more")).toContainText(`All ${String(others)} other candidates are drawn`);
 });

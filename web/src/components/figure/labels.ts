@@ -186,17 +186,6 @@ export function placeYears(
   return placeLabels(ordered, { bounds, gap: YEAR_GAP });
 }
 
-export function stackLabels<T extends { at: number }>(wanted: readonly T[], pitch: number): (T & { placed: number })[] {
-  let floor = -Infinity;
-  return [...wanted]
-    .sort((a, b) => a.at - b.at)
-    .map((w) => {
-      const placed = Math.max(w.at, floor + pitch);
-      floor = placed;
-      return { ...w, placed };
-    });
-}
-
 /** The most characters of a request on the signature line; a longer one is cut (`cutRequest`). */
 const REQUEST_ROOM = 72;
 

@@ -8,7 +8,7 @@ import type { ConversionResult } from "../src/api/types";
 import { ruleSpan } from "../src/components/figure/gutter";
 import { assemblyBands } from "../src/components/figure/releases";
 import { lineageOf } from "../src/lib/path/lineage";
-import { CANDIDATE_CAP, layoutPath, type LayoutOptions } from "../src/lib/path/layout";
+import { CANDIDATE_CAP, layoutDown, layoutPath, PHONE_FRAME, type LayoutOptions } from "../src/lib/path/layout";
 import { journeySteps } from "../src/lib/path/steps";
 import { conversions, description, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
 import { faultsOf } from "./pathLayout";
@@ -45,7 +45,12 @@ function layoutOf(a: Answer, frame: (typeof FRAMES)[number], dpr = 1) {
   if (!layout) {
     const lineage = lineageOf(a.result);
     if (!lineage) throw new Error(a.name);
-    layout = layoutPath(lineage, { ...frame.options, bands: bandsOf(a.organism), dpr });
+    const options = { ...frame.options, bands: bandsOf(a.organism), dpr };
+    // A full drawing in a phone's frame runs down the page.
+    layout =
+      frame.options.scale === "full" && frame.options.width < PHONE_FRAME
+        ? layoutDown(lineage, options)
+        : layoutPath(lineage, options);
     LAYOUTS.set(key, layout);
   }
   return layout;
@@ -70,6 +75,8 @@ const bandsOf = (organism: string) => {
 const FRAMES: { name: string; options: Omit<LayoutOptions, "dpr">; ratios: number[] }[] = [
   { name: "full 1232", options: { scale: "full", width: 1232, x0: ruleSpan(1232).x0, x1: 1232 }, ratios: [1, 2] },
   { name: "full 1100", options: { scale: "full", width: 1100, x0: ruleSpan(1100).x0, x1: 1100 }, ratios: [1] },
+  { name: "down 358", options: { scale: "full", width: 358 }, ratios: [2, 3] },
+  { name: "down 288", options: { scale: "full", width: 288 }, ratios: [2] },
   { name: "row 1232 lit", options: { scale: "row", width: 1232, labels: true }, ratios: [1, 2] },
   { name: "row 1032", options: { scale: "row", width: 1032 }, ratios: [1] },
   { name: "row 358", options: { scale: "row", width: 358 }, ratios: [2, 3] },
@@ -209,4 +216,25 @@ describe("the layout at three scales", () => {
       expect(faults.slice(0, 60), `${String(faults.length)} faults`).toEqual([]);
     },
   );
+
+  it("lays its level lines on whole device pixels at ratios 1, 2 and 3", () => {
+    // A line of an odd number of device pixels is centred on a half pixel, of an even number on a whole one.
+    const onGrid = (v: number, width: number, dpr: number) => {
+      const device = Math.max(1, Math.round(width * dpr));
+      const at = v * dpr;
+      return Math.abs(at - Math.round(at - (device % 2) / 2) - (device % 2) / 2) < 0.01;
+    };
+    const frame = FRAMES[0];
+    if (!frame) throw new Error("no frame");
+    for (const a of DRAWN.slice(0, 60)) {
+      for (const dpr of [1, 2, 3]) {
+        const layout = layoutOf(a, frame, dpr);
+        for (const lane of layout.lanes) expect(onGrid(lane.y, 3, dpr), `${a.name} x${String(dpr)} lane`).toBe(true);
+        for (const t of layout.rule?.ticks ?? [])
+          expect(onGrid(t.x, 1, dpr), `${a.name} x${String(dpr)} tick`).toBe(true);
+        for (const as of layout.assemblies)
+          expect(onGrid(as.x, 1, dpr), `${a.name} x${String(dpr)} assembly`).toBe(true);
+      }
+    }
+  });
 });

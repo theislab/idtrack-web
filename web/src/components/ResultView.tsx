@@ -378,10 +378,7 @@ export const ResultView = memo(function ResultView({
             <PathView
               model={model}
               description={description}
-              names={names}
               highlight={highlight}
-              requestedDatabase={requestedDatabase}
-              symbols={symbols}
               lead={viewChoice}
               request={`GET ${apiUrl ?? convertAddress(result, description.organism, requestedDatabase)}`}
             />

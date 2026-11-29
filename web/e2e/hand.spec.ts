@@ -16,7 +16,7 @@ import {
 /** The pen's draw on the page's path view: the moving light's own timing (its delay is the context's 200 ms). */
 async function penTimingOf(page: Page): Promise<{ setOff: number; draw: number } | null> {
   return page.evaluate(() => {
-    const disc = document.querySelector("svg.pv-svg .pen__light");
+    const disc = document.querySelector("svg.pd--full .pen__light");
     for (const a of document.getAnimations()) {
       const effect = a.effect as KeyframeEffect | null;
       const t = effect?.getTiming();
@@ -30,17 +30,17 @@ async function penTimingOf(page: Page): Promise<{ setOff: number; draw: number }
 test.describe("the pen", () => {
   test("draws an answer's path once, between 700 ms and 1.6 s, and then stands finished", async ({ page }) => {
     await page.goto(convertUrl(data.long));
-    await page.waitForSelector("svg.pv-svg[data-pen-state]");
+    await page.waitForSelector("svg.pd--full[data-pen-state]");
     const timing = await penTimingOf(page);
     expect(timing).not.toBeNull();
     expect(timing?.setOff).toBe(200);
     expect(timing?.draw).toBeGreaterThanOrEqual(700);
     expect(timing?.draw).toBeLessThanOrEqual(1600);
     // When the draw ends every animation is cancelled: the figure is what was drawn.
-    await expect(page.locator("svg.pv-svg")).not.toHaveAttribute("data-pen-state", /./, { timeout: 5000 });
+    await expect(page.locator("svg.pd--full")).not.toHaveAttribute("data-pen-state", /./, { timeout: 5000 });
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
     // Its path is whole: every element of the path drawn, the light gone.
-    expect(await page.locator("svg.pv-svg [data-pen='path']").count()).toBeGreaterThan(0);
+    expect(await page.locator("svg.pd--full [data-pen='path']").count()).toBeGreaterThan(0);
     await expectAccessible(page);
   });
 
@@ -49,8 +49,8 @@ test.describe("the pen", () => {
     const page = await context.newPage();
     await page.goto(convertUrl(data.long));
     await waitForResult(page);
-    await expect(page.locator("svg.pv-svg").first()).toBeVisible();
-    expect(await page.locator("svg.pv-svg[data-pen-state]").count()).toBe(0);
+    await expect(page.locator("svg.pd--full").first()).toBeVisible();
+    expect(await page.locator("svg.pd--full[data-pen-state]").count()).toBe(0);
     expect(await penTimingOf(page)).toBeNull();
     await context.close();
   });

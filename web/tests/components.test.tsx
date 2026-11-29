@@ -79,33 +79,33 @@ describe("ResultView", () => {
     });
   });
 
-  it("draws every step of the drawn candidates as a focusable element with the api's values", () => {
+  it("draws every step of the best path at a knot, named, one tab stop whose arrow keys go along the walk", () => {
     const result = show("sus_scrofa", "convert_handoff_long");
-    const drawing = screen.getByRole("group", { name: /^Path of/ });
-    const buttons = within(drawing).getAllByRole("button");
-    expect(buttons.length).toBeGreaterThan(0);
-    // One tab stop: exactly one element of the drawing is in the tab order.
-    expect(buttons.filter((b) => b.getAttribute("tabindex") === "0")).toHaveLength(1);
-    const steps = buttons.filter((b) => (b.getAttribute("aria-label") ?? "").startsWith("Step "));
-    const drawn = new Set(result.candidates.slice(0, 10).flatMap((c) => [...c.path, ...c.final_path]));
-    expect(steps.length).toBeGreaterThanOrEqual(Math.min(drawn.size, 1));
-    // Arrow keys move along the elements; the tooltip shows the focused element's exact values.
-    const first = buttons.find((b) => b.getAttribute("tabindex") === "0");
-    if (!first) throw new Error("no tab stop");
+    const drawing = screen.getByRole("group", { name: /^The path of/ });
+    // One tab stop: the drawing itself.
+    expect(drawing.getAttribute("tabindex")).toBe("0");
+    expect(drawing.querySelectorAll("[tabindex]")).toHaveLength(0);
+    // Every step of the best path stands at a knot, each named for a screen reader, in the order of the walk.
+    const knots = [...drawing.querySelectorAll(".pd-knot")];
+    const steps = knots.flatMap((k) => (k.getAttribute("data-steps") ?? "").split(" ").filter(Boolean)).map(Number);
+    const best = result.candidates.find((c) => c.best);
+    expect(steps).toEqual([...(best?.path ?? []), ...(best?.final_path ?? [])].map((_, i) => i));
+    for (const k of knots) expect(k.getAttribute("aria-label")?.length).toBeGreaterThan(5);
+    // The arrow keys go along the walk: the knot in focus is the drawing's active descendant, its reading a hint.
     act(() => {
-      first.focus();
+      drawing.focus();
     });
-    // The arrow that points the way the walk runs on the screen moves on (time runs to the right: a walk back in time
-    // runs left); the other one, from the first element, stays.
-    const back = result.from_release !== null && result.to_release < result.from_release;
-    fireEvent.keyDown(first, { key: back ? "ArrowRight" : "ArrowLeft" });
-    expect(document.activeElement).toBe(first);
-    fireEvent.keyDown(first, { key: back ? "ArrowLeft" : "ArrowRight" });
+    fireEvent.keyDown(drawing, { key: "ArrowRight" });
+    expect(drawing.getAttribute("aria-activedescendant")).toBe(knots[0]?.id);
+    fireEvent.keyDown(drawing, { key: "ArrowRight" });
+    expect(drawing.getAttribute("aria-activedescendant")).toBe(knots[1]?.id);
     const tip = screen.getByRole("tooltip");
-    expect(tip.textContent.length).toBeGreaterThan(0);
-    const focused = document.activeElement;
-    expect(focused).not.toBe(first);
-    expect(focused?.getAttribute("tabindex")).toBe("0");
+    expect(tip.textContent).toBe(knots[1]?.getAttribute("aria-label"));
+    fireEvent.keyDown(drawing, { key: "End" });
+    expect(drawing.getAttribute("aria-activedescendant")).toBe(knots.at(-1)?.id);
+    // Escape hides the hint; the focus stays.
+    fireEvent.keyDown(drawing, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it("reads the path in words, every candidate and step", () => {

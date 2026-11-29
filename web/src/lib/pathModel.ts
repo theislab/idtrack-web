@@ -11,7 +11,6 @@
 // shown between the best answer and the first candidate that is not best, the pair idtrack's ranking compares
 // (`decided_by`: "the runner-up (the first pair that is not best)").
 import type { Candidate, ConversionResult, PathNode, PathStep } from "../api/types";
-import { databaseLabel } from "./databases";
 import { crossesAssembly } from "./path/assembly";
 
 /** How a step is drawn. One hue per kind; the same everywhere on the page. */
@@ -340,11 +339,6 @@ export function ensemblPair(
   return direction === "backward"
     ? { earlier: step.target, later: step.source }
     : { earlier: step.source, later: step.target };
-}
-
-/** The databases of a step or node for reading (a synonym database marked as such). */
-export function databaseList(databases: readonly string[]): string {
-  return databases.map(databaseLabel).join(", ");
 }
 
 /** The answer's path holds no history step and every step holds at one release. */

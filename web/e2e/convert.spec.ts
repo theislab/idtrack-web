@@ -64,19 +64,20 @@ test("the path view draws and reads the api's path, step for step", async ({ pag
     if (token && token !== "null") expect(readingText).toContain(token);
   }
 
-  // The drawing: one element per drawn step, the best answer in the answer column with the deciding criterion.
+  // The drawing: one knot per mark of the best path, every step of it at a knot in the order of the walk.
   await page.getByRole("switch", { name: "In words" }).uncheck();
-  const drawing = page.getByRole("group", { name: /^Path of/ });
+  const drawing = page.getByRole("group", { name: /^The path of/ });
   await expect(drawing).toBeVisible();
-  const drawnSteps = drawing.locator("g.pv-step");
-  expect(await drawnSteps.count()).toBeGreaterThan(0);
-  const best = answer.candidates.find((c) => c.best);
-  if (best) await expect(drawing.getByRole("button", { name: new RegExp(`^Candidate 1 \\(best\\)`) })).toBeVisible();
+  const held = (
+    await drawing.locator(".pd-knot").evaluateAll((ks) => ks.map((k) => k.getAttribute("data-steps") ?? ""))
+  ).flatMap((t) => t.split(" ").filter(Boolean).map(Number));
+  expect(held).toEqual(bestSteps.map((_, i) => i));
 
-  // Focus and hover give the exact values.
-  const firstStep = drawnSteps.first();
-  await firstStep.hover();
-  await expect(page.getByRole("tooltip")).toBeVisible();
+  // Pointing at a knot shows its reading as a hint.
+  if (!isPhone(info)) {
+    await drawing.locator(".pd-knot").nth(1).hover();
+    await expect(page.getByRole("tooltip")).toBeVisible();
+  }
   await shot(page, info, "03-path-long");
   await expectAccessible(page);
 });
@@ -84,178 +85,62 @@ test("the path view draws and reads the api's path, step for step", async ({ pag
 test("the path view by keyboard alone", async ({ page }, info) => {
   await page.goto(convertUrl(data.long));
   await waitForResult(page);
-  const drawing = page.getByRole("group", { name: /^Path of/ });
+  const drawing = page.getByRole("group", { name: /^The path of/ });
   // Tab from the page's start until the drawing's one tab stop is reached.
   let reached = false;
   for (let i = 0; i < 80 && !reached; i++) {
     await page.keyboard.press("Tab");
-    reached = await drawing.evaluate((svg) => svg.contains(document.activeElement));
+    reached = await drawing.evaluate((svg) => svg === document.activeElement);
   }
   expect(reached).toBe(true);
+  // The arrow keys go along the walk: each knot in turn is the drawing's active one, its reading the hint.
+  await page.keyboard.press("ArrowRight");
   const tip = page.getByRole("tooltip");
   await expect(tip).toBeVisible();
   const first = await tip.innerText();
   await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
   await expect(tip).not.toHaveText(first);
-  await page.keyboard.press("Enter");
-  await expect(tip).toContainText("Pinned");
+  const active = await drawing.getAttribute("aria-activedescendant");
+  expect(await page.locator(`[id="${active ?? ""}"]`).getAttribute("aria-label")).toBe(await tip.innerText());
   await page.keyboard.press("End");
-  await expect(tip).toContainText("Candidate");
+  await expect(tip).toContainText("The answer at release");
+  // The hint stands whole in the window.
+  const box = await tip.boundingBox();
+  expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0 + 1);
   await shot(page, info, "04-path-keyboard");
+  // Escape hides the hint; the focus stays on the drawing.
   await page.keyboard.press("Escape");
-  // Escape unpins: no pinned tooltip remains (the tooltip may stay unpinned on focus, or close).
-  await expect(tip.filter({ hasText: "Pinned" })).toHaveCount(0);
+  await expect(tip).toHaveCount(0);
+  await expect(drawing).toBeFocused();
 });
 
-test("zoom and pan along the releases", async ({ page }, info) => {
-  test.skip(isPhone(info), "the phone's timeline has its own scale buttons, checked below");
+test("on a phone the path runs down the page, its ids upright beside their lanes", async ({ page }, info) => {
+  test.skip(!isPhone(info), "the drawing down the page is the phone's");
   await page.goto(convertUrl(data.long));
   await waitForResult(page);
-  // The release labels on the axis say which releases are in view.
-  const ticks = page.locator(".pv-axis text");
-  const shown = async () => (await ticks.allTextContents()).join(",");
-  // The other views are in the toolbar's popover, "View".
-  await page.getByRole("button", { name: /^View/ }).click();
-  await page.getByRole("button", { name: "All releases" }).click();
-  await expect(page.getByRole("button", { name: "All releases" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^View/ })).toBeFocused();
-  await expect.poll(shown).not.toBe("");
-  const all = await shown();
-  // The zoom is in the same popover, two matching icons.
-  await page.getByRole("button", { name: /^View/ }).click();
-  await page.getByRole("button", { name: "Zoom in" }).click();
-  await page.keyboard.press("Escape");
-  await expect.poll(shown).not.toBe(all);
-  const zoomed = await shown();
-  const svg = page.getByRole("group", { name: /^Path of/ });
-  const box = await svg.boundingBox();
-  if (!box) throw new Error("the drawing has no box");
-  await page.mouse.move(box.x + box.width * 0.3, box.y + 40);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.6, box.y + 40, { steps: 8 });
-  await page.mouse.up();
-  await expect.poll(shown).not.toBe(zoomed);
-  // The whole path again: a view of the same popover.
-  await page.getByRole("button", { name: /^View/ }).click();
-  await page.getByRole("button", { name: "Fit the path" }).click();
-  await shot(page, info, "05-path-zoomed");
-});
-
-test("the phone's vertical timeline", async ({ page }, info) => {
-  test.skip(!isPhone(info), "the vertical timeline is the phone's drawing");
-  await page.goto(convertUrl(data.long));
-  await waitForResult(page);
-  const drawing = page.getByRole("group", { name: /as a timeline from top to bottom/ });
+  const drawing = page.getByRole("group", { name: /^The path of/ });
   await expect(drawing).toBeVisible();
-  const height = (await drawing.boundingBox())?.height ?? 0;
-  // The timeline's scale is in its toolbar's popover, "View".
-  await page.getByRole("button", { name: /^View/ }).click();
-  await page.getByRole("button", { name: "Spread the releases" }).click();
-  await expect.poll(async () => (await drawing.boundingBox())?.height ?? 0).toBeGreaterThan(height);
+  const box = await drawing.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThan(box?.width ?? 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await shot(page, info, "05-path-phone-timeline");
+  await shot(page, info, "05-path-phone");
 });
 
-test("every note of the path view stands whole in the window, and every element says its state", async ({
-  page,
-}, info) => {
-  await page.goto(convertUrl(data.long));
-  await waitForResult(page);
-  const drawing = page.getByRole("group", { name: /^Path of/ });
-  await drawing.locator('[tabindex="0"]').first().focus();
-  const tip = page.getByRole("tooltip");
-  for (let i = 0; i < 30; i++) {
-    await expect(tip).toBeVisible();
-    // Whole: inside the window, and cut by no frame (what it holds can be scrolled to inside it).
-    const box = await tip.evaluate((el) => {
-      const b = el.getBoundingClientRect();
-      let clipped = false;
-      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-        const style = getComputedStyle(p);
-        const r = p.getBoundingClientRect();
-        if (
-          (style.overflowY !== "visible" || style.overflowX === "hidden") &&
-          (b.bottom > r.bottom + 1 || b.top < r.top - 1)
-        )
-          clipped = true;
-      }
-      const mast = document.querySelector(".mast")?.getBoundingClientRect().bottom ?? 0;
-      return {
-        top: b.top,
-        bottom: b.bottom,
-        height: innerHeight,
-        clipped,
-        mast,
-        scrolls: el.scrollHeight > el.clientHeight + 1,
-      };
-    });
-    // Below the sticky masthead and inside the window.
-    expect(box.top).toBeGreaterThanOrEqual(box.mast - 1);
-    expect(box.bottom).toBeLessThanOrEqual(box.height + 1);
-    expect(box.clipped).toBe(false);
-    if (box.scrolls) {
-      // A note longer than its room is read whole by keyboard: from its start (the last element is shown again as the
-      // arrow stays on it, its note perhaps already scrolled), PageDown scrolls it on and PageUp back.
-      await tip.evaluate((el) => {
-        el.scrollTop = 0;
-      });
-      await page.keyboard.press("PageDown");
-      await expect.poll(() => tip.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-      const on = await tip.evaluate((el) => el.scrollTop);
-      await page.keyboard.press("PageUp");
-      await expect.poll(() => tip.evaluate((el) => el.scrollTop)).toBeLessThan(on);
-    }
-    // The element shown is named with its facts and described by the note.
-    const focused = page.locator(":focus");
-    await expect(focused).toHaveAttribute("aria-describedby", /.+/);
-    await expect(focused).toHaveAttribute("aria-pressed", "false");
-    await page.keyboard.press("ArrowRight");
-  }
-  await page.keyboard.press("Enter");
-  await expect(page.locator(":focus")).toHaveAttribute("aria-pressed", "true");
-  if (!isPhone(info)) {
-    // The pinned note is let go first (it may stand over the toolbar).
-    await page.keyboard.press("Escape");
-    // The View popover says which view it set: the whole path, at first.
-    const views = page.getByRole("button", { name: /^View/ });
-    await views.click();
-    await expect(page.getByRole("button", { name: "Fit the path" })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "All releases" }).click();
-    await views.click();
-    await expect(page.getByRole("button", { name: "Fit the path" })).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByRole("button", { name: "All releases" })).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Escape");
-  }
-});
-
-test("a note of the path view can be pointed at, and Escape hides it without moving focus (WCAG 1.4.13)", async ({
+test("a hint of the path view can be pointed at, and Escape hides it without moving focus (WCAG 1.4.13)", async ({
   page,
 }, info) => {
   test.skip(isPhone(info), "a touch screen has no pointing");
   await page.goto(convertUrl(data.long));
   await waitForResult(page);
-  const drawing = page.getByRole("group", { name: /^Path of/ });
-  // An element of the path itself (the other ids of its splits and merges are threads that may run out of the view,
-  // drawn first, under the path's marks).
-  const item = drawing.locator('[role="button"]:not(.pv-relative)').first();
+  const drawing = page.getByRole("group", { name: /^The path of/ });
+  const item = drawing.locator(".pd-knot").nth(1);
   await item.scrollIntoViewIfNeeded();
   const box = await item.boundingBox();
-  if (!box) throw new Error("the element has no box");
+  if (!box) throw new Error("the knot has no box");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const tip = page.getByRole("tooltip");
   await expect(tip).toBeVisible();
-  // The pointer goes straight from the element onto its note (up or down, where the note stands), a few pixels at a
-  // time: the note stays all the way.
-  const note = await tip.boundingBox();
-  if (!note) throw new Error("the note has no box");
-  const x = box.x + box.width / 2;
-  const from = box.y + box.height / 2;
-  const to = note.y > from ? note.y + 12 : note.y + note.height - 12;
-  for (let i = 1; i <= 8; i++) {
-    await page.mouse.move(x, from + ((to - from) * i) / 8);
-    await expect(tip).toBeVisible();
-  }
   // Escape hides it, wherever the focus is, and the focus does not move.
   await page.locator("body").focus();
   const focused = await page.evaluate(() => document.activeElement?.tagName ?? "");
@@ -286,9 +171,6 @@ test("in forced colours, every text of the answer's figures is the system's text
       .map(({ name }) => name),
   );
   expect(eroded).toEqual([]);
-  // The pressed view of the toolbar keeps its text: the highlight's colours, without the canvas's backplate.
-  const pressed = page.locator('.pv-preset[aria-pressed="true"]').first();
-  if (await pressed.count()) expect(await pressed.evaluate((b) => getComputedStyle(b).forcedColorAdjust)).toBe("none");
   await context.close();
 });
 
@@ -327,7 +209,7 @@ test("the states of an answer without a target", async ({ page }, info) => {
   }
 });
 
-test("the candidate chosen in the decision is the one the path draws strong", async ({ page }) => {
+test("the candidate chosen in the decision is the one the path draws strong", async ({ page }, info) => {
   await page.goto(convertUrl(data.long));
   await waitForResult(page);
   await page.getByRole("tab", { name: /^Decision/ }).click();
@@ -345,8 +227,12 @@ test("the candidate chosen in the decision is the one the path draws strong", as
     .getByRole("button", { name: /^Draw candidate 2, .* strong on the path$/ })
     .click();
   await expect(page.getByRole("tab", { name: /^Path/ })).toHaveAttribute("aria-selected", "true");
-  const strong = page.locator(".pv-answer.pv-strong");
-  await expect(strong).toHaveCount(1);
+  // On a phone the candidates are counted under the drawing, not drawn.
+  if (!isPhone(info)) {
+    const strong = page.locator(".pd-candidate--strong");
+    await expect(strong).toHaveCount(1);
+    await expect(strong).toHaveAttribute("data-candidate", "1");
+  }
   await expect(page.locator(".pv__chosen")).toContainText("Candidate 2");
   // Back to the best answer.
   await page.getByRole("button", { name: "Draw the best answer strong" }).click();

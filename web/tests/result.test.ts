@@ -5,15 +5,7 @@ import { describe, expect, it } from "vitest";
 import { anatomyOf } from "../src/lib/anatomy";
 import { middleCut, placeLabels, type LabelRequest } from "../src/components/figure/labels";
 import { pythonFloat } from "../src/lib/numbers";
-import {
-  HORIZONTAL_METRICS,
-  laneLabel,
-  laneNames,
-  layoutPath,
-  pathLabels,
-  scoreSteps,
-  versionPart,
-} from "../src/lib/pathLayout";
+import { HORIZONTAL_METRICS, layoutPath } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
 import { assemblyNames, stepParts, stepSentence } from "../src/lib/pathReading";
 import { readVocabulary } from "../src/lib/vocabulary";
@@ -47,16 +39,6 @@ describe("placeLabels", () => {
     expect(placed.has("k0")).toBe(true);
   });
 
-  it("labels a gene after a gene of the same id by its version only", () => {
-    expect(laneLabel("ENSG00000141510.6", "ENSG00000141510.5")).toBe(".6");
-    expect(laneLabel("ENSG00000141510.6", null)).toBe("ENSG00000141510.6");
-    expect(laneLabel("ENSG00000141511.1", "ENSG00000141510.5")).toBe("ENSG00000141511.1");
-    expect(laneLabel("MIR21", "ENSG00000199004.1")).toBe("MIR21");
-    expect(versionPart("ENSG00000141510")).toBeNull();
-    // A lane named by the id its genes share: its first gene by its version.
-    expect(laneLabel("ENSG00000141510.5", "ENSG00000141510")).toBe(".5");
-  });
-
   it("cuts only an identifier, in its middle, keeping its start and its version", () => {
     expect(middleCut("ENSSSCG00000008047.2", 15)).toBe("ENSSSCG…08047.2");
     expect(middleCut("TP53", 15)).toBe("TP53");
@@ -67,45 +49,6 @@ describe("placeLabels", () => {
 describe.each(named(withPath))("%s", (_, { entry, result }) => {
   const model = buildModel(result);
   const names = assemblyNames(description(entry.organism).assemblies);
-
-  it("labels the drawing without overlap, with the ids the api sent, and puts every strong score on the track", () => {
-    for (const scale of [(r: number) => 100 + r * 4, (r: number) => 100 + r * 18, (r: number) => r * 60]) {
-      const layout = layoutPath(model, { scale, answerT: scale(200), metrics: HORIZONTAL_METRICS, limit: 10 });
-      const strong = (candidates: number[], best: boolean) => best && candidates.length >= 0;
-      const names = laneNames(layout);
-      const genes = pathLabels(layout, [scale(30), scale(130)], names);
-      const rows = new Map<string, [number, number][]>();
-      for (const label of genes.values()) {
-        expect(label.t0).toBeGreaterThanOrEqual(scale(30) - 0.5);
-        expect(label.t1).toBeLessThanOrEqual(scale(130) + 0.5);
-        for (const [a, b] of rows.get(label.row) ?? []) expect(label.t0 >= b || a >= label.t1).toBe(true);
-        rows.set(label.row, [...(rows.get(label.row) ?? []), [label.t0, label.t1]]);
-      }
-      for (const label of genes.values()) {
-        const node = model.nodeById.get(label.key.slice(2));
-        expect(node).toBeDefined();
-        const full = node?.label ?? "";
-        // The full id; its version where the gene before it on its lane (or the lane's name) has the same id; or the
-        // id cut in its middle, its start and end kept.
-        const [head = "", tail = ""] = label.text.split("…");
-        expect(
-          label.text === full ||
-            (label.text.startsWith(".") && full.endsWith(label.text)) ||
-            (label.text.includes("…") && full.startsWith(head) && full.endsWith(tail)),
-        ).toBe(true);
-      }
-      // Every strong step of Ensembl's history is on the score track with the api's own score, and nothing else is.
-      const track = scoreSteps(layout, strong);
-      for (const { edge, weight } of track) {
-        expect(["history", "self_loop"]).toContain(edge.step.api.kind);
-        expect(weight).toBe(edge.step.api.weight);
-      }
-      const expected = layout.edges.filter(
-        (e) => (e.step.api.kind === "history" || e.step.api.kind === "self_loop") && e.step.best,
-      );
-      expect(track.length).toBe(expected.length);
-    }
-  });
 
   it("states the anatomy from the result's own lists", () => {
     const anatomy = anatomyOf(result, model, criteria);

@@ -11,6 +11,7 @@
 // then the walk from the release read to the answer, each knot tied as the pen passes it.
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -43,6 +44,7 @@ import { Pen } from "../figure/Pen";
 import { penRole } from "../figure/penRole";
 import { usePen, type PenControl, type PenStart } from "../figure/usePen";
 import { useYearRow } from "../../lib/useYearRow";
+import { useViewName, type ViewName } from "../../lib/router";
 import type { YearMark } from "../../lib/releaseDates";
 import { Mark } from "./marks";
 import { f } from "../../lib/path/geometry";
@@ -72,7 +74,7 @@ export interface PathDrawingProps {
   strongCandidate?: number | null;
   /** The answer's shared highlight: its lit step rings its knot, its lit candidate is drawn strong. */
   highlight?: Highlight;
-  /** A row on a plate draws on the plate's shared rule (lib/path/plate.ts) and without a rule of its own. */
+  /** A row on a plate draws on the plate's shared rule (`plateRule`) and without a rule of its own. */
   shared?: Elastic;
   /** The rule starts at the plate's gutter (full: always; a row beside its id and kind in the gutter). */
   gutter?: boolean;
@@ -84,6 +86,9 @@ export interface PathDrawingProps {
   penKey?: string;
   onPen?: (pen: PenControl | null) => void;
   svgRef?: (element: SVGSVGElement | null) => void;
+  /** The view transition's name the drawing carries while it is on the page (`path`: the drawing an example's sketch
+   *  grows into, lib/router.ts). */
+  viewName?: ViewName;
   /** The image's accessible name (a miniature); none: hidden from a screen reader, its words beside it. */
   label?: string;
   /** One tab stop whose arrow keys go along the walk, each knot named; pointing at a knot or focusing it shows its
@@ -141,6 +146,42 @@ function usePixelOffset(ref: React.RefObject<SVGSVGElement | null>, dpr: number,
     };
   }, [ref, dpr, layout]);
   return offset;
+}
+
+/** The colour of the surface a drawing stands on: the first opaque background behind it. */
+function groundBehind(element: Element): string | null {
+  for (let e = element.parentElement; e; e = e.parentElement) {
+    const color = getComputedStyle(e).backgroundColor;
+    const alpha = /rgba?\(([^)]+)\)/
+      .exec(color)?.[1]
+      ?.split(/[\s,/]+/)
+      .filter(Boolean)[3];
+    if (color && color !== "transparent" && (alpha === undefined || Number(alpha) >= 1)) return color;
+  }
+  return null;
+}
+
+/** The drawing's ground (DESIGN.md, "The path drawing", the ground): its halos and open marks take the colour of the
+ *  surface it stands on, read from the page behind it (`--fig-ground` on its own root), again when the theme changes;
+ *  no caller sets it. */
+function useGround(ref: React.RefObject<SVGSVGElement | null>, layout: PathLayout | null): void {
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    if (!svg || typeof getComputedStyle !== "function") return;
+    const read = () => {
+      const ground = groundBehind(svg);
+      if (ground) svg.style.setProperty("--fig-ground", ground);
+    };
+    read();
+    const observer = typeof MutationObserver === "function" ? new MutationObserver(read) : null;
+    observer?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    const media = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    media?.addEventListener("change", read);
+    return () => {
+      observer?.disconnect();
+      media?.removeEventListener("change", read);
+    };
+  }, [ref, layout]);
 }
 
 /** A knot's name for a screen reader: its step in Ensembl's terms, or the release read and the answer. */
@@ -246,6 +287,17 @@ function useKnots(count: number, tell: (i: number | null, how: PathStepEvent["ho
     setFocus(null);
   };
   const hinted = hidden ? null : (pointed ?? focus);
+  // Escape hides a hint wherever the focus is (WCAG 1.4.13); it shows again on the next pointing or key.
+  useEffect(() => {
+    if (hinted === null) return;
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setHidden(true);
+    };
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [hinted]);
   return { focus, pointed, hinted, onKey, point, blur };
 }
 
@@ -272,6 +324,8 @@ export function PathDrawing(props: PathDrawingProps) {
   const own = useRef<SVGSVGElement | null>(null);
   usePathPen(own, props, layout !== null);
   const offset = usePixelOffset(own, dpr, layout);
+  useGround(own, layout);
+  const named = useViewName(props.viewName ?? "path", props.viewName !== undefined);
   const years = useYearRow(layout?.rule?.releases ?? NO_RELEASES, width);
   const lit = useHighlight(highlight);
   const apiSteps = useMemo(() => bestSteps(result), [result]);
@@ -295,6 +349,7 @@ export function PathDrawing(props: PathDrawingProps) {
       ref={(element) => {
         own.current = element;
         svgRef?.(element);
+        return named(element);
       }}
       className={`pd pd--${scale} pd--${tone}${dimmed ? " pd--dimmed" : ""} ${className}`}
       width={layout.width}
@@ -589,8 +644,9 @@ const NO_KNOTS: readonly DrawnKnot[] = [];
 const NO_RELEASES: readonly number[] = [];
 const noSubscribe = () => () => undefined;
 
-/** The rule of a plate of rows (lib/path/plate.ts, `plateRule`), drawn once under them: the same rule as a full
- *  drawing's, the releases read and answered of no one row marked. Its height is `PATH_RULE_HEIGHT`. */
+/** The rule of a plate of rows (lib/path/layout.ts, `plateRule`), drawn once under them: the same rule as a full
+ *  drawing's, the releases read and answered of no one row marked. Its height is `PATH_RULE_HEIGHT`.
+ *  @public */
 export function PathRule({ rule: el, width }: { rule: Elastic; width: number }) {
   const dpr = useDevicePixelRatio();
   const rule = useMemo(() => ruleLayout(null, el, 0.5, true, dpr), [el, dpr]);

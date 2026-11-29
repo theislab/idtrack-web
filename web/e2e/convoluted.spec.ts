@@ -64,9 +64,6 @@ test("every convoluted case: the verdict, its cautions, the tabs, the toolbar an
         .first()
         .evaluate((bar) => [...bar.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top)));
       expect(new Set(tops).size, `${where}: the toolbar is one row`).toBe(1);
-      await view.click();
-      await expect(page.getByRole("button", { name: "All releases" })).toBeVisible();
-      await page.keyboard.press("Escape");
     }
     // Every tab opens its panel, and the page stays within the window.
     const tabs = page.getByRole("tablist", { name: "The answer in detail" }).getByRole("tab");

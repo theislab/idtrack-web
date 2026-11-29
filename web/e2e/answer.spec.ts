@@ -139,7 +139,7 @@ test("the places' drawing sets no text on a bar", async ({ page }) => {
 });
 
 test.describe("the path view's drawing", () => {
-  test("is described by a sentence in the page, sets no style its policy blocks, and reveals once an answer", async ({
+  test("is named by a sentence of its path, sets no style its policy blocks, and is drawn by the pen once", async ({
     page,
   }) => {
     // Every report of the page's content security policy (a style attribute it blocks is one).
@@ -152,56 +152,31 @@ test.describe("the path view's drawing", () => {
     });
     await page.goto(convertUrl(data.long));
     await waitForResult(page);
-    const drawing = page.getByRole("group", { name: /^Path of/ });
+    const drawing = page.getByRole("group", { name: /^The path of .+\.$/ });
     await expect(drawing).toBeVisible();
-    // The description it names is in the page while the drawing is: one sentence of the path.
-    const described = await drawing.getAttribute("aria-describedby");
-    expect(described).toBeTruthy();
-    await expect(page.locator(`[id="${described ?? ""}"]`)).toHaveText(/^The path of .+\.$/);
-    await expect(drawing).toHaveAttribute("aria-label", /the switch “In words”/);
-    // The reveal and its light end; no style was blocked on the way (every engine reports one it blocks).
-    await expect(page.locator(".pv-light")).toHaveCount(0, { timeout: 5_000 });
+    // The pen's draw ends; no style was blocked on the way (every engine reports one it blocks).
+    await expect(drawing).not.toHaveAttribute("data-pen-state", /./, { timeout: 5_000 });
     expect(await page.evaluate(() => (window as unknown as { violations: string[] }).violations)).toEqual([]);
-    const settled = await page.locator(".pv-svg defs clipPath").count();
-    // Shown again (another tab, then Path; the words, then the drawing), the drawing stands finished at once.
+    // Shown again (another tab, then Path), the drawing stands finished at once.
     await page.getByRole("tab", { name: /^Decision/ }).click();
     await page.getByRole("tab", { name: /^Path/ }).click();
     await expect(drawing).toBeVisible();
-    expect(await page.locator(".pv-light").count()).toBe(0);
-    expect(await page.locator(".pv-svg defs clipPath").count()).toBe(settled);
-    const words = page.getByRole("switch", { name: "In words" });
-    await words.check();
-    await words.uncheck();
-    await expect(drawing).toBeVisible();
-    expect(await page.locator(".pv-light").count()).toBe(0);
-    expect(await page.locator(".pv-svg defs clipPath").count()).toBe(settled);
+    expect(await drawing.getAttribute("data-pen-state")).toBeNull();
   });
 
-  test("writes a count of a split's or merge's other ids from two, its gutter ids in the monospaced face", async ({
+  test("counts a split's or merge's other ids beyond those drawn, every lane named in the monospaced face", async ({
     page,
   }) => {
     await page.goto(convertUrl(data.long));
     await waitForResult(page);
-    await expect(page.getByRole("group", { name: /^Path of/ })).toBeVisible();
-    for (const count of await page.locator(".pv-stubs__count").allTextContents())
-      expect(Number(count.replace("+", ""))).toBeGreaterThanOrEqual(2);
-    for (const family of await page
-      .locator(".pv-rows__id")
-      .evaluateAll((ids) => ids.map((id) => getComputedStyle(id).fontFamily)))
+    const drawing = page.getByRole("group", { name: /^The path of/ });
+    await expect(drawing).toBeVisible();
+    for (const count of await drawing.locator(".pd-label--count").allTextContents())
+      expect(Number(count.replace("+", ""))).toBeGreaterThanOrEqual(1);
+    const lanes = drawing.locator(".pd-label--lane");
+    expect(await lanes.count()).toBeGreaterThan(0);
+    for (const family of await lanes.evaluateAll((ids) => ids.map((id) => getComputedStyle(id).fontFamily)))
       expect(family).toMatch(/mono/i);
-  });
-
-  test("shows its overview strip only where the view leaves releases out", async ({ page }, info) => {
-    test.skip(isPhone(info), "the phone's timeline has no strip");
-    await page.goto(convertUrl(data.long));
-    await waitForResult(page);
-    await expect(page.getByRole("group", { name: /^Path of/ })).toBeVisible();
-    await page.getByRole("button", { name: /^View/ }).click();
-    await page.getByRole("button", { name: "All releases" }).click();
-    await expect(page.locator(".pv-overview")).toHaveCount(0);
-    await page.getByRole("button", { name: /^View/ }).click();
-    await page.getByRole("button", { name: "Zoom in" }).click();
-    await expect(page.locator(".pv-overview")).toHaveCount(1);
   });
 });
 
@@ -464,17 +439,6 @@ interface PathAnswer {
   path: { steps: { kind: string; splits: number; merges: number; old_release: number | null }[] } | null;
 }
 
-/** The releases' places on the drawn axis, read from its labels (the fitted view labels every release it shows). */
-async function axisX(page: Page): Promise<Map<number, number>> {
-  const labels = await page.locator(".pv-axis text:not(.pv-axis__title):not(.pv-axis__year)").evaluateAll((ts) =>
-    ts.map((t) => {
-      const r = t.getBoundingClientRect();
-      return [Number(t.textContent), r.x + r.width / 2] as const;
-    }),
-  );
-  return new Map(labels);
-}
-
 test.describe("the answer on the paper", () => {
   test("the verdict has no card: no background, no frame, no shadow; its status names it; axe clean", async ({
     page,
@@ -551,9 +515,9 @@ test.describe("the answer on the paper", () => {
     expect(sizes.answer).toBe(isPhone(info) ? 21 : several ? 28 : 40);
   });
 
-  test("a split's or merge's other ids are threads over their lives: as many as the API counts, the rest a tuft", async ({
+  test("a split's or merge's other ids are loose ends at their knot, as many as the API counts, the rest counted", async ({
     page,
-  }, info) => {
+  }) => {
     test.skip(!human && !pig, "the showcase's merge (human) or a walk back through four splits and merges (pig)");
     const query = human ? "id=ENSG00000258574&from=64&to=48" : "id=ENSSSCG00000055130&from=115&to=56";
     const params = human
@@ -561,81 +525,32 @@ test.describe("the answer on the paper", () => {
       : "identifier=ENSSSCG00000055130&from_release=115&to_release=56";
     const answer = (await (
       await page.request.get(`/api/v1/organisms/${data.organism}/convert?${params}&explain=true`)
-    ).json()) as PathAnswer;
+    ).json()) as PathAnswer & { candidates: { best: boolean; path: number[]; final_path: number[] }[] };
     await open(page, query);
-    await expect(page.locator(".pv-relative").first()).toBeAttached();
-    const fans = await page.locator("[data-fan]").evaluateAll((gs) =>
-      gs.map((g) => ({
-        step: Number(g.getAttribute("data-fan")),
-        threads: [...g.querySelectorAll("[data-relative]")].map((t) => ({
-          id: t.getAttribute("data-relative") ?? "",
-          side: t.getAttribute("data-side") ?? "",
-          active: t.getAttribute("data-active") ?? "",
-          box: (() => {
-            const r = t.querySelector(".pv-relative__thread")?.getBoundingClientRect();
-            return r ? { left: r.left, right: r.right } : null;
-          })(),
-        })),
-        tuft: [...g.querySelectorAll("[data-n]")].reduce((n, t) => n + Number(t.getAttribute("data-n")), 0),
-        onDrawing: Number(g.getAttribute("data-on-drawing")),
+    const drawing = page.getByRole("group", { name: /^The path of/ });
+    await expect(drawing).toBeVisible();
+    const best = answer.candidates.find((c) => c.best);
+    const steps = best ? [...best.path, ...best.final_path] : [];
+    const knots = await drawing.locator(".pd-knot").evaluateAll((ks) =>
+      ks.map((k) => ({
+        key: k.getAttribute("data-knot") ?? "",
+        steps: (k.getAttribute("data-steps") ?? "").split(" ").filter(Boolean).map(Number),
       })),
     );
-    expect(fans.length).toBeGreaterThan(0);
-    const family = (await (
-      await page.request.get(`/api/v1/organisms/${data.organism}/lineages?id=${fans[0]?.threads[0]?.id ?? ""}`)
-    ).json()) as LineageAnswer;
-    const x = isPhone(info) ? null : await axisX(page);
-    for (const fan of fans) {
-      const step = answer.path?.steps[fan.step];
-      expect(step, `step ${String(fan.step)}`).toBeDefined();
-      // Every other id of the event is a thread, a lane of the drawing, or counted on a tuft: as the API counts them.
-      expect(fan.threads.length + fan.tuft + fan.onDrawing).toBe((step?.splits ?? 0) + (step?.merges ?? 0));
-      expect(fan.threads.length).toBeLessThanOrEqual(isPhone(info) ? 8 : 24);
-      for (const thread of fan.threads) {
-        const index = family.ids.indexOf(thread.id);
-        expect(index, thread.id).toBeGreaterThanOrEqual(0);
-        // Its runs are its active releases as the family gives them...
-        const runs = (family.active[index] ?? []).map((run) => `${String(run[0])}-${String(run[run.length - 1])}`);
-        expect(thread.active).toBe(runs.join(","));
-        // ...and on the wide drawing its far end is the edge of its last (or first) release's column.
-        const releases = family.active[index]?.flat() ?? [];
-        if (!x || !thread.box) continue;
-        const end = thread.side === "passed" ? Math.max(...releases) : Math.min(...releases);
-        // Where the axis labels the release and the next (every release where they have room).
-        const at = x.get(end);
-        const next = x.get(end + 1);
-        if (at === undefined || next === undefined) continue;
-        const pitch = next - at;
-        if (thread.side === "passed") expect(Math.abs(thread.box.right - (at + pitch / 2))).toBeLessThan(2.5);
-        else expect(Math.abs(thread.box.left - (at - pitch / 2))).toBeLessThan(2.5);
-      }
-    }
-    // No "+n" is written but on a tuft.
-    await expect(page.locator(".pv-stubs__count")).toHaveCount(0);
-    // A relative is named on pointing: its id and its releases, and the way to convert it.
-    const first = fans[0]?.threads[0];
-    if (first && !isPhone(info)) {
-      await page.locator(`[data-relative="${first.id}"] .pv-hit--relative`).first().hover({ force: true });
-      const tip = page.getByRole("tooltip");
-      await expect(tip).toContainText(first.id);
-      await expect(tip).toContainText("Convert it");
-    }
-    await expectAccessible(page);
-  });
-
-  test("where the family cannot be read the path is drawn with its counted stubs, and nothing false is said", async ({
-    page,
-  }) => {
-    test.skip(!human && !pig, "an answer whose path holds splits and merges");
-    await page.route("**/api/v1/organisms/*/lineages?id=*", (route) =>
-      route.fulfill({ status: 503, contentType: "application/json", body: '{"error":{"code":"server_busy"}}' }),
+    const ends = await drawing.locator(".pd-loose").count();
+    const counted = (await drawing.locator(".pd-label--count").allTextContents()).reduce(
+      (n, t) => n + Number(t.replace("+", "")),
+      0,
     );
-    await open(page, human ? "id=ENSG00000258574&from=64&to=48" : "id=ENSSSCG00000055130&from=115&to=56");
-    const drawing = page.getByRole("group", { name: /^Path of/ });
-    await expect(drawing).toBeVisible();
-    await expect(page.locator(".pv-stubs path").first()).toBeAttached();
-    await expect(page.locator(".pv-relative")).toHaveCount(0);
-    await expect(page.locator(".result__path")).not.toContainText(/lineages|503|family/);
+    const candidates = await drawing.locator("[data-candidate]").count();
+    // Every other id of the best path's splits and merges is a loose end, counted, or a candidate drawn from its knot.
+    const others = knots
+      .flatMap((k) => k.steps)
+      .map((i) => answer.path?.steps[steps[i] ?? -1])
+      .reduce((n, st) => n + (st?.splits ?? 0) + (st?.merges ?? 0), 0);
+    expect(ends + counted).toBeLessThanOrEqual(others);
+    expect(ends + counted + candidates).toBeGreaterThanOrEqual(others);
+    await expectAccessible(page);
   });
 
   test("an answer read and answered at one release draws its gene's own thread: its runs and its versions", async ({
@@ -665,7 +580,7 @@ test.describe("the answer on the paper", () => {
     // One press on the link under it shows the walked path.
     await page.getByRole("link", { name: /^Follow it from release 48/ }).click();
     await waitForResult(page);
-    await expect(page.getByRole("group", { name: /^Path of ENSG00000141510 from release 48 to 115/ })).toBeVisible();
+    await expect(page.getByRole("group", { name: /^The path of ENSG00000141510/ })).toBeVisible();
   });
 
   test("what left the surface is one gesture away: the settings in Edit, a lane's kind in its note", async ({
@@ -678,12 +593,14 @@ test.describe("the answer on the paper", () => {
     await page.getByRole("button", { name: "Edit the conversion" }).click();
     await page.locator(".convert-form__settings-toggle").click();
     await expect(page.getByRole("switch", { name: "Allow bridges" })).toBeChecked();
-    // A lane is named by its id alone; its kind is in its element's note.
-    test.skip(isPhone(info), "the phone's timeline names its lanes beside them");
-    for (const text of await page.locator(".pv-rows").allTextContents()) expect(text).not.toContain("Ensembl gene");
-    const lane = page.locator(".pv-node-group").first();
-    await lane.focus();
-    await expect(page.getByRole("tooltip")).toContainText("Ensembl gene");
+    // A lane is named by its id alone; a knot's reading is its hint.
+    test.skip(isPhone(info), "the phone's drawing is read by the keyboard alike");
+    for (const text of await page.locator(".pd-label--lane").allTextContents())
+      expect(text).not.toContain("Ensembl gene");
+    const drawing = page.getByRole("group", { name: /^The path of/ });
+    await drawing.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tooltip")).toContainText(/release/);
   });
 
   test("under reduced motion the answer stands finished in its first frame, the verdict before any drawing", async ({
@@ -692,7 +609,7 @@ test.describe("the answer on the paper", () => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();
     await page.goto(convertUrl(data.long));
-    await page.locator(".pv-svg").waitFor({ state: "attached" });
+    await page.locator("svg.pd--full").waitFor({ state: "attached" });
     expect(await page.locator(".answer__target").count()).toBeGreaterThan(0);
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
     await context.close();

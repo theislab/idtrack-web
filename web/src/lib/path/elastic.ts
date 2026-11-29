@@ -181,8 +181,12 @@ export function elastic({
   return { first, last, x0, x1: end, x: place, pitch: p, columns, folds, linear: linear && !pick.runs.length, tight };
 }
 
-/** The miniature's rule: each distinct place a slot of one width (the box's width over the slots, at most 44 px), in
- *  the order of time. Returns the x of each place and the slot's width; null where a slot would be under 7 px. */
+/** The miniature's rule: each distinct place a slot of one width (the box's width over the slots: the drawing fills
+ *  its box), in the order of time. Returns the x of each place and the slot's width; null where a slot would be under
+ *  9 px. */
+/** The least slot of a miniature, px: its marks (6 to 7 px across with a rim of the ground) stand apart. */
+export const MINI_SLOT = 9;
+
 export function slots(
   places: readonly Place[],
   x0: number,
@@ -191,8 +195,8 @@ export function slots(
   const keyOf = (p: Place) => p.r + p.at;
   const distinct = [...new Set(places.map(keyOf))].sort((a, b) => a - b);
   const n = distinct.length;
-  const slot = n > 1 ? Math.min(44, (x1 - x0) / (n - 1)) : 0;
-  if (n > 1 && slot < 7) return null;
+  const slot = n > 1 ? (x1 - x0) / (n - 1) : 0;
+  if (n > 1 && slot < MINI_SLOT) return null;
   const index = new Map(distinct.map((k, i) => [k, i]));
   return { x: (p) => x0 + (index.get(keyOf(p)) ?? 0) * slot, slot };
 }

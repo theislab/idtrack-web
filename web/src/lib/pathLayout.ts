@@ -5,7 +5,6 @@
 // time: the identifier and the forms it is read through above, then one lane per stable gene id, the chosen answer's
 // ids first in the order the walk meets them (a staircase), alternatives below.
 // Horizontal on a wide screen (t = x), vertical on a phone (t = y): the same layout, the axes swapped.
-import { middleCut, placeLabels, textWidth, type PlacedLabel } from "../components/figure/labels";
 import { journeyStepsText } from "./path/steps";
 import type { ModelCandidate, ModelNode, ModelStep, PathModel } from "./pathModel";
 
@@ -40,19 +39,6 @@ export const HORIZONTAL_METRICS: LayoutMetrics = {
   lead: 20,
   via: 26,
 };
-// On a phone's timeline the lanes stand side by side across the screen: one per stable id, close enough that a journey
-// through six ids leaves the labels' column its room.
-export const VERTICAL_METRICS: LayoutMetrics = {
-  rowGap: 26,
-  laneGap: 18,
-  weakLaneGap: 18,
-  subGap: 14,
-  pad: 18,
-  indent: 14,
-  lead: 0,
-  via: 14,
-};
-
 export interface Point {
   t: number;
   s: number;
@@ -486,14 +472,8 @@ export function layoutPath(model: PathModel, options: LayoutOptions): PathLayout
   };
 }
 
-/** The text of a label in a given width of characters: in full, or an identifier cut in its middle (its start and
- *  its version kept); `null` when not even a short form fits (the full id is then on focus). */
-export function fitLabel(text: string, room: number): string | null {
-  return middleCut(text, Math.floor(room));
-}
-
 /** The part of an Ensembl id after its version's dot (".20"), or null for an id without a version. */
-export function versionPart(id: string): string | null {
+function versionPart(id: string): string | null {
   const dot = id.lastIndexOf(".");
   return dot > 0 && /^\.\d+$/.test(id.slice(dot)) ? id.slice(dot) : null;
 }
@@ -502,180 +482,6 @@ export function versionPart(id: string): string | null {
 function baseOf(id: string): string {
   const version = versionPart(id);
   return version === null ? id : id.slice(0, id.length - version.length);
-}
-
-/** The label of a gene after the gene before it on its lane (or after the lane's name, an id without version): its
- *  version alone where the two share the id. */
-export function laneLabel(id: string, previous: string | null): string {
-  const version = versionPart(id);
-  if (previous === null || version === null) return id;
-  return baseOf(previous) === baseOf(id) ? version : id;
-}
-
-/** The id every gene of a lane begins with, the lane's name in the gutter: the first gene's id without its version,
- *  where the lane's first gene has a version (the other genes are then labelled by their versions or their ids). */
-export function laneNames(layout: PathLayout): Map<number, string> {
-  const first = new Map<number, NodePlace>();
-  for (const place of layout.nodes.values()) {
-    if (place.node.role !== "gene" || place.lane === null) continue;
-    const known = first.get(place.lane);
-    if (!known || place.t0 < known.t0) first.set(place.lane, place);
-  }
-  const names = new Map<number, string>();
-  for (const [lane, place] of first)
-    if (versionPart(place.node.label) !== null) names.set(lane, baseOf(place.node.label));
-  return names;
-}
-
-/**
- * The genes' labels of the wide drawing, by the figure grammar's placer: each gene's id (and each id a bridge passes
- * through on a lane) in the two rows above its lane, at the start of its bar, the chosen path's first, then in time
- * order; a gene after a gene of the same id on its lane (or under the lane's name) by its version alone; a long id cut
- * in its middle where its full form has no room. Rows are named `<lane>:a0` and `<lane>:a1`.
- */
-export function pathLabels(
-  layout: PathLayout,
-  bounds: [number, number],
-  names = new Map<number, string>(),
-): Map<string, PlacedLabel> {
-  const byLane = new Map<number, NodePlace[]>();
-  for (const place of layout.nodes.values()) {
-    if ((place.node.role !== "gene" && place.node.role !== "bridge") || place.lane === null) continue;
-    byLane.set(place.lane, [...(byLane.get(place.lane) ?? []), place]);
-  }
-  const requests: {
-    key: string;
-    anchor: number;
-    forms: string[];
-    align: "start";
-    rows: string[];
-    flip: boolean;
-    strong: boolean;
-  }[] = [];
-  for (const [lane, places] of [...byLane].sort((a, b) => a[0] - b[0])) {
-    places.sort((a, b) => a.t0 - b.t0 || a.node.id.localeCompare(b.node.id));
-    places.forEach((place, i) => {
-      const previous = i > 0 ? (places[i - 1]?.node.label ?? null) : (names.get(lane) ?? null);
-      const text = place.node.role === "gene" ? laneLabel(place.node.label, previous) : place.node.label;
-      const cut = [14, 10].map((n) => middleCut(text, n)).filter((t): t is string => t !== null && t !== text);
-      requests.push({
-        key: `n:${place.node.id}`,
-        anchor: place.t0,
-        forms: [text, ...cut],
-        align: "start",
-        rows: [`${lane}:a0`, `${lane}:a1`],
-        flip: true,
-        strong: place.best,
-      });
-    });
-  }
-  // The marks a label must not cover, as extents taken in the rows above each lane: a re-mapping's arc rises into the
-  // first row; a line that comes down into a lane from above crosses both rows where it meets the lane.
-  const taken = new Map<string, [number, number][]>();
-  const take = (row: string, span: [number, number]) => {
-    taken.set(row, [...(taken.get(row) ?? []), span]);
-  };
-  const laneOf = (id: string | null) => (id === null ? null : (layout.nodes.get(id)?.lane ?? null));
-  for (const edge of layout.edges) {
-    if (edge.step.api.kind === "self_loop") {
-      const lane = laneOf(edge.step.api.target);
-      if (lane !== null) take(`${lane}:a0`, [edge.mid.t - 9, edge.mid.t + 9]);
-      continue;
-    }
-    if (edge.step.best) stubExtents(edge, laneOf, take);
-    if (edge.from.s === edge.to.s) continue;
-    for (const [end, other, id] of [
-      [edge.from, edge.to, edge.step.api.source],
-      [edge.to, edge.from, edge.step.api.target],
-    ] as const) {
-      const lane = laneOf(id);
-      if (lane === null || other.s >= end.s) continue;
-      take(`${lane}:a0`, [end.t - 5, end.t + 5]);
-      take(`${lane}:a1`, [end.t - 5, end.t + 5]);
-    }
-  }
-  return placeLabels([...requests.filter((r) => r.strong), ...requests.filter((r) => !r.strong)], {
-    bounds,
-    taken,
-  });
-}
-
-/** The stubs of a split's or merge's other ids leave the event's glyph into the label rows above its lane: toward the
- *  later releases (a split) or from the earlier ones (a merge), along time on the drawing's scale, their count after
- *  them (`+20`, 25 px from the glyph, in 10 px type) with 4 px kept clear of any label. One or two stubs stay in the
- *  first row; the third rises into the second. */
-function stubExtents(
-  edge: EdgePlace,
-  laneOf: (id: string | null) => number | null,
-  take: (row: string, span: [number, number]) => void,
-): void {
-  const { splits, merges } = edge.step.api;
-  const lane = laneOf(edge.step.api.target) ?? laneOf(edge.step.api.source);
-  if (lane === null) return;
-  for (const [n, side] of [
-    [splits, 1],
-    [merges, -1],
-  ] as const) {
-    if (!n) continue;
-    const reach = 25 + textWidth(`+${n}`, 10) + 4;
-    const span: [number, number] =
-      side > 0 ? [edge.mid.t + 2, edge.mid.t + reach] : [edge.mid.t - reach, edge.mid.t - 2];
-    take(`${lane}:a0`, span);
-    if (n >= 3) take(`${lane}:a1`, span);
-  }
-}
-
-/** The steps drawn on the score track: the strong steps of Ensembl's history (on the chosen path, or of the candidate
- *  pointed at), each at its middle, with the api's score (or none). */
-export function scoreSteps(
-  layout: PathLayout,
-  isStrong: (candidates: number[], best: boolean) => boolean,
-): { edge: EdgePlace; weight: number | null; hue: "history" | "event" }[] {
-  return layout.edges
-    .filter(
-      (edge) =>
-        (edge.step.api.kind === "history" || edge.step.api.kind === "self_loop") &&
-        isStrong(edge.step.candidates, edge.step.best),
-    )
-    .map((edge) => ({ edge, weight: edge.step.api.weight, hue: edge.step.hue === "event" ? "event" : "history" }));
-}
-
-/** The kinds of mark the drawn candidates' paths hold: the legend keys these, the rest behind "Key to every mark". */
-export function presentMarks(model: PathModel, limit: number, maxBest: number): Set<string> {
-  const present = new Set<string>();
-  const shown = shownCandidates(model, limit, maxBest);
-  const seenSteps = new Set<number>();
-  const seenGenes = new Set<string>();
-  if (shown.some((c) => !c.best)) present.add("weak");
-  if (shown.length) present.add("final");
-  for (const candidate of shown) {
-    for (const index of candidate.steps) {
-      const step = model.steps[index];
-      if (!step) continue;
-      // A step shared by many candidates (a gene's hundreds of targets) is read once, and once more for the best.
-      if (seenSteps.has(index) && !candidate.best) continue;
-      seenSteps.add(index);
-      if (step.handoff) present.add("handoff");
-      else if (step.kind === "history") present.add("version");
-      if (step.kind === "split_merge") present.add("event");
-      if (candidate.best && (step.api.splits || step.api.merges)) present.add("stubs");
-      if (step.kind === "self_loop") present.add("loop");
-      if (["entry_external", "bridge_near", "bridge_far", "final"].includes(step.kind)) present.add("cross");
-      if (step.kind === "bridge_near" || step.kind === "entry_external") present.add("read");
-      if (candidate.best && (step.kind === "history" || step.kind === "split_merge" || step.kind === "self_loop"))
-        present.add("score");
-      for (const id of [step.api.source, step.api.target]) {
-        if (id === null || seenGenes.has(id)) continue;
-        seenGenes.add(id);
-        const node = model.nodeById.get(id);
-        if (node?.role !== "gene") continue;
-        present.add("gene");
-        const ends = node.api.active.flatMap(([a, b]) => [a, b ?? Number.POSITIVE_INFINITY]);
-        if (ends.length && (Math.min(...ends) < node.first || Math.max(...ends) > node.last)) present.add("life");
-      }
-    }
-  }
-  return present;
 }
 
 /** The drawing in one sentence, for a screen reader while the drawing is shown (its accessible description): the
@@ -701,71 +507,4 @@ export function pathSummary(model: PathModel): string {
     ? `, to ${answers.length === 1 ? answers[0] : `${answers.length} best answers, ${answers.slice(0, 3).join(", ")}${answers.length > 3 ? " and more" : ""}`}`
     : ", to no answer";
   return `The path of ${r.query_id}${from} to release ${r.to_release}: ${journeyStepsText(r)}${along.length ? `, with ${along.join(" and ")}` : ""}${to}.`;
-}
-
-/** The releases at which the drawn candidates' paths hold an event: a step's ends, the release read and the release
- *  answered at. */
-export function markedReleases(model: PathModel, limit: number, maxBest = Number.POSITIVE_INFINITY): number[] {
-  const marked = new Set<number>([model.result.to_release]);
-  if (model.result.from_release !== null) marked.add(model.result.from_release);
-  for (const candidate of shownCandidates(model, limit, maxBest)) {
-    for (const index of candidate.steps) {
-      const step = model.steps[index];
-      if (step) marked.add(step.sourceRelease).add(step.targetRelease);
-    }
-  }
-  return [...marked].sort((a, b) => a - b);
-}
-
-/** The fewest releases without an event of the path that a phone's timeline draws as a break instead of at its pitch. */
-const QUIET_RUN = 5;
-
-/** A run of releases a timeline draws as a break: its first and last release. */
-export type ReleaseBreak = [number, number];
-
-/** The runs of at least `QUIET_RUN` releases between `a` and `b` that hold no marked release. */
-export function quietRuns(marked: readonly number[], a: number, b: number): ReleaseBreak[] {
-  const inside = marked.filter((r) => r >= a && r <= b);
-  const ends = [a - 1, ...inside, b + 1];
-  const runs: ReleaseBreak[] = [];
-  for (let i = 1; i < ends.length; i++) {
-    const lo = (ends[i - 1] ?? 0) + 1;
-    const hi = (ends[i] ?? 0) - 1;
-    if (hi - lo + 1 >= QUIET_RUN) runs.push([lo, hi]);
-  }
-  return runs;
-}
-
-/** A timeline's scale with breaks: releases `a` to `b` at `pitch` pixels each from `top`, but each run of `breaks`
- *  takes `room` pixels in all. Continuous and increasing, so a release's half (a bar's end) maps between its
- *  neighbours; `length` is the timeline's whole length. */
-export function brokenScale(
-  a: number,
-  b: number,
-  top: number,
-  pitch: number,
-  breaks: readonly ReleaseBreak[],
-  room: number,
-): { at: (release: number) => number; length: number } {
-  // The timeline's pieces in release units (a release r spans r - 0.5 to r + 0.5): drawn ones at the pitch, breaks
-  // squeezed to `room`.
-  const pieces: { r0: number; r1: number; px: number }[] = [];
-  let r = a - 0.5;
-  for (const [lo, hi] of breaks) {
-    if (lo - 0.5 > r) pieces.push({ r0: r, r1: lo - 0.5, px: (lo - 0.5 - r) * pitch });
-    pieces.push({ r0: lo - 0.5, r1: hi + 0.5, px: room });
-    r = hi + 0.5;
-  }
-  if (b + 0.5 > r) pieces.push({ r0: r, r1: b + 0.5, px: (b + 0.5 - r) * pitch });
-  const length = pieces.reduce((sum, p) => sum + p.px, 0);
-  const at = (release: number) => {
-    let y = top;
-    for (const p of pieces) {
-      if (release <= p.r1) return y + ((release - p.r0) / (p.r1 - p.r0)) * p.px;
-      y += p.px;
-    }
-    const last = pieces[pieces.length - 1];
-    return y + (last ? (release - last.r1) * pitch : 0);
-  };
-  return { at, length };
 }

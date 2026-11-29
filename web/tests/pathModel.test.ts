@@ -1,38 +1,20 @@
 // The path view draws the api's path, step for step: on every recorded answer of the pig and human graphs.
 import { describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
-import { pythonFloat } from "../src/lib/numbers";
-import {
-  brokenScale,
-  HORIZONTAL_METRICS,
-  layoutPath,
-  markedReleases,
-  pathSummary,
-  quietRuns,
-  shownCandidates,
-} from "../src/lib/pathLayout";
+import { HORIZONTAL_METRICS, layoutPath, pathSummary, shownCandidates } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
-import { assemblyNames, readingOrder, readingText, stepFacts, stepSentence } from "../src/lib/pathReading";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { assemblyNames, readingOrder, readingText, stepSentence } from "../src/lib/pathReading";
 import { glyphOf } from "../src/components/figure/glyph";
 import { figureModel } from "../src/lib/explore/figureModel";
 import { journeyModel } from "../src/lib/home/journeyModel";
 import { anatomyOf } from "../src/lib/anatomy";
 import { crossesAssembly } from "../src/lib/path/assembly";
 import { convolution, journeySteps } from "../src/lib/path/steps";
-import { conversions, description, fixture, showcaseAnswers, vocabularyResponse } from "./fixtures";
-
-const vocabulary = readVocabulary(vocabularyResponse());
+import { conversions, description, fixture, showcaseAnswers } from "./fixtures";
 
 const all = conversions();
 const withPath = all.filter(({ result }) => result.path !== null && result.path.steps.length > 0);
 const named = (list: typeof all) => list.map((c) => [`${c.entry.organism}/${c.entry.name}`, c] as const);
-
-/** The `"weight":<text>` tokens of the raw answer, in the order of the steps. */
-function rawWeights(raw: string): string[] {
-  const steps = raw.slice(raw.indexOf('"steps":'));
-  return [...steps.matchAll(/"weight":(null|-?[0-9.eE+-]+)/g)].map((m) => m[1] ?? "");
-}
 
 describe("the recorded answers", () => {
   it("cover every kind of step and the features the path view draws", () => {
@@ -212,22 +194,6 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
         ).toBe(true);
   });
 
-  it("writes every score exactly as the api's text", () => {
-    const tokens = rawWeights(entry.raw);
-    expect(tokens).toHaveLength(apiSteps.length);
-    model.steps.forEach((step, i) => {
-      const token = tokens[i];
-      if (step.api.weight === null) {
-        expect(token).toBe("null");
-        return;
-      }
-      expect(pythonFloat(step.api.weight)).toBe(token);
-      const facts = Object.fromEntries(stepFacts(step, model, names, vocabulary));
-      expect(facts["Score"]).toBe(token);
-      expect(stepSentence(step, model, names)).toContain(`score ${token ?? ""}`);
-    });
-  });
-
   it("reads every step of every candidate, in order", () => {
     const text = readingText(model, names);
     let from = 0;
@@ -343,37 +309,5 @@ describe("the drawing's description, breaks and reveal", () => {
     const best = result.candidates.find((c) => c.best);
     if (best) expect(text).toContain(best.target);
     else expect(text).toContain("no answer");
-  });
-
-  it("draws a run of five or more releases without an event as a break, and shorter runs at their pitch", () => {
-    expect(quietRuns([50, 52, 60, 61], 48, 70)).toEqual([
-      [53, 59],
-      [62, 70],
-    ]);
-    expect(quietRuns([50, 54], 48, 56)).toEqual([]);
-    expect(quietRuns([], 48, 52)).toEqual([[48, 52]]);
-  });
-
-  it("scales a timeline with breaks continuously, each break taking its room", () => {
-    const { at, length } = brokenScale(48, 70, 10, 20, [[53, 59]], 28);
-    // 16 releases at 20 px and one break of 28 px.
-    expect(length).toBe(16 * 20 + 28);
-    expect(at(47.5)).toBe(10);
-    expect(at(52.5)).toBe(10 + 5 * 20);
-    expect(at(59.5)).toBe(10 + 5 * 20 + 28);
-    expect(at(70.5)).toBe(10 + length);
-    for (let r = 48; r < 70; r += 0.5) expect(at(r + 0.5)).toBeGreaterThan(at(r));
-  });
-
-  it("marks the releases the drawn paths' steps touch, the release read and the release answered at", () => {
-    for (const { result } of withPath) {
-      const model = buildModel(result);
-      const marked = markedReleases(model, 10);
-      expect(marked).toContain(result.to_release);
-      if (result.from_release !== null) expect(marked).toContain(result.from_release);
-      // No break hides a step of the path.
-      const [a, b] = model.span ?? [result.to_release, result.to_release];
-      for (const [lo, hi] of quietRuns(marked, a, b)) for (const r of marked) expect(r < lo || r > hi).toBe(true);
-    }
   });
 });

@@ -100,8 +100,3 @@ export function snap(v: number, width: number, dpr: number): number {
   const device = Math.max(1, Math.round(width * dpr));
   return device % 2 === 1 ? (Math.floor(v * dpr) + 0.5) / dpr : Math.round(v * dpr) / dpr;
 }
-
-/** A stroke's width on whole device pixels (at least one): the three weights stay three. */
-export function deviceWidth(width: number, dpr: number): number {
-  return Math.max(1, Math.round(width * dpr)) / dpr;
-}

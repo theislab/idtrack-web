@@ -48,7 +48,6 @@ const FAN = {
 /** The candidates' rows (full): 12 px apart, at most six drawn, and the room their ranks and ids take beside the
  *  answer on a walk forward. */
 const CANDIDATE_PITCH = 12;
-/** @internal */
 export const CANDIDATE_CAP = 6;
 const CANDIDATE_ROOM = 176;
 
@@ -208,7 +207,7 @@ export interface LayoutOptions {
   allCandidates?: boolean;
   /** The rule drawn (full; a row on a plate shares the plate's). */
   rule?: boolean;
-  /** A rule the drawing shares with others on one plate (lib/path/plate.ts). */
+  /** A rule the drawing shares with others on one plate (`plateRule`). */
   shared?: Elastic;
   /** The device's pixel ratio: lines placed on whole device pixels. */
   dpr?: number;
@@ -335,8 +334,22 @@ function ruleOf(lineage: Lineage, scale: "row" | "full", x0: number, x1: number,
   return solveRule([lineage], scale, x0, x1, bands);
 }
 
+/** The one rule of a plate of rows (Convert's examples, Explore's journeys): the union of their marks, laid out once in
+ *  the plate's frame (`ruleSpan`), passed to each row (`PathDrawing`'s `shared`) and drawn once under them
+ *  (`PathRule`).
+ *  @public */
+export function plateRule(
+  lineages: readonly Lineage[],
+  scale: "row" | "full",
+  x0: number,
+  x1: number,
+  bands?: readonly Band[],
+): Elastic | null {
+  return lineages.length ? solveRule(lineages, scale, x0, x1, bands) : null;
+}
+
 /** The one elastic rule of one or more lineages (a plate's), the releases' widths solved for the pitch it comes to. */
-export function solveRule(
+function solveRule(
   lineages: readonly Lineage[],
   scale: "row" | "full",
   x0: number,
@@ -459,9 +472,40 @@ function blockedLanes(layout: PathLayout): number[] {
   return [...out];
 }
 
+/** The miniature (DESIGN.md, the miniature): the walk's sequence, a slot a marked place, the drawing filling its box's
+ *  width and centred in its height. A walk with more marks than its box holds leaves out its new versions of one id
+ *  (counted at its end, "+12 new versions"), then is not drawn (`tight`). */
 function layoutMini(lineage: Lineage, options: LayoutOptions): PathLayout {
-  const d = DIM.mini;
   const width = Math.max(96, options.width);
+  const whole = miniOf(lineage, options, width, 0);
+  if (!whole.tight) return whole;
+  const kept = { ...lineage, knots: lineage.knots.filter((k) => !(k.kind === "version" && k.lane === k.to)) };
+  const left = lineage.knots.length - kept.knots.length;
+  if (!left) return whole;
+  const text = `+${String(left)} new ${left === 1 ? "version" : "versions"}`;
+  const room = textWidth(text, TEXT, "sans") + 6;
+  const fewer = miniOf(kept, options, width, room);
+  const y = fewer.height / 2 + BASELINE;
+  fewer.labels.push({
+    key: "steps",
+    role: "more",
+    text,
+    x: width - 1,
+    y,
+    anchor: "end",
+    face: "sans",
+    strong: false,
+    knot: null,
+    lane: null,
+    box: textBox(width - 1, y, text, "end", "sans"),
+  });
+  fewer.counted.steps = left;
+  return fewer;
+}
+
+/** A miniature of a lineage's knots in a box, `room` px kept at its right. */
+function miniOf(lineage: Lineage, options: LayoutOptions, width: number, room: number): PathLayout {
+  const d = DIM.mini;
   const height = options.height ?? 28;
   const dpr = options.dpr ?? 1;
   const n = lineage.lanes.length;
@@ -471,19 +515,10 @@ function layoutMini(lineage: Lineage, options: LayoutOptions): PathLayout {
   const s = slots(
     lineage.knots.map((k) => k.place),
     d.pad,
-    width - d.pad,
+    width - d.pad - room,
   );
   const x = (k: LineageKnot) => (s ? s.x(k.place) : d.pad);
   const half = Math.min((s?.slot ?? 16) / 2, 8);
-  // A miniature whose slots are too narrow for its marks to stand apart is not drawn (`tight`).
-  const byTime = [...lineage.knots].sort((a, b) => a.place.r + a.place.at - (b.place.r + b.place.at));
-  let need = 7;
-  for (let i = 0; i + 1 < byTime.length; i++) {
-    const a = byTime[i];
-    const b = byTime[i + 1];
-    if (!a || !b || a.place.r + a.place.at === b.place.r + b.place.at) continue;
-    need = Math.max(need, markHalfWidth(a.kind, "mini", false) + markHalfWidth(b.kind, "mini", false) + 0.5);
-  }
   return assemble(lineage, {
     scale: "mini",
     width,
@@ -493,7 +528,7 @@ function layoutMini(lineage: Lineage, options: LayoutOptions): PathLayout {
     half: () => half,
     loopHalf: Math.min(4, (s?.slot ?? 10) / 2 - 1),
     pitch: s?.slot ?? 0,
-    tight: s === null || (byTime.length > 1 && s.slot < need),
+    tight: s === null,
     elastic: null,
     options,
   });
@@ -1227,7 +1262,12 @@ export function layoutDown(lineage: Lineage, options: LayoutOptions): PathLayout
   const top = 20;
   const span = (lineage.last - lineage.first + 1) * DOWN_RULE.pMax * 3;
   const el = solveRule([lineage], "full", top, top + span, options.bands, true);
-  const laneX = (i: number) => snap(DOWN.laneX + i * DOWN.lane, DIM.full.thread, dpr);
+  // The lanes start right of the rule and of the widest fan that parts to the left of a lane.
+  const depth = lineage.knots.map((k) =>
+    k.splits > 0 ? FAN.full.first + (Math.min(FAN.full.cap, k.splits) - 1) * FAN.full.pitch - k.lane * DOWN.lane : 0,
+  );
+  const first = Math.max(DOWN.laneX, DOWN.ruleX + 12 + Math.max(0, ...depth));
+  const laneX = (i: number) => snap(first + i * DOWN.lane, DIM.full.thread, dpr);
   const ys = lineage.lanes.map((_, i) => laneX(i));
   const capHalf = DOWN_RULE.pMax / 2;
   const x = (k: LineageKnot) => snap(el.x(k.place.r, k.place.at), DIM.full.tickWidth, dpr);
@@ -1248,14 +1288,20 @@ export function layoutDown(lineage: Lineage, options: LayoutOptions): PathLayout
     down: true,
   });
   const turned = turn(across);
-  const labels = downLabels(lineage, turned, width);
+  const bounds = boundaries(lineage, options.bands);
+  const labels = downLabels(
+    lineage,
+    turned,
+    width,
+    bounds.map((b) => ({ y: snap(el.x(b.r, 0.5), 1, dpr), name: b.name })),
+  );
   const rule = downRule(el, dpr);
   const bottom = Math.max(
     el.x1,
     ...labels.map((l) => l.box.y1),
     ...turned.loose.flatMap((l) => l.points.map((q) => q[1])),
   );
-  const assemblies = boundaries(lineage, options.bands).map((b): DrawnAssembly => {
+  const assemblies = bounds.map((b): DrawnAssembly => {
     const y = snap(el.x(b.r, 0.5), 1, dpr);
     return { x: y, y0: DOWN.ruleX, y1: width - 2, name: null };
   });
@@ -1307,7 +1353,12 @@ function turnPath(d: string): string {
 /** The labels of a phone's drawing, upright: each lane's id right of its first release, on that release's row (or,
  *  where an id does not fit there, the lane's numeral, the ids listed under the drawing); the names read and
  *  answered beside their marks; a bridge's "through …"; the fans' counts. */
-function downLabels(lineage: Lineage, l: PathLayout, width: number): DrawnLabel[] {
+function downLabels(
+  lineage: Lineage,
+  l: PathLayout,
+  width: number,
+  assemblies: readonly { y: number; name: string }[],
+): DrawnLabel[] {
   const labels = new Labels(width, {
     boxes: l.knots.map((k) => k.box),
     lines: [
@@ -1322,13 +1373,20 @@ function downLabels(lineage: Lineage, l: PathLayout, width: number): DrawnLabel[
     const own = l.knots.filter((k) => k.lanes[0] === i && k.lanes[1] === i).map((k) => k.y);
     return Math.min(...ys, ...own);
   });
-  const fits = lineage.lanes.every(
-    (lane, i) => DOWN.laneX + (lineage.lanes.length - 1) * DOWN.lane + 10 + textWidth(lane.label) <= width - 2 || i < 0,
-  );
-  lineage.lanes.forEach((lane, i) => {
-    const x = (l.lanes[i]?.y ?? 0) + 10;
-    const text = fits ? lane.label : String(i + 1);
+  // Each id right of its lane, and right of every loose end and other thread that crosses its row.
+  const lines = [...l.loose.map((q) => q.points), ...l.pieces.map((q) => q.points)];
+  const places = lineage.lanes.map((_, i) => {
     const y = (starts[i] ?? 0) + BASELINE;
+    const own = l.lanes[i]?.y ?? 0;
+    const crossing = lines.flatMap((pts) =>
+      pts.filter(([px, py]) => py > y - ASCENT - 3 && py < y + DESCENT + 3 && px > own + 2).map(([px]) => px + 6),
+    );
+    return { x: Math.max(own + 10, ...crossing), y };
+  });
+  const fits = lineage.lanes.every((lane, i) => (places[i]?.x ?? 0) + textWidth(lane.label) <= width - 2);
+  lineage.lanes.forEach((lane, i) => {
+    const { x, y } = places[i] ?? { x: 0, y: 0 };
+    const text = fits ? lane.label : String(i + 1);
     labels.put(
       {
         key: `lane-${lane.id}`,
@@ -1365,6 +1423,66 @@ function downLabels(lineage: Lineage, l: PathLayout, width: number): DrawnLabel[
         true,
       );
     });
+  // Each bridge's "through …", right of its curve's middle.
+  for (const q of l.pieces) {
+    const a = q.points[0];
+    const b = q.points.at(-1);
+    const k = l.knots.find((kk) => kk.source.bridge !== null && Math.abs(kk.y - (a?.[1] ?? -1)) < 0.5);
+    if (!q.dashed || !a || !b || !k?.source.through) continue;
+    const x = Math.max(a[0], b[0]) + 10;
+    const y = (a[1] + b[1]) / 2 + BASELINE;
+    labels.put({
+      key: `through-${k.key}`,
+      role: "through",
+      text: `through ${k.source.through}`,
+      x,
+      y,
+      anchor: "start",
+      face: "mono",
+      strong: false,
+      knot: k.key,
+      lane: null,
+    });
+  }
+  // Each assembly's name over its hairline, at the drawing's right edge.
+  for (const a of assemblies)
+    labels.put({
+      key: `assembly-${a.name}`,
+      role: "name",
+      text: a.name,
+      x: width - 2,
+      y: a.y - 4,
+      anchor: "end",
+      face: "mono",
+      strong: false,
+      knot: null,
+      lane: null,
+    });
+  // The counts of the fans, beyond their outermost loose end.
+  for (const k of l.knots) {
+    const counted = l.counted.loose[k.key];
+    for (const side of ["out", "in"] as const) {
+      const n = counted?.[side] ?? 0;
+      const ends = l.loose.filter((q) => q.knot === k.key && q.side === side);
+      const outer = ends[ends.length - 1];
+      if (!n || !outer) continue;
+      const tip = side === "out" ? outer.points[outer.points.length - 1] : outer.points[0];
+      if (!tip) continue;
+      const y = side === "out" ? tip[1] + 12 : tip[1] - 6;
+      labels.put({
+        key: `count-${k.key}-${side}`,
+        role: "count",
+        text: `+${String(n)}`,
+        x: tip[0],
+        y,
+        anchor: "middle",
+        face: "mono",
+        strong: false,
+        knot: k.key,
+        lane: null,
+      });
+    }
+  }
   for (const [k, key] of [
     [l.knots[0], "name-read"],
     [l.knots[l.knots.length - 1], "name-answer"],

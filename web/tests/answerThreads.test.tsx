@@ -7,14 +7,11 @@
 // keeps the reading at one release.
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConversionResult, LineagesResponse } from "../src/api/types";
+import type { ConversionResult } from "../src/api/types";
 import { forgetAnswers } from "../src/api/client";
 import { ResultView } from "../src/components/ResultView";
 import { answerDatabaseLabel, cautionsWords, statusGlyph } from "../src/lib/answerWords";
 import { databaseLabel } from "../src/lib/databases";
-import { buildModel, ensemblPair } from "../src/lib/pathModel";
-import { stableId } from "../src/lib/pathReading";
-import { eventSteps, familyIds, relativesOf, runsText } from "../src/lib/pathRelatives";
 import { briefPieces, settingPieces, type SettingFacts } from "../src/lib/settingWords";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
@@ -28,100 +25,6 @@ const plainSetting = (facts: SettingFacts, brief = false) =>
     .join(" · ");
 
 const vocabulary = readVocabulary(vocabularyResponse());
-const answer = (organism: string, name: string) => JSON.parse(fixture(organism, name).raw) as ConversionResult;
-const family = (organism: string, name: string) => JSON.parse(fixture(organism, name).raw) as LineagesResponse;
-
-/** The two answers whose relatives are checked: the human showcase's merge (64 to 48) and a pig showcase answer
- *  walked back through four splits and merges (115 to 56), each with the family the page asks for. */
-const CASES = [
-  { organism: "homo_sapiens", answer: "convert_showcase_merge", family: "lineage_of_showcase_merge" },
-  {
-    organism: "sus_scrofa",
-    answer: "convert_showcase_split_and_merge_back",
-    family: "lineage_of_split_and_merge_back",
-  },
-];
-
-describe("the relatives of a path's splits and merges", () => {
-  for (const c of CASES) {
-    it(`are named by their family exactly as the api counts them (${c.organism} ${c.answer})`, () => {
-      const model = buildModel(answer(c.organism, c.answer));
-      const lineage = family(c.organism, c.family);
-      // The page asks for the family of the first event's earlier id: the one recorded.
-      expect(familyIds(model)[0]).toBe(fixture(c.organism, c.family).query["id"]);
-      const events = eventSteps(model);
-      expect(events.length).toBeGreaterThan(0);
-      const relatives = relativesOf(model, [lineage]);
-      for (const step of events) {
-        const found = relatives.get(step.index);
-        expect(found, `step ${String(step.index)}`).toBeDefined();
-        if (!found) continue;
-        expect(found.passed).toHaveLength(step.api.splits);
-        expect(found.merged).toHaveLength(step.api.merges);
-        // In Ensembl's direction: the earlier id at the event's old release, the later at its new one.
-        const { earlier, later } = ensemblPair(step.api, step.direction);
-        expect(found.earlier).toBe(stableId(earlier));
-        expect(found.later).toBe(stableId(later));
-        expect(found.releases).toEqual([step.api.old_release, step.api.new_release]);
-        for (const relative of [...found.passed, ...found.merged]) {
-          const index = lineage.ids.indexOf(relative.id);
-          expect(index).toBeGreaterThanOrEqual(0);
-          // Its ends are its active runs as the family gives them, and its versions.
-          expect(relative.active).toEqual((lineage.active[index] ?? []).map((run) => [run[0], run[run.length - 1]]));
-          expect(relative.versions).toEqual(lineage.versions[index]);
-          expect([found.earlier, found.later]).not.toContain(relative.id);
-          // An edge of the family joins it to the event at the event's releases.
-          const edge = lineage.edges.find(
-            ([a, b, r0, r1]) =>
-              r0 === step.api.old_release &&
-              r1 === step.api.new_release &&
-              (relative.side === "passed"
-                ? a === lineage.ids.indexOf(found.earlier) && b === index
-                : b === lineage.ids.indexOf(found.later) && a === index),
-          );
-          expect(edge).toBeDefined();
-        }
-      }
-    });
-  }
-
-  it("leave an event its counted stubs where the family names another number of ids than the api counts", () => {
-    const c = CASES[0];
-    if (!c) return;
-    const model = buildModel(answer(c.organism, c.answer));
-    const lineage = family(c.organism, c.family);
-    // The family without the edge of one other id of the first event: that event is not given relatives.
-    const first = relativesOf(model, [lineage]).values().next().value;
-    const other = first ? [...first.passed, ...first.merged][0] : undefined;
-    expect(other).toBeDefined();
-    const at = lineage.ids.indexOf(other?.id ?? "");
-    const cut = {
-      ...lineage,
-      edges: lineage.edges.filter(([a, b, r0]) => !((a === at || b === at) && r0 === first?.releases[0])),
-    };
-    const relatives = relativesOf(model, [cut]);
-    expect(relatives.size).toBeLessThan(eventSteps(model).length);
-    for (const [index, found] of relatives) {
-      const step = model.steps[index];
-      expect(found.passed.length).toBe(step?.api.splits);
-      expect(found.merged.length).toBe(step?.api.merges);
-    }
-    // A family that holds none of the path's ids names nothing.
-    expect(relativesOf(model, [{ ...lineage, ids: lineage.ids.map((id) => `${id}x`) }]).size).toBe(0);
-  });
-
-  it("are written as runs of releases", () => {
-    expect(runsText([[61, 61]])).toBe("61");
-    expect(runsText([[51, 60]])).toBe("51–60");
-    expect(
-      runsText([
-        [51, 60],
-        [65, 115],
-      ]),
-    ).toBe("51–60 and 65–115");
-  });
-});
-
 describe("the verdict's words", () => {
   it("name the database over the answer without what an Ensembl gene id's shape says", () => {
     expect(answerDatabaseLabel("ensembl_gene", databaseLabel)).toBe("Ensembl gene");

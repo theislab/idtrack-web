@@ -938,7 +938,7 @@ test.describe("the palette's threads", () => {
       if (!(await sketch.count())) continue;
       expect(await sketch.evaluate((s) => [s.getAttribute("width"), s.getAttribute("height")])).toEqual(["96", "20"]);
       await expect(sketch.locator(".pd-knot")).toHaveCount(
-        (c.result ? lineageOf(c.result as unknown as ConversionResult) : null)?.knots.length ?? 0,
+        lineageOf(c.result as unknown as ConversionResult)?.knots.length ?? 0,
       );
     }
     // A case's identifier typed: its row and its thread.
