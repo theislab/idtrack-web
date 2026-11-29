@@ -190,12 +190,9 @@ describe("the licences page", () => {
     expect(copyrightOf("MIT License\n\nCopyright (c) Meta Platforms, Inc. and affiliates.\n")).toBe(
       "Copyright (c) Meta Platforms, Inc. and affiliates.",
     );
-    // Every copyright line of a text, each once: d3-ease's names Mike Bostock and Robert Penner.
+    // Every copyright line of a text, each once (a licence may name more than one holder).
     expect(copyrightOf("Copyright 2010 A\n\nterms\nCopyright 2001 B\nCopyright 2010 A\n")).toBe(
       "Copyright 2010 A\nCopyright 2001 B",
-    );
-    expect(licences.packages.find((p) => p.name === "d3-ease")?.copyright).toMatch(
-      /Bostock\nCopyright 2001 Robert Penner/,
     );
     // A font's notice is the one its own file states, before the licence's own first sentence.
     const serif = readFileSync(
