@@ -338,9 +338,12 @@ test("Organism: the counts are text, not stops; the build says how to check a gr
   await expect(page.locator(".counts__meanings dd").first()).not.toBeEmpty();
   await page.getByRole("tab", { name: "Build" }).click();
   // How to check a graph file, and what the benchmarks did, are rows a press opens (on a phone, one row).
+  // Read once the Build panel is drawn (the tab's panel follows the choice a moment later).
   const phoneRow = page.getByRole("button", { name: /^The file and how it was checked/ });
+  const wideRow = page.getByRole("button", { name: /^Check a graph file of yours/ });
+  await expect(phoneRow.or(wideRow).first()).toBeVisible();
   if (await phoneRow.isVisible()) await phoneRow.click();
-  else await page.getByRole("button", { name: /^Check a graph file of yours/ }).click();
+  else await wideRow.click();
   await expect(page.getByText("idtrack verify <graph file>")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("[graphs.main]");
   // The file's SHA-256 is said once: the file is named by it.

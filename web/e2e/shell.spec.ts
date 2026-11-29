@@ -514,7 +514,22 @@ test.describe("the masthead's tools", () => {
 
   test("the load pill opens under the masthead's row and covers none of it", async ({ page }, info) => {
     test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here");
-    for (const width of [320, 390, 900, 1100]) {
+    // The server's reading as it is, and the same with the longest state's word in the pill (memory near its bound).
+    const status = await page.request.get("/api/v1/status");
+    const body = (await status.json()) as { memory: { pss_bytes: number | null; limit_bytes: number | null } };
+    const high = { ...body, memory: { ...body.memory, pss_bytes: body.memory.limit_bytes } };
+    const readings = body.memory.limit_bytes === null ? [body] : [body, high];
+    const cases = [320, 390, 900, 1100].flatMap((width) => readings.map((reading) => ({ width, reading })));
+    for (const { width, reading } of cases) {
+      await page.unroute("**/api/v1/status");
+      await page.route("**/api/v1/status", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "x-request-id": status.headers()["x-request-id"] ?? "status" },
+          body: JSON.stringify(reading),
+        }),
+      );
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`/convert?organism=${data.organism}`);
       const trigger = page.locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting)");

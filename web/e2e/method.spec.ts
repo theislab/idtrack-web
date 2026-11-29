@@ -250,8 +250,14 @@ test("a stage figure keeps two marks beside it and every other in its Key; the r
   const figure = page.locator("figure.stage-case");
   await figure.scrollIntoViewIfNeeded();
   await expect(figure.locator(".stage-fig svg")).toBeVisible();
-  // Beside the figure, at most the two marks the stage is about; every mark it draws in the Key's card.
-  await expect(figure.locator(".stage-key > .fig-legend li")).toHaveCount(2);
+  // Beside the figure, the two marks the stage is about, those of them it draws (a walk always passes a split or
+  // merge; a new version where its path takes one); every mark it draws in the Key's card.
+  const drawsVersion = (await figure.locator(".stage-fig .fig-glyph--version").count()) > 0;
+  await expect
+    .poll(async () =>
+      (await figure.locator(".stage-key > .fig-legend li").allTextContents()).map((t) => t.trim()).sort(),
+    )
+    .toEqual(drawsVersion ? ["a new version", "a split or merge"] : ["a split or merge"]);
   await figure.getByRole("button", { name: /^Key/ }).click();
   const card = page.locator(".figure-key .hovercard__card, .hovercard__card").filter({ hasText: "A gene version" });
   await expect(card).toBeVisible();

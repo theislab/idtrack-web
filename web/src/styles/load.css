@@ -282,8 +282,14 @@
     padding: 0;
   }
 
-  /* A little tighter, so that the pill stays inside the page's 16 px edges on the narrowest phones. */
+  /* On a phone the pill stands under the masthead's row at the window's right edge, 16 px in, whatever its words say:
+     anchored to its trigger (which stands left of search and the theme), a long state's word would run past the
+     window's left edge. A little tighter, so that it stays inside the page's edges on the narrowest phones. */
   .load-monitor__shown {
+    position: fixed;
+    top: calc(var(--masthead-height) + var(--space-1));
+    right: var(--space-4);
+    max-width: calc(100vw - 2 * var(--space-4));
     gap: var(--space-2);
     padding: 0 10px;
   }
