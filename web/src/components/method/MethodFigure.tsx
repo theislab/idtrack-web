@@ -368,7 +368,7 @@ function StagePlateView({
   // Nothing to draw (no answer of the showcase travels, or the server did not answer): one sentence, no figure.
   if (drawn.none || drawn.failed)
     return (
-      <p className="play__waiting">
+      <p className="play__waiting play__room--waiting">
         {drawn.failed ? (
           <>The server did not answer: {drawn.failed.message}</>
         ) : (
@@ -559,7 +559,7 @@ export function MethodStages() {
   }, [pick, play]);
   // On a phone the drawing runs down the page: the acts and the transport stand above it, so that Play is on the first
   // screen; elsewhere they stand under the plate, beside the act's words.
-  const phone = usePhone();
+  const phone = usePhone() && !drawn.none && !drawn.failed;
   const transport = (
     <>
       <ActThread
