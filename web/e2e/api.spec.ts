@@ -320,7 +320,10 @@ async function firstCase(page: Page): Promise<{ identifier: string }> {
   await page.route(`**/api/v1/organisms/${data.organism}/showcase/queries`, async (route) => {
     const response = await route.fetch();
     const body = (await response.json()) as Record<string, unknown>;
-    await route.fulfill({ response, body: JSON.stringify({ ...body, cases: [{ query, kind: "split", cautions: [] }] }) });
+    await route.fulfill({
+      response,
+      body: JSON.stringify({ ...body, cases: [{ query, kind: "split", cautions: [] }] }),
+    });
   });
   return query;
 }

@@ -216,7 +216,8 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
   );
   // A path worth drawing spans two releases or two genes; an answer read and answered at one release, on one gene,
   // is its text alone (nothing is drawn that holds no history).
-  if (!model || (model.last === model.first && model.lanes.length < 2)) return <div className="drawn drawn--text">{pair}</div>;
+  if (!model || (model.last === model.first && model.lanes.length < 2))
+    return <div className="drawn drawn--text">{pair}</div>;
   const count = steps.length;
   const step = marked === null ? null : steps[marked];
   const noteText =

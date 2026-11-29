@@ -90,10 +90,19 @@ interface Ended {
 function useEndedThread(): Ended | null {
   const { current } = useOrganisms();
   const organism = current?.organism ?? null;
-  const lineages = useRequest(organism === null ? null : `lineages|${organism}|${String(ENDED_LIMIT)}`, (signal, fresh) =>
-    api.lineages(organism ?? "", ENDED_LIMIT, { signal, fresh }),
+  const lineages = useRequest(
+    organism === null ? null : `lineages|${organism}|${String(ENDED_LIMIT)}`,
+    (signal, fresh) => api.lineages(organism ?? "", ENDED_LIMIT, { signal, fresh }),
   );
-  const eras = useMemo(() => (current ? assemblyBands(current).slice(1).map((b) => b.first) : []), [current]);
+  const eras = useMemo(
+    () =>
+      current
+        ? assemblyBands(current)
+            .slice(1)
+            .map((b) => b.first)
+        : [],
+    [current],
+  );
   const body = lineages.state === "done" ? lineages.answer.data : null;
   return useMemo(() => {
     if (!body || organism === null || body.organism !== organism) return null;
@@ -186,8 +195,8 @@ function Sentence({ path, ended }: { path: string; ended: Ended | null }) {
   if (!ended)
     return (
       <p className="lede">
-        The address <Mono>{asTyped(path)}</Mono> leads to no page of IDTrack. Like an identifier at its last release,
-        it ends here.
+        The address <Mono>{asTyped(path)}</Mono> leads to no page of IDTrack. Like an identifier at its last release, it
+        ends here.
       </p>
     );
   const { thread, organism } = ended;

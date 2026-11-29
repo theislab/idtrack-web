@@ -64,7 +64,15 @@ describe("the thread that ends on the page of an address that leads nowhere", ()
     focus_families: 1,
     ids: ["A", "B", "C", "D"],
     family_starts: [0, 2, 3],
-    active: [[[10, 15]], [[10, 12]], [[10, 11], [13, 15]], [[11, 14]]],
+    active: [
+      [[10, 15]],
+      [[10, 12]],
+      [
+        [10, 11],
+        [13, 15],
+      ],
+      [[11, 14]],
+    ],
     versions: [[12], [], [13], [11]],
     edges: [
       [0, 1, 12, 13],
@@ -75,7 +83,20 @@ describe("the thread that ends on the page of an address that leads nowhere", ()
   it("is the first id of the answer, in its order, whose last active release is before the graph's last", () => {
     expect(endedThread(body)).toEqual({ index: 1, id: "B", first: 10, last: 12 });
     // An id that comes back after a gap and lives to the last release has not ended.
-    expect(endedThread({ ...body, active: [[[10, 15]], [[10, 15]], [[10, 11], [13, 15]], [[11, 14]]] })?.id).toBe("D");
+    expect(
+      endedThread({
+        ...body,
+        active: [
+          [[10, 15]],
+          [[10, 15]],
+          [
+            [10, 11],
+            [13, 15],
+          ],
+          [[11, 14]],
+        ],
+      })?.id,
+    ).toBe("D");
     expect(endedThread({ ...body, active: body.active.map(() => [[10, 15]]) })).toBeNull();
     expect(endedThread({ ...body, ids: [], active: [] })).toBeNull();
   });
