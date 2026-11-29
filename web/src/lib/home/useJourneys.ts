@@ -267,7 +267,11 @@ export function setWords(
   return `${what} ${from} → ${backward ? "back to " : ""}${db} at ${to}`;
 }
 
-type SetParameters = { from: number | null; to: number | null; db: string | null };
+interface SetParameters {
+  from: number | null;
+  to: number | null;
+  db: string | null;
+}
 
 /** What sets one set apart from the others of its figure, in at most four words, the label drawn over its rows (its
  *  whole wording, `setWords`, is in the key and in each of its journeys' notes): read in another database ("from

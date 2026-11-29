@@ -7,8 +7,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { GraphDescription, ShowcaseResponse } from "../src/api/types";
 import { answerText } from "../src/lib/home/journeyModel";
-import { journeyList, journeySets } from "../src/lib/home/journeys";
-import { rankedSets } from "../src/lib/home/useJourneys";
+import { journeyList, journeySets, setReading } from "../src/lib/home/journeys";
+import { rankedSets, setWords } from "../src/lib/home/useJourneys";
 import { data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
 
 async function organisms(page: Page): Promise<GraphDescription[]> {
@@ -300,4 +300,41 @@ test("the journeys: a set's words stay inside the figure under a reader's own te
     )
     .toBeLessThanOrEqual(0.5);
   await context.close();
+});
+
+test("the journeys: each set labelled by its difference, its whole wording in its notes; a lifted journey drawn by the pen", async ({
+  page,
+}, info) => {
+  const showcase = await showcaseOf(page, data.organism);
+  test.skip(showcase.journeys.length === 0 || isPhone(info), "no journeys, or a phone (no pointer)");
+  await page.goto(`/organisms?organism=${data.organism}`);
+  await figureDrawn(page);
+  // Each set's label in at most four words, each set apart.
+  const labels = (await page.locator(".jr-sets__name").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+  expect(labels.length).toBeGreaterThan(0);
+  expect(new Set(labels).size).toBe(labels.length);
+  for (const label of labels) expect(label.split(" ").length, label).toBeLessThanOrEqual(4);
+  // Pointing lifts a journey: its walk drawn over its row in full ink, the pen's layer beside it; its note says its
+  // set's whole wording.
+  const row = page.locator(".journeys-story .journeys__svg [data-journey][role=link]").first();
+  await row.locator("rect.fig-hit").hover();
+  await expect(page.locator(".jr-pen__path")).toHaveCount(1);
+  const graph = (await organisms(page)).find((g) => g.organism === data.organism);
+  const wordings = rankedSets(journeySets(showcase)).map((set) =>
+    setWords(
+      set,
+      graph?.snapshot_release ?? 115,
+      setReading(set),
+      set.journeys.every((j) => j.model?.backward ?? false),
+    ),
+  );
+  const note = (await page.getByRole("tooltip").innerText()).replace(/\s+/g, " ");
+  expect(
+    wordings.some((w) => note.includes(w)),
+    note,
+  ).toBe(true);
+  // Pointing away: nothing lifted, nothing left of the pen.
+  await page.mouse.move(2, 2);
+  await expect(page.locator(".jr-pen__path")).toHaveCount(0);
+  await expectAccessible(page);
 });

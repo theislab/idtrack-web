@@ -15,15 +15,8 @@ import { readInks, reducedMotion, watchTheme } from "../hero/canvas";
 import { createStrip, flatFrame, pickAt, type Strip } from "../hero/field";
 import { Bands } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
-import { assemblyBands, releaseScale } from "../figure/releases";
-
-/** The strip's height and the room kept at its sides (px). */
-export const STRIP = { HEIGHT: 160, PAD: 6, INSET: 6 } as const;
-
-/** The release scale of the strip and its rule: one column a release from the strip's left edge to its right. */
-export function stripScale(releases: readonly number[], width: number) {
-  return releaseScale(releases, STRIP.PAD, Math.max(STRIP.PAD + 1, width - STRIP.PAD));
-}
+import { assemblyBands } from "../figure/releases";
+import { STRIP, stripScale } from "../../lib/explore/strip";
 
 export function OrganismStrip({
   description: d,
@@ -87,7 +80,7 @@ export function OrganismStrip({
     const id = layout?.ids[p.id];
     if (!layout || !id) return;
     nameView(box.current, "field");
-    navigate(`${href(`/organisms/${d.organism}`, { tab: "history", id, release: releaseFor(layout, p.id, p.k) })}`, {
+    navigate(href(`/organisms/${d.organism}`, { tab: "history", id, release: releaseFor(layout, p.id, p.k) }), {
       transition: true,
     });
   };
@@ -110,6 +103,9 @@ export function OrganismStrip({
   return (
     <div
       className="ostrip"
+      data-ids={layout ? String(layout.shown) : undefined}
+      data-first-id={layout?.ids[0]}
+      data-last-id={layout?.ids[layout.ids.length - 1]}
       ref={(element) => {
         box.current = element;
         const release = named(element);
@@ -124,7 +120,8 @@ export function OrganismStrip({
       onPointerLeave={() => {
         if (!focused) setPicked(null);
       }}
-      onClick={(event) => {
+      onPointerUp={(event) => {
+        if (event.button !== 0) return;
         const hit = pick(local(event));
         if (hit) open(hit);
       }}

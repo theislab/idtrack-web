@@ -27,7 +27,7 @@ import { useWidth } from "../figure/useWidth";
 import { ErrorPanel } from "../ErrorPanel";
 
 /** The size of every band's lineages, the size the server holds ready. */
-export const BAND_LIMIT = 1_500;
+const BAND_LIMIT = 1_500;
 
 /** A line picked in a band, at a release index. */
 interface BandPick extends Picked {
@@ -294,7 +294,8 @@ function BandsView({
       onPointerLeave={() => {
         if (!focused) setPicked(null);
       }}
-      onClick={(event) => {
+      onPointerUp={(event) => {
+        if (event.button !== 0) return;
         const band = bandUnder(local(event).y);
         if (band >= 0) open(band);
       }}

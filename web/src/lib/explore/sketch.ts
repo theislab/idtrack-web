@@ -1,4 +1,4 @@
-// The small facts the gallery's sketches and the journey up close read from an answer (components/explore/
+// The small facts the gallery's sketches and the journey up close read from an answer, and the box of a gallery's sketch (components/explore/
 // CaseGallery.tsx, HistoryFigure.tsx): the releases at which a gene exists, its last, and a product of Ensembl's
 // scores written for reading.
 
@@ -22,3 +22,7 @@ export function shortProduct(text: string, decimals = 6): string {
   if (dot < 0 || text.length - dot - 1 <= decimals || /e/i.test(text)) return text;
   return `${text.slice(0, dot + 1 + decimals)}…`;
 }
+
+/** A sketch's drawing box, px: its height (about 60 % of its card's), the most room between two lanes, the room kept
+ *  at its sides, and the axis' hairline under it. */
+export const CASE_SKETCH = { HEIGHT: 120, PITCH: 14, PAD: 6, RULE: 8 } as const;

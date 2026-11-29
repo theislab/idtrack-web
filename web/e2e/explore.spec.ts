@@ -16,6 +16,7 @@ import type {
 import { databaseLabel } from "../src/lib/databases";
 import { readMatrix } from "../src/lib/explore/databaseMatrix";
 import { BENCHMARKS, comparable, familyRows, historyOf, measuredGraph, rateText } from "../src/lib/benchmarks";
+import { facts, graphsSentence } from "../src/lib/explore/facts";
 import { handoffsOf, MAPPING_WORDS } from "../src/lib/explore/handoffs";
 import { historyColumns } from "../src/lib/explore/history";
 import { ensemblSteps } from "../src/lib/path/steps";
@@ -143,11 +144,12 @@ test("Explore: Ensembl's id history from the server's counts, and the assembly c
   await expect(page.getByRole("heading", { name: "Ensembl's id history, release by release" })).toBeVisible();
   await page.goto(`/organisms/${data.organism}`);
   // The assemblies: every change of the serving assembly, with whether Ensembl maps it, in IDTrack's words, in the
-  // assembly's row opened.
+  // facts its name opens under the rule.
   const assemblies = page.getByRole("region", { name: "Assemblies", exact: true });
-  await expect(assemblies.locator(".expandable__summary").first()).toBeVisible();
-  for (const row of await assemblies.locator(".expandable__summary").all()) await row.click();
-  for (const h of handoffsOf(graph)) await expect(assemblies).toContainText(MAPPING_WORDS[h.mapping]);
+  for (const h of handoffsOf(graph)) {
+    await assemblies.getByRole("button", { name: new RegExp(`^${h.to.name} `) }).click();
+    await expect(assemblies.locator(".anames__facts")).toContainText(MAPPING_WORDS[h.mapping]);
+  }
   {
     await page.getByRole("tab", { name: "History" }).click();
     await page.getByRole("radio", { name: "Counts per release" }).click();
@@ -293,18 +295,18 @@ test("Explore: the page's title says what it holds; the stories, then the graphs
   await expect(page.getByRole("combobox", { name: "Stories of the graph" })).toHaveCount(0);
   await page.getByRole("tab", { name: /^The graphs/ }).click();
   await expect(page).toHaveURL(/tab=graphs/);
-  // The tab's name is not said again as a heading; its sums in a few words each, on one line without a control each;
-  // what each counts and the field it is summed from in one hover card: the history's markers of creation and
+  // The tab's name is not said again as a heading; its sums are one sentence, every number the api's; every sum, what
+  // it counts and the field it is summed from in one hover card ("All counts"): the history's markers of creation and
   // retirement are among what IDTrack counts.
   await expect(page.getByRole("heading", { name: "The graphs this server holds" })).toHaveCount(0);
-  await expect(page.locator(".home-facts")).toContainText("identifiers");
-  await expect(page.locator(".home-facts .facts button")).toHaveCount(0);
-  await page.getByRole("button", { name: "How each is summed" }).click();
-  await expect(page.locator(".facts__sources")).toContainText("counts.nodes");
-  await expect(page.locator(".facts__sources")).toContainText("with the markers of an id's creation and retirement");
-  await expect(page.locator(".facts__sources")).toContainText(
-    "from each id's creation to its retirement or the last release",
-  );
+  const all = await organisms(page);
+  await expect(page.locator(".graphs-sum__line")).toHaveText(graphsSentence(all));
+  await page.getByRole("button", { name: "All counts" }).click();
+  const counts = page.locator(".graphs-sum__list");
+  await expect(counts.locator(".graphs-sum__fact")).toHaveCount(facts(all).length);
+  await expect(counts).toContainText("counts.nodes");
+  await expect(counts).toContainText("with the markers of an id's creation and retirement");
+  await expect(counts).toContainText("from each id's creation to its retirement or the last release");
   await page.keyboard.press("Escape");
   // Figure b in counts: every row on one scale, so equal counts are equal heights; a column leads to its release's
   // counts on the graph's page.
@@ -646,10 +648,10 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
     const box = await tabs.boundingBox();
     expect(box && box.y + box.height, `${width}x${height}`).toBeLessThanOrEqual(height);
   }
-  // Each assembly is named once, at its bar; its row opens it.
+  // Each assembly is named once, under the rule; its name opens it.
   const graph = (await organisms(page)).find((g) => g.organism === data.organism);
   for (const a of graph?.assemblies ?? [])
-    if (a.name) await expect(page.locator(".astrip__name", { hasText: a.name })).toHaveCount(1);
+    if (a.name) await expect(page.locator(".anames__assembly", { hasText: a.name })).toHaveCount(1);
   // A release the graph does not hold, in the address: said, as Convert says it.
   await page.goto(`/organisms/${data.organism}?tab=history&release=abc`);
   await expect(page.getByRole("alert")).toContainText("Not a release: abc");
@@ -723,5 +725,131 @@ test("History: an id the field does not draw has its family drawn above it, from
   await expect(page.locator(".lineage-field__band")).toBeVisible();
   await expect(page.locator(".lineage-field__readout")).toContainText(absent);
   await expect(page.locator(".lineage-field__readout")).toContainText("its family above the field");
+  await expectAccessible(page);
+});
+
+/** Count, on the page, the canvases in the document that hold a WebGL context (the page's one probe of a pixel is not
+ *  in the document). */
+async function countContexts(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const made = new Set<HTMLCanvasElement>();
+    (window as unknown as { webglCanvases: Set<HTMLCanvasElement> }).webglCanvases = made;
+    const getContext = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "getContext")?.value as (
+      this: HTMLCanvasElement,
+      ...a: unknown[]
+    ) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      const context = getContext.call(this, kind, ...rest);
+      if (context && kind.includes("webgl") && !(this.width === 1 && this.height === 1)) made.add(this);
+      return context;
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+}
+const contextsInPage = (page: Page) =>
+  page.evaluate(
+    () =>
+      [...(window as unknown as { webglCanvases: Set<HTMLCanvasElement> }).webglCanvases].filter((c) => c.isConnected)
+        .length,
+  );
+
+test("The graphs: one field a graph on one release axis, each its graph's lineages, one WebGL context at most", async ({
+  page,
+}, info) => {
+  await countContexts(page);
+  const graphs = await organisms(page);
+  await page.goto("/organisms?tab=graphs");
+  const names = page.locator(".gfield__names li[data-ids]");
+  await expect(names).toHaveCount(graphs.length);
+  // Each band draws its graph's lineages as the server holds them ready: the ids of /lineages?limit=1500.
+  for (const g of graphs) {
+    const answer = (await (await page.request.get(`/api/v1/organisms/${g.organism}/lineages?limit=1500`)).json()) as {
+      ids: string[];
+    };
+    const band = page.locator(`.gfield__names li[data-organism="${g.organism}"]`);
+    await expect(band).toHaveAttribute("data-ids", String(answer.ids.length));
+    await expect(band).toHaveAttribute("data-first-id", answer.ids[0] ?? "");
+    await expect(band).toHaveAttribute("data-last-id", answer.ids[answer.ids.length - 1] ?? "");
+  }
+  // Each change of a graph's serving assembly a dashed hairline in its band, named.
+  const changes = graphs.reduce((t, g) => t + Math.max(0, new Set(Object.values(g.serving_assembly)).size - 1), 0);
+  await expect(page.locator(".gfield__change")).toHaveCount(changes);
+  // The figure is one plate signed by its request; the tiles are gone; one WebGL context at most.
+  await expect(page.locator(".explore-panel figure.plate .plate__request").first()).toHaveText(
+    "GET /api/v1/organisms/{organism}/lineages?limit=1500",
+  );
+  await expect(page.locator(".facts, .fact")).toHaveCount(0);
+  expect(await contextsInPage(page)).toBeLessThanOrEqual(1);
+  // The keyboard: the figure is one stop; an arrow names a line, Enter opens its band's graph.
+  await page.locator(".gfield__layer").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".gfield__box .visually-hidden")).toContainText(/release \d+/);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/organisms/${graphs[0]?.organism ?? ""}$`));
+  await page.goBack();
+  await expectAccessible(page);
+  await shot(page, info, "50-explore-graphs-fields");
+});
+
+test("Organism: the head is the graph's field as a strip on its assemblies, every assembly's facts one press away", async ({
+  page,
+}) => {
+  await countContexts(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { shifts: number[] };
+    w.shifts = [];
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+        if (!entry.hadRecentInput) w.shifts.push(entry.value);
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  const graph = (await organisms(page)).find((g) => g.organism === data.organism);
+  expect(graph).toBeDefined();
+  if (!graph) return;
+  const answer = (await (await page.request.get(`/api/v1/organisms/${data.organism}/lineages?limit=1500`)).json()) as {
+    ids: string[];
+    genes: number;
+  };
+  await page.goto(`/organisms/${data.organism}`);
+  // The lede states the graph: its releases, its assemblies and its gene ids, from the api.
+  await expect(page.locator(".page-head .lede")).toHaveText(
+    `${graph.releases.length} releases, ${graph.assemblies.length} ${graph.assemblies.length === 1 ? "assembly" : "assemblies"}, ${groupedInteger(answer.genes)} gene ids.`,
+  );
+  // The strip draws the ids of /lineages?limit=1500, on a band for each run of releases an assembly serves.
+  const strip = page.locator(".ostrip");
+  await expect(strip).toHaveAttribute("data-ids", String(answer.ids.length));
+  await expect(strip).toHaveAttribute("data-first-id", answer.ids[0] ?? "");
+  const runs = graph.releases.filter(
+    (r, i) => i === 0 || graph.serving_assembly[String(r)] !== graph.serving_assembly[String(graph.releases[i - 1])],
+  ).length;
+  await expect(strip.locator(".ostrip__bands .fig-band, .ostrip__bands .fig-band--b")).toHaveCount(runs);
+  // No WebGL context is made by the strip.
+  await page.waitForTimeout(1500);
+  expect(await contextsInPage(page)).toBe(0);
+  // Every fact of each assembly one press away: its key, the releases it serves and holds, the change from the one
+  // before with Ensembl's mapping, its external databases.
+  const region = page.getByRole("region", { name: "Assemblies", exact: true });
+  for (const a of graph.assemblies) {
+    const name = a.name ?? String(a.assembly);
+    await region.getByRole("button", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} `) }).click();
+    const facts = region.locator(".anames__facts");
+    await expect(facts).toBeVisible();
+    await expect(facts).toContainText(String(a.assembly));
+    if (a.serves.length) await expect(facts).toContainText(releaseRanges(a.serves));
+    await expect(facts).toContainText(releaseRanges(a.releases));
+    const h = handoffsOf(graph).find((x) => x.to.assembly === a.assembly);
+    if (h) await expect(facts).toContainText(MAPPING_WORDS[h.mapping]);
+    for (const db of a.external_databases) await expect(facts).toContainText(databaseLabel(db));
+  }
+  const cls = await page.evaluate(() =>
+    (window as unknown as { shifts: number[] }).shifts.reduce((total, value) => total + value, 0),
+  );
+  expect(cls).toBeLessThanOrEqual(0.01);
+  // The History tab shows the field once: the strip's place holds the rule and the names alone.
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.locator(".lineage-field")).toBeVisible();
+  await expect(page.locator(".ostrip")).toHaveCount(0);
+  await expect(page.locator(".organism-figure .anames")).toBeVisible();
+  await page.getByRole("radio", { name: "Counts per release" }).click();
+  await expect(page.locator(".ostrip")).toHaveCount(1);
   await expectAccessible(page);
 });

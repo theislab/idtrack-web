@@ -55,7 +55,14 @@ const percent = (share: number) => `${(share * 100).toFixed(1)} %`;
 
 const NO_MARKS: readonly CaseMark[] = [];
 
-/** One part of the figure: its name and the largest value of its scale in the left gutter (an organism's page). */
+/** The height of a line of the gutter's words (px). */
+const GUTTER_LINE = 12;
+
+/** One part of the figure: its name and the largest value of its scale in the left gutter (an organism's page). Each
+ *  word of the gutter takes a line of its own: the largest value at the part's far end from zero, zero (where it is
+ *  written) at its baseline, the name in the middle where the part holds those lines and its own; a part too short for
+ *  them (a side drawn to the other's scale, holding few ids) has its words on lines of their own past its far end,
+ *  outside the part, so that no word stands on another. */
 function PartLabels({
   name,
   y0,
@@ -73,9 +80,18 @@ function PartLabels({
   /** The largest value at the bottom (a part drawn downward). */
   bottomMax?: boolean;
 }) {
+  const lines = zero ? 3 : 2;
+  const roomy = y1 - y0 >= lines * GUTTER_LINE;
+  // The baselines, outward from the part's far end where it is short: the largest value first, then the name.
+  // (A part drawn downward starts at the baseline of the part above it, whose zero is written there: its own words begin
+  // a line under that.)
+  const first = bottomMax ? Math.max(y1, y0 + GUTTER_LINE + 2) : y0 - 4;
+  const away = (k: number) => (bottomMax ? first + (k - 1) * GUTTER_LINE : first - (k - 1) * GUTTER_LINE);
+  const maxY = roomy ? (bottomMax ? y1 : y0 + 8) : away(1);
+  const nameY = roomy ? (y0 + y1) / 2 + 4 : away(2);
   return (
     <>
-      <text x={LEFT - 6} y={bottomMax ? y1 : y0 + 8} textAnchor="end" className="fig-text idh__tick">
+      <text x={LEFT - 6} y={maxY} textAnchor="end" className="fig-text idh__tick">
         {max}
       </text>
       {zero ? (
@@ -83,7 +99,7 @@ function PartLabels({
           0
         </text>
       ) : null}
-      <text x={4} y={(y0 + y1) / 2 + 4} className="fig-text fig-text--sans idh__axis-name">
+      <text x={4} y={nameY} className="fig-text fig-text--sans idh__axis-name">
         {name}
       </text>
     </>

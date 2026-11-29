@@ -3,9 +3,9 @@
 // release; the stage cases read from an answer's own fields; the parsing rules of the generator of idtrack's documentation
 // (scripts/idtrack-docs.ts). The benchmarks' are in benchmarks.test.ts.
 import { describe, expect, it } from "vitest";
-import type { HistoryResponse, LineagesResponse } from "../src/api/types";
+import type { HistoryResponse, LineagesResponse, ShowcaseResponse } from "../src/api/types";
 import docs from "../src/generated/idtrack_docs.json";
-import { shortNames } from "../src/components/figure/releases";
+import { assemblyBands, shortNames } from "../src/components/figure/releases";
 import { databaseMeaning } from "../src/lib/databaseMeanings";
 import { handoffsOf, mappingOf } from "../src/lib/explore/handoffs";
 import { changed, historyColumns, niceMax } from "../src/lib/explore/history";
@@ -21,7 +21,12 @@ import {
   releaseFor,
   viewFrame,
 } from "../src/lib/explore/lineageView";
-import { conversions, description } from "./fixtures";
+import { conversions, description, fixture } from "./fixtures";
+import { journeySets, setReading } from "../src/lib/home/journeys";
+import { rankedSets, setLabels, setWords } from "../src/lib/home/useJourneys";
+import { graphsSentence } from "../src/lib/explore/facts";
+import { BANDS, graphsGeometry } from "../src/lib/explore/graphsField";
+import { groupedInteger } from "../src/lib/numbers";
 import { changesOf, forReaders, learnRefTitles, plain } from "../scripts/idtrack-docs.ts";
 
 describe("assembly changes", () => {
@@ -220,5 +225,77 @@ describe("an organism's lineage field", () => {
   it("names an organism's chip by its common name", () => {
     expect(chipName("sus_scrofa")).toBe("Pig");
     expect(chipName("homo_sapiens")).toBe("Human");
+  });
+});
+
+describe("Explore's journeys, cut to their difference", () => {
+  const showcase = JSON.parse(fixture("homo_sapiens", "showcase").raw) as ShowcaseResponse;
+  const sets = rankedSets(journeySets(showcase));
+  const parts = sets.map((set) => ({
+    set,
+    reading: setReading(set),
+    back: set.journeys.every((j) => j.model?.backward ?? false),
+  }));
+
+  it("labels each set in at most four words, each set apart, its whole wording kept for its note", () => {
+    const labels = setLabels(parts, 115);
+    expect(labels).toHaveLength(sets.length);
+    expect(new Set(labels).size).toBe(labels.length);
+    for (const label of labels) expect(label.split(/\s+/).length).toBeLessThanOrEqual(4);
+    expect(labels).toEqual(expect.arrayContaining(["forward to 115", "back to 48", "from 2 other databases"]));
+    // The whole wording still says the set's parameters.
+    for (const { set, reading, back } of parts) expect(setWords(set, 115, reading, back)).toMatch(/→/);
+  });
+
+  it("says the releases two sets join where their difference would read alike", () => {
+    const reading = { databases: [], every: true, mixed: false };
+    expect(
+      setLabels(
+        [
+          { set: { from: 64, to: null, db: null }, reading, back: false },
+          { set: { from: null, to: null, db: null }, reading, back: false },
+        ],
+        115,
+      ),
+    ).toEqual(["from 64 to 115", "inferred release to 115"]);
+  });
+});
+
+describe("Explore's graphs as fields", () => {
+  const graphs = [description("homo_sapiens"), description("sus_scrofa")];
+
+  it("says the graphs in one sentence, every number the sum of the api's", () => {
+    const nodes = graphs.reduce((t, g) => t + (g.counts["nodes"] ?? 0), 0);
+    const edges = graphs.reduce((t, g) => t + (g.counts["history_edges"] ?? 0), 0);
+    expect(graphsSentence(graphs)).toBe(
+      `Two graphs over Ensembl 48 to 115: ${groupedInteger(nodes)} identifiers and ${groupedInteger(edges)} history edges.`,
+    );
+  });
+
+  it("sets every band on one release axis, each from its graph's first release to its last", () => {
+    for (const width of [1232, 358]) {
+      const g = graphsGeometry(width, graphs);
+      for (const [i, band] of g.bands.entries()) {
+        const graph = graphs[i];
+        if (!graph) continue;
+        expect(band.x0).toBeCloseTo(g.scale.x(Math.min(...graph.releases)), 6);
+        expect(band.x1).toBeCloseTo(g.scale.x(Math.max(...graph.releases)), 6);
+        expect(band.bottom - band.top).toBe(BANDS.HEIGHT);
+        // Each change of the serving assembly where the assembly that takes over begins.
+        expect(band.changes.map((c) => c.release)).toEqual(
+          assemblyBands(graph)
+            .slice(1)
+            .map((b) => b.first),
+        );
+      }
+      // The pig begins at 56: later on the axis than the human graph, which begins at 48.
+      const [human, pig] = g.bands;
+      expect((pig?.x0 ?? 0) - (human?.x0 ?? 0)).toBeCloseTo(8 * g.scale.step, 6);
+      // On a wide figure the bands stand 16 px apart, the names in a gutter of 200 px.
+      if (!g.narrow) {
+        expect((pig?.top ?? 0) - (human?.bottom ?? 0)).toBe(BANDS.GAP);
+        expect(g.scale.x0).toBe(BANDS.GUTTER + BANDS.PAD);
+      }
+    }
   });
 });

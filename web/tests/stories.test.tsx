@@ -5,9 +5,10 @@
 // builds up to the candidate's score, and its sentences lead with their release.
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { CASE_SKETCH, CaseGallery, galleryKey } from "../src/components/explore/CaseGallery";
+import { CaseGallery } from "../src/components/explore/CaseGallery";
+import { galleryKey } from "../src/components/explore/caseKey";
 import { figureHeight, figureModel, PRODUCT_ROOM, runningProduct } from "../src/lib/explore/figureModel";
-import { activeRuns, lastRelease, shortProduct } from "../src/lib/explore/sketch";
+import { activeRuns, CASE_SKETCH, lastRelease, shortProduct } from "../src/lib/explore/sketch";
 import { storiesOf } from "../src/lib/explore/gallery";
 import { evidenceOf } from "../src/lib/evidence";
 import { KIND_TEXT } from "../src/lib/home/cases";
@@ -55,7 +56,7 @@ describe("the gallery of cases", () => {
       expect(sketch?.querySelectorAll(".sketch__knot")).toHaveLength(model?.knots.length ?? -1);
       // Every caution of its answer stands on the card, none folded.
       const cautions = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
-      const shown = [...card.querySelectorAll(".case__evidence li")].map((li) => li.textContent?.trim() ?? "");
+      const shown = [...card.querySelectorAll(".case__evidence li")].map((li) => li.textContent.trim());
       expect(shown).toHaveLength(cautions.length);
       for (const c of cautions) expect(shown.some((t) => t.includes(c.label.replace(/`/g, "")))).toBe(true);
     });

@@ -10,7 +10,7 @@
 // `path`). The sheet is one plate: its signature line says what is drawn, its Key (exactly the marks its sketches
 // draw) and the request.
 import { docsPage } from "../../lib/links";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ConversionResult, GraphDescription, ShowcaseResponse } from "../../api/types";
 import { isCaseKind, type CaseKind } from "../../lib/home/caseKinds";
 import { caseLine, KIND_TEXT } from "../../lib/home/cases";
@@ -27,13 +27,12 @@ import { api } from "../../api/client";
 import { useRequest } from "../../lib/useRequest";
 import { Link, Mono } from "../ui";
 import { GeneBar, StepGlyph } from "../figure/glyphs";
-import type { Glyph } from "../figure/glyph";
-import type { LegendEntry } from "../figure/Legend";
 import { PathSketch } from "../figure/PathSketch";
 import { Plate } from "../figure/Plate";
 import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
-import { activeRuns, lastRelease } from "../../lib/explore/sketch";
+import { activeRuns, CASE_SKETCH, lastRelease } from "../../lib/explore/sketch";
+import { galleryKey } from "./caseKey";
 
 type ShowcaseCase = ShowcaseResponse["cases"][number];
 
@@ -47,10 +46,6 @@ export interface SketchLife {
 /** How long the gallery waits for the lives of genes that answer nothing, which its cards draw, before it draws the
  *  cards without what has not come (ms): within it nothing moves. */
 const SETTLE_MS = 2500;
-
-/** A sketch's drawing box, px: its height (about 60 % of its card's), the most room between two lanes, the room kept
- *  at its sides, and the axis' hairline under it. */
-export const CASE_SKETCH = { HEIGHT: 120, PITCH: 14, PAD: 6, RULE: 8 } as const;
 
 /** The cases drawn in this page session (the pen runs along each sketch once, the first time it is pointed at). */
 const penned = new Set<string>();
@@ -106,86 +101,6 @@ function sketchLabel(kind: CaseKind, result: ConversionResult, life: SketchLife 
   return `The answer drawn on the releases: ${result.query_id} from release ${result.from_release ?? "—"} to ${
     targets.length ? targets.join(", ") : "no gene"
   } at release ${result.to_release}${lived} (${KIND_TEXT[kind].title.toLowerCase()}).`;
-}
-
-/** The words of each glyph a sketch draws at a knot, in the key. */
-const KNOT_WORDS: Record<Glyph, string> = {
-  form: "the release read",
-  read: "read in another database",
-  version: "a new version or a replacement",
-  event: "a split or a merge",
-  loop: "a re-mapping of a gene to itself",
-  handoff: "a step across an assembly change",
-  bridge: "a bridge through an id two genes carry",
-  final: "the answer in another database",
-  identity: "a gene that is its own answer",
-};
-
-function Swatch({ children }: { children: ReactNode }) {
-  return (
-    <svg className="fig-swatch sketch" width={30} height={16} viewBox="0 0 30 16" aria-hidden="true" focusable="false">
-      {children}
-    </svg>
-  );
-}
-
-/** The key of the sheet: exactly the marks its sketches draw, each drawn by the same components and classes. */
-export function galleryKey(results: readonly ConversionResult[], lives: boolean): LegendEntry[] {
-  const models = results.flatMap((r) => {
-    const m = sketchOf(r);
-    return m ? [m] : [];
-  });
-  const glyphs = new Set<Glyph>(models.flatMap((m) => m.knots.map((k) => k.glyph)));
-  const entries: LegendEntry[] = [];
-  if (models.length)
-    entries.push({
-      key: "lane",
-      swatch: (
-        <Swatch>
-          <line x1={2} x2={28} y1={8} y2={8} className="sketch__lane" />
-        </Swatch>
-      ),
-      text: "a stable gene id, over the releases the path holds it",
-    });
-  if (models.some((m) => m.links.some((l) => l.bridge)))
-    entries.push({
-      key: "bridged",
-      swatch: (
-        <Swatch>
-          <line x1={2} x2={28} y1={12} y2={4} className="sketch__link sketch__link--bridge" />
-        </Swatch>
-      ),
-      text: "a bridge's crossing from one gene to another, IDTrack's inference",
-    });
-  entries.push({ key: "form", glyph: "form", text: KNOT_WORDS.form });
-  if (models.length)
-    entries.push({
-      key: "answer",
-      swatch: (
-        <Swatch>
-          <g className="sketch__end">
-            <StepGlyph glyph="final" x={15} y={8} size="thin" />
-          </g>
-        </Swatch>
-      ),
-      text: "the answer",
-    });
-  for (const glyph of ["read", "version", "event", "loop", "handoff", "bridge", "final", "identity"] as const)
-    if (glyphs.has(glyph)) entries.push({ key: glyph, glyph, text: KNOT_WORDS[glyph] });
-  if (lives)
-    entries.push({
-      key: "ended",
-      swatch: (
-        <Swatch>
-          <line x1={2} x2={12} y1={8} y2={8} className="case-life__thread" />
-          <line x1={12} x2={12} y1={4} y2={12} className="case-life__cap" />
-          <line x1={15} x2={22} y1={8} y2={8} className="jr-wait" />
-          <rect x={23} y={5} width={6} height={6} className="case-life__empty" />
-        </Swatch>
-      ),
-      text: "a gene's last release, and no answer at the release asked",
-    });
-  return entries;
 }
 
 /** A gene that answers nothing, drawn on the sheet's axis: its life from its first release on the axis to its last

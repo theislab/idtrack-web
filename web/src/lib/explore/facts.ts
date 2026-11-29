@@ -1,4 +1,5 @@
-// What this server holds, summed from its graphs as /organisms describes them (Explore's facts).
+// What this server holds, summed from its graphs as /organisms describes them (Explore's facts), and the one sentence
+// that says them on the tab The graphs.
 import type { GraphDescription } from "../../api/types";
 import { groupedInteger, releaseRanges } from "../numbers";
 import { releasesOf } from "../home/links";
@@ -87,4 +88,36 @@ export function facts(graphs: readonly GraphDescription[]): Fact[] {
     source: `external_databases, distinct names ${over}`,
   });
   return list;
+}
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+/** A count of graphs at the head of a sentence: a word up to ten, else its digits. */
+function countWord(n: number): string {
+  return WORDS[n] ?? groupedInteger(n);
+}
+
+/** The releases the graphs hold, joined, as a sentence says them: "Ensembl 48 to 115", or its runs where it has gaps. */
+function releasesWords(graphs: readonly GraphDescription[]): string {
+  const releases = releasesOf(graphs);
+  const first = releases[0];
+  const last = releases[releases.length - 1];
+  if (first === undefined || last === undefined) return "no Ensembl release";
+  if (first === last) return `Ensembl ${String(first)}`;
+  const whole = releases.length === last - first + 1;
+  return whole ? `Ensembl ${String(first)} to ${String(last)}` : `Ensembl ${releaseRanges(releases)}`;
+}
+
+/** The sentence's parts, each from the api's answer: the graphs, their releases, and the identifiers and history
+ *  edges summed where every graph records them. */
+export function graphsSentence(graphs: readonly GraphDescription[]): string {
+  const n = graphs.length;
+  const list = facts(graphs);
+  const nodes = list.find((f) => f.key === "nodes");
+  const edges = list.find((f) => f.key === "history_edges");
+  const counts = [nodes ? `${nodes.value} identifiers` : null, edges ? `${edges.value} history edges` : null].filter(
+    (c): c is string => c !== null,
+  );
+  const head = `${countWord(n)} graph${n === 1 ? "" : "s"} over ${releasesWords(graphs)}`;
+  return counts.length ? `${head}: ${counts.join(" and ")}.` : `${head}.`;
 }
