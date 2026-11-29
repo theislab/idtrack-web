@@ -7,6 +7,8 @@
 // footer's two rows, the palette's threads and the load drawer's traces.
 import { expect, test, type Page } from "@playwright/test";
 import { convertUrl, data, expectAccessible, isPhone, shot, waitForResult, withoutPreload } from "./helpers";
+import type { ConversionResult } from "../src/api/types";
+import { lineageOf } from "../src/lib/path/lineage";
 
 /** The page is never white: the masthead and a heading are drawn, and no error escaped to the window. */
 async function expectDrawn(page: Page, errors: string[]): Promise<void> {
@@ -935,11 +937,9 @@ test.describe("the palette's threads", () => {
       const sketch = row.locator("svg.sketch");
       if (!(await sketch.count())) continue;
       expect(await sketch.evaluate((s) => [s.getAttribute("width"), s.getAttribute("height")])).toEqual(["96", "20"]);
-      const nodes = new Set((c.result.path?.nodes ?? []).map((n) => n.id.replace(/\.\d+$/, "")));
-      for (const lane of await sketch
-        .locator(".sketch__lane")
-        .evaluateAll((l) => l.map((e) => e.getAttribute("data-id"))))
-        expect(nodes.has(lane ?? ""), `${c.query.identifier}: lane ${lane ?? ""}`).toBe(true);
+      await expect(sketch.locator(".pd-knot")).toHaveCount(
+        (c.result ? lineageOf(c.result as unknown as ConversionResult) : null)?.knots.length ?? 0,
+      );
     }
     // A case's identifier typed: its row and its thread.
     const first = showcase.cases[0];

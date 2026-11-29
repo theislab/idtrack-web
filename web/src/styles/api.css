@@ -2092,15 +2092,15 @@
 }
 
 /* While a step is marked, the other knots and the lanes step back to 45 %. */
-.drawn__pair--marking .sketch__knot:not([data-marked]),
-.drawn__pair--marking .sketch__lane,
-.drawn__pair--marking .sketch__link {
+.drawn__pair--marking .pd-knot:not([data-marked]),
+.drawn__pair--marking .pd-thread,
+.drawn__pair--marking .pd-bridge {
   opacity: 0.45;
 }
 
-.drawn__pair .sketch__knot,
-.drawn__pair .sketch__lane,
-.drawn__pair .sketch__link {
+.drawn__pair .pd-knot,
+.drawn__pair .pd-thread,
+.drawn__pair .pd-bridge {
   transition: opacity var(--dur-1) var(--ease-out);
 }
 
@@ -2136,9 +2136,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawn__pair .sketch__knot,
-  .drawn__pair .sketch__lane,
-  .drawn__pair .sketch__link {
+  .drawn__pair .pd-knot,
+  .drawn__pair .pd-thread,
+  .drawn__pair .pd-bridge {
     transition: none;
   }
 }

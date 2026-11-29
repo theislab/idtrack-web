@@ -538,37 +538,291 @@
   }
 }
 
-/* ---- The thread in miniature (components/figure/PathSketch.tsx): lanes in --thread-2, in ink at 70 % mixed with
-   the paper (solid), or in the context's ink; hue at the knots alone; a bridge dashed. ---------------------------- */
+/* ---- The path drawing (components/path/PathDrawing.tsx): one identifier's lineage at three scales. Threads, curves,
+   bridges, loose ends, candidates and the rule are ink or the context's grey; hue is at the knots alone; the followed
+   path at full scale carries a halo of the ground. Widths are the three weights, on whole device pixels (tokens.css).
+   ------------------------------------------------------------------------------------------------------------ */
 
-.sketch {
-  --fig-ground: var(--paper);
-  --sketch-ink: color-mix(in srgb, var(--ink-1) 70%, var(--paper));
-
+.pd {
   display: block;
   overflow: visible;
 }
 
-.sketch--context {
-  --sketch-ink: var(--thread-context);
+.pd--dimmed {
+  opacity: 0.45;
+  transition: opacity var(--dur-1) var(--ease-out);
 }
 
-.sketch__lane,
-.sketch__link {
+.pd-thread,
+.pd-bridge,
+.pd-loose,
+.pd-candidate__thread,
+.pd-lit {
   fill: none;
-  stroke: var(--sketch-ink);
+  stroke-linecap: butt;
+  stroke-linejoin: round;
+}
+
+.pd-thread {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.pd--full .pd-thread--strong {
+  stroke-width: var(--thread-3);
+}
+
+.pd--context .pd-thread,
+.pd--context .pd-bridge {
+  stroke: var(--thread-context);
+}
+
+/* The followed path's halo: the ground 1.5 px wider on each side, so it reads over what it crosses. */
+.pd-thread-halo {
+  fill: none;
+  stroke: var(--fig-ground);
+  stroke-width: calc(var(--thread-3) + 3px);
+}
+
+.pd-bridge {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-1);
+  stroke-dasharray: 3 2.5;
+}
+
+.pd--full .pd-bridge {
+  stroke-width: var(--thread-2);
+  stroke-dasharray: 5 4;
+}
+
+.pd-loose,
+.pd-candidate__thread {
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-1);
+}
+
+.pd-candidate__end {
+  fill: var(--fig-ground);
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-1);
+}
+
+.pd-candidate--tie .pd-candidate__thread,
+.pd-candidate--strong .pd-candidate__thread {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.pd-candidate--tie .pd-candidate__end {
+  fill: var(--ink-1);
+  stroke: var(--ink-1);
+}
+
+.pd-candidate--strong .pd-candidate__end {
+  stroke: var(--ink-1);
+}
+
+/* An id lit on the page (lib/lit.ts): its lane drawn over in full ink at the next weight. */
+.pd-lit {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-3);
+  pointer-events: none;
+}
+
+.pd--full .pd-lit {
+  display: none;
+}
+
+/* A folded run: two slanted strokes across the thread over a gap of the ground, as on a broken axis. */
+.pd-fold__halo {
+  stroke: var(--fig-ground);
+  stroke-width: 6px;
+}
+
+.pd-fold__mark {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-1);
+}
+
+.pd-label--count,
+.pd-label--candidate,
+.pd-label--version,
+.pd-label--more {
+  fill: var(--thread-context);
+}
+
+.pd-label--through {
+  fill: var(--ink-2);
+}
+
+.pd-label--lane,
+.pd-label--rank {
+  fill: var(--ink-1);
+}
+
+.pd-label--lane {
+  font-weight: var(--weight-regular);
+}
+
+/* The marks (components/path/marks.tsx): each in its hue, over the ground. */
+.pd-glyph__tick {
+  fill: none;
+  stroke: var(--hue);
   stroke-width: var(--thread-2);
   stroke-linecap: butt;
 }
 
-.sketch__link--bridge {
-  stroke-dasharray: 3 2;
+.pd--full .pd-glyph__tick {
+  stroke-width: 2px;
+}
+
+.pd-glyph__halo {
+  fill: none;
+  stroke: var(--fig-ground);
+  stroke-width: 4.5px;
+}
+
+.pd--mini .pd-glyph__halo {
+  stroke-width: 3.5px;
+}
+
+.pd--full .pd-glyph__halo {
+  stroke-width: 5px;
+}
+
+.pd-glyph__disc {
+  fill: var(--hue);
+  stroke: var(--fig-ground);
+  stroke-width: var(--thread-2);
+}
+
+.pd--mini .pd-glyph__disc {
+  stroke-width: var(--thread-1);
+}
+
+.pd-glyph__arc {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: var(--thread-2);
+  stroke-linecap: butt;
+}
+
+.pd--full .pd-glyph__arc {
+  stroke-width: 2px;
+}
+
+.pd-glyph__ring {
+  fill: var(--fig-ground);
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.pd-glyph__open {
+  fill: var(--fig-ground);
+  stroke: var(--hue);
+  stroke-width: var(--thread-2);
+}
+
+.pd-glyph__dot {
+  fill: var(--hue);
+}
+
+.pd-glyph__filled {
+  fill: var(--hue);
+  stroke: var(--hue);
+  stroke-width: var(--thread-1);
+}
+
+.pd-glyph__empty {
+  fill: var(--fig-ground);
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-1);
+  stroke-dasharray: 2 1.5;
+}
+
+.pd-glyph__frame {
+  fill: var(--fig-ground);
+  stroke: var(--hue);
+  stroke-width: var(--thread-2);
+}
+
+/* A knot pointed at, focused or lit by its step: a ring of the accent round it. */
+.pd-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: var(--thread-2);
+  pointer-events: none;
+}
+
+.pd-track {
+  fill: none;
+  stroke: none;
+}
+
+.pd[tabindex]:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
 }
 
 @media (forced-colors: active) {
-  .sketch__lane,
-  .sketch__link {
+  .pd {
+    --hue: CanvasText;
+  }
+
+  .pd-thread,
+  .pd-bridge,
+  .pd-fold__mark,
+  .pd-lit {
     stroke: CanvasText;
+  }
+
+  .pd-loose,
+  .pd-candidate__thread,
+  .pd-candidate__end {
+    stroke: GrayText;
+  }
+
+  .pd-thread-halo,
+  .pd-fold__halo,
+  .pd-glyph__halo,
+  .pd-glyph__disc {
+    stroke: Canvas;
+  }
+
+  .pd-glyph__tick,
+  .pd-glyph__arc,
+  .pd-glyph__ring,
+  .pd-glyph__open,
+  .pd-glyph__filled,
+  .pd-glyph__empty,
+  .pd-glyph__frame {
+    stroke: CanvasText;
+  }
+
+  .pd-glyph__disc,
+  .pd-glyph__dot,
+  .pd-glyph__filled {
+    fill: CanvasText;
+  }
+
+  .pd-glyph__ring,
+  .pd-glyph__open,
+  .pd-glyph__empty,
+  .pd-glyph__frame,
+  .pd-candidate__end {
+    fill: Canvas;
+  }
+
+  .pd-label--count,
+  .pd-label--candidate,
+  .pd-label--version,
+  .pd-label--more {
+    fill: GrayText;
+  }
+
+  .pd-ring {
+    stroke: Highlight;
   }
 }
 
@@ -782,4 +1036,32 @@ svg [data-lit] {
 .replay__values {
   font-size: var(--text-sm);
   color: var(--ink-2);
+}
+
+/* An interactive path drawing holds its hint (a knot's reading, on pointing or focus). */
+.pd-frame {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+}
+
+.pd-hint {
+  pointer-events: none;
+}
+
+/* Pointing at an entry of the Key lights its marks in a path drawing: the drawing's other knots recede to 30 %. */
+.plate[data-lit-glyph] .plate__drawing .pd-glyph {
+  opacity: 0.3;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.plate[data-lit-glyph="version"] .plate__drawing .pd-glyph[data-glyph="version"],
+.plate[data-lit-glyph="event"] .plate__drawing .pd-glyph[data-glyph="event"],
+.plate[data-lit-glyph="loop"] .plate__drawing .pd-glyph[data-glyph="loop"],
+.plate[data-lit-glyph="handoff"] .plate__drawing .pd-glyph[data-glyph="handoff"],
+.plate[data-lit-glyph="read"] .plate__drawing .pd-glyph[data-glyph="read"],
+.plate[data-lit-glyph="bridge"] .plate__drawing .pd-glyph[data-glyph="bridge"],
+.plate[data-lit-glyph="final"] .plate__drawing .pd-glyph[data-glyph="final"],
+.plate[data-lit-glyph="form"] .plate__drawing .pd-glyph[data-glyph="form"] {
+  opacity: 1;
 }

@@ -357,19 +357,23 @@ test("the first request's answer is drawn: a knot for each step, each knot marks
   const best = answer.candidates.find((c) => c.best);
   const order = best ? [...best.path, ...best.final_path] : [];
   expect(order.length).toBeGreaterThan(1);
-  const knots = first.locator(".drawn__sketch .sketch__knot[data-step]");
-  await expect(knots).toHaveCount(order.length);
+  // One knot a mark of the lineage: the release read holds the entries, the answer the final steps.
+  const knots = first.locator(".drawn__sketch .pd-knot[data-step]");
+  const held = (await knots.evaluateAll((ks) => ks.map((k) => k.getAttribute("data-steps") ?? ""))).flatMap((s) =>
+    s.split(" ").map(Number),
+  );
+  expect(held).toEqual(order.map((_, i) => i));
   // Pointing at a knot marks exactly its step's lines (those lines are its step's object as sent), and lights it.
   await first.locator(".drawn__sketch").scrollIntoViewIfNeeded();
-  for (let k = 0; k < order.length; k++) {
+  for (let k = 0; k < (await knots.count()); k++) {
     const box = await knots.nth(k).boundingBox();
     if (!box) throw new Error(`knot ${String(k)} not drawn`);
     // A pointer points; on a phone a finger touches.
     if (isPhone(info)) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     else await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(first.locator(".sketch__knot[data-marked]")).toHaveCount(1);
+    await expect(first.locator(".pd-knot[data-marked]")).toHaveCount(1);
     // Knots of one release may stand on one place: the pointer marks the knot nearest it.
-    const marked = Number(await first.locator(".sketch__knot[data-marked]").getAttribute("data-step"));
+    const marked = Number(await first.locator(".pd-knot[data-marked]").getAttribute("data-step"));
     // A step the path takes twice is one object of the JSON, whose lines are its first knot's.
     if (order.indexOf(order[marked] ?? -1) !== marked) continue;
     const lines = first.locator(".drawn__line[data-marked]");
@@ -380,21 +384,21 @@ test("the first request's answer is drawn: a knot for each step, each knot marks
   // A step's lines pointed at light its knot.
   if (!isPhone(info)) {
     await first.locator(".drawn__line[data-marked]").first().hover();
-    await expect(first.locator(".sketch__knot[data-marked]")).toHaveCount(1);
+    await expect(first.locator(".pd-knot[data-marked]")).toHaveCount(1);
     await page.mouse.move(0, 0);
-    await expect(first.locator(".sketch__knot[data-marked]")).toHaveCount(0);
+    await expect(first.locator(".pd-knot[data-marked]")).toHaveCount(0);
   }
   // By keyboard the sketch is one tab stop; the arrow keys move the mark, Escape clears it.
   const sketch = first.locator(".drawn__sketch");
   await sketch.focus();
   await page.keyboard.press("Home");
-  await expect(first.locator(".sketch__knot[data-marked]")).toHaveAttribute("data-step", "0");
+  await expect(first.locator(".pd-knot[data-marked]")).toHaveAttribute("data-step", "0");
   await page.keyboard.press("ArrowRight");
-  await expect(first.locator(".sketch__knot[data-marked]")).toHaveAttribute("data-step", "1");
+  await expect(first.locator(".pd-knot[data-marked]")).toHaveAttribute("data-step", "1");
   await expect(first.locator(".drawn__note")).toContainText(`Step 2 of ${String(order.length)}`);
   await expect(first.locator(".drawn__line[data-marked]").first()).toBeInViewport();
   await page.keyboard.press("Escape");
-  await expect(first.locator(".sketch__knot[data-marked]")).toHaveCount(0);
+  await expect(first.locator(".pd-knot[data-marked]")).toHaveCount(0);
   await expectAccessible(page);
 });
 

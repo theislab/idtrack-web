@@ -239,7 +239,7 @@
 /* A gene that answers nothing: its life in the sketch's ink, a cap at its last release, a dotted wait (`jr-wait`) and
    an empty square at the release asked. */
 .case-life__thread {
-  stroke: var(--sketch-ink);
+  stroke: var(--ink-1);
 }
 
 .case-life__cap {

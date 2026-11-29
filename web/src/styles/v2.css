@@ -760,10 +760,6 @@
   --fig-ground: var(--surface-raised);
 }
 
-.palette__option[aria-selected="true"] .palette__thread .sketch {
-  --sketch-ink: color-mix(in srgb, var(--ink-1) 70%, var(--paper));
-}
-
 .palette__none {
   padding: var(--space-4);
   color: var(--ink-3);

@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import type { GraphDescription, ShowcaseResponse } from "../src/api/types";
 import { examplesOf } from "../src/lib/home/examples";
-import { sketchOf } from "../src/lib/path/sketch";
+import { lineageOf } from "../src/lib/path/lineage";
 import { apiConvertUrl, convertUrl, data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
 
 interface Step {
@@ -482,8 +482,6 @@ test("the examples are one plate under the form: the showcase's most convoluted,
   const [x0, x1] = [await labelX(first), await labelX(last)];
   expect(x0).not.toBeNull();
   expect(x1).not.toBeNull();
-  const xOf = (r: number) =>
-    (x0 ?? 0) + ((x1 ?? 0) - (x0 ?? 0)) * (graph.releases.indexOf(r) / Math.max(1, graph.releases.length - 1));
   for (const [k, e] of examples.entries()) {
     expect(e.from).not.toBe(e.to);
     const button = buttons.nth(k);
@@ -502,27 +500,22 @@ test("the examples are one plate under the form: the showcase's most convoluted,
     expect(visible).not.toContain(e.clause);
     for (const fact of e.facts) expect(visible.replace(e.title, "")).not.toContain(fact.text);
     for (const fact of e.facts) await expect(button).toHaveAccessibleDescription(new RegExp(`${fact.text}: `));
-    // One lane per stable id of the best path, every knot at its true release on the plate's one scale.
-    const sketch = sketchOf(e.result);
-    await expect(button.locator(".sketch__lane")).toHaveCount(sketch?.lanes.length ?? 0);
-    const knots = await button.locator(".sketch__knot").evaluateAll((gs) =>
+    // The path in miniature: a knot for each mark of its lineage, in the order of time, apart from each other.
+    const lineage = lineageOf(e.result);
+    const knots = await button.locator(".pd-knot").evaluateAll((gs) =>
       gs.map((g) => {
         const r = g.getBoundingClientRect();
-        return { step: Number(g.getAttribute("data-step")), x: r.x + r.width / 2 };
+        return { key: g.getAttribute("data-knot"), x: r.x + r.width / 2 };
       }),
     );
-    expect(knots.length).toBe(sketch?.knots.length ?? 0);
-    for (const knot of knots) {
-      const at = sketch?.knots.find((kn) => kn.index === knot.step)?.release ?? 0;
-      // A step of Ensembl's history stands between its two releases (at a half release).
-      const lo = Math.floor(at);
-      const x = Number.isInteger(at) ? xOf(at) : (xOf(lo) + xOf(lo + 1)) / 2;
-      expect(Math.abs(knot.x - x), `${e.query.identifier} knot ${String(knot.step)}`).toBeLessThan(2.5);
-    }
+    expect(knots.map((k) => k.key)).toEqual(lineage?.knots.map((k) => k.key));
+    const xs = knots.map((k) => k.x);
+    const sorted = [...xs].sort((p, q) => (lineage?.back ? q - p : p - q));
+    expect(xs).toEqual(sorted);
     // At most 56 px a group (44 on a phone); no release number written on the drawing.
-    const box = await button.locator(".sketch").boundingBox();
+    const box = await button.locator("svg.sketch").boundingBox();
     expect(box?.height).toBeLessThanOrEqual(isPhone(info) ? 44 : 56);
-    expect(await button.locator(".sketch text").count()).toBe(0);
+    expect(await button.locator("svg.sketch text").count()).toBe(0);
   }
   // Pointing at an example brings it to full ink, the others to 40 %, and shows its card: its releases and each fact
   // with its meaning.

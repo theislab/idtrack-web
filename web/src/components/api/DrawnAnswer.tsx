@@ -8,10 +8,10 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { ConversionResult } from "../../api/types";
 import { journeySteps } from "../../lib/path/steps";
-import { sketchOf } from "../../lib/path/sketch";
+import { lineageOf } from "../../lib/path/lineage";
+import { pathKeyOf } from "../path/key";
 import { reducedMotion } from "../../lib/motion";
 import { plural } from "../../lib/numbers";
-import { answerHue, type Glyph } from "../figure/glyph";
 import type { LegendEntry } from "../figure/Legend";
 import { PathSketch } from "../figure/PathSketch";
 import { Plate } from "../figure/Plate";
@@ -21,44 +21,14 @@ import { answerText, type AnswerLine } from "./answerLines";
 /** The sketch's box, px (the verdict's miniature at the size of a reference's figure). */
 const SKETCH_W = 280;
 const SKETCH_H = 72;
-/** The most room between two lanes, px. */
-const LANE_PITCH = 16;
 /** Pointing away clears the mark this long after, so the pointer can go from a knot to its lines. */
 const UNMARK_MS = 160;
 /** Lines of context kept above a step's first line when it is brought into the text's view. */
 const ABOVE = 1;
 
-/** What each glyph of the sketch says, in the key. */
-const GLYPH_WORDS: Record<Glyph, string> = {
-  form: "the release the identifier is read at",
-  read: "the identifier read through another database",
-  version: "a new version or a replacement",
-  event: "a split or a merge",
-  loop: "a gene re-mapped to itself",
-  handoff: "a step between two assemblies",
-  bridge: "a bridge: an id two genes carry (its link dashed)",
-  identity: "a gene that is its own answer",
-  final: "the answer in the database asked",
-};
-
-const GLYPH_ORDER: Glyph[] = ["form", "read", "version", "event", "loop", "handoff", "bridge", "identity", "final"];
-
-/** The key: a lane, then each glyph the sketch draws (its knots, the read ring and the answer's square). */
+/** The key: the path drawing's Key of the sketch's marks. */
 function keyOf(result: ConversionResult): LegendEntry[] {
-  const model = sketchOf(result);
-  if (!model) return [];
-  const glyphs = new Set<Glyph>(model.knots.map((k) => k.glyph));
-  glyphs.add("form");
-  glyphs.add("final");
-  return [
-    { key: "lane", glyph: "gene-thin", text: "a stable gene id, over the releases the path holds it" },
-    ...GLYPH_ORDER.filter((g) => glyphs.has(g)).map((g) => ({
-      key: g,
-      glyph: g,
-      text: GLYPH_WORDS[g],
-      ...(g === "final" ? { hue: answerHue(result.final_database) } : {}),
-    })),
-  ];
+  return pathKeyOf([result], "mini");
 }
 
 const Line = memo(function Line({ line, index, marked }: { line: AnswerLine; index: number; marked: boolean }) {
@@ -83,11 +53,17 @@ const Line = memo(function Line({ line, index, marked }: { line: AnswerLine; ind
   );
 });
 
+/** The steps a knot of the sketch stands for (the release read stands for every entry, the answer for every final
+ *  step). */
+function stepsOf(knot: Element): number[] {
+  return (knot.getAttribute("data-steps") ?? "").split(" ").filter(Boolean).map(Number);
+}
+
 /** The knot nearest to a point of the window, among the sketch's knots (null where it has none). */
 function nearestKnot(root: Element, x: number, y: number): number | null {
   let best: number | null = null;
   let nearest = Number.POSITIVE_INFINITY;
-  for (const knot of root.querySelectorAll<SVGGElement>(".sketch__knot[data-step]")) {
+  for (const knot of root.querySelectorAll<SVGGElement>(".pd-knot[data-step]")) {
     const r = knot.getBoundingClientRect();
     const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
     if (d < nearest) {
@@ -114,7 +90,7 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
   const text = useMemo(() => answerText(raw, result), [raw, result]);
   const steps = useMemo(() => journeySteps(result), [result]);
   const legend = useMemo(() => keyOf(result), [result]);
-  const model = useMemo(() => sketchOf(result), [result]);
+  const model = useMemo(() => lineageOf(result), [result]);
   const [marked, setMarked] = useState<number | null>(null);
   const [ring, setRing] = useState<{ x: number; y: number } | null>(null);
   const pane = useRef<HTMLPreElement>(null);
@@ -163,8 +139,8 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
     const root = sketch.current;
     if (!root) return;
     let place: { x: number; y: number } | null = null;
-    for (const knot of root.querySelectorAll<SVGGElement>(".sketch__knot[data-step]")) {
-      const on = Number(knot.getAttribute("data-step")) === marked;
+    for (const knot of root.querySelectorAll<SVGGElement>(".pd-knot[data-step]")) {
+      const on = marked !== null && stepsOf(knot).includes(marked);
       if (on) {
         knot.setAttribute("data-marked", "");
         // The ring stands round the knot's own box (a document without layout has none: no ring).
@@ -282,14 +258,7 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
               mark(null);
             }}
           >
-            <PathSketch
-              result={result}
-              width={SKETCH_W}
-              height={SKETCH_H}
-              lanePitch={LANE_PITCH}
-              pen="now"
-              penKey={penKey}
-            />
+            <PathSketch result={result} width={SKETCH_W} height={SKETCH_H} pen="now" penKey={penKey} />
             {ring ? (
               <svg
                 className="drawn__mark"

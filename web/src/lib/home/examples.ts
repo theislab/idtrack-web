@@ -5,7 +5,7 @@
 // (api/idtrack_web_api/showcase_data/), each with the kind its answer shows, and the rules below pick among them.
 import type { ConversionResult, ShowcaseResponse } from "../../api/types";
 import { stableId } from "../pathReading";
-import { sketchOf } from "../path/sketch";
+import { lineageOf } from "../path/lineage";
 import { convolution, journeySteps } from "../path/steps";
 import { isCaseKind, type CaseKind } from "./caseKinds";
 import { KIND_TEXT, type CaseQuery } from "./cases";
@@ -95,7 +95,7 @@ function assembliesOf(result: ConversionResult): number[] {
  *  are words; the releases stand at the sketch's ends, the way it runs in time and the rest in its card. */
 export function plainClause(result: ConversionResult): string {
   const steps = journeySteps(result).filter((s) => s.kind === "history");
-  const ids = sketchOf(result)?.lanes.length ?? 0;
+  const ids = lineageOf(result)?.lanes.length ?? 0;
   const splits = steps.filter((s) => s.splits > 0).length;
   const merges = steps.filter((s) => s.merges > 0).length;
   const parts = [

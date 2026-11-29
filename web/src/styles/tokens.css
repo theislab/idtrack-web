@@ -192,6 +192,21 @@
   }
 }
 
+/* The second weight on whole device pixels (DESIGN.md, "The path drawing", the pixel grid): 1.5 px is three device
+   pixels at a ratio of 2; at a ratio of 1 it is two, at a ratio of 3 five, so that a line of that weight is crisp on
+   every screen and the three weights stay three. */
+@media (max-resolution: 1.2dppx) {
+  :root {
+    --thread-2: 2px;
+  }
+}
+
+@media (min-resolution: 2.5dppx) {
+  :root {
+    --thread-2: calc(5px / 3);
+  }
+}
+
 /* Below 720 px the page's title and the sections take the next step down (the panels keep theirs). */
 @media (max-width: 719px) {
   :root {

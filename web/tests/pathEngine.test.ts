@@ -1,0 +1,212 @@
+// The path drawing's engine (lib/path/lineage.ts, elastic.ts, layout.ts): one model of an answer's lineage, one
+// elastic rule, one layout at three scales. Measured on the recorded answers of the five graphs' showcases and of the
+// fixtures: nothing of the answer is dropped (what is not drawn is counted), the three scales hold the same knots in
+// the same order, a walk back is the walk forward's drawing, and no label touches a label, a line or a mark, no two
+// marks touch, nothing leaves its drawing, at every width of the site.
+import { describe, expect, it } from "vitest";
+import type { ConversionResult } from "../src/api/types";
+import { ruleSpan } from "../src/components/figure/gutter";
+import { assemblyBands } from "../src/components/figure/releases";
+import { lineageOf } from "../src/lib/path/lineage";
+import { CANDIDATE_CAP, layoutPath, type LayoutOptions } from "../src/lib/path/layout";
+import { journeySteps } from "../src/lib/path/steps";
+import { conversions, description, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
+import { faultsOf } from "./pathLayout";
+
+interface Answer {
+  name: string;
+  organism: string;
+  result: ConversionResult;
+}
+
+/** Every answer of the five graphs' showcases and every recorded conversion. */
+function answers(): Answer[] {
+  const out: Answer[] = [];
+  for (const organism of SHOWCASE_ORGANISMS) {
+    const body = showcaseOf(organism);
+    body.journeys.forEach((j, i) => {
+      if (j.result) out.push({ name: `${organism} journey ${String(i + 1)}`, organism, result: j.result });
+    });
+    body.cases.forEach((c, i) => {
+      if (c.result) out.push({ name: `${organism} case ${String(i + 1)} (${c.kind})`, organism, result: c.result });
+    });
+  }
+  for (const { entry, result } of conversions())
+    out.push({ name: `${entry.organism}/${entry.name}`, organism: entry.organism, result });
+  return out;
+}
+
+const ALL = answers();
+const LAYOUTS = new Map<string, ReturnType<typeof layoutPath>>();
+/** A layout of an answer in a frame at a ratio, laid out once for every test. */
+function layoutOf(a: Answer, frame: (typeof FRAMES)[number], dpr = 1) {
+  const key = `${a.name}|${frame.name}|${String(dpr)}`;
+  let layout = LAYOUTS.get(key);
+  if (!layout) {
+    const lineage = lineageOf(a.result);
+    if (!lineage) throw new Error(a.name);
+    layout = layoutPath(lineage, { ...frame.options, bands: bandsOf(a.organism), dpr });
+    LAYOUTS.set(key, layout);
+  }
+  return layout;
+}
+const DRAWN = ALL.filter((a) => lineageOf(a.result) !== null);
+const BANDS = new Map<string, ReturnType<typeof assemblyBands> | undefined>();
+/** The graph's assemblies (read once a graph; a graph whose description is not recorded draws those its paths cross). */
+const bandsOf = (organism: string) => {
+  if (!BANDS.has(organism)) {
+    let bands: ReturnType<typeof assemblyBands> | undefined;
+    try {
+      bands = assemblyBands(description(organism));
+    } catch {
+      bands = undefined;
+    }
+    BANDS.set(organism, bands);
+  }
+  return BANDS.get(organism);
+};
+
+/** The drawing frames of the site's four widths (1440, 1366, 390, 320): a plate's drawing, a card, a miniature. */
+const FRAMES: { name: string; options: Omit<LayoutOptions, "dpr">; ratios: number[] }[] = [
+  { name: "full 1232", options: { scale: "full", width: 1232, x0: ruleSpan(1232).x0, x1: 1232 }, ratios: [1, 2] },
+  { name: "full 1100", options: { scale: "full", width: 1100, x0: ruleSpan(1100).x0, x1: 1100 }, ratios: [1] },
+  { name: "row 1232 lit", options: { scale: "row", width: 1232, labels: true }, ratios: [1, 2] },
+  { name: "row 1032", options: { scale: "row", width: 1032 }, ratios: [1] },
+  { name: "row 358", options: { scale: "row", width: 358 }, ratios: [2, 3] },
+  { name: "row 288", options: { scale: "row", width: 288 }, ratios: [2, 3] },
+  { name: "mini 160", options: { scale: "mini", width: 160, height: 28 }, ratios: [1, 2] },
+  { name: "mini 358", options: { scale: "mini", width: 358, height: 40 }, ratios: [3] },
+  { name: "mini 280", options: { scale: "mini", width: 280, height: 72 }, ratios: [1] },
+];
+
+describe("the lineage of an answer", () => {
+  it("reads every kind of knot the api's steps make, by the documentation's names", () => {
+    const kinds = new Set(DRAWN.flatMap((a) => lineageOf(a.result)?.knots.map((k) => k.kind) ?? []));
+    // The release read (an Ensembl id or a form of one; through another database), a new version, a replacement, a
+    // split or merge, a re-mapping, a bridge's ends, the answer (an Ensembl gene; in another database; no id).
+    for (const kind of [
+      "read",
+      "read-external",
+      "version",
+      "replacement",
+      "event",
+      "loop",
+      "bridge",
+      "answer",
+      "answer-external",
+      "no-answer",
+    ])
+      expect(kinds, kind).toContain(kind);
+    // Every kind of step of the api's paths stands at a knot: entry, identity, history (new_version, replaced, split,
+    // merge, split_and_merge), self_loop, bridge_near, bridge_far, final.
+    const reasons = new Set(DRAWN.flatMap((a) => journeySteps(a.result).map((s) => `${s.kind}:${s.reason}`)));
+    for (const r of [
+      "entry:entry",
+      "identity:identity",
+      "history:new_version",
+      "history:replaced",
+      "history:split",
+      "history:merge",
+      "history:split_and_merge",
+      "self_loop:self_loop",
+      "bridge_near:bridge_near",
+      "bridge_far:bridge_far",
+      "final:final",
+    ])
+      expect(reasons, r).toContain(r);
+  });
+
+  it("is drawn for every recorded answer with a best path", () => {
+    expect(DRAWN.length).toBeGreaterThanOrEqual(300);
+  });
+
+  it("stands every step of the best path at a knot, in the order of the walk", () => {
+    for (const { name, result } of DRAWN) {
+      const lineage = lineageOf(result);
+      const steps = journeySteps(result);
+      const held = lineage?.knots.flatMap((k) => k.steps) ?? [];
+      expect(held, name).toEqual(steps.map((_, i) => i));
+      expect(lineage?.knots[0]?.kind, name).toMatch(/^read/);
+      expect(lineage?.knots.at(-1)?.kind, name).toMatch(/answer/);
+    }
+  });
+
+  it("orders its lanes by time, the same for a walk forward and back", () => {
+    for (const { name, result } of DRAWN) {
+      const lanes = lineageOf(result)?.lanes ?? [];
+      for (let i = 1; i < lanes.length; i++)
+        expect(lanes[i]?.from, name).toBeGreaterThanOrEqual(lanes[i - 1]?.from ?? 0);
+    }
+  });
+});
+
+describe("the layout at three scales", () => {
+  it("holds the same knots in the same order at every scale", { timeout: 600_000 }, () => {
+    for (const a of DRAWN) {
+      const { name } = a;
+      const lineage = lineageOf(a.result);
+      if (!lineage) continue;
+      const all = lineage.knots.map((k) => `${k.key}:${k.kind}`);
+      for (const frame of FRAMES) {
+        const layout = layoutOf(a, frame);
+        if (frame.options.scale === "mini" && layout.tight) continue;
+        const drawn = layout.knots.map((k) => `${k.key}:${k.kind}`);
+        // A row too narrow leaves out re-mappings and new versions of one id, and counts them at its end.
+        if (layout.counted.steps > 0) {
+          expect(drawn.length + layout.counted.steps, `${name} @ ${frame.name}`).toBe(all.length);
+          expect(
+            all.filter((k) => drawn.includes(k)),
+            `${name} @ ${frame.name}`,
+          ).toEqual(drawn);
+        } else expect(drawn, `${name} @ ${frame.name}`).toEqual(all);
+      }
+    }
+  });
+
+  it("draws or counts every other id of a split or merge, and every candidate", { timeout: 600_000 }, () => {
+    const frame = FRAMES[0];
+    if (!frame) throw new Error("no frame");
+    for (const a of DRAWN) {
+      const { name } = a;
+      const lineage = lineageOf(a.result);
+      if (!lineage) continue;
+      const layout = layoutOf(a, frame);
+      for (const k of lineage.knots) {
+        if (k.splits + k.merges === 0) continue;
+        const drawnOut = layout.loose.filter((l) => l.knot === k.key && l.side === "out").length;
+        const drawnIn = layout.loose.filter((l) => l.knot === k.key && l.side === "in").length;
+        const counted = layout.counted.loose[k.key] ?? { out: 0, in: 0 };
+        const candidates = layout.candidates.map((c) => lineage.candidates.find((x) => x.index === c.index));
+        const siblings = (side: string) =>
+          new Set(candidates.filter((c) => c?.from === k.key && c.side === side && c.sibling).map((c) => c?.sibling))
+            .size;
+        expect(drawnOut + counted.out + siblings("out"), `${name} ${k.key} splits`).toBe(k.splits);
+        expect(drawnIn + counted.in + siblings("in"), `${name} ${k.key} merges`).toBe(k.merges);
+      }
+      expect(layout.candidates.length + layout.counted.candidates, name).toBe(lineage.candidates.length);
+      expect(layout.candidates.length, name).toBeLessThanOrEqual(CANDIDATE_CAP);
+    }
+  });
+
+  it(
+    "places no label on a label, a line or a mark, no mark on a mark, nothing outside its drawing",
+    { timeout: 900_000 },
+    () => {
+      const faults: string[] = [];
+      for (const a of DRAWN) {
+        const { name } = a;
+        for (const frame of FRAMES) {
+          // Every ratio where lines are laid on device pixels: a plate's drawing, a phone's row, a miniature.
+          for (const dpr of frame.ratios) {
+            const layout = layoutOf(a, frame, dpr);
+            // A miniature too small for its marks is not drawn (PathDrawing draws nothing).
+            if (frame.options.scale === "mini" && layout.tight) continue;
+            for (const fault of faultsOf(layout)) faults.push(`${name} @ ${frame.name} x${String(dpr)}: ${fault}`);
+            if (layout.tight) faults.push(`${name} @ ${frame.name}: the rule does not fit`);
+          }
+        }
+      }
+      expect(faults.slice(0, 60), `${String(faults.length)} faults`).toEqual([]);
+    },
+  );
+});

@@ -162,10 +162,6 @@
   transition: opacity var(--dur-1) var(--ease-out);
 }
 
-.convert-examples__list > li.is-active .sketch--ink {
-  --sketch-ink: var(--ink-1);
-}
-
 .convert-plate__rule {
   display: block;
   overflow: visible;

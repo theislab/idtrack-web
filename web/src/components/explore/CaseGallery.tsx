@@ -17,7 +17,7 @@ import { caseLine, KIND_TEXT } from "../../lib/home/cases";
 import { caseHref, caseQueryOf } from "../../lib/home/links";
 import { plural } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
-import { sketchOf } from "../../lib/path/sketch";
+import { lineageOf } from "../../lib/path/lineage";
 import { nameView } from "../../lib/router";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { Evidence } from "../Evidence";
@@ -165,10 +165,10 @@ function CaseDrawing({
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(320);
   const w = Math.max(96, width);
-  const { HEIGHT, PITCH, PAD, RULE } = CASE_SKETCH;
+  const { HEIGHT, PAD, RULE } = CASE_SKETCH;
   const span = Math.max(1, last - first);
   const x = (r: number) => PAD + ((Math.min(last, Math.max(first, r)) - first) / span) * (w - 2 * PAD);
-  const drawn = sketchOf(result) !== null;
+  const drawn = lineageOf(result) !== null;
   return (
     <div className="case__drawing" ref={ref} role="img" aria-label={label}>
       {drawn ? (
@@ -176,8 +176,6 @@ function CaseDrawing({
           result={result}
           width={w}
           height={HEIGHT}
-          lanePitch={PITCH}
-          x={x}
           pen="call"
           penKey={`case|${result.query_id}|${String(result.from_release)}|${String(result.to_release)}`}
           onPen={onPen}
@@ -261,7 +259,7 @@ export function CaseGallery({
   const first = graph.releases[0] ?? 0;
   const last = graph.releases[graph.releases.length - 1] ?? first;
   const count = total ?? shown.length;
-  const ended = shown.some((c) => sketchOf(c.result) === null && lifeOf(c.result) !== null);
+  const ended = shown.some((c) => lineageOf(c.result) === null && lifeOf(c.result) !== null);
   return (
     <section className="home-cases" aria-labelledby={`${id}-title`}>
       <div className="home-section-head">

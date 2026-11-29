@@ -215,8 +215,8 @@ describe("the verdict on the paper", () => {
     );
     const verdict = screen.getByRole("region", { name: /^The answer: Converted, one caution$/ });
     expect(verdict.classList.contains("figure-panel")).toBe(false);
-    // The thread in miniature: one lane per stable gene id of the best path; its releases under it.
-    expect(verdict.querySelectorAll(".answer__thread .sketch__lane").length).toBeGreaterThan(1);
+    // The thread in miniature: the best path's walk and its knots; its releases under it.
+    expect(verdict.querySelectorAll(".answer__thread .pd-knot").length).toBeGreaterThan(2);
     expect(
       verdict.querySelector(".answer__arrow-text")?.textContent.replace(/Read at release |, answered at release /g, ""),
     ).toBe("64 → 48");

@@ -47,7 +47,7 @@ import { ReleaseDate } from "./ReleaseDate";
 import { lowerFirst, verdictOrder } from "../lib/evidenceWords";
 import { answerDatabaseLabel, cautionsWords, pathEvents, statusGlyph } from "../lib/answerWords";
 import { litProps, useLit } from "../lib/lit";
-import { sketchOf } from "../lib/path/sketch";
+import { lineageOf } from "../lib/path/lineage";
 import { PathSketch } from "./figure/PathSketch";
 import { useWidth } from "./figure/useWidth";
 import { IdMenu, SymbolOf, type IdContext } from "./IdMenu";
@@ -826,7 +826,7 @@ const THREAD_H_PHONE = 40;
 function VerdictThread({ result }: { result: ConversionResult }) {
   const phone = usePhone();
   const { ref, width } = useWidth<HTMLDivElement>(THREAD_W);
-  const model = sketchOf(result);
+  const model = lineageOf(result);
   const travels = model !== null && model.first !== model.last;
   const fromNote =
     result.from_release === null
@@ -843,7 +843,6 @@ function VerdictThread({ result }: { result: ConversionResult }) {
           result={result}
           width={phone ? Math.max(96, width) : THREAD_W}
           height={phone ? THREAD_H_PHONE : THREAD_H}
-          lanePitch={4}
           className="answer__thread"
         />
       ) : (

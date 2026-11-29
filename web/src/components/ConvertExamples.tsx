@@ -10,13 +10,13 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { GraphDescription } from "../api/types";
 import { organismName } from "../lib/organismNames";
 import { CONVOLUTION_WORDS } from "../lib/path/steps";
-import { sketchOf } from "../lib/path/sketch";
+import { lineageOf } from "../lib/path/lineage";
+import { pathKeyOf } from "./path/key";
 import type { Example } from "../lib/home/examples";
 import { nameView } from "../lib/router";
 import { usePhone } from "../lib/usePhone";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { ReleaseTicks } from "./figure/axis";
-import { answerHue, type Glyph } from "./figure/glyph";
 import { FigureLegend, type LegendEntry } from "./figure/Legend";
 import { PathSketch } from "./figure/PathSketch";
 import { Plate } from "./figure/Plate";
@@ -36,7 +36,7 @@ const GROUP_PAD = 5;
 /** A group's height: its lanes at their pitch with the room round them, at most GROUP_MAX. */
 function groupHeight(example: Example, phone: boolean): number {
   if (phone) return GROUP_PHONE;
-  const lanes = sketchOf(example.result)?.lanes.length ?? 1;
+  const lanes = lineageOf(example.result)?.lanes.length ?? 1;
   return Math.min(GROUP_MAX, Math.max(24, (lanes - 1) * LANE_PITCH + 2 * GROUP_PAD + 8));
 }
 
@@ -62,26 +62,12 @@ function ExampleCard({ example, runWith }: { example: Example; runWith: string |
   );
 }
 
-/** The marks an example's sketch draws, in its card (the plate keeps no Key of its own, so that the first screen holds
- *  no control but the form and the examples): the release read, each kind of step it takes, the answer. */
+/** The marks an example's sketch draws, in its card: the path drawing's Key of its miniature. */
 function keyOf(examples: readonly Example[]): LegendEntry[] {
-  const glyphs = new Set<Glyph>();
-  for (const e of examples) for (const k of sketchOf(e.result)?.knots ?? []) glyphs.add(k.glyph);
-  const words: [Glyph, string][] = [
-    ["version", "A new version or a replacement"],
-    ["event", "A split or a merge"],
-    ["loop", "A re-mapping of a gene to itself"],
-    ["handoff", "A step across an assembly change"],
-    ["read", "An id of another database, read as the gene"],
-    ["bridge", "A bridge through an id two genes carry"],
-  ];
-  const answer = answerHue(examples[0]?.result.final_database ?? null);
-  return [
-    { key: "lane", glyph: "gene-thin", text: "One stable gene id over the releases its path holds it" },
-    { key: "form", glyph: "form", text: "The release the identifier is read at" },
-    ...words.filter(([g]) => glyphs.has(g)).map(([glyph, text]) => ({ key: glyph, glyph, text })),
-    { key: "final", glyph: "final", hue: answer, text: "The answer, at the release asked" },
-  ];
+  return pathKeyOf(
+    examples.map((e) => e.result),
+    "mini",
+  );
 }
 
 /** The examples' plate. Its room is held while the showcase is on its way (nothing moves when they come); where the
@@ -216,8 +202,6 @@ export function ConvertExamples({
                           result={e.result}
                           width={plotW}
                           height={groupHeight(e, phone)}
-                          lanePitch={LANE_PITCH}
-                          x={scale.x}
                           pen="now"
                           penKey={`example|${e.query.identifier}`}
                           onPen={penOf(e.query.identifier)}

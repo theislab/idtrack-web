@@ -13,7 +13,8 @@ import { storiesOf } from "../src/lib/explore/gallery";
 import { evidenceOf } from "../src/lib/evidence";
 import { KIND_TEXT } from "../src/lib/home/cases";
 import { pythonFloat } from "../src/lib/numbers";
-import { sketchOf } from "../src/lib/path/sketch";
+import { lineageOf } from "../src/lib/path/lineage";
+import { pathKeyOf } from "../src/components/path/key";
 import { stepSentence } from "../src/lib/path/steps";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
@@ -30,7 +31,7 @@ describe("the gallery of cases", () => {
   const told = storiesOf(showcase);
   const vocabulary = readVocabulary(vocabularyResponse());
   // The cases a sketch draws (a gene that answers nothing asks for its life first: it is drawn by its own test).
-  const drawn = told.cases.filter((c) => c.result && sketchOf(c.result));
+  const drawn = told.cases.filter((c) => c.result && lineageOf(c.result));
 
   it("draws every case's answer as its thread in miniature, each in a box of one height, its cautions in view", () => {
     expect(drawn.length).toBeGreaterThan(5);
@@ -44,16 +45,15 @@ describe("the gallery of cases", () => {
     cards.forEach((card, i) => {
       const result = drawn[i]?.result;
       if (!result) throw new Error("no answer");
-      const model = sketchOf(result);
-      // One sketch, the answer's own: a lane for each stable gene id of its best path, a knot for each of its steps.
+      const model = lineageOf(result);
+      // One sketch, the answer's own: a knot for each mark of its lineage, in the order of the walk.
       const sketches = card.querySelectorAll("svg.sketch");
       expect(sketches).toHaveLength(1);
       const sketch = sketches[0];
       expect(sketch?.getAttribute("height")).toBe(String(CASE_SKETCH.HEIGHT));
-      expect([...(sketch?.querySelectorAll(".sketch__lane") ?? [])].map((l) => l.getAttribute("data-id"))).toEqual(
-        model?.lanes.map((l) => l.id),
+      expect([...(sketch?.querySelectorAll(".pd-knot") ?? [])].map((k) => k.getAttribute("data-knot"))).toEqual(
+        model?.knots.map((k) => k.key),
       );
-      expect(sketch?.querySelectorAll(".sketch__knot")).toHaveLength(model?.knots.length ?? -1);
       // Every caution of its answer stands on the card, none folded, by its one sentence that says why.
       const cautions = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
       const shown = [...card.querySelectorAll(".case__evidence li")].map((li) => li.textContent.trim());
@@ -67,19 +67,15 @@ describe("the gallery of cases", () => {
 
   it("has a key of exactly the marks its sketches draw", () => {
     const results = drawn.flatMap((c) => (c.result ? [c.result] : []));
-    const keys = new Set(galleryKey(results, false).map((e) => e.key));
-    const glyphs = new Set(results.flatMap((r) => sketchOf(r)?.knots.map((k) => k.glyph) ?? []));
-    for (const g of glyphs) if (g !== "form") expect(keys).toContain(g);
-    for (const g of ["read", "version", "event", "loop", "handoff", "bridge", "final", "identity"] as const)
-      if (!glyphs.has(g)) expect(keys).not.toContain(g);
-    expect(keys).toContain("form");
-    expect(keys).toContain("answer");
-    expect(keys.has("ended")).toBe(false);
+    const keys = galleryKey(results, false).map((e) => e.key);
+    expect(keys).toEqual(pathKeyOf(results, "mini").map((e) => e.key));
+    expect(keys).toContain("read");
+    expect(keys.includes("ended")).toBe(false);
     expect(new Set(galleryKey(results, true).map((e) => e.key))).toContain("ended");
   });
 
   it("draws a gene that answers nothing as its life, to its last release, and an empty answer", () => {
-    const ended = told.cases.find((c) => c.result && !sketchOf(c.result));
+    const ended = told.cases.find((c) => c.result && !lineageOf(c.result));
     expect(ended?.kind).toBe("retired");
     expect(lastRelease([[68, 75]])).toBe(75);
     expect(

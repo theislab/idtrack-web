@@ -17,7 +17,7 @@ import docs from "../src/generated/idtrack_docs.json";
 import { outcomeWords, referenceRis, referenceText } from "../src/lib/answerProvenance";
 import { evidenceOf } from "../src/lib/evidence";
 import { answerFacts, examplesOf, placeholderOf, plainClause } from "../src/lib/home/examples";
-import { sketchOf } from "../src/lib/path/sketch";
+import { lineageOf } from "../src/lib/path/lineage";
 import { convolution, journeySteps } from "../src/lib/path/steps";
 import { HORIZONTAL_METRICS, layoutPath } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
@@ -344,7 +344,7 @@ describe("the examples of Convert", () => {
 
   it("say what each path holds in one plain clause, counted from its steps, with no term of the method", () => {
     const merge = load("convert_showcase_merge");
-    const sketch = sketchOf(merge);
+    const sketch = lineageOf(merge);
     const steps = journeySteps(merge).filter((s) => s.kind === "history");
     const splits = steps.filter((s) => s.splits > 0).length;
     const merges = steps.filter((s) => s.merges > 0).length;

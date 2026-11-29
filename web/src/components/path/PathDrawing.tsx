@@ -1,0 +1,662 @@
+// The path drawing (DESIGN.md, "The path drawing"): every drawing of one identifier's lineage on the site is this one
+// component, at one of three scales: `mini` (a sketch beside words), `row` (one journey among several on one rule, or
+// on a card), `full` (the one path of a page). It draws the layout of lib/path/layout.ts and nothing else; a page asks
+// only which candidate is drawn strong, which step is lit (the answer's shared highlight), whether the pen draws it,
+// and to be told of a knot pointed at or focused. Pointing at a knot or focusing it shows its reading as a hint; a
+// press does nothing more (a page that leads on from a step says so in a link or a button beside the drawing). No
+// page passes geometry, colours or glyphs.
+//
+// Crisp on every screen: its lines are laid out on whole device pixels for the screen's pixel ratio, and the drawing is
+// moved by the fraction of a pixel at which the page places it. The pen draws it once (usePen.ts): the context first,
+// then the walk from the release read to the answer, each knot tied as the pen passes it.
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from "react";
+import type { ConversionResult } from "../../api/types";
+import { lineageOf, type Lineage } from "../../lib/path/lineage";
+import {
+  layoutDown,
+  layoutPath,
+  PHONE_FRAME,
+  ruleLayout,
+  type DrawnKnot,
+  type DownRule,
+  type DrawnRule,
+  type LayoutOptions,
+  type PathLayout,
+  type PathScale,
+} from "../../lib/path/layout";
+import type { Elastic } from "../../lib/path/elastic";
+import type { Highlight } from "../../lib/highlight";
+import { useLitKey, litKey } from "../../lib/lit";
+import { stepSentence } from "../../lib/path/steps";
+import type { Band } from "../figure/releases";
+import { ruleSpan } from "../figure/gutter";
+import { placeYears } from "../figure/labels";
+import { Pen } from "../figure/Pen";
+import { penRole } from "../figure/penRole";
+import { usePen, type PenControl, type PenStart } from "../figure/usePen";
+import { useYearRow } from "../../lib/useYearRow";
+import type { YearMark } from "../../lib/releaseDates";
+import { Mark } from "./marks";
+import { f } from "../../lib/path/geometry";
+
+export interface PathStepEvent {
+  /** The knot (the same key in every drawing of the answer) and the first step of `journeySteps` it stands for. */
+  knot: string;
+  step: number | null;
+  how: "point" | "focus";
+  /** The knot's reading, as its hint says it. */
+  text: string;
+}
+
+export interface PathDrawingProps {
+  result: ConversionResult;
+  scale: PathScale;
+  /** The drawing's width in px (a miniature's at least 96), and a miniature's height. */
+  width: number;
+  height?: number;
+  /** The graph's assemblies, named at full scale. */
+  bands?: readonly Band[];
+  /** A row's labels (the row lit or in focus). */
+  labels?: boolean;
+  /** Every candidate drawn (full), not the best six. */
+  allCandidates?: boolean;
+  /** The candidate drawn strong (its place in the api's `candidates`). */
+  strongCandidate?: number | null;
+  /** The answer's shared highlight: its lit step rings its knot, its lit candidate is drawn strong. */
+  highlight?: Highlight;
+  /** A row on a plate draws on the plate's shared rule (lib/path/plate.ts) and without a rule of its own. */
+  shared?: Elastic;
+  /** The rule starts at the plate's gutter (full: always; a row beside its id and kind in the gutter). */
+  gutter?: boolean;
+  /** The drawing in the context's ink (a case in the palette not in hand), or receding (another row pointed at). */
+  tone?: "ink" | "context";
+  dimmed?: boolean;
+  /** When the pen draws it (none: it stands drawn). */
+  pen?: PenStart;
+  penKey?: string;
+  onPen?: (pen: PenControl | null) => void;
+  svgRef?: (element: SVGSVGElement | null) => void;
+  /** The image's accessible name (a miniature); none: hidden from a screen reader, its words beside it. */
+  label?: string;
+  /** One tab stop whose arrow keys go along the walk, each knot named; pointing at a knot or focusing it shows its
+   *  reading as a hint (a press does nothing more). A drawing inside a link is never interactive. */
+  interactive?: boolean;
+  /** Told of a knot pointed at or focused (null: none any more), so that the page lights what belongs to it. */
+  onStep?: (event: PathStepEvent | null) => void;
+  className?: string;
+}
+
+/** The screen's pixel ratio, followed as it changes (a window moved to another screen, a zoom). */
+function useDevicePixelRatio(): number {
+  const subscribe = useCallback((tell: () => void) => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => undefined;
+    let media: MediaQueryList | null = null;
+    const watch = () => {
+      media?.removeEventListener("change", onChange);
+      media = window.matchMedia(`(resolution: ${String(window.devicePixelRatio)}dppx)`);
+      media.addEventListener("change", onChange);
+    };
+    const onChange = () => {
+      watch();
+      tell();
+    };
+    watch();
+    return () => media?.removeEventListener("change", onChange);
+  }, []);
+  return useSyncExternalStore(
+    subscribe,
+    () => (typeof window === "undefined" ? 1 : window.devicePixelRatio || 1),
+    () => 1,
+  );
+}
+
+/** The fraction of a device pixel at which the page places the drawing, undone by moving its marks. */
+function usePixelOffset(ref: React.RefObject<SVGSVGElement | null>, dpr: number, layout: PathLayout | null) {
+  const [offset, setOffset] = useState<[number, number]>([0, 0]);
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    if (!svg || typeof svg.getBoundingClientRect !== "function") return;
+    const measure = () => {
+      const box = svg.getBoundingClientRect();
+      const fx = (box.left * dpr) % 1;
+      const fy = (box.top * dpr) % 1;
+      const next: [number, number] = [-(fx > 0.5 ? fx - 1 : fx) / dpr, -(fy > 0.5 ? fy - 1 : fy) / dpr];
+      setOffset((o) => (Math.abs(o[0] - next[0]) < 0.01 && Math.abs(o[1] - next[1]) < 0.01 ? o : next));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    observer?.observe(document.body);
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, [ref, dpr, layout]);
+  return offset;
+}
+
+/** A knot's name for a screen reader: its step in Ensembl's terms, or the release read and the answer. */
+function knotName(lineage: Lineage, knot: DrawnKnot): string {
+  const k = knot.source;
+  const step = k.steps[0] !== undefined ? lineage.steps[k.steps[0]] : undefined;
+  const lane = lineage.lanes[k.lane]?.label ?? "";
+  switch (k.kind) {
+    case "read":
+    case "read-external":
+      return `Read at release ${String(lineage.read)}: ${k.name ?? lane}${k.kind === "read-external" ? ", through another database" : ""}, as ${lane}.`;
+    case "answer":
+    case "answer-external":
+      return `The answer at release ${String(lineage.answered)}: ${k.name ?? lane}.`;
+    case "no-answer":
+      return `No id to answer with at release ${String(lineage.answered)}.`;
+    default:
+      return step
+        ? stepSentence(step, {
+            backward: lineage.back,
+            assembly: k.crossing ? [String(k.crossing[0]), String(k.crossing[1])] : null,
+          })
+        : lane;
+  }
+}
+
+/** The layout of a drawing for its props and the screen's pixel ratio. */
+function useLayout(
+  lineage: Lineage | null,
+  { scale, width, height, bands, labels, allCandidates = false, shared, gutter = scale === "full" }: PathDrawingProps,
+  dpr: number,
+): PathLayout | null {
+  const span = ruleSpan(width);
+  const x0 = scale === "mini" ? undefined : gutter ? span.x0 : 0;
+  const x1 = scale === "mini" ? undefined : span.x1;
+  return useMemo(() => {
+    if (!lineage) return null;
+    const options: LayoutOptions = {
+      scale,
+      width: scale === "mini" ? Math.max(96, width) : width,
+      labels: labels === true,
+      allCandidates,
+      dpr,
+    };
+    if (height !== undefined) options.height = height;
+    if (x0 !== undefined && x1 !== undefined) Object.assign(options, { x0, x1 });
+    if (bands) options.bands = bands;
+    if (shared) Object.assign(options, { shared, rule: false });
+    // A full drawing in a frame narrower than a plate's gutter and rule runs down the page.
+    return scale === "full" && width < PHONE_FRAME ? layoutDown(lineage, options) : layoutPath(lineage, options);
+  }, [lineage, scale, width, height, x0, x1, labels, bands, allCandidates, shared, dpr]);
+}
+
+/** The answer's shared highlight, read (its step is a step of the api's path; its candidate a place in `candidates`). */
+function useHighlight(highlight: Highlight | undefined): { step: number | null; candidate: number | null } {
+  const subscribe = highlight?.subscribe ?? noSubscribe;
+  const step = useSyncExternalStore(
+    subscribe,
+    () => highlight?.step() ?? null,
+    () => null,
+  );
+  const candidate = useSyncExternalStore(
+    subscribe,
+    () => highlight?.candidate() ?? null,
+    () => null,
+  );
+  return { step, candidate };
+}
+
+/** The knot in focus and the knot pointed at, the keyboard along the walk, and the hint they show. */
+function useKnots(count: number, tell: (i: number | null, how: PathStepEvent["how"]) => void) {
+  const [focusAt, setFocus] = useState<number | null>(null);
+  const [pointed, setPointed] = useState<number | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const focus = focusAt !== null && focusAt < count ? focusAt : null;
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      setHidden(true);
+      return;
+    }
+    const steps: Record<string, (at: number) => number> = {
+      ArrowRight: (at) => at + 1,
+      ArrowDown: (at) => at + 1,
+      ArrowLeft: (at) => at - 1,
+      ArrowUp: (at) => at - 1,
+      Home: () => 0,
+      End: () => count - 1,
+    };
+    const move = steps[event.key];
+    if (!move || !count) return;
+    event.preventDefault();
+    const next = Math.min(count - 1, Math.max(0, move(focus ?? -1)));
+    setFocus(next);
+    setHidden(false);
+    tell(next, "focus");
+  };
+  const point = (i: number | null) => {
+    setPointed(i);
+    setHidden(false);
+    tell(i, "point");
+  };
+  const blur = () => {
+    setFocus(null);
+  };
+  const hinted = hidden ? null : (pointed ?? focus);
+  return { focus, pointed, hinted, onKey, point, blur };
+}
+
+/** The pen of a drawing (usePen.ts): drawn once a key, told to the page (`onPen`). */
+function usePathPen(own: React.RefObject<SVGSVGElement | null>, props: PathDrawingProps, drawn: boolean): void {
+  const { result, scale, pen, penKey, onPen } = props;
+  const key = penKey ?? `path|${scale}|${result.query_id}|${String(result.from_release)}|${String(result.to_release)}`;
+  const control = usePen(own, { key: pen && drawn ? key : null, start: pen ?? "call" });
+  useLayoutEffect(() => {
+    if (!onPen) return;
+    onPen(control);
+    return () => {
+      onPen(null);
+    };
+  }, [onPen, control]);
+}
+
+export function PathDrawing(props: PathDrawingProps) {
+  const { result, scale, width, highlight, tone = "ink", dimmed = false, svgRef, label } = props;
+  const { interactive = false, onStep, strongCandidate = null, className = "" } = props;
+  const lineage = useMemo(() => lineageOf(result), [result]);
+  const dpr = useDevicePixelRatio();
+  const layout = useLayout(lineage, props, dpr);
+  const own = useRef<SVGSVGElement | null>(null);
+  usePathPen(own, props, layout !== null);
+  const offset = usePixelOffset(own, dpr, layout);
+  const years = useYearRow(layout?.rule?.releases ?? NO_RELEASES, width);
+  const lit = useHighlight(highlight);
+  const apiSteps = useMemo(() => bestSteps(result), [result]);
+  const knots = layout?.knots ?? NO_KNOTS;
+  const tell = (i: number | null, how: PathStepEvent["how"]) => {
+    const k = i === null ? undefined : knots[i];
+    if (!onStep || !lineage) return;
+    onStep(
+      k ? { knot: k.key, step: apiSteps[k.source.steps[0] ?? -1] ?? null, how, text: knotName(lineage, k) } : null,
+    );
+  };
+  const focus = useKnots(knots.length, tell);
+  // A miniature whose box is too small for its marks to stand apart is not drawn.
+  if (!lineage || !layout || (scale === "mini" && layout.tight)) return null;
+  const ringed = ringedKnots(knots, [focus.focus, focus.pointed], lit.step, apiSteps);
+  const strong = strongCandidate ?? lit.candidate;
+  const id = `pd-${result.query_id.replace(/[^A-Za-z0-9_-]/g, "_")}-${scale}`;
+  const hint = focus.hinted === null || !interactive ? undefined : knots[focus.hinted];
+  const drawing = (
+    <svg
+      ref={(element) => {
+        own.current = element;
+        svgRef?.(element);
+      }}
+      className={`pd pd--${scale} pd--${tone}${dimmed ? " pd--dimmed" : ""} ${className}`}
+      width={layout.width}
+      height={layout.height}
+      viewBox={`0 0 ${f(layout.width)} ${f(layout.height)}`}
+      {...svgRole({ label, interactive, id, focus: focus.focus, hinted: hint !== undefined, query: result.query_id })}
+      onKeyDown={interactive ? focus.onKey : undefined}
+      onBlur={interactive ? focus.blur : undefined}
+      onPointerLeave={interactive ? () => focus.point(null) : undefined}
+      data-scale={scale}
+    >
+      <g transform={offset[0] || offset[1] ? `translate(${f(offset[0])},${f(offset[1])})` : undefined}>
+        <Context layout={layout} years={years} strong={strong} />
+        <Walk layout={layout} lineage={lineage} />
+        <Knots layout={layout} lineage={lineage} id={id} interactive={interactive} point={focus.point} />
+        <Texts layout={layout} />
+        {[...ringed].map((i) => {
+          const k = knots[i];
+          return k ? (
+            <circle key={`ring-${k.key}`} className="pd-ring" cx={f(k.x)} cy={f(k.y)} r={f(ringR(k))} />
+          ) : null;
+        })}
+        {layout.track ? <path className="pd-track" d={layout.track} {...penRole("track")} /> : null}
+        <Pen />
+      </g>
+    </svg>
+  );
+  if (!interactive) return drawing;
+  return (
+    <div className="pd-frame">
+      {drawing}
+      {hint ? (
+        <div className="fig-note pd-hint" role="tooltip" id={`${id}-hint`} style={hintPlace(hint, layout)}>
+          {knotName(lineage, hint)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The drawing's role for a screen reader: an image named by `label`, a group whose arrow keys go along the walk
+ *  (interactive), or hidden where its words stand beside it. */
+function svgRole({
+  label,
+  interactive,
+  id,
+  focus,
+  hinted,
+  query,
+}: {
+  label: string | undefined;
+  interactive: boolean;
+  id: string;
+  focus: number | null;
+  hinted: boolean;
+  query: string;
+}) {
+  if (!interactive)
+    return label === undefined
+      ? { "aria-hidden": "true" as const, focusable: "false" as const }
+      : { role: "img", "aria-label": label, focusable: "false" as const };
+  return {
+    role: "group",
+    "aria-label": label ?? `The path of ${query}; the arrow keys go along it.`,
+    "aria-activedescendant": focus === null ? undefined : `${id}-k${String(focus)}`,
+    "aria-describedby": hinted ? `${id}-hint` : undefined,
+    tabIndex: 0,
+    focusable: "true" as const,
+  };
+}
+
+/** The api's index of each step of the best path (`journeySteps`' places), to read the answer's shared highlight. */
+function bestSteps(result: ConversionResult): number[] {
+  const best = result.candidates.find((c) => c.best);
+  return best ? [...best.path, ...best.final_path] : [];
+}
+
+/** The knots ringed: in focus, pointed at, and those that hold the step the answer's highlight lights. */
+function ringedKnots(
+  knots: readonly DrawnKnot[],
+  held: readonly (number | null)[],
+  step: number | null,
+  apiSteps: readonly number[],
+): Set<number> {
+  const out = new Set(held.filter((i): i is number => i !== null));
+  if (step !== null) knots.forEach((k, i) => (k.source.steps.some((s) => apiSteps[s] === step) ? out.add(i) : null));
+  return out;
+}
+
+/** A ring round a knot: its mark's reach and 3 px. */
+const ringR = (k: DrawnKnot) => Math.max(k.box.x1 - k.x, k.box.y1 - k.y) + 3;
+
+/** Where a knot's hint stands: under the knot, inside the drawing's width. */
+function hintPlace(k: DrawnKnot, layout: PathLayout): { left: number; top: number; width: number } {
+  const width = Math.min(280, layout.width - 8);
+  const left = Math.max(4, Math.min(layout.width - width - 4, k.x - width / 2));
+  return { left, top: k.box.y1 + 10, width };
+}
+
+/** The context, drawn first (the pen shows it at once): the assemblies, the rule, the loose ends, the candidates. */
+function Context({ layout, years, strong }: { layout: PathLayout; years: readonly YearMark[]; strong: number | null }) {
+  return (
+    <>
+      {layout.assemblies.map((a) => (
+        <g key={`asm-${f(a.x)}`} className="pd-assembly" {...penRole("context")}>
+          {layout.down ? (
+            <line className="fig-band__edge" x1={a.y0} x2={a.y1} y1={a.x} y2={a.x} />
+          ) : (
+            <line className="fig-band__edge" x1={a.x} x2={a.x} y1={a.y0} y2={a.y1} />
+          )}
+          {a.name ? (
+            <text className="fig-band__name" x={f(a.name.x)} y={f(a.name.y)}>
+              {a.name.text}
+            </text>
+          ) : null}
+        </g>
+      ))}
+      {layout.rule && layout.elastic ? <Rule rule={layout.rule} el={layout.elastic} years={years} /> : null}
+      {layout.down ? <RuleDown rule={layout.down} /> : null}
+      {layout.loose.map((l) => (
+        <path key={`${l.knot}-${l.side}-${String(l.j)}`} className="pd-loose" d={l.d} {...penRole("context")} />
+      ))}
+      {layout.candidates.map((c) => (
+        <g
+          key={`cand-${String(c.index)}`}
+          className={`pd-candidate${c.tie ? " pd-candidate--tie" : ""}${strong === c.index ? " pd-candidate--strong" : ""}`}
+          data-candidate={c.index}
+          {...penRole("context")}
+        >
+          <path className="pd-candidate__thread" d={c.d} />
+          <rect className="pd-candidate__end" x={f(c.x - 3)} y={f(c.y - 3)} width={6} height={6} />
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** The walk: its halo (full), its pieces in the walk's order (drawn by the pen), an id lit on the page, the folds. */
+function Walk({ layout, lineage }: { layout: PathLayout; lineage: Lineage }) {
+  const lit = useLitKey();
+  return (
+    <>
+      {layout.scale === "full"
+        ? layout.pieces.map((p) => <path key={`halo-${String(p.order)}`} className="pd-thread-halo" d={p.d} />)
+        : null}
+      {layout.pieces.map((p) => (
+        <path
+          key={`piece-${String(p.order)}`}
+          className={`${p.dashed ? "pd-bridge" : "pd-thread"}${p.strong ? " pd-thread--strong" : ""}`}
+          d={p.d}
+          {...penRole("path", p.order)}
+        />
+      ))}
+      {layout.lanes.map((l, i) => {
+        const laneId = lineage.lanes[i]?.id;
+        if (!laneId || lit !== litKey(laneId)) return null;
+        return <line key={`lit-${laneId}`} className="pd-lit" x1={l.x0} x2={l.x1} y1={l.y} y2={l.y} data-lit="" />;
+      })}
+      {layout.folds.flatMap((fo) =>
+        fo.ys.map((y) =>
+          layout.down ? (
+            <g key={`fold-${String(fo.a)}-${f(y)}`} className="pd-fold" {...penRole("context")}>
+              <line className="pd-fold__halo" x1={y} x2={y} y1={fo.x - 3} y2={fo.x + 3} />
+              <path
+                className="pd-fold__mark"
+                d={`M${f(y - 4)},${f(fo.x - 1)}L${f(y + 4)},${f(fo.x - 5)}M${f(y - 4)},${f(fo.x + 5)}L${f(y + 4)},${f(fo.x + 1)}`}
+              />
+            </g>
+          ) : (
+            <g key={`fold-${String(fo.a)}-${f(y)}`} className="pd-fold" {...penRole("context")}>
+              <line className="pd-fold__halo" x1={fo.x - 3} x2={fo.x + 3} y1={y} y2={y} />
+              <path
+                className="pd-fold__mark"
+                d={`M${f(fo.x - 5)},${f(y + 4)}L${f(fo.x - 1)},${f(y - 4)}M${f(fo.x + 1)},${f(y + 4)}L${f(fo.x + 5)},${f(y - 4)}`}
+              />
+            </g>
+          ),
+        ),
+      )}
+    </>
+  );
+}
+
+/** The rule of a drawing that runs down the page: at the left, its numbers at its left. */
+function RuleDown({ rule }: { rule: DownRule }) {
+  return (
+    <g className="fig-axis pd-rule" aria-hidden="true" {...penRole("context")}>
+      {rule.parts.map(([a, b]) => (
+        <line key={`part-${f(a)}`} className="fig-axis__line" x1={rule.x} x2={rule.x} y1={a} y2={b} />
+      ))}
+      {rule.ticks.map((t) => (
+        <line
+          key={`tick-${f(t.y)}`}
+          className="fig-axis__tick"
+          x1={rule.x - (t.long ? 6 : 3)}
+          x2={rule.x}
+          y1={t.y}
+          y2={t.y}
+        />
+      ))}
+      {rule.folds.map((m) => (
+        <path
+          key={`fold-${f(m.y)}`}
+          className="pd-fold__mark"
+          d={`M${f(rule.x - 4)},${f(m.y - 2)}L${f(rule.x + 4)},${f(m.y - 6)}M${f(rule.x - 4)},${f(m.y + 6)}L${f(rule.x + 4)},${f(m.y + 2)}`}
+        />
+      ))}
+      {rule.numbers.map((n) => (
+        <text key={n.key} className="fig-axis__label" x={f(n.x)} y={f(n.y)} textAnchor="end">
+          {n.text}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+/** The knots: each its mark, tied by the pen; in an interactive drawing named, and a hint where pointed at. */
+function Knots({
+  layout,
+  lineage,
+  id,
+  interactive,
+  point,
+}: {
+  layout: PathLayout;
+  lineage: Lineage;
+  id: string;
+  interactive: boolean;
+  point: (i: number | null) => void;
+}) {
+  return (
+    <>
+      {layout.knots.map((k, i) => (
+        <g
+          key={k.key}
+          id={interactive ? `${id}-k${String(i)}` : undefined}
+          className="pd-knot"
+          data-knot={k.key}
+          data-step={k.source.steps[0]}
+          data-steps={k.source.steps.join(" ")}
+          role={interactive ? "img" : undefined}
+          aria-label={interactive ? knotName(lineage, k) : undefined}
+          onPointerEnter={interactive ? () => point(i) : undefined}
+        >
+          {interactive ? (
+            <rect
+              className="fig-hit"
+              x={k.box.x0 - 4}
+              y={k.box.y0 - 4}
+              width={k.box.x1 - k.box.x0 + 8}
+              height={k.box.y1 - k.box.y0 + 8}
+            />
+          ) : null}
+          <Mark
+            kind={k.kind}
+            x={k.x}
+            y={k.y}
+            scale={layout.scale}
+            angle={k.angle}
+            framed={k.framed}
+            loopHalf={k.loopHalf}
+            down={layout.down !== null}
+            pen={penRole("knot")}
+          />
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** The labels, each in its role's ink, over a halo of the ground. */
+function Texts({ layout }: { layout: PathLayout }) {
+  return (
+    <>
+      {layout.labels.map((l) => (
+        <text
+          key={l.key}
+          className={`fig-text pd-label pd-label--${l.role}${l.face === "sans" ? " fig-text--sans" : ""}${l.strong ? " fig-text--strong" : ""}`}
+          x={f(l.x)}
+          y={f(l.y)}
+          textAnchor={l.anchor}
+          {...penRole(l.role === "lane" || l.role === "name" || l.role === "through" ? "label" : "context")}
+        >
+          {l.text}
+        </text>
+      ))}
+    </>
+  );
+}
+
+const NO_KNOTS: readonly DrawnKnot[] = [];
+const NO_RELEASES: readonly number[] = [];
+const noSubscribe = () => () => undefined;
+
+/** The rule of a plate of rows (lib/path/plate.ts, `plateRule`), drawn once under them: the same rule as a full
+ *  drawing's, the releases read and answered of no one row marked. Its height is `PATH_RULE_HEIGHT`. */
+export function PathRule({ rule: el, width }: { rule: Elastic; width: number }) {
+  const dpr = useDevicePixelRatio();
+  const rule = useMemo(() => ruleLayout(null, el, 0.5, true, dpr), [el, dpr]);
+  const years = useYearRow(rule.releases, width);
+  return (
+    <svg className="pd-plate-rule" width={width} height={PATH_RULE_HEIGHT} aria-hidden="true" focusable="false">
+      <Rule rule={rule} el={el} years={years} />
+    </svg>
+  );
+}
+
+/** The height of a plate's rule with its numbers and its row of years, px. */
+export const PATH_RULE_HEIGHT = 40;
+
+/** A drawing's rule: the hairline cut at its folds, a tick a busy release, its numbers, the folds' marks and counts,
+ *  the row of years. */
+function Rule({
+  rule,
+  el,
+  years,
+}: {
+  rule: DrawnRule;
+  el: Elastic;
+  years: readonly { release: number; year: number }[];
+}) {
+  const yearsPlaced = years.length ? placeYears(years, (r) => el.x(r, 0), [el.x0, el.x1]) : null;
+  return (
+    <g className="fig-axis pd-rule" aria-hidden="true" {...penRole("context")}>
+      {rule.parts.map(([a, b]) => (
+        <line key={`part-${f(a)}`} className="fig-axis__line" x1={a} x2={b} y1={rule.y} y2={rule.y} />
+      ))}
+      {rule.ticks.map((t) => (
+        <line
+          key={`tick-${f(t.x)}`}
+          className="fig-axis__tick"
+          x1={t.x}
+          x2={t.x}
+          y1={rule.y}
+          y2={rule.y + (t.long ? 6 : 3)}
+        />
+      ))}
+      {rule.folds.map((m) => (
+        <g key={`fold-${f(m.x)}`}>
+          <path
+            className="pd-fold__mark"
+            d={`M${f(m.x - 6)},${f(rule.y + 4)}L${f(m.x - 2)},${f(rule.y - 4)}M${f(m.x + 2)},${f(rule.y + 4)}L${f(m.x + 6)},${f(rule.y - 4)}`}
+          />
+          {m.count ? (
+            <text className="fig-axis__year" x={f(m.count.x)} y={f(m.count.y)} textAnchor="middle">
+              {m.count.text}
+            </text>
+          ) : null}
+        </g>
+      ))}
+      {rule.numbers.map((n) => (
+        <text key={n.key} className="fig-axis__label" x={f(n.x)} y={f(n.y)} textAnchor="middle">
+          {n.text}
+        </text>
+      ))}
+      {yearsPlaced
+        ? [...yearsPlaced.values()].map((p) => (
+            <text key={`year-${p.key}`} className="fig-axis__year" x={f(p.x)} y={f(rule.yearsY)} textAnchor={p.anchor}>
+              {p.text}
+            </text>
+          ))
+        : null}
+    </g>
+  );
+}

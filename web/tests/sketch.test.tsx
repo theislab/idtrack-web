@@ -7,13 +7,12 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode, useRef } from "react";
 import type { ConversionResult } from "../src/api/types";
-import { glyphOf } from "../src/components/figure/glyph";
 import { PathSketch } from "../src/components/figure/PathSketch";
 import { Pen } from "../src/components/figure/Pen";
 import { penRole } from "../src/components/figure/penRole";
 import { usePen, type PenControl } from "../src/components/figure/usePen";
 import { DRAW_MAX_MS, DRAW_MIN_MS, drawDuration, PEN_PACE, penTiming, RING_MS, CONTEXT_MS } from "../src/lib/motion";
-import { sketchOf } from "../src/lib/path/sketch";
+import { lineageOf } from "../src/lib/path/lineage";
 import { journeySteps } from "../src/lib/path/steps";
 import { fixture, ORGANISMS, recorded, showcaseAnswers } from "./fixtures";
 
@@ -42,28 +41,20 @@ function genesOfPath(result: ConversionResult): string[] {
 afterEach(cleanup);
 
 describe("the sketch of a best path", () => {
-  const answers = showcaseFixtures().filter((a) => sketchOf(a.result) !== null);
+  const answers = showcaseFixtures().filter((a) => lineageOf(a.result) !== null);
 
   it("is drawn for every showcase answer with a path", () => {
     expect(answers.length).toBeGreaterThanOrEqual(30);
   });
 
-  it("has one lane per stable gene id of the best path and one knot per step, each in its glyph", () => {
+  it("has one lane per stable gene id of the best path", () => {
     for (const { name, result } of answers) {
-      const model = sketchOf(result);
-      expect(model?.lanes.map((l) => l.id).sort(), name).toEqual(genesOfPath(result));
-      const steps = journeySteps(result);
       expect(
-        model?.knots.map((k) => k.index),
+        lineageOf(result)
+          ?.lanes.map((l) => l.id)
+          .sort(),
         name,
-      ).toEqual(steps.map((_, i) => i));
-      const kinds = new Map((result.path?.nodes ?? []).map((n) => [n.id, n.kind]));
-      expect(
-        model?.knots.map((k) => k.glyph),
-        name,
-      ).toEqual(steps.map((s) => glyphOf(s, s.source === null ? undefined : kinds.get(s.source))));
-      // Every link stands in Ensembl's direction, from the earlier release to the later.
-      for (const link of model?.links ?? []) expect(link.from, name).toBeLessThanOrEqual(link.to);
+      ).toEqual(genesOfPath(result));
     }
   });
 
@@ -71,27 +62,24 @@ describe("the sketch of a best path", () => {
     for (const name of ["convert_showcase_merge", "convert_showcase_bridge"]) {
       const result = load("homo_sapiens", name);
       const best = result.candidates.find((c) => c.best);
-      expect(
-        sketchOf(result)?.links.filter((l) => l.bridge),
-        name,
-      ).toHaveLength(best?.bridges ?? 0);
+      const { container, unmount } = render(<PathSketch result={result} width={160} height={28} />);
+      expect(container.querySelectorAll(".pd-bridge"), name).toHaveLength(best?.bridges ?? 0);
+      unmount();
     }
   });
 
-  it("renders the model: its lanes, its knots, the ends where no step marks them, and the pen's layer", () => {
+  it("renders the lineage: its knots in the order of the walk, the walk for the pen, the pen's layer", () => {
     for (const { name, result } of answers.slice(0, 12)) {
-      const model = sketchOf(result);
+      const lineage = lineageOf(result);
       const { container, unmount } = render(<PathSketch result={result} width={160} height={28} />);
-      const lanes = [...container.querySelectorAll(".sketch__lane")].map((l) => l.getAttribute("data-id"));
-      expect(lanes.sort(), name).toEqual(model?.lanes.map((l) => l.id).sort());
-      const knots = [...container.querySelectorAll(".sketch__knot")].map((k) => k.getAttribute("data-glyph"));
-      expect(knots, name).toEqual(model?.knots.map((k) => k.glyph));
-      expect(container.querySelectorAll('[data-pen="path"]').length, name).toBe(
-        (model?.lanes.length ?? 0) + (model?.links.length ?? 0),
-      );
+      const knots = [...container.querySelectorAll(".pd-knot")].map((k) => k.getAttribute("data-knot"));
+      expect(knots, name).toEqual(lineage?.knots.map((k) => k.key));
+      expect(container.querySelectorAll('[data-pen="path"]').length, name).toBeGreaterThan(0);
+      expect(container.querySelector('[data-pen="track"]'), name).not.toBeNull();
       expect(container.querySelector("[data-pen-layer]"), name).not.toBeNull();
-      // An image hidden from a screen reader unless it is named.
+      // An image hidden from a screen reader unless it is named; inert (no tab stop, no hint).
       expect(container.querySelector("svg")?.getAttribute("aria-hidden"), name).toBe("true");
+      expect(container.querySelector("[tabindex]"), name).toBeNull();
       unmount();
     }
   });
