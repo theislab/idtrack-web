@@ -595,8 +595,8 @@
   font-weight: var(--weight-medium);
 }
 
-/* Every action of the verdict is a quiet word: no frame ("Show all", the tie's guidance, Copy and Cite alike). */
-.result--v2 .answer-panel .button--quiet {
+/* Every quiet action of an answer is a word: no frame ("Show all", the tie's guidance, Copy and Cite, "Draw all"). */
+.result--v2 .button--quiet {
   border-width: 0;
 }
 

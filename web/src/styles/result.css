@@ -420,9 +420,8 @@
   gap: var(--space-2);
   max-width: 920px;
   color: var(--ink-2);
-  padding: var(--space-3) var(--space-4);
-  background: var(--surface-sunk);
-  border-radius: var(--radius);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
 }
 
 .answer__other-genes {
@@ -539,20 +538,16 @@
   flex-direction: column;
   gap: 3px;
   height: 100%;
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-sunk);
+  padding: var(--space-3) 0 var(--space-4);
+  border-top: 1px solid var(--line);
   color: var(--ink-1);
   text-decoration: none;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
+  transition: border-color 0.15s;
 }
 
+/* A stage of the anatomy is a column on the paper under a hairline; a stage that opens a tab darkens its hairline. */
 a.anatomy__link:hover {
-  border-color: var(--ink-3);
-  background: var(--surface);
+  border-top-color: var(--ink-3);
 }
 
 .anatomy__name {
@@ -1870,10 +1865,10 @@ a.anatomy__link:hover .anatomy__go {
 
 /* ---- e: how the identifier was read --------------------------------------------------------------------------- */
 
+/* How it was read: facts on the paper, a hairline over them (a fact has no tile). */
 .result__details .readouts {
-  background: var(--surface-sunk);
-  border-radius: var(--radius);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) 0 0;
+  border-top: 1px solid var(--line);
 }
 
 .reading-part {
@@ -2093,7 +2088,7 @@ a.anatomy__link:hover .anatomy__go {
   }
 
   .result__details .readouts {
-    padding: var(--space-3);
+    padding: var(--space-3) 0 0;
   }
 }
 
@@ -2679,10 +2674,8 @@ a.anatomy__link:hover .anatomy__go {
   gap: var(--space-1);
 }
 
+/* The life's drawing lies on the paper, as every figure: no frame, no ground of its own. */
 .life__figure {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
   min-width: 0;
 }
 
