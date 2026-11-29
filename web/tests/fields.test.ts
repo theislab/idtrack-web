@@ -591,6 +591,9 @@ describe("the lineages' still on a 2D canvas", () => {
     const before = puts.length;
     field.resize(0, 0, flatFrame(0, 0, 0, 0));
     field.resize(800, 400, flatFrame(10, 790, 10, 390));
+    // Nor does a change smaller than half a device pixel (a box measured a fraction of a pixel otherwise).
+    field.resize(800.2, 400, flatFrame(10.2, 790.2, 10, 390));
+    field.resize(800, 400, flatFrame(10, 790, 10, 390));
     vi.advanceTimersByTime(5000);
     expect(puts.length).toBe(before);
     // A pan along time moves the bitmap held at once, and the still is drawn again once the pan rests.

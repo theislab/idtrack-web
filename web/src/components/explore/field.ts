@@ -1255,14 +1255,16 @@ interface Placed extends Layer {
   frame: FieldFrame;
 }
 
-/** The horizontal shift (CSS px) that takes place `a` to place `b`: 0 where they are the same, null where `b` is not
- *  `a` moved along the time axis alone (a pan of the History field's view). */
-function shiftOf(a: FieldPlace, b: FieldPlace): number | null {
+/** The horizontal shift (CSS px) that takes place `a` to place `b`: 0 where they are the same to within `tolerance`
+ *  (half a device pixel: no change the drawing could show), null where `b` is not `a` moved along the time axis alone
+ *  (a pan of the History field's view). */
+function shiftOf(a: FieldPlace, b: FieldPlace, tolerance: number): number | null {
   const frames = [a.axis, ...a.frames];
   const others = [b.axis, ...b.frames];
   if (frames.length !== others.length) return null;
-  const dx = b.axis.far.x - a.axis.far.x;
-  const near = (p: number, q: number) => Math.abs(p - q) < 1e-6;
+  const along = b.axis.far.x - a.axis.far.x;
+  const dx = Math.abs(along) < tolerance ? 0 : along;
+  const near = (p: number, q: number) => Math.abs(p - q) < tolerance;
   const moved = frames.every((f, i) => {
     const g = others[i];
     return (
@@ -1374,7 +1376,11 @@ function createStill<P>(
       // A field given no size (its tab hidden) is not drawn: the bitmap it holds stays for its return.
       if (w < 1 || h < 1) return;
       const place = placeOf(p);
-      const shift = drawn && w === size.w && h === size.h ? shiftOf(size.place, place) : null;
+      // The same backing store and the same place to within half a device pixel: nothing the drawing could show.
+      const now = devicePixels(w, h);
+      const was = devicePixels(size.w, size.h);
+      const same = drawn && now.width === was.width && now.height === was.height;
+      const shift = same ? shiftOf(size.place, place, 0.5 / now.dpr) : null;
       size = { w, h, place };
       if (shift === 0) return;
       if (shift !== null) translate(shift);
