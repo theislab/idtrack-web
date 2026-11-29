@@ -545,22 +545,18 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
     () => ({ onReadAt: (r: InferredRelease) => again(r), onReadEach: () => again(null), before }),
     [again, before],
   );
-  const openForm = (focus: "list" | "to") => {
+  // The form opened again, the focus in the list.
+  const openForm = () => {
     setFormOpen(true);
-    if (focus === "to") setSettingOpen(true);
     window.requestAnimationFrame(() => {
-      const to = document.querySelector<HTMLInputElement>('#batch-setting input[data-release="to"]');
-      if (focus === "to" && to) {
-        to.focus({ preventScroll: true });
-        to.scrollIntoView({ block: "center" });
-      } else list.current?.focus();
+      list.current?.focus();
     });
   };
   // The answer's head says the list and its setting, and its Change opens the form with the setting unfolded and the
   // focus in the list.
   const changeSetting = useCallback(() => {
     setSettingOpen(true);
-    openForm("list");
+    openForm();
   }, []);
   const folds = run.state !== "idle" && run.state !== "cancelled" && !formOpen;
 
@@ -575,7 +571,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
           count={run.request.identifiers.length}
           lines={batch.source?.places?.length ?? null}
           onOpen={() => {
-            openForm("list");
+            openForm();
           }}
         />
       ) : null}
