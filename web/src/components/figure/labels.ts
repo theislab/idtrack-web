@@ -47,17 +47,6 @@ export function textWidth(text: string, size = FIG_TEXT, face: Face = "mono", we
   return width;
 }
 
-/** An identifier shortened to `room` characters, cut in its middle so that its start and its end (the version) stay
- *  readable ("ENSSSCG…08047.2"); `null` when not even six characters fit. Only identifiers are cut, never words. */
-export function middleCut(text: string, room: number): string | null {
-  if (text.length <= room) return text;
-  if (room < 6) return null;
-  const tail = Math.min(text.length - 1, Math.max(3, Math.ceil((room - 1) / 2)));
-  const head = room - 1 - tail;
-  if (head < 2) return `…${text.slice(text.length - (room - 1))}`;
-  return `${text.slice(0, head)}…${text.slice(text.length - tail)}`;
-}
-
 export interface LabelRequest {
   key: string;
   /** Where the label belongs, along the figure's axis of placement (x on a wide drawing). */

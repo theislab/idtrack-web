@@ -19,8 +19,7 @@
 
 .fig-text,
 .fig-band__name,
-.fig-axis__label,
-.fig-label {
+.fig-axis__label {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   font-variant-numeric: tabular-nums slashed-zero;
@@ -35,8 +34,7 @@
   font-family: var(--font-sans);
 }
 
-.fig-text--strong,
-.fig-label--first {
+.fig-text--strong {
   fill: var(--ink-1);
   font-weight: var(--weight-strong);
 }
@@ -211,14 +209,7 @@
   opacity: 0.55;
 }
 
-/* A step that joins two releases or two lanes apart: a line in ink (hue lives at its knots alone); a crossing
-   through an external database, a bridge's arch, dashed ink between its two knots in the external hue. */
-.fig-link {
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-2);
-  fill: none;
-}
-
+/* A crossing through an external database, a bridge's arch: dashed ink between its two knots. */
 .fig-cross {
   stroke: var(--ink-1);
   stroke-width: var(--thread-2);
@@ -229,15 +220,6 @@
 /* ---- Focus and the note --------------------------------------------------------------------------------------- */
 
 /* The figure is one tab stop; the element in focus is ringed by the drawing itself, its note shown. */
-.fig-target {
-  cursor: default;
-  outline: none;
-}
-
-.fig-target:focus-visible {
-  outline: none;
-}
-
 .fig-hit {
   fill: transparent;
 }
@@ -894,8 +876,7 @@ svg [data-lit] {
   .fig-band__name,
   .fig-band__range,
   .fig-axis__label,
-  .fig-axis__year,
-  .fig-label {
+  .fig-axis__year {
     fill: CanvasText;
     stroke: Canvas;
   }
@@ -932,7 +913,6 @@ svg [data-lit] {
   .fig-glyph--form,
   .fig-glyph--read .fig-glyph__shape,
   .fig-glyph--bridge .fig-glyph__shape,
-  .fig-link,
   .fig-cross {
     stroke: CanvasText;
   }

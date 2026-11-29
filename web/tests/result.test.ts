@@ -3,7 +3,7 @@
 // timeline's parts are the words of the step's sentence; a lane's answers fold without losing a candidate.
 import { describe, expect, it } from "vitest";
 import { anatomyOf } from "../src/lib/anatomy";
-import { middleCut, placeLabels, type LabelRequest } from "../src/components/figure/labels";
+import { placeLabels, type LabelRequest } from "../src/components/figure/labels";
 import { pythonFloat } from "../src/lib/numbers";
 import { HORIZONTAL_METRICS, layoutPath } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
@@ -37,12 +37,6 @@ describe("placeLabels", () => {
     }
     expect(placed.size).toBeLessThan(requests.length);
     expect(placed.has("k0")).toBe(true);
-  });
-
-  it("cuts only an identifier, in its middle, keeping its start and its version", () => {
-    expect(middleCut("ENSSSCG00000008047.2", 15)).toBe("ENSSSCG…08047.2");
-    expect(middleCut("TP53", 15)).toBe("TP53");
-    expect(middleCut("ENSSSCG00000008047.2", 5)).toBeNull();
   });
 });
 
