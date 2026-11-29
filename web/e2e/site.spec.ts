@@ -154,7 +154,8 @@ test("the privacy page's table of the browser's storage holds every key the brow
   await page.getByRole("button", { name: "Show the request" }).click();
   const language = page.locator("#first-request").getByRole("tab").nth(1);
   if (await language.count()) await language.click();
-  await page.getByRole("button", { name: /switch to dark/ }).click();
+  // The theme chosen (light, the default, is not kept: from light the press chooses dark).
+  await page.getByRole("button", { name: /mode; switch to/ }).click();
   const held = await page.evaluate(() => [
     ...Object.keys(window.localStorage).map((key) => ({ key, where: "local" })),
     ...Object.keys(window.sessionStorage).map((key) => ({ key, where: "session" })),
@@ -290,8 +291,14 @@ test("an address that leads nowhere: a real thread that ends, named, with its hi
   await expect(plate.locator("figcaption")).toContainText(`GET /api/v1/organisms/${data.organism}/lineages?limit=1500`);
   expect(await page.evaluate(() => (window as unknown as { webgl: number }).webgl)).toBe(0);
   // At most 50 words of the page's own on its first screen.
+  // (What a sighted reader reads: the text kept for screen readers and the drawing's own labels left out, as the
+  // counting rule leaves them out.)
   const words = await page.locator("main").evaluate((main) => {
-    const text = (main as HTMLElement).innerText;
+    const copy = main.cloneNode(true) as HTMLElement;
+    for (const hidden of copy.querySelectorAll(".visually-hidden, svg")) hidden.remove();
+    document.body.append(copy);
+    const text = copy.innerText;
+    copy.remove();
     return text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   });
   expect(words).toBeLessThanOrEqual(50);

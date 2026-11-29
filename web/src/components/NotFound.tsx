@@ -17,7 +17,6 @@ import { href } from "../lib/router";
 import { endedThread, ENDED_LIMIT, roundThread, type EndedThread } from "../lib/site/endedThread";
 import { MOTIF_ENDED as E, MOTIF_LINES, MOTIF_VIEW } from "../lib/site/motif";
 import { useRequest } from "../lib/useRequest";
-import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { ReleaseTicks } from "./figure/axis";
 import { Plate } from "./figure/Plate";
 import { assemblyBands, releaseScale } from "./figure/releases";
@@ -123,7 +122,6 @@ function EndedFigure({ ended }: { ended: Ended }) {
   // The rule's releases at the strip's places (the strip spaces its releases evenly, end to end).
   const step = (frame.near.x - frame.far.x) / Math.max(1, n - 1);
   const scale = releaseScale(layout.releases, frame.far.x - step / 2, frame.far.x - step / 2 + n * step);
-  const years = useYearRow(layout.releases, width);
   useLayoutEffect(() => {
     const element = host.current;
     if (!element || width < 2) return;
@@ -166,14 +164,9 @@ function EndedFigure({ ended }: { ended: Ended }) {
       request={`GET /api/v1/organisms/${organism}/lineages?limit=${String(ENDED_LIMIT)}`}
       summary={`${thread.id}, active from release ${String(thread.first)} to ${String(thread.last)}, drawn among the ${String(others)} gene ids beside it in the graph's lineages; the graph runs to release ${String(layout.releases[n - 1] ?? thread.last)}.`}
       rule={
-        <svg
-          className="notfound__rule"
-          width={width}
-          height={RULE_H + (years.length ? YEAR_ROW : 0)}
-          aria-hidden="true"
-          focusable="false"
-        >
-          <ReleaseTicks scale={scale} y={2} releases={layout.releases} bounds={[0, width]} years={years} />
+        // The rule carries no row of years: on this first screen the dates would add numbers (they never do).
+        <svg className="notfound__rule" width={width} height={RULE_H} aria-hidden="true" focusable="false">
+          <ReleaseTicks scale={scale} y={2} releases={layout.releases} bounds={[0, width]} />
         </svg>
       }
     >
