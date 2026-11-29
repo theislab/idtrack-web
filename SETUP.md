@@ -650,7 +650,7 @@ With the api started again, the check passed and the notice was gone. So were th
 | Every IPv6 visitor logged as `172.30.80.1`, and limited as one | IPv6 reaches Caddy through Docker's proxy rather than the network's own IPv6 (10.6): a Docker Engine before 27, or `ip6tables` turned off in `/etc/docker/daemon.json`; until fixed, publish no `AAAA` record |
 | `sudo journalctl -k`: `Memory cgroup out of memory: Killed process ... (idtrack-web)` | The server reached its 12 GiB: fewer workers (10.7) or fewer organisms (`IDTRACK_WEB_ORGANISMS`) |
 
-Not rehearsed: the institute's DNS, firewall and reverse proxy themselves (way (c) was run with the machine's host as the proxy), an outbound proxy, a range of the institute's network in use by Docker, a kernel without IPv6 (the IPv4 network was run on a machine with IPv6), a certificate from Let's Encrypt (no public name), visitors over IPv6 (10.6: how to check it on the machine), the alert's mail (no mail transfer agent), and a refresh in which Caddy's or the base's publisher had released a new image. Everything else in this section ran on a machine of this size from Ubuntu's own image.
+Not rehearsed: the institute's DNS, firewall and reverse proxy themselves (way (c) was run with the machine's host as the proxy), an outbound proxy, a range of the institute's network in use by Docker, a kernel without IPv6 (the IPv4 network was run on a machine with IPv6), a certificate from Let's Encrypt (no public name), visitors over IPv6 (10.6: how to check it on the machine), the alert's mail (no mail transfer agent), and a refresh in which Caddy's or the base's publisher had released a new image. Everything else ran on such a machine from Ubuntu's own image.
 
 ## 11. Deploy on the Hetzner node
 
