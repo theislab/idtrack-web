@@ -224,14 +224,12 @@
   stroke-linecap: round;
 }
 
-/* The compact reading of a phone: both numbers stacked, each after its name. */
-.load-monitor__compact {
-  display: none;
-  grid-template-columns: auto auto;
-  column-gap: 5px;
-  align-items: baseline;
-  line-height: 1.1;
-  text-align: right;
+/* In the pill: the subject (and the state's word), then the two readings, each with its line. */
+.load-monitor__who,
+.load-monitor__pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 /* From 1280 px the subject and the readings stand at rest: no pill. */
@@ -259,14 +257,26 @@
   }
 }
 
-/* Below 861 px the pill holds the two numbers stacked (no lines). */
+/* Below 861 px the pill stacks: the subject over the state's word, and the two readings one over the other, each
+   after its name and with its line, in the pill's one height. */
 @media (max-width: 860px) {
-  .load-monitor__shown .load-monitor__reading {
-    display: none;
+  .load-monitor__who {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+    line-height: 1.1;
   }
 
-  .load-monitor__compact {
+  .load-monitor__pair {
     display: inline-grid;
+    grid-template-columns: auto auto auto;
+    gap: 2px 5px;
+    align-items: center;
+    line-height: 1.1;
+  }
+
+  .load-monitor__pair .load-monitor__reading {
+    display: contents;
   }
 }
 

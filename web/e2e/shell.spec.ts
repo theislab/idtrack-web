@@ -562,6 +562,9 @@ test.describe("the masthead's tools", () => {
       expect(m.covered, `${width} px`).toEqual([]);
       expect(m.left, `${width} px: inside the window`).toBeGreaterThanOrEqual(15.5);
       expect(m.right, `${width} px: inside the window`).toBeLessThanOrEqual(width - 15.5);
+      // At every width each reading stands with the line of its samples.
+      await expect(pill.locator(".load-spark"), `${width} px: two lines`).toHaveCount(2);
+      for (const spark of await pill.locator(".load-spark").all()) await expect(spark).toBeVisible();
     }
   });
 

@@ -11,6 +11,9 @@ import type { GraphVersion, ReleasesResponse } from "../src/api/types";
 import { GraphDownload } from "../src/components/GraphDownload";
 import { ReleaseDate, ReleaseSpan } from "../src/components/ReleaseDate";
 import { ReleaseHint, ReleaseOptions, YearOffer } from "../src/components/ReleaseField";
+import { ReleaseTicks } from "../src/components/figure/axis";
+import { placeYears } from "../src/components/figure/labels";
+import { releaseScale } from "../src/components/figure/releases";
 import { ringLifted } from "../src/lib/hero/words";
 import {
   datesOf,
@@ -285,6 +288,29 @@ describe("a row of years on a phone's axis", () => {
     const row = yearRow(dates, pig);
     expect(yearsShown(row, 900)).toEqual(row);
     expect(yearsShown(row, 390)).toEqual([row[0], row[row.length - 1]]);
+  });
+
+  it("writes both on every figure: the last year ends at the rule's end where it would run past it", () => {
+    // A phone's rule of 358 px over the pig graph's releases: the last year begins one or two releases from the end.
+    const row = yearsShown(yearRow(dates, pig), 358);
+    const scale = releaseScale(pig, 0, 358);
+    const placed = placeYears(row, scale.x, [0, 358]);
+    expect([...placed.keys()]).toEqual(row.map((m) => String(m.year)));
+    const last = row[row.length - 1];
+    const label = last ? placed.get(String(last.year)) : undefined;
+    expect(label?.t1).toBeLessThanOrEqual(358);
+    // Still over its release.
+    expect(label && last ? label.t0 <= scale.x(last.release) && scale.x(last.release) <= label.t1 : false).toBe(true);
+    // A rule drawn by the figure grammar writes both.
+    const { container, unmount } = render(
+      <svg>
+        <ReleaseTicks scale={scale} y={2} releases={pig} bounds={[0, 358]} years={row} />
+      </svg>,
+    );
+    expect([...container.querySelectorAll(".fig-axis__year")].map((t) => t.textContent)).toEqual(
+      row.map((m) => String(m.year)),
+    );
+    unmount();
   });
 });
 

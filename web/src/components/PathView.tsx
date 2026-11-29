@@ -69,7 +69,7 @@ import { Pen } from "./figure/Pen";
 import { penRole, usePen } from "./figure/usePen";
 import { isEvent, type Glyph } from "./figure/glyph";
 import { FigureLegend, type LegendEntry } from "./figure/Legend";
-import { middleCut, placeLabels, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
+import { middleCut, placeLabels, placeYears, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { assemblyBands, bandRange, scaleOf, shortNames, type Band } from "./figure/releases";
 import { useDismiss, useHover } from "./figure/roving";
@@ -1073,17 +1073,10 @@ function HorizontalPath({
   const years = useYearRow(releases, width);
   const yearsPlaced = useMemo(
     () =>
-      placeLabels(
-        years
-          .filter((m) => scale(m.release) >= left && scale(m.release) <= plotR)
-          .map((m) => ({
-            key: String(m.year),
-            anchor: scale(m.release),
-            forms: [String(m.year)],
-            align: "start" as const,
-            rows: ["years"],
-          })),
-        { bounds: [left, plotR + 20], gap: 12 },
+      placeYears(
+        years.filter((m) => scale(m.release) >= left && scale(m.release) <= plotR),
+        scale,
+        [left, plotR + 20],
       ),
     [years, scale, left, plotR],
   );

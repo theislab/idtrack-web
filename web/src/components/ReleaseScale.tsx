@@ -2,7 +2,7 @@
 // and bars of counts per release. Each release is one cell of equal width (src/lib/releaseAxis.ts); labels are placed
 // by the room measured, never cut.
 import { groupedInteger } from "../lib/numbers";
-import { placeLabels as place, textWidth, type PlacedLabel } from "./figure/labels";
+import { placeLabels as place, placeYears, textWidth, type PlacedLabel } from "./figure/labels";
 import { bandRange, shortNames, tickLabels, type Axis, type AxisBand as Band, type Run } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
 import { spanOf } from "../lib/releaseDates";
@@ -146,24 +146,14 @@ export function ReleaseScale({
   );
 }
 
-/** The years of the row placed by the figure grammar's placer, each starting at its first release, left out where it
- *  would touch one placed before it. */
+/** The years of the row placed by the one rule of a row of years (`placeYears`). */
 function yearLabels(
   row: readonly { release: number; year: number }[],
   at: (release: number) => number,
   width: number,
 ): { key: string; text: string; left: number }[] {
   if (!width || !row.length) return [];
-  const placed = place(
-    row.map((m) => ({
-      key: String(m.year),
-      anchor: at(m.release) * width,
-      forms: [String(m.year)],
-      align: "start" as const,
-      rows: ["years"],
-    })),
-    { bounds: [0, width], gap: 12 },
-  );
+  const placed = placeYears(row, (release) => at(release) * width, [0, width]);
   return [...placed.values()].map((p) => ({ key: p.key, text: p.text, left: p.t0 }));
 }
 

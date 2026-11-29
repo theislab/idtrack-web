@@ -95,6 +95,46 @@ test("the home is one picture: a headline, a sentence, two calls to action, noth
   expect(asked, "the home converts nothing").toEqual([]);
 });
 
+test("the home's caption keeps its request: where its one line would wrap, the journey's words go, never the request", async ({
+  page,
+}, info) => {
+  test.skip((info.project.use.viewport?.width ?? 0) < 1366, "the caption keeps to one line from 1,366 px");
+  await page.goto(`/?organism=${data.organism}`);
+  const caption = page.locator(".hero2__caption");
+  await expect(caption.locator(".hero2__said:not(.hero2__said--pending)")).toHaveCount(1, { timeout: 60_000 });
+  // The claim is widened until the line, without the journey's entry, has 10 px to spare: the request must stay.
+  const visit = await page.evaluate(() => {
+    const c = document.querySelector<HTMLElement>(".hero2__caption");
+    const claim = document.querySelector<HTMLElement>(".hero2__claim");
+    const entry = document.querySelector<HTMLElement>(".hero2__visit");
+    if (!c || !claim) return null;
+    const style = getComputedStyle(c);
+    const room = c.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const fit = c.getAttribute("data-fit");
+    c.removeAttribute("data-fit");
+    if (entry) entry.style.display = "none";
+    c.style.flexWrap = "nowrap";
+    c.style.width = "max-content";
+    const natural = c.scrollWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    c.style.flexWrap = "";
+    c.style.width = "";
+    if (entry) entry.style.display = "";
+    if (fit) c.setAttribute("data-fit", fit);
+    claim.style.paddingRight = `${String(Math.max(0, room - natural - (entry ? 10 : -40)))}px`;
+    window.dispatchEvent(new Event("resize"));
+    return entry !== null;
+  });
+  expect(visit).not.toBeNull();
+  await expect(caption.locator(".hero2__source")).toBeVisible();
+  await expect(caption.locator(".hero2__source")).toHaveText(`GET /api/v1/organisms/${data.organism}/lineages`);
+  if (visit) {
+    // With the journey's entry let go, the line is one line again.
+    await expect(caption).toHaveAttribute("data-fit", "visit");
+    const height = await caption.evaluate((c) => c.getBoundingClientRect().height / parseFloat(getComputedStyle(c).lineHeight));
+    expect(height).toBeLessThanOrEqual(1.5);
+  }
+});
+
 test("the home's picture menu offers three pictures and keeps the choice", async ({ page }) => {
   // The home of the graph under test (a server of several graphs shows the first by default).
   await page.goto(`/?organism=${data.organism}`);

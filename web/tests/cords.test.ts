@@ -36,7 +36,6 @@ import {
   cordsChosen,
   cordsClaim,
   cordsLayout,
-  cordsMore,
   cordsOf,
   cordsRoom,
   cordsSentence,
@@ -53,6 +52,7 @@ import {
   type Cords,
   type Rect,
 } from "../src/lib/hero/cordsModel";
+import { createCords } from "../src/components/hero/cords";
 import { crossesAssembly } from "../src/lib/path/assembly";
 import { convolution, journeySteps, journeyStepsText, stableId } from "../src/lib/path/steps";
 import { conversions, fixture } from "./fixtures";
@@ -372,10 +372,20 @@ describe("the cords' hang", () => {
     expect(40 / wide.pitch).toBeGreaterThanOrEqual(3);
     expect(Math.round((ropeWidth(3) / ropeWidth(1)) * 1000) / 1000).toBeGreaterThanOrEqual(2.2);
     expect([1, 2, 3].map(ropeWidth)).toEqual([3, 4.4, 6.6]);
-    // The pitch is said in "More" and to a screen reader.
-    expect(cordsMore(wide, model, 0)).toContain("one turn: one release");
+    // The pitch is said to a screen reader (the home's caption has no "More": its only controls are its two actions).
+    const said = (layout: { chosen: number[]; turn: number }) =>
+      cordsSentence(model, {
+        name: "Homo sapiens",
+        assemblies: new Map(),
+        endpoint: "GET /api/v1/organisms/homo_sapiens/showcase",
+        visit: 0,
+        chosen: layout.chosen,
+        turn: layout.turn,
+      });
+    expect(said(wide)).toContain("wound one turn a release");
     const phone = drawn(model, PHONE, PHONE.right).layout;
-    expect(cordsMore(phone, model, 0)).toContain(`one turn: ${String(phone.turn)} releases`);
+    expect(phone.turn).toBeGreaterThan(1);
+    expect(said(phone)).toContain(`wound one turn every ${String(phone.turn)} releases`);
   });
 
   it("hang the primary cord as a catenary sagging 3.2 % of its span (at least 16 px at 1440 × 900), the scale 12 px under it", () => {
@@ -549,6 +559,27 @@ describe("the cords in the hero", () => {
     expect(phone.spacing).toBeGreaterThanOrEqual(18);
   });
 
+  it("answer the pointer on the still too (no GPU): the renderer names the cord nearest it", () => {
+    // jsdom has no WebGL2: the picture is its still on a 2D canvas, as on a machine without a GPU.
+    const canvas = document.createElement("canvas");
+    const layer = document.createElement("div");
+    const view = createCords(canvas, layer, model, { reduced: false, visit: 0, names: new Map(), stepped: false });
+    expect(view.mode).toBe("canvas2d");
+    const blocks = [{ left: 104, top: 120, right: 650, bottom: 433 }];
+    view.resize(1440, 900, {
+      words: blocks,
+      caption: { left: 104, top: 860, right: 1336, bottom: 880 },
+      column: { left: 104, right: 1336 },
+    });
+    const layout = view.layout();
+    if (!layout) throw new Error("no room for the cords");
+    const third = layout.chosen[3] ?? -1;
+    expect(view.setPointer({ x: (layout.x[3] ?? 0) + 2, y: 400 }, -1)).toBe(third);
+    expect(view.setPointer({ x: 20, y: 400 }, -1)).toBe(-1);
+    expect(view.setPointer(null, -1)).toBe(-1);
+    view.destroy();
+  });
+
   it("name the cord nearest the pointer on a card clear of every label, and say the counts in at most 120 words", () => {
     const layout = cordsLayout(model, WIDE, 58, { reach: WIDE_REACH });
     expect(nearestCord(layout, { x: (layout.x[3] ?? 0) + 4, y: 400 })).toBe(3);
@@ -578,7 +609,10 @@ describe("the cords in the hero", () => {
     expect(sentence).toContain(`${String(counts.fans)} knot`);
     expect(sentence).toContain(`${String(counts.versions)} slub`);
     expect(sentence).toContain(`${String(counts.others)} other id`);
-    expect(sentence).toContain("one turn: one release");
+    expect(sentence).toContain("wound one turn a release");
+    // One colon a sentence at most: the lay's words never run into the counts' list.
+    for (const part of sentence.split(/(?<=\.) /)) expect(part.split(":").length - 1).toBeLessThanOrEqual(1);
+    expect(sentence).toContain("Sag, sway and loose-thread lengths are layout.");
     expect(sentence).toContain(`The journey this visit follows is ${model.cords[0]?.identifier ?? "?"} to `);
     // On a phone it counts the cords drawn.
     const phone = cordsLayout(model, PHONE, 58, { reach: PHONE.right, visit: 0 });

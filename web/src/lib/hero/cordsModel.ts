@@ -551,8 +551,9 @@ export function cordWords(cord: Cord): { title: string; line: string } {
   return { title: cord.identifier, line: parts.join(" · ") };
 }
 
-/** The lay in words: "one turn: one release" (or two, or five). */
-const layWords = (turn: number) => `one turn: ${turn === 1 ? "one release" : `${String(turn)} releases`}`;
+/** The lay in words: "wound one turn a release" (or every two, or every five releases). */
+const layWords = (turn: number) =>
+  `wound one turn ${turn === 1 ? "a release" : `every ${String(turn)} releases`}`;
 
 /** The cords' claim: "The 18 most convoluted answers"; where fewer fit, "The 12 most convoluted answers", or, where
  *  the journey this visit follows takes the last place, "12 of the most convoluted answers" (`chosen`: the cords
@@ -562,20 +563,6 @@ export function cordsClaim(chosen: readonly number[]): string {
   return chosen.every((j, i) => j === i)
     ? `The ${String(n)} most convoluted answers`
     : `${String(n)} of the most convoluted answers`;
-}
-
-/** What the caption's "More" says of the cords: what hangs, the lay's pitch, and which lengths are layout. */
-export function cordsMore(layout: Pick<CordsLayout, "turn" | "chosen">, model: Cords, visit: number | null): string {
-  const few = layout.chosen.length < model.cords.length;
-  const order = few
-    ? ` Here ${String(layout.chosen.length)} fit: the most convoluted${visit !== null && visit >= layout.chosen.length ? ", and this visit's" : ""}.`
-    : "";
-  return [
-    `Each cord is one answer of the showcase, hung from the primary cord in the order of convolution, the most convoluted at the left.${order}`,
-    `Its plies are the gene ids of its best path; the lay is the release scale, ${layWords(layout.turn)}.`,
-    "Slubs are new versions, knots changes of id, three wraps a split or merge with a loose thread for each other id; whipping is another database; the end frays into one thread for each answer.",
-    "The sag, the sway and the lengths of the loose threads are layout; every mark stands at the height of its release.",
-  ].join(" ");
 }
 
 /** The sentence a screen reader reads for the cords (at most 120 words): what hangs where, the lay, the marks counted
@@ -600,9 +587,9 @@ export function cordsSentence(
   const answer = visit ? (cordWords(visit).line.split(" · ")[0]?.slice(2) ?? "") : "";
   const claim = cordsClaim(chosen);
   return [
-    `${claim} of the ${words.name} showcase hang from one rope, the most convoluted at the left, Ensembl ${String(model.first)} at the top to ${String(model.last)} at the foot${changes ? `; hairlines mark ${changes}` : ""}.`,
-    `Each cord's plies are its best path's gene ids, ${layWords(words.turn ?? 1)}: ${plural(c.fans, "knot")} of three wraps where Ensembl's mapping splits or merges, threads for ${plural(c.others, "other id")}; ${plural(c.handoffs, "tie")} at an assembly change; ${plural(c.changes, "knot")} to another id; ${plural(c.versions, "slub")} for new versions; ${plural(c.external, "step")} through another database, whipped in green.`,
-    "Rings mark the ids asked for; each end frays into its answers.",
+    `${claim} of the ${words.name} showcase hang from one rope, most convoluted first, Ensembl ${String(model.first)} at the top to ${String(model.last)} at the foot${changes ? `; hairlines mark ${changes}` : ""}.`,
+    `Each cord's plies are its best path's gene ids, ${layWords(words.turn ?? 1)}: ${plural(c.fans, "knot")} of three wraps at a split or merge, threads for ${plural(c.others, "other id")}; ${plural(c.handoffs, "tie")} at an assembly change; ${plural(c.changes, "knot")} to another id; ${plural(c.versions, "slub")} for new versions; ${plural(c.external, "step")} through another database.`,
+    "Rings mark the ids asked for; each end frays into its answers. Sag, sway and loose-thread lengths are layout.",
     visit ? `The journey this visit follows is ${visit.identifier} to ${answer}, ${visit.stepsText}.` : "",
     `From ${words.endpoint}.`,
   ]

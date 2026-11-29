@@ -1244,7 +1244,7 @@ function stillShadows(geometry: CordsGeometry, look: Look, size: { w: number; h:
 }
 
 /** The still cords on a 2D canvas: the marks at rest (the wave at t = 0), drawn once (in slices of about 6 ms a frame),
- *  over their shadows in the light theme. */
+ *  over their shadows in the light theme; the cord nearest the pointer named, as on the moving cords. */
 function createStill(canvas: HTMLCanvasElement, model: Cords, state: CordsState, labels: Labels): CordsView {
   const context = stillContext(canvas);
   let job = 0;
@@ -1307,7 +1307,9 @@ function createStill(canvas: HTMLCanvasElement, model: Cords, state: CordsState,
       inks = cordInks(canvas, c);
       paint();
     },
-    setPointer: () => -1,
+    // The still answers the pointer as the moving cords do: it names the cord nearest the pointer (the page puts its
+    // card), without drawing it again.
+    setPointer: (point) => (state.layout && point ? nearestCord(state.layout, point) : -1),
     setRunning: () => undefined,
     stats: () => ({ frames: painted, meanFrameMs: 0, meanDrawMs: 0 }),
     work: () => null,

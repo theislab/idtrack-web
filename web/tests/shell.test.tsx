@@ -822,14 +822,15 @@ describe("the organism in view", () => {
     fireEvent.click(view.getByRole("button"));
     url = new URL(window.location.href);
     expect(Object.fromEntries(url.searchParams)).toEqual({ id: "TP53", tab: "path", organism: "homo_sapiens" });
-    // On a graph's own page, the other graph's page.
-    at("/organisms/sus_scrofa?tab=history");
+    // On a graph's own page, the other graph's page, on the same tab and at the same place.
+    at("/organisms/sus_scrofa?tab=history#history");
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     fireEvent.click(view.getByRole("button"));
     url = new URL(window.location.href);
     expect(url.pathname + url.search).toBe("/organisms/homo_sapiens?tab=history");
+    expect(url.hash).toBe("#history");
     at("/");
   });
 });

@@ -386,6 +386,15 @@ test.describe("the notice", () => {
       // Docked at the window's foot (to the pixel: a layout may place it a fraction off).
       expect(Math.abs(found.bottom - height), `${width}x${height}`).toBeLessThan(0.5);
       expect(found.height, `${width}x${height}`).toBeLessThanOrEqual(width >= 720 ? 64 : 120);
+      // On a phone its sentence and its buttons keep the page's edges, 16 px inside the window's.
+      if (width < 720) {
+        const edges = await page.evaluate(() => ({
+          left: document.querySelector(".consent__text")?.getBoundingClientRect().left ?? 0,
+          right: document.querySelector(".consent__actions")?.getBoundingClientRect().right ?? 0,
+        }));
+        expect(Math.round(edges.left), `${width}x${height}`).toBe(16);
+        expect(Math.round(edges.right), `${width}x${height}`).toBe(width - 16);
+      }
     }
   });
 

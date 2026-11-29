@@ -159,6 +159,31 @@ export function placeLabels(requests: readonly LabelRequest[], placement: Placem
   return placed;
 }
 
+/** The least distance between two years of a row of years. */
+const YEAR_GAP = 12;
+
+/** The row of years under a release rule, placed by one rule for every figure: each year begins at the first release
+ *  published in it (`x` of that release); one that would run past the rule's end (`bounds`) ends there instead, still
+ *  over its release; a year that would touch one placed before it is left out (the first is tried first, then the
+ *  others in order, so the first and the last of a phone's row both stand). */
+export function placeYears(
+  row: readonly { release: number; year: number }[],
+  x: (release: number) => number,
+  bounds: [number, number],
+): Map<string, PlacedLabel> {
+  const requests: LabelRequest[] = row.map((m) => {
+    const text = String(m.year);
+    return {
+      key: text,
+      anchor: Math.min(x(m.release), bounds[1] - textWidth(text)),
+      forms: [text],
+      align: "start",
+      rows: ["years"],
+    };
+  });
+  return placeLabels(requests, { bounds, gap: YEAR_GAP });
+}
+
 /** Labels stacked along one line (a phone's timeline): each at its wanted place or pushed down below the one before,
  *  never closer than `pitch`; the caller joins a pushed label to its place with a leader. */
 export function stackLabels<T extends { at: number }>(wanted: readonly T[], pitch: number): (T & { placed: number })[] {

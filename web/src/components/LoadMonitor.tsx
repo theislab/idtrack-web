@@ -251,17 +251,13 @@ export function LoadMonitor() {
         <span className={`load-dot load-dot--${state}`} aria-hidden="true" />
         {/* On pointing or focus, where the readings are not at rest: under the masthead's row, covering none of it. */}
         <span className="load-monitor__shown" aria-hidden="true">
-          <span className="load-monitor__subject">Server</span>
-          {state !== "ok" ? <span className="load-monitor__word">{word}</span> : null}
+          <span className="load-monitor__who">
+            <span className="load-monitor__subject">Server</span>
+            {state !== "ok" ? <span className="load-monitor__word">{word}</span> : null}
+          </span>
           {hasReading ? (
-            <>
-              {/* On a phone, where the readings and lines do not fit, one compact block of both numbers. */}
-              <span className="load-monitor__compact">
-                <span className="load-monitor__label">CPU</span>
-                <span className="load-monitor__value">{cpuText}</span>
-                <span className="load-monitor__label">Memory</span>
-                <span className="load-monitor__value">{pssText}</span>
-              </span>
+            // Each reading with the line of its samples: in a row, or below 861 px stacked, each after its name.
+            <span className="load-monitor__pair">
               <span className="load-monitor__reading">
                 <span className="load-monitor__label">CPU</span>
                 <span className="load-monitor__value load-monitor__value--cpu">{cpuText}</span>
@@ -272,7 +268,7 @@ export function LoadMonitor() {
                 <span className="load-monitor__value load-monitor__value--mem">{pssText}</span>
                 <Spark samples={samples} value={(s) => s.pssBytes} top={pssTop} now={now} span={span} />
               </span>
-            </>
+            </span>
           ) : null}
         </span>
       </button>

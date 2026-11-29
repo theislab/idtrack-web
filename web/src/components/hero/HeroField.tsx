@@ -230,6 +230,8 @@ function mark(element: HTMLElement, name: string, value: string | undefined): vo
 /** From 1,366 px the caption is one line: where its words would wrap, the journey's steps go first, then the endpoint
  *  (both are said in the sentence for screen readers), measured again whenever the caption or the window changes. */
 const ONE_LINE = "(min-width: 1366px)";
+/** What the caption lets go, in order, where its one line would wrap (`data-fit` names the last let go). */
+const FIT_STEPS = ["steps", "kind", "visit"] as const;
 function useOneLine(caption: React.RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const element = caption.current;
@@ -238,7 +240,9 @@ function useOneLine(caption: React.RefObject<HTMLElement | null>): void {
       mark(element, "fit", undefined);
       if (!window.matchMedia(ONE_LINE).matches) return;
       const line = parseFloat(getComputedStyle(element).lineHeight) || 18;
-      for (const step of ["steps", "source"]) {
+      // The request is the picture's signature and never goes: the journey's steps go first, then its kind, then the
+      // journey's entry itself (all three are in the sentence for screen readers).
+      for (const step of FIT_STEPS) {
         if (element.getBoundingClientRect().height <= line * 1.5) return;
         mark(element, "fit", step);
       }
@@ -997,7 +1001,8 @@ function VisitEntry({ words, choice }: { words: VisitWords; choice: HeroChoice }
     <span className="hero2__visit" aria-hidden="true">
       <span className={`hero2__key-journey hero2__key-journey--${choice}`} />
       <span>
-        this visit: <span className="mono">{words.id}</span>, {words.kind}
+        this visit: <span className="mono">{words.id}</span>
+        <span className="hero2__visit-kind">, {words.kind}</span>
         <span className="hero2__wide">, {words.steps}</span>
       </span>
     </span>

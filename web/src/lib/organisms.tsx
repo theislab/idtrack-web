@@ -148,10 +148,13 @@ export function OrganismsProvider({ children }: { children: ReactNode }) {
       unknownRequested: named !== null && list.length > 0 && !asked ? named : null,
       choose: (organism: string) => {
         remember(organism);
-        // On a graph's page, another graph is its page (the same tab); elsewhere the same page of the other graph, in
-        // the same view and at the same place of it (its fragment).
+        // On a graph's page, another graph is its page (the same tab); elsewhere the same page of the other graph; on
+        // either, in the same view and at the same place of it (its fragment).
         if (route.page === "organism") {
-          navigate(href(`/organisms/${encodeURIComponent(organism)}`, { tab: location.search.get("tab") }));
+          navigate(
+            href(`/organisms/${encodeURIComponent(organism)}`, { tab: location.search.get("tab") }) +
+              window.location.hash,
+          );
           return;
         }
         const kept = Object.fromEntries([...location.search.entries()].filter(([key]) => KEPT.includes(key)));

@@ -4,7 +4,7 @@
 // beginning under that row so that no band's edge crosses a name), and the release axis under it (a tick per release where there is room,
 // longer every fifth, the first and last release and the round ones labelled where they do not touch).
 import { bandRange, labelEvery, shortNames, type Band, type ReleaseScale } from "./releases";
-import { FIG_TEXT, placeLabels, type LabelRequest, type PlacedLabel } from "./labels";
+import { FIG_TEXT, placeLabels, placeYears, type LabelRequest, type PlacedLabel } from "./labels";
 
 /** The assembly bands as columns behind a figure. `labelY`: the baseline of the names inside the bands; `outerY`: the
  *  baseline of a second row of names, for the name of a band that has no room inside, with a bracket under it that spans
@@ -141,7 +141,7 @@ export function Bands({
  *  release; the first and the last release labelled, then the round releases (every tenth, then every fifth) where
  *  they touch no label already placed; every label inside `bounds` (the figure's own box). `years` (lib/releaseDates.ts,
  *  `yearRow`): a quiet row of years under the releases, each at the first release published in it, placed by the
- *  same rule (a year that touches one already placed is left out; the first is always tried first). */
+ *  one rule of a row of years (`placeYears`). */
 export function ReleaseTicks({
   scale,
   y,
@@ -170,18 +170,7 @@ export function ReleaseTicks({
   for (const r of releases) if (r % every === 0 && r % (every * 2) !== 0 && r !== first && r !== last) add(r);
   const placed = labels ? placeLabels(requests, { bounds: box, gap: 8 }) : new Map<string, PlacedLabel>();
   const yearsPlaced =
-    labels && years?.length
-      ? placeLabels(
-          years.map((m) => ({
-            key: String(m.year),
-            anchor: scale.x(m.release),
-            forms: [String(m.year)],
-            align: "start" as const,
-            rows: ["years"],
-          })),
-          { bounds: box, gap: 12 },
-        )
-      : new Map<string, PlacedLabel>();
+    labels && years?.length ? placeYears(years, scale.x, box) : new Map<string, PlacedLabel>();
   return (
     <g className="fig-axis" aria-hidden="true">
       <line x1={scale.x0} x2={scale.x1} y1={y} y2={y} className="fig-axis__line" />
