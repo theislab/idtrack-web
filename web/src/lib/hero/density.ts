@@ -143,7 +143,8 @@ export function blurred(
 
 /** How density becomes ink or light, as the WebGL composite maps it: `gain` of 1 − e^−gain·density; in the dark a
  *  two-stop ramp from `deep` (sparse) to the lines' own colour (dense) with a bloom of `glow` read from the blurred
- *  density (`bloom` its strength); in the light ink on the paper, at most `cap` of it. */
+ *  density (`bloom` its strength); in the light ink on the paper, at most `cap` of it, or, where a `ramp` is given (the
+ *  ink of the faintest line and the density at which a line reaches it), from that ink to `cap` as the density grows. */
 export interface ToneMap {
   dark: boolean;
   gain: number;
@@ -151,6 +152,7 @@ export interface ToneMap {
   deep: Rgb;
   glow: Rgb;
   bloom: number;
+  ramp?: readonly [number, number];
 }
 
 const smoothstep = (a: number, b: number, x: number) => {
@@ -180,7 +182,9 @@ export function mapped(
       Math.min(1, Math.max(ink, halo)),
     ];
   }
-  ink = Math.min(ink, map.cap);
+  ink = map.ramp
+    ? smoothstep(0, map.ramp[1], a) * (map.ramp[0] + (map.cap - map.ramp[0]) * ink)
+    : Math.min(ink, map.cap);
   return [
     r * k * ink + map.glow[0] * halo,
     g * k * ink + map.glow[1] * halo,

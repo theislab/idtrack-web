@@ -8,7 +8,7 @@
 import { api, type Answer } from "../../api/client";
 import type { LineagesResponse } from "../../api/types";
 import lineageWorkerUrl from "./lineageWorker.ts?worker&url";
-import { layoutLineages, type LayoutAsk, type LineageLayout } from "./lineageLayout";
+import { layoutLineages, stableName, withFamilies, type LayoutAsk, type LineageLayout } from "./lineageLayout";
 
 const WORKER_URL = new URL(lineageWorkerUrl, window.location.href).href;
 let workerPolicy: TrustedTypePolicy | undefined;
@@ -30,7 +30,12 @@ function workerScript(): string | URL {
 
 /** The layout of an answer made by the worker, or null where it could not make it (no worker, or the worker failed
  *  to load or to lay it out). */
-function inWorker(answer: Answer<LineagesResponse>, eras: readonly number[], signal: AbortSignal) {
+function inWorker(
+  answer: Answer<LineagesResponse>,
+  more: readonly Answer<LineagesResponse>[],
+  eras: readonly number[],
+  signal: AbortSignal,
+) {
   return new Promise<LineageLayout | null>((resolve) => {
     let worker: Worker;
     try {
@@ -55,22 +60,56 @@ function inWorker(answer: Answer<LineagesResponse>, eras: readonly number[], sig
     });
     worker.addEventListener("error", stop);
     worker.addEventListener("messageerror", stop);
-    const ask: LayoutAsk = { raw: answer.raw, eras: [...eras] };
+    const ask: LayoutAsk = {
+      raw: answer.raw,
+      eras: [...eras],
+      ...(more.length ? { more: more.map((m) => m.raw) } : {}),
+    };
     worker.postMessage(ask);
   });
 }
 
+/** The families of ids the sample does not hold, each asked of `GET .../lineages?id=` (an id the graph does not
+ *  hold, or a refusal, adds nothing). */
+async function familiesOf(
+  organism: string,
+  ids: readonly string[],
+  held: readonly string[],
+  signal: AbortSignal,
+): Promise<Answer<LineagesResponse>[]> {
+  const known = new Set(held.map(stableName));
+  const asked = [...new Set(ids.map(stableName))].filter((id) => id && !known.has(id));
+  const answers = await Promise.all(
+    asked.map((id) =>
+      api.lineageOf(organism, id, { signal }).then(
+        (a) => a,
+        () => null,
+      ),
+    ),
+  );
+  return answers.filter((a): a is Answer<LineagesResponse> => a !== null);
+}
+
 /** The lineages of a graph laid out, as an answer of a request (lib/useRequest.ts): read by the api client, laid out
- *  by the worker, else here. */
+ *  by the worker, else here. `more`: ids whose whole families are drawn too (the threads this browser followed),
+ *  asked of `GET .../lineages?id=` where the sample does not hold them. */
 export async function loadLineageLayout(
   organism: string,
   limit: number,
   eras: readonly number[],
   signal: AbortSignal,
   fresh: boolean,
+  more: readonly string[] = [],
 ): Promise<Answer<LineageLayout>> {
   const answer = await api.lineages(organism, limit, { signal, fresh });
-  const laid = await inWorker(answer, eras, signal);
+  const added = more.length ? await familiesOf(organism, more, answer.data.ids, signal) : [];
+  const laid = await inWorker(answer, added, eras, signal);
   if (signal.aborted) throw new DOMException("The layout was not wanted any more.", "AbortError");
-  return { ...answer, raw: "", data: laid ?? layoutLineages(answer.data, eras) };
+  const body = added.length
+    ? withFamilies(
+        answer.data,
+        added.map((a) => a.data),
+      )
+    : answer.data;
+  return { ...answer, raw: "", data: laid ?? layoutLineages(body, eras) };
 }

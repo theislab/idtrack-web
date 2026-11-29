@@ -11,6 +11,8 @@ export interface Inks {
   ink: Rgb;
   /** The ink of a thread of the context (`--thread-context`): a relative that matters, at 3:1 or more on the paper. */
   context: Rgb;
+  /** The accent (`--accent`): what is live, the pen; in the light theme the hero's travelling light. */
+  accent: Rgb;
   paper: Rgb;
   history: Rgb;
   event: Rgb;
@@ -52,6 +54,7 @@ export function readInks(element: Element): Inks {
   return {
     ink: token("--ink-1"),
     context: token("--thread-context"),
+    accent: token("--accent"),
     paper: rgbOf(style.getPropertyValue("--paper"), [1, 1, 1]),
     history: token("--hue-history"),
     event: token("--hue-event"),

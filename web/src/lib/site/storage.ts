@@ -55,13 +55,27 @@ export const STORED: Stored[] = [
     where: "local",
     en: {
       holds:
-        "The last five conversions you opened (the organism, the identifier, the releases and the database), offered under “Recent” in the search.",
+        "The last five conversions you opened (the organism, the identifier, the releases and the database), offered under “Recent” in the search; the home page's picture draws the identifiers of the graph in view among its lineages, asking this server for the lineage of any it does not draw already.",
       when: "From your first conversion; until you choose “Clear recent” in the search.",
     },
     de: {
       holds:
-        "Die letzten fünf geöffneten Umwandlungen (Organismus, Kennung, Releases und Datenbank), in der Suche unter „Recent“ angeboten.",
+        "Die letzten fünf geöffneten Umwandlungen (Organismus, Kennung, Releases und Datenbank), in der Suche unter „Recent“ angeboten; das Bild der Startseite zeichnet die Kennungen des angezeigten Graphen unter seinen Linien und fragt diesen Server nach der Linie jeder Kennung, die es nicht schon zeichnet.",
       when: "Ab Ihrer ersten Umwandlung; bis Sie in der Suche „Clear recent“ wählen.",
+    },
+  },
+  {
+    key: "idtrack-seen",
+    where: "local",
+    en: {
+      holds:
+        "For each graph, the last Ensembl release the home page showed you, so that the home says once what is new after the graph has grown.",
+      when: "From your first visit to the home page; until you clear the site's data in your browser.",
+    },
+    de: {
+      holds:
+        "Für jeden Graphen das letzte Ensembl-Release, das Ihnen die Startseite gezeigt hat, damit die Startseite einmal sagt, was neu ist, nachdem der Graph gewachsen ist.",
+      when: "Ab Ihrem ersten Besuch der Startseite; bis Sie die Daten der Website in Ihrem Browser löschen.",
     },
   },
   {

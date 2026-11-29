@@ -9,10 +9,12 @@
 // are equal angles (a radial chart). A count that is not a whole number of units ends in a shorter tick as long as the
 // rest is of a unit, so nothing is rounded; every tenth tick is longer, as on a ruler. On half a disc the pitch is
 // halved and every run lies on the upper half, so no count is cut at the horizon. The first ring of each later
-// assembly is drawn in the assembly-change hue. A ring glows softly, in the theme's neutral light, by how much Ensembl
-// changed in it (new versions, new ids and retirements over the ids active: its churn), and turns at a pace set by the
-// same churn: a calm release barely moves, a churned one turns (on half a disc, sways across the upper half). A
-// neutral light sweeps outward through the releases on a slow cycle. The releases at which the journey this visit
+// assembly is drawn in the assembly-change hue. In the dark a ring glows softly, in a neutral light, by how much
+// Ensembl changed in it (new versions, new ids and retirements over the ids active: its churn); in the light theme the
+// rings are true ink alone (the new ids' ticks in the ink, the retirements' in the context's ink), with no glow on the
+// paper. Each turns at a pace set by its churn: a calm release barely moves, a churned one turns (on half a disc,
+// sways across the upper half). A sweep passes outward through the releases on a slow cycle: in the dark a neutral
+// light, in the light its ticks a step darker. The releases at which the journey this visit
 // follows takes the steps its words count carry a grain of the history hue on the ray straight up from the centre,
 // joined by a hairline from its first step's ring to its last. Labels name the first ring and its assembly, each
 // later assembly's first ring with its name, the busiest ring with its count of new ids and the last ring, each on a
@@ -439,6 +441,7 @@ uniform float u_half;     // 1 on half a disc: every run on the upper half
 uniform vec2 u_thread;    // the radii of the journey's first and last step rings (device px), or negative
 uniform float u_dark;
 uniform vec3 u_ink;
+uniform vec3 u_context;   // the context's ink (the light theme's retirements)
 uniform vec3 u_light;     // the neutral light of the glow and the sweep
 uniform vec3 u_history;
 uniform vec3 u_event;
@@ -522,8 +525,15 @@ void main() {
     float created = ticks(a.y, dr, angle, d, u_tick, 1.75);
     float retired = ticks(a.z, -dr, mod(back - theta, TAU), d, u_tick * 0.85, 1.75);
     float tickLift = 1.0 + (u_dark > 0.5 ? 0.9 : 0.5) * swept + 0.9 * focused + 0.4 * spot;
-    over(u_history, (u_dark > 0.5 ? 0.62 : 0.6) * tickLift * created * grown);
-    over(u_ink, (u_dark > 0.5 ? 0.3 : 0.34) * tickLift * retired * grown);
+    // In the dark the new ids in the history hue and the retirements in the ink; in the light true ink: the new ids in
+    // the ink, the retirements in the context's ink (the sweep draws them a step darker, never a glow).
+    if (u_dark > 0.5) {
+      over(u_history, 0.62 * tickLift * created * grown);
+      over(u_ink, 0.3 * tickLift * retired * grown);
+    } else {
+      over(u_ink, 0.72 * tickLift * created * grown);
+      over(u_context, 0.8 * tickLift * retired * grown);
+    }
     // Spokes between this ring and the one inside it, at the ticks' pitch and unit from where its new ids' ticks
     // start: the fans of Ensembl's mapping on the way into this release.
     if (k > 0) {
@@ -543,11 +553,13 @@ void main() {
     over(ringHue, ringA * lift * ringLine * grown);
     // The glow of a churned ring, in the neutral light: soft and only where Ensembl changed much.
     float halo = exp(-pow(dr / (1.6 * u_spacing + 2.0 * u_dpr), 2.0));
-    float glow = (u_dark > 0.5 ? 0.2 : 0.08) * b.x * b.x * b.x * b.x;
-    over(u_light, glow * halo * grown);
-    // The light passing through the releases, and the ring under the pointer, each a soft light of its own.
-    over(u_light, (u_dark > 0.5 ? 0.07 : 0.035) * swept * halo * grown);
-    over(u_ink, (u_dark > 0.5 ? 0.09 : 0.05) * focused * halo * grown);
+    // No glow on the paper: in the light theme the rings are ink alone.
+    if (u_dark > 0.5) {
+      over(u_light, 0.2 * b.x * b.x * b.x * b.x * halo * grown);
+      // The light passing through the releases, and the ring under the pointer, each a soft light of its own.
+      over(u_light, 0.07 * swept * halo * grown);
+      over(u_ink, 0.09 * focused * halo * grown);
+    }
   }
   // The journey's thread: a hairline on the ray straight up from its first step's ring to its last, as far as grown.
   if (u_thread.x >= 0.0) {
@@ -560,7 +572,7 @@ void main() {
   // The air of the disc: a faint light about its centre, under everything.
   float rim = u_inner + u_spacing * float(u_n - 1);
   float air = exp(-pow(d / (u_inner + 0.9 * u_spacing * float(u_n)), 2.0) * 1.6) * smoothstep(rim + 3.0 * u_spacing, rim - 6.0 * u_spacing, d) * clamp((u_grow - f) / 6.0, 0.0, 1.0);
-  over(u_light, (u_dark > 0.5 ? 0.06 : 0.018) * air * clamp(u_grow / float(u_n), 0.0, 1.0));
+  if (u_dark > 0.5) over(u_light, 0.06 * air * clamp(u_grow / float(u_n), 0.0, 1.0));
   colour = acc * shown;
 }`;
 
@@ -609,6 +621,7 @@ function texelsOf(model: RingsModel, journey: ReadonlySet<number>, still: boolea
 const LIGHT_INKS: Inks = {
   ink: [0.05, 0.07, 0.09],
   context: [0.5, 0.52, 0.55],
+  accent: [0.12, 0.31, 0.82],
   paper: [0.98, 0.98, 0.97],
   history: [0.18, 0.37, 0.82],
   event: [0.76, 0.29, 0],
@@ -727,6 +740,25 @@ export function createRings(
 
 type Labels = ReturnType<typeof createLabels>;
 
+/** The rings' still alone, on a 2D canvas of `size` (CSS px), without labels (the picture menu's thumbnail); `done` is
+ *  called when it is whole. Returns what stops it. */
+export function ringsStill(
+  canvas: HTMLCanvasElement,
+  model: RingsModel,
+  place: RingsPlace,
+  inks: Inks,
+  size: { width: number; height: number },
+  done: () => void,
+): () => void {
+  const none: Labels = { set: () => undefined, show: () => undefined, remove: () => undefined };
+  const still = createStill(canvas, model, new Set(), none, undefined, done);
+  still.setColours(inks);
+  still.resize(size.width, size.height, { place, labels: [] });
+  return () => {
+    still.destroy();
+  };
+}
+
 function createWebgl(
   gl: WebGL2RenderingContext,
   program: WebGLProgram,
@@ -818,6 +850,7 @@ function createWebgl(
     gl.uniform2f(u("u_thread"), thread ? thread[0] * dpr : -1, thread ? thread[1] * dpr : -1);
     gl.uniform1f(u("u_dark"), inks.dark ? 1 : 0);
     gl.uniform3f(u("u_ink"), ...inkOf(inks));
+    gl.uniform3f(u("u_context"), ...inks.context);
     gl.uniform3f(u("u_light"), ...lightOf(inks));
     gl.uniform3f(u("u_history"), ...inks.history);
     gl.uniform3f(u("u_event"), ...inks.event);
@@ -928,6 +961,7 @@ function createStill(
   journey: ReadonlySet<number>,
   labels: Labels,
   told?: () => void,
+  finished?: () => void,
 ): RingsView {
   const n = model.releases.length;
   const { churn } = paceOf(model);
@@ -936,6 +970,8 @@ function createStill(
   let inks = LIGHT_INKS;
   let job = 0;
   let painted = 0;
+  // Whether its first pixels have been told (`told`).
+  let first = false;
   const context = stillContext(canvas);
   const paint = () => {
     if (!context) return;
@@ -977,8 +1013,8 @@ function createStill(
       const change = model.changes.includes(k);
       const c = churn[k] ?? 0;
       // The glow, then the ring, then its ticks and spokes.
-      if (c * c > 0.02) {
-        context.strokeStyle = css(lightOf(inks), (inks.dark ? 0.08 : 0.04) * c * c);
+      if (inks.dark && c * c > 0.02) {
+        context.strokeStyle = css(lightOf(inks), 0.08 * c * c);
         context.lineWidth = 2.5 * spacing;
         context.beginPath();
         context.arc(place.cx, place.cy, r, 0, Math.PI * 2);
@@ -993,9 +1029,9 @@ function createStill(
       context.stroke();
       context.lineWidth = hair;
       const { start, back } = runsOf(model, k, half, k * GOLDEN);
-      context.strokeStyle = css(inks.history, 0.72);
+      context.strokeStyle = inks.dark ? css(inks.history, 0.72) : css(ink, 0.78);
       tickRun(model.created[k] ?? 0, r, tick, start, 1, 1.75);
-      context.strokeStyle = css(ink, 0.44);
+      context.strokeStyle = inks.dark ? css(ink, 0.44) : css(inks.context, 0.85);
       tickRun(model.retired[k] ?? 0, r, -tick * 0.85, back, -1, 1.75);
       if (k > 0 && (model.fans[k] ?? 0) > 0) {
         context.strokeStyle = css(inks.event, 0.8);
@@ -1032,9 +1068,15 @@ function createStill(
       if (k === 0) drawThread();
       while (k < n && performance.now() - began < 6) ring(k++);
       context.restore();
-      if (!painted && k > 0) told?.();
+      if (!first && k > 0) {
+        first = true;
+        told?.();
+      }
       if (k < n) job = requestAnimationFrame(step);
-      else painted++;
+      else {
+        painted++;
+        finished?.();
+      }
     };
     job = requestAnimationFrame(step);
   };

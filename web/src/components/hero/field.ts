@@ -255,6 +255,7 @@ out float v_phase;
 out float v_era;
 out float v_scale;
 out float v_kind;
+out float v_pxPer;
 void main() {
   float s = a_t * a_t * (3.0 - 2.0 * a_t);
   float x = mix(a_seg.x, a_seg.z, a_t);
@@ -268,6 +269,10 @@ void main() {
   // Growth rings: the ids of the first assembly in full ink, each later era a step lighter.
   v_era = u_eras > 1.0 ? floor(a_meta.y) / (u_eras - 1.0) : 0.0;
   v_scale = p.z;
+  // Device px along the screen per unit of the field's x here (the perspective's derivative), for lengths in px.
+  float r = u_shape.z;
+  float den = r - (r - 1.0) * x;
+  v_pxPer = (u_ends.y - u_ends.x) * r / (den * den);
   vec2 clip = (p.xy + vec2(0.0, u_offset)) / u_res * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
 }`;
@@ -280,6 +285,7 @@ in float v_phase;
 in float v_era;
 in float v_scale;
 in float v_kind;
+in float v_pxPer;
 uniform vec4 u_colour;
 uniform vec3 u_young;
 uniform float u_time;
@@ -288,6 +294,8 @@ uniform float u_still;
 uniform float u_kind;   // only edges of this kind (-1: every one)
 uniform float u_phase;  // the light's phase for every line drawn (-1: each line's own)
 uniform vec4 u_fibre;   // a thread's weight: floor + gain * h^power (h its hash); the haze at the far end
+uniform vec3 u_drop;    // the light as a drop of ink (the light theme): its kind (0 none: the light of the dark; 1 the
+                        // drop's head and tail; 2 the line darker behind it), the tail (device px), the trail (s)
 ${PULSE}
 out vec4 colour;
 void main() {
@@ -303,7 +311,17 @@ void main() {
     a *= weight * mix(1.0, 0.62, v_era) * v_scale * mix(u_fibre.w, 1.0, v_x);
     rgb = mix(u_colour.rgb, u_young, v_era);
   }
-  if (u_pulse > 0.5) a *= pulseLight(v_x, u_phase >= 0.0 ? u_phase : v_phase, u_time);
+  if (u_pulse > 0.5) {
+    float phase = u_phase >= 0.0 ? u_phase : v_phase;
+    if (u_drop.x < 0.5) a *= pulseLight(v_x, phase, u_time);
+    else {
+      // Behind the head: device px along the line, and seconds since the head passed.
+      float behind = (pulseHead(phase, u_time) - v_x) * v_pxPer;
+      float since = (pulseHead(phase, u_time) - v_x) / (2.2 * pulseSpeed(phase));
+      if (u_drop.x < 1.5) a *= behind > -1.5 && behind <= 0.0 ? 1.0 : (behind > 0.0 && behind < u_drop.y ? pow(1.0 - behind / u_drop.y, 1.4) : 0.0);
+      else a *= since > 0.0 && since < u_drop.z ? 1.0 : 0.0;
+    }
+  }
   colour = vec4(rgb * a, a);
 }`;
 
@@ -380,6 +398,7 @@ uniform float u_gain;
 uniform float u_dark;
 uniform float u_bloom;
 uniform float u_cap;   // light: the most ink of a pixel (the densest core a deep grey, its lines still read)
+uniform vec2 u_ramp;   // light: the ink of the faintest line, and the density at which a line reaches it
 out vec4 colour;
 void main() {
   vec2 p = vec2(v_uv.x, 1.0 - v_uv.y) * u_res;
@@ -404,11 +423,12 @@ void main() {
     vec3 rgb = mix(ramp, u_tint, glow * 0.7) * a + u_glow * halo + u_tint * front * a * 1.4;
     colour = vec4(rgb, min(1.0, max(a, halo))) * shown;
   } else {
-    // Ink on the paper, an engraving: the hairlines' density is the ink (the paper shows between them), at most
-    // u_cap of it; the pointer's light draws them toward the history hue.
-    a = min(a, u_cap);
-    vec3 rgb = mix(hue, u_tint, glow * 0.6) * a + u_glow * halo + u_tint * front * a * 0.9;
-    colour = vec4(rgb, min(1.0, a + halo * (1.0 - a))) * shown;
+    // Ink on the paper, an engraving in neutral ink: the hairlines' density is the ink (the paper shows between them),
+    // from u_ramp.x of it for the faintest line to u_cap where it is densest; no halo. The pointer's light and the
+    // reveal's front deepen the ink (u_tint is the ink); hue only where the lines drawn carry one.
+    float ink = smoothstep(0.0, u_ramp.y, c.a) * (u_ramp.x + (u_cap - u_ramp.x) * a);
+    vec3 rgb = mix(hue, u_tint, glow * 0.6) * ink + u_tint * front * ink * 0.9;
+    colour = vec4(rgb, ink) * shown;
   }
 }`;
 
@@ -486,13 +506,17 @@ function strokeOffsets(width: number, dpr: number): number[] {
 const mixed = (p: Rgb, q: Rgb, t: number): Rgb => p.map((v, i) => v + ((q[i] ?? 0) - v) * t) as Rgb;
 const lighten = (rgb: Rgb, by: number): Rgb => rgb.map((v) => v + (1 - v) * by) as Rgb;
 
+/** The light theme's ramp of ink (an engraving in neutral ink): the faintest line at 6 % of the ink, the densest core
+ *  at most 88 %, a line reaching the faintest ink at this density of the still. */
+export const LIGHT_RAMP = { floor: 0.06, cap: 0.88, faint: 0.02 } as const;
+
 /** The inks of each theme. Dark: light on the night (pale steel lines, the younger eras a neutral silver, added up with
  *  a bloom; most threads faint, a few bright; the sparse field deep indigo). Light: ink on the paper, an engraving
  *  (deep blue-black hairlines, the younger eras a lighter neutral ink; most threads a fine haze and a few cut strong;
  *  the densest core at most `cap` of ink). Blue is left to what the key gives it: a curve where one id is continued by
  *  another, a grain at a new version, and the journey of the visit. The travelling light: in the dark a comet of light;
  *  in the light a cut of the paper with a bead of deep ink in it (the event hue on an edge). */
-function paletteOf(inks: Inks) {
+export function paletteOf(inks: Inks) {
   if (inks.dark)
     return {
       line: [0.7, 0.79, 0.96] as Rgb,
@@ -506,13 +530,15 @@ function paletteOf(inks: Inks) {
       halo: [0.36, 0.55, 1] as Rgb,
       lift: [0.97, 0.98, 1] as Rgb,
       glow: [0.3, 0.45, 0.85] as Rgb,
+      tint: inks.history,
       gain: 0.85,
       cap: 1,
+      ramp: [0, 0] as [number, number],
       bloom: 0.7,
       fibre: [0.25, 3.0, 5.0, 0.55] as [number, number, number, number],
     };
   return {
-    line: mixed(inks.ink, inks.history, 0.12),
+    line: inks.ink,
     young: mixed(inks.ink, inks.paper, 0.3),
     deep: inks.ink,
     thread: inks.ink,
@@ -522,10 +548,12 @@ function paletteOf(inks: Inks) {
     core: inks.ink,
     halo: inks.paper,
     lift: inks.ink,
-    glow: lighten(inks.history, 0.6),
-    gain: 1.05,
-    cap: 0.7,
-    bloom: 0.06,
+    glow: inks.ink,
+    tint: inks.ink,
+    gain: 1.6,
+    cap: LIGHT_RAMP.cap,
+    ramp: [LIGHT_RAMP.floor, LIGHT_RAMP.faint] as [number, number],
+    bloom: 0,
     fibre: [0.1, 4.3, 8.0, 0.3] as [number, number, number, number],
   };
 }
@@ -541,35 +569,32 @@ interface Stroke {
 }
 
 /** How the still field is drawn, the same by WebGL and on a 2D canvas: the strong threads (the ids the showcase's
- *  journeys pass: 1.25 px of ink, in the dark of light, with 2 px of the paper, or the night, cleared about them) and
- *  the journey of the visit (2 px of the history hue, the strongest mark, its margin cleared too). */
-function strokesOf(inks: Inks, dpr: number): { thread: Stroke; journey: Stroke; strong: Stroke } {
+ *  journeys pass: in the light 1 px of ink with 2 px of the paper cleared about them; in the dark 1.25 px of light with
+ *  2 px of the night), the threads this browser followed (`--thread-2`, 1.5 px, in the ink at full strength, a margin
+ *  cleared about them), the journey of the visit (the history hue, the one coloured thread: in the light 1.5 px with
+ *  1 px of the paper cleared on each side; in the dark 2 px with 2 px of the night), and a strip's strongest thread
+ *  (`--thread-3`, 3 px of ink with 1 px of the ground). */
+function strokesOf(inks: Inks, dpr: number): Record<"thread" | "followed" | "journey" | "strong", Stroke> {
   const palette = paletteOf(inks);
-  // In the light a margin of paper; in the dark of the night (the journey's light then stands clear of the field's).
-  const halo = (width: number) => strokeOffsets(width + 2 * 2, dpr);
+  // A margin of the ground about a stroke, `side` px on each side.
+  const halo = (width: number, side: number) => strokeOffsets(width + 2 * side, dpr);
+  const dark = inks.dark;
   return {
-    // The strongest thread of a strip (`--thread-3`): ink, with a margin of 1 px of the ground cleared about it.
-    strong: { offsets: strokeOffsets(3, dpr), rgb: inks.ink, alpha: 3, halo: strokeOffsets(5, dpr), clear: 1 },
-    thread: {
-      offsets: strokeOffsets(1.25, dpr),
-      rgb: palette.thread,
-      alpha: inks.dark ? 0.3 : 1.1,
-      halo: halo(1.25),
-      clear: 0.5,
-    },
-    journey: {
-      offsets: strokeOffsets(2, dpr),
-      rgb: palette.journey,
-      alpha: inks.dark ? 3 : 2.2,
-      halo: halo(2),
-      clear: 0.85,
-    },
+    strong: { offsets: strokeOffsets(3, dpr), rgb: inks.ink, alpha: 3, halo: halo(3, 1), clear: 1 },
+    thread: dark
+      ? { offsets: strokeOffsets(1.25, dpr), rgb: palette.thread, alpha: 0.3, halo: halo(1.25, 2), clear: 0.5 }
+      : { offsets: strokeOffsets(1, dpr), rgb: palette.thread, alpha: 1.1, halo: halo(1, 2), clear: 0.5 },
+    followed: { offsets: strokeOffsets(1.5, dpr), rgb: inks.ink, alpha: 1, halo: halo(1.5, 2), clear: 1 },
+    journey: dark
+      ? { offsets: strokeOffsets(2, dpr), rgb: palette.journey, alpha: 3, halo: halo(2, 2), clear: 0.85 }
+      : { offsets: strokeOffsets(1.5, dpr), rgb: palette.journey, alpha: 2.6, halo: halo(1.5, 1), clear: 1 },
   };
 }
 
 const LIGHT_INKS: Inks = {
   ink: [0.05, 0.07, 0.09],
   context: [0.5, 0.52, 0.55],
+  accent: [0.12, 0.31, 0.82],
   paper: [0.98, 0.98, 0.97],
   history: [0.18, 0.37, 0.82],
   event: [0.76, 0.29, 0],
@@ -587,6 +612,8 @@ export interface FieldOptions {
   reduced: boolean;
   focus?: readonly number[];
   threads?: readonly number[];
+  /** The ids this browser followed and their families (`idtrack-recent`), drawn in `--thread-2` of the ink. */
+  followed?: readonly number[];
   stepped?: boolean;
   layer?: HTMLElement;
   /** Called when the renderer's mode or canvas changes (its programs compiled, or WebGL given up). */
@@ -644,12 +671,16 @@ export function createField(canvas: HTMLCanvasElement, layout: LineageLayout, op
   const marked: Marked = {
     focal: focus.length ? simplified(layout, focus, layout.tolerance) : null,
     threads: options.threads ? simplified(layout, options.threads, layout.tolerance) : layout.lines.focal,
+    followed: options.followed?.length ? simplified(layout, options.followed, layout.tolerance) : null,
   };
   return fieldPicture<FieldFrame>(canvas, [{ layout, marked }], options, { revealMs: REVEAL_MS, light: true }, (f) => ({
     frames: [f],
     axis: f,
   }));
 }
+
+/** How long the threads a visitor followed take to come in once the field is revealed. */
+const FOLLOWED_IN_MS = 400;
 
 /** The reveal of bands along time, once. */
 const BANDS_REVEAL_MS = 1200;
@@ -679,7 +710,7 @@ export function createBands(
 ): Bands {
   const layers = layouts.map((layout, b) => ({
     layout,
-    marked: { focal: null, threads: simplified(layout, options.threads?.[b] ?? [], layout.tolerance) },
+    marked: { focal: null, followed: null, threads: simplified(layout, options.threads?.[b] ?? [], layout.tolerance) },
   }));
   return fieldPicture<FieldPlace>(
     canvas,
@@ -757,7 +788,7 @@ export const bandLift = (band: number, id: number): number => band * LIFT_STRIDE
 function fieldPicture<P>(
   canvas: HTMLCanvasElement,
   layers: readonly Layer[],
-  options: Omit<FieldOptions, "focus" | "threads">,
+  options: Omit<FieldOptions, "focus" | "threads" | "followed">,
   motion: Motion,
   placeOf: (place: P) => FieldPlace,
 ): Picture<P> {
@@ -795,10 +826,12 @@ interface Programs {
   quad: WebGLProgram;
 }
 
-/** The lines a field draws beyond every id's: the journey of the visit (null: none) and the strong threads. */
+/** The lines a field draws beyond every id's: the journey of the visit (null: none), the strong threads and the
+ *  threads this browser followed (null: none). */
 interface Marked {
   focal: Lines | null;
   threads: Lines;
+  followed: Lines | null;
 }
 
 /** The edges of the layout drawn at one weight, as rows of `layout.edges`, by kind (0 one id continued by another, 1 a
@@ -966,6 +999,7 @@ function layerGpu(kit: Kit, { layout, marked }: Layer) {
     everyId: kit.curves(layout.segments, SEGMENT_FLOATS),
     all: kit.drawn(layout.lines.all),
     threads: kit.drawn(marked.threads),
+    followed: marked.followed ? kit.drawn(marked.followed) : null,
     pulses: kit.drawn(layout.lines.pulses),
     journey: marked.focal ? kit.drawn(marked.focal) : null,
     allEdges: kit.curves(layout.edges, EDGE_FLOATS),
@@ -1075,36 +1109,36 @@ function mappedOf(frame: FieldFrame, dpr: number): Mapped {
 
 const NO_FRAME: FieldFrame = { far: { x: 0, top: 0, bottom: 1 }, near: { x: 1, top: 0, bottom: 1 } };
 
-/** The passes of the travelling light, each an offset across its line (CSS px) and its strength: in the dark a comet
- *  of light (a core and its glow); in the light a cut of the paper about a bead of deep ink. */
-const LIGHT_PASSES: Record<"dark" | "light", { cut: [number, number][]; core: [number, number][] }> = {
+/** The travelling light, the same lines, count and pace in both themes (`PULSE`): in the dark a comet of light (a core
+ *  and its glow, each an offset across its line in CSS px and a strength), added to the field; in the light the light
+ *  is ink: behind each drop its line stays a step darker (`trail`: that much more ink, 1.5 px across, for its seconds), and
+ *  the drop itself is the accent, a head 1.5 px across and a tail 28 px long that thins (its sides 7 px) and fades
+ *  (`drop`: offset across, strength, tail in CSS px). */
+export const PULSE_PASSES = {
   dark: {
     cut: [
       [-1.2, 0.32],
       [1.2, 0.32],
       [-2.6, 0.1],
       [2.6, 0.1],
-    ],
-    core: [[0, 0.95]],
+    ] as [number, number][],
+    core: [[0, 0.95]] as [number, number][],
   },
   light: {
-    cut: [
-      [-2.5, 0.55],
-      [-1.5, 0.85],
-      [1.5, 0.85],
-      [2.5, 0.55],
-    ],
-    core: [
-      [-0.4, 0.95],
-      [0.4, 0.95],
-    ],
+    trail: { alpha: 0.6, seconds: 1.6, offsets: [-0.25, 0.25] as readonly number[] },
+    drop: [
+      [0, 1, 28],
+      [-0.25, 1, 7],
+      [0.25, 1, 7],
+    ] as [number, number, number][],
   },
-};
+} as const;
 
 /** The composite's uniforms that are the theme's (`paletteOf`) and the history hue the pointer's light draws toward. */
 function compositeInks(gl: WebGL2RenderingContext, qu: (name: string) => WebGLUniformLocation | null, inks: Inks) {
   const palette = paletteOf(inks);
-  gl.uniform3f(qu("u_tint"), ...inks.history);
+  gl.uniform3f(qu("u_tint"), ...palette.tint);
+  gl.uniform2f(qu("u_ramp"), ...palette.ramp);
   gl.uniform3f(qu("u_glow"), ...palette.glow);
   gl.uniform3f(qu("u_deep"), ...palette.deep);
   gl.uniform1f(qu("u_gain"), palette.gain);
@@ -1120,7 +1154,7 @@ function createWebgl<P>(
   gl: WebGL2RenderingContext,
   programs: Programs,
   specs: readonly Layer[],
-  options: Omit<FieldOptions, "focus" | "threads">,
+  options: Omit<FieldOptions, "focus" | "threads" | "followed">,
   motion: Motion,
   placeOf: (place: P) => FieldPlace,
 ): Picture<P> {
@@ -1159,7 +1193,14 @@ function createWebgl<P>(
 
   function applyLines(
     colour: [number, number, number, number],
-    mode: { pulse?: boolean; still?: boolean; edges?: boolean; kind?: number; phase?: number },
+    mode: {
+      pulse?: boolean;
+      still?: boolean;
+      edges?: boolean;
+      kind?: number;
+      phase?: number;
+      drop?: readonly [number, number, number];
+    },
     time: number,
     at: { map: Mapped; eras: number },
     offset = 0,
@@ -1178,6 +1219,7 @@ function createWebgl<P>(
     gl.uniform1f(lu("u_edges"), mode.edges ? 1 : 0);
     gl.uniform1f(lu("u_kind"), mode.kind ?? -1);
     gl.uniform1f(lu("u_phase"), mode.phase ?? -1);
+    gl.uniform3f(lu("u_drop"), ...(mode.drop ?? ([0, 0, 0] as const)));
     gl.uniform1f(lu("u_eras"), at.eras);
   }
 
@@ -1250,33 +1292,59 @@ function createWebgl<P>(
     dirty = false;
   }
 
-  /** The travelling light of one layer: in the dark a comet of light added to the field; in the light a cut of the
-   *  paper along the line with a bead of deep ink in it (the event hue along an edge), and the grains it passes
-   *  flaring. */
+  /** The travelling light of one layer (`PULSE_PASSES`), along its lines that carry it, the journey of the visit
+   *  (which carries the first: its head leaves the far end as the light fades in) and the edges they meet; in the dark
+   *  the grains it passes flare. */
   function drawLight(layer: LayerGpu, i: number, seconds: number, light: number) {
-    const palette = paletteOf(inks);
     const at = { map: maps[i] ?? axisMap, eras: layer.layout.eras };
-    const { cut, core } = inks.dark ? LIGHT_PASSES.dark : LIGHT_PASSES.light;
-    // The journey of this visit carries the first light: its head leaves the far end as the light fades in.
     const startAt = (REVEAL_MS * LIGHT_FROM) / 1000;
-    const journeyPhase = (speed: number) => (((0.16 - startAt * speed) % 1) + 1) % 1;
-    const passes = (offsets: [number, number][], rgb: Rgb, edgeRgb: Rgb) => {
-      for (const [offset, alpha] of offsets) {
-        applyLines([...rgb, alpha * light], { pulse: true }, seconds, at, offset * dpr);
-        kit.drawLines(layer.pulses);
-        if (layer.journey) {
-          applyLines([...rgb, alpha * light], { pulse: true, phase: journeyPhase(0.05) }, seconds, at, offset * dpr);
-          kit.drawLines(layer.journey);
-        }
-        applyLines([...edgeRgb, alpha * light], { pulse: true, edges: true }, seconds, at, offset * dpr);
-        kit.drawCurves(layer.pulseEdges);
+    const journeyPhase = (((0.16 - startAt * 0.05) % 1) + 1) % 1;
+    const along = (
+      colour: [number, number, number, number],
+      drop: readonly [number, number, number],
+      offset: number,
+    ) => {
+      applyLines(colour, { pulse: true, drop }, seconds, at, offset * dpr);
+      kit.drawLines(layer.pulses);
+      if (layer.journey) {
+        applyLines(colour, { pulse: true, drop, phase: journeyPhase }, seconds, at, offset * dpr);
+        kit.drawLines(layer.journey);
       }
     };
-    if (inks.dark) gl.blendFunc(gl.ONE, gl.ONE);
-    else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    passes(cut, palette.halo, inks.dark ? inks.event : palette.halo);
-    passes(core, palette.core, inks.event);
-    applyDots([...(inks.dark ? palette.core : inks.history), 0.9 * light], true, seconds, i);
+    const edges = (
+      colour: [number, number, number, number],
+      drop: readonly [number, number, number],
+      offset: number,
+    ) => {
+      applyLines(colour, { pulse: true, edges: true, drop }, seconds, at, offset * dpr);
+      kit.drawCurves(layer.pulseEdges);
+    };
+    if (!inks.dark) {
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      const { trail, drop } = PULSE_PASSES.light;
+      const behind = [2, 0, trail.seconds] as const;
+      for (const offset of trail.offsets) {
+        along([...inks.ink, trail.alpha * light], behind, offset);
+        edges([...inks.ink, trail.alpha * light], behind, offset);
+      }
+      for (const [offset, alpha, tail] of drop) {
+        along([...inks.accent, alpha * light], [1, tail * dpr, 0], offset);
+        edges([...inks.accent, alpha * light], [1, tail * dpr, 0], offset);
+      }
+      return;
+    }
+    const palette = paletteOf(inks);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    const none = [0, 0, 0] as const;
+    for (const [offset, alpha] of PULSE_PASSES.dark.cut) {
+      along([...palette.halo, alpha * light], none, offset);
+      edges([...inks.event, alpha * light], none, offset);
+    }
+    for (const [offset, alpha] of PULSE_PASSES.dark.core) {
+      along([...palette.core, alpha * light], none, offset);
+      edges([...inks.event, alpha * light], none, offset);
+    }
+    applyDots([...palette.core, 0.9 * light], true, seconds, i);
     gl.bindVertexArray(layer.flares.vao);
     gl.drawArrays(gl.POINTS, 0, layer.flares.count);
     kit.count(layer.flares.count);
@@ -1320,6 +1388,12 @@ function createWebgl<P>(
     const shown = reduced ? motion.revealMs : elapsed;
     const reveal = Math.min(1, shown / motion.revealMs);
     composite(reveal, 1 - (1 - reveal) ** 3);
+    // The threads this browser followed, over the field at full strength once it is revealed.
+    const followedIn = reduced ? 1 : Math.min(1, Math.max(0, (shown - motion.revealMs) / FOLLOWED_IN_MS));
+    if (followedIn > 0)
+      layers.forEach((layer, i) => {
+        drawFollowed(layer, i, followedIn);
+      });
     const light =
       reduced || !motion.light ? 0 : Math.min(1, Math.max(0, (shown - REVEAL_MS * LIGHT_FROM) / LIGHT_IN_MS));
     if (light > 0)
@@ -1338,6 +1412,30 @@ function createWebgl<P>(
     if (!shownOnce) {
       shownOnce = true;
       options.painted?.();
+      // The words the page sets over the field once it is painted are shown as this frame shows its own (on the
+      // development clock no other frame may follow).
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (!ended) revealWords(options.layer, reduced ? null : shown, motion.revealMs);
+        }),
+      );
+    }
+  }
+
+  /** The threads a layer's visitor followed (`strokesOf`'s `followed`): a margin of the ground, then the ink at full
+   *  strength, `alpha` of it as they come in. */
+  function drawFollowed(layer: LayerGpu, i: number, alpha: number) {
+    if (!layer.followed) return;
+    const at = { map: maps[i] ?? axisMap, eras: layer.layout.eras };
+    const s = strokesOf(inks, dpr).followed;
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (const offset of s.halo) {
+      applyLines([...inks.paper, alpha], {}, 0, at, offset);
+      kit.drawLines(layer.followed);
+    }
+    for (const offset of s.offsets) {
+      applyLines([...s.rgb, alpha], {}, 0, at, offset);
+      kit.drawLines(layer.followed);
     }
   }
 
@@ -1492,6 +1590,8 @@ function createStill<P>(
       const frame = size.place.frames[i];
       return frame ? [{ ...layer, frame }] : [];
     });
+    // Not yet placed (inked before its room is measured): nothing to draw.
+    if (!placed.length) return;
     const share = (layout: LineageLayout) => (slow ? Math.min(1, 1500 / Math.max(1, layout.shown)) : 1);
     const passes = [stillWork(placed, dpr, inks, { share, scale: COARSE }), stillWork(placed, dpr, inks, { share })];
     let pass = 0;
@@ -1509,6 +1609,7 @@ function createStill<P>(
       }
       if (drawn) context.clearRect(drawn.x, drawn.y, drawn.width, drawn.height);
       drawn = work.put(context);
+      for (const layer of placed) strokeFollowed(context, layer, dpr, inks);
       if (!firstPixels) {
         firstPixels = true;
         revealWords(options.layer, null);
@@ -1544,6 +1645,38 @@ function createStill<P>(
       job = 0;
     },
   };
+}
+
+/** The threads a visitor followed over a still (as the WebGL field draws them over its composite): their margin of
+ *  the ground, then the ink at full strength, `--thread-2`, traced as the shaders trace a segment. */
+function strokeFollowed(context: CanvasRenderingContext2D, { marked, frame }: Placed, dpr: number, inks: Inks) {
+  if (!marked.followed) return;
+  const place = placer(frame);
+  const css = (rgb: Rgb) => `rgb(${rgb.map((v) => Math.round(v * 255)).join(" ")})`;
+  const path = new Path2D();
+  for (const data of [marked.followed.straight, marked.followed.curved])
+    for (let o = 0; o < data.length; o += SEGMENT_FLOATS) {
+      // The half release that fades in or out at a line's end (its lead) is the field's; the thread is its releases.
+      if ((data[o + 4] ?? 0) !== 0) continue;
+      const [x0, y0, x1, y1] = [data[o] ?? 0, data[o + 1] ?? 0, data[o + 2] ?? 0, data[o + 3] ?? 0];
+      const n = Math.abs(y1 - y0) < 1e-6 ? 1 : STEPS;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const p = place(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t * t * (3 - 2 * t));
+        if (i === 0) path.moveTo(p.x * dpr, p.y * dpr);
+        else path.lineTo(p.x * dpr, p.y * dpr);
+      }
+    }
+  context.save();
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.strokeStyle = css(inks.paper);
+  context.lineWidth = 5.5 * dpr;
+  context.stroke(path);
+  context.strokeStyle = css(inks.ink);
+  context.lineWidth = 1.5 * dpr;
+  context.stroke(path);
+  context.restore();
 }
 
 /** A box of the canvas in device px. */
@@ -1614,8 +1747,9 @@ function stillWork(
           deep: palette.deep,
           glow: palette.glow,
           bloom: palette.bloom,
+          ...(inks.dark ? {} : { ramp: palette.ramp }),
         };
-  const fanMap: ToneMap = { ...map, dark: false, cap: 0.85, bloom: 0 };
+  const fanMap: ToneMap = { dark: false, gain: map.gain, cap: 0.85, deep: map.deep, glow: map.glow, bloom: 0 };
   const image = new ImageData(field.width, field.height);
   const glow = { near: blurred(field, 6), wide: blurred(field, 22) };
   // The glow summed, then the rows mapped, in bands small enough for a slice.
@@ -1803,7 +1937,7 @@ const STRIP_REVEAL_MS = 900;
 export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, options: StripOptions): Strip {
   const context = stillContext(canvas);
   const strong = options.strong?.length ? simplified(layout, options.strong, layout.tolerance) : null;
-  const marked: Marked = { focal: null, threads: simplified(layout, [], layout.tolerance) };
+  const marked: Marked = { focal: null, followed: null, threads: simplified(layout, [], layout.tolerance) };
   let size: { w: number; h: number; frame: FieldFrame } | null = null;
   let inks: Inks = LIGHT_INKS;
   let job = 0;

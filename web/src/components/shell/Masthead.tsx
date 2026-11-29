@@ -366,7 +366,7 @@ export function Masthead() {
           {links}
         </nav>
         <div className="mast__tools">
-          {page === "home" ? <HeroMenu /> : null}
+          {page === "home" ? <HeroMenu description={current} /> : null}
           {IN_ONE_GRAPH.has(page) ? <OrganismChip /> : null}
           <ErrorBoundary part="The load monitor" size="inline">
             <LoadMonitor />

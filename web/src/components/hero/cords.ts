@@ -124,6 +124,7 @@ function cordInks(element: HTMLElement, c: Inks): CordInks {
       event: text,
       handoff: text,
       external: text,
+      accent: text,
       dark: c.dark,
       ink3: text,
       context: grey,

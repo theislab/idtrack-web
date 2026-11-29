@@ -613,3 +613,94 @@ test("the words come first in the reading order, then the picture as a figure wi
   });
   expect(order).toEqual({ first: true, caption: true, counts: true });
 });
+
+test("the threads you followed: the stored conversions of the graph lit with their families, counted, nothing more sent", async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), "the threads are the same on every window");
+  const body = (await (await page.request.get(`/api/v1/organisms/${data.organism}/lineages?limit=4000`)).json()) as {
+    ids: string[];
+    family_starts: number[];
+  };
+  // Two ids of the graph's sample, from two families; their families' sizes as the answer gives them.
+  const starts = [...body.family_starts, body.ids.length];
+  const familyOf = (f: number) => (starts[f + 1] ?? 0) - (starts[f] ?? 0);
+  const chosen = [0, Math.min(5, body.family_starts.length - 1)];
+  const ids = chosen.map((f) => body.ids[starts[f] ?? 0] ?? "");
+  const family = chosen.reduce((sum, f) => sum + familyOf(f), 0);
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/lineages")) asked.push(new URL(r.url()).search);
+  });
+  await page.addInitScript(
+    ([organism, a, b]) => {
+      localStorage.setItem(
+        "idtrack-recent",
+        JSON.stringify([
+          { organism, identifier: a, from: null, to: null, db: null },
+          { organism: "another_organism", identifier: "X1", from: null, to: null, db: null },
+          { organism, identifier: b, from: null, to: "115", db: null },
+        ]),
+      );
+    },
+    [data.organism, ids[0], ids[1]] as const,
+  );
+  await page.goto(`/?organism=${data.organism}`);
+  await drawn(page);
+  await expect(caption(page)).toContainText("a thread you followed");
+  const figure = page.locator(".hero2__figure");
+  await expect(figure).toHaveAccessibleDescription(
+    new RegExp(
+      `2 ids this browser converted last are drawn as the threads you followed, with their families \\(${String(family)} ids? in all\\)`,
+    ),
+  );
+  // The sample holds both: nothing is asked beyond the picture's own request.
+  expect(asked.filter((q) => q.includes("id="))).toEqual([]);
+});
+
+test("no thread followed: the caption's key and the sentence say nothing of one", async ({ page }, info) => {
+  test.skip(isPhone(info), "the same on every window");
+  await page.goto(`/?organism=${data.organism}`);
+  await drawn(page);
+  await expect(caption(page)).not.toContainText("a thread you followed");
+  await expect(page.locator(".hero2__figure")).not.toHaveAccessibleDescription(/threads you followed/);
+});
+
+test("a new release grows the piece: the first visit after it says so once, with /history's count", async ({
+  browser,
+}, info) => {
+  test.skip(isPhone(info), "the same on every window");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const organism = (await (await page.request.get(`/api/v1/organisms/${data.organism}`)).json()) as {
+    releases: number[];
+  };
+  const last = organism.releases.at(-1) ?? 0;
+  const history = (await (await page.request.get(`/api/v1/organisms/${data.organism}/history`)).json()) as {
+    releases: { release: number; created: number }[];
+  };
+  const created = history.releases.find((r) => r.release === last)?.created ?? -1;
+  const count = new Intl.NumberFormat("en-US").format(created).replace(/,/g, " ");
+  await page.goto("/legal");
+  await page.evaluate(([o, n]) => localStorage.setItem("idtrack-seen", JSON.stringify({ [o]: n })), [
+    data.organism,
+    last - 1,
+  ] as const);
+  await page.goto(`/?organism=${data.organism}`);
+  await drawn(page);
+  const grown = page.locator(".hero2__grown");
+  await expect(grown).toHaveText(
+    `new since your last visit: Ensembl ${String(last)}, ${count} new gene ${created === 1 ? "id" : "ids"}`,
+  );
+  await expect(page.locator(".hero2__figure")).toHaveAccessibleDescription(
+    new RegExp(`new since your last visit: Ensembl ${String(last)}`),
+  );
+  expect(await page.evaluate(() => localStorage.getItem("idtrack-seen"))).toBe(
+    JSON.stringify({ [data.organism]: last }),
+  );
+  // The next visit: the release is the one seen; the journey's place is the journey's again.
+  await page.reload();
+  await drawn(page);
+  await expect(grown).toHaveCount(0);
+  await context.close();
+});

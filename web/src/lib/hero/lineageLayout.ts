@@ -81,11 +81,46 @@ export interface LineageLayout {
   tolerance: number;
 }
 
-/** What the page asks of its worker (./lineageWorker.ts): the api's answer as sent, and the first releases of the
- *  graph's later assemblies. */
+/** What the page asks of its worker (./lineageWorker.ts): the api's answer as sent, the first releases of the
+ *  graph's later assemblies, and the answers of `GET .../lineages?id=` for families to add (as sent). */
 export interface LayoutAsk {
   raw: string;
   eras: number[];
+  more?: string[];
+}
+
+/** An identifier as the field names its ids: its stable id, without version, in upper case. */
+export function stableName(name: string): string {
+  return name
+    .trim()
+    .replace(/\.\d+$/, "")
+    .toUpperCase();
+}
+
+/** A sample of lineages with more families added after its own (each the answer of `GET .../lineages?id=`, its whole
+ *  family): those whose ids the sample or an earlier one already holds are left out, so that no id is drawn twice. */
+export function withFamilies(body: LineagesResponse, more: readonly LineagesResponse[]): LineagesResponse {
+  const held = new Set(body.ids.map(stableName));
+  const out = {
+    ...body,
+    ids: [...body.ids],
+    family_starts: [...body.family_starts],
+    active: [...body.active],
+    versions: [...body.versions],
+    edges: [...body.edges],
+  };
+  for (const family of more) {
+    if (family.ids.some((id) => held.has(stableName(id)))) continue;
+    const offset = out.ids.length;
+    out.family_starts.push(...family.family_starts.map((f) => f + offset));
+    out.ids.push(...family.ids);
+    out.active.push(...family.active);
+    out.versions.push(...family.versions);
+    out.edges.push(...family.edges.map(([a, b, ...rest]) => [Number(a) + offset, Number(b) + offset, ...rest]));
+    out.families += family.family_starts.length;
+    for (const id of family.ids) held.add(stableName(id));
+  }
+  return out;
 }
 
 /** Segments to draw: those drawn as straight lines (two vertices each) and those drawn as curves. */

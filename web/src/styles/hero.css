@@ -4,6 +4,10 @@
    action. */
 
 .hero2 {
+  /* The rings' ticks in the key (in the light true ink; the dark's below, with the key). */
+  --hero-tick-new: var(--ink-1);
+  --hero-tick-retired: var(--thread-context);
+
   /* A halo of the paper about a label set on the picture: the lines run on behind it, the label reads over them. */
   --hero-halo:
     0 0 1px var(--paper), 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper),
@@ -422,14 +426,29 @@
 }
 
 /* Keys of 2 px: at 1.5 px a screen of one device pixel to the CSS pixel draws them 1 px wide, too thin for their hue. */
+
+/* The rings' ticks in the key, as the rings draw them: in the light true ink (the new ids in the ink, the retirements
+   in the context's ink); in the dark the new ids in the history hue. */
+:root[data-theme="dark"] .hero2 {
+  --hero-tick-new: var(--hue-history);
+  --hero-tick-retired: var(--ink-3);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .hero2 {
+    --hero-tick-new: var(--hue-history);
+    --hero-tick-retired: var(--ink-3);
+  }
+}
+
 .hero2__key-tick {
   width: 2px;
   height: 9px;
-  background: var(--ink-3);
+  background: var(--hero-tick-retired);
 }
 
 .hero2__key-tick--out {
-  background: var(--hue-history);
+  background: var(--hero-tick-new);
 }
 
 .hero2__key-tick--event {
@@ -447,6 +466,12 @@
 .hero2__caption[data-fit] .hero2__wide,
 .hero2__caption[data-fit="source"] .hero2__source {
   display: none;
+}
+
+/* What is new since this browser last saw the graph, said once in the journey's place. */
+.hero2__grown {
+  color: var(--ink-1);
+  white-space: nowrap;
 }
 
 /* The journey of this visit: its words beside the picture's strongest stroke. */
@@ -471,6 +496,14 @@
   border: 0;
   border-radius: 50%;
   background: var(--hue-history);
+}
+
+/* A thread this browser followed: the ink at full strength, `--thread-2`. */
+.hero2__key-followed {
+  flex: none;
+  width: 16px;
+  height: 0;
+  border-top: var(--thread-2) solid var(--ink-1);
 }
 
 .hero2__key-journey--cords {
@@ -619,9 +652,10 @@
     bottom: var(--space-2);
   }
 
-  /* Only the claim: the key and the journey are in the sentence for screen readers. */
+  /* Only the claim: the key, the journey and what is new are in the sentence for screen readers. */
   .hero2__key,
-  .hero2__visit {
+  .hero2__visit,
+  .hero2__grown {
     display: none;
   }
 }

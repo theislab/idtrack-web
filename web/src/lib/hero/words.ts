@@ -8,7 +8,7 @@ import { holdsKind, type CaseKind } from "../home/caseKinds";
 import { groupedInteger } from "../numbers";
 import { dateOf, monthYear, NO_DATES, type ReleaseDates } from "../releaseDates";
 import { journeyStepsText } from "../path/steps";
-import { runsOf, type LineageLayout } from "./lineageLayout";
+import { runsOf, stableName, type LineageLayout } from "./lineageLayout";
 
 /** A point in CSS pixels of a picture. */
 interface Point {
@@ -29,7 +29,13 @@ export interface Lifted {
 
 /** The words of a lineage under the pointer: its id, its releases, its versions, its family, and whether it is an id
  *  of one of the showcase's journeys or only of the family of one. */
-export function liftedOf(layout: LineageLayout, id: number, p: Point, onJourney: ReadonlySet<string>): Lifted {
+export function liftedOf(
+  layout: LineageLayout,
+  id: number,
+  p: Point,
+  onJourney: ReadonlySet<string>,
+  followed: Followed = NOT_FOLLOWED,
+): Lifted {
   const runs = runsOf(layout, id);
   const family = (layout.familyOf[2 * id + 1] ?? 0) - (layout.familyOf[2 * id] ?? 0) + 1;
   const versions = layout.versionCounts[id] ?? 0;
@@ -40,12 +46,52 @@ export function liftedOf(layout: LineageLayout, id: number, p: Point, onJourney:
     : id < layout.focusIds
       ? " · in the family of a showcase journey"
       : "";
+  const yours = followed.ids.has(id)
+    ? " · you followed this one"
+    : followed.family.has(id)
+      ? " · in the family of one you followed"
+      : "";
   return {
     x: p.x,
     y: p.y,
     title: name,
-    line: `active ${releases}${versions ? ` · ${String(versions)} new version${versions === 1 ? "" : "s"}` : ""}${family > 1 ? ` · a family of ${String(family)} ids` : ""}${showcase}`,
+    line: `active ${releases}${versions ? ` · ${String(versions)} new version${versions === 1 ? "" : "s"}` : ""}${family > 1 ? ` · a family of ${String(family)} ids` : ""}${showcase}${yours}`,
   };
+}
+
+/** The threads this browser followed, as the lineages draw them: the ids of its recent conversions the layout holds,
+ *  and every id of their families (the ids themselves among them). */
+export interface Followed {
+  ids: ReadonlySet<number>;
+  family: ReadonlySet<number>;
+}
+
+const NOT_FOLLOWED: Followed = { ids: new Set(), family: new Set() };
+
+/** The followed ids of a layout, by name (`stableName`: without version, in upper case), with their families. */
+export function followedOf(layout: LineageLayout, names: readonly string[]): Followed {
+  const wanted = new Set(names.map(stableName));
+  const ids = new Set<number>();
+  layout.ids.forEach((name, i) => {
+    if (wanted.has(stableName(name))) ids.add(i);
+  });
+  const family = new Set<number>();
+  for (const i of ids) {
+    const first = layout.familyOf[2 * i] ?? i;
+    const last = layout.familyOf[2 * i + 1] ?? i;
+    for (let j = first; j <= last; j++) family.add(j);
+  }
+  return { ids, family };
+}
+
+/** What the caption says, once, of a graph that has grown since this browser last saw it: the releases new since
+ *  then and the gene ids new at them (`/history`'s `created`, added up). */
+export function grownWords(grown: readonly number[], history: HistoryResponse): string {
+  const first = grown[0];
+  const last = grown[grown.length - 1];
+  const created = history.releases.filter((r) => grown.includes(r.release)).reduce((sum, r) => sum + r.created, 0);
+  const releases = first === last ? String(last) : `${String(first)} to ${String(last)}`;
+  return `new since your last visit: Ensembl ${releases}, ${groupedInteger(created)} new gene ${created === 1 ? "id" : "ids"}`;
 }
 
 /** The words beside a ring under the pointer: its release, the month Ensembl published it (where `dates` has it), its

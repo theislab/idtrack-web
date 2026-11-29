@@ -6,11 +6,14 @@
 // choice is in the drawer of the sections instead (Masthead.tsx), the same sketches in a row.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { chooseHero, HERO_CHOICES, useHeroChoice, type HeroChoice } from "../../lib/hero/choice";
+import { THUMB, useThumbnails } from "../../lib/hero/thumbnails";
+import type { GraphDescription } from "../../api/types";
 import { useExit } from "../v2/useExit";
 
 /** A sketch of each picture's drawing (not its data): lines over the releases, rings, knotted cords hanging from a
- *  line. */
-export function Sketch({ picture }: { picture: HeroChoice }) {
+ *  line; or, where `still` is given, the picture's still of the graph in view (lib/hero/thumbnails.ts). */
+export function Sketch({ picture, still }: { picture: HeroChoice; still?: string | undefined }) {
+  if (still) return <img className="hero-menu__sketch" src={still} width={THUMB.width} height={THUMB.height} alt="" />;
   return (
     <svg className="hero-menu__sketch" viewBox="0 0 44 28" width="44" height="28" aria-hidden="true" focusable="false">
       {picture === "lineages" ? (
@@ -46,11 +49,14 @@ export function Sketch({ picture }: { picture: HeroChoice }) {
   );
 }
 
-export function HeroMenu() {
+/** The menu; `description`, the graph in view, whose stills are its thumbnails (none given: the sketches). */
+export function HeroMenu({ description = null }: { description?: GraphDescription | null }) {
   const id = useId();
   const choice = useHeroChoice();
   const [open, setOpen] = useState(false);
   const { shown, closing } = useExit(open);
+  // The thumbnails: the stills of the graph in view, drawn once the menu is first opened.
+  const stills = useThumbnails(description, open);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -148,7 +154,7 @@ export function HeroMenu() {
                   </svg>
                 ) : null}
               </span>
-              <Sketch picture={c.value} />
+              <Sketch picture={c.value} still={stills[c.value]} />
               {c.label}
             </div>
           ))}

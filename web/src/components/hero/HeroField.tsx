@@ -36,14 +36,19 @@ import {
   type Rect,
 } from "../../lib/hero/cordsModel";
 import { journeyReleases } from "../../lib/hero/journey";
+import { grownSince, seenBefore } from "../../lib/hero/seen";
+import { readRecent } from "../../lib/recent";
 import { visitIndex } from "../../lib/hero/visit";
 import {
+  followedOf,
   gapLifted,
+  grownWords,
   lateStep,
   liftedOf,
   ringLifted,
   sampledWords,
   visitWords,
+  type Followed,
   type Lifted,
   type SampledGap,
   type VisitWords,
@@ -469,88 +474,67 @@ function useCords({
   return { cords, drawn, state };
 }
 
-export function HeroField({
-  description,
-  choice,
-  note,
-  visit,
+/** The identifiers this browser converted last in the graph in view (`idtrack-recent`, at most five), read once. */
+function useFollowed(organism: string): string[] {
+  return useMemo(
+    () => [...new Set(readRecent().flatMap((r) => (r.organism === organism ? [r.identifier] : [])))],
+    [organism],
+  );
+}
+
+/** The lineages' picture: the layout drawn as the field in the room the words leave, the journey of the visit, the
+ *  showcase's strong threads and the threads this browser followed with their families; the id under the pointer
+ *  named, over a sampled gap with its sampling. */
+function useLineages({
+  on,
+  layout,
+  journey,
+  onJourney,
+  followedNames,
+  narrow,
+  box,
+  setLifted,
 }: {
-  description: GraphDescription;
-  choice: HeroChoice;
-  /** A statement of the address's own (an organism it names that the server does not hold), said first. */
-  note: string | null;
-  /** Which drawing of the home this is (`lib/hero/visit.ts`): the journey it follows. */
-  visit: number;
+  on: boolean;
+  layout: LineageLayout | null;
+  journey: { result: ConversionResult } | null;
+  onJourney: ReadonlySet<string>;
+  followedNames: readonly string[];
+  narrow: boolean;
+  box: React.RefObject<HTMLDivElement | null>;
+  setLifted: (lifted: Lifted | null) => void;
 }) {
-  const organism = description.organism;
-  const media = (query: string) => typeof window.matchMedia === "function" && window.matchMedia(query).matches;
-  const narrow = media(NARROW);
-  const limit = media(SMALL) ? NARROW_LIMIT : WIDE_LIMIT;
-  const bands = useMemo(() => assemblyBands(description), [description]);
-  const eras = useMemo(() => bands.slice(1).map((b) => b.first), [bands]);
-  const lineal = choice === "lineages";
-  const lineages = useRequest(
-    lineal ? `hero-lineages|${organism}|${String(limit)}|${eras.join(",")}` : null,
-    (signal, fresh) => loadLineageLayout(organism, limit, eras, signal, fresh),
-  );
-  const history = useRequest(choice === "cords" ? null : `history|${organism}`, (signal, fresh) =>
-    api.history(organism, { signal, fresh }),
-  );
-  const showcase = useShowcase(organism);
-  const parts: Part<unknown>[] = [{ endpoint: `GET /api/v1/organisms/${organism}/showcase`, state: showcase }];
-  if (choice !== "cords") parts.unshift({ endpoint: `GET /api/v1/organisms/${organism}/history`, state: history });
-  if (lineal) parts.unshift({ endpoint: `GET /api/v1/organisms/${organism}/lineages`, state: lineages });
-  const state = pictureState(parts);
-  const late = useLate(state.state === "loading");
-
-  const layout = lineal ? answerOf(lineages) : null;
-  const historyBody = answerOf(history);
-  const showcaseBody = answerOf(showcase);
-  const answers = useMemo(() => (showcaseBody ? convolutedAnswers(showcaseBody, JOURNEYS) : []), [showcaseBody]);
-  const ready = state.state === "done";
-  const journey = useMemo(() => {
-    if (!ready) return null;
-    if (!layout) return visitJourney(answers, visit, (r) => journeyReleases(r).length > 0);
-    const index = new Map(layout.ids.map((id, i) => [id, i]));
-    return visitJourney(answers, visit, (r) => [...pathGenes(r)].some((g) => index.has(g)));
-  }, [ready, layout, answers, visit]);
-
-  const onJourney = useMemo(() => new Set(answers.flatMap((r) => [...pathGenes(r)])), [answers]);
-  const visitSaid = useMemo(() => visitOf(journey?.result ?? null, showcaseBody), [journey, showcaseBody]);
-  const box = useRef<HTMLDivElement>(null);
-  const [lifted, setLifted] = useState<Lifted | null>(null);
-  const { dates } = useReleaseDates();
   const [frame, setFrame] = useState<FieldFrame | null>(null);
   const [captionTop, setCaptionTop] = useState(0);
-  const [ringsHalf, setRingsHalf] = useState(false);
   // The gaps whose fans' inner curves are sampled at this size (said on the pointer's card and to a screen reader).
   const sampled = useMemo(
     () =>
       layout && frame ? sampledGaps(layout, fanSampling(layout, frame, Math.min(2, window.devicePixelRatio || 1))) : [],
     [layout, frame],
   );
-
-  // The lineages.
-  const lineagesMake = useMemo(() => {
-    if (!lineal || !layout || !ready) return null;
+  const followed = useMemo(() => (layout ? followedOf(layout, followedNames) : null), [layout, followedNames]);
+  const make = useMemo(() => {
+    if (!on || !layout) return null;
     const index = new Map(layout.ids.map((id, i) => [id, i]));
     const focus = journey ? [...pathGenes(journey.result)].flatMap((g) => index.get(g) ?? []) : [];
     // The strong threads: the ids the showcase's journeys pass (their families' other ids are lines of the field).
     const threads = [...onJourney].flatMap((g) => index.get(g) ?? []);
+    const yours = [...(followed?.family ?? [])];
     return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void, painted: () => void) =>
       createField(canvas, layout, {
         reduced: reducedMotion() && !STEPPED,
         focus,
         threads,
+        ...(yours.length ? { followed: yours } : {}),
         stepped: STEPPED,
         layer,
         changed,
         painted,
       });
-  }, [lineal, layout, ready, journey, onJourney]);
-  const lineagesState = usePicture<FieldFrame>(
+  }, [on, layout, journey, onJourney, followed]);
+  const state = usePicture<FieldFrame>(
     box,
-    lineagesMake,
+    make,
     (m) => {
       const f = layout ? frameOf(m.room, layout.top, narrow ? AXIS_ROOM_NARROW : AXIS_ROOM) : null;
       setFrame(f);
@@ -568,19 +552,31 @@ export function HeroField({
       const release = layout.releases[Math.floor(at.x * (n - 1))];
       const gap = inside ? sampled.find((g) => g.from === release) : undefined;
       if (id < 0) return gap ? gapLifted(gap, p) : null;
-      const words = liftedOf(layout, id, p, onJourney);
+      const words = liftedOf(layout, id, p, onJourney, followed ?? undefined);
       return gap ? { ...words, line: `${words.line} · ${sampledWords(gap)}` } : words;
     },
     setLifted,
   );
+  return { state, frame, captionTop, sampled, followed };
+}
 
-  // The rings.
-  const rings = useMemo(
-    () => (choice === "rings" && historyBody ? ringsOf(historyBody, bands) : null),
-    [choice, historyBody, bands],
-  );
-  const ringsMake = useMemo(() => {
-    if (!rings || !ready) return null;
+/** The rings' picture: the releases as rings in the room the words leave, the releases of the visit's journey marked,
+ *  the ring under the pointer named. */
+function useRings({
+  rings,
+  journey,
+  box,
+  setLifted,
+}: {
+  rings: RingsModel | null;
+  journey: { result: ConversionResult } | null;
+  box: React.RefObject<HTMLDivElement | null>;
+  setLifted: (lifted: Lifted | null) => void;
+}) {
+  const [half, setHalf] = useState(false);
+  const { dates } = useReleaseDates();
+  const make = useMemo(() => {
+    if (!rings) return null;
     const releases = journey ? journeyReleases(journey.result) : [];
     return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void, painted: () => void) =>
       createRings(canvas, layer, rings, {
@@ -590,15 +586,15 @@ export function HeroField({
         changed,
         painted,
       });
-  }, [rings, ready, journey]);
-  const ringsState = usePicture<RingsLayout>(
+  }, [rings, journey]);
+  const state = usePicture<RingsLayout>(
     box,
-    ringsMake,
+    make,
     (m) => {
       if (!rings) return null;
       const place = ringsPlace(m.room, rings.releases.length);
       if (!place) return null;
-      setRingsHalf(place.form === "rise");
+      setHalf(place.form === "rise");
       return { place, labels: ringLabels(rings, place, m.room) };
     },
     (picture, p) => {
@@ -608,13 +604,122 @@ export function HeroField({
     },
     setLifted,
   );
+  return { state, half };
+}
 
-  // The cords.
-  const {
-    cords,
-    drawn: cordsDrawn,
-    state: cordsState,
-  } = useCords({
+/** What the caption's status says: the address's own note first, then a failure, a picture on its way or nothing to
+ *  draw. */
+function statusOf(
+  note: string | null,
+  state: PictureState,
+  late: boolean,
+  nothing: boolean,
+  choice: HeroChoice,
+  organism: string,
+): ReactNode {
+  const first = note ? `${note} ` : "";
+  if (state.state === "failed")
+    return `${first}The picture could not be drawn: ${failureWords(state.endpoint, state.error)}`;
+  if (state.state === "loading" && late) return `${first}${waitingWords(choice, organismName(organism))}`;
+  if (nothing)
+    return `${first}The showcase of the ${organismName(organism)} graph (GET /api/v1/organisms/${organism}/showcase) holds no answer with a path to draw.`;
+  return note;
+}
+
+/** The data of a drawing of the home: the lineages (with the families this browser followed), the history (for the
+ *  rings, the lineages' axis, and a graph grown since it was last seen), the showcase; their one state. */
+function useHeroData(description: GraphDescription, choice: HeroChoice, grown: readonly number[]) {
+  const organism = description.organism;
+  const media = (query: string) => typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+  const limit = media(SMALL) ? NARROW_LIMIT : WIDE_LIMIT;
+  const eras = useMemo(
+    () =>
+      assemblyBands(description)
+        .slice(1)
+        .map((b) => b.first),
+    [description],
+  );
+  const followedNames = useFollowed(organism);
+  const lineal = choice === "lineages";
+  // With no thread followed, the request is the one every drawing of this graph shares.
+  const more = followedNames.length ? `|${followedNames.join(",")}` : "";
+  const lineages = useRequest(
+    lineal ? `hero-lineages|${organism}|${String(limit)}|${eras.join(",")}${more}` : null,
+    (signal, fresh) => loadLineageLayout(organism, limit, eras, signal, fresh, followedNames),
+  );
+  const history = useRequest(choice === "cords" && !grown.length ? null : `history|${organism}`, (signal, fresh) =>
+    api.history(organism, { signal, fresh }),
+  );
+  const showcase = useShowcase(organism);
+  const parts: Part<unknown>[] = [{ endpoint: `GET /api/v1/organisms/${organism}/showcase`, state: showcase }];
+  if (choice !== "cords" || grown.length)
+    parts.unshift({ endpoint: `GET /api/v1/organisms/${organism}/history`, state: history });
+  if (lineal) parts.unshift({ endpoint: `GET /api/v1/organisms/${organism}/lineages`, state: lineages });
+  return {
+    state: pictureState(parts),
+    layout: lineal ? answerOf(lineages) : null,
+    history: answerOf(history),
+    showcase: answerOf(showcase),
+    followedNames,
+  };
+}
+
+export function HeroField({
+  description,
+  choice,
+  note,
+  visit,
+}: {
+  description: GraphDescription;
+  choice: HeroChoice;
+  /** A statement of the address's own (an organism it names that the server does not hold), said first. */
+  note: string | null;
+  /** Which drawing of the home this is (`lib/hero/visit.ts`): the journey it follows. */
+  visit: number;
+}) {
+  const organism = description.organism;
+  const narrow = typeof window.matchMedia === "function" && window.matchMedia(NARROW).matches;
+  const bands = useMemo(() => assemblyBands(description), [description]);
+  const lineal = choice === "lineages";
+  // The releases the graph has grown by since this browser last saw it (said once, in the journey's place).
+  const grown = useMemo(
+    () => grownSince(seenBefore(organism, description.releases.at(-1) ?? 0), description.releases),
+    [organism, description],
+  );
+  const data = useHeroData(description, choice, grown);
+  const { state, layout, history: historyBody, showcase: showcaseBody } = data;
+  const late = useLate(state.state === "loading");
+  const answers = useMemo(() => (showcaseBody ? convolutedAnswers(showcaseBody, JOURNEYS) : []), [showcaseBody]);
+  const ready = state.state === "done";
+  const journey = useMemo(() => {
+    if (!ready) return null;
+    if (!layout) return visitJourney(answers, visit, (r) => journeyReleases(r).length > 0);
+    const index = new Map(layout.ids.map((id, i) => [id, i]));
+    return visitJourney(answers, visit, (r) => [...pathGenes(r)].some((g) => index.has(g)));
+  }, [ready, layout, answers, visit]);
+
+  const onJourney = useMemo(() => new Set(answers.flatMap((r) => [...pathGenes(r)])), [answers]);
+  const visitSaid = useMemo(() => visitOf(journey?.result ?? null, showcaseBody), [journey, showcaseBody]);
+  const grownSaid = grown.length && historyBody ? grownWords(grown, historyBody) : null;
+  const box = useRef<HTMLDivElement>(null);
+  const [lifted, setLifted] = useState<Lifted | null>(null);
+
+  const lines = useLineages({
+    on: lineal && ready,
+    layout,
+    journey,
+    onJourney,
+    followedNames: data.followedNames,
+    narrow,
+    box,
+    setLifted,
+  });
+  const rings = useMemo(
+    () => (choice === "rings" && historyBody && ready ? ringsOf(historyBody, bands) : null),
+    [choice, historyBody, bands, ready],
+  );
+  const ringsPicture = useRings({ rings, journey, box, setLifted });
+  const { cords, drawn: cordsDrawn, state: cordsState } = useCords({
     choice,
     ready,
     showcase: showcaseBody,
@@ -624,22 +729,17 @@ export function HeroField({
     setLifted,
   });
 
-  const { drawn, moving, painted } = lineal ? lineagesState : choice === "rings" ? ringsState : cordsState;
+  const { drawn, moving, painted } = lineal ? lines.state : choice === "rings" ? ringsPicture.state : cordsState;
   const nothing = cords?.cords.length === 0;
   useNothingToDraw(box, nothing);
-  let status: ReactNode = note;
-  if (state.state === "failed")
-    status = `${note ? `${note} ` : ""}The picture could not be drawn: ${failureWords(state.endpoint, state.error)}`;
-  else if (state.state === "loading" && late)
-    status = `${note ? `${note} ` : ""}${waitingWords(choice, organismName(organism))}`;
-  else if (nothing)
-    status = `${note ? `${note} ` : ""}The showcase of the ${organismName(organism)} graph (GET /api/v1/organisms/${organism}/showcase) holds no answer with a path to draw.`;
-
+  const status = statusOf(note, state, late, nothing, choice, organism);
+  const followedCount = lines.followed?.ids.size ?? 0;
   const ids = { claim: `${organism}-${choice}-claim`, counts: `${organism}-${choice}-counts` };
   const captionRef = useRef<HTMLElement>(null);
   useOneLine(captionRef);
   // A picture not drawn (no room, or nothing to draw) is not described: its caption says only why.
   const described = ready && drawn !== false && !nothing;
+  const shown = drawn === true && painted;
   return (
     <figure
       className="hero2__figure"
@@ -647,45 +747,40 @@ export function HeroField({
       aria-describedby={described ? ids.counts : undefined}
     >
       <div className="hero2__field" ref={box} aria-hidden="true" data-picture={choice}>
-        {lineal && layout && frame && drawn && painted ? (
+        {lineal && layout && lines.frame && shown ? (
           <Axis
             description={description}
             layout={layout}
-            frame={frame}
+            frame={lines.frame}
             history={historyBody}
-            captionTop={captionTop}
+            captionTop={lines.captionTop}
             narrow={narrow}
             timed={picturesMove()}
           />
         ) : null}
-        {lifted ? (
-          <div
-            className={`hero2__lift${lifted.side ? ` hero2__lift--${lifted.side}` : lifted.x > window.innerWidth * 0.66 ? " hero2__lift--left" : ""}`}
-            style={{ left: lifted.x, top: lifted.y }}
-          >
-            <span className="hero2__lift-id mono">{lifted.title}</span>
-            <span className="hero2__lift-line">{lifted.line}</span>
-          </div>
-        ) : null}
+        {lifted ? <LiftCard lifted={lifted} /> : null}
       </div>
       <figcaption className="hero2__caption" ref={captionRef}>
         <span className="hero2__state" role="status">
           {status}
         </span>
         {described ? (
-          // Laid out as soon as the data are there (hidden until the room is measured), so that the caption's height,
-          // and with it the picture's foot and its axis, never move when the picture arrives.
-          <span className={`hero2__said${drawn && painted ? "" : " hero2__said--pending"}`}>
+          // Laid out as soon as the data are there (hidden until the picture's first pixels are on its canvas), so
+          // that the caption's height, and with it the picture's foot and its axis, never move when the picture
+          // arrives, and its key never stands over bare paper.
+          <span className={`hero2__said${shown ? "" : " hero2__said--pending"}`}>
             <Caption
               description={description}
               choice={choice}
               layout={layout}
               rings={rings}
-              ringsHalf={ringsHalf}
+              ringsHalf={ringsPicture.half}
               cords={cords}
               cordsDrawn={cordsDrawn}
               moving={moving}
               visit={visitSaid}
+              grown={grownSaid}
+              followed={followedCount}
               claimId={ids.claim}
             />
           </span>
@@ -698,17 +793,43 @@ export function HeroField({
             choice={choice}
             layout={layout}
             rings={rings}
-            ringsHalf={ringsHalf}
+            ringsHalf={ringsPicture.half}
             cords={cords}
             cordsDrawn={cordsDrawn}
             visit={visitSaid}
             journeyIndex={journey?.index ?? null}
-            sampled={sampled}
+            sampled={lines.sampled}
+            grown={grownSaid}
+            followed={lines.followed}
           />
         </p>
       ) : null}
     </figure>
   );
+}
+
+/** The words beside the pointer, on an opaque card (on the left of the point in the right third of the window). */
+function LiftCard({ lifted }: { lifted: Lifted }) {
+  const side = lifted.side
+    ? ` hero2__lift--${lifted.side}`
+    : lifted.x > window.innerWidth * 0.66
+      ? " hero2__lift--left"
+      : "";
+  return (
+    <div className={`hero2__lift${side}`} style={{ left: lifted.x, top: lifted.y }}>
+      <span className="hero2__lift-id mono">{lifted.title}</span>
+      <span className="hero2__lift-line">{lifted.line}</span>
+    </div>
+  );
+}
+
+/** The threads this browser followed, for a screen reader: how many of its recent conversions the lineages draw, with
+ *  how many ids of their families (nothing where there is none). */
+function followedSentence(followed: Followed | null): string {
+  const n = followed?.ids.size ?? 0;
+  if (!followed || !n) return "";
+  const family = followed.family.size;
+  return ` ${String(n)} ${n === 1 ? "id" : "ids"} this browser converted last ${n === 1 ? "is" : "are"} drawn as the threads you followed, with ${n === 1 ? "its family" : "their families"} (${groupedInteger(family)} ${family === 1 ? "id" : "ids"} in all), in full ink.`;
 }
 
 /** Whether the picture will move: drawn by WebGL2 on a GPU (or on the development clock), and no reduced motion. */
@@ -892,6 +1013,8 @@ function Caption({
   cordsDrawn,
   moving,
   visit,
+  grown,
+  followed,
   claimId,
 }: {
   description: GraphDescription;
@@ -904,12 +1027,20 @@ function Caption({
   cordsDrawn: CordsDrawn | null;
   moving: boolean;
   visit: VisitWords | null;
+  /** What is new since this browser last saw the graph, said once in the journey's place (null: nothing). */
+  grown: string | null;
+  /** How many ids this browser followed the lineages draw (their key's entry only where there is one). */
+  followed: number;
   claimId: string;
 }) {
   const name = organismName(description.organism);
   const tail = (path: string) => (
     <>
-      {visit ? <VisitEntry words={visit} choice={choice} /> : null}
+      {grown ? (
+        <span className="hero2__grown">{grown}</span>
+      ) : visit ? (
+        <VisitEntry words={visit} choice={choice} />
+      ) : null}
       <span className="hero2__source mono">
         GET /api/v1/organisms/{description.organism}/{path}
       </span>
@@ -931,6 +1062,11 @@ function Caption({
         <span className="hero2__key" aria-hidden="true">
           <span className="hero2__key-curve" /> one id continued by another
         </span>
+        {followed ? (
+          <span className="hero2__key" aria-hidden="true">
+            <span className="hero2__key-followed" /> a thread you followed
+          </span>
+        ) : null}
         {tail("lineages")}
       </>
     );
@@ -993,6 +1129,8 @@ function Counts({
   visit,
   journeyIndex,
   sampled,
+  grown,
+  followed,
 }: {
   description: GraphDescription;
   choice: HeroChoice;
@@ -1005,14 +1143,18 @@ function Counts({
   /** The journey this visit follows: its place among the cords. */
   journeyIndex: number | null;
   sampled: readonly SampledGap[];
+  grown: string | null;
+  followed: Followed | null;
 }) {
   const first = description.releases[0];
   const last = description.releases[description.releases.length - 1];
   const span = first !== undefined && last !== undefined ? `${String(first)}–${String(last)}` : "";
   const endpoint = (path: string) => `GET /api/v1/organisms/${description.organism}/${path}`;
-  const followed = visit
+  const journeyWords = visit
     ? ` The journey this visit follows is the answer to ${visit.id}, ${visit.answer}, ${visit.kind}, ${visit.steps}`
     : "";
+  const news = grown ? ` The graph is ${grown}.` : "";
+  const yours = followedSentence(followed);
   if (choice === "lineages" && layout)
     return (
       <>
@@ -1029,8 +1171,8 @@ function Counts({
         The ids are {groupedInteger(layout.counts.families)} whole families of ids joined by such edges (
         {groupedInteger(layout.counts.singles)} of them a single id): first those of the showcase&apos;s journeys, then
         others in a fixed order; the ids the showcase&apos;s journeys pass are drawn as strong threads.
-        {followed ? `${followed}: its lines are drawn strongest, in blue, and carry the first light.` : ""} From{" "}
-        {endpoint("lineages")}.
+        {journeyWords ? `${journeyWords}: its lines are drawn strongest, in blue, and carry the first light.` : ""}
+        {yours} From {endpoint("lineages")}.{news}
       </>
     );
   if (choice === "rings" && rings) {
@@ -1055,10 +1197,10 @@ function Counts({
           ? `; the release with the most new gene ids, ${String(rings.releases[busiest] ?? "")} (${groupedInteger(rings.created[busiest] ?? 0)}), is named`
           : ""}
         .
-        {followed
-          ? `${followed}: a blue grain on the ray straight up marks each release at which it takes a step, the grains joined by a hairline.`
+        {journeyWords
+          ? `${journeyWords}: a blue grain on the ray straight up marks each release at which it takes a step, the grains joined by a hairline.`
           : ""}{" "}
-        From {endpoint("history")}.
+        From {endpoint("history")}.{news}
       </>
     );
   }
@@ -1073,6 +1215,7 @@ function Counts({
           chosen: cordsDrawn?.chosen,
           turn: cordsDrawn?.turn,
         })}
+        {news}
       </>
     );
   return null;

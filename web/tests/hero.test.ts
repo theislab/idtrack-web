@@ -12,6 +12,7 @@ import type { HistoryResponse, LineagesResponse } from "../src/api/types";
 import {
   hostPicture,
   reachOf,
+  type Inks,
   RESTORE_WAIT_MS,
   softwareRenderer,
   type Picture,
@@ -28,8 +29,11 @@ import {
   fieldAt,
   flatFrame,
   frameOf,
+  LIGHT_RAMP,
+  paletteOf,
   pickAt,
   placeOf,
+  PULSE_PASSES,
   revealedAt,
   sampledGaps,
   type FieldFrame,
@@ -37,6 +41,7 @@ import {
 import { density, line, mapped } from "../src/lib/hero/density";
 import {
   arcOf,
+  createRings,
   pictureEnds,
   pitchOf,
   radiusOf,
@@ -59,8 +64,18 @@ import {
   MAX_OPEN,
   SEGMENT_FLOATS,
   simplified,
+  withFamilies,
 } from "../src/lib/hero/lineageLayout";
-import { journeyKind, lateStep, liftedOf, ringLifted, sampledWords, visitWords } from "../src/lib/hero/words";
+import {
+  followedOf,
+  grownWords,
+  journeyKind,
+  lateStep,
+  liftedOf,
+  ringLifted,
+  sampledWords,
+  visitWords,
+} from "../src/lib/hero/words";
 import { journeyStepsText } from "../src/lib/path/steps";
 import { groupedInteger } from "../src/lib/numbers";
 import { conversions } from "./fixtures";
@@ -370,41 +385,43 @@ describe("the lineages' field", () => {
   });
 });
 
+/** A small graph's history as the api writes it. */
+const history: HistoryResponse = {
+  organism: "sus_scrofa",
+  content_digest: null,
+  compute_seconds: 0,
+  releases: [
+    { release: 10, genes_active: 100, versions_active: 100, created: 100 },
+    { release: 11, genes_active: 110, versions_active: 112, created: 20 },
+    { release: 12, genes_active: 150, versions_active: 150, created: 45 },
+  ],
+  transitions: [
+    {
+      from_release: 10,
+      to_release: 11,
+      version_changes: 5,
+      id_changes: 2,
+      same_version: 80,
+      retired: 10,
+      scored: 90,
+      one_to_many: 3,
+      many_to_one: 1,
+    },
+    {
+      from_release: 11,
+      to_release: 12,
+      version_changes: 0,
+      id_changes: 0,
+      same_version: 110,
+      retired: 5,
+      scored: 110,
+      one_to_many: 1,
+      many_to_one: 0,
+    },
+  ],
+};
+
 describe("the rings", () => {
-  const history: HistoryResponse = {
-    organism: "sus_scrofa",
-    content_digest: null,
-    compute_seconds: 0,
-    releases: [
-      { release: 10, genes_active: 100, versions_active: 100, created: 100 },
-      { release: 11, genes_active: 110, versions_active: 112, created: 20 },
-      { release: 12, genes_active: 150, versions_active: 150, created: 45 },
-    ],
-    transitions: [
-      {
-        from_release: 10,
-        to_release: 11,
-        version_changes: 5,
-        id_changes: 2,
-        same_version: 80,
-        retired: 10,
-        scored: 90,
-        one_to_many: 3,
-        many_to_one: 1,
-      },
-      {
-        from_release: 11,
-        to_release: 12,
-        version_changes: 0,
-        id_changes: 0,
-        same_version: 110,
-        retired: 5,
-        scored: 110,
-        one_to_many: 1,
-        many_to_one: 0,
-      },
-    ],
-  };
   const rings = ringsOf(history, [
     { name: "Sscrofa10.2", first: 10, last: 10 },
     { name: "Sscrofa11.1", first: 11, last: 12 },
@@ -989,6 +1006,7 @@ describe("how a picture is drawn", () => {
     picture.setColours({
       ink: [0, 0, 0],
       context: [0.5, 0.5, 0.5],
+      accent: [0, 0, 1],
       paper: [1, 1, 1],
       history: [0, 0, 1],
       event: [1, 0, 0],
@@ -1121,5 +1139,216 @@ describe("the field on other pages (bands and strips)", () => {
     expect(puts.length).toBeGreaterThan(3);
     expect(puts).toEqual([...puts].sort((a, b) => a - b));
     strip.destroy();
+  });
+});
+
+/** A colour's chroma in OKLab (0 for a neutral grey). */
+function chroma([r, g, b]: readonly number[]): number {
+  const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [R, G, B] = [lin(r ?? 0), lin(g ?? 0), lin(b ?? 0)];
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  return Math.hypot(
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  );
+}
+
+/** The light theme's inks as the page's tokens give them. */
+const lightInks = {
+  ink: [14 / 255, 17 / 255, 22 / 255],
+  context: [127 / 255, 133 / 255, 140 / 255],
+  accent: [31 / 255, 79 / 255, 209 / 255],
+  paper: [250 / 255, 250 / 255, 248 / 255],
+  history: [47 / 255, 95 / 255, 208 / 255],
+  event: [195 / 255, 74 / 255, 0],
+  handoff: [0.75, 0.22, 0.6],
+  external: [0, 0.5, 0.36],
+  dark: false,
+} as Inks;
+
+describe("the lineages in the light theme: an engraving in black ink whose light is ink", () => {
+  it("maps the field's density to neutral ink only, from 6 % for the faintest line to 88 % at the densest", () => {
+    const palette = paletteOf(lightInks);
+    for (const colour of [palette.line, palette.young, palette.deep, palette.tint, palette.thread])
+      expect(chroma(colour)).toBeLessThan(0.02);
+    expect(palette.bloom).toBe(0);
+    expect(palette.cap).toBe(0.88);
+    const map = {
+      dark: false,
+      gain: palette.gain,
+      cap: palette.cap,
+      deep: palette.deep,
+      glow: palette.glow,
+      bloom: 0,
+      ramp: palette.ramp,
+    } as const;
+    const ink = palette.line;
+    const at = (d: number) => mapped(map, [ink[0] * d, ink[1] * d, ink[2] * d, d], 0, 0);
+    // The faintest line reaches 6 % of the ink; the densest core never passes 88 %.
+    expect(at(LIGHT_RAMP.faint)[3]).toBeGreaterThanOrEqual(0.06);
+    expect(at(1e3)[3]).toBeCloseTo(0.88, 3);
+    for (let d = 0.001; d < 50; d *= 1.7) {
+      const [r, g, b, a] = at(d);
+      expect(a).toBeLessThanOrEqual(0.88 + 1e-9);
+      expect(chroma([r / a, g / a, b / a])).toBeLessThan(0.02);
+    }
+  });
+
+  it("draws the light as a drop of the accent (a head of 1.5 px, a tail of 28 px), its line a step darker for 1.6 s", () => {
+    const { drop, trail } = PULSE_PASSES.light;
+    const offsets = drop.map(([o]) => o);
+    // The hairlines of one device pixel side by side: the head is as wide as their span plus one pixel.
+    expect(Math.max(...offsets) - Math.min(...offsets) + 1).toBeCloseTo(1.5);
+    expect(Math.max(...drop.map(([, , tail]) => tail))).toBe(28);
+    expect(trail.seconds).toBe(1.6);
+    expect(trail.alpha).toBeGreaterThan(0);
+  });
+
+  it("draws the rings' ticks in true ink in the light (the new ids in the ink, the retirements in the context's)", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => setTimeout(() => f(0), 0) as unknown as number);
+    vi.stubGlobal("cancelAnimationFrame", (h: number) => clearTimeout(h));
+    const styles = new Set<string>();
+    const context = new Proxy(
+      {},
+      {
+        get: (_t, key) => (key === "canvas" ? undefined : () => undefined),
+        set: (_t, key, value) => {
+          if (key === "strokeStyle") styles.add(String(value));
+          return true;
+        },
+      },
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (kind: string) {
+      return kind === "2d" ? context : null;
+    } as never);
+    const model = ringsOf(history, [{ name: "A", first: 10, last: 12 }]);
+    const layer = document.createElement("div");
+    const rings = createRings(document.createElement("canvas"), layer, model, {
+      reduced: true,
+      journey: [],
+      stepped: false,
+    });
+    rings.setColours(lightInks);
+    rings.resize(800, 600, {
+      place: { form: "disc", cx: 400, cy: 300, inner: 20, outer: 200, horizon: null },
+      labels: [],
+    });
+    vi.advanceTimersByTime(200);
+    const css = (rgb: readonly number[]) => `rgb(${rgb.map((v) => Math.round(v * 255)).join(" ")}`;
+    const used = [...styles];
+    expect(used.some((s) => s.startsWith(css(lightInks.ink)))).toBe(true);
+    expect(used.some((s) => s.startsWith(css(lightInks.context)))).toBe(true);
+    expect(used.some((s) => s.startsWith(css(lightInks.history)))).toBe(false);
+    rings.destroy();
+  });
+});
+
+describe("what makes a visitor return", () => {
+  it("adds a followed id's family the sample lacks after it, whole, and never an id twice", () => {
+    const family: LineagesResponse = {
+      ...lineages,
+      ids: ["E", "F"],
+      family_starts: [0],
+      active: [[[10, 12]], [[13, 13]]],
+      versions: [[], []],
+      edges: [[0, 1, 12, 13, 1]],
+    };
+    const merged = withFamilies(lineages, [family, { ...family, ids: ["A.3", "Z"] }]);
+    expect(merged.ids).toEqual(["A", "B", "C", "D", "E", "F"]);
+    expect(merged.family_starts).toEqual([0, 2, 3, 4]);
+    expect(merged.edges.at(-1)).toEqual([4, 5, 12, 13, 1]);
+    const layout = layoutLineages(merged);
+    const followed = followedOf(layout, ["e.2", "B"]);
+    expect([...followed.ids].map((i) => layout.ids[i])).toEqual(["B", "E"]);
+    expect([...followed.family].map((i) => layout.ids[i]).sort()).toEqual(["A", "B", "E", "F"]);
+    const p = { x: 0, y: 0 };
+    expect(liftedOf(layout, 4, p, new Set(), followed).line).toContain("you followed this one");
+    expect(liftedOf(layout, 5, p, new Set(), followed).line).toContain("in the family of one you followed");
+    expect(liftedOf(layout, 2, p, new Set(), followed).line).not.toContain("followed");
+  });
+
+  it("says once what is new since the graph was last seen, from /history, and nothing on a first visit", async () => {
+    vi.resetModules();
+    const seen = await import("../src/lib/hero/seen");
+    window.localStorage.setItem("idtrack-seen", JSON.stringify({ sus_scrofa: 11 }));
+    expect(seen.seenBefore("sus_scrofa", 12)).toBe(11);
+    // Noted for the next visit; the same answer for the rest of this page load.
+    expect(JSON.parse(window.localStorage.getItem("idtrack-seen") ?? "{}")).toEqual({ sus_scrofa: 12 });
+    expect(seen.seenBefore("sus_scrofa", 12)).toBe(11);
+    expect(seen.grownSince(11, [10, 11, 12])).toEqual([12]);
+    expect(seen.grownSince(null, [10, 11, 12])).toEqual([]);
+    expect(seen.grownSince(12, [10, 11, 12])).toEqual([]);
+    expect(grownWords([12], history)).toBe("new since your last visit: Ensembl 12, 45 new gene ids");
+    expect(grownWords([11, 12], history)).toBe("new since your last visit: Ensembl 11 to 12, 65 new gene ids");
+    // A first visit keeps the release and says nothing.
+    expect(seen.seenBefore("homo_sapiens", 115)).toBeNull();
+    vi.resetModules();
+    const next = await import("../src/lib/hero/seen");
+    expect(next.grownSince(next.seenBefore("sus_scrofa", 12), [10, 11, 12])).toEqual([]);
+  });
+});
+
+describe("the lineages' still on a 2D canvas", () => {
+  it("is inked before its room is measured without drawing, then drawn coarse and whole, its words with the first pixels", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      (f: FrameRequestCallback) => setTimeout(() => f(0), 16) as unknown as number,
+    );
+    vi.stubGlobal("cancelAnimationFrame", (h: number) => clearTimeout(h));
+    vi.stubGlobal(
+      "ImageData",
+      class {
+        data: Uint8ClampedArray;
+        constructor(
+          public width: number,
+          public height: number,
+        ) {
+          this.data = new Uint8ClampedArray(width * height * 4);
+        }
+      },
+    );
+    const puts: string[] = [];
+    const stub = {
+      setTransform: () => undefined,
+      clearRect: () => undefined,
+      putImageData: () => puts.push("put"),
+      drawImage: () => puts.push("scaled"),
+      getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+      putImageDataScaled: () => undefined,
+      save: () => undefined,
+      restore: () => undefined,
+      stroke: () => undefined,
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (kind: string) {
+      return kind === "2d" ? stub : null;
+    } as never);
+    const { createField: make } = await import("../src/components/hero/field");
+    const layer = document.createElement("div");
+    const word = document.createElement("span");
+    word.dataset["reveal"] = "0.5";
+    word.style.opacity = "0";
+    layer.append(word);
+    const painted = vi.fn();
+    const field = make(document.createElement("canvas"), layoutLineages(lineages), { reduced: false, layer, painted });
+    expect(field.mode).toBe("canvas2d");
+    expect(() => {
+      field.setColours(lightInks);
+    }).not.toThrow();
+    vi.advanceTimersByTime(500);
+    expect(puts).toEqual([]);
+    field.resize(800, 400, flatFrame(10, 790, 10, 390));
+    vi.advanceTimersByTime(5000);
+    // The coarse whole picture first (put on a canvas of its own and drawn scaled), then the field at its own
+    // resolution, in place.
+    expect(puts).toEqual(["put", "scaled", "put"]);
+    expect(painted).toHaveBeenCalledTimes(1);
+    expect(word.style.opacity).toBe("1");
+    expect(field.stats().frames).toBe(1);
+    field.destroy();
   });
 });
