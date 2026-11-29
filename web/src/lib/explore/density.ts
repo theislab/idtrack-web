@@ -203,6 +203,11 @@ export function writeRows(
   for (let y = from; y < Math.min(to, d.height); y++)
     for (let x = 0; x < d.width; x++) {
       const k = y * d.width + x;
+      // Bare paper (no density, no bloom, nothing laid over it) stays clear: most of a field drawn a pitch apart.
+      if (!map.bloom && !(d.a[k] ?? 0) && !(over?.density.a[k] ?? 0)) {
+        image[4 * k + 3] = 0;
+        continue;
+      }
       let [r, g, b, a] = mapped(
         map,
         [d.r[k] ?? 0, d.g[k] ?? 0, d.b[k] ?? 0, d.a[k] ?? 0],
