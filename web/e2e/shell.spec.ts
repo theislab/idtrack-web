@@ -224,7 +224,7 @@ test.describe("state that survives", () => {
     await page.getByRole("button", { name: /^Settings / }).click();
     await page.getByLabel("To release", { exact: true }).fill("");
     await page.getByRole("button", { name: /^Convert \d/ }).click();
-    await expect(page.getByRole("button", { name: "Download and cite" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^The list: change it, or download and cite/ })).toBeVisible();
     await expect.poll(async () => (await focused(page)).tag).toMatch(/^H[23]$/);
     await expect(page.getByRole("status").filter({ hasText: "The batch of" }).first()).toContainText(
       `The batch of ${data.batch.length} identifiers is answered`,
@@ -233,10 +233,10 @@ test.describe("state that survives", () => {
     await expect(page.getByRole("heading", { level: 1, name: /Names, release by release/ })).toBeVisible();
     await page.goBack();
     await expect(page.getByLabel("Identifiers", { exact: true })).toHaveValue(data.batch.join("\n"));
-    await expect(page.getByRole("button", { name: "Download and cite" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^The list: change it, or download and cite/ })).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Identifiers", { exact: true })).toHaveValue(data.batch.join("\n"));
-    await expect(page.getByRole("button", { name: "Download and cite" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^The list: change it, or download and cite/ })).toBeVisible();
   });
 
   test("a pasted column in the Convert field is offered to A list, which converts it on arrival", async ({

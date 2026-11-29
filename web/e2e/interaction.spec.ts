@@ -86,6 +86,13 @@ function controlsOf(page: Page, root = "main", skip = ""): Promise<Control[]> {
       const nodes = main.querySelectorAll(
         'a[href], button, [role="button"], [role="link"], [role="tab"], .hint__term, summary',
       );
+      // A card that goes to a page is a link whose title says so, underlined solid (the card itself is not).
+      const titledCard = (e: Element) =>
+        e.tagName === "A" &&
+        [...e.querySelectorAll("*")].some((d) => {
+          const s = getComputedStyle(d);
+          return s.textDecorationLine.includes("underline") && s.textDecorationStyle === "solid";
+        });
       for (const e of nodes) {
         if (!visible(e) || e.closest("svg, nav, [role=tablist] .tabs__more, .tabs__more")) continue;
         if (skipSelector && e.closest(skipSelector)) continue;
@@ -115,14 +122,7 @@ function controlsOf(page: Page, root = "main", skip = ""): Promise<Control[]> {
                       ? "button"
                       : "other";
         const href = e.getAttribute("href") ?? "";
-        // A card that goes to a page is a link whose title says so, underlined solid (the card itself is not).
-        const titled =
-          !line &&
-          e.tagName === "A" &&
-          [...e.querySelectorAll("*")].some((d) => {
-            const s = getComputedStyle(d);
-            return s.textDecorationLine.includes("underline") && s.textDecorationStyle === "solid";
-          });
+        const titled = !line && titledCard(e);
         out.push({
           where: describe(e),
           kind,

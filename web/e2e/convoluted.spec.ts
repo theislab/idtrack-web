@@ -69,7 +69,8 @@ test("every convoluted case: the verdict, its cautions, the tabs, the toolbar an
     // back to the menu's button.
     const menu = page.getByRole("button", { name: /^This answer: / });
     await menu.click();
-    await expect(page.getByRole("button", { name: /^The API's answer/ })).toBeVisible();
+    // Its items include the API's answer as sent (the page's own fold of it is apart).
+    await expect(page.getByRole("button", { name: /^The API's answer as sent/ })).toBeVisible();
     await page.keyboard.press("Escape");
     await menu.click();
     await page.getByRole("button", { name: /^Cite this conversion/ }).click();

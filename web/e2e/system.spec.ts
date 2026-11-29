@@ -35,9 +35,12 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
     "explore",
     "/organisms",
     async (page) => {
-      // The journeys are a plate: its figure drawn, its signature line no longer waiting.
+      // The journeys are a plate: its rows drawn (each its path, or the words that it has none to draw), its signature
+      // line no longer waiting.
       await expect(page.locator(".journeys-story figure.plate")).toBeVisible();
-      await expect(page.locator(".journeys-story .jr-row svg.pd").first()).toBeVisible();
+      await expect(page.locator(".journeys-story .jr-row").first()).toBeVisible();
+      for (const row of await page.locator(".journeys-story .jr-row").all())
+        await expect(row.locator("svg.pd, .jr-row__none").first()).toBeVisible();
       await expect(page.locator(".journeys-story .plate__sign")).not.toContainText("drawn when they arrive");
     },
   ],
