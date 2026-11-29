@@ -268,10 +268,11 @@ function ConvertForOrganism({
   // that opening or closing the form draws the form alone, not the answer again.
   const asking = JSON.stringify(parameters);
   const asked = useMemo(
-    () => <AskedLine parameters={parameters} formId={formId} />,
+    () => <AskedLine parameters={parameters} />,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of the settings counts, not their object's identity
-    [asking, formId],
+    [asking],
   );
+  const edit = useMemo(() => <EditButton formId={formId} />, [formId]);
   const editState = useMemo(
     () => ({
       editing,
@@ -413,6 +414,7 @@ function ConvertForOrganism({
             shown={shown.answer}
             stale={shown.stale}
             asked={asked}
+            edit={edit}
             tour={tourLine}
             description={description}
             linkedGraph={linkedGraph}
@@ -592,6 +594,7 @@ function ShownAnswerView({
   shown,
   stale,
   asked,
+  edit,
   tour,
   description,
   linkedGraph,
@@ -600,6 +603,7 @@ function ShownAnswerView({
   shown: ShownAnswer;
   stale: boolean;
   asked: ReactNode;
+  edit: ReactNode;
   tour: ReactNode;
   description: GraphDescription;
   linkedGraph: string | null;
@@ -618,6 +622,7 @@ function ShownAnswerView({
           <GraphNotice linked={linkedGraph} description={description} />
           <ResultView
             asked={stale ? shown.asked : asked}
+            edit={edit}
             tour={tour}
             stale={stale}
             result={shown.answer.data}
@@ -634,50 +639,48 @@ function ShownAnswerView({
   );
 }
 
-/** The settings a conversion was asked with that its verdict does not show otherwise (the releases are on its arrow,
- *  the database asked over its answer), in the words of a batch's head, and Edit, which unfolds the form above the
- *  verdict. A screen reader hears every setting here. */
-function AskedLine({ parameters, formId }: { parameters: ConvertParameters; formId: string }) {
-  const { editing, toggle: onEdit } = use(EditContext);
+/** The settings a conversion was asked with that its verdict does not show otherwise (the releases are on its thread,
+ *  the database asked over its answer): only those away from their defaults are written (the defaults are in the form
+ *  Edit opens); a screen reader hears every setting here. */
+function AskedLine({ parameters }: { parameters: ConvertParameters }) {
   const release = (value: ConvertParameters["fromRelease"]) => (value === null ? null : String(value));
   const from = release(parameters.fromRelease);
   const to = release(parameters.toRelease);
-  const settings = [
-    {
-      words: `read in ${parameters.fromDatabase === null ? "any database" : databaseLabel(parameters.fromDatabase)}`,
-      changed: parameters.fromDatabase !== null,
-    },
-    { words: parameters.allowBridges ? "bridges allowed" : "no bridges", changed: !parameters.allowBridges },
-    ...(parameters.explain ? [] : [{ words: "no path asked", changed: true }]),
-  ];
-  const words = settings.map((s) => s.words);
-  const changed = settings.filter((s) => s.changed).map((s) => s.words);
+  const changed = [
+    parameters.fromDatabase !== null ? `read in ${databaseLabel(parameters.fromDatabase)}` : null,
+    parameters.allowBridges ? null : "no bridges",
+    parameters.explain ? null : "no path asked",
+  ].filter((w): w is string => w !== null);
   return (
     <p className="answer__asked">
       <span className="visually-hidden">
         Asked: read at {from ?? "the release IDTrack infers"}, to {to ?? "the graph's last release"}, in{" "}
-        {databaseLabel(parameters.finalDatabase ?? "ensembl_gene")};{" "}
+        {databaseLabel(parameters.finalDatabase ?? "ensembl_gene")}, read in{" "}
+        {parameters.fromDatabase === null ? "any database" : databaseLabel(parameters.fromDatabase)},{" "}
+        {parameters.allowBridges ? "bridges allowed" : "no bridges"}
+        {parameters.explain ? "" : ", no path asked"}
+        {changed.length ? ". " : "."}
       </span>
-      <span className="answer__asked-words answer__asked-words--all">{words.join(" · ")}</span>
-      {/* On a phone only what differs from the defaults is said (every setting is in the form Edit opens). */}
-      {changed.length ? (
-        <span className="answer__asked-words answer__asked-words--changed">{changed.join(" · ")}</span>
-      ) : null}{" "}
-      <button
-        type="button"
-        className="answer__edit"
-        aria-expanded={editing}
-        aria-controls={editing ? formId : undefined}
-        aria-keyshortcuts="/"
-        onClick={onEdit}
-      >
-        <svg className="answer__edit-glyph" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path d="M3 13 L3.6 10.4 L10.8 3.2 L12.8 5.2 L5.6 12.4 Z M9.6 4.4 L11.6 6.4" />
-        </svg>
-        <span className="answer__edit-word">{editing ? "Close" : "Edit"}</span>
-        <span className="visually-hidden"> the conversion</span>
-      </button>
+      {changed.length ? <span className="answer__asked-words">{changed.join(" · ")}</span> : null}
     </p>
+  );
+}
+
+/** Edit: the first of the verdict's quiet actions; it unfolds the form above the verdict ("/" too). */
+function EditButton({ formId }: { formId: string }) {
+  const { editing, toggle: onEdit } = use(EditContext);
+  return (
+    <button
+      type="button"
+      className="answer__edit"
+      aria-expanded={editing}
+      aria-controls={editing ? formId : undefined}
+      aria-keyshortcuts="/"
+      onClick={onEdit}
+    >
+      <span className="answer__edit-word">{editing ? "Close" : "Edit"}</span>
+      <span className="visually-hidden"> the conversion</span>
+    </button>
   );
 }
 

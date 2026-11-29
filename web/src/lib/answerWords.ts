@@ -47,3 +47,23 @@ export function visibleCharacters(text: string): string {
     )
     .join("");
 }
+
+/** The database of an answer as its verdict names it over the answer: an Ensembl gene id shows its version by its
+ *  shape, so the label says "Ensembl gene" alone; every other database by its words (lib/databases.ts). */
+export function answerDatabaseLabel(raw: string, label: (raw: string) => string): string {
+  return raw === "ensembl_gene" ? "Ensembl gene" : label(raw);
+}
+
+/** The verdict's count of cautions: "1 caution", "2 cautions". */
+export function cautionsWords(n: number): string {
+  return `${String(n)} caution${n === 1 ? "" : "s"}`;
+}
+
+/** The glyph of a status: filled where it converted, half where it is a tie of genes, open where nothing (or no id in
+ *  the database asked) answers; a cross for an error. A shape and the status's word, never colour alone. */
+export function statusGlyph(status: string, oneGene: boolean): "filled" | "half" | "open" | "cross" {
+  if (status === "converted" || (status === "tie" && oneGene)) return "filled";
+  if (status === "tie") return "half";
+  if (status === "error") return "cross";
+  return "open";
+}

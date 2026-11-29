@@ -4,6 +4,7 @@
 // the answer was reached, the api's answer as sent). Only the tab shown is drawn, so that the largest answer opens
 // with its verdict and its path alone.
 import { memo, useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
+import { API_BASE, queryString } from "../api/client";
 import type { ConversionResult, GraphDescription } from "../api/types";
 import { anatomyOf } from "../lib/anatomy";
 import { evidenceHrefs, evidenceOf, type EvidenceAsk, type EvidenceMark } from "../lib/evidence";
@@ -34,34 +35,15 @@ import { Tabs, type TabItem } from "./v2/Tabs";
 import "../styles/result.css";
 import "../styles/answer.css";
 
-/** The caption of the drawing: what is drawn (its claim), then how to read it, on a press. The marks are named by the
- *  key above it, the assemblies by the drawing's bands and the candidates drawn by the line under the drawing: the
- *  caption says none of them again. */
-function PathCaption({ model }: { model: PathModel }) {
-  const r = model.result;
-  return (
-    <FigureCaption wide>
-      <CaptionMore
-        lead={
-          <strong className="fig-caption__lead">
-            The path of{" "}
-            <span className="mono">
-              <bdi>{r.query_id}</bdi>
-            </span>{" "}
-            from release <span className="mono">{r.from_release ?? "—"}</span> to{" "}
-            <span className="mono">{r.to_release}</span>.
-          </strong>
-        }
-      >
-        Time runs along Ensembl&apos;s releases (down the page on a narrow screen), over the assemblies that serve them;
-        the chosen path is drawn strong, and the key above names each mark.
-        <span className="fig-caption__how">
-          Every element holds its exact values: tab to the drawing, then the arrow keys, or point at it. “In words” says
-          every step.
-        </span>
-      </CaptionMore>
-    </FigureCaption>
-  );
+/** The api's address of a conversion, from its answer (where the page that drew it gives none: a test's): the
+ *  identifier, the releases and the database it answered with. */
+function convertAddress(result: ConversionResult, organism: string, database: string | null): string {
+  return `${API_BASE}/organisms/${encodeURIComponent(organism)}/convert${queryString({
+    identifier: result.query_id,
+    from_release: result.from_release,
+    to_release: result.to_release,
+    final_database: database,
+  })}`;
 }
 
 /** Over an answer read and answered at one release whose answer is an Ensembl gene: that no history was walked, and
@@ -232,6 +214,7 @@ export const ResultView = memo(function ResultView({
   asked = null,
   tour = null,
   stale = false,
+  edit = null,
 }: {
   result: ConversionResult;
   raw: string;
@@ -250,6 +233,8 @@ export const ResultView = memo(function ResultView({
   tour?: ReactNode;
   /** The answer of the last case, kept dimmed while the next is on its way: only its top line (the tour) is live. */
   stale?: boolean;
+  /** Edit (the Convert page's folded form), first of the verdict's actions. */
+  edit?: ReactNode;
 }) {
   // When the page received this answer, for its provenance.
   const [received, setReceived] = useState(() => ({ result, at: new Date().toISOString() }));
@@ -371,18 +356,16 @@ export const ResultView = memo(function ResultView({
               </FigureCaption>
             </figure>
           ) : (
-            <figure className="pv-figure">
-              <PathView
-                model={model}
-                description={description}
-                names={names}
-                highlight={highlight}
-                requestedDatabase={requestedDatabase}
-                symbols={symbols}
-                lead={viewChoice}
-              />
-              <PathCaption model={model} />
-            </figure>
+            <PathView
+              model={model}
+              description={description}
+              names={names}
+              highlight={highlight}
+              requestedDatabase={requestedDatabase}
+              symbols={symbols}
+              lead={viewChoice}
+              request={`GET ${apiUrl ?? convertAddress(result, description.organism, requestedDatabase)}`}
+            />
           )}
         </FigurePanel>
       ),
@@ -479,6 +462,7 @@ export const ResultView = memo(function ResultView({
         asked={asked}
         tour={tour}
         stale={stale}
+        edit={edit}
       />
       <div className="result__rest" inert={stale}>
         {model.problems.length ? (

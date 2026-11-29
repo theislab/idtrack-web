@@ -45,7 +45,11 @@ import { readerText, statusTone } from "../lib/resultWords";
 import { EvidenceCard } from "./Evidence";
 import { ReleaseDate } from "./ReleaseDate";
 import { lowerFirst, sentenceCase, standingClaim, verdictOrder } from "../lib/evidenceWords";
-import { pathEvents } from "../lib/answerWords";
+import { answerDatabaseLabel, cautionsWords, pathEvents, statusGlyph } from "../lib/answerWords";
+import { litProps, useLit } from "../lib/lit";
+import { sketchOf } from "../lib/path/sketch";
+import { PathSketch } from "./figure/PathSketch";
+import { useWidth } from "./figure/useWidth";
 import { IdMenu, SymbolOf, type IdContext } from "./IdMenu";
 import { Reasons, Term } from "./ResultParts";
 import { Drawer } from "./v2/Drawer";
@@ -57,7 +61,7 @@ import { saveText } from "../lib/save";
 import { useRequest } from "../lib/useRequest";
 import { CiteReference } from "./CiteReference";
 import { RetiredLife } from "./ResultLife";
-import { Button, CopyButton, Link, Mono, Prose, StatusBadge } from "./ui";
+import { Button, CopyButton, Link, Mono, Prose } from "./ui";
 
 /** The targets of one gene shown at once in the answer, before "and N more" (the rest on request). */
 export const TARGETS_SHOWN = 6;
@@ -241,6 +245,7 @@ function Actions({
   receivedAt,
   citing,
   onCite,
+  edit,
 }: {
   result: ConversionResult;
   apiUrl: string | null;
@@ -252,6 +257,8 @@ function Actions({
   /** The citation is open (in its drawer). */
   citing: boolean;
   onCite: () => void;
+  /** Edit (the Convert page's), first of the actions. */
+  edit: ReactNode;
 }) {
   const targets = [...new Set(result.candidates.filter((c) => c.best).map((c) => c.target))];
   const version = useRequest("version", (signal, fresh) => api.version({ signal, fresh }));
@@ -275,6 +282,7 @@ function Actions({
   };
   return (
     <div className="answer__actions">
+      {edit}
       <HoverCard
         hover={false}
         className="answer__more"
@@ -436,14 +444,16 @@ function AnswerTargets({
           return (
             <div key={group.gene} className={groups.length > 1 ? "answer__group" : undefined}>
               <h3 className="answer__target">
-                <IdMenu
-                  id={target}
-                  release={context.toRelease}
-                  context={context}
-                  strong
-                  className="answer__id"
-                  answer
-                />
+                <LitId id={group.gene}>
+                  <IdMenu
+                    id={target}
+                    release={context.toRelease}
+                    context={context}
+                    strong
+                    className="answer__id"
+                    answer
+                  />
+                </LitId>
               </h3>
               <p className="answer__gene">
                 {target !== group.gene ? (
@@ -478,7 +488,9 @@ function AnswerTargets({
       {shownGroups.map((group) => (
         <div key={group.gene} className="answer__group">
           <h3 className="answer__target answer__target--gene">
-            <IdMenu id={group.gene} release={context.toRelease} context={context} strong className="answer__id" />
+            <LitId id={group.gene}>
+              <IdMenu id={group.gene} release={context.toRelease} context={context} strong className="answer__id" />
+            </LitId>
             {/* The symbol's line is kept before it comes, so that the answer does not move when it arrives. */}
             <span className="answer__target-symbol">
               <SymbolOf gene={group.gene} context={context} />
@@ -775,6 +787,81 @@ function CiteBlock({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** An identifier of the verdict that lights wherever it is drawn on the page (lib/lit.ts): the query and the answer. */
+function LitId({ id, children }: { id: string; children: ReactNode }) {
+  const lit = useLit(id);
+  return (
+    <span className="answer__lit" {...litProps(id, lit)}>
+      {children}
+    </span>
+  );
+}
+
+/** The status's glyph: a filled dot (converted), a half dot (a tie of genes), an open dot (nothing, or no id in the
+ *  database asked, answers), a cross (an error). Its word stands beside it. */
+function StatusMark({ kind }: { kind: "filled" | "half" | "open" | "cross" }) {
+  return (
+    <svg className={`answer__status-glyph answer__status-glyph--${kind}`} viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+      {kind === "cross" ? (
+        <path d="M2 2 L8 8 M8 2 L2 8" />
+      ) : (
+        <>
+          <circle cx="5" cy="5" r="3.6" />
+          {kind === "half" ? <path className="answer__status-half" d="M5 1.4 A3.6 3.6 0 0 1 5 8.6 Z" /> : null}
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** The width of the thread in miniature beside the query and the answer, and its height; on a phone it takes the
+ *  verdict's width and 40 px. */
+const THREAD_W = 160;
+const THREAD_H = 28;
+const THREAD_H_PHONE = 40;
+
+/** In the arrow's place between the query and the answer: the answer's own best path in miniature (the figure
+ *  grammar's thread, components/figure/PathSketch.tsx), its two releases under it ("64 → 48", the release read marked
+ *  where IDTrack inferred it or read it at another release than the one given). An answer that did not travel (read and
+ *  answered at one release) keeps a plain hairline: there is no history to draw. */
+function VerdictThread({ result }: { result: ConversionResult }) {
+  const phone = usePhone();
+  const { ref, width } = useWidth<HTMLDivElement>(THREAD_W);
+  const model = sketchOf(result);
+  const travels = model !== null && model.first !== model.last;
+  const fromNote =
+    result.from_release === null
+      ? null
+      : result.from_release_fallback
+        ? `${result.from_release_given ?? ""} given`
+        : result.from_release_inferred
+          ? "inferred"
+          : null;
+  return (
+    <div className={`answer__arrow${travels ? " answer__arrow--thread" : ""}`} ref={ref}>
+      {travels ? (
+        <PathSketch
+          result={result}
+          width={phone ? Math.max(96, width) : THREAD_W}
+          height={phone ? THREAD_H_PHONE : THREAD_H}
+          lanePitch={4}
+          className="answer__thread"
+        />
+      ) : (
+        <span className="answer__arrow-line" aria-hidden="true" />
+      )}
+      <span className="answer__arrow-text mono">
+        <span className="visually-hidden">Read at release </span>
+        {result.from_release ?? "—"}
+        {fromNote ? <span className="answer__arrow-note"> ({fromNote})</span> : null}
+        <span aria-hidden="true"> → </span>
+        <span className="visually-hidden">, answered at release </span>
+        {result.to_release}
+      </span>
+    </div>
   );
 }
 
@@ -1099,6 +1186,7 @@ export const AnswerPanel = memo(function AnswerPanel({
   asked: askedLine = null,
   tour = null,
   stale = false,
+  edit = null,
 }: {
   result: ConversionResult;
   model: PathModel;
@@ -1122,6 +1210,8 @@ export const AnswerPanel = memo(function AnswerPanel({
   tour?: ReactNode;
   /** The answer of the last case, dimmed while the next is on its way: all but its top line is inert. */
   stale?: boolean;
+  /** Edit: the way to the Convert page's folded form, first of the verdict's quiet actions. */
+  edit?: ReactNode;
 }) {
   const vocabulary = useVocabulary();
   const organism = description.organism;
@@ -1150,9 +1240,11 @@ export const AnswerPanel = memo(function AnswerPanel({
     <div className="answer__from">
       <p className="answer__label">Query</p>
       <p className={`answer__query-id ${longQuery ? "answer__query-id--long" : ""}`}>
-        <Mono strong>
-          <bdi>{result.query_id}</bdi>
-        </Mono>
+        <LitId id={result.graph_id ?? result.query_id}>
+          <Mono strong>
+            <bdi>{result.query_id}</bdi>
+          </Mono>
+        </LitId>
       </p>
       {/* The query unbroken, unseen: its width decides whether the query keeps its line or wraps. */}
       <span className="answer__query-probe" aria-hidden="true">
@@ -1165,42 +1257,29 @@ export const AnswerPanel = memo(function AnswerPanel({
       {askedLine}
     </div>
   );
-  // The releases on the arrow: the release read (marked where IDTrack inferred it, or read it at another release than
-  // the one given) and the release asked.
-  const fromNote =
-    result.from_release === null
-      ? null
-      : result.from_release_fallback
-        ? `${result.from_release_given ?? ""} given`
-        : result.from_release_inferred
-          ? "inferred"
-          : null;
-  const arrow = (
-    <div className="answer__arrow">
-      <span className="answer__arrow-line" aria-hidden="true" />
-      <span className="answer__arrow-text mono">
-        <span className="visually-hidden">Read at release </span>
-        {result.from_release ?? "—"}
-        {fromNote ? <span className="answer__arrow-note"> ({fromNote})</span> : null}
-        <span aria-hidden="true"> → </span>
-        <span className="visually-hidden">, answered at release </span>
-        {result.to_release}
-      </span>
-    </div>
-  );
+  // In the arrow's place, the thread in miniature: the answer's own best path, its releases under it.
+  const arrow = <VerdictThread result={result} />;
   const label = (word: string) => (
     <p className="answer__label">
-      {word} · {databaseLabel(asked)}
+      {word} · {answerDatabaseLabel(asked, databaseLabel)}
     </p>
   );
+  // The status as a glyph and its word, then the cautions counted: "● Converted · 1 caution". A converted answer is
+  // ink; the warning ink is for a tie of genes or a missing target, the danger ink for an error.
   const status = (
     <div className={`answer__codes answer__codes--${shownTone} ${oneGene ? "answer__codes--one-gene" : ""}`}>
-      <StatusBadge status={result.status} said />
+      <span className={`answer__status answer__status--${statusGlyph(result.status, oneGene)}`}>
+        <StatusMark kind={statusGlyph(result.status, oneGene)} />
+        {statusTitle(result.status)}
+      </span>
       {tone === "ok" || (cautions > 0 && bests.length > 0 && !result.no_target) ? (
         <span className="answer__caution-count">
+          <span className="answer__dot" aria-hidden="true">
+            ·
+          </span>{" "}
           {cautions ? (
             <>
-              <CautionGlyph /> with {cautions === 1 ? "a caution" : `${String(cautions)} cautions`} to weigh
+              <CautionGlyph /> {cautionsWords(cautions)}
             </>
           ) : (
             <Link
@@ -1241,6 +1320,7 @@ export const AnswerPanel = memo(function AnswerPanel({
       onCite={() => {
         setCiting((v) => !v);
       }}
+      edit={edit}
     />
   );
   // The query, the arrow and the answer on one line, the actions at its right end (on a phone they follow the answer).
@@ -1336,10 +1416,12 @@ export const AnswerPanel = memo(function AnswerPanel({
   }
 
   return (
-    <section className={`figure-panel answer-panel answer-panel--${shownTone}`} id={id} aria-labelledby={`${id}-title`}>
-      {/* The verdict's heading is for the document's outline and a screen reader: the answer itself is its title. */}
+    <section className={`answer-panel answer-panel--${shownTone}`} id={id} aria-labelledby={`${id}-title`}>
+      {/* The verdict's heading is for the document's outline and a screen reader: the answer itself is its title. Its
+          name carries the status and the cautions counted, as the status line says them. */}
       <h2 id={`${id}-title`} className="visually-hidden">
-        The answer
+        The answer: {statusTitle(result.status)}
+        {cautions ? `, ${cautionsWords(cautions)}` : ""}
       </h2>
       <div className="answer">
         {tour}

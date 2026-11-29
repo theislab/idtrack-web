@@ -74,35 +74,6 @@
 
 /* ---- a: the answer -------------------------------------------------------------------------------------------- */
 
-/* The state's rule is the panel's own top border (its corners follow the panel's): the panel clips nothing, so a
-   caution's card opened near its edge stands whole over what follows (WCAG 1.4.13). */
-.answer-panel {
-  position: relative;
-  border-top: 3px solid var(--line-strong);
-}
-
-.answer-panel--ok {
-  border-top-color: var(--state-ok);
-}
-
-.answer-panel--warn {
-  border-top-color: var(--state-warn);
-}
-
-/* Converted, with cautions to weigh: a full rule in ink, not in the colour of a plain answer; the state is said by
-   the caution's triangle and its count beside the status (a shape and words, never a share of a line). */
-.answer-panel--caution {
-  border-top-color: var(--ink-2);
-}
-
-.answer-panel--caution .answer__codes .status {
-  color: var(--ink-1);
-}
-
-.answer-panel--danger {
-  border-top-color: var(--state-danger);
-}
-
 .answer {
   display: grid;
   gap: var(--space-3);
@@ -117,7 +88,7 @@
 
   /* The query takes at most a third of the width (it wraps inside itself beyond), so the answer keeps its room; all
      three columns stand on one top line, whatever the answer's length. Below 900 px they stack. */
-  grid-template-columns: fit-content(34%) minmax(72px, 140px) minmax(0, 1fr);
+  grid-template-columns: fit-content(34%) auto minmax(0, 1fr);
   align-items: start;
   gap: var(--space-2) var(--space-5);
   padding-bottom: var(--space-2);
@@ -131,7 +102,7 @@
 /* A query wider than its third of the line, unbroken, takes a line of its own (wrapping inside itself); the arrow and
    the answer follow under it. */
 .answer__flow--long {
-  grid-template-columns: minmax(72px, 140px) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .answer__flow--long > .answer__from {
@@ -274,18 +245,28 @@
   text-wrap: wrap;
 }
 
+/* The answer's identifier is the screen's focal element: 40 px from 1280 px wide, 28 px below and wherever an answer is
+   several ids, 21 px on a phone. */
+@media (min-width: 641px) {
+  .answer__target {
+    font-size: var(--text-2xl);
+  }
+}
+
 @media (min-width: 900px) {
   .answer__query-id,
   .answer__query-probe-text {
     font-size: var(--text-xl);
   }
+}
 
+@media (min-width: 1280px) {
   .answer__target {
-    font-size: var(--text-2xl);
+    font-size: var(--text-3xl);
   }
 
   .answer__targets--many .answer__target {
-    font-size: var(--text-xl);
+    font-size: var(--text-2xl);
   }
 }
 
@@ -411,32 +392,6 @@
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
   color: var(--ink-2);
-}
-
-.answer-panel .answer__codes .status {
-  padding: 3px 10px 3px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface-sunk);
-  color: var(--ink-2);
-}
-
-.answer-panel--ok .answer__codes .status {
-  color: var(--state-ok);
-  background: var(--state-ok-surface);
-  border-color: color-mix(in srgb, var(--state-ok) 35%, transparent);
-}
-
-.answer-panel--warn .answer__codes .status {
-  color: var(--state-warn);
-  background: var(--state-warn-surface);
-  border-color: color-mix(in srgb, var(--state-warn) 35%, transparent);
-}
-
-.answer-panel--danger .answer__codes .status {
-  color: var(--state-danger);
-  background: var(--state-danger-surface);
-  border-color: color-mix(in srgb, var(--state-danger) 35%, transparent);
 }
 
 .answer__status-text {
@@ -2000,10 +1955,6 @@ a.anatomy__link:hover .anatomy__go {
     width: 100%;
   }
 
-  .answer-panel {
-    padding-top: calc(var(--space-4) + 3px);
-  }
-
   .answer__flow {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
@@ -2237,6 +2188,81 @@ a.anatomy__link:hover .anatomy__go {
 
 .pv-legend-dot {
   fill: var(--hue-event);
+}
+
+/* The other ids of a split or merge, named by their family: each a thread of the context over the releases it is
+   active at, fanned from its knot (merged in above, passed to below), under the path's marks; pointed at or focused,
+   it goes to its next weight in ink. Past twelve a side, a tuft and its count. */
+.pv-relative__thread {
+  fill: none;
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-1);
+  stroke-linecap: round;
+}
+
+.pv-hit--relative {
+  stroke-width: 6;
+}
+
+.pv-relative:focus-visible {
+  outline: none;
+}
+
+.pv-relative.pv-active .pv-relative__thread,
+.pv-relative[data-lit] .pv-relative__thread {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.pv-relatives__tuft path {
+  fill: none;
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-1);
+  stroke-linecap: round;
+}
+
+.pv-relatives__count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--ink-3);
+  paint-order: stroke;
+  stroke: var(--fig-ground, var(--surface));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* An id lit (pointed at in the drawing, the gutter or the verdict): its lane in full ink, the others at 45 %. */
+.pv-svg:has([data-lit]) .pv-node-group:not([data-lit]),
+.pv-svg:has([data-lit]) .pv-relative:not([data-lit]) {
+  opacity: 0.45;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.pv-rows__row[data-lit] .pv-rows__id {
+  fill: var(--ink-1);
+  text-decoration: underline solid var(--accent);
+}
+
+/* The assembly bands lie at 60 % of their tint under the path: the paper leads, the threads are the drawing. */
+.pv-svg .fig-band--b {
+  opacity: 0.6;
+}
+
+@media (forced-colors: active) {
+  .pv-relative__thread,
+  .pv-relatives__tuft path {
+    stroke: GrayText;
+  }
+
+  .pv-relative.pv-active .pv-relative__thread,
+  .pv-relative[data-lit] .pv-relative__thread {
+    stroke: Highlight;
+  }
+
+  .pv-relatives__count {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
 }
 
 @media (forced-colors: active) {
@@ -2792,13 +2818,6 @@ a.anatomy__link:hover .anatomy__go {
 
 .answer__hint {
   max-width: var(--measure);
-}
-
-/* A tie of one gene's ids: idtrack's word "tie", without the colour of a tie between genes. */
-.answer-panel .answer__codes--one-gene .status {
-  color: var(--ink-1);
-  background: var(--surface-sunk);
-  border-color: var(--line-strong);
 }
 
 /* A value with more to say (a score cut after six significant digits, a value read from parts): the whole of it a

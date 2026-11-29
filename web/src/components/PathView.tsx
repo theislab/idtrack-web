@@ -49,9 +49,15 @@ import {
   type EdgePlace,
   type NodePlace,
   type PathLayout,
+  type Point,
 } from "../lib/pathLayout";
 import type { ModelCandidate, ModelNode, ModelStep, PathModel } from "../lib/pathModel";
-import { candidateTitle, nodeFacts, nodeKindWords, stepFacts, type AssemblyNames } from "../lib/pathReading";
+import { candidateTitle, nodeFacts, nodeKindWords, stableId, stepFacts, type AssemblyNames } from "../lib/pathReading";
+import { runsText, type EventRelatives, type Relative } from "../lib/pathRelatives";
+import { useRelatives } from "../lib/useRelatives";
+import { light, unlight, useLit } from "../lib/lit";
+import { convertHref, plainConversion } from "../lib/convertParameters";
+import { navigate } from "../lib/router";
 import { stepWords } from "../lib/resultWords";
 import type { Symbols } from "../lib/symbols";
 import { criterionValue, yesNo } from "../lib/values";
@@ -69,6 +75,7 @@ import { useDismiss, useHover } from "./figure/roving";
 import { ScoreTrack } from "./figure/ScoreTrack";
 import { useWidth } from "./figure/useWidth";
 
+import { Plate } from "./figure/Plate";
 import { Button } from "./ui";
 import { HoverCard } from "./v2/HoverCard";
 
@@ -104,7 +111,7 @@ const BREAK_ROOM = 28;
 /** The height the releases of a drawn path take on a phone's timeline at first, at most (one screen and a little). */
 const PHONE_AXIS = 760;
 
-type ItemKey = `n:${string}` | `s:${number}` | `a:${number}`;
+type ItemKey = `n:${string}` | `s:${number}` | `a:${number}` | `r:${number}:${string}`;
 
 interface Item {
   key: ItemKey;
@@ -178,6 +185,8 @@ export interface PathViewProps {
   symbols?: Symbols | null;
   /** What stands first on the drawing's toolbar (the answer's switch between the drawing and the words). */
   lead?: ReactNode;
+  /** The request the answer was asked with, as Copy gives it: the signature line's source. */
+  request: string;
 }
 
 export function PathView({
@@ -188,6 +197,7 @@ export function PathView({
   requestedDatabase,
   symbols = null,
   lead = null,
+  request,
 }: PathViewProps) {
   // The frame's width is taken at once (useWidth); the drawing follows it in a transition, so that laying out and
   // drawing a large path yields to the page instead of holding it in the task that measured the frame.
@@ -220,9 +230,14 @@ export function PathView({
   // drawing's name).
   const summaryId = `${useId().replace(/:/g, "")}-summary`;
   const reveal = revealKey(model, description.organism, requestedDatabase);
-
-  return (
-    <div className="pv fig" ref={wrapper}>
+  // The other ids of the path's splits and merges, named by their family (`…/lineages?id=`); until it comes, or where
+  // it cannot be read, each event keeps its counted stubs.
+  const family = useRelatives(description.organism, model);
+  const relatives = family.state === "done" ? family.relatives : null;
+  const key = pathKeyEntries(present);
+  const r = model.result;
+  const drawing = (
+    <>
       <p id={summaryId} className="visually-hidden">
         {pathSummary(model)}
       </p>
@@ -244,6 +259,8 @@ export function PathView({
           revealKey={reveal}
           symbols={symbols}
           lead={lead}
+          relatives={relatives}
+          database={requestedDatabase}
         />
       ) : (
         <HorizontalPath
@@ -261,6 +278,8 @@ export function PathView({
           revealKey={reveal}
           symbols={symbols}
           lead={lead}
+          relatives={relatives}
+          database={requestedDatabase}
         />
       )}
       {highlight !== null && model.candidates[highlight] ? (
@@ -297,7 +316,46 @@ export function PathView({
           </Button>
         </p>
       ) : null}
-      <PathKey present={present} />
+    </>
+  );
+
+  // The drawing is a plate (components/figure/Plate.tsx): on the paper, signed under it by what is drawn, its Key and
+  // the request it was drawn from.
+  return (
+    <div className="pv fig" ref={wrapper}>
+      <Plate
+        className="pv-plate"
+        claim={
+          <>
+            The path of{" "}
+            <span className="mono">
+              <bdi>{r.query_id}</bdi>
+            </span>{" "}
+            from release <span className="mono">{r.from_release ?? "—"}</span> to{" "}
+            <span className="mono">{r.to_release}</span>
+          </>
+        }
+        request={request}
+        legend={key.local}
+        keyExtra={
+          key.rest.length ? (
+            <>
+              <p className="pv-key__lead">The other marks of the path view:</p>
+              <FigureLegend label="The other marks of the path view" entries={key.rest} />
+            </>
+          ) : undefined
+        }
+        more={
+          <>
+            Time runs along Ensembl&apos;s releases (down the page on a narrow screen), over the assemblies that serve
+            them; the chosen path is drawn strong, the other ids of its splits and merges as threads over the releases
+            they are active at. Every element holds its exact values: tab to the drawing, then the arrow keys, or point
+            at it. “In words” says every step.
+          </>
+        }
+      >
+        {drawing}
+      </Plate>
     </div>
   );
 }
@@ -322,14 +380,20 @@ interface DrawingProps {
   revealKey: string;
   symbols: Symbols | null;
   lead: ReactNode;
+  /** The other ids of the path's events, by step, where their family is known (null: the counted stubs). */
+  relatives: ReadonlyMap<number, EventRelatives> | null;
+  /** The database the conversion asked for (`null`: Ensembl genes), for the conversion a relative opens. */
+  database: string | null;
 }
 
-/** The focusable items in reading order, and the keyboard and pointer state over them. */
+/** The focusable items in reading order (the path's own elements, its answers, then the relatives of its events), and
+ *  the keyboard and pointer state over them. */
 function useItems(
   layout: PathLayout,
   model: PathModel,
   names: AssemblyNames,
   toXY: (t: number, s: number) => [number, number],
+  fans: readonly PlacedFan[] = [],
 ) {
   const vocabulary = useVocabulary();
   const items = useMemo(() => {
@@ -395,8 +459,25 @@ function useItems(
         label: spoken(candidateTitle(answer.candidate), facts, ["Score", "Decided by"]),
       });
     }
+    for (const fan of fans)
+      for (const thread of fan.threads) {
+        const [x, y] = toXY(thread.at.t, thread.at.s);
+        const facts = relativeFacts(thread);
+        list.push({
+          key: thread.key,
+          x,
+          y,
+          title: thread.relative.id,
+          facts,
+          label: spoken(
+            `${thread.relative.id}, ${thread.relative.side === "passed" ? "another id of the split" : "another id of the merge"}`,
+            facts,
+            ["Active", "Split", "Merge"],
+          ),
+        });
+      }
     return list;
-  }, [layout, model, names, toXY, vocabulary]);
+  }, [layout, model, names, toXY, vocabulary, fans]);
   return items;
 }
 
@@ -596,7 +677,13 @@ function nextKeys(model: PathModel, vertical: boolean): { next: string[]; previo
 
 /** Keyboard and pointer focus over the items: one tab stop, the arrows move along the path as it runs on the screen,
  *  Enter pins, Escape hides the tip (focus stays where it is); the tip can be pointed at without vanishing. */
-function useFocus(items: Item[], tipId: string, keysOf: { next: string[]; previous: string[] }) {
+function useFocus(
+  items: Item[],
+  tipId: string,
+  keysOf: { next: string[]; previous: string[] },
+  /** The address an element opens on a second press (a relative: its conversion), or null. */
+  opens: (key: ItemKey) => string | null = () => null,
+) {
   const [active, setActive] = useState<ItemKey | null>(null);
   const pointer = useSteadyHover<ItemKey>();
   const [focused, setFocused] = useState(false);
@@ -624,7 +711,11 @@ function useFocus(items: Item[], tipId: string, keysOf: { next: string[]; previo
         ...Object.fromEntries(keysOf.previous.map((k) => [k, () => move(index - 1)])),
         Home: () => move(0),
         End: () => move(items.length - 1),
-        Enter: () => setPinned((p) => !p),
+        Enter: () => {
+          const to = pinned && current !== null ? opens(current) : null;
+          if (to) navigate(to);
+          else setPinned((p) => !p);
+        },
         " ": () => setPinned((p) => !p),
         Escape: () => {
           setPinned(false);
@@ -647,7 +738,7 @@ function useFocus(items: Item[], tipId: string, keysOf: { next: string[]; previo
         action();
       }
     },
-    [items, current, move, pointer, dismiss, tipId, keysOf],
+    [items, current, move, pointer, dismiss, tipId, keysOf, pinned, opens],
   );
   // A pinned note closes when the page is pressed anywhere but on a mark of the drawing or on the note itself.
   const drop = pointer.drop;
@@ -689,6 +780,12 @@ function useFocus(items: Item[], tipId: string, keysOf: { next: string[]; previo
     },
     onMouseLeave: () => pointer.leave(),
     onClick: () => {
+      // A second press on a pinned element that opens something opens it (a relative: its conversion).
+      const to = pinned && key === current ? opens(key) : null;
+      if (to) {
+        navigate(to);
+        return;
+      }
       setActive(key);
       setPinned(true);
       dismiss.reset();
@@ -885,6 +982,8 @@ function HorizontalPath({
   revealKey: revealOf,
   symbols,
   lead,
+  relatives,
+  database,
 }: DrawingProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
@@ -895,22 +994,28 @@ function HorizontalPath({
   const releases = description.releases;
   const r0 = releases[0] ?? 0;
   const rN = releases[releases.length - 1] ?? 0;
-  const answerWidth = Math.min(280, Math.max(200, width * 0.18));
+  // An answer of one candidate that is its own gene's id has no column of answers: the verdict says it, and its mark
+  // stands at the end of its lane, at the release answered. Several candidates, or targets in another database, keep
+  // the column, ranked.
+  const only = model.candidates.length === 1 ? model.candidates[0] : undefined;
+  const columnless = only !== undefined && only.api.final_path.length === 0 && only.api.target === only.api.gene;
+  const answerWidth = columnless ? 0 : Math.min(280, Math.max(200, width * 0.18));
   const metrics = HORIZONTAL_METRICS;
   // Room left of the plot for the identifier and the forms it is read through, which stand in a staircase before the
   // release they are read at: as many steps as the drawn candidates' paths hold such forms (at most four).
   const upperRoom = (Math.min(4, drawnUpper(model, limit)) + 1) * metrics.indent;
-  // The gutter names the rows: where each identifier lives (its database or kind), then the genes' lanes by their id.
+  // The gutter names the rows: the database of each external identifier above the lanes, then the genes' lanes by their
+  // stable id alone (the kind of each is in its element's note).
   const gutter = useMemo(() => {
     if (width < 900) return 28;
     const titles = model.nodes
-      .filter((n) => n.role === "upper" || n.role === "bridge")
+      .filter((n) => n.role === "bridge" || (n.role === "upper" && isExternal(n)))
       .map((n) => (n.role === "bridge" ? `via ${spaceOf(n)}` : spaceOf(n, model.result.from_databases)).length);
-    const ids = model.nodes.filter((n) => n.role === "gene").map((n) => n.label.length);
-    return Math.min(196, Math.max(124, Math.max("Ensembl gene".length, ...titles, ...ids) * 6.2 + 46));
+    const ids = model.nodes.filter((n) => n.role === "gene").map((n) => (stableId(n.label) ?? n.label).length);
+    return Math.min(196, Math.max(124, Math.max(...titles, ...ids) * 6.2 + 46));
   }, [model.nodes, model.result.from_databases, width]);
   const plotL = gutter + upperRoom;
-  const plotR = width - answerWidth - 60;
+  const plotR = width - (columnless ? 28 : answerWidth + 60);
   const left = plotL - upperRoom;
   const base = useMemo(
     () =>
@@ -928,7 +1033,15 @@ function HorizontalPath({
   // view is set to where it stands): a layout is made once per view.
   const { k: zoomK, x: zoomX } = transform;
   const scale = useMemo(() => zoomIdentity.translate(zoomX, 0).scale(zoomK).rescaleX(base), [zoomK, zoomX, base]);
-  const answerT = width - answerWidth;
+  const answerT = useMemo(() => {
+    if (!columnless) return width - answerWidth;
+    // The answer's mark: just past its gene's bar, on the side of the release answered.
+    const gene = only ? model.nodeById.get(only.api.gene) : undefined;
+    if (!gene) return width - 28;
+    const half = Math.abs(scale(1) - scale(0.5));
+    const back = model.result.to_release < (model.result.from_release ?? model.result.to_release);
+    return back ? scale(gene.first) - half - 10 : scale(gene.last) + half + 10;
+  }, [columnless, width, answerWidth, only, model, scale]);
   const layout = useMemo(
     () => layoutPath(model, { scale: (r) => scale(r), answerT, metrics, limit, rowsPerLane }),
     [model, scale, answerT, metrics, limit, rowsPerLane],
@@ -946,9 +1059,15 @@ function HorizontalPath({
   const plotBottom = scored.length ? lanesBottom + SCORE_TRACK : lanesBottom;
   const height = plotBottom + BOTTOM;
   const toXY = useCallback((t: number, s: number): [number, number] => [t, s + TOP], []);
-  const items = useItems(layout, model, names, toXY);
+  const fans = useMemo(
+    () =>
+      relatives ? placeFans(layout.edges, relatives, isStrong, scale, [r0, rN], laneIds(layout), false) : [],
+    [relatives, layout, isStrong, scale, r0, rN],
+  );
+  const items = useItems(layout, model, names, toXY, fans);
   const keysOf = useMemo(() => nextKeys(model, false), [model]);
-  const focus = useFocus(items, tipId, keysOf);
+  const opens = useRelativeOpens(fans, model, description.organism, database);
+  const focus = useFocus(items, tipId, keysOf, opens);
   const shownItem = items.find((i) => i.key === focus.shown) ?? null;
   useStepShown(focus.shown, onStepShown);
 
@@ -1243,7 +1362,23 @@ function HorizontalPath({
                 range={[r0, rN]}
                 part="main"
                 plot={[left, plotR]}
+                fans={fans}
+                relatives={relatives}
+                columnless={columnless}
               />
+              {columnless ? (
+                <AnswerColumn
+                  layout={layout}
+                  model={model}
+                  toXY={toXY}
+                  isStrong={isStrong}
+                  focus={focus}
+                  x={answerT}
+                  width={0}
+                  symbols={symbols}
+                  bare
+                />
+              ) : null}
               <g className="pv-labels" aria-hidden="true">
                 {[...labels.values()].map((label) => (
                   <GeneLabel
@@ -1326,16 +1461,18 @@ function HorizontalPath({
               Ensembl release
             </text>
           </g>
-          <AnswerColumn
-            layout={layout}
-            model={model}
-            toXY={toXY}
-            isStrong={isStrong}
-            focus={focus}
-            x={answerT}
-            width={answerWidth}
-            symbols={symbols}
-          />
+          {columnless ? null : (
+            <AnswerColumn
+              layout={layout}
+              model={model}
+              toXY={toXY}
+              isStrong={isStrong}
+              focus={focus}
+              x={answerT}
+              width={answerWidth}
+              symbols={symbols}
+            />
+          )}
           <Pen />
         </svg>
         <Tooltip
@@ -1379,8 +1516,14 @@ function RowTracks({ layout, left, right, top }: { layout: PathLayout; left: num
   );
 }
 
-/** The names of the rows in the gutter: the database or kind of each identifier above the lanes, then each lane of
- *  genes by the id its genes share (its versions are written on its bars). */
+/** An identifier of another database than Ensembl's (an external id or a synonym). */
+function isExternal(node: ModelNode): boolean {
+  return node.api.kind === "external" || node.api.kind === "synonym";
+}
+
+/** The names of the rows in the gutter: the database of each external identifier above the lanes (an Ensembl form of
+ *  the identifier is named by its own label beside its mark), then each lane of genes by the stable id its genes share
+ *  (its versions are written on its bars), in the monospaced face. */
 function RowTitles({
   layout,
   model,
@@ -1399,25 +1542,17 @@ function RowTitles({
   const room = (width - 34) / CHAR;
   return (
     <g className="pv-rows" aria-hidden="true">
-      <text className="pv-rows__head" x={12} y={top - 12}>
-        Database
-      </text>
       {layout.rows.map((row) => {
         const place = layout.nodes.get(row.id);
         if (!place) return null;
+        const external = isExternal(place.node);
+        if (row.kind !== "bridge" && !external) return null;
         const y = row.s + top;
         const text =
           row.kind === "bridge" ? `via ${spaceOf(place.node)}` : spaceOf(place.node, model.result.from_databases);
-        const external = place.node.api.kind === "external" || place.node.api.kind === "synonym";
         return (
           <g key={row.id} className={`pv-rows__row ${place.best ? "pv-rows__row--strong" : ""}`}>
-            <StepGlyph
-              glyph={row.kind === "bridge" ? "bridge" : external ? "read" : "form"}
-              x={16}
-              y={y}
-              size="thin"
-              strong={place.best}
-            />
+            <StepGlyph glyph={row.kind === "bridge" ? "bridge" : "read"} x={16} y={y} size="thin" strong={place.best} />
             <text x={28} y={y + 3.5}>
               {fitLabel(text, room * 1.08) ?? "…"}
             </text>
@@ -1428,20 +1563,21 @@ function RowTitles({
         // A lane is named strongly where it holds a gene of a best answer (every best of a tie alike).
         const strong = (layout.laneBest[lane] ?? false) && model.candidates.some((c) => isStrong([c.index], c.best));
         const id = titles.get(lane);
-        return (
-          <g key={`lane:${lane}`} className={`pv-rows__row ${strong ? "pv-rows__row--strong" : ""}`}>
-            <GeneBar x0={10} x1={22} y={s + top} weight={strong ? 3 : 1} strong={strong} />
-            <text x={28} y={s + top + (id ? -2 : 3.5)}>
-              Ensembl gene
-            </text>
-            {id ? (
-              <text className="pv-rows__id" x={28} y={s + top + 11}>
-                {fitLabel(id, room) ?? "…"}
-              </text>
-            ) : null}
-          </g>
-        );
+        if (!id) return null;
+        return <LaneTitle key={`lane:${lane}`} id={id} y={s + top} strong={strong} room={room} />;
       })}
+    </g>
+  );
+}
+
+/** A lane's name in the gutter: its stable id, lit wherever the id is drawn on the page (lib/lit.ts). */
+function LaneTitle({ id, y, strong, room }: { id: string; y: number; strong: boolean; room: number }) {
+  const lit = useLit(id);
+  return (
+    <g className={`pv-rows__row ${strong ? "pv-rows__row--strong" : ""}`} data-lit={lit ? "" : undefined}>
+      <text className="pv-rows__id" x={12} y={y + 3.5}>
+        {fitLabel(id, room + 2) ?? "…"}
+      </text>
     </g>
   );
 }
@@ -1934,6 +2070,11 @@ interface MarksProps {
   lit?: number | null;
   /** The phone's timeline: the drawing's extent across (x), inside which a count's text stands. */
   across?: [number, number];
+  /** The fans of relatives drawn (under the marks), and the events whose family is known (no stubs of their own). */
+  fans?: readonly PlacedFan[];
+  relatives?: ReadonlyMap<number, EventRelatives> | null;
+  /** The answer has no column (its mark at its lane's end): no leader runs to a column. */
+  columnless?: boolean;
 }
 
 /** Tell the step the drawing shows (pointed at or focused), and that none is shown when it goes. */
@@ -2084,6 +2225,305 @@ function EventStubLayer({
   );
 }
 
+/** The pitch of a fan of relatives and the most threads a side shows before the rest is a tuft with its count (a
+ *  phone's timeline, whose lanes stand 18 px apart, keeps fewer). */
+const FAN_PITCH = 5;
+const FAN_CAP = 12;
+const FAN_PITCH_PHONE = 3;
+const FAN_CAP_PHONE = 4;
+/** How far along time a relative's thread leaves its knot before it runs level. */
+const FAN_REACH = 12;
+
+/** The side of time a relative's thread leaves its knot toward: later releases for those passed to, earlier for those
+ *  merged in. */
+const along = (side: Relative["side"]) => (side === "passed" ? 1 : -1);
+
+/** One relative drawn: its thread over the releases it is active at, joined to its event's knot. */
+interface PlacedRelative {
+  key: `r:${number}:${string}`;
+  relative: Relative;
+  event: EventRelatives;
+  /** The thread in (t, s), the runs of its life, the run beside the event joined to the knot. */
+  d: string;
+  /** Where its note is anchored: the thread just off the knot. */
+  at: Point;
+}
+
+/** A fan: the relatives of one event of the path drawn strongly, the rest of each side counted on a tuft, and how
+ *  many of its other ids are lanes of the drawing already (drawn once, as lanes). */
+interface PlacedFan {
+  step: number;
+  knot: Point;
+  threads: PlacedRelative[];
+  tufts: { side: Relative["side"]; n: number; at: Point }[];
+  onDrawing: number;
+}
+
+/** The fans of the drawing's events whose family names their other ids (lib/pathRelatives.ts): each relative a thread
+ *  at its pitch from the knot (merged in on the earlier side of the stack, above; passed to below), over its active
+ *  runs; at most `cap` a side, the rest a tuft. An event's fan is left out where another's stands (lanes meeting one
+ *  event at one release): its ids are in its note and the words. */
+function placeFans(
+  edges: readonly EdgePlace[],
+  relatives: ReadonlyMap<number, EventRelatives>,
+  isStrong: (candidates: number[], best: boolean) => boolean,
+  scale: (r: number) => number,
+  range: [number, number],
+  drawn: ReadonlySet<string>,
+  vertical: boolean,
+): PlacedFan[] {
+  const pitch = vertical ? FAN_PITCH_PHONE : FAN_PITCH;
+  const cap = vertical ? FAN_CAP_PHONE : FAN_CAP;
+  const half = Math.abs(scale(1) - scale(0.5));
+  const placed: [number, number, number, number][] = [];
+  const meets = (a: [number, number, number, number], b: [number, number, number, number]) =>
+    a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const fans: PlacedFan[] = [];
+  for (const edge of edges) {
+    const event = relatives.get(edge.step.index);
+    if (!event || !marksMiddle(edge.step) || !isStrong(edge.step.candidates, edge.step.best)) continue;
+    const knot = edge.mid;
+    const box: [number, number, number, number] = [
+      knot.t - FAN_REACH * 2,
+      knot.s - pitch * (cap + 2),
+      knot.t + FAN_REACH * 2,
+      knot.s + pitch * (cap + 2),
+    ];
+    if (placed.some((p) => meets(p, box))) continue;
+    placed.push(box);
+    const fan: PlacedFan = { step: edge.step.index, knot, threads: [], tufts: [], onDrawing: 0 };
+    for (const [side, list, sign] of [
+      ["merged", event.merged, -1],
+      ["passed", event.passed, 1],
+    ] as const) {
+      const own = list.filter((r) => !drawn.has(r.id));
+      fan.onDrawing += list.length - own.length;
+      own.slice(0, cap).forEach((relative, i) => {
+        const s = knot.s + sign * pitch * (i + 1);
+        const dir = along(side);
+        const join = knot.t + dir * FAN_REACH;
+        const runs = relative.active
+          .map(([a, b]): [number, number] => [Math.max(a, range[0]), Math.min(b, range[1])])
+          .filter(([a, b]) => a <= b);
+        // The run beside the event: the first that starts at or after the event's new release (passed to), the last
+        // that ends at or before its old release (merged in).
+        const beside =
+          side === "passed"
+            ? runs.findIndex(([a]) => a >= event.releases[1])
+            : runs.map(([, b]) => b <= event.releases[0]).lastIndexOf(true);
+        const parts = runs.map(([a, b], k) => {
+          const t0 = scale(a) - half;
+          const t1 = scale(b) + half;
+          if (k !== beside) return `M${t0},${s}L${t1},${s}`;
+          // Joined to the knot: a short bend off it, then level along the run's releases.
+          const bend = `M${knot.t},${knot.s}C${knot.t + dir * (FAN_REACH / 2)},${knot.s} ${knot.t + dir * (FAN_REACH / 2)},${s} ${join},${s}`;
+          const far = side === "passed" ? Math.max(t1, join) : Math.min(t0, join);
+          return `${bend}L${far},${s}`;
+        });
+        if (beside < 0)
+          parts.unshift(
+            `M${knot.t},${knot.s}C${knot.t + dir * (FAN_REACH / 2)},${knot.s} ${knot.t + dir * (FAN_REACH / 2)},${s} ${join},${s}`,
+          );
+        fan.threads.push({
+          key: `r:${edge.step.index}:${relative.id}`,
+          relative,
+          event,
+          d: parts.join(""),
+          at: { t: join, s },
+        });
+      });
+      if (own.length > cap)
+        fan.tufts.push({
+          side,
+          n: own.length - cap,
+          at: { t: knot.t + along(side) * FAN_REACH, s: knot.s + sign * pitch * (cap + 1.5) },
+        });
+    }
+    fans.push(fan);
+  }
+  return fans;
+}
+
+/** The fans of relatives (placeFans), under the path's marks: each thread one element of the drawing, focusable after
+ *  the path's own, lit wherever its id is drawn; each tuft a short brush and its count. */
+function RelativeFans({
+  fans,
+  focus,
+  toXY,
+  swap,
+}: {
+  fans: readonly PlacedFan[];
+  focus: ReturnType<typeof useFocus>;
+  toXY: (t: number, s: number) => [number, number];
+  swap: string;
+}) {
+  return (
+    <g className="pv-relatives" {...penRole("context")}>
+      {fans.map((fan) => (
+        <g key={fan.step}>
+          {fan.threads.map((thread) => (
+            <RelativeThread key={thread.key} thread={thread} focus={focus} toXY={toXY} swap={swap} />
+          ))}
+          {fan.tufts.map((tuft) => {
+            const [x, y] = toXY(tuft.at.t, tuft.at.s);
+            const dir = along(tuft.side);
+            return (
+              <g key={tuft.side} className="pv-relatives__tuft" aria-hidden="true">
+                <g transform={swap}>
+                  {[-1.5, 0, 1.5].map((k) => (
+                    <path
+                      key={k}
+                      d={`M${tuft.at.t - dir * 6},${tuft.at.s}L${tuft.at.t + dir * 2},${tuft.at.s + k * 2}`}
+                    />
+                  ))}
+                </g>
+                <text
+                  className="pv-relatives__count"
+                  x={x + (dir > 0 ? 6 : -6)}
+                  y={y + 3.5}
+                  textAnchor={dir > 0 ? "start" : "end"}
+                >
+                  +{tuft.n}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function RelativeThread({
+  thread,
+  focus,
+  toXY,
+  swap,
+}: {
+  thread: PlacedRelative;
+  focus: ReturnType<typeof useFocus>;
+  toXY: (t: number, s: number) => [number, number];
+  swap: string;
+}) {
+  const lit = useLit(thread.relative.id);
+  const [x, y] = toXY(thread.at.t, thread.at.s);
+  const id = thread.relative.id;
+  return (
+    <g
+      {...focus.bind(thread.key)}
+      className={`pv-relative pv-relative--${thread.relative.side} ${focus.shown === thread.key ? "pv-active" : ""}`}
+      data-lit={lit ? "" : undefined}
+      data-relative={id}
+      onPointerEnter={() => {
+        light(id);
+      }}
+      onPointerLeave={() => {
+        unlight(id);
+      }}
+    >
+      <g transform={swap}>
+        <path className="pv-hit pv-hit--relative" d={thread.d} />
+        <path className="pv-relative__thread" d={thread.d} />
+      </g>
+      {focus.focusedKey === thread.key ? <circle className="fig-focus" cx={x} cy={y} r={6} /> : null}
+    </g>
+  );
+}
+
+/** The stable ids drawn as lanes (a relative that is one is drawn once, as its lane). */
+function laneIds(layout: PathLayout): Set<string> {
+  const ids = new Set<string>();
+  for (const place of layout.nodes.values())
+    if (place.node.role === "gene") ids.add(stableId(place.node.label) ?? place.node.label);
+  return ids;
+}
+
+/** What a second press on a relative opens: its conversion (relativeHref). */
+function useRelativeOpens(
+  fans: readonly PlacedFan[],
+  model: PathModel,
+  organism: string,
+  database: string | null,
+): (key: ItemKey) => string | null {
+  return useMemo(() => {
+    const byKey = new Map<string, string>();
+    for (const fan of fans)
+      for (const thread of fan.threads) byKey.set(thread.key, relativeHref(thread, model, organism, database));
+    return (key: ItemKey) => byKey.get(key) ?? null;
+  }, [fans, model, organism, database]);
+}
+
+/** The note of a relative: its id, the releases it is active at, its new versions, the event it took part in, Ensembl's
+ *  score of its edge there, and the way to convert it. */
+function relativeFacts(thread: PlacedRelative): [string, string][] {
+  const { relative, event } = thread;
+  const [old, next] = event.releases;
+  return [
+    ["Kind", "Ensembl gene, another id of this event"],
+    ["Active", `releases ${runsText(relative.active)}`],
+    ["New versions", relative.versions.length ? relative.versions.join(", ") : "none"],
+    [
+      relative.side === "passed" ? "Split" : "Merge",
+      relative.side === "passed"
+        ? `${event.earlier} at ${String(old)} passed to it at ${String(next)} too`
+        : `it passed to ${event.later} at ${String(next)} too, from ${String(old)}`,
+    ],
+    ["Ensembl's score", relative.score === null ? "none given" : String(relative.score)],
+    ["Convert it", "press it again, or Enter again"],
+  ];
+}
+
+/** The conversion a relative opens: the id from the release beside its event to the answer's target. */
+function relativeHref(thread: PlacedRelative, model: PathModel, organism: string, database: string | null): string {
+  const { relative, event } = thread;
+  const from = relative.side === "passed" ? event.releases[1] : event.releases[0];
+  return convertHref(organism, {
+    ...plainConversion(relative.id),
+    fromRelease: from,
+    toRelease: model.result.to_release,
+    finalDatabase: database,
+  });
+}
+
+/** A gene's group in the drawing that lights its stable id wherever it is drawn on the page (the gutter, the verdict,
+ *  lib/lit.ts) while it is pointed at or focused, and carries `data-lit` while that id is lit. */
+function LitGroup({
+  id,
+  bind,
+  className,
+  children,
+}: {
+  id: string;
+  bind: ReturnType<ReturnType<typeof useFocus>["bind"]>;
+  className: string;
+  children: ReactNode;
+}) {
+  const lit = useLit(id);
+  return (
+    <g
+      {...bind}
+      className={className}
+      data-lit={lit ? "" : undefined}
+      onPointerEnter={() => {
+        light(id);
+      }}
+      onPointerLeave={() => {
+        unlight(id);
+      }}
+      onFocus={() => {
+        bind.onFocus();
+        light(id);
+      }}
+      onBlur={() => {
+        bind.onBlur();
+        unlight(id);
+      }}
+    >
+      {children}
+    </g>
+  );
+}
+
 /** A gene's bar along time: from the left edge of its first release's column to the right edge of its last, less
  *  the joint where a step meets it. */
 function barExtent(place: NodePlace, scale: (r: number) => number): [number, number] {
@@ -2118,6 +2558,9 @@ function PathMarks({
   plot,
   lit = null,
   across,
+  fans = [],
+  relatives = null,
+  columnless = false,
 }: MarksProps) {
   const swap = vertical ? `translate(${toXY(0, 0)[0]},0) matrix(0,1,1,0,0,0)` : `translate(0,${toXY(0, 0)[1]})`;
   const candidatesOfNode = useNodeCandidates(model);
@@ -2176,6 +2619,8 @@ function PathMarks({
   const edges = layout.edges.filter((edge) => !(part === "main" && edge.step.api.kind === "final"));
   return (
     <g className="pv-marks">
+      {/* The other ids of the path's splits and merges, as threads over their lives, under every mark of the path. */}
+      <RelativeFans fans={fans} focus={focus} toXY={toXY} swap={swap} />
       {/* Life of each gene (the releases it exists, from the api's `active`): a faint track with a cap where it ends. */}
       <g transform={swap} aria-hidden="true">
         {[...layout.nodes.values()]
@@ -2197,7 +2642,7 @@ function PathMarks({
             }),
           )}
         {/* A leader from each drawn gene that is its own target to its row in the answer column. */}
-        {!vertical
+        {!vertical && !columnless
           ? layout.answers.map((answer) => {
               if (answer.candidate.api.final_path.length) return null;
               const place = layout.nodes.get(answer.candidate.api.gene);
@@ -2235,9 +2680,10 @@ function PathMarks({
           const strong = nodeStrong(place);
           const [b0, b1] = barExtent(place, scale);
           return (
-            <g
+            <LitGroup
               key={key}
-              {...focus.bind(key)}
+              id={stableId(place.node.label) ?? place.node.label}
+              bind={focus.bind(key)}
               className={`pv-node-group ${strong ? "pv-strong" : "pv-weak"} ${focus.shown === key ? "pv-active" : ""}`}
             >
               <g transform={swap}>
@@ -2261,7 +2707,7 @@ function PathMarks({
                   />
                 ) : null}
               </g>
-            </g>
+            </LitGroup>
           );
         })}
       {/* Steps: the glyph of each, over the bars, and its target for focus and pointer (24 px or more). */}
@@ -2333,7 +2779,7 @@ function PathMarks({
       })}
       <g {...penRole("context")}>
         <EventStubLayer
-          edges={edges}
+          edges={edges.filter((e) => !relatives?.has(e.step.index))}
           toXY={toXY}
           vertical={vertical}
           isStrong={isStrong}
@@ -2427,6 +2873,7 @@ function AnswerColumn({
   width,
   vertical = false,
   symbols = null,
+  bare = false,
 }: {
   layout: PathLayout;
   model: PathModel;
@@ -2437,11 +2884,13 @@ function AnswerColumn({
   width: number;
   vertical?: boolean;
   symbols?: Symbols | null;
+  /** The answer's mark alone at its lane's end (no column: the verdict says it), its values in its note. */
+  bare?: boolean;
 }) {
   const decision = model.decision;
   return (
-    <g className="pv-answers">
-      {!vertical ? (
+    <g className={`pv-answers${bare ? " pv-answers--bare" : ""}`}>
+      {!vertical && !bare ? (
         <line className="pv-answers__rule" x1={x - 14} x2={x - 14} y1={6} y2={TOP + layout.stackSize} />
       ) : null}
       {layout.folded.map((fold) => {
@@ -2473,11 +2922,11 @@ function AnswerColumn({
               {...focus.bind(key)}
               className={`pv-answer ${strong ? "pv-strong" : "pv-weak"} ${c.best ? "pv-answer--best" : ""} ${focus.shown === key ? "pv-active" : ""}`}
             >
-              <rect className="pv-hit-answer" x={ax - 12} y={ay - 12} width={vertical ? 24 : width - 4} height={24} />
+              <rect className="pv-hit-answer" x={ax - 12} y={ay - 12} width={vertical || bare ? 24 : width - 4} height={24} />
               <StepGlyph glyph="final" x={ax} y={ay} strong={c.best} />
               {focus.focusedKey === key ? <circle className="fig-focus" cx={ax} cy={ay} r={10} /> : null}
             </g>
-            {!vertical ? (
+            {!vertical && !bare ? (
               <g className="pv-answer__text" aria-hidden="true">
                 <text className="pv-answer__rank" x={ax + 12} y={ay + 4}>
                   {c.index + 1}
@@ -2502,9 +2951,9 @@ function AnswerColumn({
   );
 }
 
-/** The key of the path view, folded into a "Key" hover card under the drawing (as every figure's key): the marks this
- *  drawing holds first, then the other marks of the path view. */
-function PathKey({ present }: { present: Set<string> }) {
+/** The key of the path view, the signature line's "Key" (components/figure/Plate.tsx): the marks this drawing holds
+ *  first, then the other marks of the path view. */
+function pathKeyEntries(present: Set<string>): { local: LegendEntry[]; rest: LegendEntry[] } {
   const life: ReactNode = (
     <svg width="30" height="16" aria-hidden="true" className="fig-swatch">
       <g className="pv-life">
@@ -2542,6 +2991,19 @@ function PathKey({ present }: { present: Set<string> }) {
     { key: "version", glyph: "version", text: "A new version or a replacement" },
     { key: "event", glyph: "event", text: "A split or a merge" },
     {
+      key: "relatives",
+      swatch: (
+        <svg width="30" height="16" aria-hidden="true" className="fig-swatch">
+          <g className="pv-relatives">
+            <path className="pv-relative__thread" d="M10,8C14,8 14,3 18,3L28,3" />
+            <path className="pv-relative__thread" d="M10,8C14,8 14,13 18,13L28,13" />
+          </g>
+          <circle className="pv-legend-dot" cx={9} cy={8} r={3} />
+        </svg>
+      ),
+      text: "The other ids of a split or merge, each over the releases it is active at: merged in above, passed to below",
+    },
+    {
       key: "stubs",
       swatch: (
         <svg width="30" height="16" aria-hidden="true" className="fig-swatch">
@@ -2554,7 +3016,7 @@ function PathKey({ present }: { present: Set<string> }) {
           </g>
         </svg>
       ),
-      text: "Other ids of the same split or merge, counted from two (by the API; named in the words)",
+      text: "Other ids of a split or merge whose family is not drawn, counted from two (named in the words)",
     },
     { key: "loop", glyph: "loop", text: "A re-mapping of a gene to itself" },
     { key: "handoff", glyph: "handoff", text: "A step across an assembly change" },
@@ -2564,33 +3026,5 @@ function PathKey({ present }: { present: Set<string> }) {
     { key: "score", swatch: score, text: "Ensembl's score of a step, on the track (open: no score)" },
     { key: "life", swatch: life, text: "Releases the gene exists; the cap is its last" },
   ];
-  const local = entries.filter((e) => present.has(e.key));
-  const rest = entries.filter((e) => !present.has(e.key));
-  return (
-    <div className="pv-key">
-      <HoverCard
-        className="pv-key__card"
-        triggerClassName="pv-key__button"
-        label="Key: the marks of the path"
-        trigger={
-          <>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-              <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
-              <path d="M8 7.2v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              <circle cx="8" cy="4.9" r="0.9" fill="currentColor" />
-            </svg>
-            Key
-          </>
-        }
-      >
-        <FigureLegend label="The marks of this path" entries={local} />
-        {rest.length ? (
-          <>
-            <p className="pv-key__lead">The other marks of the path view:</p>
-            <FigureLegend label="The other marks of the path view" entries={rest} />
-          </>
-        ) : null}
-      </HoverCard>
-    </div>
-  );
+  return { local: entries.filter((e) => present.has(e.key)), rest: entries.filter((e) => !present.has(e.key)) };
 }

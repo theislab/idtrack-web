@@ -5,41 +5,13 @@
   gap: var(--space-6);
 }
 
-/* The state is the card's left edge, 3 px in the state's colour (a converted answer with cautions in ink, not in the
-   colour of a plain one); the status says it in words beside the answer. */
+/* The verdict stands on the paper between two hairlines: no card, no shadow, no stripe; its text begins at the
+   column's left edge, where every page's text begins. The state is the status's glyph and word. */
 .result--v2 .answer-panel {
-  --answer-state: var(--line-strong);
-
-  overflow: visible;
+  position: relative;
+  padding: var(--space-5) 0;
   border-top: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--elev-1);
-  padding: var(--space-6) var(--space-7) var(--space-6) calc(var(--space-7) + 3px);
-}
-
-.result--v2 .answer-panel--ok {
-  --answer-state: var(--state-ok);
-}
-
-.result--v2 .answer-panel--warn {
-  --answer-state: var(--state-warn);
-}
-
-.result--v2 .answer-panel--caution {
-  --answer-state: var(--ink-2);
-}
-
-.result--v2 .answer-panel--danger {
-  --answer-state: var(--state-danger);
-}
-
-.result--v2 .answer-panel::before {
-  content: "";
-  position: absolute;
-  inset: -1px auto -1px -1px;
-  width: 3px;
-  border-radius: var(--radius-md) 0 0 var(--radius-md);
-  background: var(--answer-state);
+  border-bottom: 1px solid var(--line);
 }
 
 /* The verdict's top line: the query, the arrow and the answer, the actions at its right end (on a phone they follow
@@ -58,14 +30,6 @@
 .answer__head > .answer__actions {
   flex: none;
   margin-top: -6px;
-}
-
-/* The status: its glyph and its word in the state's colour. The state is the card's left edge already: the word needs
-   no second frame. */
-.result--v2 .answer-panel .answer__codes .status {
-  padding: 0;
-  border: 0;
-  background: none;
 }
 
 /* The actions are quiet: words that tint under the pointer, no frames (the answer is the card's one strong thing). */
@@ -246,12 +210,6 @@
   border-top: 1px solid var(--line);
 }
 
-@media (max-width: 640px) {
-  .result--v2 .answer-panel {
-    padding: var(--space-5) var(--space-4) var(--space-5) calc(var(--space-4) + 3px);
-  }
-}
-
 /* On a phone the verdict's actions stay one quiet row of pills (a finger's height), not a grid of cards. */
 @media (max-width: 640px) {
   .result--v2 .answer__actions {
@@ -365,7 +323,7 @@
   }
 }
 
-/* Under the query: the settings it was asked with that the verdict does not show otherwise, and Edit. */
+/* Under the query: the settings it was asked with that differ from the defaults (none: nothing is written). */
 .answer__asked {
   margin: 0;
   font-size: var(--text-xs);
@@ -373,32 +331,15 @@
   color: var(--ink-3);
 }
 
-/* On a phone only the settings away from their defaults are said; the whole line from 641 px. */
-.answer__asked-words--changed {
-  display: none;
-}
-
-@media (max-width: 640px) {
-  .answer__asked-words--all {
-    display: none;
-  }
-
-  .answer__asked-words--changed {
-    display: inline;
-  }
-}
-
-/* Edit: a pencil and the word at the card's body size, a target of 32 px (44 px under a finger), one width whether it
-   says Edit or Close, so that the query's column never moves. */
+/* Edit: the first of the verdict's quiet actions, a word at the body's size, a target of 32 px (44 px under a finger),
+   one width whether it says Edit or Close, so that the actions never move. */
 .answer__edit {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 5px;
-  width: 4.6rem;
+  justify-content: center;
+  min-width: 3.6rem;
   min-height: 32px;
-  margin: -4px 0 -4px -6px;
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-pill);
   background: none;
@@ -406,21 +347,7 @@
   font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  vertical-align: middle;
   cursor: pointer;
-}
-
-.answer__edit-word {
-  text-decoration: underline dotted var(--line-strong);
-  text-underline-offset: 3px;
-}
-
-.answer__edit-glyph {
-  flex: none;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 1.4;
-  stroke-linejoin: round;
 }
 
 @media (hover: hover) {
@@ -433,7 +360,6 @@
 @media (pointer: coarse) {
   .answer__edit {
     min-height: 44px;
-    margin-block: -10px;
   }
 }
 
@@ -667,4 +593,117 @@
 .result__same-release a {
   color: var(--ink-2);
   font-weight: var(--weight-medium);
+}
+
+/* ---- The verdict's marks: the thread in miniature, the status's glyph, Edit among the quiet actions ------------ */
+
+/* In the arrow's place the thread in miniature, 160 by 28 px, its two releases under it; it stands level with the
+   answer's identifier. An answer that did not travel keeps the plain hairline. */
+.answer__arrow--thread {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  height: auto;
+  margin-bottom: 0;
+}
+
+.answer__flow > .answer__arrow--thread {
+  margin-top: 26px;
+}
+
+.answer__arrow--thread .answer__arrow-text {
+  position: static;
+  text-align: left;
+}
+
+.answer__thread {
+  display: block;
+  overflow: visible;
+}
+
+@media (max-width: 899px) {
+  .answer__flow > .answer__arrow--thread {
+    width: auto;
+    margin: var(--space-1) 0 var(--space-2);
+  }
+}
+
+@media (max-width: 640px) {
+  .answer__flow > .answer__arrow--thread {
+    width: 100%;
+  }
+}
+
+/* The status: its glyph and its word. A converted answer is ink; a tie of genes or a missing target the warning ink;
+   an error the danger ink. Then the cautions counted, after a quiet dot. */
+.answer__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  color: var(--ink-1);
+  white-space: nowrap;
+}
+
+.answer-panel--warn .answer__status {
+  color: var(--state-warn);
+}
+
+.answer-panel--danger .answer__status {
+  color: var(--state-danger);
+}
+
+.answer__status-glyph {
+  flex: none;
+  overflow: visible;
+}
+
+.answer__status-glyph circle {
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: var(--thread-1);
+}
+
+.answer__status-glyph--open circle,
+.answer__status-glyph--half circle {
+  fill: none;
+  stroke-width: var(--thread-2);
+}
+
+.answer__status-half {
+  fill: currentcolor;
+}
+
+.answer__status-glyph path:not(.answer__status-half) {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--thread-2);
+}
+
+.answer__dot {
+  color: var(--ink-3);
+}
+
+.answer__codes {
+  gap: var(--space-1) var(--space-2);
+}
+
+/* An identifier of the verdict lit from the drawing (lib/lit.ts): the accent's underline. */
+.answer__lit[data-lit] .mono {
+  text-decoration: underline solid var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+@media (forced-colors: active) {
+  .answer__status-glyph circle,
+  .answer__status-glyph path {
+    stroke: CanvasText;
+  }
+
+  .answer__status-glyph--filled circle,
+  .answer__status-half {
+    fill: CanvasText;
+  }
 }
