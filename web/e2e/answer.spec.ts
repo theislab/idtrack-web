@@ -454,3 +454,242 @@ test.describe("the verdict's line, its tour and Edit", () => {
     expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThanOrEqual(0.01);
   });
 });
+
+interface LineageAnswer {
+  ids: string[];
+  active: number[][][];
+  versions: number[][];
+}
+interface PathAnswer {
+  path: { steps: { kind: string; splits: number; merges: number; old_release: number | null }[] } | null;
+}
+
+/** The releases' places on the drawn axis, read from its labels (the fitted view labels every release it shows). */
+async function axisX(page: Page): Promise<Map<number, number>> {
+  const labels = await page.locator(".pv-axis text:not(.pv-axis__title):not(.pv-axis__year)").evaluateAll((ts) =>
+    ts.map((t) => {
+      const r = t.getBoundingClientRect();
+      return [Number(t.textContent), r.x + r.width / 2] as const;
+    }),
+  );
+  return new Map(labels);
+}
+
+test.describe("the answer on the paper", () => {
+  test("the verdict has no card: no background, no frame, no shadow; its status names it; axe clean", async ({
+    page,
+  }) => {
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    const verdict = page.getByRole("region", { name: /^The answer: / });
+    await expect(verdict).toBeVisible();
+    const marks = await verdict.evaluate((root) => {
+      const found: string[] = [];
+      const transparent = (c: string) => c === "transparent" || /rgba\(.*,\s*0\)$/.test(c);
+      for (const element of [root, ...root.querySelectorAll<HTMLElement>("*")]) {
+        if (element.closest("svg, .hovercard__card")) continue;
+        // A box is a container of 1 500 px² or more (the counting rule's); a glyph's ring is no box.
+        const box = element.getBoundingClientRect();
+        if (box.width * box.height < 1500) continue;
+        const s = getComputedStyle(element);
+        const sides = ["top", "right", "bottom", "left"].filter(
+          (k) =>
+            parseFloat(s.getPropertyValue(`border-${k}-width`)) > 0 &&
+            s.getPropertyValue(`border-${k}-style`) !== "none",
+        ).length;
+        const parent = getComputedStyle(element.parentElement ?? element).backgroundColor;
+        if (sides >= 3) found.push(`${element.className} border`);
+        if (!transparent(s.backgroundColor) && s.backgroundColor !== parent) found.push(`${element.className} fill`);
+        if (s.boxShadow !== "none") found.push(`${element.className} shadow`);
+      }
+      return found;
+    });
+    expect(marks).toEqual([]);
+    // Its text begins at the column's left edge, as the tabs under it do.
+    const [text, tabs] = await Promise.all([
+      verdict.locator(".answer__label").first().boundingBox(),
+      page.getByRole("tablist").boundingBox(),
+    ]);
+    expect(Math.abs((text?.x ?? 0) - (tabs?.x ?? 0))).toBeLessThan(1);
+    // The status as a glyph and its word, the word in the region's name.
+    const status = (await verdict.locator(".answer__status").innerText()).trim();
+    await expect(verdict).toHaveAccessibleName(new RegExp(`^The answer: ${status}`));
+    await expect(verdict.locator(".answer__status-glyph")).toHaveCount(1);
+    await expectAccessible(page);
+  });
+
+  test("the answer's identifier is the largest text of the first screen", async ({ page }, info) => {
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    const sizes = await page.evaluate(() => {
+      const shown = [...document.querySelectorAll<HTMLElement>("main *")].filter((e) => {
+        const r = e.getBoundingClientRect();
+        // Seen text only: what a screen reader alone is given is clipped (by itself or a parent) to nothing.
+        for (let a: HTMLElement | null = e; a; a = a.parentElement)
+          if (getComputedStyle(a).clipPath === "inset(50%)") return false;
+        return (
+          r.width > 2 &&
+          r.height > 2 &&
+          r.top < innerHeight &&
+          r.bottom > 0 &&
+          e.childNodes.length &&
+          [...e.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim())
+        );
+      });
+      const answer = document.querySelector(".answer__target .mono");
+      return {
+        answer: answer ? parseFloat(getComputedStyle(answer).fontSize) : 0,
+        largest: Math.max(
+          ...shown.filter((e) => !e.closest(".answer__target")).map((e) => parseFloat(getComputedStyle(e).fontSize)),
+        ),
+      };
+    });
+    expect(sizes.answer).toBeGreaterThan(sizes.largest);
+    expect(sizes.answer).toBe(isPhone(info) ? 21 : 40);
+  });
+
+  test("a split's or merge's other ids are threads over their lives: as many as the API counts, the rest a tuft", async ({
+    page,
+  }, info) => {
+    test.skip(!human && !pig, "the showcase's merge (human) or a walk back through four splits and merges (pig)");
+    const query = human ? "id=ENSG00000258574&from=64&to=48" : "id=ENSSSCG00000055130&from=115&to=56";
+    const params = human
+      ? "identifier=ENSG00000258574&from_release=64&to_release=48"
+      : "identifier=ENSSSCG00000055130&from_release=115&to_release=56";
+    const answer = (await (
+      await page.request.get(`/api/v1/organisms/${data.organism}/convert?${params}&explain=true`)
+    ).json()) as PathAnswer;
+    await open(page, query);
+    await expect(page.locator(".pv-relative").first()).toBeAttached();
+    const fans = await page.locator("[data-fan]").evaluateAll((gs) =>
+      gs.map((g) => ({
+        step: Number(g.getAttribute("data-fan")),
+        threads: [...g.querySelectorAll("[data-relative]")].map((t) => ({
+          id: t.getAttribute("data-relative") ?? "",
+          side: t.getAttribute("data-side") ?? "",
+          active: t.getAttribute("data-active") ?? "",
+          box: (() => {
+            const r = t.querySelector(".pv-relative__thread")?.getBoundingClientRect();
+            return r ? { left: r.left, right: r.right } : null;
+          })(),
+        })),
+        tuft: [...g.querySelectorAll("[data-n]")].reduce((n, t) => n + Number(t.getAttribute("data-n")), 0),
+        onDrawing: Number(g.getAttribute("data-on-drawing")),
+      })),
+    );
+    expect(fans.length).toBeGreaterThan(0);
+    const family = (await (
+      await page.request.get(`/api/v1/organisms/${data.organism}/lineages?id=${fans[0]?.threads[0]?.id ?? ""}`)
+    ).json()) as LineageAnswer;
+    const x = isPhone(info) ? null : await axisX(page);
+    for (const fan of fans) {
+      const step = answer.path?.steps[fan.step];
+      expect(step, `step ${String(fan.step)}`).toBeDefined();
+      // Every other id of the event is a thread, a lane of the drawing, or counted on a tuft: as the API counts them.
+      expect(fan.threads.length + fan.tuft + fan.onDrawing).toBe((step?.splits ?? 0) + (step?.merges ?? 0));
+      expect(fan.threads.length).toBeLessThanOrEqual(isPhone(info) ? 8 : 24);
+      for (const thread of fan.threads) {
+        const index = family.ids.indexOf(thread.id);
+        expect(index, thread.id).toBeGreaterThanOrEqual(0);
+        // Its runs are its active releases as the family gives them...
+        const runs = (family.active[index] ?? []).map((run) => `${String(run[0])}-${String(run[run.length - 1])}`);
+        expect(thread.active).toBe(runs.join(","));
+        // ...and on the wide drawing its far end is the edge of its last (or first) release's column.
+        const releases = family.active[index]?.flat() ?? [];
+        if (!x || !thread.box) continue;
+        const end = thread.side === "passed" ? Math.max(...releases) : Math.min(...releases);
+        const at = x.get(end);
+        const pitch = (x.get(end + 1) ?? 0) - (x.get(end) ?? 0);
+        if (at === undefined || !pitch) continue;
+        if (thread.side === "passed") expect(Math.abs(thread.box.right - (at + pitch / 2))).toBeLessThan(2.5);
+        else expect(Math.abs(thread.box.left - (at - pitch / 2))).toBeLessThan(2.5);
+      }
+    }
+    // No "+n" is written but on a tuft.
+    await expect(page.locator(".pv-stubs__count")).toHaveCount(0);
+    // A relative is named on pointing: its id and its releases, and the way to convert it.
+    const first = fans[0]?.threads[0];
+    if (first && !isPhone(info)) {
+      await page.locator(`[data-relative="${first.id}"] .pv-hit--relative`).first().hover({ force: true });
+      const tip = page.getByRole("tooltip");
+      await expect(tip).toContainText(first.id);
+      await expect(tip).toContainText("Convert it");
+    }
+    await expectAccessible(page);
+  });
+
+  test("where the family cannot be read the path is drawn with its counted stubs, and nothing false is said", async ({
+    page,
+  }) => {
+    test.skip(!human && !pig, "an answer whose path holds splits and merges");
+    await page.route("**/api/v1/organisms/*/lineages?id=*", (route) =>
+      route.fulfill({ status: 503, contentType: "application/json", body: '{"error":{"code":"server_busy"}}' }),
+    );
+    await open(page, human ? "id=ENSG00000258574&from=64&to=48" : "id=ENSSSCG00000055130&from=115&to=56");
+    const drawing = page.getByRole("group", { name: /^Path of/ });
+    await expect(drawing).toBeVisible();
+    await expect(page.locator(".pv-stubs path").first()).toBeAttached();
+    await expect(page.locator(".pv-relative")).toHaveCount(0);
+    await expect(page.locator(".result__path")).not.toContainText(/lineages|503|family/);
+  });
+
+  test("an answer read and answered at one release draws its gene's own thread: its runs and its versions", async ({
+    page,
+  }) => {
+    test.skip(!human, "TP53 of the human graph");
+    const family = (await (
+      await page.request.get(`/api/v1/organisms/homo_sapiens/lineages?id=ENSG00000141510`)
+    ).json()) as LineageAnswer;
+    const index = family.ids.indexOf("ENSG00000141510");
+    await open(page, "id=TP53");
+    const plate = page.locator(".gene-thread figure.plate");
+    await expect(plate).toBeVisible();
+    await expect(plate.locator("figcaption")).toContainText(
+      "GET /api/v1/organisms/homo_sapiens/lineages?id=ENSG00000141510",
+    );
+    const runs = await plate
+      .locator(".gene-thread__line")
+      .evaluateAll((ls) => ls.map((l) => l.getAttribute("data-run")));
+    expect(runs).toEqual((family.active[index] ?? []).map((r) => `${String(r[0])}-${String(r[r.length - 1])}`));
+    const ticks = await plate
+      .locator(".gene-thread__version")
+      .evaluateAll((gs) => gs.map((g) => Number(g.getAttribute("data-release"))));
+    expect(ticks).toEqual(family.versions[index]);
+    // No pen runs over it: nothing was walked.
+    await expect(plate.locator(".pen")).toHaveCount(0);
+    // One press on the link under it shows the walked path.
+    await page.getByRole("link", { name: /^Follow it from release 48/ }).click();
+    await waitForResult(page);
+    await expect(page.getByRole("group", { name: /^Path of ENSG00000141510 from release 48 to 115/ })).toBeVisible();
+  });
+
+  test("what left the surface is one gesture away: the settings in Edit, a lane's kind in its note", async ({
+    page,
+  }, info) => {
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    // The defaults are not under the query; Edit opens every setting.
+    await expect(page.locator(".answer__asked-words")).toHaveCount(0);
+    await page.getByRole("button", { name: "Edit the conversion" }).click();
+    await page.locator(".convert-form__settings-toggle").click();
+    await expect(page.getByRole("switch", { name: "Allow bridges" })).toBeChecked();
+    // A lane is named by its id alone; its kind is in its element's note.
+    test.skip(isPhone(info), "the phone's timeline names its lanes beside them");
+    for (const text of await page.locator(".pv-rows").allTextContents()) expect(text).not.toContain("Ensembl gene");
+    const lane = page.locator(".pv-node-group").first();
+    await lane.focus();
+    await expect(page.getByRole("tooltip")).toContainText("Ensembl gene");
+  });
+
+  test("under reduced motion the answer stands finished in its first frame, the verdict before any drawing", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto(convertUrl(data.long));
+    await page.locator(".pv-svg").waitFor({ state: "attached" });
+    expect(await page.locator(".answer__target").count()).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
+    await context.close();
+  });
+});

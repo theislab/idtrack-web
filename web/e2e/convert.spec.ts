@@ -468,7 +468,9 @@ test("the examples are one plate under the form: the showcase's most convoluted,
   await expect(buttons).toHaveCount(examples.length);
   // The rule's first and last labels give the plate's one scale on the screen.
   const labelX = async (release: number) => {
-    const box = await plate.locator(".plate__rule .fig-axis__label", { hasText: new RegExp(`^${String(release)}$`) }).boundingBox();
+    const box = await plate
+      .locator(".plate__rule .fig-axis__label", { hasText: new RegExp(`^${String(release)}$`) })
+      .boundingBox();
     return box ? box.x + box.width / 2 : null;
   };
   const first = graph.releases[0] ?? 0;
@@ -476,14 +478,17 @@ test("the examples are one plate under the form: the showcase's most convoluted,
   const [x0, x1] = [await labelX(first), await labelX(last)];
   expect(x0).not.toBeNull();
   expect(x1).not.toBeNull();
-  const xOf = (r: number) => (x0 ?? 0) + (((x1 ?? 0) - (x0 ?? 0)) * (graph.releases.indexOf(r) / Math.max(1, graph.releases.length - 1)));
+  const xOf = (r: number) =>
+    (x0 ?? 0) + ((x1 ?? 0) - (x0 ?? 0)) * (graph.releases.indexOf(r) / Math.max(1, graph.releases.length - 1));
   for (const [k, e] of examples.entries()) {
     expect(e.from).not.toBe(e.to);
     const button = buttons.nth(k);
     // Its identifier and its kind stand in the gutter; the clause of its path and its releases are in its name.
     await expect(button.locator(".convert-example__id")).toHaveText(e.query.identifier);
     await expect(button.locator(".convert-example__kind")).toHaveText(e.title);
-    await expect(button).toHaveAccessibleName(new RegExp(`${e.query.identifier}.*${e.clause}.*release ${String(e.from)}.*release ${String(e.to)}`));
+    await expect(button).toHaveAccessibleName(
+      new RegExp(`${e.query.identifier}.*${e.clause}.*release ${String(e.from)}.*release ${String(e.to)}`),
+    );
     // No fact of its answer and no clause on the surface: each is in the description and the row's card.
     const visible = await button.evaluate((b) => (b instanceof HTMLElement ? b.innerText : ""));
     expect(visible).not.toContain(e.clause);
