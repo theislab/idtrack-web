@@ -804,7 +804,13 @@ function LitId({ id, children }: { id: string; children: ReactNode }) {
  *  database asked, answers), a cross (an error). Its word stands beside it. */
 function StatusMark({ kind }: { kind: "filled" | "half" | "open" | "cross" }) {
   return (
-    <svg className={`answer__status-glyph answer__status-glyph--${kind}`} viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+    <svg
+      className={`answer__status-glyph answer__status-glyph--${kind}`}
+      viewBox="0 0 10 10"
+      width="10"
+      height="10"
+      aria-hidden="true"
+    >
       {kind === "cross" ? (
         <path d="M2 2 L8 8 M8 2 L2 8" />
       ) : (

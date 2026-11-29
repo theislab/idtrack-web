@@ -11,10 +11,7 @@ export function ConvertEmpty({ form }: { form: ReactNode }) {
       <h1 id={`${id}-title`} className="convert-landing__title">
         Convert an identifier
       </h1>
-      <p className="convert-landing__lede">
-        A gene id, symbol or accession of any release, to the release and database you ask, with the path that led
-        there.
-      </p>
+      <p className="convert-landing__lede">Any gene id, symbol or accession, from any release.</p>
       <div className="convert-landing__form">{form}</div>
     </div>
   );

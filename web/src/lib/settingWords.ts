@@ -51,3 +51,23 @@ export function settingText(facts: SettingFacts): string {
     .map((piece) => piece.map((p) => p.text).join(""))
     .join(" · ");
 }
+
+/** The line's pieces where it is brief (Convert's one identifier): the target always ("to release 115 · Ensembl
+ *  gene"), then only what differs from a default (a release read, a source database, no bridges, no path); the whole
+ *  setting is in the fields the line opens. A setting that differs from its default is always on the line. */
+export function briefPieces(facts: SettingFacts): SettingPiece[] {
+  const from = text(facts.from);
+  const to = text(facts.to) || String(facts.snapshot);
+  const pieces: SettingPiece[] = [
+    [
+      ...(from ? [{ text: "from " }, { text: from, release: true }, { text: " " }] : []),
+      { text: "to release " },
+      { text: to, release: true },
+    ],
+    [{ text: facts.finalDatabase ? databaseLabel(facts.finalDatabase) : "Ensembl gene" }],
+  ];
+  if (facts.fromDatabase) pieces.push([{ text: `read in ${databaseLabel(facts.fromDatabase)}` }]);
+  if (!facts.allowBridges) pieces.push([{ text: "no bridges" }]);
+  if (facts.paths === "none") pieces.push([{ text: facts.many ? "without the paths" : "no path" }]);
+  return pieces;
+}

@@ -222,11 +222,11 @@ function ConvertForOrganism({
     };
   }, [result]);
 
-  const go = (next: ConvertParameters) => {
+  const go = (next: ConvertParameters, options: { transition?: boolean } = {}) => {
     setCancelled(null);
     const target = convertHref(organism, next);
     if (target !== window.location.pathname + window.location.search) {
-      navigate(target);
+      navigate(target, options);
       return;
     }
     // The same conversion again: while it is on its way, a second press asks nothing more; once answered, it is asked
@@ -774,7 +774,8 @@ function ConvertForm({
   id?: string;
   description: GraphDescription;
   parameters: ConvertParameters;
-  onSubmit: (parameters: ConvertParameters) => void;
+  /** `transition`: the press opens a thread (an example becomes its answer, in a view transition). */
+  onSubmit: (parameters: ConvertParameters, options?: { transition?: boolean }) => void;
   /** In the hero (the releases and the database folded, the organism beside them) or over an answer. */
   variant?: "hero" | "compact";
   /** Open the folded settings: a value of them was refused (said below the form), so its field is shown. */
@@ -1048,7 +1049,7 @@ function ConvertForm({
         </div>
         <SettingsLine
           className="convert-form__settings-toggle"
-          lead={hero ? <em>{organismName(organism)}</em> : null}
+          brief
           facts={{
             from: fromRelease,
             to: toRelease,
@@ -1068,23 +1069,27 @@ function ConvertForm({
         <Button type="submit" variant={answered && !changed ? "secondary" : "primary"} className="convert-form__go">
           Convert
         </Button>
-        {hero ? (
-          <ConvertExamples
-            examples={examples}
-            waiting={showcase.state === "loading" || showcase.state === "idle"}
-            runWith={keptSetting(toRelease, finalDatabase)}
-            onPick={(e) => {
-              // An example keeps the target the settings name (a link to a database's conversions carries it).
-              onSubmit({
+      </div>
+      {hero ? (
+        <ConvertExamples
+          examples={examples}
+          waiting={showcase.state === "loading" || showcase.state === "idle"}
+          runWith={keptSetting(toRelease, finalDatabase)}
+          description={description}
+          onPick={(e) => {
+            // An example keeps the target the settings name (a link to a database's conversions carries it).
+            onSubmit(
+              {
                 ...plainConversion(e.query.identifier),
                 fromRelease: e.query.from ?? null,
                 toRelease: toRelease.trim() ? releaseOf(toRelease) : (e.query.to ?? null),
                 finalDatabase: finalDatabase || (e.query.db ?? null),
-              });
-            }}
-          />
-        ) : null}
-      </div>
+              },
+              { transition: true },
+            );
+          }}
+        />
+      ) : null}
       {pasted ? (
         <div className="notice convert-form__pasted" role="status">
           <p>

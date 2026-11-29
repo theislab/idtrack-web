@@ -2,13 +2,13 @@
 // of a list's answer): an optional label above, every setting in force in A list's words (lib/settingWords.ts), a
 // chevron, or the word of what a press does ("Change"). A press opens the fields the line says.
 import type { ReactNode, Ref } from "react";
-import { settingPieces, type SettingFacts } from "../lib/settingWords";
+import { briefPieces, settingPieces, type SettingFacts } from "../lib/settingWords";
 import "../styles/settings-line.css";
 
-function SettingWords(facts: SettingFacts) {
+function SettingWords({ facts, brief }: { facts: SettingFacts; brief: boolean }) {
   return (
     <>
-      {settingPieces(facts).map((piece, i) => (
+      {(brief ? briefPieces(facts) : settingPieces(facts)).map((piece, i) => (
         <span key={i} className="settings-line__piece">
           {i ? " · " : ""}
           {piece.map((part, k) =>
@@ -36,6 +36,7 @@ export function SettingsLine({
   onPress,
   className,
   ref,
+  brief = false,
 }: {
   facts: SettingFacts;
   /** The quiet label above the words (none in an answer's head). */
@@ -50,6 +51,8 @@ export function SettingsLine({
   onPress: () => void;
   className?: string;
   ref?: Ref<HTMLButtonElement>;
+  /** The target and what differs from a default only (the rest in the fields the line opens). */
+  brief?: boolean;
 }) {
   return (
     <button
@@ -63,7 +66,7 @@ export function SettingsLine({
       {label ? <span className="settings-line__label">{label}</span> : null}
       <span className="settings-line__value">
         {lead ? <>{lead} · </> : null}
-        <SettingWords {...facts} />
+        <SettingWords facts={facts} brief={brief} />
         {action ? (
           <>
             {" "}

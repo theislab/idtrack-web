@@ -9,8 +9,7 @@
 }
 
 .convert-landing {
-  max-width: 760px;
-  padding: var(--space-7) 0 var(--space-6);
+  padding: var(--rhythm-title) 0 var(--space-6);
 }
 
 .convert-landing__title {
@@ -19,14 +18,14 @@
 }
 
 .convert-landing__lede {
-  margin: var(--space-2) 0 0;
+  margin: var(--rhythm-lede) 0 0;
   max-width: 40rem;
   font-size: var(--text-md);
   color: var(--ink-2);
 }
 
 .convert-landing__form {
-  margin-top: var(--space-6);
+  margin-top: var(--rhythm-first);
 }
 
 @media (max-width: 760px) {

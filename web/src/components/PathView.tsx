@@ -1060,8 +1060,7 @@ function HorizontalPath({
   const height = plotBottom + BOTTOM;
   const toXY = useCallback((t: number, s: number): [number, number] => [t, s + TOP], []);
   const fans = useMemo(
-    () =>
-      relatives ? placeFans(layout.edges, relatives, isStrong, scale, [r0, rN], laneIds(layout), false) : [],
+    () => (relatives ? placeFans(layout.edges, relatives, isStrong, scale, [r0, rN], laneIds(layout), false) : []),
     [relatives, layout, isStrong, scale, r0, rN],
   );
   const items = useItems(layout, model, names, toXY, fans);
@@ -2922,7 +2921,13 @@ function AnswerColumn({
               {...focus.bind(key)}
               className={`pv-answer ${strong ? "pv-strong" : "pv-weak"} ${c.best ? "pv-answer--best" : ""} ${focus.shown === key ? "pv-active" : ""}`}
             >
-              <rect className="pv-hit-answer" x={ax - 12} y={ay - 12} width={vertical || bare ? 24 : width - 4} height={24} />
+              <rect
+                className="pv-hit-answer"
+                x={ax - 12}
+                y={ay - 12}
+                width={vertical || bare ? 24 : width - 4}
+                height={24}
+              />
               <StepGlyph glyph="final" x={ax} y={ay} strong={c.best} />
               {focus.focusedKey === key ? <circle className="fig-focus" cx={ax} cy={ay} r={10} /> : null}
             </g>

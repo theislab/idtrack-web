@@ -82,28 +82,17 @@
   font-weight: var(--weight-strong);
 }
 
-/* ---- The examples of the hero (components/ConvertExamples.tsx): a sketch of each path, what it shows, one clause -- */
+/* ---- The examples (components/ConvertExamples.tsx): one plate under the form, on one release rule --------------- */
 
+/* The plate takes the column's width under the form: each example one whole-row button, its name in a gutter of
+   200 px (the identifier, its kind under it), its lanes over the plot right of it, 16 px between groups. */
 .convert-examples {
-  grid-area: ex;
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+  margin-top: var(--rhythm-block);
 }
 
-/* The room of the examples is held while the showcase is on its way, as tall as they stand once drawn: three rows
-   below 1100 px (each its figure beside its words; on a phone its figure over its kind), one row of three above. */
+/* The room of the plate is held while the showcase is on its way, as tall as it stands once drawn. */
 .convert-examples--waiting {
-  min-height: 281px;
-}
-
-.convert-examples--waiting .convert-examples__label {
-  visibility: hidden;
-}
-
-.convert-examples__label {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
+  min-height: 260px;
 }
 
 .convert-examples__list {
@@ -111,8 +100,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .convert-examples__list > li,
@@ -121,22 +109,15 @@
   min-width: 0;
 }
 
-/* An example is one whole-row button, borderless: its figure, then what it shows and the clause of its path. */
 .convert-example {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  grid-template-areas:
-    "figure kind"
-    "figure clause";
-  grid-template-rows: auto 1fr;
-  gap: 2px var(--space-4);
-  align-items: start;
-  padding: var(--space-2);
-  margin: calc(-1 * var(--space-2));
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: center;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 0;
   background: none;
   color: var(--ink-1);
   font: inherit;
@@ -144,127 +125,59 @@
   cursor: pointer;
 }
 
-.convert-example__figure {
-  grid-area: figure;
+.convert-example__name {
   display: grid;
   gap: 2px;
-  width: 240px;
+  min-width: 0;
+  padding-right: var(--space-4);
 }
 
-.convert-example__ends {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--text-xs);
-  line-height: 1.2;
-  color: var(--ink-3);
+.convert-example__id {
+  font-size: var(--text-sm);
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
 }
 
 .convert-example__kind {
-  grid-area: kind;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 0.2em;
-}
-
-.convert-example__clause {
-  grid-area: clause;
   font-size: var(--text-xs);
-  color: var(--ink-2);
+  color: var(--ink-3);
 }
 
-/* An example's sketch: the path in the answer's grammar (each stable id a lane, steps as connectors), 240 by 60. */
-.convert-example__sketch {
+.convert-example__figure {
   display: block;
-  width: 240px;
-  height: 60px;
+  min-width: 0;
+}
+
+.convert-example__figure .sketch {
+  display: block;
   overflow: visible;
 }
 
-.convert-example__track {
-  stroke: var(--line);
-  stroke-width: 1;
+/* Pointing at an example or focusing it brings it to full ink; the others stand at 40 %. */
+.convert-examples__list.has-active > li:not(.is-active) .convert-example {
+  opacity: 0.4;
 }
 
-.convert-example__lane {
-  stroke: var(--ink-2);
-  stroke-width: 3;
-  stroke-linecap: round;
+.convert-examples__list > li .convert-example {
+  transition: opacity var(--dur-1) var(--ease-out);
 }
 
-.convert-example__step {
-  stroke: var(--hue-history);
-  stroke-width: 1.5;
+.convert-examples__list > li.is-active .sketch--ink {
+  --sketch-ink: var(--ink-1);
 }
 
-.convert-example__step--bridge {
-  stroke: var(--hue-external);
-  stroke-dasharray: 3 2;
+.convert-plate__rule {
+  display: block;
+  overflow: visible;
 }
 
-.convert-example__event {
-  fill: var(--hue-event);
-}
-
-.convert-example__read {
-  fill: var(--paper);
-  stroke: var(--ink-1);
-  stroke-width: 1.5;
-}
-
-.convert-example__answer {
-  fill: var(--ink-1);
-}
-
-/* A sketch reveals once, along its time axis from the release read: over the figure grammar's 900 ms. */
-.convert-example__sketch--reveal {
-  animation: convert-example-reveal var(--dur-4) var(--ease-out) both;
-}
-
-.convert-example__sketch--reveal-back {
-  animation: convert-example-reveal-back var(--dur-4) var(--ease-out) both;
-}
-
-@keyframes convert-example-reveal {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-
-  to {
-    clip-path: inset(0);
-  }
-}
-
-@keyframes convert-example-reveal-back {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
-
-  to {
-    clip-path: inset(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .convert-example__sketch--reveal,
-  .convert-example__sketch--reveal-back {
-    animation: none;
-  }
-}
-
-/* The card of an example: the identifier, its releases and the facts of its answer, each with what it means. */
+/* The card of an example: the identifier, its releases, its path's clause and the facts of its answer. */
 .convert-example-card .hovercard__card {
   display: grid;
   gap: var(--space-1);
   max-width: 24rem;
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-/* The clause stands in the card only where the row leaves it out (a phone). */
-.convert-example__card-clause {
-  display: none;
 }
 
 .convert-example__card-id {
@@ -281,80 +194,26 @@
   color: var(--ink-1);
 }
 
-@media (forced-colors: active) {
-  .convert-example__lane,
-  .convert-example__step,
-  .convert-example__read {
-    stroke: CanvasText;
-  }
-
-  .convert-example__event,
-  .convert-example__answer {
-    fill: CanvasText;
-  }
-}
-
-/* Three side by side where the room holds them: each its figure over what it shows and its clause. */
-@media (min-width: 1100px) {
-  .convert-examples__list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .convert-examples--waiting {
-    min-height: 153px;
-  }
-
-  .convert-example {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "figure"
-      "kind"
-      "clause";
-    grid-template-rows: auto auto 1fr;
-  }
-
-  .convert-example__figure {
-    margin-bottom: var(--space-1);
-  }
-}
-
-/* On a phone each example is its figure over what it shows; its clause is said to a screen reader and stands in its
-   card (the first screen's words stay inside a phone's limit). */
+/* On a phone the name stands over its lanes, the column's width, each group 44 px tall. */
 @media (max-width: 640px) {
+  .convert-examples {
+    margin-top: var(--rhythm-first);
+  }
+
   .convert-examples--waiting {
-    min-height: 358px;
-  }
-
-  .convert-example__card-clause {
-    display: inline;
-  }
-
-  .convert-example__clause {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    min-height: 300px;
   }
 
   .convert-example {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "figure"
-      "kind"
-      "clause";
-    grid-template-rows: auto auto 1fr;
-  }
-}
-
-@media (hover: hover) {
-  .convert-example:hover {
-    background: var(--surface-sunk);
+    gap: 2px;
   }
 
-  .convert-example:hover .convert-example__kind {
-    text-decoration-color: var(--ink-1);
+  .convert-example__name {
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: baseline;
+    gap: var(--space-2);
   }
 }
 
@@ -368,8 +227,19 @@
   background: none;
 }
 
+/* In the hero the field is the page's one focal element: 56 px tall, its text in the monospaced face at 17 px; the
+   form takes seven of the grid's twelve columns, the plate under it all twelve. */
+.convert-form--hero .convert-form__main {
+  max-width: 760px;
+}
+
+.convert-form--hero .input--large,
+.convert-form--hero .convert-form__go {
+  min-height: 56px;
+}
+
 .convert-form--hero .input--large {
-  box-shadow: 0 1px 0 var(--line);
+  font-size: var(--text-lg);
 }
 
 /* ---- The form over an answer: one row under the section's tabs ------------------------------------------------ */
