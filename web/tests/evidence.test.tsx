@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // The evidence marks of an answer, checked on every recorded real answer: each mark is read from a field the result
 // holds (and only where it holds), every limitation it names is a section of idtrack's documentation, and no mark is
-// written in a programming language's spelling. The component opens each mark on a press, not on hover alone.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+// written in a programming language's spelling. A mark's card says each fact once.
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
-import { Evidence, EvidenceCard } from "../src/components/Evidence";
+import { EvidenceCard } from "../src/components/Evidence";
 import limitations from "../src/generated/limitations.json";
 import { cautionCount, evidenceOf, LIMITATION_OF } from "../src/lib/evidence";
 import { standingClaim } from "../src/lib/evidenceWords";
@@ -81,30 +81,7 @@ describe("evidenceOf", () => {
   });
 });
 
-describe("Evidence", () => {
-  it("opens a mark on a press, with what the result says and the limitation", () => {
-    const result = load("homo_sapiens", "convert_other_release_rnr1");
-    render(
-      <VocabularyContext.Provider value={vocabulary}>
-        <Evidence result={result} readAtHref={(r) => `/?id=RNR1&from=${r}`} />
-      </VocabularyContext.Provider>,
-    );
-    const list = screen.getByRole("list", { name: "Evidence to weigh" });
-    const button = list.querySelector("button");
-    expect(button).toBeTruthy();
-    if (!button) return;
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-    expect(button.getAttribute("aria-label")).toMatch(/^Caution: /);
-    fireEvent.click(button);
-    expect(button.getAttribute("aria-expanded")).toBe("true");
-    // The card says what the result says, then, flat, the field of the API's answer it is read from.
-    const mark = evidenceOf(result, vocabulary)[0];
-    expect(document.body.textContent).toContain((mark?.detail ?? "-").replace(/`/g, ""));
-    expect(document.body.textContent).toContain("Read from the API's answer");
-    fireEvent.keyDown(button, { key: "Escape" });
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-  });
-
+describe("an evidence card", () => {
   it("says each mark's facts once: the claim the verdict states left out where it is said, codes for programs", () => {
     const marks = all.flatMap((c) => evidenceOf(c.result, vocabulary));
     const claimed = marks.find((m) => standingClaim(m) !== null && m.limitation !== null);
@@ -133,21 +110,5 @@ describe("Evidence", () => {
       expect(card?.querySelector(".evidence__card-code")?.textContent).toContain(claimed.code);
       cleanup();
     }
-  });
-
-  it("draws at most a few marks in compact form, and counts the rest", () => {
-    const result = load("sus_scrofa", "convert_other_reading_other_release");
-    const marks = evidenceOf(result, vocabulary);
-    render(
-      <VocabularyContext.Provider value={vocabulary}>
-        <Evidence result={result} compact max={1} />
-      </VocabularyContext.Provider>,
-    );
-    if (marks.length > 1) expect(document.body.textContent).toContain(`+ ${marks.length - 1} more`);
-  });
-
-  it("draws nothing for an answer without a mark", () => {
-    const { container } = render(<Evidence result={load("homo_sapiens", "convert_tp53")} marks={[]} />);
-    expect(container.textContent).toBe("");
   });
 });

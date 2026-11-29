@@ -2,8 +2,8 @@
 // begins with a chevron (›, turning to point down while open); a press opens what it holds under it and a press folds it
 // again; the page moves down to make room, nothing floats, and it never opens on pointing. The rest unfolds as an
 // expandable row does (its height over 200 ms), folds back over 160 ms and is gone from the page while folded. What a
-// fold opens holds no further fold, "More", menu, tabs or drawer (depth one). A caption's and a plate's fold reads
-// "More" (its accessible name "More about this figure").
+// fold opens holds no further fold, "More", menu, tabs or drawer (depth one). A plate's fold reads "More" (its
+// accessible name "More about this figure").
 import { createElement, useId, useState, type ReactNode } from "react";
 import { useExit } from "./useExit";
 

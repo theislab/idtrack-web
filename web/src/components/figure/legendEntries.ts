@@ -9,7 +9,7 @@ export interface LegendEntry {
   /** A swatch of the figure's own, where no glyph of the grammar fits (a lane's fill, a hatch). */
   swatch?: ReactNode;
   event?: boolean;
-  /** The hue of a glyph whose own depends on the answer (the answer's mark: `answerHue`), as the figure draws it. */
+  /** The hue of a glyph whose own depends on the answer (the answer's mark: in the external hue where it is another database's, lib/path/lineage.ts), as the figure draws it. */
   hue?: Hue;
   /** The marks this entry names in the drawing (their `data-glyph`), which light while it is pointed at: the glyph's
    *  own by default; a figure that draws its marks with its own swatch (the path drawing's `Mark`) names them here. */

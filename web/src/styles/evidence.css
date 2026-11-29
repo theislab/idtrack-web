@@ -1,31 +1,7 @@
 /* The evidence marks of an answer (components/Evidence.tsx): a caution, a small triangle in the state's warning ink;
    a note, a dot in the third ink. Words always beside. */
 
-/* The marks */
-.evidence {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-}
-
-.evidence__mark {
-  display: inline-flex;
-  max-width: 100%;
-}
-
-.evidence__mark--caution .hovercard__trigger {
-  color: var(--ink-1);
-}
-
-.evidence__mark--note .hovercard__trigger,
-.evidence__mark--more .hovercard__trigger {
-  color: var(--ink-2);
-}
-
+/* A mark's glyph */
 .evidence__glyph {
   flex: none;
   align-self: center;
@@ -37,20 +13,6 @@
 
 .evidence__glyph--note circle {
   fill: var(--ink-3);
-}
-
-.evidence__label .mono {
-  font-size: inherit;
-}
-
-.evidence--compact {
-  gap: 0 var(--space-3);
-  font-size: var(--text-sm);
-}
-
-/* A table cell's marks keep a finger's target (24 px, WCAG 2.5.8) in their smaller type. */
-.evidence--compact .hovercard__trigger {
-  min-height: 24px;
 }
 
 /* The card a mark opens */

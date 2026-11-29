@@ -18,7 +18,6 @@ import { outcomeWords, referenceRis, referenceText } from "../src/lib/answerProv
 import { evidenceOf } from "../src/lib/evidence";
 import { entryOffReference, exampleClaim, examplesOf, placeholderOf } from "../src/lib/home/examples";
 import { convolution, journeySteps } from "../src/lib/path/steps";
-import { HORIZONTAL_METRICS, layoutPath } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
@@ -382,26 +381,6 @@ describe("the examples of Convert", () => {
     // Six of the twelve cases enter off the reference sequence (patches and a haplotype), the others on it.
     const off = served.cases.filter((c) => c.result && entryOffReference(c.result));
     expect(off.length).toBe(6);
-  });
-});
-
-describe("the drawing of a path", () => {
-  it("gives each stable id of the best path a lane of its own, in the order the walk meets them", () => {
-    const result = load("convert_showcase_merge");
-    const model = buildModel(result);
-    const layout = layoutPath(model, {
-      scale: (r) => r * 10,
-      answerT: 2000,
-      metrics: HORIZONTAL_METRICS,
-      limit: 10,
-    });
-    const stable = (id: string) => id.replace(/\.\d+$/, "");
-    const bestGenes = [...layout.nodes.values()].filter((p) => p.node.role === "gene" && p.best);
-    const ids = new Set(bestGenes.map((p) => stable(p.node.label)));
-    expect(ids.size).toBeGreaterThanOrEqual(5);
-    expect(new Set(bestGenes.map((p) => p.lane)).size).toBe(ids.size);
-    for (const id of ids)
-      expect(new Set(bestGenes.filter((p) => stable(p.node.label) === id).map((p) => p.lane)).size).toBe(1);
   });
 });
 

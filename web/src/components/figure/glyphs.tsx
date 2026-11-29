@@ -30,7 +30,7 @@ export function StepGlyph({
   event?: boolean;
   /** Its role in a draw by the pen (a knot of the path followed, or the context). */
   pen?: PenRole;
-  /** The hue where the glyph's own depends on the answer (the answer's mark: `answerHue`). */
+  /** The hue where the glyph's own depends on the answer (the answer's mark: in the external hue where it is another database's, lib/path/lineage.ts). */
   hue?: Hue;
 }): ReactNode {
   const r = R[size];

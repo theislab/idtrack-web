@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { anatomyOf } from "../src/lib/anatomy";
 import { placeLabels, type LabelRequest } from "../src/components/figure/labels";
 import { pythonFloat } from "../src/lib/numbers";
-import { HORIZONTAL_METRICS, layoutPath } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
 import { assemblyNames, stepParts, stepSentence } from "../src/lib/pathReading";
 import { readVocabulary } from "../src/lib/vocabulary";
@@ -117,28 +116,5 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
       const sentence = stepSentence(step, model, names);
       expect(sentence.includes("Walked backward")).toBe(step.direction === "backward");
     }
-  });
-
-  it("folds a lane's answers beyond its rows, losing no candidate from the count", () => {
-    const scale = (r: number) => 100 + r * 10;
-    const layout = layoutPath(model, {
-      scale,
-      answerT: 3000,
-      metrics: HORIZONTAL_METRICS,
-      limit: Number.POSITIVE_INFINITY,
-      rowsPerLane: 2,
-    });
-    const perLane = new Map<number, number>();
-    for (const answer of layout.answers) {
-      const lane = layout.nodes.get(answer.candidate.api.gene)?.lane ?? 0;
-      perLane.set(lane, (perLane.get(lane) ?? 0) + 1);
-    }
-    for (const count of perLane.values()) expect(count).toBeLessThanOrEqual(2);
-    const folded = layout.folded.reduce((n, f) => n + f.count, 0);
-    expect(layout.shown.length + folded).toBe(result.candidates.length);
-    expect(layout.hidden).toBe(folded);
-    // Every drawn step belongs to a drawn candidate.
-    const drawn = new Set(layout.shown.map((c) => c.index));
-    for (const edge of layout.edges) expect(edge.step.candidates.some((c) => drawn.has(c))).toBe(true);
   });
 });

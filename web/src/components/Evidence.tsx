@@ -1,17 +1,11 @@
-// The evidence of an answer a reader should weigh, where the answer is: one short mark per class (`lib/evidence.ts`),
-// each opening on a press to what the result says, the limitation of IDTrack's documentation it falls under, and, for
-// programs, IDTrack's meaning of the code it is read from and the code itself. A caution is marked by a small triangle, a note by a dot
-// (shape and words, never colour alone). `compact` draws the marks small, at most `max` of them and "+ N more", for a
-// table's cell.
-import { useMemo } from "react";
-import type { ConversionResult } from "../api/types";
-import { evidenceOf, type EvidenceAsk, type EvidenceMark } from "../lib/evidence";
+// The parts of an answer's evidence marks (`lib/evidence.ts`), one class each, where the verdict and the Evidence tab
+// write them: a mark's glyph (a caution a small triangle, a note a dot: shape and words, never colour alone), its title,
+// its ways on, and what it rests on (what the result says, the limitation of IDTrack's documentation it falls under,
+// and, for programs, IDTrack's meaning of the code it is read from and the code itself).
+import type { EvidenceAsk, EvidenceMark } from "../lib/evidence";
 import { detailWithout, meaningAdds, sentenceCase } from "../lib/evidenceWords";
-import { useVocabulary } from "../lib/vocabularyContext";
 import { Link, Prose } from "./ui";
 import "../styles/evidence.css";
-import { Menu } from "./v2/Menu";
-import { HoverCard } from "./v2/HoverCard";
 
 /** A mark's glyph: a caution's triangle, a note's dot (a shape, never colour alone). */
 export function EvidenceGlyph({ tone }: { tone: EvidenceMark["tone"] }) {
@@ -144,87 +138,5 @@ export function EvidenceCard({
         <span className="mono">{mark.code}</span>
       </span>
     </span>
-  );
-}
-
-function Mark({ mark, links, lines }: { mark: EvidenceMark; links: EvidenceLinks; lines: boolean }) {
-  const words = mark.label.replace(/`/g, "");
-  return (
-    <li className={`evidence__mark evidence__mark--${mark.tone}`}>
-      <Menu
-        label={`${mark.tone === "caution" ? "Caution" : "Note"}: ${words}`}
-        trigger={
-          <>
-            <EvidenceGlyph tone={mark.tone} />
-            <span className="evidence__label">
-              <Prose text={lines ? mark.line : mark.label} />
-            </span>
-          </>
-        }
-      >
-        {<EvidenceCard mark={mark} links={links} />}
-      </Menu>
-    </li>
-  );
-}
-
-/** The evidence marks of a result (none: nothing is drawn). */
-export function Evidence({
-  result,
-  marks: given,
-  compact = false,
-  max = 3,
-  readAtHref,
-  askHref,
-  label = "Evidence to weigh",
-  lines = false,
-}: {
-  result: ConversionResult;
-  /** The marks, where the caller has them already (else read from the result). */
-  marks?: EvidenceMark[];
-  compact?: boolean;
-  /** In compact form, the marks drawn before "+ N more". */
-  max?: number;
-  /** The address that reads the identifier at another release (a mark of another meaning offers it). */
-  readAtHref?: (release: number) => string;
-  /** The address of a conversion a mark offers as the way on. */
-  askHref?: (ask: EvidenceAsk) => string;
-  /** The list's accessible name. */
-  label?: string;
-  /** Each mark by its one sentence that says why (the api's `line`), as a figure's cautions stand under it. */
-  lines?: boolean;
-}) {
-  const vocabulary = useVocabulary();
-  const marks = useMemo(() => given ?? evidenceOf(result, vocabulary), [given, result, vocabulary]);
-  if (!marks.length) return null;
-  const shown = compact ? marks.slice(0, max) : marks;
-  const rest = marks.length - shown.length;
-  return (
-    <ul className={`evidence ${compact ? "evidence--compact" : ""}`} aria-label={label}>
-      {shown.map((mark) => (
-        <Mark key={`${mark.kind}|${mark.label}`} mark={mark} links={{ readAtHref, askHref }} lines={lines} />
-      ))}
-      {rest > 0 ? (
-        <li className="evidence__mark evidence__mark--more">
-          <HoverCard
-            label={`${rest} more: ${marks
-              .slice(shown.length)
-              .map((m) => m.label.replace(/`/g, ""))
-              .join("; ")}`}
-            trigger={<>+ {rest} more</>}
-          >
-            {
-              <span className="evidence__card">
-                {marks.slice(shown.length).map((m) => (
-                  <span key={`${m.kind}|${m.label}`} className="evidence__card-detail">
-                    <EvidenceGlyph tone={m.tone} /> <Prose text={m.label} />
-                  </span>
-                ))}
-              </span>
-            }
-          </HoverCard>
-        </li>
-      ) : null}
-    </ul>
   );
 }

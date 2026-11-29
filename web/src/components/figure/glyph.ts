@@ -1,7 +1,6 @@
 // The kinds of step the figures draw (DESIGN.md, "The figure grammar"): which glyph a step of the api's explained path
 // takes, and the hue of its family. The marks themselves are drawn by glyphs.tsx.
 import type { PathStep } from "../../api/types";
-import { isEnsembl } from "../../lib/databases";
 import { crossesAssembly } from "../../lib/path/assembly";
 
 export type Glyph =
@@ -39,12 +38,6 @@ export const HUE: Record<Glyph, Hue> = {
   form: "ink",
 };
 
-/** The hue of the answer's mark (the filled square of `final`): ink where the answer is an Ensembl id (the database
- *  asked is Ensembl's gene, null, or another of Ensembl's own forms), the external hue where it is the id of another
- *  database. One rule for every figure and its key. */
-export function answerHue(finalDatabase: string | null): Hue {
-  return finalDatabase === null || isEnsembl(finalDatabase) ? "ink" : "external";
-}
 
 const EVENTS = new Set(["split", "merge", "split_and_merge"]);
 

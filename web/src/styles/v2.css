@@ -761,7 +761,7 @@
 /* ---- A caption's claim, and the rest on a press (DIRECTION.md, rule 4) --------------------------------------- */
 
 /* The rest unfolds under the claim as an expandable row does: from no height (its starting style) to its own over
-   200 ms, and back over 160 ms while it closes (CaptionMore.tsx keeps it drawn for the exit). */
+   200 ms, and back over 160 ms while it closes (fold.ts keeps it drawn for the exit). */
 .caption-more__frame {
   display: grid;
   grid-template-rows: 1fr;

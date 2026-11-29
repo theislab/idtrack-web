@@ -9,7 +9,6 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { cutRequest, textWidth } from "../src/components/figure/labels";
 import { Plate } from "../src/components/figure/Plate";
 import { setKeysOpen } from "../src/components/figure/keyState";
-import { CaptionMore } from "../src/components/v2/CaptionMore";
 import { Skeleton } from "../src/components/ui";
 import { light, litKey, litProps, unlight, useLit, UNLIT_MS } from "../src/lib/lit";
 import { beginWait, useWaiting, WAIT_SHOWN_MS, waitsInHand } from "../src/lib/pending";
@@ -336,20 +335,5 @@ describe("a view transition's names", () => {
     expect(pressed.style.getPropertyValue("view-transition-name")).toBe("path");
     expect(held.style.getPropertyValue("view-transition-name")).toBe("");
     pressed.remove();
-  });
-});
-
-describe("a fold of a caption", () => {
-  it("is a fold that reads More, as a plate's signature line does, named for a screen reader as the figure's more", () => {
-    render(
-      <p>
-        <CaptionMore lead="The claim.">How to read it.</CaptionMore>
-      </p>,
-    );
-    const toggle = screen.getByRole("button", { name: "More about this figure" });
-    expect(toggle.textContent).toBe("More");
-    expect(toggle.firstElementChild?.classList.contains("fold__chevron")).toBe(true);
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
   });
 });

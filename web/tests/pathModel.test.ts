@@ -1,7 +1,7 @@
 // The path view draws the api's path, step for step: on every recorded answer of the pig and human graphs.
 import { describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
-import { HORIZONTAL_METRICS, layoutPath, pathSummary, shownCandidates } from "../src/lib/pathLayout";
+import { pathSummary } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
 import { assemblyNames, readingOrder, readingText, stepSentence } from "../src/lib/pathReading";
 import { glyphOf } from "../src/components/figure/glyph";
@@ -126,74 +126,6 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
     }
   });
 
-  it("lays out every drawn step between its nodes at their releases", () => {
-    const scale = (r: number) => 100 + r * 10;
-    const layout = layoutPath(model, {
-      scale,
-      answerT: 2000,
-      metrics: HORIZONTAL_METRICS,
-      limit: Number.POSITIVE_INFINITY,
-    });
-    expect(layout.shown).toHaveLength(result.candidates.length);
-    expect(layout.hidden).toBe(0);
-    const drawn = new Map(layout.edges.map((e) => [e.step.index, e]));
-    expect([...drawn.keys()].sort((a, b) => a - b)).toEqual(
-      [...new Set(result.candidates.flatMap((c) => [...c.path, ...c.final_path]))].sort((a, b) => a - b),
-    );
-    for (const edge of layout.edges) {
-      const a = edge.step.api;
-      const target = layout.nodes.get(a.target);
-      expect(target).toBeDefined();
-      if (a.kind === "identity" || a.source === null) continue;
-      const source = layout.nodes.get(a.source);
-      expect(source).toBeDefined();
-      if (!source || !target) continue;
-      expect(edge.from.s).toBe(source.s);
-      if (source.node.role === "gene") expect(edge.from.t).toBe(scale(edge.step.sourceRelease));
-      if (target.node.role === "gene") {
-        expect(edge.to.t).toBe(scale(edge.step.targetRelease));
-        expect(edge.to.s).toBe(target.s);
-      }
-      // A gene's bar covers every release at which a drawn step touches it.
-      for (const [place, release] of [
-        [source, edge.step.sourceRelease],
-        [target, edge.step.targetRelease],
-      ] as const) {
-        if (place.node.role !== "gene") continue;
-        expect(scale(release)).toBeGreaterThanOrEqual(place.t0);
-        expect(scale(release)).toBeLessThanOrEqual(place.t1);
-      }
-    }
-    // Each candidate's gene is on a lane and reaches the target release.
-    for (const candidate of result.candidates) {
-      const place = layout.nodes.get(candidate.gene);
-      expect(place?.lane).not.toBeNull();
-      expect(place?.t1).toBeGreaterThanOrEqual(scale(result.to_release));
-    }
-    // Genes that share releases never share a lane.
-    const genes = [...layout.nodes.values()].filter((p) => p.node.role === "gene");
-    for (const a of genes) {
-      for (const b of genes) {
-        if (a === b || a.lane !== b.lane) continue;
-        expect(a.node.last < b.node.first || b.node.last < a.node.first).toBe(true);
-      }
-    }
-    // One lane per stable id: the best candidates' ids first; an alternative's gene is on a lane of the best paths only
-    // where its stable id is that lane's (another version of the same id).
-    const stable = (id: string) => id.replace(/\.\d+$/, "");
-    const laneIds = new Map<number, Set<string>>();
-    for (const place of genes)
-      if (place.lane !== null)
-        laneIds.set(place.lane, (laneIds.get(place.lane) ?? new Set()).add(stable(place.node.label)));
-    for (const ids of laneIds.values()) expect(ids.size).toBe(1);
-    const bestLanes = new Set(genes.filter((p) => p.best).map((p) => p.lane));
-    for (const place of genes)
-      if (!place.best && bestLanes.has(place.lane))
-        expect(
-          genes.some((p) => p.best && p.lane === place.lane && stable(p.node.label) === stable(place.node.label)),
-        ).toBe(true);
-  });
-
   it("reads every step of every candidate, in order", () => {
     const text = readingText(model, names);
     let from = 0;
@@ -210,29 +142,6 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
         from = at + sentence.length;
       }
     }
-  });
-});
-
-describe("the candidates drawn by default", () => {
-  it.each(named(withPath))("%s: every best answer is drawn", (_, { result }) => {
-    const model = buildModel(result);
-    const shown = shownCandidates(model, 4);
-    for (const candidate of model.candidates.filter((c) => c.best)) expect(shown).toContain(candidate);
-    expect(shown.length).toBe(
-      Math.max(Math.min(4, model.candidates.length), model.candidates.filter((c) => c.best).length),
-    );
-  });
-
-  it("draws the first best answers alone where the width holds fewer lanes than the best answers (a phone)", () => {
-    const tie = withPath.find(({ result }) => result.candidates.filter((c) => c.best).length > 2);
-    expect(tie).toBeDefined();
-    if (!tie) return;
-    const model = buildModel(tie.result);
-    const bests = model.candidates.filter((c) => c.best);
-    const shown = shownCandidates(model, 4, 2);
-    expect(shown).toEqual(bests.slice(0, 2));
-    // Every best answer drawn: the others follow up to the limit, as before.
-    expect(shownCandidates(model, 4, bests.length)).toEqual(shownCandidates(model, 4));
   });
 });
 
