@@ -782,7 +782,8 @@ test("The graphs: one field a graph on one release axis, each its graph's lineag
   const changes = graphs.reduce((t, g) => t + Math.max(0, new Set(Object.values(g.serving_assembly)).size - 1), 0);
   await expect(page.locator(".gfield__change")).toHaveCount(changes);
   // The figure is one plate signed by its request; the tiles are gone; drawn on a 2D canvas, no WebGL context.
-  await expect(page.locator(".explore-panel figure.plate .plate__request").first()).toHaveText(
+  // (whole, or cut to its line's room with the whole said to a screen reader)
+  await expect(page.locator(".explore-panel figure.plate .plate__request").first()).toContainText(
     "GET /api/v1/organisms/{organism}/lineages?limit=1500",
   );
   await expect(page.locator(".facts, .fact")).toHaveCount(0);
