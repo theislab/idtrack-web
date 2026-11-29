@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LineagesResponse } from "../src/api/types";
 import { layoutLineages, stableName } from "../src/lib/explore/lineageLayout";
 import type * as FieldModule from "../src/components/explore/field";
+import type * as LineageView from "../src/lib/explore/lineageView";
 import { description } from "./fixtures";
 import { familyDrawing, idsStarting, viewFrame } from "../src/lib/explore/lineageView";
 
@@ -29,7 +30,7 @@ const made = vi.hoisted(() => ({ fields: 0, layouts: 0, figures: 0, pointed: 0 }
 
 // The figure's own render, counted by a call it makes once a render (the search's suggestions).
 vi.mock("../src/lib/explore/lineageView", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/lib/explore/lineageView")>();
+  const actual = await importOriginal<typeof LineageView>();
   return {
     ...actual,
     idsStarting: (...args: Parameters<typeof actual.idsStarting>) => {

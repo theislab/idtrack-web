@@ -145,7 +145,7 @@ export function watchVisible(element: Element, run: (on: boolean) => void): () =
  *  SwiftShader, llvmpipe, Microsoft's basic renderer), where a frame of a picture costs a CPU hundreds of milliseconds
  *  and the browser's own copy of a WebGL canvas to the screen waits for it: there every picture is a still on a 2D
  *  canvas and no WebGL pass is drawn. */
-export interface Graphics {
+interface Graphics {
   webgl2: boolean;
   software: boolean;
 }
@@ -358,7 +358,7 @@ export function hostPicture<P>(
     become(still(element));
   };
   // Once decided, a page that draws in software (or has no WebGL2) asks no canvas for WebGL again.
-  const decided = graphics as Graphics | null;
+  const decided = graphics;
   const asked = !decided || (decided.webgl2 && (!decided.software || stepped));
   const gl = asked ? askWebgl(element, webgl.attributes) : null;
   if (!gl || (graphics?.software && !stepped)) {
@@ -501,8 +501,14 @@ export function uniformsOf(
   };
 }
 
-/** A canvas's size in device pixels for `width` × `height` CSS px (the device's ratio, at most 2). */
+/** The device's pixels to a CSS pixel a canvas is drawn at: the device's own, up to 3 (a phone's), so that a
+ *  canvas's backing store is its box times the ratio and its hairlines stand on whole device pixels. */
+export function deviceRatio(): number {
+  return Math.min(3, window.devicePixelRatio || 1);
+}
+
+/** A canvas's size in device pixels for `width` × `height` CSS px (`deviceRatio`). */
 export function devicePixels(width: number, height: number): { dpr: number; width: number; height: number } {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = deviceRatio();
   return { dpr, width: Math.max(1, Math.round(width * dpr)), height: Math.max(1, Math.round(height * dpr)) };
 }

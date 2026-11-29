@@ -923,11 +923,14 @@ test("History: the field holds its drawing while another tab is shown, and a ret
   await page.addInitScript(() => {
     const w = window as unknown as { painted: number };
     w.painted = 0;
-    const put = CanvasRenderingContext2D.prototype.putImageData;
-    CanvasRenderingContext2D.prototype.putImageData = function (this: CanvasRenderingContext2D, ...args: never[]) {
-      if (this.canvas.classList.contains("lineage-field__canvas")) w.painted += 1;
-      return put.apply(this, args as never);
-    } as typeof put;
+    const proto = CanvasRenderingContext2D.prototype;
+    const put = Object.getOwnPropertyDescriptor(proto, "putImageData")?.value as (...args: unknown[]) => void;
+    Object.defineProperty(proto, "putImageData", {
+      value(this: CanvasRenderingContext2D, ...args: unknown[]) {
+        if (this.canvas.classList.contains("lineage-field__canvas")) w.painted += 1;
+        put.apply(this, args);
+      },
+    });
   });
   await page.goto(`/organisms/${data.organism}?tab=history`);
   const field = page.locator(".lineage-field__box");

@@ -39,7 +39,7 @@ import {
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { href, navigate, useViewName } from "../../lib/router";
-import { readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../figure/canvas";
+import { deviceRatio, readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../figure/canvas";
 import {
   createField,
   fanSampling,
@@ -133,9 +133,9 @@ function pickAt(layout: LineageLayout, id: number, release: number | null): Pick
 /** The id lifted, held outside the figure's state: the pointer's every move changes it, and only what shows it (the
  *  canvas, the picked line over it, the readout) is drawn again, never the whole figure. */
 interface PickedStore {
-  get(): Picked | null;
-  set(next: Picked | null): void;
-  subscribe(listener: () => void): () => void;
+  get: () => Picked | null;
+  set: (next: Picked | null) => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 function pickedStore(initial: Picked | null): PickedStore {
@@ -143,12 +143,12 @@ function pickedStore(initial: Picked | null): PickedStore {
   const listeners = new Set<() => void>();
   return {
     get: () => current,
-    set(next) {
+    set: (next) => {
       if (next?.id === current?.id && next?.k === current?.k) return;
       current = next;
       for (const listener of listeners) listener();
     },
-    subscribe(listener) {
+    subscribe: (listener) => {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -180,13 +180,9 @@ function PickedMarks({
   return (
     <>
       <FamilyLit layout={layout} id={picked.id} frame={frame} width={width} />
-      {overlay ? (
-        <>
-          <path d={overlay.d} className="lineage-field__halo" />
-          <path d={overlay.d} className="lineage-field__line" />
-          <circle cx={overlay.at.x} cy={overlay.at.y} r={4.5} className="lineage-field__at" />
-        </>
-      ) : null}
+      <path d={overlay.d} className="lineage-field__halo" />
+      <path d={overlay.d} className="lineage-field__line" />
+      <circle cx={overlay.at.x} cy={overlay.at.y} r={4.5} className="lineage-field__at" />
     </>
   );
 }
@@ -274,7 +270,7 @@ function FieldView({
   const organism = description.organism;
   // The gaps whose fans' inner curves the field samples at this size (field.ts, `fanSampling`).
   const sampled = useMemo(
-    () => (frame ? sampledGaps(layout, fanSampling(layout, frame, Math.min(2, window.devicePixelRatio || 1))) : []),
+    () => (frame ? sampledGaps(layout, fanSampling(layout, frame, deviceRatio())) : []),
     [layout, frame],
   );
   // An id searched (or named by the address) that the field does not draw: its family, asked of the API, drawn above.

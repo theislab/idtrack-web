@@ -5,7 +5,7 @@
 // density, its slices and its held bitmap; the bands and strips of the pages.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LineagesResponse } from "../src/api/types";
-import type { Inks } from "../src/components/figure/canvas";
+import { devicePixels, type Inks } from "../src/components/figure/canvas";
 import {
   bandAt,
   bandLift,
@@ -243,6 +243,17 @@ describe("the lineages' layout", () => {
   });
 });
 
+describe("a field's canvas", () => {
+  it("is backed by the device's own pixels, up to three to a CSS pixel, so that its hairlines are whole device pixels", () => {
+    for (const ratio of [1, 2, 3]) {
+      vi.stubGlobal("devicePixelRatio", ratio);
+      expect(devicePixels(400, 160)).toEqual({ dpr: ratio, width: 400 * ratio, height: 160 * ratio });
+    }
+    vi.stubGlobal("devicePixelRatio", 4);
+    expect(devicePixels(100, 10).dpr).toBe(3);
+  });
+});
+
 describe("the lineages' field", () => {
   const frame: FieldFrame = { far: { x: 40, top: 600, bottom: 760 }, near: { x: 1400, top: 600, bottom: 760 } };
 
@@ -433,8 +444,17 @@ describe("the field on other pages (bands and strips)", () => {
         : null;
     } as never);
     const painted = vi.fn();
-    const strip = createStrip(document.createElement("canvas"), pig, { reduced: false, strong: [2], painted });
+    vi.stubGlobal("devicePixelRatio", 2);
+    const canvas = document.createElement("canvas");
+    const strip = createStrip(canvas, pig, { reduced: false, strong: [2], painted });
     strip.resize(400, 160, flatFrame(10, 390, 10, 150));
+    // Its box is its CSS size whatever the page's style, its backing store the box times the device's ratio.
+    expect([canvas.style.width, canvas.style.height, canvas.width, canvas.height]).toEqual([
+      "400px",
+      "160px",
+      800,
+      320,
+    ]);
     vi.advanceTimersByTime(3000);
     expect(asked.every((kind) => kind === "2d")).toBe(true);
     expect(painted).toHaveBeenCalledTimes(1);

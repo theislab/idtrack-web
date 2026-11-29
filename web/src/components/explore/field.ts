@@ -70,6 +70,15 @@ export function fieldAt(frame: FieldFrame, px: number, py: number): { x: number;
   return { x: u, y: (py - top) / (bottom - top || 1) - 0.5 };
 }
 
+/** A canvas sized for a field: its backing store `width` × `height` device px, its box `w` × `h` CSS px whatever the
+ *  page's style says, so that the box is never the backing store's size and a hairline is one device pixel. */
+function sizeCanvas(canvas: HTMLCanvasElement, w: number, h: number, width: number, height: number): void {
+  canvas.width = width;
+  canvas.height = height;
+  canvas.style.width = `${String(w)}px`;
+  canvas.style.height = `${String(h)}px`;
+}
+
 /** What one frame asks of the GPU, counted as it is drawn (the still pass only when it is redrawn). */
 interface FieldWork {
   drawCalls: number;
@@ -1176,9 +1185,7 @@ function createWebgl<P>(
       dpr = size.dpr;
       width = size.width;
       height = size.height;
-      const canvas = gl.canvas as HTMLCanvasElement;
-      canvas.width = width;
-      canvas.height = height;
+      sizeCanvas(gl.canvas as HTMLCanvasElement, w, h, width, height);
       place = placeOf(p);
       maps = place.frames.map((f) => mappedOf(f, dpr));
       axisMap = mappedOf(place.axis, dpr);
@@ -1327,8 +1334,7 @@ function createStill<P>(
       }
       if (pass === 0) {
         // The canvas is cleared and sized only now, in the frame that draws on it, so that no frame shows it bare.
-        canvas.width = width;
-        canvas.height = height;
+        sizeCanvas(canvas, size.w, size.h, width, height);
         context.setTransform(1, 0, 0, 1, 0, 0);
       }
       if (!work.put(context, until)) {
@@ -1725,8 +1731,7 @@ export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, op
     if (!context || ended || !size) return;
     stop();
     const { dpr, width, height } = devicePixels(size.w, size.h);
-    canvas.width = width;
-    canvas.height = height;
+    sizeCanvas(canvas, size.w, size.h, width, height);
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, width, height);
     const work = stillWork(
