@@ -654,9 +654,11 @@ test.describe("cards and menus", () => {
       await page.goto(`/convert?organism=${organisms[0] ?? ""}`);
       const chip = page.locator(".org-chip__button");
       await chip.focus();
+      // The menu opens with the focus on its first organism; Tab goes to the next.
       await page.keyboard.press("Enter");
+      await expect(page.locator(".org-chip__option").first()).toBeFocused();
       await page.keyboard.press("Tab");
-      await page.keyboard.press("Tab");
+      await expect(page.locator(".org-chip__option").nth(1)).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(new RegExp(`organism=${organisms[1] ?? ""}`));
       await expect(chip).toBeFocused();
