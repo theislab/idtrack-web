@@ -36,8 +36,8 @@ export const MOST_THREADS = 6;
 
 /** A ply: one stable id of the best path, over the releases at which the versions the path passes are active (in
  *  release units, its ends half a release out so that a step between two releases meets it), and its place in the
- *  cord's twist: its slot among `slots` plies that run at once, and its tone (the plies alternate two inks in the
- *  order the walk meets them). */
+ *  cord's twist: its slot among `slots` plies that run at once, and its tone (the plies alternate two undyed inks in
+ *  the order the walk meets them, the answer's id in the deeper). */
 interface Ply {
   id: string;
   from: number;
@@ -164,7 +164,9 @@ function pliesOf(r: ConversionResult, steps: readonly PathStep[], lo: number, hi
     for (const [a, b] of joined(runs.get(id) ?? [])) {
       const from = Math.max(lo, a - 0.5);
       const to = Math.min(hi, b + 0.5);
-      if (to > from) plies.push({ id, from, to, slot: 0, slots: 1, tone: (i % 2) as 0 | 1 });
+      // The answer's id (the last the walk meets) in the deeper ink, the others alternating back from it.
+      const tone = ((order.length - 1 - i) % 2) as 0 | 1;
+      if (to > from) plies.push({ id, from, to, slot: 0, slots: 1, tone });
     }
   });
   return slotted(plies);
@@ -319,82 +321,196 @@ export function cordsRoom(
   return null;
 }
 
-/** Where everything stands (CSS px): the line the cords hang from (`line`, from `scale` to `end`); the release scale
- *  (its line at `scale`, its labels right-aligned at `labels`); the first release at `y0`, `k` px a release; each
- *  cord's x; the width of a cord's rope and the size of a knot. */
+/** The rope (CSS px): each ply a yarn 2.2 px wide; a cord 3, 4.4 or 6.6 px wide where one, two or three plies run at
+ *  once (a single ply is one spun yarn; two or three wind round each other); the primary cord a rope of three strands
+ *  5 px thick. Width is the count of the ids alive at that release, so it never changes with focus. */
+export const ROPE = { yarn: 2.2, widths: [3, 4.4, 6.6], primary: 5 } as const;
+
+/** A cord's width where `plies` plies run at once (three at most are drawn). */
+export const ropeWidth = (plies: number) => ROPE.widths[Math.min(3, Math.max(1, plies)) - 1] ?? ROPE.widths[0];
+
+/** The lay: one turn of a rope is one release where a release is at least 9 px tall, else two releases where two are,
+ *  else five; the hatch of a single yarn has the same pitch. */
+export function releasesPerTurn(k: number): number {
+  if (k >= 9) return 1;
+  return 2 * k >= 9 ? 2 : 5;
+}
+
+/** The primary cord: it sags as a catenary by 3.2 % of its span; tied off at the left in a loop with a 28 px tail; at
+ *  the right it runs over its point of hang and hangs 40 px. The release scale begins 12 px under its lowest point. */
+export const PRIMARY = { sag: 0.032, tail: 28, hang: 40, below: 12 } as const;
+
+/** The air: a wave crosses the cords from left to right every 9 s; a cord's offset across grows with the square of its
+ *  distance from its tie, at its foot at most 15 px (and never more than 0.55 of the pitch between two cords) for a
+ *  cord as long as the room, and is divided by 1 + knots / 6 (a cord with more knots is heavier). */
+export const SWAY = { most: 15, share: 0.55, period: 9, heavy: 6 } as const;
+
+/** The pointer's breath: cords within 80 px of it lean away by at most 10 px (across only). */
+export const LEAN = { reach: 80, most: 10 } as const;
+
+/** The least pitch between two cords (CSS px): where the room gives less, the most convoluted that fit are drawn. */
+export const LEAST_PITCH = 18;
+
+/** The length of a loose thread (CSS px): a subsidiary 14 to 30, an end thread 10 to 22, from a hash of what it is. */
+export const THREAD = { subsidiary: [14, 30], end: [10, 22] } as const;
+
+/** Room kept at the foot under the last release: the longest end thread, its frayed tip and its shadow. */
+const FOOT = 34;
+/** Room kept between the scale's labels and the primary cord's tie, and between the tie and the first cord. */
+const TIE = 10;
+const FIRST = 30;
+
+/** A hash of a string in [0, 1) (FNV-1a): the layout's free lengths, the same at every size and on every visit. */
+export function hash01(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0) / 4294967296;
+}
+
+/** Which cords are drawn in a room `width` px wide (the room's own width, less the scale's labels): all where the
+ *  pitch is at least 18 px; else the most convoluted that fit, the journey this visit follows (`visit`, its place
+ *  among the cords) always among them, in the last place where it would not be. Indices into `model.cords`. */
+export function cordsChosen(model: Cords, width: number, visit: number | null): number[] {
+  const n = model.cords.length;
+  const fit = Math.max(1, Math.min(n, Math.floor(width / LEAST_PITCH)));
+  const chosen = Array.from({ length: fit }, (_, j) => j);
+  if (visit !== null && visit >= fit && visit < n) chosen[fit - 1] = visit;
+  return chosen;
+}
+
+/** Where everything stands (CSS px). The primary cord hangs from `primary.left` to `primary.right` at `primary.top`,
+ *  sagging to `primary.lowest`; its right end hangs to `primary.end`. The release scale has its line at `scale` and its
+ *  labels right-aligned at `labels`; the first release stands at `y0`, `k` px a release; one turn of the lay is `turn`
+ *  releases (`pitch` px). `chosen` are the cords drawn (indices into the model), `x[i]` and `ties[i]` the place of the
+ *  i-th of them along the primary cord and the height it is tied at; `sway` the most a cord's foot moves across. */
 export interface CordsLayout {
   room: Rect;
-  line: number;
-  end: number;
+  reach: number;
+  primary: { left: number; right: number; top: number; sag: number; lowest: number; end: number };
   scale: number;
   labels: number;
   y0: number;
   k: number;
+  turn: number;
+  pitch: number;
+  chosen: number[];
   x: number[];
+  ties: number[];
   spacing: number;
-  rope: number;
-  knot: number;
+  /** The most a cord's foot moves across with the air, for a cord `longest` px long (a cord as long as the room). */
+  sway: number;
+  longest: number;
 }
 
-/** The reach of the largest mark at a cord's end (`ringMarks` of cordsGeometry.ts): the widest knot's ring, one more
- *  ring for each further answer shown (at most 2.4 px apart), and the tuft's hairs beyond the last. */
-const END_MARK = 5.2 * 1.1 + (MOST_THREADS - 1) * 2.4 + 6;
-/** Room kept above the first release (for the line and for answer rings at the top) and under the last (for the
- *  largest mark a cord can end in, so that no graph's answers leave the room). */
-const HEAD = 30;
-const FOOT = Math.ceil(END_MARK);
-const PAD = 12;
+/** The height of the primary cord at `x` (CSS px): a catenary through its two points of hang with its sag. */
+export function primaryAt(layout: Pick<CordsLayout, "primary">, x: number): number {
+  const { left, right, top, sag } = layout.primary;
+  const half = (right - left) / 2;
+  if (half <= 0 || sag <= 0) return top;
+  const a = catenaryParameter(half, sag);
+  const mid = (left + right) / 2;
+  const u = Math.max(-half, Math.min(half, x - mid));
+  return top + sag - a * (Math.cosh(u / a) - 1);
+}
 
-/** The layout of `model` in `room`, its scale's labels `labelWidth` px wide: the scale at the room's left, the cords
- *  spread evenly right of it (at most 48 px apart, the group centred where the room is wider). */
-export function cordsLayout(model: Cords, room: Rect, labelWidth: number): CordsLayout {
-  const n = Math.max(1, model.cords.length);
-  const y0 = room.top + HEAD;
-  const k = Math.max(1, (room.bottom - FOOT - y0) / Math.max(1, model.last - model.first));
-  // Right of the last cord, room for its threads and its sway (the line ends there).
-  const spacing = Math.min(48, (room.right - room.left - labelWidth - 22 - PAD) / n);
-  const width = labelWidth + 22 + spacing * n + PAD;
-  const left = room.left + Math.max(0, (room.right - room.left - width) / 2);
-  const labels = left + labelWidth;
+/** The catenary's parameter `a` for a half span and a sag: `a (cosh(half / a) - 1) = sag`, by bisection. */
+function catenaryParameter(half: number, sag: number): number {
+  let lo = 1e-3;
+  let hi = 1e7;
+  for (let i = 0; i < 80; i++) {
+    const a = Math.sqrt(lo * hi);
+    if (a * (Math.cosh(Math.min(700, half / a)) - 1) > sag) lo = a;
+    else hi = a;
+  }
+  return Math.sqrt(lo * hi);
+}
+
+/** The layout of `model` in `room`, its scale's labels `labelWidth` px wide, the picture reaching `reach` at most (the
+ *  primary cord's hanging end): the scale at the room's left, the primary cord from beside it to the reach, the cords
+ *  spread evenly under it (at most 48 px apart, the group centred where the room is wider). */
+export function cordsLayout(
+  model: Cords,
+  room: Rect,
+  labelWidth: number,
+  options: { reach?: number; visit?: number | null } = {},
+): CordsLayout {
+  const reach = Math.max(room.right, options.reach ?? room.right);
+  const labels = room.left + labelWidth;
   const scale = labels + 8;
-  const x = model.cords.map((_, j) => scale + 14 + spacing * (j + 0.5));
-  return {
+  const top = room.top + 14;
+  const left = scale + TIE;
+  const end = reach - 3;
+  const right = end - 6;
+  const sag = PRIMARY.sag * Math.max(0, right - left);
+  const lowest = top + sag;
+  const y0 = lowest + PRIMARY.below;
+  const k = Math.max(1, (room.bottom - FOOT - y0) / Math.max(1, model.last - model.first));
+  const turn = releasesPerTurn(k);
+  // The cords' band: right of the tie and its tail, short of the column's edge by the sway, a knot's threads and its
+  // shadow at rest (the sway as the pitch first found allows it).
+  const from = left + FIRST;
+  const band = (sway: number) => Math.min(room.right - 4, reach - sway - 26) - from;
+  const estimate = Math.min(48, band(SWAY.most) / Math.max(1, Math.min(model.cords.length, Math.floor(band(SWAY.most) / LEAST_PITCH))));
+  const sway = Math.min(SWAY.most, SWAY.share * estimate);
+  const to = from + band(sway);
+  const chosen = cordsChosen(model, to - from, options.visit ?? null);
+  const n = Math.max(1, chosen.length);
+  const spacing = Math.min(48, (to - from) / n);
+  const start = from + Math.max(0, (to - from - spacing * n) / 2);
+  const x = chosen.map((_, i) => start + spacing * (i + 0.5));
+  const layout: CordsLayout = {
     room,
-    line: room.top + 6,
-    end: Math.min(room.right - 1, scale + 14 + spacing * n + PAD / 2),
+    reach,
+    primary: { left, right, top, sag, lowest, end },
     scale,
     labels,
     y0,
     k,
+    turn,
+    pitch: turn * k,
+    chosen,
     x,
+    ties: [],
     spacing,
-    rope: Math.min(3.4, Math.max(2.2, 0.11 * spacing)),
-    knot: Math.min(5.2, Math.max(2.6, 0.55 * k)),
+    sway,
+    longest: Math.max(1, room.bottom - top),
   };
+  layout.ties = x.map((v) => primaryAt(layout, v));
+  return layout;
+}
+
+/** The most the foot of a cord `length` px below its tie moves across with the air (before its weight): with the
+ *  square of its length. */
+export function swayMost(layout: Pick<CordsLayout, "sway" | "longest">, length: number): number {
+  return layout.sway * Math.min(1, Math.max(0, length) / layout.longest) ** 2;
 }
 
 /** The y of a release (CSS px). */
 export const yOf = (layout: CordsLayout, model: Cords, release: number) =>
   layout.y0 + (release - model.first) * layout.k;
 
-/** The cord nearest the pointer (within 120 CSS px across, between the line and the foot of the room), or -1. */
+/** The cord nearest the pointer (within 120 CSS px across, between the line and the foot of the room), or -1; an index
+ *  into `model.cords`. */
 export function nearestCord(layout: CordsLayout, point: { x: number; y: number }): number {
-  if (point.y < layout.line - 8 || point.y > layout.room.bottom + 8) return -1;
+  if (point.y < layout.primary.top - 8 || point.y > layout.room.bottom + 8) return -1;
   let best = -1;
   let distance = 120;
-  layout.x.forEach((x, j) => {
+  layout.x.forEach((x, i) => {
     const d = Math.abs(x - point.x);
     if (d < distance) {
       distance = d;
-      best = j;
+      best = layout.chosen[i] ?? -1;
     }
   });
   return best;
 }
 
-/** Where the card naming a cord stands (its top-left, CSS px): beside the cord at the pointer's height, on the side
- *  with room, inside the room and right of the scale; moved up or down, where it would cover a label or a word
- *  (`avoid`), to the nearest place that covers none. */
+/** Where the card naming cord `j` (an index into `model.cords`) stands (its top-left, CSS px): beside the cord at the
+ *  pointer's height, on the side with room, inside the room and right of the scale; moved up or down, where it would
+ *  cover a label or a word (`avoid`), to the nearest place that covers none. */
 export function cardPlace(
   layout: CordsLayout,
   j: number,
@@ -402,11 +518,11 @@ export function cardPlace(
   card: { width: number; height: number },
   avoid: readonly Rect[],
 ): { x: number; y: number } {
-  const x0 = layout.x[j] ?? point.x;
+  const x0 = layout.x[layout.chosen.indexOf(j)] ?? point.x;
   const room = layout.room;
   const minX = layout.scale + 6;
-  const right = x0 + 14;
-  const left = x0 - 14 - card.width;
+  const right = x0 + 18;
+  const left = x0 - 18 - card.width;
   const x =
     right + card.width <= room.right || left < minX ? Math.max(minX, Math.min(right, room.right - card.width)) : left;
   const clampY = (y: number) => Math.max(room.top, Math.min(room.bottom - card.height, y));
@@ -432,20 +548,58 @@ export function cordWords(cord: Cord): { title: string; line: string } {
   return { title: cord.identifier, line: parts.join(" · ") };
 }
 
-/** The sentence a screen reader reads for the cords (at most 120 words): what hangs where, the marks counted from the
- *  showcase's answers, the journey this visit follows, and where it comes from. */
+/** The lay in words: "one turn: one release" (or two, or five). */
+export const layWords = (turn: number) => `one turn: ${turn === 1 ? "one release" : `${String(turn)} releases`}`;
+
+/** The cords' claim: "The 18 most convoluted answers"; where fewer fit, "The 12 most convoluted answers", or, where
+ *  the journey this visit follows takes the last place, "12 of the most convoluted answers" (`chosen`: the cords
+ *  drawn, indices into the model). */
+export function cordsClaim(chosen: readonly number[]): string {
+  const n = chosen.length;
+  return chosen.every((j, i) => j === i)
+    ? `The ${String(n)} most convoluted answers`
+    : `${String(n)} of the most convoluted answers`;
+}
+
+/** What the caption's "More" says of the cords: what hangs, the lay's pitch, and which lengths are layout. */
+export function cordsMore(layout: Pick<CordsLayout, "turn" | "chosen">, model: Cords, visit: number | null): string {
+  const few = layout.chosen.length < model.cords.length;
+  const order = few
+    ? ` Here ${String(layout.chosen.length)} fit: the most convoluted${visit !== null && visit >= layout.chosen.length ? ", and this visit's" : ""}.`
+    : "";
+  return [
+    `Each cord is one answer of the showcase, hung from the primary cord in the order of convolution, the most convoluted at the left.${order}`,
+    `Its plies are the gene ids of its best path; the lay is the release scale, ${layWords(layout.turn)}.`,
+    "Slubs are new versions, knots changes of id, three wraps a split or merge with a loose thread for each other id; whipping is another database; the end frays into one thread for each answer.",
+    "The sag, the sway and the lengths of the loose threads are layout; every mark stands at the height of its release.",
+  ].join(" ");
+}
+
+/** The sentence a screen reader reads for the cords (at most 120 words): what hangs where, the lay, the marks counted
+ *  from the answers drawn, the journey this visit follows, and where it comes from. */
 export function cordsSentence(
   model: Cords,
-  words: { name: string; assemblies: ReadonlyMap<number, string>; endpoint: string; visit: number | null },
+  words: {
+    name: string;
+    assemblies: ReadonlyMap<number, string>;
+    endpoint: string;
+    visit: number | null;
+    /** The cords drawn (indices into the model; all where not given) and the lay's releases a turn. */
+    chosen?: readonly number[] | undefined;
+    turn?: number | undefined;
+  },
 ): string {
-  const c = cordCounts(model);
+  const chosen = words.chosen ?? model.cords.map((_, j) => j);
+  const drawn = { ...model, cords: chosen.flatMap((j) => model.cords[j] ?? []) };
+  const c = cordCounts(drawn);
   const changes = model.changes.map((r) => `${words.assemblies.get(r) ?? "an assembly"} at ${String(r)}`).join(", ");
   const visit = words.visit === null ? undefined : model.cords[words.visit];
   const answer = visit ? (cordWords(visit).line.split(" · ")[0]?.slice(2) ?? "") : "";
+  const claim = cordsClaim(chosen);
   return [
-    `${String(model.cords.length)} cords hang from one line: the most convoluted answers of the ${words.name} showcase, the most convoluted first, over Ensembl ${String(model.first)} at the top to ${String(model.last)} at the foot${changes ? `; hairlines mark ${changes}` : ""}.`,
-    `Each cord twists a ply for each gene id of its best path and marks each step: ${plural(c.fans, "knot")} where Ensembl's mapping splits or merges, threads for their ${plural(c.others, "other id")}; ${plural(c.handoffs, "knot")} across an assembly change; ${plural(c.changes, "knot")} to another id; ${plural(c.versions, "grain")} for new versions; ${plural(c.external, "step")} through another database, in green.`,
-    "Rings mark each id asked for and each answer.",
+    `${claim} of the ${words.name} showcase hang from one rope, the most convoluted at the left, Ensembl ${String(model.first)} at the top to ${String(model.last)} at the foot${changes ? `; hairlines mark ${changes}` : ""}.`,
+    `Each cord's plies are its best path's gene ids, ${layWords(words.turn ?? 1)}: ${plural(c.fans, "knot")} of three wraps where Ensembl's mapping splits or merges, threads for ${plural(c.others, "other id")}; ${plural(c.handoffs, "tie")} at an assembly change; ${plural(c.changes, "knot")} to another id; ${plural(c.versions, "slub")} for new versions; ${plural(c.external, "step")} through another database, whipped in green.`,
+    "Rings mark the ids asked for; each end frays into its answers.",
     visit ? `The journey this visit follows is ${visit.identifier} to ${answer}, ${visit.stepsText}.` : "",
     `From ${words.endpoint}.`,
   ]

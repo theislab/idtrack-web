@@ -25,6 +25,7 @@ import { idAt, type LineageLayout } from "../../lib/hero/lineageLayout";
 import { loadLineageLayout } from "../../lib/hero/lineageLoad";
 import {
   cardPlace,
+  cordsClaim,
   cordsOf,
   cordsSentence,
   cordWords,
@@ -66,7 +67,7 @@ import {
   type Picture,
   type Point,
 } from "./canvas";
-import { createCords, type CordsPlace, type CordsView } from "./cords";
+import { createCords, type CordsDrawn, type CordsPlace, type CordsView } from "./cords";
 import {
   AXIS_ROOM,
   AXIS_ROOM_NARROW,
@@ -405,6 +406,8 @@ function useCords({
   );
   const view = useRef<CordsView | null>(null);
   const blocks = useRef<Rect[]>([]);
+  // The cords drawn (all where the room gives each 18 px, else the most convoluted that fit) and the lay's pitch.
+  const [drawn, setDrawn] = useState<CordsDrawn | null>(null);
   const make = useMemo(() => {
     if (!cords?.cords.length) return null;
     const names = new Map(assemblyBands(description).map((b) => [b.first, b.name]));
@@ -415,6 +418,7 @@ function useCords({
         names,
         stepped: STEPPED,
         changed,
+        drawn: setDrawn,
       });
       return view.current;
     };
@@ -443,7 +447,7 @@ function useCords({
     },
     setLifted,
   );
-  return { cords, state };
+  return { cords, drawn, state };
 }
 
 export function HeroField({
@@ -585,7 +589,7 @@ export function HeroField({
   );
 
   // The cords.
-  const { cords, state: cordsState } = useCords({
+  const { cords, drawn: cordsDrawn, state: cordsState } = useCords({
     choice,
     ready,
     showcase: showcaseBody,
@@ -655,6 +659,7 @@ export function HeroField({
               rings={rings}
               ringsHalf={ringsHalf}
               cords={cords}
+              cordsDrawn={cordsDrawn}
               moving={moving}
               visit={visitSaid}
               claimId={ids.claim}
@@ -671,6 +676,7 @@ export function HeroField({
             rings={rings}
             ringsHalf={ringsHalf}
             cords={cords}
+            cordsDrawn={cordsDrawn}
             visit={visitSaid}
             journeyIndex={journey?.index ?? null}
             sampled={sampled}
@@ -859,6 +865,7 @@ function Caption({
   rings,
   ringsHalf,
   cords,
+  cordsDrawn,
   moving,
   visit,
   claimId,
@@ -870,6 +877,7 @@ function Caption({
   /** The rings drawn as half a disc: every run on its upper half. */
   ringsHalf: boolean;
   cords: Cords | null;
+  cordsDrawn: CordsDrawn | null;
   moving: boolean;
   visit: VisitWords | null;
   claimId: string;
@@ -932,7 +940,7 @@ function Caption({
     return (
       <>
         <span className="hero2__claim" id={claimId}>
-          The <span className="mono">{cords.cords.length}</span> most convoluted answers of the <em>{name}</em> showcase
+          {cordsClaim(cordsDrawn?.chosen ?? cords.cords.map((_, j) => j))} of the <em>{name}</em> showcase
         </span>
         <span className="hero2__key" aria-hidden="true">
           <span className="hero2__key-knot" /> a split or merge
@@ -957,6 +965,7 @@ function Counts({
   rings,
   ringsHalf,
   cords,
+  cordsDrawn,
   visit,
   journeyIndex,
   sampled,
@@ -967,6 +976,7 @@ function Counts({
   rings: RingsModel | null;
   ringsHalf: boolean;
   cords: Cords | null;
+  cordsDrawn: CordsDrawn | null;
   visit: VisitWords | null;
   /** The journey this visit follows: its place among the cords. */
   journeyIndex: number | null;
@@ -1036,6 +1046,8 @@ function Counts({
           assemblies: new Map(assemblyBands(description).map((b) => [b.first, b.name])),
           endpoint: endpoint("showcase"),
           visit: journeyIndex,
+          chosen: cordsDrawn?.chosen,
+          turn: cordsDrawn?.turn,
         })}
       </>
     );

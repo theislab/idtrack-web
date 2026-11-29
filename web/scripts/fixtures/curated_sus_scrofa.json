@@ -192,5 +192,10 @@
       "from_release": 115,
       "to_release": 56
     }
+  },
+  {
+    "kind": "get",
+    "name": "showcase",
+    "path": "/organisms/{organism}/showcase"
   }
 ]

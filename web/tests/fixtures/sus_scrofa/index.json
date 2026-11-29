@@ -1262,5 +1262,15 @@
   "status": 200,
   "content_type": "application/json",
   "file": "showcase_split_back.json"
+ },
+ {
+  "name": "showcase",
+  "method": "GET",
+  "path": "/organisms/sus_scrofa/showcase",
+  "query": {},
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "showcase.json"
  }
 ]
