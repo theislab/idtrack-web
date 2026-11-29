@@ -5,7 +5,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { convertUrl, data, expectAccessible, shot } from "./helpers";
+import { convertUrl, data, expectAccessible, shot, waitForResult } from "./helpers";
 
 const PAGES: { path: string; h1: string; title: string; lang?: string }[] = [
   { path: "/legal", h1: "Legal notice", title: "Legal notice · IDTrack" },
@@ -136,6 +136,42 @@ test("the privacy page's keys of the browser's storage break only after a hyphen
       }),
     );
     expect(breaks, `${String(width)} px`).toEqual([]);
+  }
+});
+
+test("the privacy page's table of the browser's storage holds every key the browser holds after a visit", async ({
+  page,
+}) => {
+  // A visit that keeps something under each kind of key: the home and its picture, a conversion, a draft, the API
+  // page's language, the theme.
+  await page.goto(`/?organism=${data.organism}`);
+  await page.waitForTimeout(1500);
+  await page.goto(convertUrl(data.symbol));
+  await waitForResult(page);
+  await page.goto("/batch");
+  await page.getByRole("textbox").first().fill("TP53");
+  await page.goto("/developers");
+  await page.getByRole("button", { name: "Show the request" }).click();
+  const language = page.locator("#first-request").getByRole("tab").nth(1);
+  if (await language.count()) await language.click();
+  await page.getByRole("button", { name: /switch to dark/ }).click();
+  const held = await page.evaluate(() => [
+    ...Object.keys(window.localStorage).map((key) => ({ key, where: "local" })),
+    ...Object.keys(window.sessionStorage).map((key) => ({ key, where: "session" })),
+  ]);
+  const ours = held.filter((h) => h.key.startsWith("idtrack"));
+  expect(ours.map((h) => h.key)).toEqual(expect.arrayContaining(["idtrack-theme", "idtrack-recent"]));
+  await page.goto("/privacy");
+  const rows = await page.locator(".doc__table tbody tr").evaluateAll((trs) =>
+    trs.map((tr) => ({
+      key: (tr.querySelector(".doc__key")?.textContent ?? "").trim(),
+      where: (tr.querySelector("td")?.textContent ?? "").trim(),
+    })),
+  );
+  for (const h of ours) {
+    const row = rows.find((r) => (r.key.endsWith("…") ? h.key.startsWith(r.key.slice(0, -1)) : r.key === h.key));
+    expect(row, h.key).toBeDefined();
+    expect(row?.where, h.key).toBe(h.where === "local" ? "localStorage" : "sessionStorage");
   }
 });
 

@@ -40,6 +40,11 @@ describe("the privacy page's list of what the browser keeps", () => {
     for (const key of keys) expect(listed, key).toContain(key);
   });
 
+  it("lists each key once", () => {
+    const keys = STORED.map((s) => s.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
   it("says in both languages what each key holds and for how long", () => {
     for (const s of STORED)
       for (const lang of ["en", "de"] as const) expect(s[lang].holds && s[lang].when).toBeTruthy();

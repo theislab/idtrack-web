@@ -2185,3 +2185,23 @@
 .answer-sample .segmented {
   justify-self: start;
 }
+
+/* The first request's whole answer, one press away: a row on the paper, its chevron at the column's edge. */
+.api-first__whole.schema__nested {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  margin-top: 0;
+}
+
+.api-first__whole.schema__nested > summary {
+  padding-left: var(--space-5);
+}
+
+.api-first__whole.schema__nested > summary::before {
+  left: 2px;
+}
+
+.api-first__whole.schema__nested[open] > summary {
+  border-bottom: 0;
+}
