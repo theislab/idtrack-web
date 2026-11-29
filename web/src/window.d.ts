@@ -26,5 +26,7 @@ declare global {
     __heroTime?: (seconds: number) => void;
     /** Development only: the GPU work of the picture's last frame. */
     __heroWork?: () => unknown;
+    /** Development only (components/hero/HeroField.tsx): the renderer's own measures of its frames, read on demand. */
+    __heroStats?: () => { frames: number; meanFrameMs: number; meanDrawMs: number };
   }
 }

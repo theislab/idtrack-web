@@ -23,15 +23,17 @@ function readSeen(): Record<string, number> {
 /** What this page load found kept, by organism, before it noted its own. */
 const before = new Map<string, number | null>();
 
-/** The release last seen of `organism` before this page load (null: none kept), the graph's last release `last`
- *  noted for the next one. */
-export function seenBefore(organism: string, last: number): number | null {
+/** The release last seen of `organism` before this page load (null: none kept, or a value that is none of the graph's
+ *  `releases`, which says nothing the data hold), the graph's last release noted for the next one. */
+export function seenBefore(organism: string, releases: readonly number[]): number | null {
   const known = before.get(organism);
   if (known !== undefined) return known;
+  const last = releases.at(-1) ?? null;
   const seen = readSeen();
-  const kept = seen[organism] ?? null;
+  const value = seen[organism];
+  const kept = value !== undefined && releases.includes(value) ? value : null;
   before.set(organism, kept);
-  if (kept !== last)
+  if (last !== null && value !== last)
     try {
       window.localStorage.setItem(KEY, JSON.stringify({ ...seen, [organism]: last }));
     } catch {

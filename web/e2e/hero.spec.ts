@@ -535,7 +535,8 @@ test("the figure is named by its claim, and the caption names this visit's journ
     await context.close();
   }
   if (followed === 0) return;
-  expect(journeys[0]).toMatch(/^this visit: /);
+  // The visit's entry names the journey's identifier beside its thread's line.
+  expect(journeys[0]).toMatch(/^\S+/);
   // Another journey at the next drawing, where the showcase holds more than one with a path.
   if (followed > 1) expect(journeys[0]).not.toBe(journeys[1]);
 });
@@ -593,4 +594,176 @@ test("a new release grows the piece: the first visit after it says so once, with
   await drawn(page);
   await expect(grown).toHaveCount(0);
   await context.close();
+});
+
+test("a server's fault on the hero is asked once more after 10 s, and said so; the picture is then drawn", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  let faults = 0;
+  await page.route(`**/api/v1/organisms/${data.organism}/history*`, async (route) => {
+    if (faults++ > 0) return route.continue();
+    return route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      headers: { "x-request-id": "e2e" },
+      body: JSON.stringify({
+        error: {
+          code: "internal_error",
+          message: "A fault.",
+          argument: null,
+          allowed: null,
+          details: null,
+          request_id: "e2e",
+        },
+      }),
+    });
+  });
+  await page.goto(`/?organism=${data.organism}`);
+  await expect(caption(page)).toContainText(
+    `GET /api/v1/organisms/${data.organism}/history answered 500 internal_error; it is asked again in 10 s.`,
+  );
+  await drawn(page);
+  expect(faults).toBe(2);
+  await expect(page.locator(".hero2__state")).toBeEmpty();
+});
+
+test("a second fault of the same request keeps 'reload the page', and nothing more is asked", async ({ page }) => {
+  test.setTimeout(120_000);
+  let asked = 0;
+  await page.route(`**/api/v1/organisms/${data.organism}/history*`, (route) => {
+    asked++;
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ not: "history" }) });
+  });
+  await page.goto(`/?organism=${data.organism}`);
+  await expect(caption(page)).toContainText("is not of the form its document gives; it is asked again in 10 s.");
+  await expect(caption(page)).toContainText("is not of the form its document gives; reload the page to ask again.", {
+    timeout: 30_000,
+  });
+  await page.waitForTimeout(12_000);
+  expect(asked).toBe(2);
+});
+
+test("the home runs no timer of its own once its picture is drawn", async ({ page }, info) => {
+  test.skip(isPhone(info), "the same on every window");
+  await page.addInitScript(() => {
+    const made: number[] = [];
+    (window as unknown as { intervals: number[] }).intervals = made;
+    const original = window.setInterval.bind(window);
+    window.setInterval = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) => {
+      made.push(ms ?? 0);
+      return original(handler, ms, ...rest);
+    }) as typeof window.setInterval;
+  });
+  const count = async (path: string) => {
+    await page.goto(path);
+    if (path.startsWith("/?")) await drawn(page);
+    else await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2500);
+    return page.evaluate(() => (window as unknown as { intervals: number[] }).intervals.length);
+  };
+  // The shell's own (the load monitor) are on every page: the home adds none.
+  expect(await count(`/?organism=${data.organism}`)).toBe(await count(`/legal?organism=${data.organism}`));
+});
+
+test("while a WebGL context is lost the ring labels wait for the picture to be drawn again", async ({
+  browser,
+}, info) => {
+  test.skip(isPhone(info), "the same on every window");
+  test.setTimeout(240_000);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await pretendGpu(page);
+  await page.goto(`/?organism=${data.organism}`);
+  const field = page.locator(".hero2__field");
+  await expect(field).toHaveAttribute("data-mode", "webgl2", { timeout: 90_000 });
+  await drawn(page);
+  const labels = page.locator(".hero2__ring-labels");
+  await expect(labels).toBeVisible();
+  await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>(".hero2__canvas");
+    const lose = canvas?.getContext("webgl2")?.getExtension("WEBGL_lose_context");
+    (window as unknown as { lose: unknown }).lose = lose;
+    lose?.loseContext();
+  });
+  await expect(field).toHaveClass(/hero2__field--lost/);
+  await expect(labels).toBeHidden();
+  await page.evaluate(() => {
+    (window as unknown as { lose: { restoreContext(): void } }).lose.restoreContext();
+  });
+  await expect(field).not.toHaveClass(/hero2__field--lost/, { timeout: 60_000 });
+  await expect(labels).toBeVisible();
+  await context.close();
+});
+
+test("on a phone the documentation's link begins at the column's left edge, as every word of the hero", async ({
+  page,
+}, info) => {
+  test.skip(!isPhone(info), "a phone's column");
+  await page.goto(`/?organism=${data.organism}`);
+  const left = async (selector: string) =>
+    page.locator(selector).evaluate((e) => {
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      return range.getBoundingClientRect().left;
+    });
+  // Within a pixel: the serif's first glyph and the sans's stand off their edge by their own side bearings.
+  expect(Math.abs((await left(".hero2__secondary")) - (await left(".hero2__title")))).toBeLessThanOrEqual(1.5);
+});
+
+test("the key counts the fans in their own unit, and a scale of years stands on the lower ray at a desktop's width only", async ({
+  page,
+}, info) => {
+  await page.goto(`/?organism=${data.organism}`);
+  await drawn(page);
+  await expect(caption(page).locator(".hero2__key").nth(2)).toHaveText(/^\s*\d[\d\s]* splits? or merges?$/);
+  const years = page.locator(".hero2__ring-label--year");
+  if (isPhone(info)) {
+    await expect(years).toHaveCount(0);
+    return;
+  }
+  const count = await years.count();
+  test.skip(count === 0, "the api dates too few of this graph's releases for a scale");
+  const placed = await years.evaluateAll((spans) =>
+    spans.map((s) => ({
+      x: parseFloat((s as HTMLElement).style.left),
+      y: parseFloat((s as HTMLElement).style.top),
+      year: Number(s.textContent),
+    })),
+  );
+  // One ray (one x), outward in time (each year lower than the one before), the years rising.
+  for (let i = 1; i < placed.length; i++) {
+    expect(placed[i]?.x).toBeCloseTo(placed[0]?.x ?? 0, 1);
+    expect(placed[i]?.y ?? 0).toBeGreaterThan(placed[i - 1]?.y ?? 0);
+    expect(placed[i]?.year ?? 0).toBeGreaterThan(placed[i - 1]?.year ?? 0);
+  }
+});
+
+test("the pointer's card stands clear of the hero's words where the disc stands low beside them", async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), "a phone has no pointer");
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto(`/?organism=${data.organism}`);
+  await drawn(page);
+  const field = await page.locator(".hero2__field").boundingBox();
+  if (!field) throw new Error("no field");
+  const words = await page
+    .locator(".hero2__title, .hero2__lede, .hero2__actions a")
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+  const lift = page.locator(".hero2__lift");
+  let seen = 0;
+  // Across the right half of the picture, where the disc stands: wherever a ring answers, its card covers no word.
+  for (let x = field.x + field.width * 0.55; x < field.x + field.width; x += 40)
+    for (let y = field.y + field.height * 0.3; y < field.y + field.height * 0.9; y += 40) {
+      await page.mouse.move(x, y);
+      if (!(await lift.isVisible())) continue;
+      seen++;
+      const card = await lift.evaluate((e) => e.getBoundingClientRect().toJSON() as DOMRect);
+      for (const w of words) {
+        const apart = card.right <= w.left || w.right <= card.left || card.bottom <= w.top || w.bottom <= card.top;
+        expect(apart, `the card at ${String(x)}, ${String(y)} over a word`).toBe(true);
+      }
+    }
+  expect(seen).toBeGreaterThan(0);
 });

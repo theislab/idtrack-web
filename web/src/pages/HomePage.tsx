@@ -1,4 +1,4 @@
-// The home: one screen, a display piece. The headline, one sentence and two calls to action (Convert, the
+// The home: one screen, a display piece. The headline, one sentence of 18 words and two calls to action (Convert, the
 // documentation) come first; then the picture of the graph in view (components/hero/HeroField.tsx, its own chunk,
 // asked for once the page is idle): the releases as rings, drawn in the room the words leave, with its caption at the foot.
 // Nothing in the picture can be focused or pressed; it answers the pointer only as light. The words paint first and
@@ -88,14 +88,13 @@ export function HomePage() {
   return (
     <section className="hero2" aria-labelledby={`${id}-title`}>
       <div className="hero2__words">
-        <p className="hero2__kicker">Gene identifiers, followed through Ensembl&apos;s history</p>
         <h1 id={`${id}-title`} className="hero2__title">
           Every gene id
           <br /> has a history.
         </h1>
         <p className="hero2__lede">
-          IDTrack follows an identifier through Ensembl&apos;s releases to the release and database you ask, and answers
-          with the path that led there.
+          IDTrack follows an identifier through Ensembl&apos;s releases to the release and database you ask, and shows
+          the path.
         </p>
         <div className="hero2__actions">
           <Link

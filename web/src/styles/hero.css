@@ -75,24 +75,6 @@
   pointer-events: auto;
 }
 
-.hero2__kicker {
-  margin: 0 0 var(--space-5);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-/* A hairline in the quiet ink: colour in the hero means data only. */
-.hero2__kicker::before {
-  content: "";
-  width: 28px;
-  height: 1px;
-  background: var(--ink-3);
-}
-
 .hero2__title {
   margin: 0;
   font-family: var(--font-display);
@@ -157,7 +139,8 @@
   }
 }
 
-/* The words beside the pointer: an opaque card (no glass in the hero), beside the point. */
+/* The words beside the pointer: an opaque card (no glass in the hero), beside the point and clear of every word of
+   the hero (HeroField.tsx, `cardClear`, places its top left). */
 .hero2__lift {
   position: absolute;
   z-index: 3;
@@ -168,16 +151,11 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--elev-2);
-  transform: translate(16px, -120%);
   font-size: var(--text-sm);
   color: var(--ink-2);
   white-space: nowrap;
   pointer-events: none;
   animation: hero2-lift var(--dur-2) var(--ease-out);
-}
-
-.hero2__lift--left {
-  transform: translate(calc(-100% - 16px), -120%);
 }
 
 .hero2__lift-id {
@@ -199,6 +177,12 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/* The scale of years on the lower ray: the year row of the rings' axis of releases. */
+.hero2__year-axis {
+  position: absolute;
+  inset: 0;
 }
 
 .hero2__ring-label {
@@ -223,6 +207,13 @@
 
 .hero2__ring-name {
   letter-spacing: 0.02em;
+}
+
+/* The scale of years on the ray straight down: quieter than a ring's own label, at the scale's smallest size. */
+.hero2__ring-label--year {
+  padding: 1px 3px;
+  font-size: var(--text-2xs);
+  color: var(--ink-3);
 }
 
 /* The caption: what is drawn, its key and where it comes from, in one quiet line at the foot; before it, in words,
@@ -305,18 +296,19 @@
   background: var(--hue-event);
 }
 
+/* The request the picture is drawn from, at the caption's right. */
 .hero2__source {
   margin-left: auto;
   font-size: var(--text-2xs);
   color: var(--ink-3);
 }
 
-/* From 1,366 px the caption keeps to one line: where its words would wrap, the journey's steps go first, then its
-   kind, then the journey's entry (HeroField.tsx, `useOneLine`; each is in the sentence for screen readers). The
-   request is the picture's signature and never goes. */
-.hero2__caption[data-fit] .hero2__wide,
+/* From 1,366 px the caption keeps to one line: where its words would wrap, the key goes first, then the journey's
+   kind, then the journey's entry (HeroField.tsx, `useOneLine`; each is in the sentence for screen readers). The request
+   is the picture's signature and never goes. */
+.hero2__caption:is([data-fit="key"], [data-fit="kind"], [data-fit="visit"]) .hero2__key,
 .hero2__caption:is([data-fit="kind"], [data-fit="visit"]) .hero2__visit-kind,
-.hero2__caption[data-fit="visit"] .hero2__visit {
+.hero2__caption[data-fit="visit"] :is(.hero2__visit, .hero2__grown) {
   display: none;
 }
 
@@ -335,20 +327,23 @@
   white-space: nowrap;
 }
 
-/* The journey of the visit on the rings: a grain of the history hue. */
+/* The journey of the visit: a short line of its thread, 1.5 px of the history hue. */
 .hero2__key-journey {
   flex: none;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--hue-history);
+  width: 16px;
+  height: 0;
+  border-top: var(--thread-2) solid var(--hue-history);
+}
+
+/* While a WebGL context is lost the words set over the picture wait for it to be drawn again. */
+.hero2__field--lost :is(.hero2__ring-labels, .hero2__lift) {
+  visibility: hidden;
 }
 
 /* Forced colours remove backgrounds: the key's swatches drawn as backgrounds take the system's text colour, as the
    pictures' marks do (components/figure/canvas.ts, readInks); their shapes tell the kinds apart. */
 @media (forced-colors: active) {
-  .hero2__key-tick,
-  .hero2__key-journey {
+  .hero2__key-tick {
     forced-color-adjust: none;
     background: CanvasText;
   }
@@ -368,14 +363,6 @@
 @media (max-width: 899px) {
   .hero2__title {
     font-size: var(--text-display-narrow);
-  }
-}
-
-/* A short window or a phone: the words close up (the kicker, which the headline says again, steps aside), so that the
-   picture keeps its room. */
-@media (max-height: 820px), (max-width: 719px) {
-  .hero2__kicker {
-    display: none;
   }
 }
 
@@ -445,8 +432,9 @@
     justify-content: center;
   }
 
+  /* The documentation's link begins at the column's left edge, as every word of the hero does. */
   .hero2__secondary {
-    justify-content: center;
+    justify-content: flex-start;
   }
 
   .hero2__caption {
@@ -454,10 +442,11 @@
     gap: 2px var(--space-3);
   }
 
-  /* On a phone the caption says its claim, in fewer words, and its key; the endpoint is in the sentence for screen
-     readers. */
-  .hero2__source,
-  .hero2__wide {
+  /* On a phone the caption says its claim without the organism (the masthead's chip names it), its key with the unit
+     once, and its request; the journey and what is new are in the sentence for screen readers. */
+  .hero2__desk,
+  .hero2__visit,
+  .hero2__grown {
     display: none;
   }
 }

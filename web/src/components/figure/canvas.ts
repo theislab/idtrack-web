@@ -259,6 +259,8 @@ export interface HeroRoom {
   left: number;
   right: number;
   reach?: number;
+  /** The blocks of the words, each as inked (a line of text as long as it runs; the actions with their margin). */
+  blocks?: readonly { left: number; top: number; right: number; bottom: number }[];
 }
 
 /** How far short of a wide window's right edge a picture may run (CSS px). */

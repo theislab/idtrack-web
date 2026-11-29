@@ -1,12 +1,13 @@
-// The words the home's picture says beside the pointer and in its caption, read from the data drawn: a ring's release
-// and counts, what is new since the last visit, the journey of the visit; and the words of a gap of a lineage field
-// whose fans are sampled (the History tab's). Pure, so that each is tested as it is said.
+// The words the home's picture says beside the pointer, in its caption and to a screen reader, read from the data
+// drawn: a ring's release and counts, what is new since the last visit, the journey of the visit. Pure, so that each
+// is tested as it is said.
 import type { ConversionResult, HistoryResponse } from "../../api/types";
-import type { RingsModel } from "../../components/hero/rings";
-import { holdsKind, type CaseKind } from "../home/caseKinds";
+import type { RingsModel, ThreadSaid } from "../../components/hero/rings";
+import { holdsKind, isCaseKind, type CaseKind } from "../home/caseKinds";
+import { KIND_TEXT } from "../home/cases";
 import { groupedInteger } from "../numbers";
 import { dateOf, monthYear, NO_DATES, type ReleaseDates } from "../releaseDates";
-import { journeyStepsText } from "../path/steps";
+import { journeySteps, journeyStepsText } from "../path/steps";
 
 /** A point in CSS pixels of a picture. */
 interface Point {
@@ -23,13 +24,22 @@ export interface Lifted {
 }
 
 /** What the caption says, once, of a graph that has grown since this browser last saw it: the releases new since
- *  then and the gene ids new at them (`/history`'s `created`, added up). */
-export function grownWords(grown: readonly number[], history: HistoryResponse): string {
+ *  then ("new since your last visit: Ensembl 115") and the gene ids new at them ("14 new gene ids": `/history`'s
+ *  `created`, added up; on a phone the releases alone). */
+export interface GrownWords {
+  releases: string;
+  created: string;
+}
+
+export function grownParts(grown: readonly number[], history: HistoryResponse): GrownWords {
   const first = grown[0];
   const last = grown[grown.length - 1];
   const created = history.releases.filter((r) => grown.includes(r.release)).reduce((sum, r) => sum + r.created, 0);
   const releases = first === last ? String(last) : `${String(first)} to ${String(last)}`;
-  return `new since your last visit: Ensembl ${releases}, ${groupedInteger(created)} new gene ${created === 1 ? "id" : "ids"}`;
+  return {
+    releases: `new since your last visit: Ensembl ${releases}`,
+    created: `${groupedInteger(created)} new gene ${created === 1 ? "id" : "ids"}`,
+  };
 }
 
 /** The words beside a ring under the pointer: its release, the month Ensembl published it (where `dates` has it), its
@@ -47,34 +57,93 @@ export function ringLifted(rings: RingsModel, k: number, p: Point, dates: Releas
     line:
       k === 0
         ? `${n(rings.active)} gene ids active · the graph begins here`
-        : `${n(rings.active)} gene ids active · ${n(rings.created)} new · ${n(rings.retired)} retired on the way in · ${n(rings.fans)} fan${fans === 1 ? "" : "s"}`,
+        : `${n(rings.active)} gene ids active · ${n(rings.created)} new · ${n(rings.retired)} retired on the way in · ${n(rings.fans)} ${fans === 1 ? "split or merge" : "splits or merges"}`,
   };
 }
 
-/** What kind of journey an answer is, in a word or two: the kind the showcase gives it where it is one of its cases
- *  (`caseKind`), else the first of these that holds of it (lib/home/caseKinds.ts). */
-const JOURNEY_KINDS: [CaseKind, string][] = [
-  ["split", "a split"],
-  ["merge", "a merge"],
-  ["bridge", "a bridge"],
-  ["handoff", "across assemblies"],
-  ["replaced", "a replacement"],
-  ["new_version", "new versions"],
-];
-const CASE_WORDS: Partial<Record<CaseKind, string>> = {
-  ...Object.fromEntries(JOURNEY_KINDS),
-  lineage: "a lineage",
-  renamed: "a renamed gene",
-  tie: "a tie",
-  final: "a final version",
-  other_release: "another release's reading",
-  retired: "retired",
-  refused: "refused",
-};
+/** The sentence a screen reader reads for the rings: what each ring and its ticks are, the exception of the first ring,
+ *  the two units, the one pitch, the extremes of each count, the assemblies, the scale of years (`years`: the first
+ *  and the last year of the graph's releases, null where the api dates none), the journey of the visit (`journey`: its
+ *  words, or empty; `thread`: what its thread shows) and the request (`request`). */
+export function ringsSentence(
+  rings: RingsModel,
+  said: {
+    moving: boolean;
+    journey: string;
+    thread: ThreadSaid | null;
+    years: { first: number; last: number } | null;
+    request: string;
+  },
+): string {
+  const per = (unit: number, one: string, many: string) => (unit === 1 ? one : `${groupedInteger(unit)} ${many}`);
+  const n = (values: readonly number[], k: number) => groupedInteger(values[k] ?? 0);
+  const release = (k: number) => String(rings.releases[k] ?? "");
+  // The ring after the first with the most of a count (the first ring's ids are where the graph begins).
+  const most = (values: readonly number[]) =>
+    values.reduce((best, v, k) => (k > 0 && v > (values[best] ?? 0) ? k : best), 1);
+  const fans = rings.fans.slice(1).reduce((a, b) => a + b, 0);
+  const created = most(rings.created);
+  const retired = most(rings.retired);
+  const split = most(rings.fans);
+  const assemblies = rings.changes.map((k) => `${rings.assemblies[k] ?? ""} at ${release(k)}`).join(", ");
+  const t = said.thread;
+  const marks = t
+    ? [
+        "a grain at each release where it takes a step",
+        t.fan ? "orange where Ensembl's mapping splits or merges there" : "",
+        t.handoff ? "in the assembly's colour across a change of assembly" : "",
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+  return [
+    `Each ring is one release, from ${release(0)} at the centre to ${release(rings.releases.length - 1)} at the rim, its line the stronger the more gene ids are active there.`,
+    `Outside each ring a tick for every ${per(rings.unit, "gene id", "gene ids")} whose first release it is; the first ring, ${release(0)}, where the graph begins, has none.`,
+    `Inside it, running the other way, a tick for every ${per(rings.unit, "id", "ids")} retired on the way into it, and between it and the ring inside it an orange spoke for every ${per(rings.fanUnit, "gene version", "gene versions")} that splits or merges on the way into it (${groupedInteger(fans)} in all), from where its new ids' ticks start.`,
+    `Every ring's ticks and spokes stand at one pitch, the busiest ring's making one turn; a count that is not a multiple of its unit ends in a tick cut to its remainder, and every tenth tick is longer.`,
+    said.moving ? "The rings turn slowly, each at the pace of its changes." : "",
+    assemblies ? `The first ring of each later assembly is in its own colour: ${assemblies}.` : "",
+    `The most new gene ids: ${n(rings.created, created)} at ${release(created)}; the most retired: ${n(rings.retired, retired)} at ${release(retired)}; the most splits or merges: ${n(rings.fans, split)} at ${release(split)}.`,
+    said.years
+      ? `On a wide window a scale of years stands on the ray straight down, each year at the ring of the first release Ensembl published in it (${String(said.years.first)} to ${String(said.years.last)}).`
+      : "",
+    said.journey && t
+      ? `${said.journey.trim()}: a blue line from the ring of release ${String(t.from)}, where it is read, to the ring of release ${String(t.to)}, where it is answered, with ${marks}${t.external ? ", and a circle where it steps through another database" : ""}; where Ensembl continues one id by another the line moves one lane aside (${t.lanes === 1 ? "once" : `${String(t.lanes)} times`} here)${said.moving ? ". A light travels it every 20 seconds." : "."}`
+      : "",
+    `From ${said.request}.`,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .replace("(0 times here)", "(not here)");
+}
 
+/** A kind of case in the caption's words: its title on every page (lib/home/cases.ts), lowercased, so that one
+ *  table names every kind ("an answer in another database", "a retired gene"). */
+export function caseWords(kind: CaseKind): string {
+  return KIND_TEXT[kind].title.toLowerCase();
+}
+
+/** The kinds a journey is read as where the showcase gives it none, the first that holds of it (lib/home/caseKinds.ts). */
+const JOURNEY_KINDS: readonly CaseKind[] = ["split", "merge", "bridge", "handoff", "replaced", "new_version"];
+
+/** The reasons Ensembl recorded where Ensembl's mapping splits or merges. */
+const FAN_REASONS = new Set(["split", "merge", "split_and_merge"]);
+
+/** Whether every split or merge of a journey is one Ensembl recorded as both at once (`split_and_merge`). */
+function splitsAndMerges(result: ConversionResult): boolean {
+  const fans = journeySteps(result).filter((s) => FAN_REASONS.has(s.reason));
+  return fans.length > 0 && fans.every((s) => s.reason === "split_and_merge");
+}
+
+/** What kind of journey an answer is: the kind the showcase gives it where it is one of its cases (`caseKind`), in
+ *  that case's words; else "a split and merge" where every split or merge of its path is Ensembl's split_and_merge;
+ *  else the first kind of `JOURNEY_KINDS` that holds of it. */
 export function journeyKind(result: ConversionResult, caseKind?: string): string {
-  const own = caseKind && caseKind in CASE_WORDS ? CASE_WORDS[caseKind as CaseKind] : undefined;
-  return own ?? JOURNEY_KINDS.find(([kind]) => holdsKind(kind, result))?.[1] ?? "a lineage";
+  if (caseKind && isCaseKind(caseKind)) return caseWords(caseKind);
+  if (splitsAndMerges(result)) return "a split and merge";
+  const kind = JOURNEY_KINDS.find((k) => holdsKind(k, result));
+  // A path of none of these kinds is a lineage of one id: no kind of case names it.
+  return kind ? caseWords(kind) : "a lineage";
 }
 
 /** The answer of a journey: its best candidates, joined ("no answer" where none). */

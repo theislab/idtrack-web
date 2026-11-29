@@ -21,13 +21,15 @@ export function convolutedAnswers(showcase: ShowcaseResponse, most: number): Con
 /** The release a step is taken at: its new release, else its own, else its old. */
 const stepRelease = (s: PathStep): number | null => s.new_release ?? s.release ?? s.old_release;
 
-/** The releases at which a journey takes the steps its words count, each once, in order (a step with no source, the
- *  query's own reading, is no step from one id to another). */
+/** The steps a journey takes from one id to another (a step with no source, the query's own reading, is none). */
+const takenSteps = (r: ConversionResult) => journeySteps(r).filter((s) => s.source !== null);
+
+/** The releases at which a journey takes the steps its words count, each once, in order. */
 export function journeyReleases(r: ConversionResult): number[] {
   const out = new Set<number>();
-  for (const s of journeySteps(r)) {
+  for (const s of takenSteps(r)) {
     const release = stepRelease(s);
-    if (release !== null && s.source !== null) out.add(release);
+    if (release !== null) out.add(release);
   }
   return [...out].sort((a, b) => a - b);
 }

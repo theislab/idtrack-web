@@ -19,7 +19,6 @@ import {
   type WebglPart,
 } from "../src/components/figure/canvas";
 import {
-  arcOf,
   createRings,
   pictureEnds,
   pitchOf,
@@ -28,15 +27,13 @@ import {
   ringLabels,
   ringsOf,
   ringsPlace,
-  runsOf,
   ticksOf,
 } from "../src/components/hero/rings";
 import { failureWords } from "../src/lib/hero/failure";
 import { journeyReleases } from "../src/lib/hero/journey";
 import { planOf } from "../src/lib/useRequest";
-import { grownWords, journeyKind, ringLifted, visitWords } from "../src/lib/hero/words";
+import { grownParts, journeyKind, ringLifted, visitWords } from "../src/lib/hero/words";
 import { journeyStepsText } from "../src/lib/path/steps";
-import { groupedInteger } from "../src/lib/numbers";
 import { conversions } from "./fixtures";
 
 afterEach(() => {
@@ -45,7 +42,7 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-/** A small graph's lineages as the api writes them: two families (one of two ids joined by an edge) and a third id. */
+/** A small graph's history as the api writes it. */
 const history: HistoryResponse = {
   organism: "sus_scrofa",
   content_digest: null,
@@ -103,22 +100,21 @@ describe("the rings", () => {
     // The busiest count (45 at one id a tick) makes one turn; every other count an arc of its own share.
     expect(rings.unit).toBe(1);
     expect(rings.turn).toBe(45);
-    expect(arcOf(45, rings)).toBeCloseTo(Math.PI * 2);
-    expect(arcOf(20, rings)).toBeCloseTo((Math.PI * 2 * 20) / 45);
-    expect(arcOf(10, rings)).toBeCloseTo(arcOf(10, rings));
+    expect(pitchOf(rings) * 45).toBeCloseTo(Math.PI * 2);
+    expect(pitchOf(rings) * 20).toBeCloseTo((Math.PI * 2 * 20) / 45);
   });
 
-  it("say '1 fan', '2 fans' beside the pointer", () => {
-    expect(ringLifted(rings, 2, { x: 0, y: 0 }).line).toMatch(/· 1 fan$/);
-    expect(ringLifted(rings, 1, { x: 0, y: 0 }).line).toMatch(/· 4 fans$/);
+  it("say '1 split or merge', '4 splits or merges' beside the pointer, the documentation's words", () => {
+    expect(ringLifted(rings, 2, { x: 0, y: 0 }).line).toMatch(/· 1 split or merge$/);
+    expect(ringLifted(rings, 1, { x: 0, y: 0 }).line).toMatch(/· 4 splits or merges$/);
     expect(ringLifted(rings, 1, { x: 0, y: 0 }).title).toBe("Release 11 · Sscrofa11.1");
   });
 
-  it("draw the fans at the ticks' own pitch and unit, and set the pitch by the busiest run of any of the three", () => {
-    // Human ring 55: 1 169 fans at 100 a spoke are 12 spokes (11 whole and one of 0.69), as its 15 854 new ids are 159.
-    expect(ticksOf(1_169, 100)).toEqual({ whole: 11, rest: 0.69 });
-    expect(arcOf(1_169, { unit: 100, turn: 169 })).toBeCloseTo(((Math.PI * 2) / 169) * 12);
-    // Where the fans are the busiest run, they set the unit and make the turn.
+  it("draw the fans at the ticks' pitch in a unit of their own: the smallest round one whose spokes make a turn", () => {
+    // Human ring 55: 1 169 fans at 10 a spoke are 117 spokes (116 whole and one of 0.9), at the pitch of its ticks.
+    expect(ticksOf(1_169, 10)).toEqual({ whole: 116, rest: 0.9 });
+    expect(pitchOf({ turn: 169 })).toBeCloseTo((Math.PI * 2) / 169);
+    // The fans set no pitch: where they outnumber every run of ids, their unit grows until their spokes make a turn.
     const fanned = ringsOf(
       {
         ...history,
@@ -127,41 +123,10 @@ describe("the rings", () => {
       [{ name: "Sscrofa10.2", first: 10, last: 12 }],
     );
     expect(fanned.fans).toEqual([0, 60, 60]);
-    expect(fanned.turn).toBe(60);
-    expect(arcOf(60, fanned)).toBeCloseTo(Math.PI * 2);
-  });
-
-  it("run every count over the upper half on half a disc, at half the pitch, whatever their turn", () => {
-    const model = {
-      ...rings,
-      created: [0, 45, 30],
-      retired: [0, 45, 2],
-      fans: [0, 7, 45],
-      unit: 1,
-      turn: 45,
-    };
-    expect(pitchOf(model, true)).toBeCloseTo(Math.PI / 45);
-    for (const turned of [0, 0.3, 1, 2, Math.PI, 4.4, 6, 100])
-      for (const k of [1, 2]) {
-        const { start, back } = runsOf(model, k, true, turned);
-        const pitch = pitchOf(model, true);
-        const forth = (count: number) => Array.from({ length: Math.ceil(count) }, (_, i) => start + (i + 0.5) * pitch);
-        const backward = (count: number) =>
-          Array.from({ length: Math.ceil(count) }, (_, i) => back - (i + 0.5) * pitch);
-        const angles = [
-          ...forth(model.created[k] ?? 0),
-          ...forth(model.fans[k] ?? 0),
-          ...backward(model.retired[k] ?? 0),
-        ];
-        // Every tick of every run is drawn, and none below the horizon.
-        expect(angles.length).toBe((model.created[k] ?? 0) + (model.fans[k] ?? 0) + (model.retired[k] ?? 0));
-        for (const a of angles) {
-          expect(a, `${String(k)} at ${String(turned)}`).toBeGreaterThan(-Math.PI);
-          expect(a, `${String(k)} at ${String(turned)}`).toBeLessThan(0);
-        }
-      }
-    // A whole disc: both runs from the ring's turn.
-    expect(runsOf(model, 1, false, 2.5)).toEqual({ start: 2.5, back: 2.5 });
+    expect(fanned.turn).toBe(45);
+    expect(fanned.fanUnit).toBe(2);
+    expect(pitchOf(fanned) * Math.ceil(60 / fanned.fanUnit)).toBeLessThanOrEqual(Math.PI * 2);
+    expect(rings.fanUnit).toBe(1);
   });
 
   const words = { left: 104, top: 80, right: 650, bottom: 460 };
@@ -192,13 +157,13 @@ describe("the rings", () => {
       if (!place) continue;
       const nearestX = Math.max(box.left, Math.min(place.cx, box.right));
       const nearestY = Math.max(box.top, Math.min(place.cy, box.bottom));
-      const shown = place.horizon === null || nearestY <= place.horizon;
-      if (shown)
-        expect(Math.hypot(place.cx - nearestX, place.cy - nearestY), String(width)).toBeGreaterThan(place.outer + 10);
       // How far its ticks reach beyond the outermost ring: the longest, every tenth, 1.75 ticks.
       const reach = 1.75 * Math.max(3.5, Math.min(9, (1.45 * (place.outer - place.inner)) / 67));
-      const lowest = place.horizon ?? place.cy + place.outer + reach;
-      expect(lowest, String(width)).toBeLessThan(caption);
+      // A whole disc, its ticks clear of the words by the margin (40 px; 12 on a phone) and above the caption.
+      expect(Math.hypot(place.cx - nearestX, place.cy - nearestY), String(width)).toBeGreaterThanOrEqual(
+        place.outer + reach + (width < 720 ? 12 : 40) - 1e-6,
+      );
+      expect(place.cy + place.outer + reach, String(width)).toBeLessThan(caption);
       // The disc and its ticks within the picture's ends: the column's left edge, and its right edge or 48 px short
       // of the window's.
       const ends = pictureEnds(r);
@@ -208,22 +173,19 @@ describe("the rings", () => {
       expect(place.cx + place.outer + reach, String(width)).toBeLessThanOrEqual(ends.right + 1e-6);
       expect(place.cx - place.outer - reach, String(width)).toBeGreaterThanOrEqual(ends.left - 1e-6);
     }
-    // A phone of 390 by 844: a whole disc under the words (preferred to half a disc of about the same radius), its
-    // ticks starting at most 64 px under the actions (whose box, 16 px about them, is the words' foot).
+    // A phone of 390 by 844: a whole disc under the words, its ticks starting at most 40 px under the actions (whose
+    // box, 16 px about them, is the words' foot).
     const phone = ringsPlace(room(390, 788, { left: 16, top: 40, right: 374, bottom: 416 }, 790, 374), 68);
-    expect(phone?.form).toBe("disc");
     expect(phone?.outer).toBeGreaterThanOrEqual(155);
-    if (phone) expect(phone.cy - phone.outer - 16 - (416 - 16)).toBeLessThanOrEqual(64);
-    // A short phone: half a disc across the column's width.
-    const short = ringsPlace(room(360, 684, { left: 16, top: 40, right: 344, bottom: 420 }, 690, 344), 68);
-    expect(short?.form).toBe("rise");
-    // Its ticks (at most 1.75 of 3.5 px at this size) reach the column's edges.
-    expect(short?.outer).toBeCloseTo((344 - 16) / 2 - 1.75 * 3.5);
-    // A wide window: the whole disc beside the words, centred between them and the edge 48 px short of the window's.
+    if (phone) expect(phone.cy - phone.outer - 16 - (416 - 16)).toBeLessThanOrEqual(40);
+    // A wide window: the whole disc beside the words, against the edge 48 px short of the window's (the picture's one
+    // right edge), its ticks reaching it.
     const wide = ringsPlace(room(2560, 1376, { left: 640, top: 200, right: 1240, bottom: 700 }, 1330, 1920), 68);
-    expect(wide?.form).toBe("disc");
-    expect(wide?.cx).toBeCloseTo((1240 + 56 + 2512) / 2);
-    // Where neither a disc nor half a disc has room: none.
+    if (wide) {
+      const ticks = 1.75 * Math.max(3.5, Math.min(9, (1.45 * (wide.outer - wide.inner)) / 67));
+      expect(wide.cx + wide.outer + ticks).toBeCloseTo(2512, 0);
+    }
+    // Where no disc worth drawing has room: none (never half a disc).
     expect(ringsPlace(room(320, 300, { left: 16, top: 16, right: 304, bottom: 260 }, 280, 304), 68)).toBeNull();
   });
 
@@ -262,6 +224,7 @@ describe("the rings", () => {
       fans: releases.map(() => 0),
       churn: releases.map(() => 0),
       unit: 100,
+      fanUnit: 10,
       turn: 169,
       changes: g.bands.slice(1).map(([, first]) => first - g.first),
     };
@@ -302,11 +265,11 @@ describe("the rings", () => {
         expect(names, said).toEqual(g.bands.map(([name]) => name));
         expect(labels[0], said).toMatchObject({ k: 0, release: String(g.first), name: g.bands[0][0] });
         expect(labels.at(-1)?.release, said).toBe(String(g.last));
-        // The busiest ring named with its count of new ids where it has room (from 1280 px on these windows).
-        if (width >= 1280)
-          expect(labels.find((l) => l.release === String(g.busiest))?.name, said).toBe(
-            `· ${groupedInteger(16_878)} new`,
-          );
+        // No count stands on the disc: the busiest ring's is said beside the pointer and to a screen reader.
+        expect(
+          labels.find((l) => l.release === String(g.busiest)),
+          said,
+        ).toBeUndefined();
         // Each on its ring, no two within each other's box, none under the words, all inside the picture's ends.
         const ends = pictureEnds(r);
         for (const [i, l] of labels.entries()) {
@@ -323,7 +286,7 @@ describe("the rings", () => {
     }
   });
 
-  it("keep the first ring, the assembly in force and the last on a phone, and the assembly in force on half a disc", () => {
+  it("keep the first ring and the last on a phone, and the assembly in force where it has room", () => {
     for (const g of graphs) {
       const model = modelOf(g);
       for (const r of [
@@ -334,16 +297,17 @@ describe("the rings", () => {
         const place = ringsPlace(r, 68);
         expect(place).not.toBeNull();
         if (!place) continue;
-        const labels = ringLabels(model, place, r);
+        const labels = ringLabels(model, place, r).map((l) => [l.release, l.name]);
         const inForce = g.bands[2];
-        expect(
-          labels.map((l) => [l.release, l.name]),
-          `${String(r.width)}x${String(r.height)} ${place.form}`,
-        ).toEqual([
-          [String(g.first), g.bands[0][0]],
-          labels[1]?.release ? [String(inForce[1]), inForce[0]] : ["", inForce[0]],
-          [String(g.last), ""],
-        ]);
+        const said = `${String(r.width)}x${String(r.height)}`;
+        // The first and the last ring always; the assembly in force where its label has room (a phone of 390 px), and
+        // nothing else.
+        // (The first ring keeps its assembly's name; its release number gives way where the disc is small.)
+        expect(labels[0]?.[1], said).toBe(g.bands[0][0]);
+        expect([String(g.first), ""]).toContain(labels[0]?.[0]);
+        expect(labels.at(-1), said).toEqual([String(g.last), ""]);
+        expect(labels.length, said).toBeLessThanOrEqual(3);
+        if (r.width === 390) expect(labels[1]?.[1], said).toBe(inForce[0]);
       }
     }
   });
@@ -716,12 +680,12 @@ describe("the rings in the light theme", () => {
     const layer = document.createElement("div");
     const rings = createRings(document.createElement("canvas"), layer, model, {
       reduced: true,
-      journey: [],
+      journey: null,
       stepped: false,
     });
     rings.setColours(lightInks);
     rings.resize(800, 600, {
-      place: { form: "disc", cx: 400, cy: 300, inner: 20, outer: 200, horizon: null },
+      place: { cx: 400, cy: 300, inner: 20, outer: 200 },
       labels: [],
     });
     vi.advanceTimersByTime(200);
@@ -739,19 +703,25 @@ describe("what makes a visitor return", () => {
     vi.resetModules();
     const seen = await import("../src/lib/hero/seen");
     window.localStorage.setItem("idtrack-seen", JSON.stringify({ sus_scrofa: 11 }));
-    expect(seen.seenBefore("sus_scrofa", 12)).toBe(11);
+    expect(seen.seenBefore("sus_scrofa", [10, 11, 12])).toBe(11);
     // Noted for the next visit; the same answer for the rest of this page load.
     expect(JSON.parse(window.localStorage.getItem("idtrack-seen") ?? "{}")).toEqual({ sus_scrofa: 12 });
-    expect(seen.seenBefore("sus_scrofa", 12)).toBe(11);
+    expect(seen.seenBefore("sus_scrofa", [10, 11, 12])).toBe(11);
     expect(seen.grownSince(11, [10, 11, 12])).toEqual([12]);
     expect(seen.grownSince(null, [10, 11, 12])).toEqual([]);
     expect(seen.grownSince(12, [10, 11, 12])).toEqual([]);
-    expect(grownWords([12], history)).toBe("new since your last visit: Ensembl 12, 45 new gene ids");
-    expect(grownWords([11, 12], history)).toBe("new since your last visit: Ensembl 11 to 12, 65 new gene ids");
+    expect(grownParts([12], history)).toEqual({
+      releases: "new since your last visit: Ensembl 12",
+      created: "45 new gene ids",
+    });
+    expect(grownParts([11, 12], history)).toEqual({
+      releases: "new since your last visit: Ensembl 11 to 12",
+      created: "65 new gene ids",
+    });
     // A first visit keeps the release and says nothing.
-    expect(seen.seenBefore("homo_sapiens", 115)).toBeNull();
+    expect(seen.seenBefore("homo_sapiens", [114, 115])).toBeNull();
     vi.resetModules();
     const next = await import("../src/lib/hero/seen");
-    expect(next.grownSince(next.seenBefore("sus_scrofa", 12), [10, 11, 12])).toEqual([]);
+    expect(next.grownSince(next.seenBefore("sus_scrofa", [10, 11, 12]), [10, 11, 12])).toEqual([]);
   });
 });

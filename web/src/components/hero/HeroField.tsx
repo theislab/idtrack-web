@@ -11,16 +11,26 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type AnyRequestError } from "../../api/client";
 import { failureWords } from "../../lib/hero/failure";
+import { useHeroRetry } from "../../lib/hero/retry";
 import type { ConversionResult, GraphDescription, ShowcaseResponse } from "../../api/types";
 import { convolutedAnswers, journeyReleases, JOURNEYS } from "../../lib/hero/journey";
 import { grownSince, seenBefore } from "../../lib/hero/seen";
 import { visitIndex } from "../../lib/hero/visit";
-import { grownWords, ringLifted, visitWords, type Lifted, type VisitWords } from "../../lib/hero/words";
+import {
+  grownParts,
+  ringLifted,
+  ringsSentence,
+  visitWords,
+  type GrownWords,
+  type Lifted,
+  type VisitWords,
+} from "../../lib/hero/words";
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { useShowcase } from "../../lib/showcase";
+import { yearRow, type ReleaseDates } from "../../lib/releaseDates";
 import { useReleaseDates } from "../../lib/releaseDatesContext";
-import { useRequest, type RequestState } from "../../lib/useRequest";
+import { useRequest, type NextAsk, type RequestState } from "../../lib/useRequest";
 import { assemblyBands } from "../figure/releases";
 import {
   exposeClock,
@@ -34,14 +44,26 @@ import {
   type Picture,
   type Point,
 } from "../figure/canvas";
-import { createRings, ringLabels, ringsOf, ringsPlace, type RingsLayout, type RingsModel } from "./rings";
+import {
+  createRings,
+  ringLabels,
+  ringsOf,
+  ringsPlace,
+  threadOf,
+  threadSaid,
+  threadSpan,
+  type RingsLayout,
+  type RingsModel,
+} from "./rings";
 
 /** How long a picture may be on its way before the caption says so. */
 const SAY_WAITING_MS = 1000;
-/** One part of a picture's data: the endpoint it is read from, as the caption names it, and the request's state. */
+/** One part of a picture's data: the endpoint it is read from, as the caption names it, the request's state, and how
+ *  it is asked again. */
 interface Part<T> {
   endpoint: string;
   state: RequestState<T>;
+  retry: () => void;
 }
 
 /** The state of a picture read from several parts: drawn when every part is there; failed where one failed (the first
@@ -132,6 +154,7 @@ function measureRoom(element: Element): HeroRoom {
     left,
     right,
     reach: reachOf(origin.width, right),
+    blocks,
   };
 }
 
@@ -170,11 +193,12 @@ function mark(element: HTMLElement, name: string, value: string | undefined): vo
   else element.dataset[name] = value;
 }
 
-/** From 1,366 px the caption is one line: where its words would wrap, the journey's steps go first, then the endpoint
- *  (both are said in the sentence for screen readers), measured again whenever the caption or the window changes. */
+/** From 1,366 px the caption is one line: where its words would wrap, the key goes first, then the journey's kind,
+ *  then its entry (each is said in the sentence for screen readers), measured again whenever the caption or the window
+ *  changes. The request is the picture's signature: it is never let go. */
 const ONE_LINE = "(min-width: 1366px)";
 /** What the caption lets go, in order, where its one line would wrap (`data-fit` names the last let go). */
-const FIT_STEPS = ["steps", "kind", "visit"] as const;
+const FIT_STEPS = ["key", "kind", "visit"] as const;
 function useOneLine(caption: React.RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const element = caption.current;
@@ -183,8 +207,6 @@ function useOneLine(caption: React.RefObject<HTMLElement | null>): void {
       mark(element, "fit", undefined);
       if (!window.matchMedia(ONE_LINE).matches) return;
       const line = parseFloat(getComputedStyle(element).lineHeight) || 18;
-      // The request is the picture's signature and never goes: the journey's steps go first, then its kind, then the
-      // journey's entry itself (all three are in the sentence for screen readers).
       for (const step of FIT_STEPS) {
         if (element.getBoundingClientRect().height <= line * 1.5) return;
         mark(element, "fit", step);
@@ -212,19 +234,37 @@ type Make<P> = (
 
 /** A picture's life on the page: its canvas made and placed in the room left to it, inked, run while seen, lit by the
  *  pointer, handed the development clock, redrawn on a change of theme; `drawn` says whether the room leaves it any,
- *  `painted` whether its first pixels are on the canvas (the words set over it, its axis and its caption's key, wait
- *  for them; a picture that does not say so, `waits` false, counts as painted at once). */
-function usePicture<P>(
-  box: React.RefObject<HTMLDivElement | null>,
-  make: Make<P> | null,
-  placeIn: (room: HeroRoom) => P | null,
-  lift: (picture: Picture<P>, p: Point) => Lifted | null,
-  setLifted: (lifted: Lifted | null) => void,
-  waits = true,
-): { drawn: boolean | null; moving: boolean; painted: boolean } {
+ *  `painted` whether its first pixels are on the canvas (the words set over it and its caption's key wait for them).
+ *  Its room is first measured once the fonts are there (the words' boxes are then final), and it is placed again only
+ *  when the measured room or its place changes (also where what the place is made from besides the room, `fresh`,
+ *  changes: the dates of the releases), so that it is laid out once for a size. While a WebGL context is lost the words set over it are
+ *  hidden (`hero2__field--lost`), until the picture is made again (its context given back, or its still). The field
+ *  says `data-frames` (the frames drawn, or the stills finished) once it is drawn whole, a frame after the drawing ends:
+ *  no timer runs for it; the development switch reads the renderer's measures on demand (`window.__heroStats`). */
+function usePicture<P>({
+  box,
+  make,
+  placeIn,
+  lift,
+  setLifted,
+  fresh,
+}: {
+  box: React.RefObject<HTMLDivElement | null>;
+  make: Make<P> | null;
+  placeIn: (room: HeroRoom) => P | null;
+  /** The words beside the pointer at `p`, placed in `room` (the room last measured). */
+  lift: (picture: Picture<P>, p: Point, room: HeroRoom) => Lifted | null;
+  setLifted: (lifted: Lifted | null) => void;
+  /** What the place is made from besides the room: where it changes, the picture is placed again. */
+  fresh: unknown;
+}): { drawn: boolean | null; moving: boolean; painted: boolean } {
+  const again = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    again.current?.();
+  }, [fresh]);
   const [drawn, setDrawn] = useState<boolean | null>(null);
   const [moving, setMoving] = useState(false);
-  const [painted, setPainted] = useState(!waits);
+  const [painted, setPainted] = useState(false);
   const latest = useRef({ placeIn, lift });
   useLayoutEffect(() => {
     latest.current = { placeIn, lift };
@@ -238,54 +278,78 @@ function usePicture<P>(
     // Measured and told only while the picture lives (the fonts' promise, the observer and the renderer may answer
     // after it has gone).
     let live = true;
+    // Whether it is drawn whole: the field says so a frame after the renderer counts a frame or a finished still.
+    let whole = 0;
+    const watchWhole = () => {
+      if (!live || whole) return;
+      const check = () => {
+        whole = 0;
+        if (!live) return;
+        const frames = made?.stats().frames ?? 0;
+        if (frames > 0) mark(element, "frames", String(frames));
+        else whole = requestAnimationFrame(check);
+      };
+      whole = requestAnimationFrame(check);
+    };
     // The renderer says when its mode changes, also while it is being made (its still at once, without a GPU).
     let made: Picture<P> | null = null;
     const changed = () => {
       if (!made) return;
+      element.classList.remove("hero2__field--lost");
       mark(element, "mode", made.mode);
       setMoving(made.moving);
     };
     const picture = make(canvas, element, changed, () => {
-      if (live) setPainted(true);
+      if (!live) return;
+      setPainted(true);
+      watchWhole();
     });
     made = picture;
     changed();
+    // A context taken away: the words over the picture wait for it to be drawn again.
+    const lost = () => {
+      element.classList.add("hero2__field--lost");
+    };
+    canvas.addEventListener("webglcontextlost", lost);
     picture.setColours(readInks(element));
+    let placed = "";
+    let measured: HeroRoom | null = null;
     const measure = () => {
       if (!live) return;
-      const measured = measureRoom(element);
-      const place = latest.current.placeIn(measured);
+      const room = measureRoom(element);
+      measured = room;
+      const place = latest.current.placeIn(room);
       setDrawn(place !== null);
       picture.element.style.visibility = place === null ? "hidden" : "";
-      if (place !== null) picture.resize(measured.width, measured.height, place);
+      const key = JSON.stringify([room, place]);
+      if (place === null || key === placed) return;
+      placed = key;
+      picture.resize(room.width, room.height, place);
     };
-    measure();
     const hero = element.closest(".hero2");
     const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    resize?.observe(element);
-    // The words change their boxes as their fonts arrive, and the caption its height.
-    for (const watched of [hero?.querySelector(".hero2__words"), hero?.querySelector(".hero2__caption")])
-      if (watched) resize?.observe(watched);
-    void document.fonts.ready.then(measure);
+    // The words change their boxes as their fonts arrive: the first measure waits for them.
+    void document.fonts.ready.then(() => {
+      if (!live) return;
+      measure();
+      again.current = measure;
+      resize?.observe(element);
+      for (const watched of [hero?.querySelector(".hero2__words"), hero?.querySelector(".hero2__caption")])
+        if (watched) resize?.observe(watched);
+    });
     const stopClock = exposeClock(
       (seconds) => {
         picture.drawAt(seconds);
       },
       () => picture.work(),
     );
+    if (STEPPED) window.__heroStats = () => picture.stats();
     const stopVisible = watchVisible(element, (on) => {
       picture.setRunning(on);
     });
-    // The renderer's own measure of its frames, on the element (read by the performance checks).
-    const timer = window.setInterval(() => {
-      const t = picture.stats();
-      mark(element, "frames", String(t.frames));
-      mark(element, "frameMs", t.meanFrameMs.toFixed(2));
-      mark(element, "drawMs", t.meanDrawMs.toFixed(2));
-    }, 1000);
     const stopPointer = watchPointer(element, (p) => {
-      if (p && !reducedMotion()) {
-        setLifted(latest.current.lift(picture, p));
+      if (p && !reducedMotion() && measured) {
+        setLifted(latest.current.lift(picture, p, measured));
         return;
       }
       picture.setPointer(null, -1);
@@ -296,20 +360,24 @@ function usePicture<P>(
     });
     return () => {
       live = false;
+      again.current = null;
+      if (whole) cancelAnimationFrame(whole);
+      canvas.removeEventListener("webglcontextlost", lost);
+      element.classList.remove("hero2__field--lost");
       stopTheme();
-      window.clearInterval(timer);
       stopPointer();
       stopVisible();
       stopClock();
+      if (STEPPED) delete window.__heroStats;
       resize?.disconnect();
       picture.destroy();
       picture.element.remove();
       mark(element, "mode", undefined);
       mark(element, "frames", undefined);
       setLifted(null);
-      setPainted(!waits);
+      setPainted(false);
     };
-  }, [box, make, setLifted, waits]);
+  }, [box, make, setLifted]);
   return { drawn, moving, painted };
 }
 
@@ -340,60 +408,74 @@ function useRings({
   box: React.RefObject<HTMLDivElement | null>;
   setLifted: (lifted: Lifted | null) => void;
 }) {
-  const [half, setHalf] = useState(false);
   const { dates } = useReleaseDates();
   const make = useMemo(() => {
     if (!rings) return null;
-    const releases = journey ? journeyReleases(journey.result) : [];
     return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void, painted: () => void) =>
       createRings(canvas, layer, rings, {
         reduced: reducedMotion() && !STEPPED,
-        journey: releases,
+        journey: journey?.result ?? null,
         stepped: STEPPED,
         changed,
         painted,
       });
   }, [rings, journey]);
-  const state = usePicture<RingsLayout>(
+  const state = usePicture<RingsLayout>({
     box,
     make,
-    (m) => {
+    placeIn: (m) => {
       if (!rings) return null;
       const place = ringsPlace(m, rings.releases.length);
-      if (!place) return null;
-      setHalf(place.form === "rise");
-      return { place, labels: ringLabels(rings, place, m) };
+      return place ? { place, labels: ringLabels(rings, place, m, yearRow(dates, rings.releases)) } : null;
     },
-    (picture, p) => {
+    lift: (picture, p, room) => {
       if (!rings) return null;
       const k = picture.setPointer(p, -1);
-      return k >= 0 ? ringLifted(rings, k, p, dates) : null;
+      return k >= 0 ? cardClear(ringLifted(rings, k, p, dates), room) : null;
     },
     setLifted,
-  );
-  return { state, half };
+    fresh: dates,
+  });
+  return state;
 }
 
-/** What the caption's status says: the address's own note first, then a failure or the picture on its way. */
-function statusOf(note: string | null, state: PictureState, late: boolean, organism: string): ReactNode {
+/** The first and the last year of a graph's releases the api dates (null where it dates none). */
+function yearsOf(rings: RingsModel, dates: ReleaseDates): { first: number; last: number } | null {
+  const row = yearRow(dates, rings.releases);
+  const first = row[0];
+  const last = row.at(-1);
+  return first && last && last.year > first.year ? { first: first.year, last: last.year } : null;
+}
+
+/** What the caption's status says: the address's own note first, then a failure (and what happens next, `plan`) or
+ *  the picture on its way. */
+function statusOf(
+  note: string | null,
+  state: PictureState,
+  plan: (error: AnyRequestError) => NextAsk,
+  late: boolean,
+  organism: string,
+): ReactNode {
   const first = note ? `${note} ` : "";
   if (state.state === "failed")
-    return `${first}The picture could not be drawn: ${failureWords(state.endpoint, state.error)}`;
+    return `${first}The picture could not be drawn: ${failureWords(state.endpoint, state.error, plan(state.error))}`;
   if (state.state === "loading" && late)
     return `${first}Drawing the releases of the ${organismName(organism)} graph as rings…`;
   return note;
 }
 
 /** The data of a drawing of the home: the history (the rings, and a graph grown since it was last seen) and the
- *  showcase (the journey of the visit); their one state. */
+ *  showcase (the journey of the visit); their one state, and the plan of each failure (the hero asks once more where
+ *  the read would leave it to the person, lib/hero/retry.ts). */
 function useHeroData(organism: string) {
   const history = useRequest(`history|${organism}`, (signal, fresh) => api.history(organism, { signal, fresh }));
   const showcase = useShowcase(organism);
   const parts: Part<unknown>[] = [
-    { endpoint: `GET /api/v1/organisms/${organism}/history`, state: history },
-    { endpoint: `GET /api/v1/organisms/${organism}/showcase`, state: showcase },
+    { endpoint: `GET /api/v1/organisms/${organism}/history`, state: history, retry: history.retry },
+    { endpoint: `GET /api/v1/organisms/${organism}/showcase`, state: showcase, retry: showcase.retry },
   ];
-  return { state: pictureState(parts), history: answerOf(history), showcase: answerOf(showcase) };
+  const plan = useHeroRetry(parts);
+  return { state: pictureState(parts), plan, history: answerOf(history), showcase: answerOf(showcase) };
 }
 
 export function HeroField({
@@ -409,28 +491,35 @@ export function HeroField({
 }) {
   const organism = description.organism;
   const bands = useMemo(() => assemblyBands(description), [description]);
-  // The releases the graph has grown by since this browser last saw it (said once, in the journey's place).
+  // The releases the graph has grown by since this browser last saw it (said once, beside the visit's journey).
   const grown = useMemo(
-    () => grownSince(seenBefore(organism, description.releases.at(-1) ?? 0), description.releases),
+    () => grownSince(seenBefore(organism, description.releases), description.releases),
     [organism, description],
   );
-  const { state, history: historyBody, showcase: showcaseBody } = useHeroData(organism);
+  const { state, plan, history: historyBody, showcase: showcaseBody } = useHeroData(organism);
   const late = useLate(state.state === "loading");
   const answers = useMemo(() => (showcaseBody ? convolutedAnswers(showcaseBody, JOURNEYS) : []), [showcaseBody]);
   const ready = state.state === "done";
-  const journey = useMemo(
-    () => (ready ? visitJourney(answers, visit, (r) => journeyReleases(r).length > 0) : null),
-    [ready, answers, visit],
-  );
+  const rings = useMemo(() => (historyBody && ready ? ringsOf(historyBody, bands) : null), [historyBody, bands, ready]);
+  // The journey a visit follows crosses at least a third of the rings where the showcase holds such journeys (a
+  // shorter one is a speck on the disc); else any journey with a step.
+  const journey = useMemo(() => {
+    if (!ready || !rings) return null;
+    return (
+      visitJourney(answers, visit, (r) => threadSpan(r, rings) >= 1 / 3) ??
+      visitJourney(answers, visit, (r) => journeyReleases(r).length > 0)
+    );
+  }, [ready, rings, answers, visit]);
   const visitSaid = useMemo(() => visitOf(journey?.result ?? null, showcaseBody), [journey, showcaseBody]);
-  const grownSaid = grown.length && historyBody ? grownWords(grown, historyBody) : null;
+  const thread = useMemo(() => (journey && rings ? threadOf(journey.result, rings) : null), [journey, rings]);
+  const { dates } = useReleaseDates();
+  const grownSaid = grown.length && historyBody ? grownParts(grown, historyBody) : null;
   const box = useRef<HTMLDivElement>(null);
   const [lifted, setLifted] = useState<Lifted | null>(null);
-  const rings = useMemo(() => (historyBody && ready ? ringsOf(historyBody, bands) : null), [historyBody, bands, ready]);
-  const ringsPicture = useRings({ rings, journey, box, setLifted });
-  const { drawn, moving, painted } = ringsPicture.state;
-  const status = statusOf(note, state, late, organism);
+  const { drawn, moving, painted } = useRings({ rings, journey, box, setLifted });
+  const status = statusOf(note, state, plan, late, organism);
   const ids = { claim: `${organism}-rings-claim`, counts: `${organism}-rings-counts` };
+  const request = `GET /api/v1/organisms/${organism}/history`;
   const captionRef = useRef<HTMLElement>(null);
   useOneLine(captionRef);
   // A picture not drawn (no room) is not described: its caption says only why.
@@ -457,10 +546,9 @@ export function HeroField({
             <Caption
               description={description}
               rings={rings}
-              ringsHalf={ringsPicture.half}
-              moving={moving}
               visit={visitSaid}
               grown={grownSaid}
+              request={request}
               claimId={ids.claim}
             />
           </span>
@@ -468,146 +556,128 @@ export function HeroField({
       </figcaption>
       {described ? (
         <p className="visually-hidden" id={ids.counts}>
-          <Counts
-            description={description}
-            rings={rings}
-            ringsHalf={ringsPicture.half}
-            visit={visitSaid}
-            grown={grownSaid}
-          />
+          {ringsSentence(rings, {
+            moving,
+            thread: thread ? threadSaid(thread, rings) : null,
+            years: yearsOf(rings, dates),
+            journey: visitSaid
+              ? `The journey this visit follows is the answer to ${visitSaid.id}, ${visitSaid.answer}, ${visitSaid.kind}, ${visitSaid.steps}`
+              : "",
+            request,
+          })}
+          {grownSaid ? ` The graph is ${grownSaid.releases}, ${grownSaid.created}.` : ""}
         </p>
       ) : null}
     </figure>
   );
 }
 
-/** The words beside the pointer, on an opaque card (on the left of the point in the right third of the window). */
+/** The card's size as its words make it (CSS px): about 8 px a character of the title, 7.2 of the line, two lines. */
+function cardSize(lifted: Pick<Lifted, "title" | "line">): { width: number; height: number } {
+  return { width: Math.max(lifted.title.length * 8, lifted.line.length * 7.2) + 26, height: 52 };
+}
+
+/** The words beside the pointer placed clear of the hero's words: their card's top left, 16 px beside the point (to
+ *  its right, else its left), above it, else below it; the first of these that covers no block of the words and stays
+ *  inside the field. Where none does, beside the point to its right, above it. */
+function cardClear(lifted: Lifted, room: HeroRoom): Lifted {
+  const { width, height } = cardSize(lifted);
+  const blocks = room.blocks ?? (room.words ? [room.words] : []);
+  const tries = [
+    { x: lifted.x + 16, y: lifted.y - height - 8 },
+    { x: lifted.x - 16 - width, y: lifted.y - height - 8 },
+    { x: lifted.x + 16, y: lifted.y + 16 },
+    { x: lifted.x - 16 - width, y: lifted.y + 16 },
+  ];
+  const clear = (t: { x: number; y: number }) =>
+    t.x >= 0 &&
+    t.y >= 0 &&
+    t.x + width <= room.width &&
+    t.y + height <= room.captionTop &&
+    blocks.every((b) => t.x >= b.right || t.x + width <= b.left || t.y >= b.bottom || t.y + height <= b.top);
+  const at = tries.find(clear) ?? tries[0] ?? { x: lifted.x, y: lifted.y };
+  return { ...lifted, ...at };
+}
+
+/** The words beside the pointer, on an opaque card, at the place `cardClear` found for it. */
 function LiftCard({ lifted }: { lifted: Lifted }) {
-  const side = lifted.x > window.innerWidth * 0.66 ? " hero2__lift--left" : "";
   return (
-    <div className={`hero2__lift${side}`} style={{ left: lifted.x, top: lifted.y }}>
+    <div className="hero2__lift" style={{ left: lifted.x, top: lifted.y }}>
       <span className="hero2__lift-id mono">{lifted.title}</span>
       <span className="hero2__lift-line">{lifted.line}</span>
     </div>
   );
 }
 
-/** The journey this drawing of the home follows, in the caption: the id asked for, its kind and its steps, beside the
- *  picture's strongest stroke (on a phone the id and its kind; on a small phone left out). Said whole for a screen reader
- *  (with its answer) in the figure's description, so hidden here from assistive technology. */
-function VisitEntry({ words }: { words: VisitWords }) {
+/** The journey this drawing of the home follows, in the caption: the id asked for and its kind, beside a short line of
+ *  its thread (on a visit after the graph has grown, the id alone, beside what is new; on a phone none). Said whole for a
+ *  screen reader (with its answer and its steps) in the figure's description, so hidden here from assistive
+ *  technology. */
+function VisitEntry({ words, short }: { words: VisitWords; short: boolean }) {
   return (
     <span className="hero2__visit" aria-hidden="true">
       <span className="hero2__key-journey" />
       <span>
-        this visit: <span className="mono">{words.id}</span>
-        <span className="hero2__visit-kind">, {words.kind}</span>
-        <span className="hero2__wide">, {words.steps}</span>
+        <span className="mono">{words.id}</span>
+        {short ? null : <span className="hero2__visit-kind">, {words.kind}</span>}
       </span>
     </span>
   );
 }
 
-/** What the picture draws and where it comes from, in one quiet line: its claim (the figure's name), its key, the
- *  journey of this visit and its endpoint (on a phone the claim, the key and the journey; the endpoint and the counts
- *  are said in the sentence for screen readers, which also says the key, hidden here from assistive technology). */
+/** What the picture draws and where it comes from, in one quiet line: its claim (the figure's name; on a phone without
+ *  the organism, which the masthead's chip names), its key (on a phone the ids' unit once, the fans' own), the journey
+ *  of this visit (and, once after the graph has grown, what is new; on a phone neither), and the request it is drawn
+ *  from (on a phone its path). The key's words
+ *  are hidden from assistive technology: the sentence for screen readers says them, with every count. */
 function Caption({
   description,
   rings,
-  ringsHalf,
-  moving,
   visit,
   grown,
+  request,
   claimId,
 }: {
   description: GraphDescription;
   rings: RingsModel;
-  /** The rings drawn as half a disc: every run on its upper half. */
-  ringsHalf: boolean;
-  moving: boolean;
   visit: VisitWords | null;
-  /** What is new since this browser last saw the graph, said once in the journey's place (null: nothing). */
-  grown: string | null;
+  /** What is new since this browser last saw the graph, said once beside the journey (null: nothing). */
+  grown: GrownWords | null;
+  request: string;
   claimId: string;
 }) {
-  const name = organismName(description.organism);
-  const tail = (path: string) => (
-    <>
-      {grown ? <span className="hero2__grown">{grown}</span> : visit ? <VisitEntry words={visit} /> : null}
-      <span className="hero2__source mono">
-        GET /api/v1/organisms/{description.organism}/{path}
-      </span>
-    </>
-  );
   const unit = groupedInteger(rings.unit);
   return (
     <>
       <span className="hero2__claim" id={claimId}>
-        The <span className="mono">{rings.releases.length}</span> releases of the <em>{name}</em> graph
-        {moving ? ", each turning at the pace of its changes" : ""}
+        <span className="mono">{rings.releases.length}</span> releases
+        <span className="hero2__desk">
+          {" "}
+          of <em>{organismName(description.organism)}</em>
+        </span>
       </span>
       <span className="hero2__key" aria-hidden="true">
         <span className="hero2__key-tick hero2__key-tick--out" /> {unit} new
       </span>
       <span className="hero2__key" aria-hidden="true">
-        <span className="hero2__key-tick" /> {unit} retired
+        <span className="hero2__key-tick" />
+        <span className="hero2__desk">{unit}</span> retired
       </span>
       <span className="hero2__key" aria-hidden="true">
-        <span className="hero2__key-tick hero2__key-tick--event" /> {unit} {rings.unit === 1 ? "fan" : "fans"}
+        <span className="hero2__key-tick hero2__key-tick--event" /> {groupedInteger(rings.fanUnit)}{" "}
+        {rings.fanUnit === 1 ? "split or merge" : "splits or merges"}
       </span>
-      {ringsHalf ? (
-        <span className="hero2__key" aria-hidden="true">
-          the busiest ring: half a turn
+      {visit ? <VisitEntry words={visit} short={grown !== null} /> : null}
+      {grown ? (
+        <span className="hero2__grown">
+          {grown.releases}
+          <span className="hero2__desk">, {grown.created}</span>
         </span>
       ) : null}
-      {tail("history")}
-    </>
-  );
-}
-
-/** The sentence for screen readers: what is drawn, counted, and the journey this visit follows. */
-function Counts({
-  description,
-  rings,
-  ringsHalf,
-  visit,
-  grown,
-}: {
-  description: GraphDescription;
-  rings: RingsModel;
-  ringsHalf: boolean;
-  visit: VisitWords | null;
-  grown: string | null;
-}) {
-  const endpoint = (path: string) => `GET /api/v1/organisms/${description.organism}/${path}`;
-  const journeyWords = visit
-    ? ` The journey this visit follows is the answer to ${visit.id}, ${visit.answer}, ${visit.kind}, ${visit.steps}`
-    : "";
-  const news = grown ? ` The graph is ${grown}.` : "";
-  const unit = groupedInteger(rings.unit);
-  const many = rings.unit !== 1;
-  const busiest = rings.created.reduce((best, c, k) => (c > (rings.created[best] ?? 0) ? k : best), 0);
-  return (
-    <>
-      Each ring is one release, from {rings.releases[0]} at the centre to {rings.releases.at(-1)} at the rim, its line
-      the brighter the more gene ids are active there; outside it a tick for every {unit}{" "}
-      {many ? "gene ids" : "gene id"} whose first release it is, inside it a tick for every {unit}{" "}
-      {many ? "retirements" : "retirement"} of a gene id on the way into it, the other way round, and between it and the
-      ring inside it an orange spoke for every {unit} {many ? "gene versions" : "gene version"} whose history edges fan
-      out to two or more versions or in from two or more ({groupedInteger(rings.fans.reduce((a, b) => a + b, 0))} in
-      all), from where its new ids&apos; ticks start. Every ring&apos;s ticks and spokes stand at one pitch, the busiest
-      ring&apos;s making {ringsHalf ? "half a turn, every run on the upper half of the disc" : "one turn"}; a count that
-      is not a whole number of ticks ends in a shorter tick as long as the rest, and every tenth tick is longer. The
-      first ring of each later assembly is in its own colour (
-      {rings.changes.map((k) => `${rings.assemblies[k] ?? ""} at ${String(rings.releases[k] ?? "")}`).join(", ")})
-      {busiest > 0
-        ? `; the release with the most new gene ids, ${String(rings.releases[busiest] ?? "")} (${groupedInteger(rings.created[busiest] ?? 0)}), is named`
-        : ""}
-      .
-      {journeyWords
-        ? `${journeyWords}: a blue grain on the ray straight up marks each release at which it takes a step, the grains joined by a hairline.`
-        : ""}{" "}
-      From {endpoint("history")}.{news}
+      <span className="hero2__source mono">
+        <span className="hero2__desk">GET </span>
+        {request.replace(/^GET /, "")}
+      </span>
     </>
   );
 }

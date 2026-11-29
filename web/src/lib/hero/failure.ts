@@ -15,5 +15,5 @@ export function failureWords(endpoint: string, error: AnyRequestError, plan: Nex
     return `${endpoint}: no answer; ${next}.`;
   }
   if (error instanceof TimeoutError) return `${endpoint} did not answer in time; reload the page to ask again.`;
-  return `the answer of ${endpoint} is not of the form its document gives; reload the page to ask again.`;
+  return `the answer of ${endpoint} is not of the form its document gives; ${next}.`;
 }
