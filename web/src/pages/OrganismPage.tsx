@@ -8,7 +8,7 @@ import { docsPage } from "../lib/links";
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, TimeoutError, UnreachableError, type AnyRequestError } from "../api/client";
 import type { AssemblyDescription, GraphDescription, GraphVersion, HistoryResponse } from "../api/types";
-import { AssemblyRows } from "../components/explore/AssemblyRows";
+import { GraphsField } from "../components/explore/GraphsField";
 import { IdHistory } from "../components/explore/IdHistory";
 import { BenchmarkProvenance } from "../components/method/BenchmarkProvenance";
 import { ExploreStories, GeneIdPrimer } from "../components/explore/Stories";
@@ -19,9 +19,11 @@ import { HoverCard } from "../components/v2/HoverCard";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LineageField } from "../components/explore/LineageField";
 import { fieldOption } from "../lib/explore/lineageView";
-import { useLineageLayout } from "../lib/explore/useLineageLayout";
-import { AssemblyNames, OrganismAssemblies } from "../components/explore/OrganismAssemblies";
+import { erasOf, useLineageLayout } from "../lib/explore/useLineageLayout";
+import { AssemblyNames } from "../components/explore/OrganismAssemblies";
 import { GraphDownload } from "../components/GraphDownload";
+import { OrganismStrip, stripScale } from "../components/explore/OrganismStrip";
+import { loadLineageLayout } from "../lib/hero/lineageLoad";
 import { FactsStrip } from "../components/explore/FactsStrip";
 import { Plate } from "../components/figure/Plate";
 import {
@@ -68,6 +70,9 @@ import { setTitleDetail } from "../lib/title";
 import "../styles/explore.css";
 import { NoSuchFigure } from "../components/NotFound";
 
+/** The ids of a graph's strip: the size the server holds ready. */
+const STRIP_LIMIT = 1_500;
+
 /** Assemblies in the order they serve releases (the earliest first). */
 function chronological(assemblies: readonly AssemblyDescription[]): AssemblyDescription[] {
   const start = (a: AssemblyDescription) => Math.min(...(a.serves.length ? a.serves : a.releases));
@@ -82,32 +87,6 @@ function PanelHead({ id, title, level = 2 }: { id: string; title: string; level?
     <div className="explore-head explore-head--plain">
       <H id={id}>{title}</H>
     </div>
-  );
-}
-
-/** The legend of the graphs' assemblies on one axis. */
-function AssemblyLegend() {
-  return (
-    <ul className="fig-legend" aria-label="Legend">
-      <li>
-        <svg width="30" height="14" aria-hidden="true">
-          <rect x="1" y="4" width="28" height="6" className="arows__serve" />
-        </svg>
-        Releases the assembly serves (its annotation counts there)
-      </li>
-      <li>
-        <svg width="16" height="14" aria-hidden="true">
-          <path d="M8,1 L13,7 L8,13 L3,7 Z" className="arows__handoff arows__handoff--published" />
-        </svg>
-        A change of assembly that Ensembl maps
-      </li>
-      <li>
-        <svg width="16" height="14" aria-hidden="true">
-          <path d="M8,1 L13,7 L8,13 L3,7 Z" className="arows__handoff arows__handoff--none" />
-        </svg>
-        A change of assembly that Ensembl does not map
-      </li>
-    </ul>
   );
 }
 
@@ -427,8 +406,6 @@ export function OrganismsIndex() {
  *  assemblies on one axis, Ensembl's id history of each, and their builds' counts, each figure a plate. */
 function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
   const releases = releasesOf(organisms);
-  const first = releases[0] ?? 0;
-  const last = releases[releases.length - 1] ?? 0;
   const max = (count: string) => Math.max(1, ...organisms.map((o) => o.counts[count] ?? 0));
   const columns: [string, string][] = [
     ["nodes", "Nodes"],
@@ -442,45 +419,8 @@ function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
         <FactsStrip organisms={organisms} />
       </section>
 
-      <section className="explore-panel" aria-label="Releases and assemblies, on one axis">
-        <Plate
-          claim="Every graph's assemblies on one axis of Ensembl releases, a diamond at each change."
-          request="GET /api/v1/organisms"
-          keyExtra={<AssemblyLegend />}
-          more={
-            <>
-              In each row, the assemblies of the organism in the order they serve releases ({releaseRanges(releases)};
-              the assembly whose annotation counts at the release). An earlier assembly can be held beside the one that
-              serves, so that its identifiers convert from it: each graph&apos;s page draws the releases at which it
-              holds data of each assembly. A diamond is filled where Ensembl publishes a mapping of the two assemblies,
-              through which IDTrack compares the places of genes across the change; open where it publishes none, and
-              genes across the change are told apart only by the names of their chromosomes, as IDTrack&apos;s
-              documentation states (<a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>
-              ). Focus the figure and use the arrow keys for each assembly&apos;s exact releases and databases.
-            </>
-          }
-        >
-          <AssemblyRows
-            label={`The assemblies of ${organisms.length} graphs over releases ${first} to ${last}. Arrow keys move between the assemblies.`}
-            first={first}
-            last={last}
-            held={false}
-            rows={organisms.map((o) => ({
-              key: o.organism,
-              owner: organismName(o.organism),
-              primary: o.primary_assembly,
-              assemblies: chronological(o.assemblies),
-              handoffs: handoffsOf(o),
-              // The rows are named, not linked: figure b's rows lead to each graph's page.
-              label: (
-                <span className="arows__name-label">
-                  <em>{organismName(o.organism)}</em>
-                  {commonName(o.organism) ? <span className="arows__common">{commonName(o.organism)}</span> : null}
-                </span>
-              ),
-            }))}
-          />
-        </Plate>
+      <section className="explore-panel" aria-label="The graphs, one field each on one axis of releases">
+        <GraphsField graphs={organisms} />
       </section>
 
       <HistoryIndexPanel organisms={organisms} releases={releases} />
@@ -847,11 +787,25 @@ function askedRelease(text: string | null, d: GraphDescription) {
 /** The History tab: the lineage field (every id a line) or the counts per release, one at a time; an address that
  *  names a release (`?release=`) opens on the counts, focused there, and one that names an id (`?id=`) on the field,
  *  the id lifted. A release the graph does not hold is said, as Convert says it, and nothing is focused. */
-function HistoryTab({ description: d }: { description: GraphDescription }) {
+/** The History tab's first view, as the address names it: the counts where it names a release and no id. */
+function historyViewOf(search: URLSearchParams, d: GraphDescription): HistoryView {
+  return askedRelease(search.get("release"), d) && !search.get("id") ? "counts" : "lineages";
+}
+
+type HistoryView = "lineages" | "counts";
+
+function HistoryTab({
+  description: d,
+  view,
+  setView,
+}: {
+  description: GraphDescription;
+  view: HistoryView;
+  setView: (view: HistoryView) => void;
+}) {
   const search = useLocation().search;
   const asked = askedRelease(search.get("release"), d);
   const id = search.get("id");
-  const [view, setView] = useState<"lineages" | "counts">(asked && !id ? "counts" : "lineages");
   // The field's option names how many of the graph's ids it draws (the field's own request, shared).
   const field = useLineageLayout(d);
   const first = d.releases[0];
@@ -1049,15 +1003,28 @@ function graphFacts(d: GraphDescription, genes: number | null): string {
 function OrganismDetail({ description: d, file }: { description: GraphDescription; file: GraphVersion | null }) {
   const handoffs = handoffsOf(d);
   const assemblies = chronological(d.assemblies);
-  // The graph's count of gene ids, as its lineages give it (the request the strip draws from, shared).
-  const lineages = useRequest(`lineages|${d.organism}|1500`, (signal) => api.lineages(d.organism, 1500, { signal }));
-  const genes = lineages.state === "done" ? lineages.answer.data.genes : null;
+  // The graph's lineages laid out, the strip's (the phone's History field asks the same, shared); its count of gene ids
+  // is the lede's.
+  const eras = erasOf(d);
+  const lineages = useRequest(
+    `lineage-layout|${d.organism}|${String(STRIP_LIMIT)}|${eras.join(",")}`,
+    (signal, fresh) => loadLineageLayout(d.organism, STRIP_LIMIT, eras, signal, fresh),
+  );
+  const layout = lineages.state === "done" ? lineages.answer.data : null;
+  const genes = layout?.genes ?? null;
+  const { ref: plateRef, width } = useWidth<HTMLDivElement>(1200);
   // An address that names a release of the history (`?release=`) opens on the History tab.
   const location = useLocation();
   const initial =
     (location.search.get("release") || location.search.get("id")) && !location.search.get("tab")
       ? "history"
       : undefined;
+  const [historyView, setHistoryView] = useState<HistoryView>(() => historyViewOf(location.search, d));
+  // While the History tab shows the field, the strip's place holds the rule and the names alone: the field is on the
+  // page once.
+  const tab = location.search.get("tab") ?? initial ?? "composition";
+  const fieldShown = tab === "history" && historyView === "lineages";
+  const scale = stripScale(d.releases, width);
   return (
     <div className="page page--organism">
       <header className="page-head">
@@ -1067,32 +1034,54 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
         <p className="lede">{graphFacts(d, genes)}</p>
       </header>
 
-      <section className="organism-figure" aria-label="Releases and assemblies">
+      <section className="organism-figure" aria-label="The graph and its assemblies" ref={plateRef}>
         <Plate
-          claim="Where each assembly serves (the band) and holds data (the hairline)."
-          request={`GET /api/v1/organisms/${d.organism}`}
+          claim={
+            layout ? (
+              <>
+                {groupedInteger(layout.shown)} of the {groupedInteger(layout.genes)} gene ids of the{" "}
+                <em>{organismName(d.organism)}</em> graph
+              </>
+            ) : (
+              <>
+                The gene ids of the <em>{organismName(d.organism)}</em> graph
+              </>
+            )
+          }
+          request={`GET /api/v1/organisms/${d.organism}/lineages?limit=${String(STRIP_LIMIT)}`}
+          keyExtra={
+            <ul className="fig-legend">
+              <li>A line: a gene id, over the releases at which a version of it is active</li>
+              <li>Behind the lines, each assembly over the releases it serves; a dashed hairline where it changes</li>
+            </ul>
+          }
           more={
             <>
-              The assemblies stand in the order they serve releases; the assembly that serves a release is the one whose
-              annotation counts there. Each is named by Ensembl&apos;s name; its name under the figure opens its key in
-              IDTrack&apos;s organism table, the releases it serves and holds, the change from the assembly before it
-              and its external databases. A diamond marks a change of assembly: filled where Ensembl publishes a mapping
-              of the two assemblies, through which IDTrack compares the places of genes across the change; open where it
-              publishes none. An identifier exists at a release only on the assembly that serves it; an identifier of an
+              The graph&apos;s lineages as this server holds them ready (its first {groupedInteger(STRIP_LIMIT)} gene
+              ids, whole families), laid out as the home&apos;s picture lays them out and seen square on. The assemblies
+              stand in the order they serve releases; the assembly that serves a release is the one whose annotation
+              counts there. An identifier exists at a release only on the assembly that serves it; an identifier of an
               earlier assembly converts to the gene of the assembly that serves the target release, through
               Ensembl&apos;s history across the assembly change (
-              <a href={docsPage("concepts.html#concept-releases-assemblies")}>IDTrack&apos;s documentation</a>). Where
-              Ensembl&apos;s history ends, a bridge between two genes compares their places across a change only where
-              Ensembl publishes a mapping of the two assemblies; in IDTrack&apos;s words:{" "}
-              <Prose text={docs.assemblyMapping.lead} />{" "}
+              <a href={docsPage("concepts.html#concept-releases-assemblies")}>IDTrack&apos;s documentation</a>). Each
+              name under the rule opens its assembly&apos;s facts: its key, the releases it serves and holds, the change
+              from the assembly before it with whether Ensembl maps it, and its external databases. In IDTrack&apos;s
+              words: <Prose text={docs.assemblyMapping.lead} />{" "}
               <a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>
             </>
           }
-          keyExtra={<AssemblyLegend />}
+          rule={
+            <>
+              <svg className="ostrip__rule" width={width} height={26} aria-hidden="true">
+                <ReleaseTicks scale={scale} y={2} releases={d.releases} bounds={[0, width]} />
+              </svg>
+              <AssemblyNames description={d} assemblies={assemblies} handoffs={handoffs} />
+            </>
+          }
+          summary={`The ${organismName(d.organism)} graph's gene ids as lines over its releases ${String(d.releases[0] ?? "")} to ${String(d.releases[d.releases.length - 1] ?? "")}, on the bands of its ${String(assemblies.length)} assemblies.`}
         >
-          <OrganismAssemblies description={d} assemblies={assemblies} handoffs={handoffs} />
+          {fieldShown ? null : <OrganismStrip description={d} layout={layout} width={width} />}
         </Plate>
-        <AssemblyNames description={d} assemblies={assemblies} handoffs={handoffs} />
       </section>
 
       <Tabs
@@ -1135,7 +1124,13 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
             short: "Databases",
             panel: () => <MatrixPanel description={d} />,
           },
-          { id: "history", label: "History", keep: true, panel: () => <HistoryTab description={d} /> },
+          {
+            id: "history",
+            label: "History",
+            keep: true,
+            transition: true,
+            panel: () => <HistoryTab description={d} view={historyView} setView={setHistoryView} />,
+          },
         ]}
       />
     </div>

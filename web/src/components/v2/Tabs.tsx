@@ -38,6 +38,8 @@ export interface TabItem {
   panel: () => ReactNode;
   /** Keep the panel drawn (hidden) after another tab is chosen. */
   keep?: boolean;
+  /** Choosing it is one view transition (a drawing of the page carried into the panel's, `nameView`). */
+  transition?: boolean;
 }
 
 const reduced = () =>
@@ -118,11 +120,14 @@ export function Tabs({
         if (id === first) search.delete(param);
         else search.set(param, id);
         const text = search.toString();
-        navigate(`${window.location.pathname}${text ? `?${text}` : ""}`, { replace: true });
+        navigate(`${window.location.pathname}${text ? `?${text}` : ""}`, {
+          replace: true,
+          transition: items.find((t) => t.id === id)?.transition === true,
+        });
       } else if (value === undefined) setOwn(id);
       onChange?.(id);
     },
-    [param, first, onChange, value],
+    [param, first, onChange, value, items],
   );
 
   // The indicator follows the chosen tab (measured after layout; it slides where motion is allowed), and the chosen

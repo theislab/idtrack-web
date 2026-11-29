@@ -29,7 +29,7 @@ import {
 } from "../../lib/explore/lineageView";
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
-import { href, navigate } from "../../lib/router";
+import { href, navigate, useViewName } from "../../lib/router";
 import { readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../hero/canvas";
 import { createField, fanSampling, fieldAt, placeOf, sampledGaps, type Field, type FieldFrame } from "../hero/field";
 import { sampledWords } from "../../lib/hero/words";
@@ -70,13 +70,14 @@ export function LineageField({
 /** The field's room while its layout comes: its tools' line, its box (the same height, by the same rule), its readout
  *  and its caption, so that nothing below moves when it is drawn. */
 function FieldReserve() {
+  const named = useViewName("field");
   return (
     <figure className="lineage-field lineage-field--reserve" aria-busy="true">
       <p className="visually-hidden">The lineages of this graph are being laid out.</p>
       <div className="lineage-field__tools" aria-hidden="true">
         <Skeleton width="12rem" height={40} />
       </div>
-      <div className="lineage-field__box" aria-hidden="true" />
+      <div className="lineage-field__box" aria-hidden="true" ref={named} />
       <p className="lineage-field__readout" aria-hidden="true">
         &nbsp;
       </p>
@@ -125,7 +126,9 @@ function FieldView({
   askedRelease: number | null;
 }) {
   const id = useId();
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement | null>(null);
+  // The field is the strip's, carried in by the view transition (`field`) when the History tab is chosen.
+  const fieldName = useViewName("field");
   const field = useRef<Field | null>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [view, setView] = useState<[number, number]>([0, 1]);
@@ -424,7 +427,14 @@ function FieldView({
       {family && size ? <FamilyBand family={family} name={found?.name ?? ""} view={view} width={size.width} /> : null}
       <div
         className={`lineage-field__box${dragging ? " is-dragging" : ""}`}
-        ref={box}
+        ref={(element) => {
+          box.current = element;
+          const release = fieldName(element);
+          return () => {
+            release();
+            box.current = null;
+          };
+        }}
         data-mode={mode ?? undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

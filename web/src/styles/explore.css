@@ -266,40 +266,8 @@
   gap: var(--space-1) var(--space-3);
 }
 
-/* ---- Assemblies on one axis ---------------------------------------------------------------------------------- */
-
-.arows {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.arows__labels {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.arows__labels li {
-  display: flex;
-  align-items: center;
-  font-size: var(--text-sm);
-  line-height: 1.25;
-  border-bottom: 1px solid var(--line);
-}
-
-.arows__labels li:first-child {
-  border-top: 1px solid var(--line);
-}
-
 .arows__link {
   text-decoration: none;
-  display: grid;
-}
-
-/* Figure a names its rows; figure b's names are the links to each graph's page. */
-.arows__name-label {
   display: grid;
 }
 
@@ -313,49 +281,6 @@
   font-size: var(--text-xs);
   font-size-adjust: none;
   font-style: normal;
-}
-
-.arows__plot {
-  position: relative;
-  min-width: 0;
-}
-
-.arows__plot svg {
-  display: block;
-  overflow: visible;
-}
-
-.arows__track {
-  stroke: var(--line);
-  stroke-width: 1;
-}
-
-.arows__held {
-  stroke: var(--ink-3);
-  stroke-width: var(--thread-2);
-  stroke-linecap: round;
-}
-
-/* Each assembly a hairline band in the home's ink weights, alternate ones a step lighter. */
-.arows__serve {
-  fill: var(--ink-1);
-}
-
-.arows__serve--b {
-  fill: var(--ink-2);
-}
-
-.arows__name--out {
-  fill: var(--ink-2);
-  font-weight: var(--weight-medium);
-}
-
-.arows__focus {
-  fill: none;
-  stroke: var(--ink-1);
-  stroke-width: 1.5;
-  stroke-dasharray: 3 2;
-  pointer-events: none;
 }
 
 /* ---- The builds side by side --------------------------------------------------------------------------------- */
@@ -838,8 +763,7 @@
 
   .idh__tick,
   .idh__axis-name,
-  .idh__mark-number,
-  .arows__name--out {
+  .idh__mark-number {
     fill: CanvasText;
     forced-color-adjust: none;
   }
@@ -856,17 +780,6 @@
 /* ---- Narrow screens ------------------------------------------------------------------------------------------ */
 
 @media (max-width: 760px) {
-  .arows {
-    grid-template-columns: 142px minmax(0, 1fr);
-    gap: var(--space-2);
-  }
-
-  .arows__labels li {
-    font-size: var(--text-xs);
-    line-height: 1.2;
-    overflow: hidden;
-  }
-
   .arows__common {
     font-size: var(--text-2xs);
     font-size-adjust: none;
@@ -900,8 +813,6 @@
 }
 
 @media (forced-colors: active) {
-  .arows__serve,
-  .arows__serve--b,
   .dbm__run,
   .counts__dot,
   .bar-cell__bar {
@@ -909,53 +820,12 @@
     background: CanvasText;
   }
 
-  .arows__held,
-  .arows__focus,
-  .dbm__focus {
-    stroke: CanvasText;
-  }
-
-  .arows__focus,
   .dbm__focus {
     stroke: Highlight;
   }
 
   .dbm__zebra {
     fill: Canvas;
-  }
-}
-
-/* An assembly change on Explore's rows: filled where Ensembl publishes a mapping of the two assemblies, open where it
-   publishes none, dashed where idtrack's documentation does not say. */
-.arows__handoff {
-  fill: var(--hue-handoff);
-  stroke: var(--surface);
-  stroke-width: 1.5;
-  pointer-events: none;
-}
-
-.arows__handoff--none {
-  fill: var(--surface);
-  stroke: var(--hue-handoff);
-  stroke-width: var(--thread-2);
-}
-
-.arows__handoff--unstated {
-  fill: var(--surface);
-  stroke: var(--hue-handoff);
-  stroke-dasharray: 2 1.5;
-}
-
-@media (forced-colors: active) {
-  .arows__handoff {
-    fill: CanvasText;
-    stroke: Canvas;
-  }
-
-  .arows__handoff--none,
-  .arows__handoff--unstated {
-    fill: Canvas;
-    stroke: CanvasText;
   }
 }
 
@@ -1279,18 +1149,6 @@
   }
 }
 
-/* The organism's head: each assembly on the graph's release axis, its name once at its bar, the axis under them; under
-   the plate the assemblies as one row of quiet names, each opening its facts under the row. */
-.astrips {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.astrips__axis {
-  display: block;
-  min-width: 0;
-}
-
 .anames__row {
   list-style: none;
   margin: 0;
@@ -1333,61 +1191,6 @@
   margin-top: var(--space-3);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
-}
-
-.astrip {
-  display: block;
-  width: 100%;
-}
-
-.astrip__svg {
-  display: block;
-}
-
-/* The home's ink weights: the graph's releases a faint half-pixel hairline, the releases the graph holds data of the
-   assembly a hairline of ink, the releases it serves a band between two ink hairlines, lightly filled. */
-.astrip__track {
-  stroke: var(--ink-3);
-  stroke-opacity: 0.35;
-  stroke-width: var(--thread-1);
-}
-
-.astrip__held {
-  stroke: var(--ink-2);
-  stroke-width: 1;
-}
-
-/* Opaque, so the hairline of the releases held does not run through the band. */
-.astrip__serve {
-  fill: color-mix(in srgb, var(--ink-1) 10%, var(--paper));
-}
-
-.astrip__edge {
-  fill: none;
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-1);
-}
-
-.astrip__name {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  fill: var(--ink-1);
-}
-
-@media (forced-colors: active) {
-  .astrip__serve {
-    fill: Canvas;
-  }
-
-  .astrip__name {
-    fill: CanvasText;
-  }
-
-  .astrip__held,
-  .astrip__track,
-  .astrip__edge {
-    stroke: CanvasText;
-  }
 }
 
 .assembly-row__facts {
@@ -1701,5 +1504,175 @@
 @media (max-width: 640px) {
   .lineage-field__box {
     height: clamp(20rem, 60svh, 28rem);
+  }
+}
+
+/* ---- Explore's graphs as fields (components/explore/GraphsField.tsx): one canvas of bands on one release axis, the
+   graphs' names in the gutter, the SVG over it for the assembly changes and the keyboard's line. -------------- */
+.gfield {
+  --fig-ground: var(--paper);
+
+  position: relative;
+  width: 100%;
+}
+
+.gfield__box {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.gfield__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gfield__layer {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.gfield__layer:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.gfield__names {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 190px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.gfield__names li {
+  position: absolute;
+  left: 0;
+  display: grid;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--ink-1);
+}
+
+.gfield__common {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.gfield__names--narrow {
+  width: 100%;
+}
+
+.gfield__names--narrow li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: max-content;
+}
+
+.gfield__hairline {
+  stroke: var(--ink-3);
+  stroke-width: var(--thread-1);
+  stroke-dasharray: 3 3;
+}
+
+.gfield__assembly {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  fill: var(--ink-3);
+}
+
+.gfield__line {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.gfield__at {
+  fill: var(--paper);
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.gfield__rule {
+  display: block;
+  overflow: visible;
+}
+
+@media (forced-colors: active) {
+  .gfield__hairline,
+  .gfield__line,
+  .gfield__at {
+    stroke: CanvasText;
+  }
+
+  .gfield__assembly {
+    fill: CanvasText;
+  }
+}
+
+/* ---- An organism's head (components/explore/OrganismStrip.tsx): the strip of its field over its assemblies' bands,
+   the release rule and the assemblies' names under it. ------------------------------------------------------- */
+.ostrip {
+  --fig-ground: var(--paper);
+
+  position: relative;
+  height: 160px;
+  cursor: pointer;
+}
+
+.ostrip__bands,
+.ostrip__canvas,
+.ostrip__layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.ostrip__canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.ostrip__layer {
+  overflow: visible;
+}
+
+.ostrip__layer:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.ostrip__line {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.ostrip__at {
+  fill: var(--paper);
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.ostrip__rule {
+  display: block;
+  overflow: visible;
+}
+
+.organism-figure .anames {
+  margin-top: var(--space-1);
+}
+
+@media (forced-colors: active) {
+  .ostrip__line,
+  .ostrip__at {
+    stroke: CanvasText;
   }
 }
