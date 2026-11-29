@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# The daily check of the virtual machine (SETUP.md, section 10.10): the service, its workers and memory, the disk,
-# updates, reboots and the images' refresh, the host's files against this checkout, the certificate, the logs (their
-# bound, and no client named in Caddy's own) and security.txt's expiry. Run as root by idtrack-web-check.timer every morning, or by hand:
-# `sudo /opt/idtrack-web/deploy/vm/check.sh`. It prints what it read and ends with "check: ok", or with each problem
-# found ("check: ...") and exit status 1, which raises the alert (idtrack-web-alert@.service).
+# The daily check of the virtual machine (SETUP.md, section 10.10): the service, its workers and memory, its graph
+# files against the release's, the disk, updates, reboots and the images' refresh, the host's files against this
+# checkout, the certificate, the logs (their bound, and no client named in Caddy's own) and security.txt's expiry.
+# Run as root by idtrack-web-check.timer every morning, or by hand: `sudo /opt/idtrack-web/deploy/vm/check.sh`. It
+# prints what it read and ends with "check: ok", or with each problem found ("check: ...") and exit status 1, which
+# raises the alert (idtrack-web-alert@.service).
 set -uo pipefail
 deploy="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$deploy" || exit 2
@@ -23,7 +24,8 @@ docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'
 
 echo "== workers and memory"
 # The server's own reading (/api/v1/status): a worker ends only when it is killed (the kernel's bound on memory, or
-# a crash), and the server's footprint (PSS summed) against the bound it runs under (12 GiB: vm/compose.vm.yaml).
+# a crash), and the server's footprint (PSS summed) against the bound it runs under (IDTRACK_WEB_API_MEMORY of
+# deploy/.env, 12 GiB by default: compose.yaml).
 status="$(docker compose exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/status', timeout=4).read().decode())" 2>/dev/null)"
 reading="$(python3 -c '
 import json, sys
@@ -43,7 +45,8 @@ else
     echo "memory: the server's footprint $(( pss / 1048576 )) MiB of its bound $(( limit / 1048576 )) MiB ($share)"
     awk -v h="$hours" 'BEGIN { exit !(h >= 0 && h < 24) }' \
         && problems+=("a worker of the api ended at $last, $hours h ago ($exited since the start): docker compose logs api | grep -i 'SIGKILL\\|exited'")
-    # Three workers under two hours of load settle at 0.78 (SETUP.md, 10.7), their caches bounded: 0.9 is past that.
+    # Three workers, their caches bounded, rose to 0.78 in two hours of load, about 2 MB a minute at the end (SETUP.md,
+    # 10.7): 0.9 is past that.
     awk -v s="$share" 'BEGIN { exit !(s >= 0.9) }' \
         && problems+=("the server uses $share of its memory bound: fewer workers or organisms (SETUP.md, 10.7)")
 fi
@@ -52,6 +55,28 @@ fi
 oom="$(journalctl --since -24h --no-pager _TRANSPORT=kernel 2>/dev/null | grep -c 'Memory cgroup out of memory')"
 echo "the kernel's stops for want of memory in the last 24 h: $oom"
 (( oom == 0 )) || problems+=("the kernel stopped $oom processes at a memory bound in the last 24 h: sudo journalctl --since -24h _TRANSPORT=kernel | grep 'out of memory'")
+
+echo "== graphs"
+# The graph files the server runs (/api/v1/version), against those of the release checked out: deploy/graphs.sha256,
+# the release's sums, which SETUP.md, 10.4, checks the downloads against. A file it does not name is not the release's.
+version="$(docker compose exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/version', timeout=4).read().decode())" 2>/dev/null)"
+served="$(python3 -c '
+import json, sys
+for g in json.loads(sys.stdin.read())["graphs"]:
+    print(g["organism"], g["file"]["sha256"])
+' <<< "$version" 2>/dev/null)"
+if [[ -z "$served" ]]; then
+    # An api that answers nothing is named above already.
+    [[ -z "$reading" ]] || problems+=("/api/v1/version could not be read")
+else
+    while read -r organism sha256; do
+        if awk -v s="$sha256" '$1 == s { found = 1 } END { exit !found }' "$deploy/graphs.sha256"; then
+            echo "$organism: $sha256, a graph file of this release"
+        else
+            problems+=("the graph of $organism ($sha256) is not a graph file of this release (deploy/graphs.sha256): publish the release's files (SETUP.md, 10.4)")
+        fi
+    done <<< "$served"
+fi
 
 echo "== disk"
 df -h / | tail -n 1

@@ -75,7 +75,8 @@ class Settings:
             answer beyond is refused with ``503 server_busy``.
         answer_cache_bytes: The answers each worker keeps in memory to send again (0: none kept).
         graph_cache_entries: The entries each of IDTrack's per-node caches of each graph holds at most (its caches of
-            trios and of names a tenth of it): what bounds a worker's memory as it answers.
+            trios and of names a tenth of it): what bounds a worker's memory as it answers (the default is the bound
+            under which three workers on the five graphs stay inside 12 GiB: SETUP.md, 10.7).
         static_dir: A folder of the built frontend to serve at ``/``; ``None``: the API alone.
         public_url: The address the site is reached at (``https://<domain>``), for the absolute links of
             ``/llms.txt``; ``None``: the address of each request.
@@ -126,7 +127,7 @@ class Settings:
     send_seconds: float = 30.0
     sending_max_bytes: int = 268_435_456
     answer_cache_bytes: int = 67_108_864
-    graph_cache_entries: int = 200_000
+    graph_cache_entries: int = 50_000
     static_dir: Path | None = None
     public_url: str | None = None
     docs_url: str = DOCS_URL
@@ -416,7 +417,7 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
         send_seconds=_seconds(env, "SEND_SECONDS", 30.0, 3600.0),
         sending_max_bytes=_integer(env, "SENDING_MAX_BYTES", 268_435_456, 1_048_576, 17_179_869_184),
         answer_cache_bytes=_integer(env, "ANSWER_CACHE_BYTES", 67_108_864, 0, 17_179_869_184),
-        graph_cache_entries=_integer(env, "GRAPH_CACHE_ENTRIES", 200_000, 1_000, 10_000_000),
+        graph_cache_entries=_integer(env, "GRAPH_CACHE_ENTRIES", 50_000, 1_000, 10_000_000),
         static_dir=_folder(env, "STATIC_DIR", must_exist=True),
         public_url=_public_url(env, "PUBLIC_URL"),
         docs_url=_docs_url(env, "DOCS_URL"),

@@ -13,7 +13,7 @@ IDTrack's library, the Python package `idtrack`, holds no web code; this reposit
 | `api/` | The HTTP api, a Python package `idtrack_web_api` (FastAPI), its tests `api/tests/`, its environment (`api/pyproject.toml`, `api/uv.lock`) and its OpenAPI document `api/openapi.json` |
 | `web/` | The frontend (TypeScript, React, Vite), its unit tests `web/tests/` and end-to-end tests `web/e2e/`; built against `api/openapi.json` only |
 | `data/` | The schema of the data manifest (`manifest.schema.json`) and an example (`manifest.example.json`); never graph files |
-| `deploy/` | The container file, the compose file with Caddy (its access and error logs bounded to seven days, and `maintenance.html`, the page it answers with while the api cannot), the settings of the Helmholtz virtual machine (`deploy/vm/`: compose overrides, the Caddy files for each way to a certificate, the server's settings there, updates, reboots, the weekly refresh of the images, the journal's bounds, the daily check and its alert), the systemd alternative, the publishing command's wrapper and the store's pruning |
+| `deploy/` | The container file, the compose file with Caddy (its access and error logs bounded to seven days, and `maintenance.html`, the page it answers with while the api cannot), the settings of the Helmholtz virtual machine (`deploy/vm/`: compose overrides, the Caddy files for each way to a certificate, the server's settings there, updates, reboots, the weekly refresh of the images, the journal's bounds, the daily check and its alert), the sums of the release's graph files (`graphs.sha256`), the systemd alternative, the publishing command's wrapper and the store's pruning |
 | `scripts/` | Development helpers: `check.sh` (every check of the api, the deployment's scripts and the frontend, in one run and one table: `scripts/check.sh`), the endpoint check against a running server, the builder of the tests' small graph |
 | `.github/workflows/` | CI: lint, type check and tests of the api (`api.yml`) and of the frontend, with its end-to-end tests against the api (`web.yml`) |
 
@@ -25,7 +25,7 @@ Every endpoint is under `/api/v1`, keyless and read-only, callable from any page
 
 | Where | What it holds |
 | --- | --- |
-| `GET /api/v1` | Every endpoint by method, path and summary (about 3 KB): the entry point for a program |
+| `GET /api/v1` | Every endpoint by method, path and summary (about 4 KB): the entry point for a program |
 | `/llms.txt`, `/llms-full.txt` | The same for language models: the index, then every rule and example as one Markdown text |
 | `/api/v1/openapi.json` | Every endpoint, parameter and field with its meaning, the closed sets of codes as enumerations, each endpoint's error codes, the headers, a recorded answer of each, the batch table's columns |
 | `/developers` | The reference for people, with a console per endpoint |
@@ -153,7 +153,7 @@ A burst from one address is refused at once with `429 rate_limited`, never queue
 | `ETag`, `Cache-Control` | On every `GET` but `/health` and `/status`: `public, max-age=600`, and `If-None-Match` naming the tag is answered `304` at once, without a search |
 | `RateLimit-Policy`, `RateLimit` | Where the allowances apply: each allowance as a policy, and the client's standing in the one the request drew on |
 
-Repeated requests are cheap: each worker keeps the answers it sent (up to 64 MiB, `IDTRACK_WEB_ANSWER_CACHE_BYTES`) with their compressed bytes, and sends one again without a search or a second compression. An answer of 1 KiB or more goes compressed with gzip to a client that accepts it (decoded, its bytes are the endpoint's exactly; its `ETag` then ends in `-gzip`). The graph-wide tables IDTrack computes lazily on a conversion's path are computed in the master before the fork, so every worker shares them.
+Repeated requests are cheap: each worker keeps the answers it sent (up to 64 MiB, `IDTRACK_WEB_ANSWER_CACHE_BYTES`, each for 600 s, as long as `Cache-Control` lets a client keep it) with their compressed bytes, and sends one again without a search or a second compression. An answer of 1 KiB or more goes compressed with gzip to a client that accepts it (decoded, its bytes are the endpoint's exactly; its `ETag` then ends in `-gzip`). The graph-wide tables IDTrack computes lazily on a conversion's path are computed in the master before the fork, so every worker shares them.
 
 ### The server's load
 

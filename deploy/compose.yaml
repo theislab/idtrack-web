@@ -49,6 +49,14 @@ services:
       start_interval: 5s
       retries: 3
     stop_grace_period: 40s
+    # The api's container may use at most IDTRACK_WEB_API_MEMORY of deploy/.env, swap included (12 GiB by default:
+    # 12.9 GB, about three quarters of a machine of 16 GB, the Helmholtz virtual machine or a Hetzner CPX42), whatever
+    # it is asked: past it the kernel stops a process of this container (a worker, which the server replaces at once,
+    # or the server itself, which Docker then starts again), never the system, Docker, Caddy or an administrator's
+    # shell. Three workers on the five graphs rose to 10.1 GB (78 %) in two hours of load, about 2 MB a minute at the
+    # end, their caches bounded by IDTRACK_WEB_GRAPH_CACHE_ENTRIES (SETUP.md, section 10.7).
+    mem_limit: ${IDTRACK_WEB_API_MEMORY:-12g}
+    memswap_limit: ${IDTRACK_WEB_API_MEMORY:-12g}
     # The container's log is rotated: at most 5 files of 20 MB (one line per request; SETUP.md, section 10.9).
     logging: &logging
       driver: json-file
@@ -101,6 +109,10 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     networks: [web]
+    # Caddy's container at most 1 GiB, past which the kernel stops Caddy (Docker starts it again), never the api or
+    # the system: under the load of SETUP.md, section 10.7, it used at most 79 MiB.
+    mem_limit: 1g
+    memswap_limit: 1g
     logging: *logging
 
   # Gives Caddy's volumes to Caddy's user before each start of Caddy (a new volume is root's), then exits: root in a
@@ -117,6 +129,8 @@ services:
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_READ_SEARCH]
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    memswap_limit: 64m
     logging: *logging
 
 networks:

@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from idtrack_web_api import docs, schemas
 from idtrack_web_api.cautions import CAUTIONS
+from idtrack_web_api.contract import index
 from idtrack_web_api.errors import CODES
 from idtrack_web_api.guard import ANSWER_SECONDS, API_POLICY, CACHE_CONTROL, URI_MAX_BYTES, AnswerCache, Guard, Kept
 from idtrack_web_api.limits import NETWORK_SHARE, UNREADABLE_CLIENT, RateLimiter, client_key, network_key
@@ -464,6 +465,15 @@ def test_readme_tables_are_current() -> None:
     assert docs.update_readme(readme, openapi_document()) == readme.read_text(encoding="utf-8"), (
         "README.md's tables are not current: run `idtrack-web docs` in api/"
     )
+
+
+def test_readme_gives_the_index_s_size_as_llms_txt_does() -> None:
+    """README's row of the index states its size as /llms.txt does (the index as the page reads it, in whole KB)."""
+    listing = json.dumps(index(openapi_document(), page=True), ensure_ascii=False, separators=(",", ":"))
+    size = f"about {max(1, round(len(listing.encode('utf-8')) / 1000))} KB"
+    readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
+    row = next(line for line in readme.splitlines() if line.startswith("| `GET /api/v1` | Every endpoint"))
+    assert f"({size})" in row, (row, size)
 
 
 def test_showcase_and_history(client: TestClient) -> None:

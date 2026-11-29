@@ -23,6 +23,12 @@ ExecStart=/opt/idtrack-web/venv/bin/idtrack-web serve
 Restart=always
 RestartSec=10
 OOMPolicy=continue
+# At most 12 GiB, no swap, as deploy/compose.yaml bounds the api's container (SETUP.md, 10.7: three workers on the
+# five graphs rose to 10.1 GB, 78 % of it, in two hours of load, about 2 MB a minute at the end): past it the kernel
+# stops a worker, which the server replaces, never another process of the machine. On a machine of another size, about three quarters of its memory:
+# sudo systemctl set-property idtrack-web MemoryMax=<bound>
+MemoryMax=12G
+MemorySwapMax=0
 TimeoutStartSec=600
 TimeoutStopSec=40
 # The log in a journal of its own, five files of 20 MB as in a container (deploy/systemd/journald@idtrack-web.conf):

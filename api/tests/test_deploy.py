@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 import yaml
 
-from idtrack_web_api.config import DOCS_URL, PREFIX, Settings
+from idtrack_web_api.config import DOCS_URL, PREFIX, Settings, load_settings
 from idtrack_web_api.errors import CODES
 from idtrack_web_api.schemas import ErrorBody
 
@@ -294,7 +294,8 @@ def bind_source(volume: str | dict[str, Any]) -> str:
 
 def test_every_combination_of_compose_files_resolves() -> None:
     """Each COMPOSE_FILE of compose.env.example names files that exist, mounts files that exist, and asks only for
-    variables compose.env.example sets or names; the virtual machine's combinations bound both containers' memory."""
+    variables compose.env.example sets or names; every combination, the Hetzner node's too, bounds every container's
+    memory, swap included."""
     combinations = compose_files()
     assert len(combinations) == 4 and ["compose.yaml"] in combinations
     example = (DEPLOY / "compose.env.example").read_text(encoding="utf-8")
@@ -308,10 +309,10 @@ def test_every_combination_of_compose_files_resolves() -> None:
                 if source.startswith("./"):
                     assert (DEPLOY / source).exists(), (files, volume)
         text = "".join((DEPLOY / f).read_text(encoding="utf-8") for f in files)
-        for variable in re.findall(r"\$\{(\w+):\?", text):
+        for variable in re.findall(r"\$\{(\w+):[?-]", text):
             assert re.search(rf"^#? ?{variable}=", example, re.MULTILINE), (files, variable)
-        if "vm/compose.vm.yaml" in files:
-            assert all("mem_limit" in s for s in config["services"].values()), files
+        for name, service in config["services"].items():
+            assert service.get("mem_limit") and service.get("memswap_limit") == service["mem_limit"], (files, name)
         # The api states the way to https of the Caddy file it runs behind.
         route = config["services"]["api"]["environment"]["IDTRACK_WEB_HTTPS_ROUTE"]
         caddyfile = next(
@@ -664,3 +665,157 @@ def test_setup_deploys_a_release_that_holds_its_files() -> None:
         assert [p for p in paths if p not in listed and not any(f.startswith(p + "/") for f in listed)] == [], tag
     else:
         assert version_of(release) >= version_of(tree.group(1)), (release, tree.group(1))
+
+
+def setup_section(number: str) -> str:
+    """Return a section or subsection of SETUP.md (``"3"``, ``"10.4"``), from its heading to the next of its level."""
+    setup = (REPOSITORY / "SETUP.md").read_text(encoding="utf-8")
+    level, heading = ("### ", f"### {number} ") if "." in number else ("## ", f"## {number}. ")
+    start = setup.index(f"\n{heading}")
+    following = re.search(rf"\n(#{{2,{len(level) - 1}}}) ", setup[start + 1 :])
+    return setup[start : start + 1 + following.start()] if following else setup[start:]
+
+
+def test_a_server_set_up_by_any_route_bounds_its_memory(tmp_path: Path) -> None:
+    """The bound of IDTrack's caches that held three workers inside 12 GiB (SETUP.md, 10.7) is the server's default,
+    stated alike in SETUP's table and in both examples; the container is bounded on every route of compose (above), and
+    the service without containers by its unit, at the bound compose gives by default."""
+    assert Settings.graph_cache_entries == 50_000
+    read = load_settings({"IDTRACK_WEB_SOURCE": "directory", "IDTRACK_WEB_DIRECTORY": str(tmp_path)})
+    assert read.graph_cache_entries == Settings.graph_cache_entries
+    for example in (DEPLOY / "idtrack-web.env.example", DEPLOY / "vm" / "idtrack-web.env.example"):
+        stated = re.findall(
+            r"^#? ?IDTRACK_WEB_GRAPH_CACHE_ENTRIES=(\d+)$", example.read_text(encoding="utf-8"), re.MULTILINE
+        )
+        assert stated == ["50000"], example
+    assert "| `IDTRACK_WEB_GRAPH_CACHE_ENTRIES` | `50000` |" in setup_section("6")
+    api = merged(["compose.yaml"])["services"]["api"]
+    assert api["mem_limit"] == "${IDTRACK_WEB_API_MEMORY:-12g}"
+    assert "\n# IDTRACK_WEB_API_MEMORY=12g\n" in (DEPLOY / "compose.env.example").read_text(encoding="utf-8")
+    unit = configparser.ConfigParser(strict=False, interpolation=None)
+    unit.read_string((DEPLOY / "systemd" / "idtrack-web.service").read_text(encoding="utf-8"))
+    assert unit["Service"]["MemoryMax"] == "12G" and unit["Service"]["MemorySwapMax"] == "0"
+    assert unit["Service"]["OOMPolicy"] == "continue"  # the kernel's stop takes a worker, which the server replaces
+
+
+def test_the_graph_files_are_checked_against_the_release_s_own_sums(tmp_path: Path) -> None:
+    """deploy/graphs.sha256, in the tag, names the release's graph files under IDTrack's names with their SHA-256, one
+    per organism of the example manifest and the same sums; SETUP.md, 10.4, checks the downloads against it (not
+    against a list fetched beside them), and the daily check names a graph file the server runs that it does not hold
+    (run here with a stand-in for Docker that answers /api/v1/version)."""
+    lines = (DEPLOY / "graphs.sha256").read_text(encoding="utf-8").splitlines()
+    sums = {}
+    for line in lines:
+        found = re.fullmatch(r"([0-9a-f]{64})  graph_([a-z]+_[a-z]+)_assembly\w+_min\d+_max115\.npz", line)
+        assert found, line
+        sums[found[2]] = found[1]
+    assert len(sums) == len(lines) == 5
+    example = json.loads((REPOSITORY / "data" / "manifest.example.json").read_text(encoding="utf-8"))
+    assert sums == {g["organism"]: g["file"]["sha256"] for g in example["graphs"]}
+    section = setup_section("10.4")
+    assert "$ sha256sum -c /opt/idtrack-web/deploy/graphs.sha256\n" in section
+    assert "$(awk '{print $2}' /opt/idtrack-web/deploy/graphs.sha256)" in section and "SHA256SUMS" not in section
+    if sys.platform != "linux" or shutil.which("free") is None:
+        pytest.skip("deploy/vm/check.sh reads a Linux machine")
+    docker = tmp_path / "bin" / "docker"
+    docker.parent.mkdir()
+    docker.write_text(
+        '#!/bin/sh\ncase "$*" in *api/v1/version*) cat "$VERSION_JSON" ;; *) exit 1 ;; esac\n', encoding="utf-8"
+    )
+    docker.chmod(0o755)
+    other = "0" * 64
+    version = {"graphs": [{"organism": "homo_sapiens", "file": {"sha256": sums["homo_sapiens"]}}]}
+    version["graphs"].append({"organism": "sus_scrofa", "file": {"sha256": other}})
+    (tmp_path / "version.json").write_text(json.dumps(version), encoding="utf-8")
+    done = subprocess.run(
+        ["bash", str(DEPLOY / "vm" / "check.sh")],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+        env={
+            **os.environ,
+            "PATH": f"{docker.parent}:{os.environ['PATH']}",
+            "VERSION_JSON": str(tmp_path / "version.json"),
+        },
+    )
+    assert done.returncode == 1
+    assert f"homo_sapiens: {sums['homo_sapiens']}, a graph file of this release\n" in done.stdout
+    assert f"check: the graph of sus_scrofa ({other}) is not a graph file of this release" in done.stdout
+    assert "homo_sapiens (" not in done.stdout
+
+
+def test_a_graph_build_is_bounded_and_leaves_no_tables() -> None:
+    """SETUP.md, 10.4: the build of a graph gives each graph's time, peak memory and tables from IDTrack's measures,
+    runs in a container bounded above every peak it lists (swap included), never beside the api, and removes its
+    tables after the move; 10.9 counts the build's folder."""
+    section = setup_section("10.4")
+    commands = re.sub(r"\\\n\s+", " ", section)
+    build = re.search(
+        r"^\$ sudo docker run (.*) --entrypoint idtrack idtrack-web:\S+ build .*$", commands, re.MULTILINE
+    )
+    assert build is not None
+    memory = re.search(r"--memory (\d+)g --memory-swap (\d+)g", build[1])
+    assert memory is not None and memory[1] == memory[2]
+    rows = re.findall(r"^\| [A-Z][\w -]+ \| [^|]+ \| ([\d.]+) to ([\d.]+) GB \| [^|]+ \|$", section, re.MULTILINE)
+    assert len(rows) == 5 and max(float(high) for _, high in rows) < int(memory[1])
+    assert "sudo docker compose stop api" in section and "never beside the api" in section
+    moved = commands.index("$ sudo mv /srv/idtrack-web/build/graph_*.npz")
+    assert commands.index("$ sudo rm -r /srv/idtrack-web/build\n") > moved
+    assert re.search(
+        r"^\| A graph's build, `/srv/idtrack-web/build` .* \| Removed once", setup_section("10.9"), re.MULTILINE
+    )
+
+
+#: Each kind of command of SETUP.md, section 10, that reaches a host outside the machine, and the form of the proxy
+#: that 10.2 gives it.
+PROXY_FORMS = {
+    r"\bapt-get (update|install)\b": 'Acquire::https::Proxy "<proxy>";',
+    r"\bsudo curl\b": "`sudo env https_proxy=<proxy> curl ...`",
+    r"\bgit (clone|fetch)\b": "`sudo git config --system http.proxy <proxy>`",
+    r"\bbuild_image\.sh\b": "`/etc/idtrack-web/proxy.env`",
+    r"--entrypoint idtrack\b": "`-e HTTPS_PROXY=<proxy> -e https_proxy=<proxy>`",
+    r"\bdocker compose up\b": '`"proxies": {"http-proxy": "<proxy>", "https-proxy": "<proxy>"}`',
+}
+
+
+def test_every_step_that_leaves_the_machine_has_its_proxy() -> None:
+    """Behind an outbound proxy (SETUP.md, 10.1), every kind of command of section 10 that reaches outside is given
+    the proxy in 10.2's list, and the weekly refresh reads the proxy the image's build is given."""
+    setup = (REPOSITORY / "SETUP.md").read_text(encoding="utf-8")
+    deploying = re.sub(r"\\\n\s+", " ", setup[setup.index("\n## 10. ") : setup.index("\n## 11. ")])
+    commands = "\n".join(line for line in deploying.splitlines() if line.lstrip().startswith("$ "))
+    proxy = setup_section("10.2")
+    proxy = proxy[proxy.index("**Behind an outbound proxy**") :]
+    proxy = proxy[: proxy.index("\n\n", proxy.index("\n- "))]
+    for kind, form in PROXY_FORMS.items():
+        assert re.search(kind, commands), kind
+        assert form in proxy, kind
+    assert "/etc/idtrack-web/proxy.env" in (DEPLOY / "vm" / "refresh_images.sh").read_text(encoding="utf-8")
+
+
+def test_the_guide_says_what_it_measured_and_where_a_date_comes_from() -> None:
+    """The memory three workers reached is said as it was measured (a rise that had not ended, not a plateau) in every
+    file that states it, and web/DESIGN.md cites it rather than a number of its own; a production failure reaches
+    someone (10.1 asks for a watch from outside); a release's date comes with IDTrack (section 3), as 10.11 and
+    web/DESIGN.md's "Release dates" say; SETUP's error answer has every key the api's errors have, in their order."""
+    stating = [DEPLOY / "compose.yaml", DEPLOY / "vm" / "check.sh", DEPLOY / "idtrack-web.env.example"]
+    stating += [DEPLOY / "vm" / "idtrack-web.env.example", DEPLOY / "systemd" / "idtrack-web.service"]
+    for path in stating:
+        text = path.read_text(encoding="utf-8")
+        assert "settle" not in text and "2 MB a minute at the end" in re.sub(r"\n\s*#\s*", " ", text), path
+    assert "settle" not in setup_section("10.7") and "about 2 MB a minute" in setup_section("10.7")
+    design = (REPOSITORY / "web" / "DESIGN.md").read_text(encoding="utf-8")
+    state_rule = design[design.index("- **The state rule**") :].split("\n", 1)[0]
+    assert "SETUP.md, 10.7" in state_rule and not re.search(r"\d+ %, reads ok|\d+ % of it", state_rule)
+    outside = setup_section("10.1")
+    assert "**Watching from outside**" in outside and "https://<domain>/api/v1/health" in outside
+    dates = setup_section("3")
+    assert "**A release IDTrack's table does not date.**" in dates and "`GET /api/v1/releases`" in dates
+    assert "IDTrack's `tools/README.md`" in dates and "the graphs no rebuild" in dates
+    assert 'section 3, "A release IDTrack\'s table does not date"' in setup_section("10.11")
+    release_dates = design[design.index("\n## Release dates") : design.index("\n## The path view")]
+    assert "SETUP.md, section 3" in release_dates
+    envelope = re.search(r'^\{"error":\{(.*)\}\}$', setup_section("8"), re.MULTILINE)
+    assert envelope is not None
+    assert re.findall(r'"(\w+)":', envelope[1]) == list(ErrorBody.model_fields)
