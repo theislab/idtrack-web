@@ -1101,6 +1101,7 @@ function Summary({
   const careCount = counted.find((c) => c.key === "care");
   const care = careCount?.value ?? 0;
   const symbolOf = (gene: string) => namesOfGene(names, gene)[0];
+  const countsWords = counts.map(([st, n]) => `${groupedInteger(n)} ${statusTitle(st).toLowerCase()}`).join(" · ");
   return (
     <section className="batch-summary" aria-label="What came back">
       {/* The strip: one cell per identifier in the order of the list; beside it the statuses counted, the answers
@@ -1115,33 +1116,11 @@ function Summary({
             .join(", ")}; the arrow keys move along them and Enter opens a row`}
         />
         <figcaption className="batch-strip-line__key">
-          <span className="batch-strip-line__counts">
-            {counts.map(([status, n], i) => (
-              <span key={status} className="nowrap">
-                {i ? <span className="batch-strip-line__dot"> · </span> : null}
-                <Mono>{groupedInteger(n)}</Mono> {statusTitle(status).toLowerCase()}
-              </span>
-            ))}
-          </span>
-          {care && careCount ? (
-            <button
-              type="button"
-              className="batch-care"
-              aria-pressed={careCount.on(filter)}
-              aria-label={`Show only the ${groupedInteger(care)} ${care === 1 ? "answer" : "answers"} that need care`}
-              onClick={() => {
-                show(showOnly(filter, careCount));
-              }}
-            >
-              <CellSwatch kind="care" />
-              <Mono>{groupedInteger(care)}</Mono> need care
-            </button>
-          ) : null}
           <HoverCard
             className="batch-key"
             triggerClassName="batch-key__button"
-            label="Key: the strip and what each status means"
-            trigger={<>Key</>}
+            label={`${countsWords}: the key of the strip and what each status means`}
+            trigger={<StatusCounts counts={counts} />}
           >
             <p className="batch-key__lead">
               One cell for each of the {groupedInteger(total)} identifiers, in the order of the list; pointing at a cell
@@ -1169,6 +1148,20 @@ function Summary({
               answer of <Mono>{endpoint}</Mono>.
             </p>
           </HoverCard>
+          {care && careCount ? (
+            <button
+              type="button"
+              className="batch-care"
+              aria-pressed={careCount.on(filter)}
+              onClick={() => {
+                show(showOnly(filter, careCount));
+              }}
+            >
+              <CellSwatch kind="care" />
+              <Mono>{groupedInteger(care)}</Mono> need care
+              <span className="visually-hidden">: show only these rows</span>
+            </button>
+          ) : null}
         </figcaption>
       </figure>
       <Expandable className="batch-counts" summary="How the batch was answered">
@@ -1219,6 +1212,20 @@ function Summary({
         </p>
       </Expandable>
     </section>
+  );
+}
+
+/** The statuses counted in words, the strip's key ("7 converted · 1 not found"). */
+function StatusCounts({ counts }: { counts: readonly [string, number][] }) {
+  return (
+    <span className="batch-strip-line__counts">
+      {counts.map(([status, n], i) => (
+        <span key={status} className="nowrap">
+          {i ? <span className="batch-strip-line__dot">· </span> : null}
+          <Mono>{groupedInteger(n)}</Mono> {statusTitle(status).toLowerCase()}
+        </span>
+      ))}
+    </span>
   );
 }
 

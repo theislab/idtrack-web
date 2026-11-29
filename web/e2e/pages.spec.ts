@@ -119,10 +119,9 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   // Panel a: each status's count, as the answer has it; the server's time from its header, as it sent it.
   const counts = new Map<string, number>();
   for (const r of parsed.results) counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
-  const legend = page.locator(".slegend");
-  for (const [status, n] of counts) {
-    await expect(legend.locator(".slegend__item", { hasText: statusTitle(status) })).toContainText(String(n));
-  }
+  const legend = page.locator(".batch-strip-line__counts");
+  for (const [status, n] of counts)
+    await expect(legend).toContainText(`${String(n)} ${statusTitle(status).toLowerCase()}`);
   // The api times every answer (Server-Timing); the page states the header of its own answer, as sent, with the unit
   // kept beside the number.
   const timing = /app;dur=([^,;]+)/.exec(response.headers()["server-timing"] ?? "");
@@ -407,8 +406,14 @@ test("names: the genes a name names, then the names of one of them", async ({ pa
   // The counts are said in the answer's one sentence.
   const verdict = page.locator(".names-verdict").first();
   await expect(verdict).toContainText(ids.length === 1 ? "names one gene" : `names ${String(ids.length)} genes`);
-  await expect(verdict).toContainText(`(${String(versions)} version`);
   const groups = matches.locator("tbody.names-gene");
+  // Each gene's row carries its count of versions; together they are the answer's versions.
+  if (ids.length <= 12) {
+    const counted = (await groups.locator(".names-gene__versions").allInnerTexts()).map((t) =>
+      Number(/\d+/.exec(t)?.[0]),
+    );
+    expect(counted.reduce((a, b) => a + b, 0)).toBe(versions);
+  }
   await expect(groups).toHaveCount(Math.min(ids.length, 12));
   const firstGene = (await groups.first().locator(".names-gene__id .mono").first().innerText()).trim();
   const latest = answer.matches
@@ -423,22 +428,24 @@ test("names: the genes a name names, then the names of one of them", async ({ pa
   // names one press back, both kept in the address.
   await expect(page.getByRole("region", { name: /^The names of / })).toHaveCount(1);
   await expect(page.getByRole("region", { name: /^The genes .+ names$/ })).toHaveCount(0);
+  // The choice of the two questions folds with the form once a question is answered: Change opens both.
+  await page.locator(".names-folded").getByRole("button", { name: "Change" }).click();
   await page.getByRole("radio", { name: "A name → its genes" }).click();
   await expect(page.getByRole("region", { name: /^The genes .+ names$/ })).toHaveCount(1);
-  // Every match is its version's exact releases in words on its gene's lane, as the api gives them.
+  // Every match is one stretch of its gene's lane, its exact releases in its name, as the api gives them.
   const first = page.getByRole("region", { name: /^The genes .+ names$/ });
   if (ids.length <= 12) {
-    // Each lane shows its first versions and the rest on a press.
-    for (const more of await first.locator(".names-exact__more").all()) await more.click();
-    await expect(first.locator(".names-exact__line")).toHaveCount(answer.matches.length);
-    const written = await first.locator(".names-exact__line").allInnerTexts();
-    for (const m of answer.matches) expect(written.some((w) => w.includes(releaseRanges(m.releases)))).toBe(true);
+    const stretches = first.locator(".names-hit");
+    await expect(stretches).toHaveCount(answer.matches.length);
+    const written = await stretches.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
+    for (const m of answer.matches)
+      expect(written.some((w) => w.includes(m.gene) && w.includes(releaseRanges(m.releases)))).toBe(true);
   }
   // What the databases call each gene at the graph's last release, asked of the server: in its head's card.
   await first.locator(".names-now__button").first().click();
   await expect(page.locator(".names-now .hovercard__card").first()).toContainText("At release");
   await page.keyboard.press("Escape");
-  const rows = first.locator("tr.names-lane-row");
+  const stretches = first.locator(".names-hit");
   if (!isPhone(info)) {
     // The answer asked by the link is brought into view (a smooth scroll): hover once the page stands still.
     await page.evaluate(
@@ -455,11 +462,13 @@ test("names: the genes a name names, then the names of one of them", async ({ pa
           check();
         }),
     );
-    // Pointing at the first gene's first lane names the first release of its first run on the scale.
-    await rows.first().hover();
-    const ofGene = answer.matches.filter((m) => m.gene.startsWith(`${firstGene}.`)).flatMap((m) => m.releases);
-    const edge = Number(await first.locator(".rscale__edge").first().innerText());
-    expect(ofGene).toContain(edge);
+    // Pointing at the first gene's first stretch gives its version and its exact releases in its note.
+    await stretches.first().hover();
+    const label = (await stretches.first().getAttribute("aria-label")) ?? "";
+    const match = answer.matches.find((m) => label.includes(`${m.gene} `));
+    expect(match, label).toBeDefined();
+    await expect(first.locator(".fig-note")).toContainText(releaseRanges(match?.releases ?? []));
+    await expect(first.locator(".fig-note")).toContainText(match?.gene ?? "?");
   }
   await expectAccessible(page);
   await shot(page, info, "23-names");
@@ -468,6 +477,7 @@ test("names: the genes a name names, then the names of one of them", async ({ pa
 test("names: nothing found, and an unknown gene", async ({ page }, info) => {
   await page.goto(`/names?organism=${data.organism}&name=NOT_A_NAME_AT_ALL&gene=ENSXXXG00000000000.1`);
   await expect(page.getByText(/No external database attaches the name NOT_A_NAME_AT_ALL/)).toBeVisible();
+  await page.locator(".names-folded").getByRole("button", { name: "Change" }).click();
   await page.getByRole("radio", { name: "A gene → its names" }).click();
   await expect(page).toHaveURL(/ask=names/);
   await expect(page.getByRole("alert")).toContainText("unknown_identifier");

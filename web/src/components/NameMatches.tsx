@@ -23,6 +23,7 @@ import { StepGlyph } from "./figure/glyphs";
 import { placeLabels, type PlacedLabel } from "./figure/labels";
 import { useRoving, type Roving } from "./figure/roving";
 import { useWidth } from "./figure/useWidth";
+import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Button, Link, Mono, TextInput } from "./ui";
 import { Plate } from "./figure/Plate";
 import { HoverCard } from "./v2/HoverCard";
@@ -179,11 +180,12 @@ function NamesRule({ description, gutter }: { description: GraphDescription; gut
     [description, gutter, width],
   );
   const bands = useMemo(() => assemblyBands(description), [description]);
+  const years = useYearRow(description.releases, width - gutter);
   return (
     <div ref={ref}>
-      <svg className="names-rule" width={width} height={44} aria-hidden="true">
+      <svg className="names-rule" width={width} height={44 + (years.length ? YEAR_ROW : 0)} aria-hidden="true">
         <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} />
-        <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[gutter, width]} />
+        <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[gutter, width]} years={years} />
       </svg>
     </div>
   );
@@ -621,18 +623,19 @@ function GenesNamed({
               <tr className="names-gene__head">
                 <th scope="rowgroup" colSpan={2}>
                   <span className="names-gene__line">
-                    <Link
-                      className="names-gene__id"
-                      to={href("/names", {
-                        ...address,
-                        organism,
-                        ask: "names",
-                        gene: group.versions[group.versions.length - 1] ?? group.gene,
-                        release: null,
-                      })}
-                    >
-                      <Mono strong>{group.gene}</Mono>
-                    </Link>
+                    <span className="names-gene__id">
+                      <Link
+                        to={href("/names", {
+                          ...address,
+                          organism,
+                          ask: "names",
+                          gene: group.versions[group.versions.length - 1] ?? group.gene,
+                          release: null,
+                        })}
+                      >
+                        <Mono strong>{group.gene}</Mono>
+                      </Link>
+                    </span>
                     <span className="names-gene__versions">
                       <Mono>{groupedInteger(group.versions.length)}</Mono>{" "}
                       {group.versions.length === 1 ? "version" : "versions"}

@@ -3,8 +3,9 @@
 // answer is kept for the session once (typing does not write it again), a row named in another row is reached by a
 // press, and a large insertion never holds the page. The summary and the tabs of the results.
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { data, expectAccessible, expectWholeAndTyped } from "./helpers";
+import { statusTitle } from "../src/lib/vocabulary";
 
 const list = () => data.batch.join("\n");
 
@@ -89,7 +90,7 @@ test("the answer is kept for the session once: typing in the list does not write
   await expect(page.locator(".batch-figure-head__line")).toBeVisible();
 });
 
-test("a row named in another row ('also the answer of #3') is reached by a press", async ({ page }) => {
+test("a row named in another row ('shared with #3') is reached by a press", async ({ page }) => {
   // The same identifier twice under two spellings shares its answer; a repeat of one identifier does not count.
   const ids = [...data.batch, data.batch[0] ?? "", data.batch[0]?.toLowerCase() ?? ""];
   await page.goto(`/batch?organism=${data.organism}`);
@@ -214,7 +215,10 @@ test("an item read as another item's copy opens the path of that item, whose ans
   await page.getByRole("button", { name: /^Convert/ }).click();
   const row = page.locator('tbody[data-row="1"]');
   await expect(row).toBeVisible();
-  test.skip(!(await row.locator(".b-id").innerText()).includes("read as"), "not read as a copy here");
+  test.skip(
+    !(await row.innerText()).includes("read as") && !(await row.innerText()).toLowerCase().includes("copy"),
+    "not read as a copy here",
+  );
   const word = /(Converted|Tie|No target|Not found|Unknown version|No conversion)/.exec(
     await row.locator(".b-status .status").first().innerText(),
   )?.[1];
@@ -246,51 +250,210 @@ test("the summary draws only the counts that hold rows; the others are one quiet
   await expect(page.getByRole("tabpanel")).toContainText("What the best paths crossed");
 });
 
-test("the status bar is exactly as wide as its column, whatever the shares, and the page never scrolls sideways", async ({
-  page,
-}) => {
-  // 497 / 1 / 2: a share of a few is drawn at its minimum width, taken from the others' room.
-  const lines = [
-    ...Array.from({ length: 497 }, () => data.symbol.identifier),
-    data.notFound.identifier,
-    data.unknownVersion.identifier,
-    data.unknownVersion.identifier,
-  ];
+/** A result as the strip must draw it, from the api's fields alone: no answer at the target, a tie, an answer with a
+ *  caution, an answer. */
+interface Answered {
+  query_id: string;
+  status: string;
+  no_target: boolean;
+  graph_id: string | null;
+  from_release: number | null;
+  to_release: number;
+  decided_by: string | null;
+  tie: boolean;
+  candidates: { best: boolean }[];
+  cautions: { tone: string }[];
+}
+const kindOf = (r: Answered) =>
+  r.no_target || !r.candidates.some((c) => c.best)
+    ? "none"
+    : r.status === "tie"
+      ? "tie"
+      : r.cautions.some((c) => c.tone !== "note")
+        ? "care"
+        : "answer";
+
+/** Convert a list on the page and return the api's answer of it. */
+async function convertList(page: Page, lines: readonly string[]): Promise<Answered[]> {
   await page.goto(`/batch?organism=${data.organism}`);
   await page.getByLabel("Identifiers", { exact: true }).fill(lines.join("\n"));
+  const answer = page.waitForResponse(
+    (r) =>
+      r.url().includes("/convert/batch") &&
+      (r.request().postDataJSON() as { explain?: boolean } | null)?.explain === true,
+  );
   await page.getByRole("button", { name: /^Convert/ }).click();
-  const bar = page.locator(".sbar");
-  await expect(bar).toBeVisible();
+  return ((await (await answer).json()) as { results: Answered[] }).results;
+}
+
+/** Each cell of the strip, by its index in the list: the kind its mark draws. */
+async function stripCells(page: Page): Promise<string[]> {
+  return page.locator(".strip__cells > g").evaluateAll((runs) => {
+    const out: string[] = [];
+    for (const g of runs) {
+      const from = Number(g.getAttribute("data-from"));
+      const to = Number(g.getAttribute("data-to"));
+      for (let i = from; i <= to; i++) out[i] = g.getAttribute("data-kind") ?? "";
+    }
+    return out;
+  });
+}
+
+test("the list's strip: one cell per identifier in the list's order, each its row's status and cautions", async ({
+  page,
+}) => {
+  const results = await convertList(page, data.batch);
+  await expect(page.locator(".strip__svg")).toBeVisible();
+  expect(await stripCells(page)).toEqual(results.map(kindOf));
+  // A press on a cell brings its row into view, opens it and focuses it.
+  const last = results.length - 1;
+  const svg = page.locator(".strip__svg");
+  const width = Number(await svg.getAttribute("width"));
+  await svg.click({ position: { x: ((last + 0.5) / results.length) * width, y: 9 } });
+  await expect(page.locator(`tbody[data-row="${String(last)}"] .batch-toggle`)).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(page.locator(`tbody[data-row="${String(last)}"] .batch-toggle`)).toBeFocused();
+  // One tab stop: the arrow keys move along the cells, Enter opens the row, a screen reader hears each cell.
+  const strip = page.getByRole("slider", { name: /^The list's/ });
+  await strip.focus();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await expect(strip).toHaveAttribute("aria-valuenow", "2");
+  await expect(strip).toHaveAttribute("aria-valuetext", new RegExp(`^#2 ${results[1]?.query_id ?? "?"}`));
+  await page.keyboard.press("Enter");
+  await expect(page.locator('tbody[data-row="1"] .batch-toggle')).toHaveAttribute("aria-expanded", "true");
+  // Colour only for meaning: no green on the page but the server's dot.
+  const green = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--state-ok)";
+    document.body.append(probe);
+    const ok = getComputedStyle(probe).color;
+    probe.remove();
+    return [...document.querySelectorAll("main *")]
+      .filter((e) => {
+        const c = getComputedStyle(e);
+        return [c.color, c.backgroundColor, c.fill, c.stroke, c.borderTopColor].includes(ok);
+      })
+      .map((e) => e.className.toString());
+  });
+  expect(green).toEqual([]);
+  await expectAccessible(page);
+});
+
+test("the strip is exactly as wide as its column at a thousand identifiers, and the page never scrolls sideways", async ({
+  page,
+}) => {
+  const lines = Array.from({ length: 1000 }, (_, i) => data.batch[i % data.batch.length] ?? "");
+  const results = await convertList(page, lines);
+  await expect(page.locator(".strip__svg")).toBeVisible();
+  expect(await stripCells(page)).toEqual(results.map(kindOf));
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
       .toBe(0);
-    const box = await bar.evaluate((e) => {
+    const box = await page.locator(".strip__svg").evaluate((e) => {
       const r = e.getBoundingClientRect();
-      const parent = (e.parentElement ?? e).getBoundingClientRect();
-      const segments = [...e.children].map((c) => c.getBoundingClientRect());
-      return {
-        left: r.left,
-        right: r.right,
-        parentRight: parent.right,
-        first: segments[0]?.left ?? 0,
-        last: segments[segments.length - 1]?.right ?? 0,
-        narrowest: Math.min(...segments.map((c) => c.width)),
-        count: segments.length,
-      };
+      const column = (e.closest(".batch-results") ?? e).getBoundingClientRect();
+      return { left: r.left, right: r.right, columnLeft: column.left, columnRight: column.right };
     });
-    expect(box.count, `three statuses at ${String(width)} px`).toBe(3);
-    expect(box.right).toBeLessThanOrEqual(box.parentRight + 0.5);
     expect(
-      Math.abs(box.first - box.left),
-      `the first segment starts at the bar's edge at ${String(width)} px`,
-    ).toBeLessThan(0.5);
+      Math.abs(box.left - box.columnLeft),
+      `the strip starts at the column's edge at ${String(width)} px`,
+    ).toBeLessThan(1);
     expect(
-      Math.abs(box.last - box.right),
-      `the last segment ends at the bar's edge at ${String(width)} px`,
-    ).toBeLessThan(0.5);
-    expect(box.narrowest).toBeGreaterThanOrEqual(2.9);
+      Math.abs(box.right - box.columnRight),
+      `the strip ends at the column's edge at ${String(width)} px`,
+    ).toBeLessThan(1);
+  }
+});
+
+test("the table says once what holds for every row: the status's word for a screen reader, no empty column", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const results = await convertList(page, data.batch);
+  const table = page.getByRole("region", { name: /^Results: / });
+  await expect(table).toBeVisible();
+  for (const [i, r] of results.entries()) {
+    const status = page.locator(`tbody[data-row="${String(i)}"] td.b-status`);
+    // A converted answer is its glyph; every other status is written; a screen reader hears the word either way.
+    await expect(status).toContainText(statusTitle(r.status));
+    const seen = await status.evaluate((e) => {
+      const visible = (n: Node): string =>
+        n instanceof Element && n.classList.contains("visually-hidden")
+          ? ""
+          : n.nodeType === 3
+            ? (n.textContent ?? "")
+            : [...n.childNodes].map(visible).join("");
+      return visible(e).trim();
+    });
+    if (r.status === "converted") expect(seen).toBe("●");
+    else expect(seen).toContain(statusTitle(r.status));
+    // A row with a caution shows it.
+    if (r.cautions.some((c) => c.tone !== "note"))
+      await expect(
+        page.locator(`tbody[data-row="${String(i)}"] td.b-evidence .evidence__glyph--caution`).first(),
+      ).toBeVisible();
+  }
+  // A column whose every cell would be empty is not drawn; its name stays in Filter and sort.
+  const decided = results.some((r) => r.decided_by !== null || r.tie);
+  await expect(table.getByRole("columnheader", { name: "Decided by" })).toHaveCount(decided ? 1 : 0);
+  if (!decided) {
+    await page.getByRole("button", { name: /^Filter and sort/ }).click();
+    await expect(page.locator(".batch-tools")).toContainText("Decided by");
+  }
+  // A row without a caution says at most nine words at 1440 px: its place, its identifier, its gene and name, what
+  // it shares.
+  for (const [i, r] of results.entries()) {
+    if (r.cautions.some((c) => c.tone !== "note")) continue;
+    const text = await page
+      .locator(`tbody[data-row="${String(i)}"] > tr`)
+      .first()
+      .evaluate((e) => {
+        // What a sighted reader sees (text kept for a screen reader is not counted).
+        const visible = (n: Node): string =>
+          n instanceof Element && n.classList.contains("visually-hidden")
+            ? " "
+            : n.nodeType === 3
+              ? (n.textContent ?? "")
+              : [...n.childNodes].map(visible).join(" ");
+        return visible(e);
+      });
+    const words = text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+    expect(words.length, text).toBeLessThanOrEqual(9);
+  }
+  // No caption under the table: how to read it heads Filter and sort.
+  await expect(page.locator(".batch-table > .fig-caption")).toHaveCount(0);
+});
+
+test("through the releases: one thread for each row with a path, from its read release to its target", async ({
+  page,
+}) => {
+  const results = await convertList(page, data.batch);
+  await page.getByRole("tab", { name: "Through the releases" }).click();
+  const withPath = results
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => r.graph_id !== null && r.candidates.some((c) => c.best));
+  const threads = page.locator(".threads__thread");
+  await expect(threads).toHaveCount(withPath.length);
+  expect(await threads.evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-row"))))).toEqual(
+    withPath.map(({ i }) => i),
+  );
+  // A press on a thread opens its row in the table.
+  const first = withPath[0];
+  if (first) {
+    const svg = page.locator(".threads__svg");
+    const height = Number(await svg.getAttribute("height"));
+    const width = Number(await svg.getAttribute("width"));
+    await svg.click({ position: { x: width - 4, y: height / withPath.length / 2 } });
+    await expect(page.getByRole("tab", { name: /^Table/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(`tbody[data-row="${String(first.i)}"] .batch-toggle`)).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
   }
 });
 
@@ -400,6 +563,8 @@ test("one result, one count on every tab: an identifier the graph did not match 
   await expect(page.getByRole("group", { name: "Show the rows by read" })).toContainText(`not read ${String(none)}`);
   await page.getByRole("tab", { name: "Through the releases" }).click();
   await expect(page).toHaveURL(/view=releases/);
+  // The releases read at, with their counts, are in the plate's More.
+  await page.locator(".batch-threads").getByRole("button", { name: "More about this figure" }).click();
   const line = page.locator(".batch-readat__data").first();
   await expect(line).toContainText(`${String(none)} read at no release`);
   for (const [release, n] of byRelease) await expect(line).toContainText(`${String(release)} (${String(n)})`);

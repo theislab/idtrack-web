@@ -9,7 +9,7 @@ import {
   answerWords,
   cellAt,
   cellBox,
-  cellKind,
+  stripKind,
   cellText,
   stripLayout,
   stripRuns,
@@ -119,7 +119,7 @@ export function BatchStrip({
   const { ref, width } = useWidth<HTMLDivElement>(960);
   const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
   const layout = useMemo(() => stripLayout(rows.length, width, dpr), [rows.length, width, dpr]);
-  const kinds = useMemo(() => rows.map(cellKind), [rows]);
+  const kinds = useMemo(() => rows.map(stripKind), [rows]);
   const lit = useLitKey();
   const litCells = useMemo(
     () => (lit === null ? [] : rows.filter((r) => litKey(r.result.query_id) === lit).map((r) => r.index)),

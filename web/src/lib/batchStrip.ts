@@ -12,7 +12,7 @@ export type CellKind = "answer" | "care" | "tie" | "none";
 
 /** The kind of a row's cell: no answer at the target (none of the targets asked for: `answers` is empty), a tie, an
  *  answer with a caution in its evidence, an answer. */
-export function cellKind(row: Pick<BatchRow, "answers" | "care" | "result">): CellKind {
+export function stripKind(row: Pick<BatchRow, "answers" | "care" | "result">): CellKind {
   if (!row.answers.length) return "none";
   if (row.result.status === "tie") return "tie";
   return row.care ? "care" : "answer";

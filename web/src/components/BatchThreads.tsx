@@ -19,6 +19,7 @@ import { Bands, ReleaseTicks } from "./figure/axis";
 import { assemblyBands, releaseScale, type ReleaseScale } from "./figure/releases";
 import { useDismiss, useHover } from "./figure/roving";
 import { useWidth } from "./figure/useWidth";
+import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Mono } from "./ui";
 
 /** The words of a knot's glyph, for its note. */
@@ -313,11 +314,12 @@ export function ThreadsRule({ description }: { description: GraphDescription }) 
   const { ref, width } = useWidth<HTMLDivElement>(960);
   const scale = useMemo(() => releaseScale(description.releases, 0, width), [description, width]);
   const bands = useMemo(() => assemblyBands(description), [description]);
+  const years = useYearRow(description.releases, width);
   return (
     <div ref={ref}>
-      <svg className="threads__rule" width={width} height={44} aria-hidden="true">
+      <svg className="threads__rule" width={width} height={44 + (years.length ? YEAR_ROW : 0)} aria-hidden="true">
         <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} ranges />
-        <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[0, width]} />
+        <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[0, width]} years={years} />
       </svg>
     </div>
   );
