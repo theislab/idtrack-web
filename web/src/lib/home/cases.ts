@@ -6,7 +6,7 @@
 import type { ConversionResult, PathStep } from "../../api/types";
 import { databaseLabel } from "../databases";
 import { crossesAssembly } from "../path/assembly";
-import { journeySteps, stableId } from "../path/steps";
+import { ensemblSteps, journeySteps, stableId, type EnsemblStep } from "../path/steps";
 import { otherMeaningGenes, type CaseKind } from "./caseKinds";
 import { plural } from "../numbers";
 
@@ -113,13 +113,18 @@ export const KIND_TEXT: Record<CaseKind, KindText> = {
 const isHistory = (s: PathStep) => s.kind === "history" || s.kind === "self_loop";
 /** A history step's releases in Ensembl's direction ("64→65"). */
 const releasesOf = (s: PathStep) => `${s.old_release ?? "—"}→${s.new_release ?? "—"}`;
+/** A replacement in Ensembl's direction, whichever way the walk went: the earlier id, replaced by the later. */
+const replacement = (e: EnsemblStep) =>
+  `${e.earlier ? stableId(e.earlier) : "An id"} replaced by ${stableId(e.later)} at ${releasesOf(e.step)}.`;
 /** The step of the most other ids by a count (`splits` or `merges`), the first of the path where equal. */
 const widest = (steps: readonly PathStep[], by: "splits" | "merges") =>
   steps.reduce<PathStep | undefined>((top, s) => (s[by] > (top?.[by] ?? 0) ? s : top), undefined);
 
 /** What a case's answer shows, in the shortest true sentence read from its fields (the gallery card's line under its
  *  sketch; the rest is in the card's (i) and the answer): what Ensembl recorded on the best path that makes it a case
- *  of its kind, or what IDTrack did. `assemblyName` names an assembly by its key, as the graph names it. */
+ *  of its kind, or what IDTrack did. Every history step is told in Ensembl's direction, whichever way the walk went
+ *  (`ensemblSteps`: the event's earlier id first; its splits and merges are Ensembl's own). `assemblyName` names an
+ *  assembly by its key, as the graph names it. */
 export function caseLine(kind: CaseKind, result: ConversionResult, assemblyName: (key: number) => string): string {
   const steps = journeySteps(result);
   const history = steps.filter(isHistory);
@@ -136,8 +141,8 @@ export function caseLine(kind: CaseKind, result: ConversionResult, assemblyName:
       return `${plural(versions.length, "new version")}${span}.`;
     }
     case "replaced": {
-      const step = history.find((s) => s.reason === "replaced");
-      return step ? `Replaced by ${stableId(step.target)} at ${releasesOf(step)}.` : "Replaced by another id.";
+      const step = ensemblSteps(result).find((e) => isHistory(e.step) && e.step.reason === "replaced");
+      return step ? replacement(step) : "Replaced by another id.";
     }
     case "split": {
       const step = widest(history, "splits");
@@ -174,4 +179,19 @@ export function caseLine(kind: CaseKind, result: ConversionResult, assemblyName:
     case "refused":
       return "A step between the mitochondrial genome and a nuclear gene is refused.";
   }
+}
+
+/** What a card's answer is beside its kind, where its kind does not say it: a tie of several genes (or ids), or genes
+ *  reached without an id in the database asked (`asked`, the query's: "No VGNC Symbol at 115."), read from the
+ *  answer's status. A card of the kinds that are such an answer (a tie, a retired gene) says nothing more. */
+export function answerWords(kind: CaseKind, result: ConversionResult, asked: string | null): string | null {
+  if (kind === "tie" || kind === "retired") return null;
+  const best = result.candidates.filter((c) => c.best);
+  const genes = new Set(best.map((c) => stableId(c.gene))).size;
+  const ties = result.tie ? (genes > 1 ? `${plural(genes, "gene")} tie` : `${plural(best.length, "id")} tie`) : null;
+  if (result.status === "no_target") {
+    const database = asked === null ? "id in the database asked" : databaseLabel(asked);
+    return `No ${database} at ${String(result.to_release)}${ties ? `; ${ties}` : ""}.`;
+  }
+  return result.status === "tie" && ties ? `${ties[0]?.toUpperCase() ?? ""}${ties.slice(1)}.` : null;
 }

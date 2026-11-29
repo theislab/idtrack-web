@@ -1,108 +1,9 @@
-// The geometry of the Convert page's first figure, which journeys it draws when the room holds fewer than all, and the
-// words of its sets. The answers come from the server's showcase of the graph (lib/showcase.ts), one answer for the
-// whole figure; nothing is converted on the page.
-//
-// The figure always names its rows. Where the hero's room cannot hold every journey at a named pitch, it draws fewer
-// journeys, chosen by one rule (`chooseJourneys`), never all of them without their names. The assembly bands run from
-// their names down to the axis as one column each; each set of journeys stands in them under its words, which are set
-// on a halo of the paper so that no band edge or guide crosses them.
+// Which journeys Explore's first figure draws when the room holds fewer than all (one rule, `chooseJourneys`), how its
+// sets are ranked and filtered, and the words of its sets. The answers come from the server's showcase of the graph
+// (lib/showcase.ts), one answer for the whole figure; nothing is converted on the page.
 import { byConvolution, convolution } from "../path/steps";
 import { isEnsembl } from "../databases";
 import type { JourneySet, SetReading } from "./journeys";
-
-/** The height of one line of the figure's words (sets, events). */
-const LINE = 15;
-/** The least pitch of a row: a pointer's target of 24 px (WCAG 2.5.8). */
-export const ROW = 24;
-/** The largest pitch a figure takes to fill its room (more air stands around the figure instead). */
-export const ROW_MAX = 32;
-
-/** The names of the assembly bands: inside the bands, and a second line for a band too narrow for its name. */
-const BANDS_HEAD = 34;
-/** The axis under the rows. */
-const AXIS = 34;
-/** Air above a set's words, and under a set's rows. */
-const SET_AIR = 6;
-const AFTER = 3;
-/** The line of the release-wide events: a little air under the bands' names, then the lines. */
-const EVENT_LINE = 16;
-
-export interface JourneysLayout {
-  /** The rows of each set drawn, in order. */
-  sets: readonly number[];
-  /** The lines each set's words take (1 where they fit the width; more where they wrap). */
-  setLines: readonly number[];
-  /** The lines of the release-wide events' marks under the bands' names (0: none drawn). */
-  events: number;
-  /** The height the figure fills: its rows take the pitch that fills it, within ROW and ROW_MAX. */
-  fit: number;
-}
-
-/** The height of the figure's parts that do not grow with its rows. */
-function fixedHeight(sets: number, setLines: readonly number[], events: number): number {
-  let h = BANDS_HEAD + (events ? 4 + EVENT_LINE * events : 0) + AXIS;
-  for (let s = 0; s < sets; s++) h += SET_AIR + LINE * Math.max(1, setLines[s] ?? 1) + 4 + AFTER;
-  return h;
-}
-
-/** The figure's geometry. Above the rows, the bands' names (inside a band where it has room, else on a second line),
- *  then the line of the release-wide events' marks, then each set: its words, its rows; under them the axis. */
-export function journeysGeometry(layout: JourneysLayout) {
-  const rows = layout.sets.reduce((t, n) => t + n, 0);
-  const linesOf = (s: number) => Math.max(1, layout.setLines[s] ?? 1);
-  const fixed = fixedHeight(layout.sets.length, layout.setLines, layout.events);
-  const row = Math.max(ROW, Math.min(ROW_MAX, Math.floor((layout.fit - fixed) / Math.max(1, rows))));
-  const eventsRow = layout.events ? 4 + EVENT_LINE * layout.events : 0;
-  const head = BANDS_HEAD + eventsRow;
-  /** The paper above a set's rows: air, its words, a little air. */
-  const setGap = (s: number) => SET_AIR + LINE * linesOf(s) + 4;
-  const setOf: number[] = layout.sets.flatMap((n, s) => Array.from({ length: n }, () => s));
-  const firstOf: number[] = [];
-  const setTops: number[] = [];
-  let y = head;
-  let j = 0;
-  layout.sets.forEach((n, s) => {
-    setTops.push(y);
-    firstOf.push(j);
-    y += setGap(s) + n * row + AFTER;
-    j += n;
-  });
-  const bottom = y;
-  /** The top of a set's words (the air above them included). */
-  const setTop = (s: number) => setTops[s] ?? head;
-  /** The baseline of a set's first line of words. */
-  const setBaseline = (s: number) => setTop(s) + SET_AIR + 11;
-  /** The block of a set's rows: from the top of its first row to the bottom of its last. */
-  const blockTop = (s: number) => setTop(s) + setGap(s);
-  const blockBottom = (s: number) => blockTop(s) + (layout.sets[s] ?? 0) * row;
-  /** The top of row k. */
-  const rowTop = (k: number) => {
-    const s = setOf[k] ?? 0;
-    return blockTop(s) + (k - (firstOf[s] ?? 0)) * row;
-  };
-  /** The y of row k's line. */
-  const lineY = (k: number) => rowTop(k) + row / 2;
-  /** The baseline of the n-th line of the release-wide events. */
-  const eventY = (line: number) => BANDS_HEAD + 4 + EVENT_LINE * line + 11;
-  return {
-    row,
-    bandsHead: BANDS_HEAD,
-    eventsRow,
-    head,
-    rows,
-    height: bottom + AXIS,
-    bottom,
-    axisY: bottom + 4,
-    setTop,
-    setBaseline,
-    blockTop,
-    blockBottom,
-    rowTop,
-    lineY,
-    eventY,
-    setOf: (k: number) => setOf[k] ?? 0,
-  };
-}
 
 /** The least rows a set kept shows: two of its journeys (all, where it has fewer), so that a set reads as a set. */
 const SET_LEAST = 2;
@@ -189,12 +90,13 @@ export function filteredSets<T extends JourneySet>(sets: readonly T[], filter: J
     .map((set, s) => ({ ...set, journeys: set.journeys.map((j) => ({ ...j, set: s })) }));
 }
 
-/** The filters a reader is offered for these sets: every journey, then each kind that keeps at least one (a choice
- *  that would empty the figure is not a choice), in the filter's order. */
+/** The filters a reader is offered for these sets: every journey, then each kind that keeps some of them but not all
+ *  (a choice that would empty the figure, or keep it as it is, leads nowhere new), in the filter's order. Where no kind
+ *  is left, "all" alone, and the figure draws no filter. */
 export function filterChoices(sets: readonly JourneySet[]): JourneyFilter[] {
   const kinds: JourneyFilter[] = ["events", "bridges", "back", "databases"];
   const journeys = sets.flatMap((set) => set.journeys);
-  return ["all", ...kinds.filter((k) => journeys.some((j) => keeps(k, j)))];
+  return ["all", ...kinds.filter((k) => journeys.some((j) => keeps(k, j)) && !journeys.every((j) => keeps(k, j)))];
 }
 
 /** What a figure costs: the part that does not grow with its sets and rows, each set's words, and a row. */
@@ -234,16 +136,6 @@ export function chooseJourneys<T extends JourneySet>(
   );
   const shares = apportion(sizes, rows);
   return kept.map((set, s) => ({ ...set, journeys: set.journeys.slice(0, shares[s] ?? 1) }));
-}
-
-/** The words and air a set's head takes. */
-export function setHeight(lines: number): number {
-  return SET_AIR + LINE * Math.max(1, lines) + 4 + AFTER;
-}
-
-/** The bands' names, `events` lines of release-wide events and the axis. */
-export function headHeight(events: number): number {
-  return BANDS_HEAD + (events ? 4 + EVENT_LINE * events : 0) + AXIS;
 }
 
 /** A set's parameters in words first, as a short line with the figure's arrow: what is read, at which release, and

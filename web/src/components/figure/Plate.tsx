@@ -48,6 +48,9 @@ export interface PlateProps {
   summary?: string;
   /** The plate's own class, for its page's layout (never a frame: a plate has none). */
   className?: string;
+  /** Where the signature line stands: under the drawing, or at the plate's head for a figure taller than the window
+   *  (its Key is then found before the drawing). */
+  signAt?: "foot" | "head";
   /** The drawing. */
   children: ReactNode;
 }
@@ -84,6 +87,7 @@ export function Plate({
   rule,
   summary,
   className = "",
+  signAt = "foot",
   children,
 }: PlateProps) {
   const ruleRef = useViewName("release-rule", rule !== undefined);
@@ -110,6 +114,38 @@ export function Plate({
       window.removeEventListener("resize", measure);
     };
   }, [open, hasKey]);
+  const sign = (
+    <figcaption className="plate__sign" ref={signRef}>
+      {hasKey ? (
+        <button
+          type="button"
+          className="plate__key"
+          aria-expanded={open}
+          aria-controls={open ? legendId : undefined}
+          onClick={() => {
+            setKeysOpen(!open);
+            if (open) figure.current?.removeAttribute("data-lit-glyph");
+          }}
+        >
+          <KeyGlyph />
+          Key
+        </button>
+      ) : null}
+      <span className="plate__claim">{claim}</span>
+      {more !== undefined ? fold.toggle : null}
+      <span className="plate__request mono">
+        {cut === request ? (
+          request
+        ) : (
+          <>
+            <span aria-hidden="true">{cut}</span>
+            <span className="visually-hidden">{request}</span>
+          </>
+        )}
+      </span>
+      {more !== undefined ? fold.rest(more, "plate__more") : null}
+    </figcaption>
+  );
   const legendPanel =
     hasKey && open ? (
       <div
@@ -130,6 +166,8 @@ export function Plate({
   return (
     <figure className={`plate ${className}`} ref={figure}>
       {summary ? <p className="visually-hidden">{summary}</p> : null}
+      {signAt === "head" ? sign : null}
+      {signAt === "head" ? legendPanel : null}
       {controls !== undefined ? <div className="plate__controls">{controls}</div> : null}
       <div className="plate__drawing">{children}</div>
       {rule !== undefined ? (
@@ -137,37 +175,8 @@ export function Plate({
           {rule}
         </div>
       ) : null}
-      <figcaption className="plate__sign" ref={signRef}>
-        {hasKey ? (
-          <button
-            type="button"
-            className="plate__key"
-            aria-expanded={open}
-            aria-controls={open ? legendId : undefined}
-            onClick={() => {
-              setKeysOpen(!open);
-              if (open) figure.current?.removeAttribute("data-lit-glyph");
-            }}
-          >
-            <KeyGlyph />
-            Key
-          </button>
-        ) : null}
-        <span className="plate__claim">{claim}</span>
-        {more !== undefined ? fold.toggle : null}
-        <span className="plate__request mono">
-          {cut === request ? (
-            request
-          ) : (
-            <>
-              <span aria-hidden="true">{cut}</span>
-              <span className="visually-hidden">{request}</span>
-            </>
-          )}
-        </span>
-        {more !== undefined ? fold.rest(more, "plate__more") : null}
-      </figcaption>
-      {legendPanel}
+      {signAt === "foot" ? sign : null}
+      {signAt === "foot" ? legendPanel : null}
     </figure>
   );
 }

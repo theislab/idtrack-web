@@ -8,9 +8,8 @@
 // logarithm, and no mark has a length that would depend on where the axis begins. A count of zero has no place on a
 // logarithmic axis: it is written, with no dot.
 import docs from "../../generated/idtrack_docs.json";
-import { countDecades } from "../../lib/explore/countAxis";
+import { countDecades, countName } from "../../lib/explore/countAxis";
 import { groupedInteger } from "../../lib/numbers";
-import { spaced } from "../../lib/vocabulary";
 import { Prose } from "../ui";
 import { Expandable } from "../v2/Expandable";
 
@@ -33,7 +32,7 @@ export function CountsFigure({ counts }: { counts: Record<string, number> }) {
         {entries.map(([key, value]) => {
           return (
             <li key={key} className="counts__row">
-              <span className="counts__name">{spaced(key)}</span>
+              <span className="counts__name">{countName(key)}</span>
               <span className="counts__track" aria-hidden="true">
                 {ticks.map((k) => (
                   <span key={k} className="counts__grid" style={{ left: `${((k - low) / decades) * 100}%` }} />
@@ -68,7 +67,9 @@ export function CountsFigure({ counts }: { counts: Record<string, number> }) {
         <dl className="counts__meanings">
           {named.map(([key, meaning]) => (
             <div key={key}>
-              <dt>{spaced(key)}</dt>
+              <dt>
+                {countName(key)} <span className="mono muted">{key}</span>
+              </dt>
               <dd>
                 <Prose text={meaning} />
               </dd>
@@ -78,7 +79,7 @@ export function CountsFigure({ counts }: { counts: Record<string, number> }) {
         {unnamed.length ? (
           <p className="counts__unnamed small">
             IDTrack names {unnamed.length === 1 ? "one count" : `${String(unnamed.length)} counts`} of its build without
-            saying more of {unnamed.length === 1 ? "it" : "them"}: {unnamed.map((k) => spaced(k)).join(", ")}.
+            saying more of {unnamed.length === 1 ? "it" : "them"}: {unnamed.map(countName).join(", ")}.
           </p>
         ) : null}
       </Expandable>

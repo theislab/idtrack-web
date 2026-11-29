@@ -136,26 +136,6 @@ export function reasonCounts(steps: readonly FigureStep[], order: readonly strin
   return [...counts.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
 }
 
-/** A gene's label beside the one before it: its version alone (".6") where the stable id is the same, else the id. */
-export function shortLabel(id: string, previous: string | null): string {
-  const dot = id.lastIndexOf(".");
-  if (dot > 0 && previous !== null) {
-    const base = id.slice(0, dot);
-    const previousDot = previous.lastIndexOf(".");
-    if (previousDot > 0 && previous.slice(0, previousDot) === base) return id.slice(dot);
-  }
-  return id;
-}
-
-/** The figure's height for a number of lanes: fixed before the answer arrives, so nothing moves when it is drawn. */
-export function figureHeight(lanes = 1, product = false): number {
-  return 248 + (lanes - 1) * 44 + (product ? PRODUCT_ROOM : 0);
-}
-
-/** The room of the track of the running product of Ensembl's scores under the score track (Explore's journey up
- *  close). */
-export const PRODUCT_ROOM = 72;
-
 /** The product of Ensembl's scores along the path after each history step (a step without a score counts 1.0), by the
  *  step's number: how the candidate's score builds up, step by step. The page's own arithmetic: its last digit can
  *  differ from the engine's (the order of the multiplications), so it is written shortened (sketch.ts,
@@ -169,12 +149,4 @@ export function runningProduct(steps: readonly FigureStep[]): Map<number, number
     products.set(s.number, product);
   }
   return products;
-}
-
-/** The gene before gene `i` on its own lane (the last that ends before it starts), or null: a lane's label is read
- *  against it, never against the gene before it in the path (a bridge can join two ids on different lanes). */
-export function previousOnLane(genes: readonly FigureGene[], i: number): FigureGene | null {
-  const g = genes[i];
-  if (!g) return null;
-  return genes.filter((o) => o.lane === g.lane && o.last < g.first).sort((a, b) => b.last - a.last)[0] ?? null;
 }

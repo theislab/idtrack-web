@@ -47,21 +47,6 @@ export function textWidth(text: string, size = FIG_TEXT, face: Face = "mono", we
   return width;
 }
 
-/** Words set on as many lines of at most `width` pixels as they need (a word is never cut). */
-export function wrapWords(text: string, width: number, size = FIG_TEXT, face: Face = "sans"): string[] {
-  const lines: string[] = [];
-  let line = "";
-  for (const word of text.split(" ")) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && textWidth(next, size, face) > width) {
-      lines.push(line);
-      line = word;
-    } else line = next;
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
 /** An identifier shortened to `room` characters, cut in its middle so that its start and its end (the version) stay
  *  readable ("ENSSSCG…08047.2"); `null` when not even six characters fit. Only identifiers are cut, never words. */
 export function middleCut(text: string, room: number): string | null {

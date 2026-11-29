@@ -7,11 +7,11 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CaseGallery } from "../src/components/explore/CaseGallery";
 import { galleryKey } from "../src/components/explore/caseKey";
-import { figureHeight, figureModel, PRODUCT_ROOM, runningProduct } from "../src/lib/explore/figureModel";
+import { figureModel, runningProduct } from "../src/lib/explore/figureModel";
 import { activeRuns, CASE_SKETCH, lastRelease, shortProduct } from "../src/lib/explore/sketch";
 import { storiesOf } from "../src/lib/explore/gallery";
 import { evidenceOf } from "../src/lib/evidence";
-import { KIND_TEXT } from "../src/lib/home/cases";
+import { answerWords, KIND_TEXT } from "../src/lib/home/cases";
 import { pythonFloat } from "../src/lib/numbers";
 import { lineageOf } from "../src/lib/path/lineage";
 import { pathKeyOf } from "../src/components/path/key";
@@ -19,7 +19,22 @@ import { stepSentence } from "../src/lib/path/steps";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import type { PathStep } from "../src/api/types";
-import { conversions, description, showcaseResponse, vocabularyResponse } from "./fixtures";
+import { conversions, description, showcaseOf, showcaseResponse, vocabularyResponse } from "./fixtures";
+import { JourneysFigure, type JourneysDrawn } from "../src/components/explore/JourneysFigure";
+import { ErrorPanel } from "../src/components/ErrorPanel";
+import { ApiError } from "../src/api/client";
+import {
+  alikeSets,
+  journeyList,
+  journeySets,
+  journeysCountWords,
+  journeysIn,
+  mirroredSets,
+  rowCountWords,
+  type Journey,
+} from "../src/lib/home/journeys";
+import { stableRuns } from "../src/lib/home/journeyModel";
+import { rankedSets } from "../src/lib/home/useJourneys";
 
 afterEach(cleanup);
 
@@ -33,7 +48,7 @@ describe("the gallery of cases", () => {
   // The cases a sketch draws (a gene that answers nothing asks for its life first: it is drawn by its own test).
   const drawn = told.cases.filter((c) => c.result && lineageOf(c.result));
 
-  it("draws every case's answer as its thread in miniature, each in a box of one height, its cautions in view", () => {
+  it("draws every case's answer by the path drawing at row scale, each in a box of one height, its cautions in view", () => {
     expect(drawn.length).toBeGreaterThan(5);
     render(
       <VocabularyContext.Provider value={vocabulary}>
@@ -46,17 +61,19 @@ describe("the gallery of cases", () => {
       const result = drawn[i]?.result;
       if (!result) throw new Error("no answer");
       const model = lineageOf(result);
-      // One sketch, the answer's own: a knot for each mark of its lineage, in the order of the walk.
+      // One drawing, the answer's own at row scale, in the box every card gives it: a knot for each mark of its
+      // lineage, in the order of the walk.
       const sketches = card.querySelectorAll("svg.sketch");
       expect(sketches).toHaveLength(1);
       const sketch = sketches[0];
-      expect(sketch?.getAttribute("height")).toBe(String(CASE_SKETCH.HEIGHT));
+      expect(sketch?.getAttribute("data-scale")).toBe("row");
+      expect(card.querySelector<HTMLElement>(".case__drawing")?.style.height).toBe(`${String(CASE_SKETCH.HEIGHT)}px`);
       expect([...(sketch?.querySelectorAll(".pd-knot") ?? [])].map((k) => k.getAttribute("data-knot"))).toEqual(
         model?.knots.map((k) => k.key),
       );
       // Every caution of its answer stands on the card, none folded, by its one sentence that says why.
       const cautions = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
-      const shown = [...card.querySelectorAll(".case__evidence li")].map((li) => li.textContent.trim());
+      const shown = [...card.querySelectorAll(".case__cautions li")].map((li) => li.textContent.trim());
       expect(shown).toHaveLength(cautions.length);
       for (const c of cautions) expect(shown.some((t) => t.includes(c.line.replace(/`/g, "")))).toBe(true);
     });
@@ -68,7 +85,7 @@ describe("the gallery of cases", () => {
   it("has a key of exactly the marks its sketches draw", () => {
     const results = drawn.flatMap((c) => (c.result ? [c.result] : []));
     const keys = galleryKey(results, false).map((e) => e.key);
-    expect(keys).toEqual(pathKeyOf(results, "mini").map((e) => e.key));
+    expect(keys).toEqual(pathKeyOf(results, "row").map((e) => e.key));
     expect(keys).toContain("read");
     expect(keys.includes("ended")).toBe(false);
     expect(new Set(galleryKey(results, true).map((e) => e.key))).toContain("ended");
@@ -120,10 +137,6 @@ describe("the replay's running product", () => {
     expect(shortProduct("1.0")).toBe("1.0");
     expect(shortProduct("0.1999999")).toBe("0.199999…");
   });
-
-  it("has room of its own under the score track", () => {
-    expect(figureHeight(2, true) - figureHeight(2)).toBe(PRODUCT_ROOM);
-  });
 });
 
 describe("the replay's sentences", () => {
@@ -152,5 +165,116 @@ describe("the replay's sentences", () => {
     expect(stepSentence(step("identity"))).toBe("At release 48: the gene is its own answer.");
     expect(stepSentence(step("bridge_far"))).toMatch(/^At release 48: the walk enters/);
     expect(stepSentence({ ...step("entry"), release: null })).toBe("The identifier is read as the gene it names.");
+  });
+});
+
+describe("the journeys' figure", () => {
+  const graph = description("homo_sapiens");
+  const sets = rankedSets(journeySets(showcaseResponse()));
+  const vocabulary = readVocabulary(vocabularyResponse());
+
+  it("says the count its caption says: the journeys drawn of those held, and the rows they take", () => {
+    for (const fit of [260, 420, 640]) {
+      let drawn: JourneysDrawn | null = null;
+      render(
+        <VocabularyContext.Provider value={vocabulary}>
+          <JourneysFigure
+            graph={graph}
+            sets={sets}
+            fit={fit}
+            held={{ all: journeyList(sets).length, filtered: false }}
+            onDrawn={(d) => {
+              drawn = d;
+            }}
+          />
+        </VocabularyContext.Provider>,
+      );
+      const told = drawn as JourneysDrawn | null;
+      if (!told) throw new Error("nothing drawn");
+      // The caption's count, built as Journeys.tsx builds it from what the figure told it.
+      const caption = journeysCountWords({
+        all: journeyList(sets).length,
+        kept: journeyList(sets).length,
+        drawn: told.drawn < told.of ? told.drawn : null,
+        rows: told.rows,
+        filtered: false,
+      });
+      const label = document.querySelector(".journeys__plot")?.getAttribute("aria-label") ?? "";
+      expect(label.startsWith(`${caption} journeys of the Homo sapiens graph`)).toBe(true);
+      const numbers = (text: string) => (text.match(/\d+/g) ?? []).map(Number);
+      expect(numbers(label).slice(0, numbers(caption).length)).toEqual(numbers(caption));
+      // Where rows hold more than one journey, the label says how many rows they take, as many as it draws.
+      const rows = document.querySelectorAll(".journeys__plot .jr-row").length;
+      expect(told.rows).toBe(rows);
+      if (rows < (told.drawn < told.of ? told.drawn : told.of)) expect(label).toContain(`, in ${String(rows)} rows`);
+      cleanup();
+    }
+  });
+
+  it("draws one lineage read from its two ends as one row, said both ways", () => {
+    const rows = journeyList(mirroredSets(alikeSets(sets)));
+    const key = (j: Journey) => (j.model ? [...new Set(stableRuns(j.model).map((r) => r.id))].sort().join(",") : null);
+    // No two rows walk the same stable ids the opposite ways in time.
+    for (const a of rows)
+      for (const b of rows)
+        if (a !== b && a.model && b.model && key(a) === key(b)) expect(a.model.backward).toBe(b.model.backward);
+    const joined = rows.filter((j) => j.mirror);
+    expect(joined.length).toBeGreaterThan(0);
+    for (const j of joined) {
+      expect(j.mirror?.model?.backward).toBe(!j.model?.backward);
+      expect(rowCountWords(j)).toContain("read both ways");
+    }
+    // Every journey is still counted, once.
+    expect(journeysIn(rows)).toBe(journeyList(sets).length);
+  });
+});
+
+describe("a card of the gallery", () => {
+  it("says a tie or an answer without a target where its kind does not", () => {
+    const macaque = showcaseOf("macaca_fascicularis").cases;
+    const asked = macaque.find((c) => c.kind === "new_version");
+    const version = asked?.result;
+    if (!version) throw new Error("no new version case");
+    expect(version.status).toBe("no_target");
+    expect(answerWords("new_version", version, asked.query.final_database ?? null)).toBe(
+      "No VGNC Symbol at 115; 2 genes tie.",
+    );
+    const handoff = macaque.find((c) => c.kind === "handoff")?.result;
+    if (!handoff) throw new Error("no handoff case");
+    expect(answerWords("handoff", handoff, null)).toMatch(/^\d+ (genes|ids) tie\.$/);
+    // A tie's own card and a converted answer say nothing more.
+    expect(answerWords("tie", handoff, null)).toBeNull();
+    const converted = showcaseResponse().cases.find((c) => c.result?.status === "converted")?.result;
+    if (!converted) throw new Error("no converted case");
+    expect(answerWords("split", converted, null)).toBeNull();
+  });
+
+  it("names the kinds a graph's showcase holds no case of", () => {
+    const told = storiesOf(showcaseOf("macaca_fascicularis"));
+    for (const kind of told.lacking) expect(told.cases.some((c) => c.kind === kind)).toBe(false);
+    expect(told.lacking).toEqual(expect.arrayContaining(["replaced", "bridge", "other_release", "retired"]));
+    render(
+      <VocabularyContext.Provider value={readVocabulary(vocabularyResponse())}>
+        <CaseGallery
+          graph={description("homo_sapiens")}
+          cases={told.cases.filter((c) => c.result && lineageOf(c.result))}
+          lacking={told.lacking}
+        />
+      </VocabularyContext.Provider>,
+    );
+    expect(document.querySelector(".cases__lacking")?.textContent).toContain(KIND_TEXT.replaced.title);
+  });
+});
+
+describe("a refusal of the server", () => {
+  it("has the server as its subject, whatever the number of what it refused", () => {
+    const error = new ApiError(
+      500,
+      { code: "internal_error", message: "x", argument: null, allowed: null, details: null, request_id: "r" },
+      null,
+    );
+    render(<ErrorPanel error={error} context="The names" level={2} />);
+    expect(document.body.textContent).toContain("The server refused the names.");
+    expect(document.body.textContent).not.toContain("was refused");
   });
 });

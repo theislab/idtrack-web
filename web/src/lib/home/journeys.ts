@@ -5,8 +5,8 @@
 // consecutive journeys with the same parameters (the release read at, the release asked, the database asked) form one
 // set, named in the figure by those parameters.
 import type { ConversionResult, ShowcaseResponse } from "../../api/types";
-import { stableId } from "../path/steps";
 import { prose } from "../values";
+import { plural } from "../numbers";
 import { isEnsembl } from "../databases";
 import { journeyModel, stableRuns, type JourneyModel } from "./journeyModel";
 
@@ -27,6 +27,8 @@ export interface Journey {
   /** The other journeys of its set drawn as its row: of the same shape (`shapeOf`), so the figure draws one row with
    *  their count (absent: none). */
   alike?: Journey[];
+  /** The journey of the same lineage walked the other way in time, drawn as this row (`mirroredSets`; absent: none). */
+  mirror?: Journey;
 }
 
 export interface JourneySet extends JourneyParameters {
@@ -92,9 +94,77 @@ export function alikeSets<T extends JourneySet>(sets: readonly T[]): T[] {
   });
 }
 
-/** How many journeys the rows stand for (each row its journey and those of its shape). */
+/** The stable ids a journey's best path passes through, as one key whatever the order (null: no path drawn). */
+function lineageKey(j: Journey): string | null {
+  const m = j.model;
+  return m ? [...new Set(stableRuns(m).map((r) => r.id))].sort().join(",") : null;
+}
+
+/** One lineage read from its two ends is one row: where a journey's best path passes through the same stable ids as
+ *  an earlier row's, and walks the other way in time (one forward, one back), it is drawn as that row (its `mirror`)
+ *  and leaves its own set; a set left empty is left out, each journey's `set` renumbered. Journeys through the same
+ *  ids walked the same way stay apart: their shapes differ (or `alikeSets` has joined them). */
+export function mirroredSets<T extends JourneySet>(sets: readonly T[]): T[] {
+  const rows = new Map<string, Journey>();
+  const kept = sets.map((set) => ({
+    ...set,
+    journeys: set.journeys.filter((j) => {
+      const key = lineageKey(j);
+      if (key === null || !j.model) return true;
+      const way = j.model.backward ? "back" : "forward";
+      const other = rows.get(`${key}|${way === "back" ? "forward" : "back"}`);
+      if (other && !other.mirror) {
+        other.mirror = j;
+        return false;
+      }
+      if (!rows.has(`${key}|${way}`)) rows.set(`${key}|${way}`, j);
+      return true;
+    }),
+  }));
+  return kept
+    .filter((set) => set.journeys.length > 0)
+    .map((set, s) => ({ ...set, journeys: set.journeys.map((j) => ({ ...j, set: s })) }));
+}
+
+/** How many journeys the rows stand for (each row its journey, those of its shape and its mirror). */
 export function journeysIn(list: readonly Journey[]): number {
-  return list.reduce((t, j) => t + 1 + (j.alike?.length ?? 0), 0);
+  return list.reduce((t, j) => t + 1 + (j.alike?.length ?? 0) + (j.mirror ? 1 : 0), 0);
+}
+
+/** What a row stands for beside its own journey, in words: the journeys of its shape ("3 journeys") and one lineage
+ *  read from its two ends ("read both ways"). */
+export function rowCountWords(j: Journey): string | null {
+  const parts = [
+    ...(j.alike?.length ? [`${String(j.alike.length + 1)} journeys`] : []),
+    ...(j.mirror ? ["read both ways"] : []),
+  ];
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** How many journeys a figure draws, of how many: the one count its caption and its accessible name both say. */
+export interface JourneysCount {
+  /** Every journey the showcase holds. */
+  all: number;
+  /** Those the filter keeps (all, unfiltered). */
+  kept: number;
+  /** Those drawn, where fewer than kept (else null). */
+  drawn: number | null;
+  /** The rows they take (journeys of one shape, and one lineage read both ways, share a row). */
+  rows: number;
+  filtered: boolean;
+}
+
+/** The count's words, before "journeys of the … graph": "14 of the 32", "5 of the 10 kept", "The 32", "The 10 kept of
+ *  the 32". */
+export function journeysCountWords(c: JourneysCount): string {
+  if (c.drawn !== null) return `${String(c.drawn)} of the ${c.filtered ? `${String(c.kept)} kept` : String(c.all)}`;
+  return c.filtered ? `The ${String(c.kept)} kept of the ${String(c.all)}` : `The ${String(c.all)}`;
+}
+
+/** The rows the journeys drawn take, where fewer than the journeys (", in 12 rows"), else nothing. */
+export function journeysRowsWords(c: JourneysCount): string {
+  const journeys = c.drawn ?? c.kept;
+  return c.rows < journeys ? `, in ${plural(c.rows, "row")}` : "";
 }
 
 /** Every journey of the figure, in the order of its rows. */
@@ -147,96 +217,4 @@ export function journeyClauses(j: Journey): string {
   return `${through}${alertsOf(j)
     .map((a) => `; ${a}`)
     .join("")}`;
-}
-
-/** Whether a journey's answer names the gene otherwise than the identifier it started from: a symbol read in the
- *  database it is answered in, whose best answer is another string (a renamed gene). */
-export function isRenamed(j: Journey): boolean {
-  const r = j.result;
-  if (r === null) return false;
-  const asked = r.final_database;
-  if (asked === null || !r.from_databases.includes(asked)) return false;
-  const targets = r.candidates.filter((c) => c.best).map((c) => c.target);
-  return targets.length > 0 && !targets.includes(r.query_id);
-}
-
-/** Runs of rows of one set, next to each other, whose best answers are the same targets (two genes merged into one,
- *  or two ids of one gene): [first row, last row] of each run of two or more. */
-export function sameAnswerGroups(list: readonly Journey[]): [number, number][] {
-  const key = (j: Journey) =>
-    j.model ? `${j.set}|${[...new Set(j.model.best.map((c) => c.target))].sort().join(",")}` : null;
-  const groups: [number, number][] = [];
-  let start = 0;
-  for (let k = 1; k <= list.length; k++) {
-    const a = list[start];
-    const b = list[k];
-    const same = a && b && key(a) !== null && key(a) === key(b);
-    if (!same) {
-      if (k - 1 > start) groups.push([start, k - 1]);
-      start = k;
-    }
-  }
-  return groups;
-}
-
-/** Whether a journey's answer is another string than the identifier read (shown in bold). */
-export function answerChanged(j: Journey): boolean {
-  if (!j.model || !j.result) return false;
-  const targets = j.result.candidates.filter((c) => c.best).map((c) => c.target);
-  return !targets.includes(j.result.query_id);
-}
-
-/** The marks a legend of the journeys can name: a change of stable id (the line's tone), the stubs of a split or a
- *  merge, a step across an assembly change that is also one (the diamond with the event's dot). */
-export type LegendMark =
-  | "idchange"
-  | "version"
-  | "event"
-  | "fork"
-  | "loop"
-  | "handoff"
-  | "handoffEvent"
-  | "cross"
-  | "bridge"
-  | "back"
-  | "same";
-
-/** The kinds of mark the journeys hold, in the legend's order: the legend names these and only these. */
-export function legendMarks(list: readonly Journey[]): LegendMark[] {
-  const found = new Set<LegendMark>();
-  for (const j of list) {
-    const m = j.model;
-    if (!m) continue;
-    const genes = new Set((m.result.path?.nodes ?? []).filter((n) => n.kind === "ensembl_gene").map((n) => n.id));
-    const stable = m.marks.filter((mk) => genes.has(mk.step.target)).map((mk) => stableId(mk.step.target));
-    if (new Set(stable).size > 1) found.add("idchange");
-    for (const mk of m.marks) {
-      if (mk.kind === "version" || mk.kind === "event" || mk.kind === "loop" || mk.kind === "handoff")
-        found.add(mk.kind);
-      if (mk.kind === "handoff" && ["split", "merge", "split_and_merge"].includes(mk.step.reason))
-        found.add("handoffEvent");
-      if (mk.step.kind === "history" && (mk.step.splits > 0 || mk.step.merges > 0)) found.add("fork");
-      if (mk.kind === "bridge") found.add("bridge");
-    }
-    const read = m.result.from_databases.some((d) => !isEnsembl(d));
-    const asked = m.result.final_database;
-    const answered = asked !== null && !isEnsembl(asked) && m.marks.some((mk) => mk.kind === "final");
-    if (read || answered) found.add("cross");
-    if (m.backward) found.add("back");
-  }
-  if (sameAnswerGroups(list).length) found.add("same");
-  const order: LegendMark[] = [
-    "idchange",
-    "version",
-    "event",
-    "fork",
-    "loop",
-    "handoff",
-    "handoffEvent",
-    "cross",
-    "bridge",
-    "back",
-    "same",
-  ];
-  return order.filter((k) => found.has(k));
 }

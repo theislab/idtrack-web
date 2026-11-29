@@ -2,7 +2,7 @@
 // release's final databases include the database; the assembly bands behind the columns. The matrix is one tab stop:
 // the arrow keys move from cell to cell (Home and End along a row), and the cell's value is announced and shown; the
 // pointer shows the same note. Every row leads on: its name opens Convert set to end in that database (at its last
-// release), and Enter or a press on a marked cell opens Convert set to end in it at that release. The databases of
+// release); a cell is read by pointing or focus and opens nothing. The databases of
 // every release are folded into one row whose name is its own control ("23 databases at every release"): a press
 // shows their rows. While its request is answered (`waiting`) the matrix holds its room, drawn empty, from the shape
 // the graph's description gives (lib/explore/databaseMatrix.ts, `matrixPlaceholder`).
@@ -18,7 +18,8 @@ import { assemblyBands, releaseScale } from "../figure/releases";
 import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { useWidth } from "../figure/useWidth";
-import { Button, Link } from "../ui";
+import { Link } from "../ui";
+import { FoldChevron } from "../v2/fold";
 
 const HEAD = 34;
 const FOOT = 30;
@@ -97,18 +98,7 @@ function MatrixLabels({
 
 /** What a cell of the matrix says: the database and the release, whether a conversion to it can end there, the
  *  releases it can, and where the cell leads. */
-function CellNote({
-  db,
-  release,
-  can,
-  opens,
-}: {
-  db: Matrix["databases"][number];
-  release: number;
-  can: boolean;
-  /** The row is a database of its own (not the folded row), so a press on a marked cell opens Convert into it. */
-  opens: boolean;
-}) {
+function CellNote({ db, release, can }: { db: Matrix["databases"][number]; release: number; can: boolean }) {
   return (
     <>
       <p className="fig-note__title">
@@ -119,7 +109,6 @@ function CellNote({
         Releases <span className="mono">{releaseRanges(db.releases)}</span>
         {db.form ? ` · through the ${db.form}` : ""}
       </p>
-      {opens && can ? <p className="fig-note__quiet">Enter or a press: Convert into it at this release</p> : null}
     </>
   );
 }
@@ -217,22 +206,8 @@ export function DatabaseMatrix({
     [matrix, sets, first],
   );
 
-  const into = (name: string, release: number) => intoHref(description.organism, name, release);
-  // The row a database is: one of the matrix's own (the folded row of every release's databases is none).
-  const real = (row: number) => !(folded && row === matrix.databases.length - 1);
-  const open = (cell: { row: number; col: number }) => {
-    const db = matrix.databases[cell.row];
-    const release = first + cell.col;
-    if (db && real(cell.row) && sets[cell.row]?.has(release)) navigate(into(db.name, release));
-  };
-
   const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
     const at = active ?? { row: 0, col: 0 };
-    if (event.key === "Enter") {
-      event.preventDefault();
-      open(at);
-      return;
-    }
     const rows = matrix.databases.length;
     const moves: Record<string, () => { row: number; col: number }> = {
       ArrowRight: () => ({ row: at.row, col: Math.min(columns - 1, at.col + 1) }),
@@ -276,15 +251,17 @@ export function DatabaseMatrix({
     waiting ? "" : folded && i === matrix.databases.length - 1 ? name : databaseLabel(name);
   // The folded row's name is the press that shows its rows.
   const foldRow = folded ? matrix.databases.length - 1 : -1;
+  // One fold: in the folded row's place while folded, under the matrix while open.
   const unfold = (
     <button
       type="button"
-      className="dbm__unfold"
+      className="fold__toggle dbm__unfold"
       aria-expanded={false}
       onClick={() => {
         setUnfolded(true);
       }}
     >
+      <FoldChevron />
       {every} databases at every release
     </button>
   );
@@ -328,9 +305,6 @@ export function DatabaseMatrix({
               }}
               onPointerMove={onPointerMove}
               onPointerDown={onPointerMove}
-              onClick={() => {
-                if (hover) open(hover);
-              }}
               onPointerLeave={() => {
                 setHover(null);
               }}
@@ -404,7 +378,6 @@ export function DatabaseMatrix({
                 db={shownDb}
                 release={first + shown.col}
                 can={sets[shown.row]?.has(first + shown.col) ?? false}
-                opens={real(shown.row)}
               />
             </FigureNote>
           ) : null}
@@ -416,13 +389,17 @@ export function DatabaseMatrix({
       </div>
       {foldable && unfolded ? (
         <p className="dbm__fold">
-          <Button
+          <button
+            type="button"
+            className="fold__toggle"
+            aria-expanded={true}
             onClick={() => {
               setUnfolded(false);
             }}
           >
-            Fold the {every} databases of every release into one row
-          </Button>
+            <FoldChevron />
+            {every} databases at every release
+          </button>
         </p>
       ) : null}
     </>

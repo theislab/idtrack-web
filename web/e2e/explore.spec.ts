@@ -24,7 +24,8 @@ import { storiesOf } from "../src/lib/explore/gallery";
 import { journeySets } from "../src/lib/home/journeys";
 import { filterChoices, rankedSets } from "../src/lib/home/useJourneys";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
-import { data, expectAccessible, shot, systemColoursOf } from "./helpers";
+import { organismName } from "../src/lib/organismNames";
+import { data, expectAccessible, isPhone, shot, systemColoursOf } from "./helpers";
 
 async function organisms(page: Page): Promise<GraphDescription[]> {
   return ((await (await page.request.get("/api/v1/organisms")).json()) as { organisms: GraphDescription[] }).organisms;
@@ -147,18 +148,13 @@ test("Explore: Ensembl's id history from the server's counts, and the assembly c
   await expect(page.getByRole("heading", { name: "Ensembl's id history, release by release" })).toBeVisible();
   await page.goto(`/organisms/${data.organism}`);
   // The assemblies: every change of the serving assembly, with whether Ensembl maps it, in IDTrack's words, in the
-  // facts its name opens under the rule.
+  // facts the strip's More holds.
+  await page.locator(".organism-figure").getByRole("button", { name: "More about this figure" }).click();
   const assemblies = page.getByRole("region", { name: "Assemblies", exact: true });
-  // The row's name is its visible label, whole (WCAG 2.5.3); what each assembly serves is its description.
-  const row = assemblies.locator(".anames__row");
-  await expect(row).toHaveAccessibleName((await row.innerText()).replace(/\s+/g, " ").trim());
-  await expect(row).toHaveAccessibleDescription(/^The assemblies: .+ serves /);
-  await row.click();
-  for (const h of handoffsOf(graph))
-    await expect(assemblies.locator(".anames__facts")).toContainText(MAPPING_WORDS[h.mapping]);
+  for (const h of handoffsOf(graph)) await expect(assemblies).toContainText(MAPPING_WORDS[h.mapping]);
   {
     await page.getByRole("tab", { name: "History" }).click();
-    await page.getByRole("radio", { name: "Counts per release" }).click();
+    await page.getByRole("radio", { name: "Counts", exact: true }).click();
     const history = (await response.json()) as HistoryResponse;
     const columns = historyColumns(history);
     const figure = page.getByRole("group", { name: /^Ensembl's id history of the/ });
@@ -220,7 +216,7 @@ test("Organism: a history the server refuses is said where it is drawn, with a w
   await page.goto(`/organisms/${data.organism}?tab=databases`);
   await expect(page.locator(".dbm svg")).toBeVisible();
   await page.goto(`/organisms/${data.organism}?tab=history`);
-  await page.getByRole("radio", { name: "Counts per release" }).click();
+  await page.getByRole("radio", { name: "Counts", exact: true }).click();
   await expect(page.getByText("The history could not be read")).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
@@ -307,28 +303,34 @@ test("Explore: the page's title says what it holds; the stories, then the graphs
   await expect(page.getByRole("heading", { name: "The graphs this server holds" })).toHaveCount(0);
   const all = await organisms(page);
   await expect(page.locator(".graphs-sum__line")).toHaveText(graphsSentence(all));
-  await page.getByRole("button", { name: "All counts" }).click();
+  // One fold, opened by a press: each count one line, then, flat, the field each is summed from; nothing in it opens.
+  const fold = page.getByRole("button", { name: "All counts" });
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await fold.click();
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
   const counts = page.locator(".graphs-sum__list");
   await expect(counts.locator(".graphs-sum__fact")).toHaveCount(facts(all).length);
-  await expect(counts).toContainText("counts.nodes");
   await expect(counts).toContainText("with the markers of an id's creation and retirement");
-  await expect(counts).toContainText("from each id's creation to its retirement or the last release");
-  await page.keyboard.press("Escape");
-  // Figure b in counts: every row on one scale, so equal counts are equal heights; a column leads to its release's
-  // counts on the graph's page.
+  await expect(counts).toContainText("from its creation to its retirement or the last release");
+  const open = page.locator(".graphs-sum__all");
+  await expect(open.locator(".graphs-sum__fields li")).toHaveCount(facts(all).length);
+  await expect(open).toContainText("counts.nodes");
+  await expect(open.locator(".graphs-sum__list button, .graphs-sum__fields button")).toHaveCount(0);
+  await fold.click();
+  // Figure b in counts: every row on one scale, so equal counts are equal heights; a column is read (a hint) and opens
+  // nothing; each row's graph name is the link to its page.
   const rows = page.locator(".idh-rows > li");
   await expect(rows.first().locator("svg")).toBeVisible();
   await expect(page.locator(".idh-rows__scale")).toContainText("Every row on one scale");
   await expect(page.locator(".idh-rows .idh-rows__label .idh-rows__scale")).toHaveCount(0);
   const column = rows
     .first()
-    .getByRole("link", { name: /^Release \d+:/ })
+    .getByRole("img", { name: /^Release \d+:/ })
     .nth(5);
-  const release = /^Release (\d+):/.exec((await column.getAttribute("aria-label")) ?? "")?.[1];
   await column.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/organisms/[a-z_]+\\?tab=history&release=${release ?? ""}`));
-  await page.goBack();
+  await expect(page).toHaveURL(/tab=graphs/);
+  await expect(rows.first().locator("a.arows__link")).toHaveAttribute("href", /^\/organisms\/[a-z_]+$/);
   await page.getByRole("tab", { name: /^The graphs/ }).click();
   await expectAccessible(page);
 });
@@ -343,14 +345,14 @@ test("Organism: the counts are text, not stops; the build says how to check a gr
   await page.getByRole("tab", { name: "Build" }).click();
   // How to check a graph file, and what the benchmarks did, are rows a press opens (on a phone, one row).
   // Read once the Build panel is drawn (the tab's panel follows the choice a moment later).
-  const phoneRow = page.getByRole("button", { name: /^The file and how it was checked/ });
+  const phoneRow = page.getByRole("button", { name: /^How it was checked, and how to rebuild it/ });
   const wideRow = page.getByRole("button", { name: /^Check a graph file of yours/ });
   await expect(phoneRow.or(wideRow).first()).toBeVisible();
   if (await phoneRow.isVisible()) await phoneRow.click();
   else await wideRow.click();
   await expect(page.getByText("idtrack verify <graph file>")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("[graphs.main]");
-  // The file's SHA-256 is said once: the file is named by it.
+  // The file's SHA-256 is said once, with the check of a file: the file is named by it.
   const version = (await (await page.request.get("/api/v1/version")).json()) as {
     graphs: { organism: string; file: { sha256: string } }[];
   };
@@ -365,7 +367,8 @@ test("Organism: no heading breaks inside a word on a phone; the endpoint breaks 
   await page.setViewportSize({ width: 320, height: 640 });
   for (const tab of ["", "?tab=databases"]) {
     await page.goto(`/organisms/${data.organism}${tab}`);
-    await expect(page.locator("main h3").first()).toBeVisible();
+    await expect(page.locator("main h1").first()).toBeVisible();
+    await expect(page.locator(".plate__request").first()).toBeVisible();
     // A line break between two letters of a heading: none.
     const broken = await page.evaluate(() => {
       const out: string[] = [];
@@ -392,9 +395,7 @@ test("Organism: no heading breaks inside a word on a phone; the endpoint breaks 
   }
 });
 
-test("Organism: the database matrix holds its room until its rows come; its folded row is its own press", async ({
-  page,
-}) => {
+test("Organism: the database matrix holds its room until its rows come; its folded row is a fold", async ({ page }) => {
   // The rows are held back a moment: the frame is as tall before they come as after.
   await page.route("**/api/v1/organisms/*/databases", async (route) => {
     await new Promise((r) => setTimeout(r, 1500));
@@ -422,8 +423,13 @@ test("Organism: the database matrix holds its room until its rows come; its fold
   const every = matrix.databases.filter((d) => d.releases.length === matrix.releases.length).length;
   const partial = matrix.databases.length - every;
   if (partial > 0 && every > 1) {
-    await page.getByRole("button", { name: `${String(every)} databases at every release` }).click();
-    await expect(page.getByRole("button", { name: /^Fold the / })).toBeVisible();
+    const fold = page.getByRole("button", { name: `${String(every)} databases at every release` });
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await fold.click();
+    await expect(page.getByRole("button", { name: `${String(every)} databases at every release` })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
   }
   await expectAccessible(page);
 });
@@ -467,13 +473,13 @@ test("Method: the answer's last steps up close, every limitation whole", async (
   }
 });
 
-test("Organism: the History tab's lineage field, by keyboard: a line's words read out, Enter opens it in Convert", async ({
+test("Organism: the History tab's lineage field, by keyboard: a line's words read out, its link converts it", async ({
   page,
 }, info) => {
   const lineages = await page.request.get(`/api/v1/organisms/${data.organism}/lineages?limit=50`);
   expect(lineages.status()).toBe(200);
   await page.goto(`/organisms/${data.organism}?tab=history`);
-  await expect(page.getByRole("radio", { name: /^Ids, a line each/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Ids", exact: true })).toBeChecked();
   const field = page.getByRole("application", { name: /^The lineages of [\d  ,]+ gene ids of the/ });
   await field.focus();
   const readout = page.locator(".lineage-field__readout");
@@ -482,9 +488,10 @@ test("Organism: the History tab's lineage field, by keyboard: a line's words rea
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("End");
   await expect(readout).toContainText(/Convert it from release \d+/);
-  // The view zooms along the releases and back.
+  // The view zooms along the releases and back (the View menu).
   await page.keyboard.press("+");
   await expect(page.locator(".lineage-field__view")).toContainText(" of ");
+  await page.getByRole("button", { name: /^View/ }).click();
   await page.getByRole("button", { name: "All releases" }).click();
   await expect(page.locator(".lineage-field__view")).not.toContainText(" of ");
   await expectAccessible(page);
@@ -493,11 +500,14 @@ test("Organism: the History tab's lineage field, by keyboard: a line's words rea
   const id = (await readout.locator(".mono").first().innerText()).trim();
   expect(id.length).toBeGreaterThan(0);
   expect(first.length).toBeGreaterThan(0);
+  // Enter on the field opens nothing; the readout's link converts the line in focus.
   await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/tab=history/);
+  await readout.getByRole("link", { name: /^Convert it from release \d+/ }).click();
   await expect(page).toHaveURL(new RegExp(`/convert\\?organism=${data.organism}&id=${id}&from=\\d+`));
 });
 
-test("Explore: a gallery card's (i) holds its kind's concept, short and whole, and an open caution lies above the card", async ({
+test("Explore: a gallery card is its drawing, its title the link to its answer; each kind's concept in the sheet's More", async ({
   page,
 }) => {
   const showcase = (await (
@@ -508,61 +518,20 @@ test("Explore: a gallery card's (i) holds its kind's concept, short and whole, a
   if (!storiesOf(showcase).cases.length) return;
   const cards = page.locator("li.case");
   await expect(cards.first()).toBeVisible();
-  const masthead = (await page.locator("header.mast").boundingBox())?.height ?? 0;
+  // Each card holds one link, its title, and nothing that opens in place.
   for (let k = 0; k < (await cards.count()); k++) {
     const card = cards.nth(k);
-    await card.scrollIntoViewIfNeeded();
-    await card.getByRole("button", { name: /^About this case/ }).click();
-    // The hover card is drawn over the page, named by its trigger: the concept and the way on, nothing to scroll.
-    const about = page.getByRole("region", { name: /^About this case/ });
-    await expect(about.getByRole("link", { name: "Open the answer" })).toBeVisible();
-    const box = await about.evaluate((el) => {
-      const card = el.closest(".hovercard__card") ?? el;
-      const r = card.getBoundingClientRect();
-      return { top: r.top, height: r.height, scroll: card.scrollHeight - card.clientHeight };
-    });
-    expect(box.height, `card ${k}`).toBeLessThan(320);
-    expect(box.scroll, `card ${k}`).toBeLessThanOrEqual(1);
-    expect(box.top, `card ${k}`).toBeGreaterThanOrEqual(masthead);
-    // The words a reader sees (the link's words for screen readers aside).
-    const words = (
-      await about.locator(".case__concept").evaluate((el) => {
-        const shown = el.cloneNode(true) as HTMLElement;
-        for (const hidden of shown.querySelectorAll(".visually-hidden")) hidden.remove();
-        return shown.textContent;
-      })
-    )
-      .split(/\s+/)
-      .filter(Boolean).length;
-    expect(words, `card ${k}`).toBeLessThanOrEqual(60);
-    await page.keyboard.press("Escape");
+    await expect(card.locator("a"), `card ${k}`).toHaveCount(1);
+    await expect(card.locator(".case__title a")).toHaveAttribute("href", /\/convert\?/);
+    await expect(card.locator("button, [aria-expanded], .hint__term")).toHaveCount(0);
   }
-  // An open caution's card lies above everything of its own card: brought to the window's foot, it opens upward over
-  // the card's (i), which then lies under it.
-  const owner = page
-    .locator("li.case")
-    .filter({ has: page.locator(".case__evidence--cautions .toggletip__term") })
-    .first();
-  const caution = owner.locator(".case__evidence--cautions .toggletip__term").first();
-  if (await caution.count()) {
-    const height = page.viewportSize()?.height ?? 900;
-    await caution.evaluate((el, h) => {
-      window.scrollBy(0, el.getBoundingClientRect().top - (h - 60));
-    }, height);
-    await caution.click();
-    const tip = page.locator(".toggletip.is-open .toggletip__card").first();
-    await expect(tip).toBeVisible();
-    const button = owner.getByRole("button", { name: /^About this case/ });
-    const [t, i] = [await tip.boundingBox(), await button.boundingBox()];
-    if (t && i && t.y < i.y + i.height && t.y + t.height > i.y && t.x < i.x + i.width && t.x + t.width > i.x) {
-      const inside = await page.evaluate(
-        ([x, y]) => Boolean(document.elementFromPoint(x ?? 0, y ?? 0)?.closest(".toggletip__card")),
-        [i.x + i.width / 2, i.y + i.height / 2],
-      );
-      expect(inside).toBe(true);
-    }
-    await page.keyboard.press("Escape");
-  }
+  // The sheet's signature line stands at its head (the sheet is taller than the window); its More says each kind.
+  const plate = page.locator(".home-cases figure.plate");
+  const sign = await plate.locator(".plate__sign").boundingBox();
+  const sheet = await page.locator("ol.cases").boundingBox();
+  expect((sign?.y ?? 0) < (sheet?.y ?? 0)).toBe(true);
+  await plate.getByRole("button", { name: "More about this figure" }).click();
+  await expect(plate.locator(".plate__more .cases__kind")).not.toHaveCount(0);
   // The cards stand on rows of one height: the kinds' names of one row share their line.
   const tops = await page
     .locator("li.case .case__title")
@@ -575,54 +544,60 @@ test("Explore: a gallery card's (i) holds its kind's concept, short and whole, a
   await expectAccessible(page);
 });
 
-test("Explore: the journeys drawn are the most convoluted, without their ids at rest; all of them one press away", async ({
+test("Explore: the journeys drawn are the most convoluted, without their ids at rest; all of them in the menu", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/organisms?organism=${data.organism}`);
-  const figure = page.locator(".journeys__svg");
+  const figure = page.locator(".journeys__plot");
   await expect(figure.locator(".jr-row").first()).toBeVisible();
-  // At rest, no id is written on the rows; pointing at one names it.
-  await expect(page.locator(".jr-names text")).toHaveCount(0);
-  const drawn = await figure.locator(".jr-row").count();
-  // The first row with an answer to draw (its name says the release read) is named on focus.
-  const answered = figure.locator(".jr-row[aria-label*=', read at release ']");
+  // At rest, no lane's id is written on the rows; focus names a row's ids.
+  await expect(figure.locator(".pd-label--lane")).toHaveCount(0);
+  const rows = figure.locator("a.jr-row__link");
+  const drawn = await rows.count();
+  const answered = figure.locator("a.jr-row__link[aria-label*=', read at release ']");
   test.skip((await answered.count()) === 0, "no journey of this graph's showcase has an answer to draw");
   await answered.first().focus();
-  await expect(page.locator(".jr-names text").first()).toBeVisible();
-  // Its key is a hover card.
-  await page.locator(".journeys-story").getByRole("button", { name: "Key of the figure" }).click();
-  await expect(page.getByRole("region", { name: "Key of the figure" })).toContainText("split or merge");
-  await page.keyboard.press("Escape");
-  // "Draw all" draws every journey; the filter keeps those of one kind.
+  await expect(figure.locator(".jr-row.is-lit")).toHaveCount(1);
+  // Its Key names the marks the rows draw.
+  await page.locator(".journeys-story").getByRole("button", { name: "Key" }).click();
+  await expect(page.locator(".journeys-story .plate__legend li")).not.toHaveCount(0);
+  await page.locator(".journeys-story").getByRole("button", { name: "Key" }).click();
+  // The menu: "Draw all" draws every journey; a kind keeps those of it.
+  const menu = page.locator(".journeys-story__trigger");
+  await menu.click();
   const all = page.getByRole("button", { name: /^Draw all \d+/ });
   const total = Number((await all.innerText()).replace(/\D+/g, ""));
   await all.click();
   // Every journey is drawn: a row each, or counted in the row of its shape.
   await expect
     .poll(async () => {
-      const names = await figure.locator(".jr-row").evaluateAll((gs) => gs.map((g) => g.getAttribute("aria-label")));
+      const names = await rows.evaluateAll((gs) => gs.map((g) => g.getAttribute("aria-label")));
       return names.reduce(
-        (t, n) => t + 1 + Number(/and (\d+) other journeys? of this shape/.exec(n ?? "")?.[1] ?? 0),
+        (t, n) =>
+          t +
+          1 +
+          Number(/and (\d+) other journeys? of this shape/.exec(n ?? "")?.[1] ?? 0) +
+          (n?.includes("; read both ways: ") ? 1 : 0),
         0,
       );
     })
     .toBe(total);
   expect(total).toBeGreaterThanOrEqual(drawn);
-  // The filter offers a kind only where a journey of this graph is of it: each choice keeps one or more.
+  // The menu offers a kind only where it keeps some journeys of this graph and not all.
   const showcase = (await (
     await page.request.get(`/api/v1/organisms/${data.organism}/showcase`)
   ).json()) as ShowcaseResponse;
   const offered = filterChoices(rankedSets(journeySets(showcase)));
-  const radios = page.getByRole("radiogroup", { name: "Journeys drawn" }).getByRole("radio");
-  await expect(radios).toHaveCount(offered.length > 1 ? offered.length : 0);
-  for (const radio of await radios.all()) {
-    await radio.click();
+  await menu.click();
+  const kinds = page.locator(".journeys-story__choice:not(.journeys-story__choice--all)");
+  await expect(kinds).toHaveCount(offered.length > 1 ? offered.length : 0);
+  await page.keyboard.press("Escape");
+  for (let k = 0; k < offered.length && offered.length > 1; k++) {
+    await menu.click();
+    await kinds.nth(k).click();
     await expect(figure.locator(".jr-row").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /^(Draw all [1-9]\d*|Fit to the screen)$/ })).toBeVisible();
   }
-  await page.getByRole("radio", { name: "Back in time" }).click();
-  for (const row of await figure.locator(".jr-row").all()) await expect(row).toHaveClass(/jr-row--back/);
   await shot(page, info, "32-explore-journeys");
 });
 
@@ -635,28 +610,28 @@ test("Explore: the journey up close states its answer's cautions and names a bri
   if (!lineage) return;
   const up = page.locator("section.hero-figure");
   await expect(up).toBeVisible();
-  for (const caution of lineage.cautions.filter((c) => c.tone === "caution"))
-    await expect(up.locator(".hero-figure__cautions")).toContainText(caution.label);
+  await expect(up.locator(".case__cautions .case__caution")).toHaveCount(
+    lineage.cautions.filter((c) => c.tone !== "note").length,
+  );
   // The figure is a plate: its key names a bridge, IDTrack's inference, where the path holds one.
   const bridged = ensemblSteps(lineage).some((s) => s.step.kind === "bridge_near");
   await expect(up.locator("figure.plate")).toHaveCount(1);
   await up.locator("figure.plate").getByRole("button", { name: "Key" }).click();
-  const key = page.getByRole("region", { name: "Key of the figure" });
-  if (bridged) await expect(key).toContainText("A bridge, IDTrack's inference");
-  await page.keyboard.press("Escape");
+  if (bridged) await expect(up.locator(".plate__legend")).toContainText(/bridge/i);
+  await up.locator("figure.plate").getByRole("button", { name: "Key" }).click();
   // The replay writes each step as a sentence, its ids on a line of their own; at rest it is one button.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(up.getByRole("button", { name: "Next step" })).toHaveCount(0);
   await up.getByRole("button", { name: "Replay the path" }).click();
   await expect(page.locator(".replay__words")).toContainText(/^Step 1 of \d+\./);
   await expect(page.locator(".replay__values")).not.toBeEmpty();
-  // One mark: the walk in ink to the step in hand, the steps ahead left to the context's ink; no veil.
+  // One mark, the pen at the step in hand; no veil.
   for (let k = 0; k < 3; k++) await up.getByRole("button", { name: "Next step" }).click();
-  await expect(up.locator(".hist-walk__thread:not(.is-ahead)")).toHaveCount(4);
+  await expect(page.locator(".replay__words")).toContainText(/^(Step 4 of \d+\.|The answer at release)/);
   await expect(up.locator(".replay__veil")).toHaveCount(0);
 });
 
-test("Organism: the tabs start on the first screen; the lineage field moves by buttons, finds an id, and the address's bad release is said", async ({
+test("Organism: the tabs start on the first screen; the lineage field moves by its View menu, finds an id, and the address's bad release is said", async ({
   page,
 }) => {
   for (const [width, height] of [
@@ -670,10 +645,12 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
     const box = await tabs.boundingBox();
     expect(box && box.y + box.height, `${width}x${height}`).toBeLessThanOrEqual(height);
   }
-  // Each assembly is named once, under the rule; its name opens it.
+  // Each assembly is named at most once over the strip, at the head of its hairline; the first and the last always.
   const graph = (await organisms(page)).find((g) => g.organism === data.organism);
+  const named = page.locator(".ostrip__names .fig-band__name");
   for (const a of graph?.assemblies ?? [])
-    if (a.name) await expect(page.locator(".anames__assembly", { hasText: a.name })).toHaveCount(1);
+    if (a.name) expect(await named.filter({ hasText: a.name }).count()).toBeLessThanOrEqual(1);
+  await expect(named.first()).toBeVisible();
   // A release the graph does not hold, in the address: said, as Convert says it.
   await page.goto(`/organisms/${data.organism}?tab=history&release=abc`);
   await expect(page.getByRole("alert")).toContainText("Not a release: abc");
@@ -681,14 +658,19 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
   await expect(page.getByRole("alert")).toContainText("Not a release of this graph: 0");
   await page.getByRole("button", { name: "Show every release" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  // The field: zoomed in, the earlier and later buttons move the view by half of it, without a drag.
-  await page.getByRole("radio", { name: /^Ids, a line each/ }).click();
-  await page.getByRole("button", { name: "Zoom in" }).click();
+  // The field: closer, the View menu's earlier and later releases move the view by half of it.
+  await page.getByRole("radio", { name: "Ids", exact: true }).click();
+  const views = page.getByRole("button", { name: /^View/ });
+  const choose = async (name: string) => {
+    await views.click();
+    await page.getByRole("button", { name, exact: true }).click();
+  };
+  await choose("Closer");
   const view = page.locator(".lineage-field__view");
   const before = await view.innerText();
-  await page.getByRole("button", { name: "Earlier releases" }).click();
+  await choose("Earlier releases");
   await expect(view).not.toHaveText(before);
-  await page.getByRole("button", { name: "Later releases" }).click();
+  await choose("Later releases");
   await expect(view).toHaveText(before);
   // An id found by its name is lifted and read out.
   const lineages = (await (await page.request.get(`/api/v1/organisms/${data.organism}/lineages?limit=50`)).json()) as {
@@ -706,8 +688,12 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
     const missing = `${id.replace(/\.\d+$/, "")}0`;
     await page.getByRole("combobox", { name: "An id of this graph" }).fill(missing);
     await page.getByRole("combobox", { name: "An id of this graph" }).press("Enter");
-    await expect(page.locator(".lineage-field__readout")).toContainText(`${missing} is not among`);
+    // The api says the id is no gene id of the graph's history: said in its meaning, on the Find row.
+    await expect(page.locator(".lineage-field__readout")).toContainText(`${missing} is no gene id of this graph`);
     await expect(page.locator(".lineage-field__readout")).not.toContainText("active at");
+    const find = await page.locator(".lineage-field__find").boundingBox();
+    const said = await page.locator(".lineage-field__readout").boundingBox();
+    expect((said?.y ?? 0) - ((find?.y ?? 0) + (find?.height ?? 0))).toBeLessThanOrEqual(24);
     await page.goto(`/organisms/${data.organism}?tab=history&id=${id}`);
     await expect(page.locator(".lineage-field__readout")).toContainText(id);
   }
@@ -801,18 +787,48 @@ test("The graphs: one field a graph on one release axis, each its graph's lineag
   );
   await expect(page.locator(".facts, .fact")).toHaveCount(0);
   expect(await contextsInPage(page)).toBe(0);
-  // The keyboard: the figure is one stop; an arrow names a line, Enter opens its band's graph.
+  // The keyboard: the figure is one stop; an arrow names a line, Enter opens nothing; each graph's name is its link.
   await page.locator(".gfield__layer").focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator(".gfield__box .visually-hidden")).toContainText(/release \d+/);
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/organisms/${graphs[0]?.organism ?? ""}$`));
+  await expect(page).toHaveURL(/tab=graphs/);
+  const first = graphs[0]?.organism ?? "";
+  await page.locator(`.gfield__names li[data-organism="${first}"] a.gfield__name`).click();
+  await expect(page).toHaveURL(new RegExp(`/organisms/${first}$`));
   await page.goBack();
   await expectAccessible(page);
   await shot(page, info, "50-explore-graphs-fields");
 });
 
-test("Organism: the head is the graph's field as a strip on its assemblies, every assembly's facts one press away", async ({
+test("The graphs: a band whose lineages fail says so in its place, naming its graph; the others are drawn", async ({
+  page,
+}) => {
+  const graphs = await organisms(page);
+  test.skip(graphs.length < 2, "one graph: nothing else to draw");
+  const failing = graphs[1]?.organism ?? "";
+  await page.route(new RegExp(`/organisms/${failing}/lineages\\?limit=`), (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: { code: "internal_error", message: "x", argument: null, allowed: null, details: null, request_id: "r" },
+      }),
+    }),
+  );
+  await page.goto("/organisms?tab=graphs");
+  const failed = page.locator(".gfield__failed");
+  await expect(failed).toHaveCount(1);
+  await expect(failed).toContainText(`The lines of the ${organismName(failing)} graph could not be drawn`);
+  await expect(failed).toContainText(`GET /api/v1/organisms/${failing}/lineages answered 500`);
+  await expect(failed.getByRole("button", { name: "Try again" })).toBeVisible();
+  // Every other band is drawn: its names carry their ids, the failed one none.
+  await expect(page.locator(".gfield__names li[data-ids]")).toHaveCount(graphs.length - 1);
+  await expect(page.locator(`.gfield__names li[data-organism="${failing}"]`)).not.toHaveAttribute("data-ids", /./);
+  await expect(page.locator(".gfield__canvas")).toHaveCount(1);
+});
+
+test("Organism: the head is the graph's field as a strip on its assemblies, every assembly's facts in its More", async ({
   page,
 }) => {
   await countContexts(page);
@@ -832,10 +848,16 @@ test("Organism: the head is the graph's field as a strip on its assemblies, ever
     genes: number;
   };
   await page.goto(`/organisms/${data.organism}`);
-  // The lede states the graph: its releases, its assemblies and its gene ids, from the api.
+  // The lede states the graph from its description, whole at the first paint: its releases and its assemblies; the
+  // strip's claim counts its gene ids, once they have come.
   await expect(page.locator(".page-head .lede")).toHaveText(
-    `${graph.releases.length} releases, ${graph.assemblies.length} ${graph.assemblies.length === 1 ? "assembly" : "assemblies"}, ${groupedInteger(answer.genes)} gene ids.`,
+    `${graph.releases.length} releases, ${graph.assemblies.length} ${graph.assemblies.length === 1 ? "assembly" : "assemblies"}.`,
   );
+  // The claim is one line from the first paint (it does not wait for the counts, which are in More).
+  await expect(page.locator(".organism-figure .plate__claim")).toHaveText(
+    `The ${organismName(data.organism)} graph's gene ids, a line each`,
+  );
+  await expect(page.locator(".organism-onward a")).toHaveAttribute("href", `/organisms?organism=${data.organism}`);
   // The strip draws the ids of /lineages?limit=1500, with a hairline where the assembly that serves the releases
   // changes (no band is filled).
   const strip = page.locator(".ostrip");
@@ -849,12 +871,11 @@ test("Organism: the head is the graph's field as a strip on its assemblies, ever
   // No WebGL context is made by the strip.
   await page.waitForTimeout(1500);
   expect(await contextsInPage(page)).toBe(0);
-  // Every fact of each assembly one press away: its key, the releases it serves and holds, the change from the one
-  // before with Ensembl's mapping, its external databases.
+  // Every fact of each assembly one press away, in the strip's More: its key, the releases it serves and holds, the
+  // change from the one before with Ensembl's mapping, its external databases.
+  await page.locator(".organism-figure").getByRole("button", { name: "More about this figure" }).click();
   const region = page.getByRole("region", { name: "Assemblies", exact: true });
-  // One press opens them all, one control however many assemblies.
-  await expect(region.getByRole("button")).toHaveCount(1);
-  await region.locator(".anames__row").click();
+  await expect(region.getByRole("button")).toHaveCount(0);
   for (const a of graph.assemblies) {
     const facts = region
       .locator(".anames__one")
@@ -872,14 +893,67 @@ test("Organism: the head is the graph's field as a strip on its assemblies, ever
     (window as unknown as { shifts: number[] }).shifts.reduce((total, value) => total + value, 0),
   );
   expect(cls).toBeLessThanOrEqual(0.01);
-  // The History tab shows the field once: the strip's place holds the rule and the names alone.
+  // The History tab shows the field once: the strip's place closes (no rule over empty paper), the tabs follow the
+  // lede, and the assemblies' names stand under the field.
   await page.getByRole("tab", { name: "History" }).click();
   await expect(page.locator(".lineage-field")).toBeVisible();
   await expect(page.locator(".ostrip")).toHaveCount(0);
-  await expect(page.locator(".organism-figure .anames")).toBeVisible();
-  await page.getByRole("radio", { name: "Counts per release" }).click();
+  await expect(page.locator(".organism-figure")).toBeHidden();
+  await expect(page.locator(".history-tab__assemblies .anames")).toBeVisible();
+  const lede = await page.locator(".page-head").boundingBox();
+  const tabs = await page.locator(".organism-tabs").boundingBox();
+  expect((tabs?.y ?? 0) - ((lede?.y ?? 0) + (lede?.height ?? 0))).toBeLessThanOrEqual(48);
+  await page.getByRole("radio", { name: "Counts", exact: true }).click();
   await expect(page.locator(".ostrip")).toHaveCount(1);
   await expectAccessible(page);
+});
+
+test("Organism: the strip reads a line on pointing and opens nothing on a press", async ({ page }, info) => {
+  test.skip(isPhone(info), "a pointer");
+  await page.goto(`/organisms/${data.organism}`);
+  await expect(page.locator(".ostrip")).toHaveAttribute("data-ids", /\d+/);
+  const box = await page.locator(".ostrip__layer").boundingBox();
+  if (!box) throw new Error("no strip");
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  const before = page.url();
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  expect(page.url()).toBe(before);
+});
+
+test("Organism: a strip whose lineages fail says so in its place, claims nothing, and draws after Try again", async ({
+  page,
+}) => {
+  let refuse = true;
+  await page.route(/\/lineages\?limit=/, (route) =>
+    refuse
+      ? route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: {
+              code: "internal_error",
+              message: "x",
+              argument: null,
+              allowed: null,
+              details: null,
+              request_id: "r",
+            },
+          }),
+        })
+      : route.continue(),
+  );
+  await page.goto(`/organisms/${data.organism}`);
+  const failed = page.locator(".ostrip__failed");
+  await expect(failed).toContainText(`The lines could not be drawn: GET /api/v1/organisms/${data.organism}/lineages`);
+  await expect(failed).toContainText("500");
+  await expect(page.locator(".organism-figure .plate__claim")).toHaveText("");
+  refuse = false;
+  await failed.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".ostrip")).toHaveAttribute("data-ids", /\d+/);
+  await expect(failed).toHaveCount(0);
 });
 
 test("in forced colours of a dark scheme an organism's strip and its History field take the system's colours", async ({

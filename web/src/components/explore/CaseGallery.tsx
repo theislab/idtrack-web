@@ -13,29 +13,30 @@ import { docsPage } from "../../lib/links";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ConversionResult, GraphDescription, ShowcaseResponse } from "../../api/types";
 import { isCaseKind, type CaseKind } from "../../lib/home/caseKinds";
-import { caseLine, KIND_TEXT } from "../../lib/home/cases";
+import { answerWords, caseLine, KIND_TEXT } from "../../lib/home/cases";
 import { caseHref, caseQueryOf } from "../../lib/home/links";
 import { plural } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { lineageOf } from "../../lib/path/lineage";
 import { nameView } from "../../lib/router";
 import { useVocabulary } from "../../lib/vocabularyContext";
-import { Evidence } from "../Evidence";
+import { EvidenceGlyph } from "../Evidence";
 import { evidenceOf } from "../../lib/evidence";
 import { api } from "../../api/client";
 import { useRequest } from "../../lib/useRequest";
-import { Link, Mono } from "../ui";
-import { GeneBar, StepGlyph } from "../figure/glyphs";
-import { PathSketch } from "../figure/PathSketch";
+import { Link, Mono, Prose } from "../ui";
+import { Mark } from "../path/marks";
+import { PathDrawing } from "../path/PathDrawing";
 import { Plate } from "../figure/Plate";
 import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
 import { activeRuns, CASE_SKETCH, lastRelease } from "../../lib/explore/sketch";
 import { galleryKey } from "./caseKey";
-import { InfoMark } from "../v2/InfoMark";
-import { Menu } from "../v2/Menu";
 
 type ShowcaseCase = ShowcaseResponse["cases"][number];
+
+/** No kind lacking: the default of a gallery that names none. */
+const NO_KINDS: readonly CaseKind[] = [];
 
 /** The life of a gene the answer reaches nothing from: its id and the releases at which it exists (its `active`
  *  ranges, read by converting the identifier at the release it is read at). */
@@ -104,8 +105,9 @@ function sketchLabel(kind: CaseKind, result: ConversionResult, life: SketchLife 
   } at release ${result.to_release}${lived} (${KIND_TEXT[kind].title.toLowerCase()}).`;
 }
 
-/** A gene that answers nothing, drawn on the sheet's axis: its life from its first release on the axis to its last
- *  (a cap there), a dotted wait to the release asked and an empty square there; the release read on it. */
+/** A gene that answers nothing, drawn on the sheet's axis as a figure of a life (the plain rule of the graph's
+ *  releases): its thread from its first release on the axis to its last, a cap there, the release read (a ring) and
+ *  the empty answer at the release asked, by the path drawing's own marks. */
 function LifeSketch({
   life,
   result,
@@ -122,30 +124,27 @@ function LifeSketch({
   end: number;
   x: (release: number) => number;
 }) {
-  const y = height / 2;
+  const y = Math.round(height / 2) + 0.5;
   const asked = result.to_release;
   const read = result.from_release;
   const runs = life ? activeRuns(life.active, end) : [];
   const last = life ? lastRelease(life.active) : null;
   return (
-    <svg className="sketch case-life" width={width} height={height} aria-hidden="true" focusable="false">
+    <svg className="sketch case-life pd pd--row" width={width} height={height} aria-hidden="true" focusable="false">
       {runs.map(([a, b]) => (
-        <GeneBar key={a} x0={x(a)} x1={x(b)} y={y} weight={2} className="case-life__thread" />
+        <path key={a} className="pd-thread" d={`M${x(a).toFixed(1)},${String(y)}H${x(b).toFixed(1)}`} />
       ))}
       {last !== null ? (
-        <>
-          <line x1={x(last)} x2={x(last)} y1={y - 5} y2={y + 5} className="case-life__cap" />
-          <line x1={x(last) + 3} x2={x(asked) - 5} y1={y} y2={y} className="jr-wait" />
-        </>
+        <path className="pd-thread" d={`M${x(last).toFixed(1)},${String(y - 5)}V${String(y + 5)}`} />
       ) : null}
-      {read !== null ? <StepGlyph glyph="form" x={x(read)} y={y} size="thin" /> : null}
-      <rect x={x(asked) - 3} y={y - 3} width={6} height={6} className="case-life__empty" />
+      {read !== null ? <Mark kind="read" x={x(read)} y={y} scale="row" /> : null}
+      <Mark kind="no-answer" x={x(asked)} y={y} scale="row" />
     </svg>
   );
 }
 
-/** A card's drawing: its answer's sketch on the sheet's axis (or a life where the answer reaches nothing), and the
- *  axis' hairline under it. */
+/** A card's drawing: its answer's path, the site's one path drawing at row scale on its own rule (or a life where the
+ *  answer reaches nothing), centred in the box every card gives it. */
 function CaseDrawing({
   result,
   life,
@@ -165,17 +164,19 @@ function CaseDrawing({
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(320);
   const w = Math.max(96, width);
-  const { HEIGHT, PAD, RULE } = CASE_SKETCH;
+  const { HEIGHT, PAD } = CASE_SKETCH;
   const span = Math.max(1, last - first);
   const x = (r: number) => PAD + ((Math.min(last, Math.max(first, r)) - first) / span) * (w - 2 * PAD);
   const drawn = lineageOf(result) !== null;
   return (
-    <div className="case__drawing" ref={ref} role="img" aria-label={label}>
+    <div className="case__drawing" ref={ref} role="img" aria-label={label} style={{ height: HEIGHT }}>
       {drawn ? (
-        <PathSketch
+        <PathDrawing
           result={result}
+          scale="row"
           width={w}
-          height={HEIGHT}
+          gutter={false}
+          className="sketch"
           pen="call"
           penKey={`case|${result.query_id}|${String(result.from_release)}|${String(result.to_release)}`}
           onPen={onPen}
@@ -184,9 +185,6 @@ function CaseDrawing({
       ) : (
         <LifeSketch life={life} result={result} width={w} height={HEIGHT} end={last} x={x} />
       )}
-      <svg className="case__rule" width={w} height={RULE} aria-hidden="true" focusable="false">
-        <line x1={x(first)} x2={x(last)} y1={RULE / 2} y2={RULE / 2} />
-      </svg>
     </div>
   );
 }
@@ -195,11 +193,14 @@ export function CaseGallery({
   graph,
   cases,
   total = null,
+  lacking = NO_KINDS,
   letter = null,
   level = 2,
 }: {
   graph: GraphDescription;
   cases: readonly ShowcaseCase[];
+  /** The kinds the graph's showcase holds no case of, named in one quiet line under the sheet. */
+  lacking?: readonly CaseKind[];
   /** The showcase's cases, the count of the tour above an answer, where the gallery shows fewer (the lineage drawn up
    *  close below it); null: as many as the cards. */
   total?: number | null;
@@ -268,9 +269,10 @@ export function CaseGallery({
             {letter}
           </span>
         ) : null}
-        <H id={`${id}-title`}>What can happen to a gene id</H>
+        <H id={`${id}-title`}>What can happen</H>
       </div>
       <Plate
+        signAt="head"
         claim={`${plural(count, "case")} of this graph, each drawn from its answer${
           total !== null && total > shown.length ? ", one up close below" : ""
         }`}
@@ -279,6 +281,23 @@ export function CaseGallery({
           shown.map((c) => c.result),
           ended,
         )}
+        more={
+          <>
+            Each card is one case of the graph&apos;s showcase, its answer&apos;s best path drawn on its own rule; its
+            title opens the answer. What each kind is, in IDTrack&apos;s words:
+            <span className="cases__kinds">
+              {[...new Set(shown.map((c) => c.kind))].map((kind) => (
+                <span key={kind} className="cases__kind">
+                  <strong>{KIND_TEXT[kind].title}.</strong> {KIND_TEXT[kind].concept}{" "}
+                  <a href={docsPage(KIND_TEXT[kind].href)}>
+                    IDTrack&apos;s documentation<span aria-hidden="true"> ↗</span>
+                    <span className="visually-hidden"> on {KIND_TEXT[kind].title.toLowerCase()}</span>
+                  </a>
+                </span>
+              ))}
+            </span>
+          </>
+        }
         summary={`${plural(shown.length, "case")} of Ensembl's history in the ${organismName(graph.organism)} graph, each its answer's path over releases ${String(first)} to ${String(last)}.`}
       >
         <ol className="cases" ref={sheet}>
@@ -288,6 +307,7 @@ export function CaseGallery({
             const marks = evidenceOf(item.result, vocabulary);
             const cautions = marks.filter((m) => m.tone === "caution");
             const key = `${item.kind}|${query.identifier}`;
+            const answered = answerWords(item.kind, item.result, item.query.final_database ?? null);
             return (
               <li
                 key={`${item.kind}-${i}`}
@@ -323,23 +343,6 @@ export function CaseGallery({
                       {text.title}
                     </Link>
                   </Card>
-                  <Menu
-                    className="case__about"
-                    triggerClassName="case__about-button"
-                    label={`About this case: ${text.title.toLowerCase()}, ${query.identifier}`}
-                    trigger={<InfoMark size={16} />}
-                  >
-                    <p className="case__concept">
-                      {text.concept}{" "}
-                      <a href={docsPage(text.href)} className="case__docs">
-                        IDTrack&apos;s documentation
-                        <span className="visually-hidden"> on {text.title.toLowerCase()}</span>
-                      </a>
-                    </p>
-                    <p className="case__open-line">
-                      <Link to={caseHref(query)}>Open the answer</Link>
-                    </p>
-                  </Menu>
                 </div>
                 <p className="case__line">
                   <Mono>{query.identifier}</Mono>
@@ -351,24 +354,34 @@ export function CaseGallery({
                     {item.result.to_release}
                   </span>
                 </p>
-                <p className="case__what">{caseLine(item.kind, item.result, assemblyName)}</p>
+                <p className="case__what">
+                  {caseLine(item.kind, item.result, assemblyName)}
+                  {answered ? ` ${answered}` : ""}
+                </p>
                 {cautions.length ? (
-                  <div className="case__evidence case__evidence--cautions">
-                    <Evidence
-                      result={item.result}
-                      marks={cautions}
-                      compact
-                      lines
-                      max={cautions.length}
-                      label={`Cautions of ${query.identifier}'s answer`}
-                    />
-                  </div>
+                  // Every caution of the answer, by its one sentence that says why: on the card, never folded (the
+                  // answer says what it rests on).
+                  <ul className="case__cautions" aria-label={`Cautions of ${query.identifier}'s answer`}>
+                    {cautions.map((m) => (
+                      <li key={`${m.kind}|${m.label}`} className="case__caution">
+                        <EvidenceGlyph tone={m.tone} />
+                        <span>
+                          <Prose text={m.line} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
               </li>
             );
           })}
         </ol>
       </Plate>
+      {lacking.length ? (
+        <p className="cases__lacking">
+          Not in this graph&apos;s showcase: {lacking.map((k) => KIND_TEXT[k].title).join(" · ")}
+        </p>
+      ) : null}
     </section>
   );
 }

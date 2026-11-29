@@ -7,7 +7,7 @@
 // line's family and names its id; a press on a band opens that graph's page. An SVG over the canvas holds the
 // keyboard's focus: ← → along a line's releases, ↑ ↓ to the lines beside it (and on into the next band), Enter opens
 // the band's graph. The figure is one plate under the release rule shared by all the bands.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { GraphDescription } from "../../api/types";
 import { graphsGeometry, type GraphBand } from "../../lib/explore/graphsField";
 import { FIG_TEXT, placeLabels, type PlacedLabel } from "../figure/labels";
@@ -18,7 +18,8 @@ import type { LineageLayout } from "../../lib/explore/lineageLayout";
 import { groupedInteger } from "../../lib/numbers";
 import { commonName, organismName } from "../../lib/organismNames";
 import { href, nameView, navigate } from "../../lib/router";
-import { useRequest } from "../../lib/useRequest";
+import { useRequest, type RequestState } from "../../lib/useRequest";
+import { failureWords } from "../../lib/hero/failure";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { readInks, reducedMotion, watchTheme, watchVisible } from "../figure/canvas";
 import { bandAt, bandLift, bandsPlace, createBands, fieldAt, LINES_DRAWN, type Bands, type FieldPlace } from "./field";
@@ -26,7 +27,7 @@ import { ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { Plate } from "../figure/Plate";
 import { useWidth } from "../figure/useWidth";
-import { ErrorPanel } from "../ErrorPanel";
+import { Button } from "../ui";
 
 /** The size of every band's lineages, the size the server holds ready. */
 const BAND_LIMIT = 1_500;
@@ -36,15 +37,57 @@ interface BandPick extends Picked {
   band: number;
 }
 
-/** The lineages of every graph laid out, one request's answer (each graph's own request, held for the page session). */
+type BandAnswer = RequestState<LineageLayout> & { retry: () => void };
+
+/** One graph's lineages laid out, its own request (the organism's strip asks the same, held for the page session):
+ *  told to the figure, which draws every band that answered and says in its place why another did not. */
+function BandLoad({
+  graph,
+  onAnswer,
+}: {
+  graph: GraphDescription;
+  onAnswer: (organism: string, answer: BandAnswer) => void;
+}) {
+  const answer = useRequest(`lineage-layout|${graph.organism}|${String(BAND_LIMIT)}`, (signal, fresh) =>
+    loadLineageLayout(graph.organism, BAND_LIMIT, signal, fresh),
+  );
+  useEffect(() => {
+    onAnswer(graph.organism, answer);
+  }, [graph.organism, answer, onAnswer]);
+  return null;
+}
+
+/** The answers of every band, by graph: the layouts once every band has answered or failed (null: some are on their
+ *  way), a band that failed null in its place. */
 function useBandLayouts(graphs: readonly GraphDescription[]) {
-  const key = graphs.map((g) => g.organism).join("|");
-  return useRequest(`graphs-field|${BAND_LIMIT}|${key}`, async (signal, fresh) => {
-    const answers = await Promise.all(graphs.map((g) => loadLineageLayout(g.organism, BAND_LIMIT, signal, fresh)));
-    const first = answers[0];
-    if (!first) throw new Error("no graph");
-    return { ...first, data: answers.map((a) => a.data) };
-  });
+  const [answers, setAnswers] = useState<Partial<Record<string, BandAnswer>>>({});
+  const onAnswer = useCallback((organism: string, answer: BandAnswer) => {
+    setAnswers((all) => (all[organism] === answer ? all : { ...all, [organism]: answer }));
+  }, []);
+  const states = useMemo(() => graphs.map((g) => answers[g.organism]), [graphs, answers]);
+  const layouts = useMemo(
+    () =>
+      states.every((a) => a?.state === "done" || a?.state === "failed")
+        ? states.map((a) => (a.state === "done" ? a.answer.data : null))
+        : null,
+    [states],
+  );
+  return { states, layouts, onAnswer };
+}
+
+/** A band whose lineages could not be read, said in the band's place: which graph, what failed, what happens next. */
+function BandFailure({ graph, band, answer }: { graph: GraphDescription; band: GraphBand; answer: BandAnswer }) {
+  if (answer.state !== "failed") return null;
+  const endpoint = `GET /api/v1/organisms/${graph.organism}/lineages`;
+  return (
+    <p className="gfield__failed" role="status" style={{ top: band.top, height: band.bottom - band.top }}>
+      <span>
+        The lines of the <em>{organismName(graph.organism)}</em> graph could not be drawn:{" "}
+        {failureWords(endpoint, answer.error)}
+      </span>{" "}
+      <Button onClick={answer.retry}>Try again</Button>
+    </p>
+  );
 }
 
 /** The words of a line picked, for its note and the screen reader. */
@@ -103,14 +146,14 @@ function lendBand(
 }
 
 export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] }) {
-  const answer = useBandLayouts(graphs);
+  const { states, layouts, onAnswer } = useBandLayouts(graphs);
   const { ref, width } = useWidth<HTMLDivElement>(1200);
   const geometry = graphsGeometry(width, graphs);
   const years = useYearRow(geometry.scale.releases, width);
   const first = geometry.scale.first;
   const last = geometry.scale.last;
-  const layouts = answer.state === "done" ? answer.answer.data : null;
-  const shown = layouts ? [...new Set(layouts.map((l) => l.shown))] : [];
+  const drawn = layouts?.filter((l): l is LineageLayout => l !== null) ?? [];
+  const shown = [...new Set(drawn.map((l) => l.shown))];
   const claim =
     shown.length === 1 && shown[0] !== undefined
       ? `${groupedInteger(shown[0])} gene ids of each of ${String(graphs.length)} graphs, Ensembl ${String(first)} to ${String(last)}`
@@ -151,14 +194,20 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
       }
       summary={`${claim}: each graph a band of its gene ids as lines over the releases, on one axis.`}
     >
+      {graphs.map((g) => (
+        <BandLoad key={g.organism} graph={g} onAnswer={onAnswer} />
+      ))}
       <div className="gfield" ref={ref} style={{ height: geometry.height }}>
-        {answer.state === "failed" ? (
-          <ErrorPanel error={answer.error} onRetry={answer.retry} context="The lineages of the graphs" level={3} />
-        ) : layouts ? (
+        {layouts && drawn.length ? (
           <BandsView graphs={graphs} layouts={layouts} width={width} />
         ) : (
           <BandNames graphs={graphs} width={width} />
         )}
+        {geometry.bands.map((b, i) => {
+          const graph = graphs[i];
+          const state = states[i];
+          return graph && state ? <BandFailure key={b.organism} graph={graph} band={b} answer={state} /> : null;
+        })}
       </div>
     </Plate>
   );
@@ -170,14 +219,17 @@ function BandNames({
   graphs,
   width,
   layouts,
+  onOpen,
 }: {
   graphs: readonly GraphDescription[];
   width: number;
-  layouts?: readonly LineageLayout[];
+  layouts?: readonly (LineageLayout | null)[];
+  /** Before the graph's page opens (its band is lent to the change of page). */
+  onOpen?: (band: number) => void;
 }) {
   const geometry = graphsGeometry(width, graphs);
   return (
-    <ol className={`gfield__names${geometry.narrow ? " gfield__names--narrow" : ""}`} aria-hidden="true">
+    <ol className={`gfield__names${geometry.narrow ? " gfield__names--narrow" : ""}`} aria-label="The graphs">
       {geometry.bands.map((b, i) => {
         const layout = layouts?.[i];
         return (
@@ -190,7 +242,19 @@ function BandNames({
             data-last-id={layout?.ids[layout.ids.length - 1]}
             data-x0={b.x0.toFixed(1)}
           >
-            <em>{organismName(b.organism)}</em>
+            <a
+              href={href(`/organisms/${b.organism}`)}
+              className="gfield__name"
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                onOpen?.(i);
+                navigate(href(`/organisms/${b.organism}`));
+                window.scrollTo({ top: 0 });
+              }}
+            >
+              <em>{organismName(b.organism)}</em>
+            </a>
             {commonName(b.organism) ? <span className="gfield__common">{commonName(b.organism)}</span> : null}
           </li>
         );
@@ -201,16 +265,20 @@ function BandNames({
 
 function BandsView({
   graphs,
-  layouts,
+  layouts: all,
   width,
 }: {
   graphs: readonly GraphDescription[];
-  layouts: readonly LineageLayout[];
+  /** Each graph's layout, null for a band that failed (drawn without it, its failure said in its place). */
+  layouts: readonly (LineageLayout | null)[];
   width: number;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const picture = useRef<Bands | null>(null);
   const geometry = graphsGeometry(width, graphs);
+  // The bands drawn (the graphs that answered), in order; the renderer and its place know only these.
+  const drawn = useMemo(() => all.flatMap((l, i) => (l ? [i] : [])), [all]);
+  const layouts = useMemo(() => all.filter((l): l is LineageLayout => l !== null), [all]);
   const place: FieldPlace = useMemo(
     () =>
       bandsPlace(
@@ -220,10 +288,13 @@ function BandsView({
           first: geometry.scale.first,
           last: geometry.scale.last,
         },
-        geometry.bands.map((b) => ({ releases: b.releases, top: b.top, bottom: b.bottom })),
+        drawn.flatMap((i) => {
+          const b = geometry.bands[i];
+          return b ? [{ releases: b.releases, top: b.top, bottom: b.bottom }] : [];
+        }),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the place is a function of the width and the graphs
-    [width, graphs],
+    [width, graphs, drawn],
   );
   const sizeRef = useRef({ width, height: geometry.height, place });
   // Whether the renderer has been placed and inked (it is inked only once placed).
@@ -277,17 +348,19 @@ function BandsView({
     }
   }, [width, geometry.height, place]);
 
-  // The line picked is lifted (its family in full ink).
-  const frameOf = (band: number) => place.frames[band];
+  // The line picked is lifted (its family in full ink). A pick's band is its graph's; the renderer's, its place among
+  // the bands drawn.
+  const frameOf = (band: number) => place.frames[drawn.indexOf(band)];
+  const layoutOf = (band: number) => all[band] ?? undefined;
   const pointOf = (p: BandPick) => {
     const frame = frameOf(p.band);
-    const layout = layouts[p.band];
+    const layout = layoutOf(p.band);
     if (!frame || !layout) return null;
     return linePath(layout, p, frame).at;
   };
   useEffect(() => {
     const point = picked ? pointOf(picked) : null;
-    picture.current?.setPointer(point, picked && point ? bandLift(picked.band, picked.id) : -1);
+    picture.current?.setPointer(point, picked && point ? bandLift(drawn.indexOf(picked.band), picked.id) : -1);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the point is a function of the pick and the place
   }, [picked, place]);
 
@@ -297,26 +370,23 @@ function BandsView({
   };
   const pickAtPoint = (x: number, y: number): BandPick | null => {
     const hit = bandAt(place, layouts, { x, y });
-    const frame = hit ? frameOf(hit.band) : undefined;
+    const band = hit ? (drawn[hit.band] ?? -1) : -1;
+    const frame = hit ? place.frames[hit.band] : undefined;
     const layout = hit ? layouts[hit.band] : undefined;
-    if (!hit || !frame || !layout) return null;
+    if (!hit || !frame || !layout || band < 0) return null;
     const n = layout.releases.length;
     const at = fieldAt(frame, x, y);
-    return { band: hit.band, id: hit.id, k: Math.max(0, Math.min(n - 1, Math.round(at.x * (n - 1)))) };
+    return { band, id: hit.id, k: Math.max(0, Math.min(n - 1, Math.round(at.x * (n - 1)))) };
   };
-  const bandUnder = (y: number) => geometry.bands.findIndex((b) => y >= b.top - 2 && y <= b.bottom + 2);
-  // A press opens the band's graph, the band carried into that page's strip (the view transition's `field`): a copy of
-  // the band's pixels, over the band, takes the name for the change of page.
-  const open = (band: number) => {
-    const graph = graphs[band];
-    if (!graph) return;
+  // A graph's name opens its page, the band carried into that page's strip (the view transition's `field`): a copy
+  // of the band's pixels, over the band, takes the name for the change of page.
+  const lend = (band: number) => {
     lendBand(box.current, picture.current?.element ?? null, geometry.bands[band]);
-    navigate(href(`/organisms/${graph.organism}`));
   };
 
   // The keyboard: a line's releases and its neighbours by the field's own moves; past a band's edge, the next band.
   const firstPick = (band: number, at = 0.5): BandPick | null => {
-    const layout = layouts[band];
+    const layout = layoutOf(band);
     if (!layout) return null;
     const n = layout.releases.length;
     const k = Math.round(at * (n - 1));
@@ -325,15 +395,10 @@ function BandsView({
     return middle === undefined ? null : { band, id: middle, k };
   };
   const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
-    const current = picked ?? firstPick(0);
+    const current = picked ?? firstPick(drawn[0] ?? 0);
     if (!current) return;
-    const layout = layouts[current.band];
+    const layout = layoutOf(current.band);
     if (!layout) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      open(current.band);
-      return;
-    }
     const next = keyMove(layout, current, event.key);
     if (next === undefined) return;
     event.preventDefault();
@@ -343,12 +408,14 @@ function BandsView({
     }
     const n = layout.releases.length;
     const at = n > 1 ? current.k / (n - 1) : 0.5;
-    const to = event.key === "ArrowDown" ? current.band + 1 : event.key === "ArrowUp" ? current.band - 1 : -1;
-    const beyond = to >= 0 && to < layouts.length ? firstPick(to, at) : null;
+    // The next band drawn, past a band that failed.
+    const along = drawn.indexOf(current.band) + (event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0);
+    const to = event.key === "ArrowDown" || event.key === "ArrowUp" ? (drawn[along] ?? -1) : -1;
+    const beyond = to >= 0 ? firstPick(to, at) : null;
     if (beyond) setPicked(beyond);
   };
 
-  const pickedLayout = picked ? layouts[picked.band] : undefined;
+  const pickedLayout = picked ? layoutOf(picked.band) : undefined;
   const pickedFrame = picked ? frameOf(picked.band) : undefined;
   const line = picked && pickedLayout && pickedFrame ? linePath(pickedLayout, picked, pickedFrame) : null;
   const words = picked && pickedLayout ? pickWords(pickedLayout, graphs[picked.band], picked) : "";
@@ -365,23 +432,25 @@ function BandsView({
         if (!focused) setPicked(null);
       }}
       onPointerUp={(event) => {
-        if (event.button !== 0) return;
-        const band = bandUnder(local(event).y);
-        if (band >= 0) open(band);
+        // A touch reads the line under it (a hint), as pointing does; the graphs' names are the links.
+        if (event.pointerType === "touch") {
+          const p = local(event);
+          setPicked(pickAtPoint(p.x, p.y));
+        }
       }}
     >
-      <BandNames graphs={graphs} width={width} layouts={layouts} />
+      <BandNames graphs={graphs} width={width} layouts={all} onOpen={lend} />
       <svg
         className="gfield__layer"
         width={width}
         height={geometry.height}
         role="application"
         tabIndex={0}
-        aria-label={`The lineages of ${String(graphs.length)} graphs, one band each on one axis of releases. Arrow keys move along a line and between lines and bands; Enter opens the band's graph.`}
+        aria-label={`The lineages of ${String(graphs.length)} graphs, one band each on one axis of releases. Arrow keys move along a line and between lines and bands.`}
         onKeyDown={onKeyDown}
         onFocus={() => {
           setFocused(true);
-          if (!picked) setPicked(firstPick(0));
+          if (!picked) setPicked(firstPick(drawn[0] ?? 0));
         }}
         onBlur={() => {
           setFocused(false);
@@ -394,9 +463,9 @@ function BandsView({
             const label = names.get(String(c.release));
             return (
               <g key={`${b.organism}-${String(c.release)}`} className="gfield__change">
-                <line x1={c.x} x2={c.x} y1={b.top} y2={b.bottom} className="gfield__hairline" />
+                <line x1={c.x} x2={c.x} y1={b.top} y2={b.bottom} className="fig-band__edge" />
                 {label ? (
-                  <text x={label.x} y={b.top - 4} textAnchor={label.anchor} className="fig-text gfield__assembly">
+                  <text x={label.x} y={b.top - 4} textAnchor={label.anchor} className="fig-band__name">
                     {label.text}
                   </text>
                 ) : null}
@@ -422,7 +491,6 @@ function BandsView({
             <span className="mono">{pickedLayout?.releases[picked.k]}</span>
           </p>
           <p className="fig-note__quiet">{pickedLayout ? lineWords(pickedLayout, picked.id) : ""}</p>
-          <p className="fig-note__quiet">A press opens this graph&apos;s page.</p>
         </FigureNote>
       ) : null}
     </div>

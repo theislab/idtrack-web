@@ -18,7 +18,10 @@
 //   wrong on the same lines with the table of causes, and the limits of the comparison);
 // - the counts of a graph's build and what idtrack's code says of each (idtrack/build/builder.py's `counts`, with the
 //   concepts' page on a graph's nodes and edges, or the docstring of the member of the same name of TheGraph or of the
-//   graph's record, read at the code commit).
+//   graph's record, read at the code commit);
+// - what a build of each organism's graph costs (docs/performance.rst, "Time and Memory": the rows of the build's time
+//   and its peak memory, each column's organism read by its short name from docs/organisms.rst, "Supported
+//   organisms").
 //
 // The documentation commit is the code commit the api is pinned to (api/uv.lock) or a later commit of idtrack whose
 // changes since it touch only documentation (docs/ and README.rst, never the package): the documentation of the code
@@ -419,8 +422,9 @@ function listTableOf(lines: string[]): string[][] {
   const rows: string[][] = [];
   for (const line of lines.slice(start + 1)) {
     if (/^\S/.test(line)) break;
-    const row = /^\s+\* - (.*)$/.exec(line);
-    const cell = /^\s+- (.*)$/.exec(line);
+    // A row's first cell may be empty (a header row over the rows' names): "* -" alone.
+    const row = /^\s+\* -(?: (.*))?$/.exec(line);
+    const cell = /^\s+-(?: (.*))?$/.exec(line);
     if (row) rows.push([row[1] ?? ""]);
     else if (cell) rows[rows.length - 1]?.push(cell[1] ?? "");
     else if (line.trim() && !line.trim().startsWith(":") && rows.length) {
@@ -429,6 +433,36 @@ function listTableOf(lines: string[]): string[][] {
     }
   }
   return rows.map((cells) => cells.map((c) => plain(c)));
+}
+
+/** What a build of each organism's graph costs, as the performance page measured it: its time and its peak memory, by
+ *  organism (each column of "Time and Memory" names an organism by its short name, which "Supported organisms" gives
+ *  beside the organism's own name). */
+export function buildCostsOf(performance: string, organisms: string): Record<string, { time: string; memory: string }> {
+  const table = listTableOf(sectionOf(performance, "Time and Memory", "="));
+  const named = listTableOf(sectionOf(organisms, "Supported organisms", "-"));
+  const organismOf = new Map<string, string>();
+  for (const [, identifiers] of named.slice(1)) {
+    const names = [...(identifiers ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1] ?? "");
+    const [organism, ...short] = names;
+    if (organism) for (const name of [organism, ...short]) organismOf.set(name, organism);
+  }
+  const [head, ...rows] = table;
+  const row = (title: string) => {
+    const found = rows.find((r) => r[0] === title);
+    if (!found) throw new Error(`the performance table has no row '${title}'`);
+    return found;
+  };
+  const time = row("Build (tables on disk)");
+  const memory = row("Peak memory of the build");
+  const costs: Record<string, { time: string; memory: string }> = {};
+  (head ?? []).forEach((name, i) => {
+    if (i === 0) return;
+    const organism = organismOf.get(name.toLowerCase());
+    if (!organism) throw new Error(`the performance table's column '${name}' names no organism of the organisms' page`);
+    costs[organism] = { time: time[i] ?? "", memory: memory[i] ?? "" };
+  });
+  return costs;
 }
 
 /** The comparison with other tools: what its documentation says where the comparison is shown (docs/comparison.rst):
@@ -577,6 +611,8 @@ async function main() {
   const limitations = await read("docs/limitations.rst");
   const comparison = await read("docs/comparison.rst");
   const changes = await read("docs/changes.rst");
+  const performance = await read("docs/performance.rst");
+  const organisms = await read("docs/organisms.rst");
   // The titles cross-references show, from every page read and the page of reading (whose sections they name).
   for (const page of [authors, databases, concepts, limitations, comparison, await read("docs/reading.rst")])
     learnRefTitles(page);
@@ -608,6 +644,10 @@ async function main() {
       betterSource: blob("docs/comparison.rst", "when-another-tool-is-the-better-choice"),
       wrongSource: blob("docs/comparison.rst", "where-idtrack-was-wrong-on-these-lines"),
       limitsSource: blob("docs/comparison.rst", "the-limits-of-the-comparison"),
+    },
+    buildCosts: {
+      source: blob("docs/performance.rst", "time-and-memory"),
+      items: buildCostsOf(performance, organisms),
     },
     counts: {
       source: `${REPOSITORY}/blob/${commit}/idtrack/build/builder.py`,

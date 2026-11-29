@@ -638,7 +638,7 @@ describe("a statement of a failure", () => {
       </VocabularyContext>,
     );
     expect(container.querySelector("h1")?.textContent).toBe("A fault of the server.");
-    expect(container.textContent).toContain("The list of organisms was refused: Simulated failure.");
+    expect(container.textContent).toContain("The server refused the list of organisms: Simulated failure.");
   });
 });
 

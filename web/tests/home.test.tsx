@@ -16,9 +16,9 @@ import { CASE_KINDS, holdsKind, isRenamedAnswer } from "../src/lib/home/caseKind
 import { crossesAssembly } from "../src/lib/path/assembly";
 import { caseLine, KIND_TEXT } from "../src/lib/home/cases";
 import { facts } from "../src/lib/explore/facts";
-import { figureModel, previousOnLane, shortLabel, type FigureGene } from "../src/lib/explore/figureModel";
+import { figureModel } from "../src/lib/explore/figureModel";
 import { isEnsembl } from "../src/lib/databases";
-import { eventWords, journeyModel, releaseEvents, spans, stableRuns } from "../src/lib/home/journeyModel";
+import { journeyModel, stableRuns } from "../src/lib/home/journeyModel";
 import {
   alertsOf,
   alikeSets,
@@ -27,25 +27,18 @@ import {
   journeyList,
   journeySets,
   journeysIn,
-  sameAnswerGroups,
   shapeOf,
   setReading,
   type JourneySet,
 } from "../src/lib/home/journeys";
-import { clearEnds } from "../src/lib/home/rowMarks";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
 import { convolution, journeySteps } from "../src/lib/path/steps";
 import {
   apportion,
   chooseJourneys,
   filteredSets,
-  headHeight,
-  journeysGeometry,
-  ROW,
   rankedSets,
-  ROW_MAX,
   setDatabases,
-  setHeight,
   setWords,
 } from "../src/lib/home/useJourneys";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
@@ -53,7 +46,14 @@ import { prose } from "../src/lib/values";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary, spaced } from "../src/lib/vocabulary";
 import { OrganismsProvider } from "../src/lib/organisms";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
-import { conversions, description, fixture, vocabularyResponse } from "./fixtures";
+import {
+  conversions,
+  description,
+  fixture,
+  SHOWCASE_ORGANISMS,
+  showcaseOf as recordedShowcase,
+  vocabularyResponse,
+} from "./fixtures";
 
 afterEach(cleanup);
 
@@ -87,35 +87,6 @@ describe("the figure of one answer", () => {
       expect(model.span[0]).toBeLessThanOrEqual(Math.min(result.from_release, result.to_release));
       expect(model.span[1]).toBeGreaterThanOrEqual(Math.max(result.from_release, result.to_release));
     }
-  });
-
-  it("reads a label against the gene before it on its own lane, not the path's previous gene", () => {
-    // A bridge's path: 040178.2 -> 040178.1 (lane 0), then through an id to 001079.2 -> 001079.1 on lane 1 at
-    // earlier releases; walked back in time, the path's order is not the lanes'.
-    const gene = (id: string, first: number, last: number, lane: number, order: number): FigureGene => ({
-      node: { id } as FigureGene["node"],
-      first,
-      last,
-      lane,
-      order,
-    });
-    const genes = [
-      gene("ENSSSCG00000040178.2", 98, 106, 0, 0),
-      gene("ENSSSCG00000040178.1", 90, 97, 0, 1),
-      gene("ENSSSCG00000001079.2", 67, 89, 1, 2),
-      gene("ENSSSCG00000001079.1", 56, 66, 0, 3),
-    ];
-    expect(previousOnLane(genes, 3)).toBeNull();
-    expect(previousOnLane(genes, 0)?.node.id).toBe("ENSSSCG00000040178.1");
-    const label = (i: number) => shortLabel(genes[i]?.node.id ?? "", previousOnLane(genes, i)?.node.id ?? null);
-    expect(label(3)).toBe("ENSSSCG00000001079.1");
-    expect(label(0)).toBe(".2");
-  });
-
-  it("shortens a label to the version only beside the same stable id", () => {
-    expect(shortLabel("ENSG00000141510.6", "ENSG00000141510.5")).toBe(".6");
-    expect(shortLabel("ENSG00000062716.8", "ENSG00000199004.1")).toBe("ENSG00000062716.8");
-    expect(shortLabel("ENSG00000141510.5", null)).toBe("ENSG00000141510.5");
   });
 });
 
@@ -159,21 +130,6 @@ describe("the journeys", () => {
         expect(prev && [prev.from, prev.to, prev.db]).not.toEqual([set.from, set.to, set.db]);
       }
     }
-    {
-      const g = journeysGeometry({
-        sets: sets.map((x) => x.journeys.length),
-        setLines: sets.map(() => 1),
-        events: 1,
-        fit: 900,
-      });
-      for (let j = 1; j < list.length; j++) expect(g.rowTop(j)).toBeGreaterThan(g.rowTop(j - 1));
-      // Each set's words stand above its block: no row of another set reaches into them.
-      for (let s = 0; s < sets.length; s++) {
-        expect(g.blockTop(s)).toBeGreaterThan(g.setBaseline(s));
-        if (s > 0) expect(g.setTop(s)).toBeGreaterThanOrEqual(g.blockBottom(s - 1));
-      }
-      expect(g.height).toBeGreaterThan(g.blockBottom(sets.length - 1));
-    }
   });
 
   it("draw fewer journeys where the room is short: the most convoluted, by the one rule", () => {
@@ -187,30 +143,18 @@ describe("the journeys", () => {
         expect(total(set.journeys[k - 1])).toBeGreaterThanOrEqual(total(set.journeys[k]));
       if (s > 0) expect(total(sets[s - 1]?.journeys[0])).toBeGreaterThanOrEqual(total(set.journeys[0]));
     }
-    const lines = sets.map(() => 1);
-    const cost = { head: headHeight(1), set: (s: number) => setHeight(lines[s] ?? 1), row: ROW };
-    for (const room of [180, 300, 420, 560, 700, 900, 1200, 2400]) {
-      const chosen = chooseJourneys(sets, room, cost);
+    // As many rows as the room holds, of a prefix of the sets: the first journeys of each, the most convoluted.
+    const cost = { head: 0, set: () => 0, row: 1 };
+    for (const most of [3, 6, 9, 13, 40]) {
+      const chosen = chooseJourneys(sets, Number.MAX_SAFE_INTEGER, cost, most);
       const drawn = journeyList(chosen);
-      // A prefix of the sets, each with at least one row: the first journeys of its set, the most convoluted.
       expect(chosen.length).toBeGreaterThan(0);
+      expect(drawn.length).toBeLessThanOrEqual(Math.max(most, chosen.length));
       for (const [s, set] of chosen.entries()) {
         expect(set.journeys.length).toBeGreaterThan(0);
         expect(set.journeys).toEqual(sets[s]?.journeys.slice(0, set.journeys.length));
       }
-      // They fit the room at the least pitch, where at least one row of one set does.
-      const g = journeysGeometry({
-        sets: chosen.map((x) => x.journeys.length),
-        setLines: chosen.map(() => 1),
-        events: 1,
-        fit: room,
-      });
-      if (drawn.length > 1) expect(g.height).toBeLessThanOrEqual(room);
-      expect(g.row).toBeGreaterThanOrEqual(ROW);
-      expect(g.row).toBeLessThanOrEqual(ROW_MAX);
-      if (room >= 2400) expect(drawn.length).toBe(all.length);
-      // A phone draws three rows at most.
-      expect(journeyList(chooseJourneys(sets, room, cost, 3)).length).toBeLessThanOrEqual(3);
+      if (most >= all.length) expect(drawn.length).toBe(all.length);
     }
   });
 
@@ -233,19 +177,6 @@ describe("the journeys", () => {
     expect(apportion([5, 5], 4)).toEqual([2, 2]);
     for (const rows of [10, 11, 13, 16, 20])
       expect(apportion([10, 4, 3, 4, 2], rows).reduce((t, n) => t + n, 0)).toBe(rows);
-  });
-
-  it("join rows of one set whose answers are the same gene", () => {
-    const sets = journeySets(showcaseOf(withPath.slice(0, 40)));
-    for (const [a, b] of sameAnswerGroups(journeyList(sets))) {
-      const list = journeyList(sets);
-      expect(b).toBeGreaterThan(a);
-      const key = (k: number) => [...new Set(list[k]?.model?.best.map((c) => c.target))].sort().join();
-      for (let k = a; k <= b; k++) {
-        expect(key(k)).toBe(key(a));
-        expect(list[k]?.set).toBe(list[a]?.set);
-      }
-    }
   });
 
   it("name the databases a set's journeys are read in, and the bridges a journey passes through", () => {
@@ -352,20 +283,6 @@ describe("the journeys", () => {
     }
   });
 
-  it("keep a row's start and end marks clear of its steps' glyphs, moved outward", () => {
-    expect(clearEnds(100, 300, [103, 200], 9)).toEqual({ start: 94, end: 300 });
-    expect(clearEnds(100, 300, [200, 296], 9)).toEqual({ start: 100, end: 305 });
-    // A journey back in time: the start is on the right, moved right; the end on the left, moved left.
-    expect(clearEnds(300, 100, [297, 104], 9)).toEqual({ start: 306, end: 95 });
-    // A chain of glyphs: the mark moves past each it would touch.
-    expect(clearEnds(100, 300, [104, 96], 9).start).toBe(87);
-    const { start, end } = clearEnds(50, 400, [55, 60, 395], 9);
-    for (const m of [55, 60, 395]) {
-      expect(Math.abs(m - start)).toBeGreaterThanOrEqual(9);
-      expect(Math.abs(m - end)).toBeGreaterThanOrEqual(9);
-    }
-  });
-
   it("mark a short assembly name as one, never a bare number", () => {
     const short = shortNames(["Sscrofa9", "Sscrofa10.2", "Sscrofa11.1"]);
     expect(short.get("Sscrofa9")).toBe("S…9");
@@ -374,49 +291,6 @@ describe("the journeys", () => {
       "Mf…5.0",
     );
     expect(shortNames(["NCBI36", "GRCh37", "GRCh38"]).get("NCBI36")).toBe("NCBI36");
-  });
-
-  it("say where many of them step at one release, counted from their steps", () => {
-    const models = withPath.flatMap((r) => {
-      const m = journeyModel(r);
-      return m ? [m] : [];
-    });
-    const events = releaseEvents(models, 0.05);
-    expect(events.length).toBeGreaterThan(0);
-    for (const e of events) {
-      expect(e.of).toBe(models.length);
-      expect(e.journeys).toBeGreaterThanOrEqual(Math.max(3, Math.ceil(0.05 * models.length)));
-      const by = models.filter((m) =>
-        m.marks.some(
-          (mk) =>
-            (mk.step.kind === "history" || mk.step.kind === "self_loop") &&
-            Math.min(mk.step.old_release ?? 0, mk.step.new_release ?? 0) === e.old &&
-            Math.max(mk.step.old_release ?? 0, mk.step.new_release ?? 0) === e.new &&
-            (e.kind === "handoff"
-              ? mk.kind === "handoff"
-              : e.kind === "loop"
-                ? mk.kind === "loop"
-                : mk.kind === "version"),
-        ),
-      );
-      expect(by.length).toBeGreaterThanOrEqual(e.journeys);
-    }
-    for (let i = 1; i < events.length; i++)
-      expect(events[i - 1]?.journeys).toBeGreaterThanOrEqual(events[i]?.journeys ?? 0);
-    // Each is counted among the journeys across it (those that span its two releases), and its words say so.
-    for (const e of events) {
-      expect(e.across).toBe(models.filter((m) => spans(m, e.old, e.new)).length);
-      expect(e.across).toBeGreaterThanOrEqual(e.journeys);
-      const words = eventWords(e, (key) => `A${key}`);
-      expect(words.line).toContain(`${e.old}→${e.new}`);
-      expect(words.line).toContain(
-        e.journeys === e.across
-          ? `all ${e.across} journeys across it`
-          : `${e.journeys} of the ${e.across} journeys across it`,
-      );
-      // The two lines are the one line's words, split after what happened.
-      expect(words.lines.join(" ").replace(/ · /g, " ")).toBe(words.line.replace(/ · /g, " "));
-    }
   });
 
   it("name each set by the parameters its request sends, in words first, the defaults by the api's rule", () => {
@@ -471,6 +345,32 @@ describe("the kinds of the cases", () => {
     expect(caseLine("other_release", other, String)).toBe("It names 1 other gene at other releases.");
   });
 
+  it("tell every step of their line in Ensembl's direction, whichever way the walk went", () => {
+    // The mouse graph's replacement is walked back (103 to 48): its step runs from ENSMUSG00000093992 to
+    // ENSMUSG00000070157, and Ensembl recorded the earlier id (active 48 to 67) replaced by the later (68 to 102).
+    const mouse = recordedShowcase("mus_musculus").cases.find((c) => c.kind === "replaced");
+    if (!mouse?.result) throw new Error("no replacement in the mouse showcase");
+    expect(mouse.result.to_release).toBeLessThan(mouse.result.from_release ?? 0);
+    expect(caseLine("replaced", mouse.result, String)).toBe(
+      "ENSMUSG00000070157 replaced by ENSMUSG00000093992 at 67→68.",
+    );
+    // On every graph: the id named first is the event's earlier id, the walk's target where it walked back.
+    let seen = 0;
+    for (const organism of SHOWCASE_ORGANISMS)
+      for (const c of recordedShowcase(organism).cases) {
+        if (c.kind !== "replaced" || !c.result) continue;
+        const step = journeySteps(c.result).find((s) => s.kind === "history" && s.reason === "replaced");
+        if (!step?.source) continue;
+        const back = c.result.from_release !== null && c.result.to_release < c.result.from_release;
+        const [earlier, later] = back ? [step.target, step.source] : [step.source, step.target];
+        expect(caseLine("replaced", c.result, String)).toBe(
+          `${earlier.replace(/\.\d+$/, "")} replaced by ${later.replace(/\.\d+$/, "")} at ${String(step.old_release)}→${String(step.new_release)}.`,
+        );
+        seen += 1;
+      }
+    expect(seen).toBeGreaterThanOrEqual(3);
+  });
+
   it("each have a title, a concept and the page of idtrack's documentation that states it", () => {
     for (const kind of CASE_KINDS) {
       const text = KIND_TEXT[kind];
@@ -498,7 +398,7 @@ describe("the kinds of the cases", () => {
     expect(url.searchParams.get("to")).toBeNull();
   });
 
-  it("hold the kind's concept in their (i), at most 60 words, and leave the walk's particulars to the answer", async () => {
+  it("are a link to their answer, the kind's concept in the sheet's More, the walk's particulars the answer's", async () => {
     const tie = answers.find((r) => holdsKind("tie", r) && r.path);
     expect(tie).toBeDefined();
     if (!tie) return;
@@ -513,16 +413,14 @@ describe("the kinds of the cases", () => {
     // The cards are drawn once what changes their sketches has come (here: requests that fail at once).
     expect(await screen.findByRole("link", { name: /A tie, not a guess/ }, { timeout: 4000 })).toBeTruthy();
     const card = document.querySelector(".case");
-    // On its surface: the kind, the identifier and its releases; the concept in its hover card.
+    // On its surface: the kind, a link; the identifier and its releases; nothing on it opens anything.
     expect(card?.querySelector(".case__line")?.textContent).toContain(tie.query_id);
     expect(card?.textContent).not.toContain(KIND_TEXT.tie.concept);
-    fireEvent.click(screen.getByRole("button", { name: /^About this case: a tie, not a guess/ }));
-    // The hover card is drawn over the page, named by its trigger: the concept, its documentation, the way on.
-    const about = screen.getByRole("region", { name: /^About this case: a tie, not a guess/ });
-    expect(about.textContent).toContain(KIND_TEXT.tie.concept);
-    expect(screen.getByRole("link", { name: "Open the answer" })).toBeTruthy();
-    for (const c of tie.candidates.filter((c) => c.best)) expect(about.textContent).not.toContain(c.target);
-    // The small figure is the answer's thread in miniature, named by what it draws.
+    expect(card?.querySelectorAll("button")).toHaveLength(0);
+    // The concept stands in the sheet's More, with its documentation.
+    fireEvent.click(screen.getByRole("button", { name: "More about this figure" }));
+    expect(document.querySelector(".cases__kinds")?.textContent).toContain(KIND_TEXT.tie.concept);
+    // The small figure is the answer's path at row scale, named by what it draws.
     await waitFor(() => {
       expect(document.querySelector(".case__drawing[role=img]")?.getAttribute("aria-label")).toContain(tie.query_id);
     });

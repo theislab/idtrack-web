@@ -13,6 +13,22 @@ export function caseHref(query: CaseQuery): string {
   });
 }
 
+/** The address of a journey's answer: its identifier with its set's parameters (the release read, the release asked,
+ *  the database asked). */
+export function journeyHref(
+  organism: string,
+  set: { from: number | null; to: number | null; db: string | null } | undefined,
+  identifier: string,
+): string {
+  return caseHref({
+    organism,
+    identifier,
+    ...(set && set.from !== null ? { from: set.from } : {}),
+    ...(set && set.to !== null ? { to: set.to } : {}),
+    ...(set && set.db !== null ? { db: set.db } : {}),
+  });
+}
+
 /** The address of the api's answer to a case, as a person can request it. */
 export function apiAddress(query: CaseQuery): string {
   const parameters = new URLSearchParams({ identifier: query.identifier });

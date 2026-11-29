@@ -93,6 +93,15 @@ function asTransition(update: () => void): void {
 /** Whether a change of address is another page (its path), not another state of the same page. */
 let pathBefore = typeof window === "undefined" ? "" : window.location.pathname;
 
+/** Whether the page in view was reached inside the app (a press, Back or Forward), not by loading the address. */
+let inApp = false;
+
+/** Whether the page in view was reached inside the app since the document loaded: a page then follows what it was
+ *  opened for (an answer is announced and focused), where a page loaded from its address is left as it arrives. */
+export function reachedInApp(): boolean {
+  return inApp;
+}
+
 /** Every view that follows the address (`useLocation`): told together, inside the page's one transition. */
 const views = new Set<() => void>();
 
@@ -106,6 +115,7 @@ function onHistory(): void {
   const now = window.location.pathname;
   const otherPage = now !== pathBefore;
   pathBefore = now;
+  inApp = true;
   turning();
   if (otherPage) asTransition(tell);
   else tell();
@@ -145,6 +155,7 @@ export function navigate(to: string, options: { replace?: boolean; transition?: 
   const before = window.location.pathname;
   const after = new URL(to, window.location.href);
   const go = () => {
+    inApp = true;
     if (options.replace) window.history.replaceState(null, "", to);
     else window.history.pushState(null, "", to);
     pathBefore = after.pathname;

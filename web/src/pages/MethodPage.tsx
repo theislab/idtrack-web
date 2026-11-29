@@ -24,6 +24,7 @@ import { Accuracy } from "../components/method/Accuracy";
 import { limitationBody } from "../lib/method/limitations";
 import { MethodStages } from "../components/method/MethodFigure";
 import { benchmarkFile, measuredGraph } from "../lib/benchmarks";
+import { momentWords } from "../lib/releaseDates";
 import "../styles/method.css";
 
 /** The bounds of this server as it reports them (`/limits`), in words. */
@@ -270,7 +271,11 @@ function ServerData() {
                     {d ? <ReleaseSpan releases={d.releases} /> : null}
                   </td>
                   <td data-label="Built">
-                    {g.build_date ? <Mono>{g.build_date}</Mono> : <Absent meaning="Not recorded in the graph file" />}
+                    {g.build_date ? (
+                      <time dateTime={g.build_date}>{momentWords(g.build_date)}</time>
+                    ) : (
+                      <Absent meaning="Not recorded in the graph file" />
+                    )}
                   </td>
                   <td data-label="Built by IDTrack">
                     {g.package_commit ? (

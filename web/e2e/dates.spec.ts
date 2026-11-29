@@ -152,7 +152,7 @@ test("Explore's id history has its row of years and a column's words name its da
   const { of, words } = await datesOf(page);
   const releases = await releasesOfGraph(page);
   await page.goto(`/organisms/${data.organism}?tab=history`);
-  await page.getByRole("radio", { name: "Counts per release" }).click();
+  await page.getByRole("radio", { name: "Counts", exact: true }).click();
   const figure = page.getByRole("group", { name: /^Ensembl's id history of the/ });
   await expect(figure).toBeVisible();
   // Each year once, at its first release: the first release's year is always placed.
@@ -187,7 +187,7 @@ test("with the dates unread every page works and writes the release numbers alon
   await expect(page.locator(".release-date__quiet")).toHaveCount(0);
   await expectAccessible(page);
   await page.goto(`/organisms/${data.organism}?tab=history`);
-  await page.getByRole("radio", { name: "Counts per release" }).click();
+  await page.getByRole("radio", { name: "Counts", exact: true }).click();
   await expect(page.getByRole("group", { name: /^Ensembl's id history of the/ })).toBeVisible();
   await expect(page.locator(".fig-axis__year")).toHaveCount(0);
   await page.goto(`/convert?organism=${data.organism}`);

@@ -574,6 +574,16 @@
     "wrongSource": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/comparison.rst#where-idtrack-was-wrong-on-these-lines",
     "limitsSource": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/comparison.rst#the-limits-of-the-comparison"
   },
+  "buildCosts": {
+    "source": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/performance.rst#time-and-memory",
+    "items": {
+      "sus_scrofa": { "time": "13 to 20 min", "memory": "1.8 to 2.6 GB" },
+      "macaca_mulatta": { "time": "14 to 23 min", "memory": "1.7 to 2.4 GB" },
+      "macaca_fascicularis": { "time": "8 to 10 min", "memory": "1.1 to 1.7 GB" },
+      "mus_musculus": { "time": "40 to 60 min", "memory": "4.6 to 5.5 GB" },
+      "homo_sapiens": { "time": "2 h 16 to 2 h 35", "memory": "6.8 to 9.6 GB" }
+    }
+  },
   "counts": {
     "source": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/idtrack/build/builder.py",
     "concepts": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/concepts.rst#the-graph",

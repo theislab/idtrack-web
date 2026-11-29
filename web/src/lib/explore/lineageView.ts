@@ -4,8 +4,9 @@
 import { placeOf, type FieldFrame } from "../../components/explore/field";
 import { EDGE_FLOATS, runsOf, stableName, type LineageLayout } from "./lineageLayout";
 
-/** The room under the field for its release axis (px). */
-const AXIS_ROOM = 40;
+/** The room at the field's head, over its lines, for the assemblies' names (px), as every figure names its assemblies
+ *  at the head of their hairlines; its release rule stands under the field. */
+export const AXIS_ROOM = 24;
 /** The narrowest view: this share of the axis (about seven releases of a graph of sixty-eight). */
 export const LEAST_SPAN = 0.1;
 
@@ -18,7 +19,7 @@ export function viewFrame(width: number, height: number, view: readonly [number,
   const left = pad - (view[0] / span) * inner;
   const usable = Math.max(1, height - AXIS_ROOM);
   // Both ends alike: the field is read square on, every release as wide as the next.
-  const edge = { top: usable / 2 - usable * 0.47, bottom: usable / 2 + usable * 0.47 };
+  const edge = { top: AXIS_ROOM + usable / 2 - usable * 0.47, bottom: AXIS_ROOM + usable / 2 + usable * 0.47 };
   return { far: { x: left, ...edge }, near: { x: left + inner / span, ...edge } };
 }
 

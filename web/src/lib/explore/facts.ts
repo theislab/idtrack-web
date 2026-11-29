@@ -9,8 +9,9 @@ export interface Fact {
   value: string;
   /** A few words of what it counts (the tile's label). */
   label: string;
-  /** What it counts, in full (the label's hover card), where the label does not say it all. */
+  /** What it counts, in one short line, where the label does not say it all. */
   definition: string | null;
+  /** The field of `GET /organisms` it is read from and how ("counts.nodes, summed over the 5 graphs"). */
   source: string;
 }
 
@@ -34,14 +35,14 @@ export function facts(graphs: readonly GraphDescription[]): Fact[] {
       key: "graphs",
       value: groupedInteger(n),
       label: n === 1 ? "graph" : "graphs",
-      definition: "One graph for each organism: a conversion stays within one organism.",
+      definition: "One for each organism.",
       source: "organisms, counted",
     },
     {
       key: "releases",
       value: releaseRanges(releases),
       label: "Ensembl releases",
-      definition: `The releases the graphs hold, joined: ${releases.length} releases.`,
+      definition: `${String(releases.length)} releases, joined.`,
       source: `releases, joined ${over}`,
     },
     {
@@ -55,19 +56,11 @@ export function facts(graphs: readonly GraphDescription[]): Fact[] {
   const counted: [string, string, string][] = [
     // What IDTrack counts (its builder): every identifier of every database, and the markers of an id's creation and
     // retirement that Ensembl's history writes as nodes (`<id>.Void`, `<id>.Retired`).
-    ["nodes", "identifiers", "The identifiers of every database, with the markers of an id's creation and retirement."],
+    ["nodes", "identifiers", "Of every database, with the markers of an id's creation and retirement."],
     // Every edge of the history backbone: from an id's creation marker, between versions (a version kept with
     // Ensembl's score among them), to its retirement marker, and the edge of an id alive at the last release.
-    [
-      "history_edges",
-      "history edges",
-      "The edges of Ensembl's id history, from each id's creation to its retirement or the last release.",
-    ],
-    [
-      "cross_reference_edges",
-      "links to other databases",
-      "The links from Ensembl's genes, transcripts and translations to the ids of other databases.",
-    ],
+    ["history_edges", "history edges", "Each id's, from its creation to its retirement or the last release."],
+    ["cross_reference_edges", "links to other databases", "From Ensembl's genes, transcripts and proteins."],
   ];
   for (const [count, label, definition] of counted) {
     const total = sum(graphs, count);
@@ -84,7 +77,7 @@ export function facts(graphs: readonly GraphDescription[]): Fact[] {
     key: "databases",
     value: groupedInteger(databases.size),
     label: "external databases",
-    definition: "The names of the databases other than Ensembl's whose ids the graphs hold, each counted once.",
+    definition: "Each name counted once.",
     source: `external_databases, distinct names ${over}`,
   });
   return list;

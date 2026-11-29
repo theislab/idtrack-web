@@ -1,13 +1,13 @@
 // An organism's History tab, its first view: the graph's lineage field (`GET /organisms/{organism}/lineages`,
 // laid out in the page's worker, lib/explore/lineageLoad.ts, and drawn by components/explore/field.ts),
 // here to be read: every line one gene id of whole families over the releases at which a version of it is active, a
-// dot at each new version, a curve for each history edge to another id. The field is built once per answer (the
-// request's state is stable from one render to the next) and its tab keeps it drawn while another tab is shown. The
-// pointer lifts the family under it and names its id; a press (or Enter) opens that id in Convert at the release
-// pointed at; an id can be found by name, and the address's `?id=` lifts it at once. The view zooms and pans along the
-// releases (the buttons, earlier and later by half a view; a drag; the + and − keys). An SVG over the canvas holds the
-// keyboard's focus: the arrow keys move along a line's releases (← →) and between the lines of a release (↑ ↓), Home
-// and End to the line's first and last release, and its words are read out under the figure. Every value is the api's.
+// tick at each new version, a curve for each history edge between rows, a knot where a split or merge meets. The field is built once per answer (the
+// request's state is stable from one render to the next) and its tab keeps it drawn while another tab is shown. It is
+// a plate: over the drawing its tools (Find an id; the View menu) and the readout, which reads the line pointed at, in
+// focus or found (its id, its words and a link that converts it); the field itself takes no press. An id can be found by
+// name, and the address's `?id=` lifts it at once. An SVG over the canvas holds the keyboard's focus: the arrow keys
+// move along a line's releases (← →) and between the lines of a release (↑ ↓), Home and End to the line's first and
+// last release, + and − zoom. Under the drawing its own release rule with its row of years. Every value is the api's.
 import {
   useEffect,
   useId,
@@ -22,10 +22,11 @@ import {
 import type { GraphDescription } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
 import { idAt, layoutLineages, runsOf, stableName, type LineageLayout } from "../../lib/explore/lineageLayout";
-import { api } from "../../api/client";
+import { api, ApiError } from "../../api/client";
 import { useLineageLayout } from "../../lib/explore/useLineageLayout";
 import {
   familyDrawing,
+  AXIS_ROOM,
   idsStarting,
   keyMove,
   LEAST_SPAN,
@@ -50,11 +51,14 @@ import {
   type Field,
   type FieldFrame,
 } from "./field";
-import { FIG_TEXT, textWidth } from "../figure/labels";
-import { assemblyBands } from "../figure/releases";
+import { assemblyNames } from "../figure/assemblyNames";
+import { ReleaseTicks } from "../figure/axis";
+import { Plate } from "../figure/Plate";
+import { assemblyBands, type ReleaseScale } from "../figure/releases";
+import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { ErrorPanel } from "../ErrorPanel";
-import { CaptionMore } from "../v2/CaptionMore";
 import { Button, Link, Mono, Skeleton } from "../ui";
+import { Menu } from "../v2/Menu";
 
 /** The theme's inks (components/figure/canvas.ts); in the light theme the version grains (the history hue) are set a
  *  step toward the paper, so that the columns of grains of a busy release do not read as a grid over the lines. */
@@ -84,21 +88,26 @@ export function LineageField({
   );
 }
 
-/** The field's room while its layout comes: its tools' line, its box (the same height, by the same rule), its readout
- *  and its caption, so that nothing below moves when it is drawn. */
+/** The field's room while its layout comes, in the plate's own parts: its tools' line and its readout, its box (the
+ *  same height, by the same rule), its rule and its signature line, so that nothing below moves when it is drawn. */
 function FieldReserve() {
   const named = useViewName("field");
   return (
-    <figure className="lineage-field lineage-field--reserve" aria-busy="true">
+    <figure className="plate lineage-field lineage-field--reserve" aria-busy="true">
       <p className="visually-hidden">The lineages of this graph are being laid out.</p>
-      <div className="lineage-field__tools" aria-hidden="true">
-        <Skeleton width="12rem" height={40} />
+      <div className="plate__controls" aria-hidden="true">
+        <div className="lineage-field__tools">
+          <Skeleton width="12rem" height={40} />
+        </div>
+        <p className="lineage-field__readout">&nbsp;</p>
       </div>
-      <div className="lineage-field__box" aria-hidden="true" ref={named} />
-      <p className="lineage-field__readout" aria-hidden="true">
-        &nbsp;
-      </p>
-      <p className="fig-caption" aria-hidden="true">
+      <div className="plate__drawing">
+        <div className="lineage-field__box" aria-hidden="true" ref={named} />
+      </div>
+      <div className="plate__rule">
+        <FieldRuleRoom />
+      </div>
+      <p className="plate__sign" aria-hidden="true">
         &nbsp;
       </p>
     </figure>
@@ -262,15 +271,14 @@ function FieldView({
   const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
   const [focused, setFocused] = useState(false);
   const [mode, setMode] = useState<string | null>(null);
-  const drag = useRef<{ x: number; view: [number, number]; moved: boolean } | null>(null);
-  const [dragging, setDragging] = useState(false);
   const n = layout.releases.length;
   const frame = useMemo(() => (size ? viewFrame(size.width, size.height, view) : null), [size, view]);
   const organism = description.organism;
   // The gaps whose fans the field does not all draw at this size (field.ts, `sampledGaps`).
   const sampled = useMemo(() => (frame ? sampledGaps(layout, frame, deviceRatio()) : []), [layout, frame]);
   // An id searched (or named by the address) that the field does not draw: its family, asked of the API, drawn above.
-  const family = useAbsentFamily(organism, found && !found.drawn ? found.name : null);
+  const absent = useAbsentFamily(organism, found && !found.drawn ? found.name : null);
+  const family = absent?.state === "found" ? absent.layout : null;
 
   // The renderer, made once per layout; its canvas is the box's first child.
   useEffect(() => {
@@ -363,11 +371,6 @@ function FieldView({
     const rect = box.current?.getBoundingClientRect();
     return rect ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : { x: 0, y: 0 };
   };
-  const open = (p: Picked) => {
-    const identifier = layout.ids[p.id];
-    if (!identifier) return;
-    navigate(convertHref(organism, { ...plainConversion(identifier), fromRelease: releaseFor(layout, p.id, p.k) }));
-  };
   const zoom = (factor: number, at?: number) => {
     setView((v) => moveView(v, { factor, at }));
   };
@@ -390,43 +393,20 @@ function FieldView({
     if (x < view[0] || x > view[1]) setView((v) => moveView(v, { delta: x < v[0] ? x - v[0] : x - v[1] }));
   };
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    drag.current = { x: event.clientX, view, moved: false };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
+  // Pointing at a line (or a touch) lifts it and reads it in the readout over the field, whose link converts it; the
+  // field takes no press, and the View menu moves the view.
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    if (d && size) {
-      const dx = event.clientX - d.x;
-      if (Math.abs(dx) > 4 && !d.moved) {
-        d.moved = true;
-        setDragging(true);
-      }
-      if (d.moved) {
-        const span = d.view[1] - d.view[0];
-        setView(moveView(d.view, { delta: (-dx / Math.max(1, size.width - 32)) * span }));
-        return;
-      }
-    }
     if (event.pointerType === "touch") return;
     const p = local(event);
     setPicked(pick(p.x, p.y));
   };
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    drag.current = null;
-    setDragging(false);
-    if (!d || d.moved) return;
+    if (event.pointerType !== "touch") return;
     const p = local(event);
-    const hit = pick(p.x, p.y);
-    if (!hit) return;
-    // A touch picks first and opens on a second press of the same line; a mouse opens at once.
-    if (event.pointerType === "touch" && store.get()?.id !== hit.id) setPicked(hit);
-    else open(hit);
+    setPicked(pick(p.x, p.y));
   };
 
-  // The keyboard: the arrow keys move between lines and along releases, + and − zoom, Enter opens.
+  // The keyboard: the arrow keys move between lines and along releases, + and − zoom.
   const column = (k: number) => layout.columns[k] ?? new Int32Array();
   const firstPick = (): Picked | null => {
     const k = Math.round(((view[0] + view[1]) / 2) * (n - 1));
@@ -440,11 +420,6 @@ function FieldView({
     const at = n > 1 ? current.k / (n - 1) : 0.5;
     if (event.key === "+" || event.key === "=" || event.key === "-" || event.key === "_") {
       zoom(event.key === "+" || event.key === "=" ? 0.5 : 2, at);
-      event.preventDefault();
-      return;
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      open(current);
       event.preventDefault();
       return;
     }
@@ -463,91 +438,146 @@ function FieldView({
   const whole = view[0] <= 0 && view[1] >= 1;
   const last = description.releases[description.releases.length - 1];
   return (
-    <figure className="lineage-field" aria-labelledby={`${id}-caption`}>
-      <div className="lineage-field__tools">
-        <p className="lineage-field__view">
-          Releases <Mono>{shownFrom}</Mono>–<Mono>{shownTo}</Mono>
-          {whole ? null : <span className="muted"> of {`${layout.releases[0] ?? ""}–${last ?? ""}`}</span>}
-        </p>
-        <form
-          className="lineage-field__find"
-          role="search"
-          aria-label="Find an id in the field"
-          onSubmit={(event) => {
-            event.preventDefault();
-            find();
-          }}
-        >
-          <input
-            type="search"
-            className="input lineage-field__find-input"
-            aria-label="An id of this graph"
-            placeholder="Find an id"
-            spellCheck={false}
-            autoComplete="off"
-            list={`${id}-ids`}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-            }}
+    <Plate
+      className="lineage-field"
+      claim={
+        <>
+          {groupedInteger(layout.shown)} of the {groupedInteger(layout.genes)} gene ids of the{" "}
+          <em>{organismName(organism)}</em> graph
+        </>
+      }
+      request={`GET /api/v1/organisms/${organism}/lineages`}
+      keyExtra={
+        <ul className="fig-legend lineage-field__legend">
+          <li>
+            <span className="lineage-field__key-line" aria-hidden="true" /> a gene id, over the releases at which a
+            version of it is active
+          </li>
+          <li>
+            <span className="lineage-field__key-tick" aria-hidden="true" /> a new version, or on a boundary one id
+            continued by another on its row
+          </li>
+          <li>
+            <span className="lineage-field__key-knot" aria-hidden="true" /> a split or a merge of Ensembl&apos;s mapping
+          </li>
+        </ul>
+      }
+      more={
+        <>
+          Whole families of ids joined by Ensembl&apos;s edges, those of the showcase&apos;s journeys first, then others
+          in a fixed order; they hold <Mono>{groupedInteger(layout.counts.versions)}</Mono> new versions and{" "}
+          <Mono>{groupedInteger(layout.counts.edges)}</Mono> history edges to another id (
+          <Mono>{groupedInteger(layout.counts.fans)}</Mono> where Ensembl&apos;s mapping fans out or in). A history edge
+          between two rows is a curve in the lines&apos; ink; one that continues an id on its own row is a tick on the
+          boundary; a split or a merge has one knot where its curves meet, on the id they leave or reach. A new version
+          is ticked where the rows drawn stand 6 device pixels apart or more.
+          {sampled.length
+            ? ` A fan is drawn where its id's row is one drawn: ${sampled.map(sampledWords).join("; ")}.`
+            : ""}{" "}
+          {LINES_DRAWN} These are Ensembl&apos;s edges, not IDTrack&apos;s reading of a path. The View menu moves along
+          the releases; focus the field and use the arrow keys to move along a line and between lines, + and − to zoom.
+        </>
+      }
+      rule={frame && size ? <FieldRule layout={layout} frame={frame} width={size.width} /> : <FieldRuleRoom />}
+      controls={
+        <>
+          <div className="lineage-field__tools">
+            <p className="lineage-field__view">
+              Releases <Mono>{shownFrom}</Mono>–<Mono>{shownTo}</Mono>
+              {whole ? null : <span className="muted"> of {`${layout.releases[0] ?? ""}–${last ?? ""}`}</span>}
+            </p>
+            <form
+              className="lineage-field__find"
+              role="search"
+              aria-label="Find an id in the field"
+              onSubmit={(event) => {
+                event.preventDefault();
+                find();
+              }}
+            >
+              <input
+                type="search"
+                className="input lineage-field__find-input"
+                aria-label="An id of this graph"
+                placeholder="Find an id"
+                spellCheck={false}
+                autoComplete="off"
+                enterKeyHint="search"
+                list={`${id}-ids`}
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                }}
+              />
+              <datalist id={`${id}-ids`}>
+                {idsStarting(layout, query).map((x) => (
+                  <option key={x} value={x} />
+                ))}
+              </datalist>
+              {/* A phone finds by its keyboard's search key: its first screen holds the tabs, the views and the field. */}
+              <Button type="submit" className="lineage-field__find-button">
+                Find
+              </Button>
+            </form>
+            <Menu
+              className="lineage-field__view-menu"
+              label="View: earlier or later releases, closer or wider, every release"
+              trigger={<>View</>}
+            >
+              {(close) => {
+                const act = (f: () => void) => () => {
+                  f();
+                  close();
+                };
+                return (
+                  <div className="lineage-field__views">
+                    <button type="button" disabled={view[0] <= 1e-9} onClick={act(() => pan(-1))}>
+                      Earlier releases
+                    </button>
+                    <button type="button" disabled={view[1] >= 1 - 1e-9} onClick={act(() => pan(1))}>
+                      Later releases
+                    </button>
+                    <button
+                      type="button"
+                      disabled={view[1] - view[0] <= LEAST_SPAN + 1e-9}
+                      onClick={act(() => zoom(0.5))}
+                    >
+                      Closer
+                    </button>
+                    <button type="button" disabled={whole} onClick={act(() => zoom(2))}>
+                      Wider
+                    </button>
+                    <button type="button" disabled={whole} onClick={act(() => setView([0, 1]))}>
+                      All releases
+                    </button>
+                  </div>
+                );
+              }}
+            </Menu>
+          </div>
+          <PickedReadout
+            store={store}
+            layout={layout}
+            organism={organism}
+            id={`${id}-readout`}
+            otherwise={
+              found && !found.drawn && family ? (
+                <FamilyWords family={family} name={found.name} organism={organism} shown={layout.shown} />
+              ) : found && !found.drawn ? (
+                <AbsentWords name={found.name} organism={organism} said={absent} />
+              ) : touch ? (
+                <span className="muted">Tap a line for its id and the way to convert it.</span>
+              ) : (
+                <span className="muted">Point at a line for its id and the way to convert it.</span>
+              )
+            }
           />
-          <datalist id={`${id}-ids`}>
-            {idsStarting(layout, query).map((x) => (
-              <option key={x} value={x} />
-            ))}
-          </datalist>
-          <Button type="submit">Find</Button>
-        </form>
-        <div className="lineage-field__zoom" role="group" aria-label="Move along the releases">
-          <Button
-            onClick={() => {
-              pan(-1);
-            }}
-            disabled={view[0] <= 1e-9}
-            aria-label="Earlier releases"
-          >
-            ←
-          </Button>
-          <Button
-            onClick={() => {
-              pan(1);
-            }}
-            disabled={view[1] >= 1 - 1e-9}
-            aria-label="Later releases"
-          >
-            →
-          </Button>
-          <Button
-            onClick={() => {
-              zoom(2);
-            }}
-            disabled={whole}
-            aria-label="Zoom out"
-          >
-            −
-          </Button>
-          <Button
-            onClick={() => {
-              zoom(0.5);
-            }}
-            disabled={view[1] - view[0] <= LEAST_SPAN + 1e-9}
-            aria-label="Zoom in"
-          >
-            +
-          </Button>
-          <Button
-            onClick={() => {
-              setView([0, 1]);
-            }}
-            disabled={whole}
-          >
-            All releases
-          </Button>
-        </div>
-      </div>
+        </>
+      }
+    >
       {family && size ? <FamilyBand family={family} name={found?.name ?? ""} view={view} width={size.width} /> : null}
       <div
-        className={`lineage-field__box${dragging ? " is-dragging" : ""}`}
+        className="lineage-field__box"
         ref={(element) => {
           box.current = element;
           const release = fieldName(element);
@@ -557,21 +587,18 @@ function FieldView({
           };
         }}
         data-mode={mode ?? undefined}
-        onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerLeave={(event) => {
           if (event.pointerType !== "touch" && !focused) setPicked(null);
         }}
       >
-        {frame && size ? (
-          <FieldAxis layout={layout} bands={bands} frame={frame} width={size.width} last={last} />
-        ) : null}
+        {frame && size ? <FieldAxis layout={layout} bands={bands} frame={frame} width={size.width} /> : null}
         <svg
           className="lineage-field__focus"
           role="application"
           aria-roledescription="lineage field"
-          aria-label={`The lineages of ${groupedInteger(layout.shown)} gene ids of the ${organismName(organism)} graph. Arrow keys move along a line and between lines; plus and minus zoom; Enter opens the id in Convert.`}
+          aria-label={`The lineages of ${groupedInteger(layout.shown)} gene ids of the ${organismName(organism)} graph. Arrow keys move along a line and between lines; plus and minus zoom; the line in focus is read above the field, with its way to Convert.`}
           aria-describedby={`${id}-readout`}
           tabIndex={0}
           onKeyDown={onKeyDown}
@@ -586,89 +613,39 @@ function FieldView({
           {frame && size ? <PickedMarks store={store} layout={layout} frame={frame} width={size.width} /> : null}
         </svg>
       </div>
-      <PickedReadout
-        store={store}
-        layout={layout}
-        organism={organism}
-        id={`${id}-readout`}
-        otherwise={
-          found && !found.drawn && family ? (
-            <FamilyWords family={family} name={found.name} organism={organism} shown={layout.shown} />
-          ) : found && !found.drawn ? (
-            <span className="muted">
-              <Mono>{found.name}</Mono> is not among the <Mono>{groupedInteger(layout.shown)}</Mono> ids drawn (whole
-              families, those of the showcase first);{" "}
-              <Link to={convertHref(organism, plainConversion(found.name))}>convert it</Link> to see its path.
-            </span>
-          ) : touch ? (
-            <span className="muted">
-              Tap a line to name it, again to open it in Convert; the buttons move along the releases.
-            </span>
-          ) : (
-            <span className="muted">
-              Point at a line, or focus the field and use the arrow keys; a press opens its id in Convert. Drag or use
-              the buttons to move along the releases.
-            </span>
-          )
-        }
-      />
-      <figcaption id={`${id}-caption`} className="fig-caption">
-        <CaptionMore
-          lead={
-            <>
-              <Mono>{groupedInteger(layout.shown)}</Mono> of the <Mono>{groupedInteger(layout.genes)}</Mono> gene ids of
-              the <em>{organismName(organism)}</em> graph, each a line over the releases at which a version of it is
-              active ·{" "}
-              <span className="lineage-field__key">
-                <span className="lineage-field__key-tick" aria-hidden="true" /> a new version, or on a boundary one id
-                continued by another on its row
-              </span>{" "}
-              ·{" "}
-              <span className="lineage-field__key">
-                <span className="lineage-field__key-knot" aria-hidden="true" /> a split or a merge of Ensembl&apos;s
-                mapping
-              </span>
-            </>
-          }
-        >
-          Whole families of ids joined by Ensembl&apos;s edges, those of the showcase&apos;s journeys first, then others
-          in a fixed order; they hold <Mono>{groupedInteger(layout.counts.versions)}</Mono> new versions and{" "}
-          <Mono>{groupedInteger(layout.counts.edges)}</Mono> history edges to another id (
-          <Mono>{groupedInteger(layout.counts.fans)}</Mono> where Ensembl&apos;s mapping fans out or in). A history edge
-          between two rows is a curve in the lines&apos; ink; one that continues an id on its own row is a tick on the
-          boundary; a split or a merge has one knot where its curves meet, on the id they leave or reach. A new version
-          is ticked where the rows drawn stand 6 device pixels apart or more.
-          {sampled.length
-            ? ` A fan is drawn where its id's row is one drawn: ${sampled.map(sampledWords).join("; ")}.`
-            : ""}{" "}
-          {LINES_DRAWN} These are Ensembl&apos;s edges, not IDTrack&apos;s reading of a path. Source:{" "}
-          <Mono>GET /api/v1/organisms/{organism}/lineages</Mono>.
-        </CaptionMore>
-      </figcaption>
-    </figure>
+    </Plate>
   );
 }
 
-/** The family of an id the field does not draw, asked of the api once the id is searched (null until it comes, and
- *  where the api gives none: an id the graph does not hold, or an api that answers no single family). */
-function useAbsentFamily(organism: string, name: string | null) {
-  const [got, setGot] = useState<{ name: string; layout: LineageLayout | null } | null>(null);
+/** What the api said of an id the field does not draw: its family (`found`), that it is no gene id of the graph's
+ *  history (`unknown`, the api's `unknown_identifier`), that it could not be asked (`failed`), or nothing yet. */
+type AbsentFamily =
+  { state: "waiting" } | { state: "found"; layout: LineageLayout } | { state: "unknown" } | { state: "failed" };
+
+function useAbsentFamily(organism: string, name: string | null): AbsentFamily | null {
+  const [got, setGot] = useState<{ name: string; said: AbsentFamily } | null>(null);
   useEffect(() => {
     if (!name) return;
     const control = new AbortController();
     loadFamily(organism, name, control.signal).then(
       (layout) => {
-        setGot({ name, layout });
+        setGot({
+          name,
+          said: idIndex(layout, name) >= 0 ? { state: "found", layout } : { state: "unknown" },
+        });
       },
-      () => {
-        if (!control.signal.aborted) setGot({ name, layout: null });
+      (error: unknown) => {
+        if (control.signal.aborted) return;
+        const unknown = error instanceof ApiError && error.body.code === "unknown_identifier";
+        setGot({ name, said: unknown ? { state: "unknown" } : { state: "failed" } });
       },
     );
     return () => {
       control.abort();
     };
   }, [organism, name]);
-  return name && got?.name === name && got.layout && idIndex(got.layout, name) >= 0 ? got.layout : null;
+  if (!name) return null;
+  return got?.name === name ? got.said : { state: "waiting" };
 }
 
 /** The address keeps the id found and its release (replacing the entry), so a reload or a shared link lifts it. */
@@ -778,64 +755,114 @@ function FamilyWords({
   );
 }
 
-/** The release axis under the field (each assembly's first release and name, the last release, those in view) and
- *  the assembly changes as faint rules through it. */
+/** An id searched that the field does not draw, while its family is asked, and where the api has none: in the api's
+ *  own meaning (an `unknown_identifier` is no gene id of the graph's history: a symbol, a typing), with the way on. */
+function AbsentWords({ name, organism, said }: { name: string; organism: string; said: AbsentFamily | null }) {
+  const convert = <Link to={convertHref(organism, plainConversion(name))}>convert it</Link>;
+  if (said?.state === "unknown")
+    return (
+      <>
+        <Mono>{name}</Mono> is no gene id of this graph: {convert} to find its gene.
+      </>
+    );
+  if (said?.state === "failed")
+    return (
+      <>
+        The family of <Mono>{name}</Mono> could not be read; {convert} to see its path.
+      </>
+    );
+  return (
+    <span className="muted">
+      Looking for <Mono>{name}</Mono> in the graph&apos;s history…
+    </span>
+  );
+}
+
+/** The room of the field's release rule while the field is not yet placed. */
+function FieldRuleRoom() {
+  return <div className="lineage-field__rule" style={{ height: 26 + YEAR_ROW }} aria-hidden="true" />;
+}
+
+/** The x of a release on the field as it is viewed (a fraction of a release between two: the graph's releases are
+ *  consecutive). */
+function fieldX(layout: LineageLayout, frame: FieldFrame, release: number): number {
+  const n = layout.releases.length;
+  const first = layout.releases[0] ?? release;
+  return placeOf(frame, n > 1 ? (release - first) / (n - 1) : 0.5, 0).x;
+}
+
+/** A release scale of the field's own x (its view, zoomed or not), over [x0, x1], for the figures' rules of names and
+ *  years. */
+function fieldScale(releases: readonly number[], x: (release: number) => number, x0: number, x1: number): ReleaseScale {
+  const sorted = [...releases].sort((a, b) => a - b);
+  return {
+    first: sorted[0] ?? 0,
+    last: sorted[sorted.length - 1] ?? 0,
+    x0,
+    x1,
+    x,
+    step: Math.abs(x(1) - x(0)),
+    releases: sorted,
+  };
+}
+
+/** The assemblies over the field's foot: a dashed hairline at each change of the serving assembly, through the field,
+ *  and each assembly's name on one row in the room under the lines, placed by the figures' one rule for assembly
+ *  names (`assemblyNames`: against each other and the frame's edges; a name without room takes its short form or
+ *  is left to the assemblies' row under the field). */
 function FieldAxis({
   layout,
   bands,
   frame,
   width,
-  last,
 }: {
   layout: LineageLayout;
   bands: ReturnType<typeof assemblyBands>;
   frame: FieldFrame;
   width: number;
-  last: number | undefined;
 }) {
-  const n = layout.releases.length;
-  const xOf = (release: number) => placeOf(frame, n > 1 ? layout.releases.indexOf(release) / (n - 1) : 0.5, 0).x;
-  // Each assembly's label on the first of two lines where it meets no label before it (a narrow band's name is set
-  // under the one before it, never over it).
-  const ends: number[] = [];
-  const rows = bands.map((band) => {
-    const x = xOf(band.first);
-    const w = textWidth(`${band.first} ${band.name}`, FIG_TEXT, "sans") + 14;
-    const row = ends.findIndex((end) => x > end + 4);
-    const r = row < 0 ? Math.min(1, ends.length) : row;
-    ends[r] = x + w;
-    return r;
-  });
+  const x = (release: number) => fieldX(layout, frame, release);
+  // The names' rule places a band's name after its edge, at half a release before its first: here the hairline
+  // stands at the first release itself.
+  const scale = fieldScale(layout.releases, (r) => x(r + 0.5), 0, width);
+  const names = assemblyNames(bands, scale, [2, width - 2], false);
   return (
     <>
-      <div className="lineage-field__axis" aria-hidden="true">
-        {bands.map((band, i) => {
-          const x = xOf(band.first);
-          if (x < -40 || x > width) return null;
-          return (
-            <span
-              key={band.assembly}
-              className={`lineage-field__tick${i === 0 ? " lineage-field__tick--first" : ""}${rows[i] ? " lineage-field__tick--low" : ""}`}
-              style={{ left: x }}
-            >
-              <span className="mono">{band.first}</span> {band.name}
-            </span>
-          );
+      <svg className="lineage-field__axis" width={width} height={AXIS_ROOM} aria-hidden="true">
+        {bands.map((band) => {
+          const name = names.get(`${band.assembly}-${band.first}`);
+          return name ? (
+            <text key={band.assembly} x={name.x} y={AXIS_ROOM - 8} className="fig-band__name">
+              {name.text}
+            </text>
+          ) : null;
         })}
-        {last !== undefined && xOf(last) <= width + 1 ? (
-          <span className="lineage-field__tick lineage-field__tick--last" style={{ left: xOf(last) }}>
-            <span className="mono">{last}</span>
-          </span>
-        ) : null}
-      </div>
-      {bands.slice(1).map((band) => (
-        <span
-          key={band.assembly}
-          className="lineage-field__change"
-          aria-hidden="true"
-          style={{ left: xOf(band.first), top: frame.near.top, height: frame.near.bottom - frame.near.top }}
-        />
-      ))}
+      </svg>
+      {bands.slice(1).map((band) => {
+        const at = x(band.first);
+        return at < 0 || at > width ? null : (
+          <span
+            key={band.assembly}
+            className="lineage-field__change"
+            aria-hidden="true"
+            style={{ left: at, top: frame.near.top, height: frame.near.bottom - frame.near.top }}
+          />
+        );
+      })}
     </>
+  );
+}
+
+/** The field's release rule, directly under it: a tick a release in view, labelled by the rule of every release rule
+ *  of the site, and the row of years under it; it follows the view as the field is zoomed and moved. */
+function FieldRule({ layout, frame, width }: { layout: LineageLayout; frame: FieldFrame; width: number }) {
+  const x = (release: number) => fieldX(layout, frame, release);
+  const shown = layout.releases.filter((r) => x(r) >= -0.5 && x(r) <= width + 0.5);
+  const scale = fieldScale(shown, x, x(shown[0] ?? 0), x(shown[shown.length - 1] ?? 0));
+  const years = useYearRow(shown, width);
+  return (
+    <svg className="lineage-field__rule" width={width} height={26 + YEAR_ROW} aria-hidden="true">
+      <ReleaseTicks scale={scale} y={2} releases={shown} bounds={[0, width]} years={years} />
+    </svg>
   );
 }

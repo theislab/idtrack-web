@@ -169,11 +169,13 @@ describe("an organism's lineage field", () => {
   };
   const layout = layoutLineages(lineages);
 
-  it("fills the box's width with the view, and leaves the axis its room", () => {
+  it("fills the box's width with the view, and leaves the assemblies' names their room at its head", () => {
     const whole = viewFrame(1000, 540, [0, 1]);
     expect(whole.far.x).toBe(16);
     expect(whole.near.x).toBe(984);
-    expect(whole.far.top + whole.far.bottom + 40).toBe(540);
+    // The lines stand in the box under the names' row, centred in what is left.
+    expect(whole.far.top).toBeGreaterThan(24);
+    expect(whole.far.top + whole.far.bottom).toBeCloseTo(540 + 24);
     // Seen square on: both ends alike, so the renderer's map is a plain scaling.
     expect(whole.far.top).toBe(whole.near.top);
     expect(whole.far.bottom).toBe(whole.near.bottom);
@@ -303,16 +305,31 @@ describe("a set's label where its way is not known", () => {
   });
 });
 
-describe("the journeys' filter offers only what keeps a journey", () => {
-  it("offers a kind only where a journey of the graph is of it, and every kind it offers keeps one", () => {
+describe("the journeys' filter offers only what changes the figure", () => {
+  it("offers a kind only where it keeps some of the graph's journeys and not all of them", () => {
+    let dropped = 0;
     for (const organism of SHOWCASE_ORGANISMS) {
       const sets = rankedSets(journeySets(showcaseOf(organism)));
+      const all = sets.flatMap((s) => s.journeys).length;
       const offered = filterChoices(sets);
       expect(offered[0]).toBe("all");
       for (const kind of ["events", "bridges", "back", "databases"] as const) {
         const kept = filteredSets(sets, kind).flatMap((s) => s.journeys).length;
-        expect(offered.includes(kind), `${organism} ${kind}: ${String(kept)} kept`).toBe(kept > 0);
+        expect(offered.includes(kind), `${organism} ${kind}: ${String(kept)} of ${String(all)} kept`).toBe(
+          kept > 0 && kept < all,
+        );
+        if (kept === all) dropped += 1;
       }
     }
+    // Every journey of the recorded showcases holds a split or merge: that kind is never a choice.
+    expect(dropped).toBeGreaterThan(0);
+  });
+
+  it("is no control where no kind is left", () => {
+    const sets = rankedSets(journeySets(showcaseOf("homo_sapiens")));
+    const events = filteredSets(sets, "events");
+    expect(filterChoices(events)).not.toContain("events");
+    const one = sets.map((s) => ({ ...s, journeys: s.journeys.slice(0, 1) })).slice(0, 1);
+    expect(filterChoices(one)).toEqual(["all"]);
   });
 });

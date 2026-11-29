@@ -1,10 +1,10 @@
 // Explore's stories against the real server: nothing the reader sees moves while the stories load (the layout shifts
-// summed, as the browser reports them); the cases are a specimen sheet, each its answer's thread in miniature in a box
-// of one height (one baseline a row), the kinds' names on one line, every caution of its answer in view, its concept
-// in its hover card, the sheet's key (the plate's Key) drawing every mark it names; the replay of the journey up close
-// walks the pen step by step, the steps walked in ink and those ahead left to the context's, nothing drawn outside
-// the plot, writes each step as a sentence, then its ids, Ensembl's score and the product of the scores so far, and
-// ends on the candidate's score as the api gives it.
+// summed, as the browser reports them); the cases are a specimen sheet, each its answer's path drawing at row scale in
+// a box of one height (one baseline a row), the kinds' names on one line, every caution of its answer in view by its
+// sentence, its title the one link, the sheet's key (the plate's Key) drawing every mark it names; the replay of the
+// journey up close walks the pen step by step, nothing drawn outside the drawing, writes each step as a sentence, then
+// its ids, Ensembl's score and the product of the scores so far, and ends on the candidate's score as the api gives
+// it.
 import { expect, test, type Page } from "@playwright/test";
 import type { ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
@@ -51,18 +51,18 @@ test("Explore: the cases are a specimen sheet: one sketch a card on one baseline
   await page.goto(`/organisms?organism=${data.organism}`);
   const cards = page.locator(".case");
   await expect(cards).toHaveCount(cases.length);
-  // Each card one drawing (its answer's sketch, or the life of a gene that answers nothing), every one of one height.
-  await expect(page.locator(".case__drawing > svg.sketch")).toHaveCount(cases.length);
+  // Each card one drawing (its answer's path, or the life of a gene that answers nothing), in a box of one height.
+  await expect(page.locator(".case__drawing svg.sketch")).toHaveCount(cases.length);
   const heights = await page
-    .locator(".case__drawing > svg.sketch")
-    .evaluateAll((svgs) => svgs.map((s) => Number(s.getAttribute("height"))));
+    .locator(".case__drawing")
+    .evaluateAll((boxes) => boxes.map((b) => Math.round(b.getBoundingClientRect().height)));
   expect(new Set(heights).size).toBe(1);
   // The cards of a row start and end together; their sketches share one baseline and their kinds' names one line.
   const rows = await cards.evaluateAll((els) =>
     els.map((e) => {
       const r = e.getBoundingClientRect();
       const t = e.querySelector(".case__title")?.getBoundingClientRect();
-      const d = e.querySelector(".case__drawing > svg")?.getBoundingClientRect();
+      const d = e.querySelector(".case__drawing")?.getBoundingClientRect();
       return [Math.round(r.top), Math.round(r.bottom), Math.round(t?.top ?? 0), Math.round(d?.bottom ?? 0)];
     }),
   );
@@ -82,18 +82,16 @@ test("Explore: the cases are a specimen sheet: one sketch a card on one baseline
       }).length,
   );
   expect(framed).toBe(0);
-  // Every caution of each card's answer stands on the card, none folded.
+  // Every caution of each card's answer stands on the card by its sentence, none folded.
   for (const [i, c] of cases.entries()) {
     const cautions = (c.result?.cautions ?? []).filter((x) => x.tone !== "note");
-    await expect(cards.nth(i).locator(".case__evidence .evidence__mark--caution")).toHaveCount(cautions.length);
+    await expect(cards.nth(i).locator(".case__cautions .case__caution")).toHaveCount(cautions.length);
   }
-  // A card is its sketch, its kind and one line; its concept is one gesture away, in its hover card.
+  // A card is its drawing, its kind and one line; its title is its one link and nothing on it opens anything else.
   const first = cards.first();
   await expect(first.locator(".case__line")).toContainText(cases[0]?.query.identifier ?? "-");
-  await expect(first.locator(".case__concept")).toHaveCount(0);
-  await first.getByRole("button", { name: /^About this case/ }).click();
-  await expect(page.getByRole("region", { name: /^About this case/ }).locator(".case__concept")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(first.locator("a")).toHaveCount(1);
+  await expect(first.locator("button, [aria-expanded]")).toHaveCount(0);
   // The sheet is one plate, its signature line the request it was drawn from; its Key each mark beside its word.
   const plate = page.locator(".home-cases figure.plate");
   await expect(plate.locator(".plate__request")).toHaveText(`GET /api/v1/organisms/${data.organism}/showcase`);
@@ -122,16 +120,10 @@ test("Explore: the replay writes the product of the scores so far and ends on th
   const next = page.getByRole("button", { name: "Next step" });
   const readout = page.locator(".replay__readout");
   let scored = false;
-  let at = 0;
-  // The steps walked are drawn in ink, those ahead are left to the path in the context's ink beneath.
-  const walk = page.locator(".hist-walk__thread");
-  const total = await walk.count();
-  await expect(page.locator(".hero-figure__svg.is-walking")).toHaveCount(1);
-  await expect(page.locator(".hist-walk__thread:not(.is-ahead)")).toHaveCount(1);
+  // The journey is the site's one path drawing at its full scale.
+  await expect(page.locator(".upclose__drawing svg.pd--full")).toHaveCount(1);
   while (await next.isEnabled()) {
     await next.click();
-    at += 1;
-    await expect(page.locator(".hist-walk__thread:not(.is-ahead)")).toHaveCount(Math.min(total, at + 1));
     // A sentence first, then the step's ids and values.
     // (the last press reaches the answer, said in its own sentence)
     await expect(readout.locator(".replay__words")).toContainText(/^(Step \d+ of \d+\. |The answer at release \d+)/);
@@ -170,7 +162,7 @@ test("Explore: the replay is the pen alone, at the step in hand, and draws nothi
   await page.waitForTimeout(1800);
   // One mark: no veil, no cursor, no ring.
   await expect(page.locator(".replay__veil, .replay__cursor, .replay__ring")).toHaveCount(0);
-  const outside = await page.locator(".hero-figure__svg").evaluate((svg) => {
+  const outside = await page.locator(".upclose__drawing svg.pd").evaluate((svg) => {
     const box = svg.getBoundingClientRect();
     // Every mark drawn now (a shape shown, not a group nor a part of the pen at rest, unseen).
     const seen = (e: Element) => {
@@ -178,7 +170,7 @@ test("Explore: the replay is the pen alone, at the step in hand, and draws nothi
         if (getComputedStyle(p).opacity === "0" || getComputedStyle(p).visibility === "hidden") return false;
       return true;
     };
-    return [...svg.querySelectorAll(".hist-walk :is(path, line, circle, rect)")]
+    return [...svg.querySelectorAll(":is(path, line, circle, rect)")]
       .filter(seen)
       .map((e) => ({ e, r: e.getBoundingClientRect() }))
       .filter(({ r }) => r.width > 0 || r.height > 0)

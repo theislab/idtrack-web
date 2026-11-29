@@ -23,6 +23,19 @@
   color: var(--ink-2);
 }
 
+/* The figure's marks, each drawn as the figure draws it, before its word. */
+.stories-primer .stories-primer__marks {
+  color: var(--ink-1);
+}
+
+.stories-primer__entry {
+  white-space: nowrap;
+}
+
+.stories-primer__mark {
+  vertical-align: -2px;
+}
+
 /* The quiet way on, under the stories: every id of the graph, a line. */
 .stories-onward {
   margin: calc(-1 * var(--space-6)) 0 0;
@@ -38,16 +51,171 @@
 
 /* ---- The journeys, Explore's first figure (components/explore/Journeys.tsx) ------------------------------------- */
 
-/* The figure's room: the window less the page's head, the tabs and the primer's line, within bounds (it never grows
-   with the figure). The plate fills it: the drawing takes the room less the signature line at rest, and what the
-   line's "More" unfolds goes under it (the room then grows, the drawing does not). The filter stands under the room,
-   below the first screen. */
+/* The figure's room at most: the window less the page's head, the tabs and the primer's line, within bounds. The
+   journeys drawn are those it holds (less the signature line at rest), and the plate stands at the height of their
+   rows, so that the filter and the gallery follow it at the plate's rhythm; what the line's "More" unfolds goes under
+   it. Until the journeys are drawn the plate is held out of sight (nothing under it is in view yet), so that nothing
+   seen moves when they come. */
 .journeys-story__room {
   --journeys-room: clamp(22rem, calc(100svh - var(--masthead-height) - 18.5rem), 40rem);
 
   position: relative;
   min-width: 0;
-  min-height: var(--journeys-room);
+}
+
+.journeys-story__room--waiting .plate__sign {
+  visibility: hidden;
+}
+
+/* The journeys' rows: each a link to its answer, its identifier (underlined, the link's look) and what the row stands
+   for in the plate's gutter beside its drawing (above it on a phone); the sets' names over their rows. */
+.journeys__plot {
+  position: relative;
+}
+
+.jr-set + .jr-set {
+  margin-top: var(--space-2);
+}
+
+.jr-set__name {
+  margin: 0;
+  padding-left: 0;
+  font-size: var(--text-2xs);
+  color: var(--ink-3);
+}
+
+.jr-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row is one link: its name is the link's words (the gutter, or over the row on a phone), and the link's press
+   covers the whole row, its drawing beside it (drawn outside the link, so that its labels are no part of the link's
+   name). */
+.jr-row {
+  position: relative;
+}
+
+.jr-row__link {
+  display: block;
+  color: var(--ink-1);
+  text-decoration: underline solid var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.jr-row__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.jr-row__id {
+  text-decoration: inherit;
+}
+
+.jr-row > svg {
+  display: block;
+}
+
+.jr-row__name {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(var(--plate-gutter) - var(--space-4));
+  display: grid;
+  font-size: var(--text-2xs);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.jr-row__others {
+  color: var(--ink-3);
+  text-decoration: none;
+}
+
+.jr-row__none {
+  display: block;
+  padding: var(--space-2) 0 var(--space-2) var(--plate-gutter);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.jr-row__link:focus-visible {
+  outline: none;
+}
+
+.jr-row__link:focus-visible::after {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+/* On a phone the gutter is gone: a row's name stands over its drawing. */
+@media (max-width: 640px) {
+  .jr-row__name {
+    position: static;
+    transform: none;
+    width: auto;
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .jr-row__none {
+    padding-left: 0;
+  }
+}
+
+/* The journeys' menu over the drawing: the kinds drawn, then "Draw all". */
+.journeys-story__choices {
+  display: grid;
+  gap: 2px;
+  min-width: 14rem;
+}
+
+.journeys-story__choice {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-1);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.journeys-story__choice[aria-pressed="true"] {
+  font-weight: var(--weight-strong);
+}
+
+.journeys-story__choice--all {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+@media (hover: hover) {
+  .journeys-story__choice:hover {
+    background: color-mix(in srgb, var(--ink-1) 6%, transparent);
+  }
+}
+
+/* The journeys in words, in the figure's More: each its identifier, a link to its answer. */
+.journeys-story__list {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  columns: 2 30rem;
+  column-gap: var(--space-7);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.journeys-story__list li {
+  break-inside: avoid;
+  margin-bottom: var(--space-1);
 }
 
 .journeys-story__sizer {
@@ -67,56 +235,6 @@
   place-items: center;
 }
 
-/* With "Draw all", the figure grows with its rows instead of filling a room. */
-.journeys-story__room--all {
-  min-height: 0;
-}
-
-/* Under the plate: a quiet filter of the journeys drawn and "Draw all". */
-.journeys-story__tools {
-  margin-top: var(--space-5);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-}
-
-.journeys-story__tools[hidden] {
-  display: none;
-}
-
-.journeys-story__filter {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.journeys-story__filter .segmented__option {
-  white-space: nowrap;
-}
-
-.journeys-story__all {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
-  cursor: pointer;
-  min-height: 24px;
-}
-
-@media (hover: hover) {
-  .journeys-story__all:hover {
-    color: var(--ink-1);
-    text-decoration-color: var(--ink-1);
-  }
-}
-
 /* The key of the journeys holds, after its marks, the sets with the databases each reads and answers in. */
 .journeys-story__sets {
   margin: 0;
@@ -125,49 +243,12 @@
   color: var(--ink-2);
 }
 
-.journeys-story__list-toggle {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-1);
-  font: inherit;
-  font-weight: var(--weight-medium);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
-  cursor: pointer;
-  min-height: 24px;
-}
-
-@media (hover: hover) {
-  .journeys-story__list-toggle:hover {
-    text-decoration-color: var(--ink-1);
-  }
-}
-
-/* Every journey in words, opened from the caption: under the figure, across its width. */
-.journeys-story__list:not(.visually-hidden) {
-  margin: var(--space-4) 0 0;
-  padding: var(--space-4) 0 0 var(--space-5);
-  border-top: 1px solid var(--line);
-  columns: 2 30rem;
-  column-gap: var(--space-7);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-
-.journeys-story__list li {
-  break-inside: avoid;
-  margin-bottom: var(--space-1);
-}
-
 @media (max-width: 760px) {
   .journeys-story__room {
     --journeys-room: clamp(28rem, 72svh, 36rem);
   }
 
-  .journeys-story__list:not(.visually-hidden) {
+  .journeys-story__list {
     padding-left: var(--space-4);
     columns: 1;
   }
@@ -186,19 +267,18 @@
 .graphs-sum {
   margin: 0;
   max-width: var(--measure);
+}
+
+.graphs-sum__line {
+  margin: 0;
   font-size: var(--text-lg);
   color: var(--ink-2);
 }
 
-.graphs-sum__all .hovercard__card {
-  display: grid;
-  gap: var(--space-3);
-  width: min(440px, calc(100vw - 32px));
-}
-
 .graphs-sum__list {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3) var(--space-5);
   margin: 0;
 }
 
@@ -209,6 +289,23 @@
 
 .graphs-sum__fact dd {
   margin: 2px 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* The field each sum is read from: for a program, under the sums, flat. */
+.graphs-sum__programs {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.graphs-sum__fields {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
   font-size: var(--text-sm);
   color: var(--ink-2);
 }
@@ -241,39 +338,21 @@
   gap: var(--space-1) var(--space-3);
 }
 
+/* A graph's name, a link (underlined); its common name under it, not underlined (an inline block takes no
+   decoration of its link). */
 .arows__link {
-  text-decoration: none;
-  display: grid;
-}
-
-.arows__link:hover em {
+  display: block;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .arows__common {
-  display: block;
+  display: inline-block;
+  width: 100%;
   color: var(--ink-3);
   font-size: var(--text-sm);
   font-size-adjust: none;
   font-style: normal;
-}
-
-/* ---- The builds side by side --------------------------------------------------------------------------------- */
-
-.bar-cell {
-  display: inline-grid;
-  justify-items: end;
-  gap: 3px;
-  min-width: 7.5em;
-}
-
-.bar-cell__bar {
-  display: block;
-  justify-self: start;
-  height: 3px;
-  min-width: 1px;
-  border-radius: 2px;
-  background: var(--ink-2);
 }
 
 /* ---- Composition: counts on a logarithmic axis ---------------------------------------------------------------- */
@@ -453,14 +532,15 @@
 
 .dbm__link {
   color: inherit;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
 }
 
 @media (hover: hover) {
   .dbm__link:hover {
     color: var(--ink-1);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration-color: currentcolor;
   }
 }
 
@@ -479,7 +559,7 @@
 }
 
 .dbm__svg {
-  cursor: pointer;
+  cursor: help;
   display: block;
 }
 
@@ -579,9 +659,6 @@
 }
 
 /* A column of figure b leads to that release's counts on the graph's page. */
-.idh__hit--link {
-  cursor: pointer;
-}
 
 .idh__hit--on {
   fill: var(--ink-1);
@@ -793,10 +870,8 @@
     stroke: CanvasText;
   }
 
-  .counts__dot,
-  .bar-cell__bar {
+  .counts__dot {
     fill: CanvasText;
-    background: CanvasText;
   }
 
   .dbm__focus {
@@ -903,17 +978,10 @@
   min-width: 11rem;
 }
 
-/* The builds side by side on a phone: each card's names in a column wide enough for "Cross-reference edges", the
-   value and its bar from the left edge of the value's column. */
+/* The builds side by side on a phone: each card's names in a column wide enough for "Cross-reference edges". */
 @media (max-width: 640px) {
   .explore-table {
     --card-label: 54%;
-  }
-
-  .explore-table .bar-cell {
-    justify-items: start;
-    min-width: 0;
-    width: 100%;
   }
 }
 
@@ -939,6 +1007,11 @@
 .build-panel__rows {
   margin-top: var(--space-5);
   border-top: 1px solid var(--line);
+}
+
+.build-panel__file {
+  display: block;
+  margin-bottom: var(--space-2);
 }
 
 .build-panel__part + .build-panel__part {
@@ -1015,12 +1088,6 @@
     font-size: var(--text-2xs);
     color: var(--ink-3);
   }
-
-  .explore-table .bar-cell {
-    justify-items: start;
-    min-width: 0;
-    width: 100%;
-  }
 }
 
 /* Explore's history on a phone: each graph's name above its row, the row the panel's width. */
@@ -1053,24 +1120,10 @@
   }
 }
 
-/* The folded row of every release's databases: its name is the press that shows their rows, a quiet underlined label
-   in the row's place (in the label column; on a phone over the row's strip, where the names stand). */
+/* The folded row of every release's databases: a fold (its chevron first) in the row's place (in the label column; on
+   a phone over the row's strip, where the names stand). */
 .dbm__unfold {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-1);
-  font: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
-  cursor: pointer;
   white-space: nowrap;
-}
-
-.dbm__unfold::after {
-  content: " ▸";
-  color: var(--ink-3);
 }
 
 .dbm__unfold-place {
@@ -1080,12 +1133,7 @@
   font-size: var(--text-sm);
 }
 
-/* A key in a caption's words: each swatch inline, on the text's middle. */
-.fig-key svg {
-  vertical-align: middle;
-}
-
-/* Under the matrix, once its rows are shown: the press that folds them again. */
+/* Under the matrix, once its rows are shown: the fold that folds them again. */
 .dbm__fold {
   max-width: var(--measure-caption);
   margin: var(--space-2) 0 0;
@@ -1113,6 +1161,17 @@
   margin-top: var(--space-8);
 }
 
+/* Every tab of an organism's page holds at least a screen under its tab list, so that an address that names a tab
+   arrives with the tab list at the top and the tab's content alone under it, whatever its length. */
+.organism-tabs > .tabs__panel {
+  min-height: calc(100svh - var(--masthead-height));
+}
+
+/* While the History tab shows the field the strip's place is closed: the tabs follow the lede. */
+.organism-tabs.organism-tabs--first {
+  margin-top: 0;
+}
+
 .explore-tabs > .tabs__panel > .explore-panel + .explore-panel,
 .organism-tabs > .tabs__panel .explore-panel + .explore-panel {
   margin-top: var(--space-8);
@@ -1129,7 +1188,9 @@
 }
 
 .anames__row {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   min-height: 24px;
   padding: 0;
   border: 0;
@@ -1143,17 +1204,21 @@
 
 .anames__assembly {
   color: var(--ink-1);
-  text-decoration: underline dotted;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
-}
-
-.anames__row[aria-expanded="true"] .anames__assembly {
-  text-decoration-color: var(--ink-1);
 }
 
 .anames__dot {
   color: var(--ink-3);
+}
+
+/* In the strip's More: every assembly's facts, flat, each under its name. */
+.anames--flat {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.anames--flat .anames__heading {
+  display: block;
 }
 
 .anames__one + .anames__one {
@@ -1197,24 +1262,12 @@
   grid-column: 1 / -1;
 }
 
-/* The content digest, short; the whole of it and its copy in a popover. */
-.digest__short {
-  padding: 0 var(--space-1);
-  border: 0;
-  border-bottom: 1px dashed var(--line-strong);
-  background: none;
-  min-height: 24px;
-}
-
-.digest .hovercard__card {
-  display: grid;
-  gap: var(--space-2);
-  width: min(560px, calc(100vw - 64px));
-  max-width: min(560px, calc(100vw - 64px));
-}
-
-.digest__whole {
-  margin: 0;
+/* The content digest, whole (its monospaced characters wrap where they must), and its copy beside it. */
+.digest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
   overflow-wrap: anywhere;
 }
 
@@ -1234,10 +1287,15 @@
   justify-self: start;
 }
 
+/* The History field is a plate: its tools and its readout above the drawing (the readout says what Find found and
+   the line under the pointer, under the Find row), its release rule under it, its signature line under that. */
 .lineage-field {
-  display: grid;
-  gap: var(--space-3);
   margin: 0;
+}
+
+.lineage-field .plate__controls {
+  display: grid;
+  gap: var(--space-2);
 }
 
 .lineage-field__tools {
@@ -1254,13 +1312,34 @@
   color: var(--ink-2);
 }
 
-.lineage-field__zoom {
-  display: flex;
-  gap: var(--space-1);
+/* The View menu's moves, one a line. */
+.lineage-field__views {
+  display: grid;
+  gap: 2px;
+  min-width: 12rem;
 }
 
-.lineage-field__zoom .button {
-  min-width: 40px;
+.lineage-field__views button {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-1);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lineage-field__views button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .lineage-field__views button:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink-1) 6%, transparent);
+  }
 }
 
 /* The field on the paper itself: no card around it. */
@@ -1269,13 +1348,9 @@
   height: clamp(22rem, 56svh, 34rem);
   overflow: hidden;
   background: var(--paper);
-  cursor: crosshair;
+  cursor: help;
   touch-action: pan-y;
   user-select: none;
-}
-
-.lineage-field__box.is-dragging {
-  cursor: grabbing;
 }
 
 .lineage-field__canvas {
@@ -1375,6 +1450,12 @@
   gap: var(--space-1);
 }
 
+@media (max-width: 600px) {
+  .lineage-field__find-button {
+    display: none;
+  }
+}
+
 .lineage-field__find-input {
   width: 13rem;
   min-height: 32px;
@@ -1383,10 +1464,17 @@
 }
 
 /* The caption's key: the home's marks. */
-.lineage-field__key {
-  display: inline-flex;
+.lineage-field__legend li {
+  display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* A gene id's line, as the field draws it. */
+.lineage-field__key-line {
+  width: 16px;
+  height: 0;
+  border-top: 1px solid var(--ink-2);
 }
 
 /* The key's two marks, one per hue the field draws: a tick of the history hue (a new version, or one id continued
@@ -1408,42 +1496,24 @@
   box-shadow: 0 0 0 1px var(--bg);
 }
 
-/* The release axis under the field: each assembly's first release and name, the last release; the changes as faint
-   rules through the field. */
+/* The assemblies' names at the field's head, over its lines; each change a dashed hairline through the field. */
 .lineage-field__axis {
   position: absolute;
-  inset: auto 0 0;
-  height: 40px;
+  inset: 0 0 auto;
+  overflow: visible;
   pointer-events: none;
 }
 
-.lineage-field__tick {
-  position: absolute;
-  bottom: 12px;
-  padding-left: 6px;
-  border-left: 1px solid var(--line-strong);
-  font-size: var(--text-2xs);
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-/* A label that would meet the one before it stands on a second line under it. */
-.lineage-field__tick--low {
-  bottom: -2px;
-}
-
-.lineage-field__tick--last {
-  padding: 0 6px 0 0;
-  border-left: 0;
-  border-right: 1px solid var(--line-strong);
-  transform: translateX(-100%);
+/* The field's release rule, directly under it, and its row of years. */
+.lineage-field__rule {
+  display: block;
+  overflow: visible;
 }
 
 .lineage-field__change {
   position: absolute;
   width: 0;
   border-left: 1px dashed var(--line-strong);
-  opacity: 0.6;
   pointer-events: none;
 }
 
@@ -1500,7 +1570,7 @@
 .gfield__box {
   position: absolute;
   inset: 0;
-  cursor: pointer;
+  cursor: help;
 }
 
 .gfield__canvas {
@@ -1530,6 +1600,7 @@
   padding: 0;
   list-style: none;
   pointer-events: none;
+  z-index: 2;
 }
 
 .gfield__names li {
@@ -1538,6 +1609,11 @@
   display: grid;
   font-size: var(--text-sm);
   line-height: 1.35;
+  color: var(--ink-1);
+}
+
+.gfield__name {
+  pointer-events: auto;
   color: var(--ink-1);
 }
 
@@ -1550,23 +1626,27 @@
   width: 100%;
 }
 
+/* A band whose lineages could not be read: its failure said in its place, after the gutter of the names. */
+.gfield__failed {
+  position: absolute;
+  left: var(--plate-gutter);
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
 .gfield__names--narrow li {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
   width: max-content;
-}
-
-.gfield__hairline {
-  stroke: var(--ink-3);
-  stroke-width: var(--thread-1);
-  stroke-dasharray: 3 3;
-}
-
-.gfield__assembly {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  fill: var(--ink-3);
 }
 
 .gfield__line {
@@ -1587,14 +1667,9 @@
 }
 
 @media (forced-colors: active) {
-  .gfield__hairline,
   .gfield__line,
   .gfield__at {
     stroke: CanvasText;
-  }
-
-  .gfield__assembly {
-    fill: CanvasText;
   }
 }
 
@@ -1605,7 +1680,7 @@
 
   position: relative;
   height: 160px;
-  cursor: pointer;
+  cursor: help;
 }
 
 .ostrip__bands,
@@ -1619,6 +1694,11 @@
 .ostrip__canvas {
   width: 100%;
   height: 100%;
+}
+
+.ostrip__names {
+  display: block;
+  overflow: visible;
 }
 
 .ostrip__layer {
@@ -1651,6 +1731,43 @@
   margin-top: var(--space-1);
 }
 
+/* The strip's lines not drawn: why, in their place, over the strip's empty room. */
+.organism-figure .plate__drawing {
+  position: relative;
+}
+
+.ostrip__failed {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The quiet way on to the graph's stories, at the page's foot. */
+.organism-onward {
+  margin: var(--rhythm-section) 0 0;
+  font-size: var(--text-sm);
+}
+
+.organism-onward a::after {
+  content: " →";
+}
+
+/* The assemblies' row under the History field, where the strip's place is closed. */
+.history-tab__assemblies {
+  margin-top: var(--space-3);
+}
+
 @media (forced-colors: active) {
   .ostrip__line,
   .ostrip__at {
@@ -1664,4 +1781,53 @@
   left: 0;
   width: 100%;
   pointer-events: none;
+}
+
+/* The line under a block that is no figure (a table, a record): More, and the request it was read from. */
+.source-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.source-line__request {
+  margin-left: auto;
+  font-size: var(--text-2xs);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.source-line__more {
+  flex-basis: 100%;
+}
+
+/* The Keys' own marks for the figures of an organism's page, drawn as their figures draw them. */
+.key-line,
+.key-hairline {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-1);
+}
+
+.key-hairline {
+  stroke: var(--ink-3);
+}
+
+.key-dot {
+  fill: var(--ink-1);
+}
+
+@media (forced-colors: active) {
+  .key-line,
+  .key-hairline {
+    stroke: CanvasText;
+  }
+
+  .key-dot {
+    fill: CanvasText;
+  }
 }

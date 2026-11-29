@@ -17,6 +17,12 @@ const ARGUMENT_WORDS: Record<string, string> = {
   organism: "the organism",
 };
 
+/** A refusal said with the server as its subject, whatever the number of what it refused ("The server refused the
+ *  names"): `context` names what was asked ("The names", "The list of organisms"). */
+function refused(context: string): string {
+  return `The server refused ${context.charAt(0).toLowerCase()}${context.slice(1)}`;
+}
+
 function allowedText(allowed: (string | number)[]): string {
   const numbers = allowed.filter((v): v is number => typeof v === "number");
   if (numbers.length === allowed.length && allowed.length > 6) {
@@ -138,7 +144,7 @@ export function ErrorPanel({
     return (
       <div className="notice notice--danger" role="alert">
         <Heading className="notice__title">
-          {meaning ? <Prose text={meaning} /> : context ? `${context} was refused.` : "The API refused the request."}
+          {meaning ? <Prose text={meaning} /> : context ? `${refused(context)}.` : "The API refused the request."}
         </Heading>
         {listed ? (
           <>
@@ -161,7 +167,7 @@ export function ErrorPanel({
         ) : (
           <p className="notice__prose">
             {/* What was refused is named before the api's words, whatever its code: every statement says what failed. */}
-            {context && meaning ? `${context} was refused: ` : ""}
+            {context && meaning ? `${refused(context)}: ` : ""}
             <Prose text={body.message} />
           </p>
         )}

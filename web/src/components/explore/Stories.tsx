@@ -1,17 +1,20 @@
 // Explore's stories, the page's first tab, for the organism in view (the masthead's chip, `?organism=`), from the
 // server's showcase of that graph (`GET /organisms/{organism}/showcase`, one answer computed when the server started:
 // the page converts nothing itself), under a folded primer for a reader new to gene ids (`GeneIdPrimer`, first in the
-// tab): the journeys of the graph (the first figure), what can happen to a gene id (the cases, each drawn from its answer: lib/explore/gallery.ts) and one
+// tab; on a phone after the cases): the journeys of the graph (the first figure), what can happen to a gene id (the cases, each drawn from its answer: lib/explore/gallery.ts) and one
 // journey up close with its replay, then a quiet way on to every id of the graph drawn as a line. The parts stand in
 // their final order from the first paint, each in the room it will take, so that nothing the reader sees moves when
 // the showcase and the gallery's code arrive.
 import { Suspense } from "react";
+import { usePhone } from "../../lib/usePhone";
 import type { GraphDescription } from "../../api/types";
 import { caseQueryOf } from "../../lib/home/links";
 import { docsPage } from "../../lib/links";
 import { storiesOf } from "../../lib/explore/gallery";
 import { href } from "../../lib/router";
 import { Expandable } from "../v2/Expandable";
+import type { Glyph } from "../figure/glyph";
+import { StepGlyph } from "../figure/glyphs";
 import { Link } from "../ui";
 import { lazyPart } from "../../lib/lazyPart";
 import { organismName } from "../../lib/organismNames";
@@ -33,8 +36,30 @@ function GalleryReserve() {
   return <div className="stories-reserve stories-reserve--cases" aria-hidden="true" />;
 }
 
+/** One mark of the journeys' figure, drawn as the figure draws it, before its word. */
+function PrimerMark({ glyph }: { glyph: Glyph | "answer" }) {
+  return (
+    <svg className="stories-primer__mark" width={14} height={14} viewBox="0 0 14 14" aria-hidden="true">
+      {glyph === "answer" ? (
+        <rect x={4} y={4} width={6} height={6} className="jr-end" />
+      ) : (
+        <StepGlyph glyph={glyph} x={7} y={7} size="thin" />
+      )}
+    </svg>
+  );
+}
+
+/** The marks the primer teaches: the figure's own glyphs, each with its word. */
+const PRIMER_MARKS: { glyph: Glyph | "answer"; word: string }[] = [
+  { glyph: "form", word: "read" },
+  { glyph: "version", word: "a new version" },
+  { glyph: "event", word: "a split or merge" },
+  { glyph: "handoff", word: "a new assembly" },
+  { glyph: "answer", word: "the answer" },
+];
+
 /** For a reader new to gene ids: what an id is, what Ensembl's releases record of it and what IDTrack does with that,
- *  folded under one line (IDTrack's documentation says it in full). */
+ *  and the figure's marks, each with its word, folded under one line (IDTrack's documentation says it in full). */
 export function GeneIdPrimer() {
   return (
     <Expandable className="stories-primer" summary="New to gene ids?">
@@ -47,8 +72,19 @@ export function GeneIdPrimer() {
       </p>
       <p>
         IDTrack follows those records, release by release, to say what an identifier read at one release is at another,
-        and answers with the path that led there. The stories below are real answers of this server.{" "}
-        <a href={docsPage("concepts.html")}>How IDTrack answers</a>, in its documentation.
+        and answers with the path that led there.{" "}
+        <a href={docsPage("concepts.html")}>
+          How IDTrack answers<span aria-hidden="true"> ↗</span>
+        </a>
+        .
+      </p>
+      <p className="stories-primer__marks">
+        {PRIMER_MARKS.map((m, i) => (
+          <span key={m.word} className="stories-primer__entry">
+            {i ? " · " : ""}
+            <PrimerMark glyph={m.glyph} /> {m.word}
+          </span>
+        ))}
       </p>
     </Expandable>
   );
@@ -66,6 +102,7 @@ export function ExploreStories() {
 
 function StoriesOf({ graph }: { graph: GraphDescription }) {
   const answer = useShowcase(graph.organism);
+  const phone = usePhone();
   // A showcase the server did not give is said once, in the journeys' place (with its wait and Try again).
   if (answer.state === "failed")
     return (
@@ -87,10 +124,17 @@ function StoriesOf({ graph }: { graph: GraphDescription }) {
           {cases.length ? (
             <ErrorBoundary part="The cases" resetKey={graph.organism}>
               <Suspense fallback={<GalleryReserve />}>
-                <CaseGallery graph={graph} cases={cases} total={lineage?.result ? (told?.total ?? null) : null} />
+                <CaseGallery
+                  graph={graph}
+                  cases={cases}
+                  total={lineage?.result ? (told?.total ?? null) : null}
+                  lacking={told?.lacking ?? []}
+                />
               </Suspense>
             </ErrorBoundary>
           ) : null}
+          {/* On a phone the primer follows the cases: its first screen holds the tabs, the journeys and their line. */}
+          {phone ? <GeneIdPrimer /> : null}
           {lineage?.result ? (
             <ErrorBoundary part="The journey up close" resetKey={graph.organism}>
               <JourneyUpClose

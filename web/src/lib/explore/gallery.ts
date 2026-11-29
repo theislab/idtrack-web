@@ -1,9 +1,9 @@
 // What Explore's stories draw of a graph's showcase (`GET /organisms/{organism}/showcase`), read from its answers:
 // the journey up close (the first case of kind `lineage`), the gallery's cards (every other case, in the showcase's
-// order: the order of the tour above an answer and of the palette, so a kind names one case on every view), and the
-// longest journey any of its answers takes.
+// order: the order of the tour above an answer and of the palette, so a kind names one case on every view), the kinds
+// it holds no case of, and the longest journey any of its answers takes.
 import type { ConversionResult, ShowcaseResponse } from "../../api/types";
-import { isCaseKind } from "../home/caseKinds";
+import { CASE_KINDS, isCaseKind, type CaseKind } from "../home/caseKinds";
 import { journeySteps } from "../path/steps";
 
 type ShowcaseCase = ShowcaseResponse["cases"][number];
@@ -17,6 +17,8 @@ export interface StoriesOf {
   total: number;
   /** The most steps of Ensembl's history on the best path of any answer of the showcase. */
   longest: number;
+  /** The kinds the page knows of which the showcase holds no case with an answer, in the kinds' order. */
+  lacking: CaseKind[];
 }
 
 const answered = (r: ConversionResult | null | undefined): r is ConversionResult => Boolean(r);
@@ -31,5 +33,7 @@ export function storiesOf(showcase: ShowcaseResponse): StoriesOf {
   const answers = [...showcase.cases.map((c) => c.result), ...showcase.journeys.map((j) => j.result)].filter(answered);
   const longest = Math.max(0, ...answers.map(historySteps));
   const total = showcase.cases.filter((c) => isCaseKind(c.kind)).length;
-  return { upClose, cases, longest, total };
+  const held = new Set(showcase.cases.filter((c) => c.result).map((c) => c.kind));
+  const lacking = CASE_KINDS.filter((k) => !held.has(k));
+  return { upClose, cases, longest, total, lacking };
 }

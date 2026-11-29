@@ -1,12 +1,12 @@
-// One journey up close: the showcase's case of kind `lineage` (a path over every assembly of the graph), drawn as its
-// gene versions over the releases with Ensembl's scores under them, with a replay that walks the path step by step,
-// the pen at the step in hand. A plate on the bare paper under its heading: the answer's cautions stand under the
-// title, as on the answer's verdict (they never fold); the signature line says what is drawn, its Key (a step that is
-// not Ensembl's history, a reading through another id or a bridge, IDTrack's inference, named where the path holds
-// one), More, and the request of the answer. Every value is the case's answer, as the server's showcase gives it.
+// One journey up close: the showcase's case of kind `lineage` (a path over every assembly of the graph), drawn by the
+// site's one path drawing at its full scale, with a replay that walks the path step by step, the pen at the step in
+// hand, and writes each step's Ensembl score and the product of the scores so far. A plate on the bare paper under its
+// heading: the answer's cautions stand under the title, as on the answer's verdict (they never fold); the signature
+// line has the Key (the marks the drawing holds), what is drawn, More, and the request of the answer. Every value is
+// the case's answer, as the server's showcase gives it.
 import { Suspense, useMemo } from "react";
 import type { ConversionResult, GraphDescription } from "../../api/types";
-import { figureHeight, figureModel, reasonCounts } from "../../lib/explore/figureModel";
+import { figureModel, reasonCounts } from "../../lib/explore/figureModel";
 import { apiAddress, caseHref } from "../../lib/home/links";
 import type { CaseQuery } from "../../lib/home/cases";
 import { lazyPart } from "../../lib/lazyPart";
@@ -17,11 +17,12 @@ import { prose } from "../../lib/values";
 import { spaced } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { evidenceOf } from "../../lib/evidence";
-import { Evidence } from "../Evidence";
-import type { LegendEntry } from "../figure/legendEntries";
+import { EvidenceGlyph } from "../Evidence";
+import { assemblyBands } from "../figure/releases";
+import { pathKeyOf } from "../path/key";
 import { Plate } from "../figure/Plate";
 import { FigureReserve } from "./FigureReserve";
-import { Link, Mono } from "../ui";
+import { Link, Mono, Prose } from "../ui";
 
 const HistoryFigure = lazyPart(() => import("./HistoryFigure").then((m) => ({ default: m.HistoryFigure })));
 
@@ -51,8 +52,6 @@ export function JourneyUpClose({
   const order = [...vocabulary.stepReasons.keys()];
   const history = model.steps.filter((st) => st.family !== "cross");
   const reading = model.steps.filter((st) => st.family === "cross");
-  const bridged = reading.some((st) => st.step.kind === "bridge_near" || st.step.kind === "bridge_far");
-  const readThrough = reading.some((st) => st.step.kind !== "bridge_near" && st.step.kind !== "bridge_far");
   const cautions = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
   const counts = reasonCounts(history, order);
   const readingCounts = reasonCounts(reading, order);
@@ -71,7 +70,7 @@ export function JourneyUpClose({
           </span>
         ) : null}
         <div className="hero-figure__title">
-          <H id={`upclose-${result.query_id}`}>One journey up close, with Ensembl&apos;s scores</H>
+          <H id={`upclose-${result.query_id}`}>One journey up close</H>
           <p className="hero-figure__query" aria-live="polite">
             <Mono strong>{result.query_id}</Mono>
             <span className="hero-figure__at"> at release {result.from_release}</span>
@@ -90,20 +89,22 @@ export function JourneyUpClose({
       </div>
       {cautions.length ? (
         <div className="hero-figure__cautions">
-          <Evidence
-            result={result}
-            marks={cautions}
-            compact
-            lines
-            max={cautions.length}
-            label={`Cautions of ${result.query_id}'s answer`}
-          />
+          <ul className="case__cautions" aria-label={`Cautions of ${result.query_id}'s answer`}>
+            {cautions.map((m) => (
+              <li key={`${m.kind}|${m.label}`} className="case__caution">
+                <EvidenceGlyph tone={m.tone} />
+                <span>
+                  <Prose text={m.line} />
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
       <Plate
         claim={
           <>
-            The best path&apos;s gene versions over their releases, Ensembl&apos;s score under each step.
+            The best path&apos;s gene versions over their releases
             {longest !== null && longest <= 1 ? (
               <>
                 {" "}
@@ -114,75 +115,22 @@ export function JourneyUpClose({
           </>
         }
         request={request}
-        legend={[
-          { key: "gene", glyph: "gene", text: "A gene version, over the releases the path holds it" },
-          { key: "version", glyph: "version", text: "A new version or a replacement" },
-          { key: "event", glyph: "event", text: "A split or a merge" },
-          { key: "loop", glyph: "loop", text: "A re-mapping of a gene to itself" },
-          { key: "handoff", glyph: "handoff", text: "A step across an assembly change" },
-          ...(readThrough
-            ? [
-                {
-                  key: "read",
-                  glyph: "read",
-                  text: "A reading through another id of the gene, not Ensembl's history",
-                } as LegendEntry,
-              ]
-            : []),
-          ...(bridged
-            ? [
-                {
-                  key: "bridge",
-                  glyph: "bridge",
-                  text: "A bridge, IDTrack's inference (no Ensembl score)",
-                } as LegendEntry,
-              ]
-            : []),
-          ...(history.length
-            ? [
-                {
-                  key: "product",
-                  swatch: (
-                    <svg width="30" height="16" aria-hidden="true" className="fig-swatch">
-                      <path className="fig-product__line" d="M2,3H10V8H20V13H28" />
-                    </svg>
-                  ),
-                  text: "The product of the scores so far, the candidate's score at the end",
-                },
-              ]
-            : []),
-          {
-            key: "score",
-            swatch: (
-              <svg width="30" height="16" aria-hidden="true" className="fig-swatch">
-                <line className="fig-score__line" x1={2} x2={28} y1={3} y2={3} />
-                <g className="fig-score__stem fig-hue--history">
-                  <line x1={10} x2={10} y1={3} y2={12} />
-                  <circle cx={10} cy={12} r={2.4} />
-                </g>
-                <circle className="fig-score__none" cx={21} cy={3} r={2.6} />
-              </svg>
-            ),
-            text: "Ensembl's mapping score of the step (open: no score)",
-          },
-        ]}
+        legend={pathKeyOf([result], "full", assemblyBands(graph))}
         more={
           <>
             Answered once when the server started; the answer&apos;s explained path, every candidate&apos;s, holds{" "}
-            {allStepsText(result)}, of which the best answer&apos;s path takes {journeyStepsText(result)}. Each bar is a
-            gene version over the releases at which the path holds it ({model.genes.length} versions on assemblies{" "}
-            {assemblies}); between the versions, {history.length} steps of Ensembl&apos;s id history (
+            {allStepsText(result)}, of which the best answer&apos;s path takes {journeyStepsText(result)}: its gene
+            versions on assemblies {assemblies}, {history.length} steps of Ensembl&apos;s id history (
             {counts.map(([reason, n], i) => (
               <span key={reason}>
                 {i ? ", " : ""}
                 {n} {spaced(reason)}
               </span>
             ))}
-            ), {handoffs === 0 ? "none" : handoffs} of them across an assembly change, drawn over the bands of the
-            assemblies that serve each release
+            ), {handoffs === 0 ? "none" : handoffs} of them across an assembly change
             {reading.length ? (
               <>
-                ; before and after them, {plural(reading.length, "step")} of reading (
+                , and {plural(reading.length, "step")} of reading (
                 {readingCounts.map(([reason, n], i) => (
                   <span key={reason}>
                     {i ? ", " : ""}
@@ -192,13 +140,11 @@ export function JourneyUpClose({
                 ), which are not Ensembl&apos;s history
               </>
             ) : null}
-            . Below, Ensembl&apos;s mapping score of each step, on an axis from {pythonFloat(1)} down to the value
-            marked; under it, the product of the scores so far, stepping down at each scored step to the
-            candidate&apos;s score, <Mono>{pythonFloat(model.answer.score)}</Mono>, which is{" "}
-            {scoreMeaning ? lowerFirst(prose(scoreMeaning)) : "its score"}. Replay walks the path step by step and
-            writes each step&apos;s score and the product so far (the page&apos;s own product, cut after six decimals:
-            the candidate&apos;s score is IDTrack&apos;s; the exact value, one press away). Focus the figure and use the
-            arrow keys for each element&apos;s exact values (on a touch screen, tap a mark). The same answer as{" "}
+            . Replay walks the path step by step and writes each step&apos;s Ensembl score and the product of the scores
+            so far (the page&apos;s own product, cut after six decimals), down to the candidate&apos;s score,{" "}
+            <Mono>{pythonFloat(model.answer.score)}</Mono>, which is{" "}
+            {scoreMeaning ? lowerFirst(prose(scoreMeaning)) : "its score"}. Focus the figure and use the arrow keys for
+            each step&apos;s reading. The same answer as{" "}
             <a href={apiAddress(query)}>
               <Mono>GET {apiAddress(query).replace(/\?.*/, "")}</Mono>
             </a>{" "}
@@ -207,7 +153,7 @@ export function JourneyUpClose({
         }
         summary={`The best answer of this server to ${result.query_id} read at release ${String(result.from_release)} of the ${organismName(graph.organism)} graph and converted to release ${String(result.to_release)}: ${model.answer.target}, through ${plural(model.genes.length, "gene version")} and ${plural(model.steps.length, "step")}.`}
       >
-        <Suspense fallback={<FigureReserve height={() => figureHeight(model.lanes, history.length > 0)} />}>
+        <Suspense fallback={<FigureReserve height={() => 120 + 48 * model.lanes} />}>
           <HistoryFigure model={model} description={graph} />
         </Suspense>
       </Plate>

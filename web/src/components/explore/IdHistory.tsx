@@ -5,7 +5,8 @@
 // retired); below the axis, the ids created there; the fan of Ensembl's mapping, the gene versions it maps to two or
 // more (a split, above a midline) and those it maps two or more into (a merge, below); and the edges that keep an id and
 // its version (a re-mapping to itself). Every release is focusable with its exact counts, the transitions that end there
-// with their two releases, and the server's conversions whose path passes through it (links; Enter opens the first). On
+// with their two releases, and the server's conversions whose path passes through it, named (a hint: a column opens
+// nothing; the list under the figure links each conversion). On
 // an organism's page the server's cases stand as numbered marks at the release of the step that makes each its kind,
 // keyed to the list under the figure.
 //
@@ -13,7 +14,7 @@
 // without an axis of their own; `share` draws them as shares of the gene ids active (what changed into a release over
 // the ids active at the release before; the ids created over those active at the release), on one axis of 0 to 100 %
 // for every graph (the fan on 0 to 10 %).
-import { useCallback, useEffect, useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import type { GraphDescription, HistoryResponse } from "../../api/types";
 import {
   casesThrough,
@@ -28,10 +29,7 @@ import {
   transitionWords,
   type HistoryColumn,
 } from "../../lib/explore/history";
-import { caseHref, caseQueryOf } from "../../lib/home/links";
 import { groupedInteger } from "../../lib/numbers";
-import { navigate } from "../../lib/router";
-import { Link } from "../ui";
 import { assemblyBands, releaseScale } from "../figure/releases";
 import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
@@ -115,11 +113,9 @@ export function IdHistory({
   share = false,
   axis = true,
   marks = NO_MARKS,
-  organism,
   label,
   focusRelease = null,
   maxima = null,
-  releaseHref = null,
 }: {
   history: HistoryResponse;
   description: GraphDescription;
@@ -132,14 +128,11 @@ export function IdHistory({
   axis?: boolean;
   /** The server's cases of the graph, each at its release (an organism's page). */
   marks?: readonly CaseMark[];
-  organism: string;
   label: string;
   /** A release to show at once (an address's `?release=`): its column is focused, its exact counts in its note. */
   focusRelease?: number | null;
   /** The counts' scales, shared by several graphs drawn as rows (Explore): one height means one count in every row. */
   maxima?: { up: number; down: number; fan: number | null } | null;
-  /** Where a press or Enter on a release's column leads (Explore: that release's counts on the graph's page). */
-  releaseHref?: ((release: number) => string) | null;
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(900);
   const patternId = useId().replace(/:/g, "");
@@ -215,7 +208,6 @@ export function IdHistory({
   const line = columns
     .map((c, i) => `${i ? "L" : "M"}${scale.x(c.release).toFixed(1)},${gy(c.genes).toFixed(1)}`)
     .join("");
-  const hrefOf = (m: CaseMark) => caseHref(caseQueryOf(organism, m.case.query));
   const columnLabel = (c: HistoryColumn, i: number) => {
     const s = shareOf[i];
     const changedWords =
@@ -223,7 +215,7 @@ export function IdHistory({
         ? `${percent(s.changed)} of the ids active before changed or retired into it; ${columnWords(c)}`
         : columnWords(c);
     const cases = through(c);
-    return `Release ${c.release}: ${groupedInteger(c.genes)} gene ids active; ${changedWords}; ${c.first ? "the graph's first release" : `${groupedInteger(c.created)} created`}${cases.length ? `; ${cases.length === 1 ? "1 conversion of this server passes" : `${cases.length} conversions of this server pass`} through it${releaseHref ? "" : ", Enter opens the first"}` : ""}${releaseHref ? "; Enter opens its counts" : ""}`;
+    return `Release ${c.release}: ${groupedInteger(c.genes)} gene ids active; ${changedWords}; ${c.first ? "the graph's first release" : `${groupedInteger(c.created)} created`}${cases.length ? `; ${cases.length === 1 ? "1 conversion of this server passes" : `${cases.length} conversions of this server pass`} through it` : ""}`;
   };
   const hatch = `idh-hatch-${patternId}`;
   // The release an address names is focused once, when the figure is first drawn with its columns.
@@ -356,7 +348,6 @@ export function IdHistory({
         ) : null}
         {columns.map((c, i) => {
           const bound = roving.bind(i);
-          const cases = through(c);
           return (
             <rect
               key={`hit-${c.release}`}
@@ -364,26 +355,10 @@ export function IdHistory({
               y={bandsTop}
               width={Math.max(scale.step, 6)}
               height={axisY - bandsTop}
-              className={`idh__hit${roving.focused === i ? " idh__hit--on" : ""}${releaseHref ? " idh__hit--link" : ""}`}
-              role={releaseHref ? "link" : "img"}
+              className={`idh__hit${roving.focused === i ? " idh__hit--on" : ""}`}
+              role="img"
               aria-label={columnLabel(c, i)}
               {...bound}
-              onClick={
-                releaseHref
-                  ? () => {
-                      navigate(releaseHref(c.release));
-                    }
-                  : undefined
-              }
-              onKeyDown={(event: KeyboardEvent) => {
-                const to = releaseHref ? releaseHref(c.release) : cases[0] ? hrefOf(cases[0]) : null;
-                if ((event.key === "Enter" || event.key === " ") && to) {
-                  event.preventDefault();
-                  navigate(to);
-                  return;
-                }
-                bound.onKeyDown(event);
-              }}
             />
           );
         })}
@@ -442,9 +417,7 @@ export function IdHistory({
                   .slice(0, 4)
                   .map((m) => (
                     <li key={m.number}>
-                      <Link to={hrefOf(m)}>
-                        <span className="mono">{m.case.query.identifier}</span>
-                      </Link>{" "}
+                      <span className="mono">{m.case.query.identifier}</span>{" "}
                       <span className="muted">{kindWords(m.case.kind).toLowerCase()}</span>
                     </li>
                   ))}

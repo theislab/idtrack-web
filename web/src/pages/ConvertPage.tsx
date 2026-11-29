@@ -47,7 +47,7 @@ import { revealArea, useFocusMove } from "../lib/focus";
 import { ResultView } from "../lib/resultPart";
 import { groupedInteger } from "../lib/numbers";
 import { conversionSentence, conversionTitle } from "../lib/outcomes";
-import { href, navigate, useLocation } from "../lib/router";
+import { href, navigate, reachedInApp, useLocation } from "../lib/router";
 import { setTitleDetail } from "../lib/title";
 import { useRequest, type RequestState } from "../lib/useRequest";
 import { useLimits } from "../lib/vocabularyContext";
@@ -180,11 +180,12 @@ function ConvertForOrganism({
     return answer;
   });
   const area = useRef<HTMLElement>(null);
-  // A conversion asked after the page opened (the form, an example, a link of the page, Back) is brought into view
-  // and its answer focused when it comes; the conversion of the address the page opened with is left where it is.
+  // A conversion asked after the page opened (the form, an example, a link of the page, Back), or the one a press
+  // elsewhere in the app opened the page for (a journey, the History field, the palette), is brought into view and its
+  // answer focused when it comes; the conversion of an address loaded as it is is left where it is.
   const follow = useRef(false);
   const moveFocus = useFocusMove();
-  const firstKey = useRef(key);
+  const firstKey = useRef(reachedInApp() ? null : key);
   useEffect(() => {
     if (key === null || key === firstKey.current) return;
     firstKey.current = null;

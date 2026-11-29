@@ -2,7 +2,8 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
-import { spaced, statusTitle } from "../src/lib/vocabulary";
+import { statusTitle } from "../src/lib/vocabulary";
+import { countName } from "../src/lib/explore/countAxis";
 import { data, expectAccessible, expectWholeAndTyped, isPhone, shot } from "./helpers";
 
 test("a batch: results in order with each status, exported as the api returned them", async ({ page }, info) => {
@@ -532,8 +533,10 @@ test("Explore: the graphs side by side, then one graph: assemblies, composition,
   await page.getByRole("button", { name: /^Content digest .*: the whole digest$/ }).click();
   await expect(page.getByText(graph?.content_digest ?? "-", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
-  const fileRow = page.getByRole("button", { name: /^The file and how it was checked/ });
-  if (await fileRow.isVisible()) await fileRow.click();
+  const fileRow = page.getByRole("button", {
+    name: /^(How it was checked, and how to rebuild it|Check a graph file of yours)/,
+  });
+  await fileRow.first().click();
   await expect(page.locator(".build-panel")).toContainText(graph?.file.sha256 ?? "-");
   await page.getByRole("tab", { name: "Composition" }).click();
   // The composition: every count of the build, exactly.
@@ -541,7 +544,7 @@ test("Explore: the graphs side by side, then one graph: assemblies, composition,
   const rows = page.getByRole("list", { name: "Counts of the build" }).getByRole("listitem");
   await expect(rows).toHaveCount(Object.keys(counts).length);
   for (const [key, value] of Object.entries(counts)) {
-    const row = rows.filter({ has: page.locator(".counts__name", { hasText: new RegExp(`^${spaced(key)}`) }) });
+    const row = rows.filter({ has: page.locator(".counts__name", { hasText: new RegExp(`^${countName(key)}`) }) });
     await expect(row).toContainText(groupedInteger(value));
   }
   // The matrix: one row per database of /databases, each with its releases.

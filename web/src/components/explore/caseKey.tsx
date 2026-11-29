@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import type { ConversionResult } from "../../api/types";
 import type { LegendEntry } from "../figure/legendEntries";
 import { pathKeyOf } from "../path/key";
+import { Mark } from "../path/marks";
+import { markGlyph } from "../../lib/path/hue";
 
 /** A swatch in the sketches' classes, around its marks. */
 function swatch(children: ReactNode): ReactNode {
@@ -16,17 +18,16 @@ function swatch(children: ReactNode): ReactNode {
 
 /** The key of the sheet: exactly the marks its sketches draw (the path drawing's Key), and a life that ended. */
 export function galleryKey(results: readonly ConversionResult[], lives: boolean): LegendEntry[] {
-  const entries: LegendEntry[] = pathKeyOf(results, "mini");
+  const entries: LegendEntry[] = pathKeyOf(results, "row");
   if (lives)
     entries.push({
       key: "ended",
+      lights: markGlyph("no-answer"),
       swatch: swatch(
-        <>
-          <line x1={2} x2={12} y1={8} y2={8} className="case-life__thread" />
-          <line x1={12} x2={12} y1={4} y2={12} className="case-life__cap" />
-          <line x1={15} x2={22} y1={8} y2={8} className="jr-wait" />
-          <rect x={23} y={5} width={6} height={6} className="case-life__empty" />
-        </>,
+        <g className="pd pd--row">
+          <path className="pd-thread" d="M2,8.5H12M12,3.5V13.5" />
+          <Mark kind="no-answer" x={23} y={8.5} scale="row" />
+        </g>,
       ),
       text: "a gene's last release, and no answer at the release asked",
     });

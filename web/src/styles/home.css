@@ -70,17 +70,6 @@
   content: " →";
 }
 
-.hero-figure__plot {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-
-.hero-figure__svg {
-  display: block;
-  overflow: visible;
-}
-
 /* ---- b: the facts (a list's head reads its label's type) -------------------------------------------------- */
 
 .fact__label {
@@ -101,7 +90,15 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: var(--space-4);
+  gap: var(--space-5);
+}
+
+/* The kinds the graph's showcase holds no case of: one quiet line under the sheet. */
+.cases__lacking {
+  margin: var(--space-4) 0 0;
+  max-width: var(--measure);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
 }
 
 /* A card: its sketch, the kind's name with its (i), one line, and the answer's cautions (never folded); the rest is in
@@ -124,59 +121,11 @@
   margin-bottom: var(--space-2);
 }
 
-/* The kind's name and the card's (i), on one line. */
+/* The kind's name, a link to the card's answer. */
 .case__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
-}
-
-.case__about {
-  position: relative;
-  z-index: 2;
-}
-
-/* An open card stands above every other card's (i), and an open caution's card above its own card's (i) and every
-   later card (the hover cards' layer). */
-.case__about:has(.hovercard__card),
-.case__evidence:has(.hovercard) {
-  z-index: 41;
-}
-
-.case__about-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-width: 32px;
-  min-height: 32px;
-  padding: 0 var(--space-1);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--ink-3);
-  transition:
-    background var(--dur-1),
-    color var(--dur-1);
-}
-
-.case__about-button[aria-expanded="true"] {
-  color: var(--ink-1);
-  background: color-mix(in srgb, var(--ink-1) 8%, transparent);
-}
-
-@media (hover: hover) {
-  .case__about-button:hover {
-    color: var(--ink-1);
-    background: color-mix(in srgb, var(--ink-1) 8%, transparent);
-  }
-}
-
-.case__about .hovercard__card {
-  width: min(360px, calc(100vw - 64px));
-  display: grid;
-  gap: var(--space-3);
 }
 
 .cases-key__lead {
@@ -204,20 +153,11 @@
   color: var(--ink-3);
 }
 
-.case__open-line {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.case__open-line a::after {
-  content: " →";
-}
-
-/* A card's drawing: its answer's thread in miniature on the sheet's one axis of releases (the same box in every card,
-   so the sketches of a row share one baseline), a hairline of that axis under it. */
+/* A card's drawing: its answer's path at row scale, or a life, centred in the same box in every card. */
 .case__drawing {
   position: relative;
+  display: grid;
+  align-items: center;
   width: 100%;
   min-width: 0;
 }
@@ -226,40 +166,8 @@
   display: block;
 }
 
-.case__rule {
-  display: block;
-  overflow: visible;
-}
-
-.case__rule line {
-  stroke: var(--line-strong);
-  stroke-width: var(--thread-1);
-}
-
-/* A gene that answers nothing: its life in the sketch's ink, a cap at its last release, a dotted wait (`jr-wait`) and
-   an empty square at the release asked. */
-.case-life__thread {
-  stroke: var(--ink-1);
-}
-
-.case-life__cap {
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-2);
-}
-
-.case-life__empty {
-  fill: var(--paper);
-  stroke: var(--ink-3);
-  stroke-width: var(--thread-1);
-  stroke-dasharray: 2 1.5;
-}
-
 .case__title {
   line-height: 1.3;
-}
-
-.case__link {
-  text-decoration: none;
 }
 
 /* The whole card opens its answer: the title's link covers it; the documentation link and the evidence marks stay
@@ -286,49 +194,32 @@
   }
 }
 
-.case__concept {
+/* A card's cautions, each by its sentence, plain on the card. */
+.case__cautions {
   margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
   font-size: var(--text-sm);
   color: var(--ink-2);
-  line-height: 1.55;
 }
 
-.case__docs,
-.case__evidence {
-  position: relative;
-  z-index: 1;
+.case__caution {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
 }
 
-.case__docs {
-  font-size: var(--text-sm);
-  white-space: nowrap;
+/* The kinds' concepts in the sheet's More, one paragraph each. */
+.cases__kinds {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
-.case__evidence:empty {
-  display: none;
-}
-
-/* Each mark is a target of a finger's size, apart from the next. */
-.case__evidence .evidence {
-  gap: var(--space-1) var(--space-3);
-}
-
-.case__evidence .hovercard__trigger {
-  min-height: 24px;
-}
-
-/* Forced colours: a life's cap and its empty answer in the system's colours. */
-@media (forced-colors: active) {
-  .case-life__thread,
-  .case-life__cap,
-  .case__rule line {
-    stroke: CanvasText;
-  }
-
-  .case-life__empty {
-    fill: Canvas;
-    stroke: CanvasText;
-  }
+.cases__kind {
+  display: block;
 }
 
 /* ---- Narrow screens ------------------------------------------------------------------------------------------ */
@@ -362,313 +253,13 @@
   }
 }
 
-/* ---- a: the journeys, on the content grid ---------------------------------------------------------------------- */
+/* ---- a: the journeys (components/explore/JourneysFigure.tsx, explore.css) -------------------------------------- */
 
-.journeys,
-.journeys .fig {
-  --fig-ground: var(--paper);
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-}
-
-.journeys__plot {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-
-.journeys__svg {
-  display: block;
-}
-
-/* The rows: identifiers on the left, answers on the right (above the line on a phone). */
-.jr-row {
-  cursor: pointer;
-}
-
-.jr-answer {
-  fill: var(--ink-1);
-}
-
-/* An answer that is the identifier itself (a symbol that did not change) is quiet beside the renamed ones. */
-.jr-answer.jr-answer--same {
-  fill: var(--ink-3);
-}
-
-/* A walk back in time: one arrowhead before its answer. */
-.jr-arrowhead {
-  fill: none;
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-2);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* The row in focus unfolds: each stable id onto its lane, the steps between lanes drawn as it does (240 ms). */
-.jr-lane {
-  transition: transform 240ms var(--ease-in-out);
-}
-
-.jr-stair {
-  stroke: var(--ink-2);
-  stroke-width: 1;
-  opacity: 0;
-  transition: opacity 240ms var(--ease-in-out);
-}
-
-.jr-path.is-unfolded .jr-stair,
-.jr-stair--key {
-  opacity: 1;
-}
-
-/* Journeys of one shape drawn as one row: their count beside it, quiet; a press lists them. */
-.jr-alike {
-  fill: var(--ink-3);
-}
-
-.jr-alike-list {
-  pointer-events: auto;
-}
-
-.jr-alike-list__ids {
-  list-style: none;
-  margin: var(--space-1) 0 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-  max-height: 12rem;
-  overflow-y: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jr-lane,
-  .jr-stair {
-    transition: none;
-  }
-}
-
-/* Release-wide events: the mark on its note's line, a leader down to the rows, a faint guide down through the sets
-   whose journeys take it, the words beside the mark (a link, underlined only under the pointer or in focus). The mark
-   is a short tick on the bands' head, in its step's hue, on the line named in the gutter. */
-.jr-event__tick {
-  stroke: var(--hue-history);
-  stroke-width: var(--thread-2);
-  stroke-linecap: round;
-}
-
-.jr-event--handoff .jr-event__tick {
-  stroke: var(--hue-handoff);
-}
-
-.jr-event.is-lit .jr-event__tick {
-  stroke-width: var(--thread-3);
-}
-
-.jr-events__name {
-  fill: var(--ink-3);
-}
-
-.jr-event__leader {
-  stroke: var(--ink-3);
-  stroke-width: 1;
-  opacity: 0.6;
-}
-
-.jr-event__guide {
-  stroke: var(--ink-3);
-  stroke-width: 1;
-  stroke-dasharray: 1 3;
-  opacity: 0.7;
-}
-
-/* The events' words lead to the graph's page: they take pointer events though the labels' group does not. */
-.jr-event__link {
-  pointer-events: auto;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-/* The figure's accents: the rare events stand out, the routine new versions are quiet ticks. A split or merge is a
-   larger dot, a step at an assembly change a larger diamond; a new version a short, fine tick. */
-.journeys__svg .jr-row .fig-glyph--version {
-  transform: scaleY(0.68);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.journeys__svg .jr-row .fig-glyph--event,
-.journeys__svg .jr-row .fig-glyph--handoff {
-  transform: scale(1.3);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-/* A journey's line, one segment per stable id: the tone alternates where the id changes. */
-.journeys__svg .jr-line--b,
-.fig-swatch .jr-line--b {
-  stroke: var(--ink-3);
-}
-
-/* The stubs of a split or a merge: a short line in the context's ink for each other id (the knot carries the hue). */
-.jr-fork {
-  stroke: var(--thread-context);
-  stroke-width: var(--thread-1);
-  stroke-linecap: round;
-}
-
-/* The ids of the row in focus, on a halo of the paper above its line. */
-.jr-id--between {
-  fill: var(--ink-2);
-}
-
-/* Rows whose answers are the same gene: a bracket after their lines. */
-.jr-same {
-  fill: none;
-  stroke: var(--ink-2);
-  stroke-width: var(--thread-1);
-}
-
-/* A journey read and answered at one release: the crossing between the databases, dashed. */
-.jr-crossing {
-  stroke-width: var(--thread-2);
-}
-
-/* While the journeys are on their way: what the figure waits for, centred over its frame. */
 .journeys__waiting {
-  position: absolute;
-  inset: 40% 0 auto;
   margin: 0;
-  text-align: center;
+  padding: var(--space-6) 0;
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-.jr-event__link:focus-visible {
-  outline: var(--focus-width) solid var(--focus-color);
-  outline-offset: 2px;
-}
-
-.jr-wait {
-  stroke: var(--line-strong);
-  stroke-width: 1;
-  stroke-dasharray: 1 4;
-}
-
-.jr-end {
-  fill: var(--ink-1);
-}
-
-/* A bridge: dashed on its row, from the id two genes carry to where it lands. */
-.jr-bridge {
-  stroke-width: var(--thread-2);
-}
-
-/* A set's words: a sentence on the paper above its block. */
-.jr-sets__name {
-  fill: var(--ink-2);
-  font-weight: var(--weight-medium);
-}
-
-/* The set's words as the page's styles draw them, measured (hidden, out of the flow): the figure wraps them by it. */
-.jr-sets__probe-box {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.jr-sets__probe {
-  display: inline-block;
-  white-space: nowrap;
-  font-family: var(--font-sans);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-}
-
-/* Isolation: a row in focus or under the pointer stands out; the others' marks step back, and their names stay
-   legible (the quiet ink, 7:1 on the paper), so the rows around the one in view can still be read. */
-.journeys__svg .jr-row,
-.journeys__svg .jr-names text {
-  transition:
-    opacity 160ms var(--ease),
-    fill 160ms var(--ease);
-}
-
-.journeys__svg.is-isolating .jr-row:not(.is-active) {
-  opacity: 0.45;
-}
-
-/* The journey lifted: its walk drawn over its row in full ink, the line the pen runs along once. */
-.jr-pen {
-  pointer-events: none;
-}
-
-.jr-pen__path {
-  fill: none;
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-2);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* A journey pressed: a copy of its row over the figure carries it into the answer's drawing (the view transition). */
-.journeys__lent {
-  position: absolute;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.journeys__svg.is-isolating .jr-names > g:not(.is-active) text,
-.journeys__svg.is-isolating .jr-names > g:not(.is-active) tspan {
-  fill: var(--ink-3);
-  font-weight: var(--weight-regular);
-}
-
-.jr-labels,
-.jr-names {
-  pointer-events: none;
-}
-
-.jr-names .jr-id--start {
-  fill: var(--ink-1);
-  font-weight: var(--weight-medium);
-}
-
-@media (forced-colors: active) {
-  .jr-end,
-  .jr-answer,
-  .jr-answer.jr-answer--same {
-    fill: CanvasText;
-  }
-
-  .jr-arrowhead,
-  .jr-stair,
-  .jr-same,
-  .jr-fork,
-  .jr-event__tick,
-  .jr-event__leader,
-  .jr-event__guide {
-    stroke: CanvasText;
-  }
-
-  .journeys__svg.is-isolating .jr-row:not(.is-active) {
-    opacity: 0.45;
-  }
-
-  .jr-pen__path {
-    stroke: CanvasText;
-  }
-
-  .jr-sets__name,
-  .journeys__svg.is-isolating .jr-names > g:not(.is-active) text {
-    fill: CanvasText;
-  }
 }
 
 /* ---- b: the replay of the journey up close -------------------------------------------------------------------- */
@@ -693,68 +284,10 @@
   margin: calc(-1 * var(--space-2)) 0 var(--space-3);
 }
 
-/* The product of Ensembl's scores so far, under the score track: a line that steps down at each scored step to the
-   candidate's score. */
-.fig-product__line {
-  fill: none;
-  stroke: var(--ink-2);
-  stroke-width: var(--thread-1);
-}
-
-.fig-product__end {
-  fill: var(--ink-1);
-}
-
-/* The walk drawn over the journey up close by the pen (components/explore/HistoryFigure.tsx): the path followed in
-   full ink and its knots in their hues; while the pen draws or the replay stands at a step, the path beneath is in
-   the context's ink, so the steps walked are ink and those ahead the context's. */
-.hist-walk {
-  pointer-events: none;
-}
-
-.hist-walk__thread {
-  fill: none;
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-3);
-  stroke-linejoin: round;
-}
-
-.hist-walk__thread--bridge {
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-2);
-  stroke-dasharray: 3 2;
-}
-
-.hist-walk .is-ahead {
-  visibility: hidden;
-}
-
-.hero-figure__svg.is-walking .fig-path .fig-gene,
-.hero-figure__svg.is-walking .fig-path .fig-gene__thread,
-.hero-figure__svg.is-walking .fig-path .fig-link,
-.hero-figure__svg.is-walking .fig-path .fig-cross,
-.hero-figure__svg.is-walking .fig-path .jr-fork {
-  stroke: var(--thread-context);
-}
-
-.hero-figure__svg.is-walking .fig-path .fig-glyph {
-  --hue: var(--thread-context);
-}
-
-@media (forced-colors: active) {
-  .fig-product__line,
-  .hist-walk__thread {
-    stroke: CanvasText;
-  }
-
-  .fig-product__end {
-    fill: CanvasText;
-  }
-
-  .hero-figure__svg.is-walking .fig-path .fig-gene,
-  .hero-figure__svg.is-walking .fig-path .fig-gene__thread {
-    stroke: GrayText;
-  }
+/* The journey up close's drawing: the path drawing at full scale, its hint over it. */
+.upclose__drawing {
+  position: relative;
+  min-width: 0;
 }
 
 /* ---- The hero: the Convert page before a conversion, one screen ------------------------------------------------ */
@@ -769,83 +302,6 @@
   grid-template-rows: 1fr auto;
   min-height: calc(100svh - var(--masthead-height));
   padding: var(--hero-pad) 0;
-}
-
-/* The journeys travel once as the hero appears, when the page is idle: each row's line drawn in the direction it
-   walks (a journey back in time from the right), one after another; the names follow. Until the page is idle the lines
-   are held back. Nothing moves under reduced motion. */
-.jr-held .jr-row .jr-path {
-  clip-path: inset(-12px 100% -12px 0);
-}
-
-.jr-held .jr-row--back .jr-path {
-  clip-path: inset(-12px 0 -12px 100%);
-}
-
-.jr-held .jr-names,
-.jr-held .jr-alikes,
-.jr-held .jr-labels,
-.jr-held .jr-events {
-  opacity: 0;
-}
-
-.jr-travel .jr-row .jr-path {
-  animation: jr-travel 1100ms var(--ease) both;
-  animation-delay: calc(60ms + var(--j, 0) * 45ms);
-}
-
-.jr-travel .jr-row--back .jr-path {
-  animation-name: jr-travel-back;
-}
-
-.jr-travel .jr-names,
-.jr-travel .jr-alikes,
-.jr-travel .jr-labels,
-.jr-travel .jr-events {
-  animation: arrive 500ms var(--ease) both;
-  animation-delay: 700ms;
-}
-
-@keyframes jr-travel {
-  from {
-    clip-path: inset(-12px 100% -12px 0);
-  }
-
-  to {
-    clip-path: inset(-12px 0 -12px 0);
-  }
-}
-
-@keyframes jr-travel-back {
-  from {
-    clip-path: inset(-12px 0 -12px 100%);
-  }
-
-  to {
-    clip-path: inset(-12px 0 -12px 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jr-held .jr-row .jr-path,
-  .jr-held .jr-row--back .jr-path {
-    clip-path: none;
-  }
-
-  .jr-held .jr-names,
-  .jr-held .jr-alikes,
-  .jr-held .jr-labels,
-  .jr-held .jr-events {
-    opacity: 1;
-  }
-
-  .jr-travel .jr-row .jr-path,
-  .jr-travel .jr-names,
-  .jr-travel .jr-alikes,
-  .jr-travel .jr-labels,
-  .jr-travel .jr-events {
-    animation: none;
-  }
 }
 
 /* The answer comes in where the hero was: a short fade, none under reduced motion. */

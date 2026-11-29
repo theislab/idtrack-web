@@ -147,3 +147,12 @@ export function yearsShown(row: readonly YearMark[], width: number): YearMark[] 
   const last = row[row.length - 1];
   return first && last ? [first, last] : [];
 }
+
+/** A moment the api sends in ISO 8601 (UTC: "2026-11-22T18:27:50Z") as a reader reads it, to the minute: "22 Nov 2026,
+ *  18:27 UTC"; a text of another form is returned as sent. */
+export function momentWords(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|\+00:00)$/.exec(iso);
+  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
+  if (!m || !month) return iso;
+  return `${String(Number(m[3]))} ${month} ${m[1] ?? ""}, ${m[4] ?? ""}:${m[5] ?? ""} UTC`;
+}

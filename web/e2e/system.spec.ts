@@ -37,7 +37,7 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
     async (page) => {
       // The journeys are a plate: its figure drawn, its signature line no longer waiting.
       await expect(page.locator(".journeys-story figure.plate")).toBeVisible();
-      await expect(page.locator(".journeys-story .journeys__svg").first()).toBeVisible();
+      await expect(page.locator(".journeys-story .jr-row svg.pd").first()).toBeVisible();
       await expect(page.locator(".journeys-story .plate__sign")).not.toContainText("drawn when they arrive");
     },
   ],
