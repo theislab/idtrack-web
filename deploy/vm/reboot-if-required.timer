@@ -1,7 +1,5 @@
 # The weekly window for a reboot that an update requires: Thursday night, 03:00 to 03:30 Berlin time (SETUP.md,
-# section 10.8):
-#   sudo install -m 644 deploy/vm/reboot-if-required.service deploy/vm/reboot-if-required.timer /etc/systemd/system/
-#   sudo systemctl daemon-reload && sudo systemctl enable --now reboot-if-required.timer
+# section 10.8). Installed and enabled by `sudo deploy/vm/install_host.sh updates`.
 [Unit]
 Description=Weekly window for a reboot that an installed update requires
 

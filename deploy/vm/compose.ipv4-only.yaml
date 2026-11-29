@@ -1,0 +1,9 @@
+# A machine whose kernel has IPv6 turned off (SETUP.md, section 10.1): the compose network of IPv4 alone, added last
+# through COMPOSE_FILE in deploy/.env (e.g. compose.yaml:vm/compose.vm.yaml:vm/compose.ipv4-only.yaml). Publish no AAAA
+# record for the site then (10.6).
+networks:
+  web:
+    enable_ipv6: false
+    ipam:
+      config: !override
+        - subnet: ${IDTRACK_WEB_SUBNET:-172.30.80.0/24}

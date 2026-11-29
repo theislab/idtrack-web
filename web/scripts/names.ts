@@ -4,8 +4,11 @@
 //   npm run names            print each bare name as <file>:<line>: <its text>; exit status 1 when there is any
 //
 // Read: the pages' words (every JSX text of web/src, and the attributes a person reads or hears: title, alt,
-// aria-label, aria-description, placeholder), outside code (<code>, <pre>, <kbd>, <samp> and the page's <Mono>); and
-// every Markdown file of the repository, outside code spans and blocks, link targets, addresses, tags and quotations.
+// aria-label, aria-description, placeholder), outside code (<code>, <pre>, <kbd>, <samp> and the page's <Mono>);
+// every Markdown file of the repository, outside code spans and blocks, link targets, addresses, tags and quotations;
+// the HTML pages served as they are (web/index.html, deploy/maintenance.html: their text, title and the attributes
+// read, content among them); the packages' descriptions (api/pyproject.toml, web/package.json) and the web app's
+// manifest (its name and description); and the name of every workflow, job and step of .github/workflows/.
 // Code in either is also a code span (between backticks), an address, or the name joined to a path, an address, a
 // package, a command or a header (`idtrack-web`, `idtrack.API`, `/idtrack/`, `Idtrack-Graph-Digest`).
 import { execFileSync } from "node:child_process";
@@ -47,6 +50,45 @@ export function markdownBare(file: string, text: string): Bare[] {
   const found = bareLines(text.replace(MARKDOWN_CODE, blank));
   return [...new Set(found)].map((line) => ({ file, line, text: (lines[line - 1] ?? "").trim() }));
 }
+
+/** Every bare name of an HTML page: its text and the attributes read (content, title, alt, aria-label), outside its
+ * style and scripts, code elements and the rest of its tags. */
+export function htmlBare(file: string, text: string): Bare[] {
+  const lines = text.split("\n");
+  const tag = (match: string) => {
+    let kept = blank(match);
+    for (const m of match.matchAll(/\b(?:content|title|alt|aria-label)="([^"]*)"/g)) {
+      const value = m[1] ?? "";
+      const start = m.index + m[0].indexOf('"') + 1;
+      kept = kept.slice(0, start) + value + kept.slice(start + value.length);
+    }
+    return kept;
+  };
+  const prose = text
+    .replace(/<(style|script|code|pre|kbd|samp)\b[\s\S]*?<\/\1>/g, blank)
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/<[^>]*>/g, tag);
+  return [...new Set(bareLines(prose))].map((line) => ({ file, line, text: (lines[line - 1] ?? "").trim() }));
+}
+
+/** Every bare name of the texts of a file a person reads as text: each line whose key (`description`, `name`, ...)
+ * the pattern names, its value read as prose. */
+export function fieldBare(file: string, text: string, field: RegExp): Bare[] {
+  const found: Bare[] = [];
+  text.split("\n").forEach((line, i) => {
+    const value = field.exec(line)?.[1];
+    if (value !== undefined && bareLines(value).length) found.push({ file, line: i + 1, text: line.trim() });
+  });
+  return found;
+}
+
+/** The fields read: a package's description (TOML or JSON), a manifest's name and description, and the name of a
+ * workflow, a job or a step (YAML). */
+export const FIELDS = {
+  toml: /^description\s*=\s*"(.*)"\s*$/,
+  json: /^\s*"(?:description|name|short_name)"\s*:\s*"(.*)",?\s*$/,
+  workflow: /^\s*(?:-\s+)?name:\s*(.+?)\s*$/,
+};
 
 /** Whether a node lies inside an element of code. */
 function inCode(node: ts.Node): boolean {
@@ -91,6 +133,26 @@ function main(): number {
   let texts = 0;
   for (const name of markdown.filter(Boolean)) {
     found.push(...markdownBare(name, readFileSync(join(repository, name), "utf8")));
+    texts += 1;
+  }
+  for (const name of ["web/index.html", "deploy/maintenance.html"]) {
+    found.push(...htmlBare(name, readFileSync(join(repository, name), "utf8")));
+    texts += 1;
+  }
+  const workflows = execFileSync("git", ["-C", repository, "ls-files", ".github/workflows/*.yml"], {
+    encoding: "utf8",
+  });
+  const fields: [string, RegExp][] = [
+    ["api/pyproject.toml", FIELDS.toml],
+    ["web/package.json", /^\s*"description"\s*:\s*"(.*)",?\s*$/],
+    ["web/public/site.webmanifest", FIELDS.json],
+    ...workflows
+      .split("\n")
+      .filter(Boolean)
+      .map((name): [string, RegExp] => [name, FIELDS.workflow]),
+  ];
+  for (const [name, field] of fields) {
+    found.push(...fieldBare(name, readFileSync(join(repository, name), "utf8"), field));
     texts += 1;
   }
   for (const path of pages(join(web, "src"))) {

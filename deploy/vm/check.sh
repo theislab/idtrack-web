@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The daily check of the virtual machine (SETUP.md, section 10.10): the service, its workers and memory, the disk,
-# updates, reboots and the images' refresh, the certificate, the logs (their bound, and no client named in Caddy's
-# own) and security.txt's expiry. Run as root by idtrack-web-check.timer every morning, or by hand:
+# updates, reboots and the images' refresh, the host's files against this checkout, the certificate, the logs (their
+# bound, and no client named in Caddy's own) and security.txt's expiry. Run as root by idtrack-web-check.timer every morning, or by hand:
 # `sudo /opt/idtrack-web/deploy/vm/check.sh`. It prints what it read and ends with "check: ok", or with each problem
 # found ("check: ...") and exit status 1, which raises the alert (idtrack-web-alert@.service).
 set -uo pipefail
@@ -43,13 +43,15 @@ else
     echo "memory: the server's footprint $(( pss / 1048576 )) MiB of its bound $(( limit / 1048576 )) MiB ($share)"
     awk -v h="$hours" 'BEGIN { exit !(h >= 0 && h < 24) }' \
         && problems+=("a worker of the api ended at $last, $hours h ago ($exited since the start): docker compose logs api | grep -i 'SIGKILL\\|exited'")
-    # Three workers under the sustained load of SETUP.md, 10.7, reach 0.86 with their caches full: 0.9 is more than that.
+    # Three workers under two hours of load settle at 0.78 (SETUP.md, 10.7), their caches bounded: 0.9 is past that.
     awk -v s="$share" 'BEGIN { exit !(s >= 0.9) }' \
         && problems+=("the server uses $share of its memory bound: fewer workers or organisms (SETUP.md, 10.7)")
 fi
-oom="$(journalctl -k --since -24h --no-pager 2>/dev/null | grep -c 'Memory cgroup out of memory')"
+# The kernel's messages of the last 24 hours across a reboot (journalctl -k reads the current boot alone, and the
+# Thursday reboot falls inside the 24 hours).
+oom="$(journalctl --since -24h --no-pager _TRANSPORT=kernel 2>/dev/null | grep -c 'Memory cgroup out of memory')"
 echo "the kernel's stops for want of memory in the last 24 h: $oom"
-(( oom == 0 )) || problems+=("the kernel stopped $oom processes at a memory bound in the last 24 h: journalctl -k | grep 'out of memory'")
+(( oom == 0 )) || problems+=("the kernel stopped $oom processes at a memory bound in the last 24 h: sudo journalctl --since -24h _TRANSPORT=kernel | grep 'out of memory'")
 
 echo "== disk"
 df -h / | tail -n 1
@@ -62,14 +64,37 @@ store="$(setting IDTRACK_WEB_STORE)"
 du -ch /var/lib/docker/containers/*/*-json.log* 2>/dev/null | tail -n 1 | sed 's/total$/container logs/'
 
 echo "== updates and reboots"
-echo "unattended-upgrades, last runs:"
-grep -h "All upgrades installed\|No packages found that can be upgraded" /var/log/unattended-upgrades/unattended-upgrades.log 2>/dev/null | tail -n 2
-if [[ -f /run/reboot-required ]]; then
-    echo "a reboot is pending for: $(tr '\n' ' ' < /run/reboot-required.pkgs 2>/dev/null)"
+# The security updates land every night (apt-daily-upgrade.timer, 04:30 Berlin time: deploy/vm/apt-daily-upgrade.conf)
+# unless the institute runs them (IDTRACK_WEB_UPDATES=institute in deploy/.env); a reboot they need waits at most a
+# week for the Thursday window, so one pending for more than eight days missed it.
+if [[ "$(setting IDTRACK_WEB_UPDATES)" != institute ]]; then
+    last_run="$(grep -h "All upgrades installed\|No packages found that can be upgraded" /var/log/unattended-upgrades/unattended-upgrades.log 2>/dev/null | tail -n 1)"
+    echo "unattended-upgrades, the last run that completed: ${last_run:-none}"
+    if [[ -z "$last_run" ]]; then
+        problems+=("unattended-upgrades has never completed a run: sudo unattended-upgrade -v (SETUP.md, 10.8)")
+    else
+        days=$(( ($(date +%s) - $(date -d "${last_run:0:19}" +%s)) / 86400 ))
+        (( days < 3 )) || problems+=("unattended-upgrades last completed a run $days days ago: sudo less /var/log/unattended-upgrades/unattended-upgrades.log")
+    fi
+    systemctl list-timers --no-pager apt-daily-upgrade.timer reboot-if-required.timer | head -n 3
+    for timer in apt-daily.timer apt-daily-upgrade.timer reboot-if-required.timer; do
+        systemctl is-enabled --quiet "$timer" || problems+=("$timer is not enabled")
+    done
 fi
-systemctl list-timers --no-pager apt-daily-upgrade.timer reboot-if-required.timer | head -n 3
-systemctl is-enabled --quiet reboot-if-required.timer || problems+=("reboot-if-required.timer is not enabled")
+if [[ -f /run/reboot-required ]]; then
+    pending=$(( ($(date +%s) - $(stat -c %Y /run/reboot-required)) / 86400 ))
+    echo "a reboot is pending for $pending days, for: $(tr '\n' ' ' < /run/reboot-required.pkgs 2>/dev/null)"
+    (( pending <= 8 )) || problems+=("a reboot has been pending for $pending days: the Thursday window did not reboot (sudo journalctl -u reboot-if-required)")
+fi
 systemctl is-enabled --quiet docker.service || problems+=("docker.service is not enabled at boot")
+# The installed copies of deploy/vm/'s files, Docker's settings and the maintenance page, against this checkout.
+if host="$("$deploy/vm/install_host.sh" --check 2>&1)"; then
+    echo "$host"
+else
+    while read -r line; do
+        problems+=("${line#differs: }: sudo /opt/idtrack-web/deploy/vm/install_host.sh (SETUP.md, 10.11)")
+    done <<< "$host"
+fi
 
 echo "== images"
 # Refreshed weekly (idtrack-web-refresh.timer, deploy/vm/refresh_images.sh): the api's image built again on the newest

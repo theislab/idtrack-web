@@ -90,6 +90,15 @@ def test_search_over_budget() -> None:
     assert item["error"]["type"] == adapter.SEARCH_BUDGET_ERROR_TYPE
 
 
+def test_the_graph_caches_have_the_bound_set() -> None:
+    """IDTRACK_WEB_GRAPH_CACHE_ENTRIES bounds every per-node cache of a graph (those of trios and names a tenth of
+    it, as IDTrack's default is), the bound that holds a worker's memory as it answers."""
+    sizes = adapter.Graph.load(str(CUT_GRAPH), cache_entries=5000).api.graph.graph_settings.cache_sizes
+    assert sizes == {"adjacency": 5000, "node": 5000, "edges": 5000, "summary": 5000, "trios": 500, "names": 500}
+    default = adapter.Graph.load(str(CUT_GRAPH)).api.graph.graph_settings.cache_sizes
+    assert default["adjacency"] == 200_000 and default["trios"] == 20_000
+
+
 def test_every_input_error_of_idtrack_has_a_code_of_the_api() -> None:
     classes = [
         c for c in vars(idtrack_errors).values() if isinstance(c, type) and issubclass(c, idtrack_errors.InputError)

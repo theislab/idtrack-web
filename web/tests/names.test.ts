@@ -1,6 +1,6 @@
 // The rule of scripts/names.ts: IDTrack in the pages' words and the documents, `idtrack` only as code.
 import { describe, expect, it } from "vitest";
-import { markdownBare, pageBare } from "../scripts/names.ts";
+import { FIELDS, fieldBare, htmlBare, markdownBare, pageBare } from "../scripts/names.ts";
 
 describe("the name in the pages and the documents", () => {
   it("finds the bare name in a page's words and its read attributes, with their lines", () => {
@@ -32,5 +32,38 @@ describe("the name in the pages and the documents", () => {
       "> idtrack's own words, quoted.",
     ].join("\n");
     expect(markdownBare("a.md", text).map((b) => b.line)).toEqual([2]);
+  });
+
+  it("reads an HTML page's text and read attributes, not its style, scripts or other tags", () => {
+    const page = [
+      '<meta name="description" content="Gene ids through idtrack." />',
+      "<title>IDTrack</title>",
+      "<style>.idtrack { color: red }</style>",
+      '<a href="https://github.com/theislab/idtrack" class="idtrack">the source</a>',
+      "<p>Served by idtrack while it restarts; <code>idtrack</code> is code.</p>",
+    ].join("\n");
+    expect(htmlBare("a.html", page).map((b) => b.line)).toEqual([1, 5]);
+  });
+
+  it("reads a package's description, a manifest's name and every workflow, job and step name", () => {
+    expect(
+      fieldBare("pyproject.toml", 'name = "idtrack-web-api"\ndescription = "The api of idtrack."', FIELDS.toml),
+    ).toHaveLength(1);
+    expect(fieldBare("pyproject.toml", 'description = "The web API of IDTrack."', FIELDS.toml)).toEqual([]);
+    expect(
+      fieldBare("package.json", '  "name": "idtrack-web-frontend",\n  "description": "For idtrack.",', FIELDS.json).map(
+        (b) => b.line,
+      ),
+    ).toEqual([2]);
+    const workflow = [
+      "name: idtrack checks",
+      "jobs:",
+      "  api:",
+      "    name: the api of IDTrack",
+      "    steps:",
+      "      - name: test idtrack",
+      "      - name: idtrack-web e2e",
+    ].join("\n");
+    expect(fieldBare("ci.yml", workflow, FIELDS.workflow).map((b) => b.line)).toEqual([1, 6]);
   });
 });

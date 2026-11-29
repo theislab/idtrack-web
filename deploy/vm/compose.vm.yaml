@@ -5,8 +5,8 @@ services:
     # The api's container may use at most 12 GiB (12.9 GB, about three quarters of the machine), whatever it is
     # asked: past it the kernel stops a process of this container (a worker, which the server replaces at once, or
     # the server itself, which Docker then starts again), never the system, Docker, Caddy or an administrator's
-    # shell. Three workers on the five graphs measured 11.6 GB in use on the whole machine after 15 minutes of load
-    # (SETUP.md, section 10.7).
+    # shell. Three workers on the five graphs settled at 10.1 GB (78 %) under two hours of load, their caches bounded
+    # by IDTRACK_WEB_GRAPH_CACHE_ENTRIES (SETUP.md, section 10.7).
     mem_limit: 12g
     memswap_limit: 12g
   caddy:
@@ -14,3 +14,17 @@ services:
     # the system: under the load of SETUP.md, section 10.7, it used at most 79 MiB.
     mem_limit: 1g
     memswap_limit: 1g
+    # The maintenance page as deploy/vm/install_host.sh writes it, with its links to IDTrack's documentation at
+    # IDTRACK_WEB_DOCS_URL of deploy/idtrack-web.env (deploy/maintenance_page.sh); compose stops if it is not there.
+    environment:
+      IDTRACK_WEB_MAINTENANCE_DIR: /srv/maintenance
+    volumes:
+      - type: bind
+        source: /var/lib/idtrack-web/maintenance
+        target: /srv/maintenance
+        read_only: true
+        bind:
+          create_host_path: false
+  caddy-volumes:
+    mem_limit: 64m
+    memswap_limit: 64m

@@ -25,6 +25,9 @@ RestartSec=10
 OOMPolicy=continue
 TimeoutStartSec=600
 TimeoutStopSec=40
+# The log in a journal of its own, five files of 20 MB as in a container (deploy/systemd/journald@idtrack-web.conf):
+# sudo journalctl --namespace=idtrack-web -u idtrack-web
+LogNamespace=idtrack-web
 CacheDirectory=idtrack-web
 NoNewPrivileges=true
 ProtectSystem=strict

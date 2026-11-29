@@ -74,6 +74,7 @@ def load_graph(
     entry: ManifestGraph,
     budget_states: int | None = None,
     budget_seconds: float | None = None,
+    cache_entries: int | None = None,
 ) -> LoadedGraph:
     """Load one verified graph file and check that it is the graph the manifest names.
 
@@ -83,6 +84,7 @@ def load_graph(
         entry: The manifest's entry.
         budget_states: The search budget of one identifier in states (``None``: IDTrack's default).
         budget_seconds: The search budget of one identifier in seconds (``None``: IDTrack's default).
+        cache_entries: The bound of the graph's per-node caches (``None``: IDTrack's default).
 
     Returns:
         LoadedGraph: The graph.
@@ -92,7 +94,7 @@ def load_graph(
     """
     start = time.monotonic()
     try:
-        graph = Graph.load(str(path), budget_states, budget_seconds)
+        graph = Graph.load(str(path), budget_states, budget_seconds, cache_entries)
     except GraphLoadError as error:
         msg = f"{entry.file.key} cannot be loaded as a graph: {error}"
         raise DataError(msg) from None
@@ -127,7 +129,10 @@ def load_graph(
 
 
 def load_registry(
-    data: VerifiedData, budget_states: int | None = None, budget_seconds: float | None = None
+    data: VerifiedData,
+    budget_states: int | None = None,
+    budget_seconds: float | None = None,
+    cache_entries: int | None = None,
 ) -> Registry:
     """Load every verified graph.
 
@@ -135,13 +140,14 @@ def load_registry(
         data: The manifest and the verified files.
         budget_states: The search budget of one identifier in states.
         budget_seconds: The search budget of one identifier in seconds.
+        cache_entries: The bound of each graph's per-node caches (``None``: IDTrack's default).
 
     Returns:
         Registry: The graphs.
     """
     graphs = {
         organism: load_graph(
-            path, data.lineages[organism], data.manifest.graph(organism), budget_states, budget_seconds
+            path, data.lineages[organism], data.manifest.graph(organism), budget_states, budget_seconds, cache_entries
         )
         for organism, path in data.files.items()
     }

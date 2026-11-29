@@ -13,13 +13,15 @@ name: idtrack-web
 services:
   api:
     image: ${IDTRACK_WEB_IMAGE:?set IDTRACK_WEB_IMAGE to the image to run, idtrack-web:<version>}
+    # The image's own user (uid 10001, deploy/Containerfile), never root.
+    user: idtrack-web
     restart: unless-stopped
     env_file:
       - idtrack-web.env
     environment:
       # Only Caddy, on this compose network (by its IPv4 or its IPv6 address), may name the client in
       # X-Forwarded-For (and the scheme in X-Forwarded-Proto).
-      IDTRACK_WEB_FORWARDED_ALLOW_IPS: 172.30.80.0/24,fd30:80::/64
+      IDTRACK_WEB_FORWARDED_ALLOW_IPS: ${IDTRACK_WEB_SUBNET:-172.30.80.0/24},${IDTRACK_WEB_SUBNET6:-fd30:80::/64}
       # The site's address, for the absolute links of /llms.txt.
       IDTRACK_WEB_PUBLIC_URL: https://${IDTRACK_WEB_DOMAIN:?set IDTRACK_WEB_DOMAIN to the site's domain name}
       # The way to https this Caddy file takes (SETUP.md, section 10.5), which /version reports: Caddy obtains the
@@ -58,10 +60,15 @@ services:
     # Caddy's 2.11 line: each of its releases (the security fixes of Caddy, Go and the TLS stack among them) is
     # pulled by the weekly refresh (deploy/vm/refresh_images.sh), without a new version of idtrack-web.
     image: docker.io/library/caddy:2.11
+    # An unprivileged user of its own, which owns Caddy's two volumes (caddy-volumes below); Caddy's image has no user
+    # of its own and would run as root.
+    user: "10002:10002"
     restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy
+      caddy-volumes:
+        condition: service_completed_successfully
     environment:
       IDTRACK_WEB_DOMAIN: ${IDTRACK_WEB_DOMAIN:?set IDTRACK_WEB_DOMAIN to the site's domain name}
     ports:
@@ -73,9 +80,12 @@ services:
     # caps the rate at about 470 requests a second, past which Caddy answers 502 ("cannot assign requested address":
     # measured at 560 a second on the virtual machine). Reusing such sockets for new connections (safe with TCP
     # timestamps) and the wider port range lift the cap.
+    # In the container's own network namespace every port may be bound without a privilege (Docker's default, stated
+    # here since Caddy binds 80 and 443 as its own user).
     sysctls:
       net.ipv4.tcp_tw_reuse: 1
       net.ipv4.ip_local_port_range: "1024 65535"
+      net.ipv4.ip_unprivileged_port_start: 0
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # The page Caddy answers with while the api cannot answer (the Caddyfile's handle_errors).
@@ -83,27 +93,44 @@ services:
       # Certificates, and the access and error logs (/data/logs: a file a day, seven days kept; the Caddyfile's log).
       - caddy-data:/data
       - caddy-config:/config
-    # As the api, though Caddy faces the internet: its state is in the volumes, its root file system read-only, and
-    # of root's powers it keeps only binding the ports below 1024.
+    # As the api, since Caddy faces the internet: not root, its state in the volumes, its root file system
+    # read-only, no capability and no new privileges.
     read_only: true
     tmpfs:
       - /tmp
     cap_drop: [ALL]
-    cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
     networks: [web]
+    logging: *logging
+
+  # Gives Caddy's volumes to Caddy's user before each start of Caddy (a new volume is root's), then exits: root in a
+  # container without network, allowed only to change the owner of files and to read the folders it walks.
+  caddy-volumes:
+    image: docker.io/library/caddy:2.11
+    user: "0:0"
+    entrypoint: ["chown", "-R", "10002:10002", "/data", "/config"]
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_READ_SEARCH]
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
 
 networks:
   web:
     # IPv6 as well as IPv4, so that a visitor who comes over IPv6 reaches Caddy by its own address (Docker forwards
     # the published ports to the container's IPv6 address): on a network of IPv4 alone, Docker's proxy would hand
-    # Caddy every IPv6 visitor as the network's gateway, one client for the allowances (SETUP.md, section 10.6).
+    # Caddy every IPv6 visitor as the network's gateway, one client for the allowances (SETUP.md, section 10.6). Its
+    # private ranges are IDTRACK_WEB_SUBNET and IDTRACK_WEB_SUBNET6 of deploy/.env where the defaults are in use on
+    # the institute's network (SETUP.md, section 10.1); vm/compose.ipv4-only.yaml where the machine has no IPv6.
     enable_ipv6: true
     ipam:
       config:
-        - subnet: 172.30.80.0/24
-        - subnet: fd30:80::/64
+        - subnet: ${IDTRACK_WEB_SUBNET:-172.30.80.0/24}
+        - subnet: ${IDTRACK_WEB_SUBNET6:-fd30:80::/64}
 
 volumes:
   graph-cache:

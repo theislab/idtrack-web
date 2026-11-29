@@ -29,7 +29,7 @@ from idtrack.api import API
 from idtrack.engine import SOURCE_MODES as _SOURCE_MODES
 from idtrack.graph import GRAPH_FORMAT_VERSION
 from idtrack.organisms import ALIASES, SYMBOL_DATABASES, resolve_organism
-from idtrack.settings import SearchSettings
+from idtrack.settings import GraphSettings, SearchSettings
 
 #: The graph file format this IDTrack reads.
 FORMAT_VERSION: int = GRAPH_FORMAT_VERSION
@@ -360,13 +360,21 @@ class Graph:
         self._databases = self._release_databases()
 
     @classmethod
-    def load(cls, path: str, budget_states: int | None = None, budget_seconds: float | None = None) -> Graph:
+    def load(
+        cls,
+        path: str,
+        budget_states: int | None = None,
+        budget_seconds: float | None = None,
+        cache_entries: int | None = None,
+    ) -> Graph:
         """Load a graph file (no network, no build).
 
         Args:
             path: The file.
             budget_states: The search budget of one identifier in states (``None``: IDTrack's default).
             budget_seconds: The search budget of one identifier in seconds (``None``: IDTrack's default).
+            cache_entries: The bound of each of the graph's per-node caches; the caches of trios and of names a tenth
+                of it, as in IDTrack's default (``None``: IDTrack's default, 200,000).
 
         Returns:
             Graph: The graph.
@@ -379,8 +387,13 @@ class Graph:
             budget["budget_states"] = budget_states
         if budget_seconds is not None:
             budget["budget_seconds"] = budget_seconds
+        caches = None
+        if cache_entries is not None:
+            tenth = max(1, cache_entries // 10)
+            sizes = {"adjacency": cache_entries, "node": cache_entries, "edges": cache_entries}
+            caches = GraphSettings(cache_sizes={**sizes, "summary": cache_entries, "trios": tenth, "names": tenth})
         try:
-            return cls(API.load(path, search=SearchSettings(**budget)))
+            return cls(API.load(path, search=SearchSettings(**budget), graph_settings=caches))
         except _errors.IdtrackError as error:
             raise GraphLoadError(str(error)) from None
 

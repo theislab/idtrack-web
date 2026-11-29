@@ -5,7 +5,7 @@
 #                                                                        e.g. `set -a; . deploy/publisher.env; set +a`)
 #   deploy/publish_graphs.sh <folder of graph files> directory <store>  (the node's store)
 #
-# Each file is loaded with idtrack first (a file that is not a graph of this idtrack's format is refused), uploaded
+# Each file is loaded with IDTrack first (a file that is not a graph of this IDTrack's format is refused), uploaded
 # under idtrack/<format>/<organism>/<sha256>.npz unless the same bytes are there, and the manifest is written last.
 # The publishing credentials need "Object Read & Write" on the bucket; the server's need "Object Read" only.
 set -euo pipefail

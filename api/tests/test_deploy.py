@@ -13,6 +13,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import fields
@@ -23,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 import yaml
 
-from idtrack_web_api.config import PREFIX, Settings
+from idtrack_web_api.config import DOCS_URL, PREFIX, Settings
 from idtrack_web_api.errors import CODES
 from idtrack_web_api.schemas import ErrorBody
 
@@ -250,7 +251,11 @@ class _ComposeLoader(yaml.SafeLoader):
     """YAML as compose reads it: ``!override`` and ``!reset`` mark a value that replaces the earlier file's."""
 
 
-_ComposeLoader.add_constructor("!override", lambda loader, node: loader.construct_sequence(node))  # type: ignore[arg-type]
+class _Override(list):  # type: ignore[type-arg]
+    """A sequence marked ``!override``: it replaces the earlier file's instead of adding to it."""
+
+
+_ComposeLoader.add_constructor("!override", lambda loader, node: _Override(loader.construct_sequence(node)))  # type: ignore[arg-type]
 _ComposeLoader.add_constructor("!reset", lambda _loader, _node: None)
 
 
@@ -265,25 +270,26 @@ def compose_files() -> list[list[str]]:
 def merged(files: list[str]) -> dict[str, Any]:
     """Merge compose files as compose does for what these use (mappings merged, sequences appended or replaced)."""
 
-    def merge(a: Any, b: Any, *, overriding: bool) -> Any:
+    def merge(a: Any, b: Any) -> Any:
         if isinstance(a, dict) and isinstance(b, dict):
-            return {
-                k: merge(a[k], b[k], overriding=overriding) if k in a and k in b else b.get(k, a.get(k)) for k in a | b
-            }
-        if isinstance(a, list) and isinstance(b, list) and not overriding:
+            return {k: merge(a[k], b[k]) if k in a and k in b else b.get(k, a.get(k)) for k in a | b}
+        if isinstance(b, _Override):
+            return list(b)
+        if isinstance(a, list) and isinstance(b, list):
             return a + [x for x in b if x not in a]
         return b
 
     result: dict[str, Any] = {}
     for name in files:
-        text = (DEPLOY / name).read_text(encoding="utf-8")
-        data = yaml.load(text, Loader=_ComposeLoader)  # noqa: S506 (a SafeLoader with two tags)
+        data = yaml.load((DEPLOY / name).read_text(encoding="utf-8"), Loader=_ComposeLoader)  # noqa: S506 (a SafeLoader with two tags)
         assert isinstance(data, dict), name
-        result = merge(result, data, overriding=False)
-        for service, overrides in re.findall(r"^  (\w+):\n((?:    .*\n)+)", text, re.MULTILINE):
-            for key in re.findall(r"^    (\w+): !override", overrides, re.MULTILINE):
-                result["services"][service][key] = data["services"][service][key]
+        result = merge(result, data)
     return result
+
+
+def bind_source(volume: str | dict[str, Any]) -> str:
+    """Return the source of a volume of a service, in compose's short syntax or its long one."""
+    return str(volume["source"]) if isinstance(volume, dict) else volume.split(":")[0]
 
 
 def test_every_combination_of_compose_files_resolves() -> None:
@@ -295,10 +301,10 @@ def test_every_combination_of_compose_files_resolves() -> None:
     for files in combinations:
         assert all((DEPLOY / f).is_file() for f in files), files
         config = merged(files)
-        assert set(config["services"]) == {"api", "caddy"}
+        assert set(config["services"]) == {"api", "caddy", "caddy-volumes"}
         for service in config["services"].values():
             for volume in service.get("volumes", []):
-                source = volume.split(":")[0]
+                source = bind_source(volume)
                 if source.startswith("./"):
                     assert (DEPLOY / source).exists(), (files, volume)
         text = "".join((DEPLOY / f).read_text(encoding="utf-8") for f in files)
@@ -309,7 +315,9 @@ def test_every_combination_of_compose_files_resolves() -> None:
         # The api states the way to https of the Caddy file it runs behind.
         route = config["services"]["api"]["environment"]["IDTRACK_WEB_HTTPS_ROUTE"]
         caddyfile = next(
-            v for v in reversed(config["services"]["caddy"]["volumes"]) if v.endswith(":/etc/caddy/Caddyfile:ro")
+            v
+            for v in reversed(config["services"]["caddy"]["volumes"])
+            if isinstance(v, str) and v.endswith(":/etc/caddy/Caddyfile:ro")
         )
         expected = {"./Caddyfile": "lets_encrypt", "./vm/Caddyfile.institute-cert": "institute_certificate"}
         assert route == expected.get(caddyfile.split(":")[0], "behind_proxy"), files
@@ -317,16 +325,52 @@ def test_every_combination_of_compose_files_resolves() -> None:
     assert proxy["services"]["caddy"]["ports"] == ["80:80"]
 
 
+def test_the_network_s_ranges_are_settings_and_ipv6_can_be_left_out() -> None:
+    """The compose network's two private ranges are settings of deploy/.env (an institute's network may use the
+    defaults), the api trusts X-Forwarded-For from those ranges alone, and vm/compose.ipv4-only.yaml, added to any
+    combination, leaves IPv6 out of the network (a kernel without IPv6)."""
+    base = merged(["compose.yaml"])
+    subnets = [entry["subnet"] for entry in base["networks"]["web"]["ipam"]["config"]]
+    assert subnets == ["${IDTRACK_WEB_SUBNET:-172.30.80.0/24}", "${IDTRACK_WEB_SUBNET6:-fd30:80::/64}"]
+    assert base["networks"]["web"]["enable_ipv6"] is True
+    assert base["services"]["api"]["environment"]["IDTRACK_WEB_FORWARDED_ALLOW_IPS"] == ",".join(subnets)
+    example = (DEPLOY / "compose.env.example").read_text(encoding="utf-8")
+    assert "# IDTRACK_WEB_SUBNET=172.30.80.0/24" in example and "# IDTRACK_WEB_SUBNET6=fd30:80::/64" in example
+    assert "vm/compose.ipv4-only.yaml" in example
+    for files in compose_files():
+        network = merged([*files, "vm/compose.ipv4-only.yaml"])["networks"]["web"]
+        assert network["enable_ipv6"] is False and network["ipam"]["config"] == [{"subnet": subnets[0]}], files
+
+
 def test_both_containers_are_hardened_alike() -> None:
-    """Caddy, which faces the internet, runs as the api does: a read-only root file system (its state in volumes), no
-    capability but binding the ports below 1024, no new privileges; its image follows Caddy's 2.11 line, so the weekly
-    refresh takes its security releases."""
+    """Caddy, which faces the internet, runs as the api does: as a user that is not root, with a read-only root file
+    system (its state in volumes), no capability and no new privileges, binding its ports in its own network
+    namespace; its image follows Caddy's 2.11 line, so the weekly refresh takes its security releases. Its volumes are
+    given to its user by a one-off container without network that may only change owners, before each start."""
     services = merged(["compose.yaml"])["services"]
-    for name, service in services.items():
+    containerfile = (DEPLOY / "Containerfile").read_text(encoding="utf-8")
+    user = re.search(r"^USER (\S+)$", containerfile, re.MULTILINE)
+    assert (
+        user is not None
+        and f"--uid 10001 --user-group --home-dir /srv/idtrack-web --no-create-home {user[1]}" in containerfile
+    )
+    assert services["api"]["user"] == user[1] and services["caddy"]["user"] == "10002:10002"
+    for name in ("api", "caddy"):
+        service = services[name]
+        assert service["user"].split(":")[0] not in {"0", "root"}, name
         assert service["read_only"] is True and service["tmpfs"] == ["/tmp"], name  # noqa: S108 (the containers' own)
         assert service["cap_drop"] == ["ALL"] and service["security_opt"] == ["no-new-privileges:true"], name
-    assert "cap_add" not in services["api"] and services["caddy"]["cap_add"] == ["NET_BIND_SERVICE"]
-    assert services["caddy"]["image"] == "docker.io/library/caddy:2.11"
+        assert "cap_add" not in service, name
+    assert services["caddy"]["sysctls"]["net.ipv4.ip_unprivileged_port_start"] == 0
+    assert services["caddy"]["image"] == services["caddy-volumes"]["image"] == "docker.io/library/caddy:2.11"
+    owner = services["caddy-volumes"]
+    assert owner["entrypoint"] == ["chown", "-R", services["caddy"]["user"], "/data", "/config"]
+    assert owner["volumes"] == ["caddy-data:/data", "caddy-config:/config"]
+    assert {v for v in services["caddy"]["volumes"] if v.startswith("caddy-")} == set(owner["volumes"])
+    assert owner["network_mode"] == "none" and owner["read_only"] is True and "restart" not in owner
+    assert owner["cap_drop"] == ["ALL"] and owner["cap_add"] == ["CHOWN", "DAC_READ_SEARCH"]
+    assert owner["security_opt"] == ["no-new-privileges:true"]
+    assert services["caddy"]["depends_on"]["caddy-volumes"] == {"condition": "service_completed_successfully"}
 
 
 UNITS = sorted(
@@ -334,18 +378,94 @@ UNITS = sorted(
 )
 
 
+def host_files() -> dict[str, str]:
+    """Return what deploy/vm/install_host.sh installs on the machine: each file of deploy/vm/ and its installed copy."""
+    text = (DEPLOY / "vm" / "install_host.sh").read_text(encoding="utf-8")
+    return dict(re.findall(r'^\s+echo "([\w@.-]+) (/etc/[\w/@.$-]+|\$units/[\w/@.-]+)"$', text, re.MULTILINE))
+
+
+def test_one_script_installs_and_compares_every_file_of_the_host() -> None:
+    """Every unit, timer and setting of deploy/vm/ that the machine runs outside the containers is installed by
+    install_host.sh, whose --check the daily check runs, so that an update installs them all and a copy that differs
+    is a problem of the daily check; SETUP.md installs them with it alone."""
+    installed = host_files()
+    expected = {p.name for p in (DEPLOY / "vm").iterdir() if p.suffix in {".service", ".timer", ".conf"}}
+    expected.add("52idtrack-web-unattended-upgrades")
+    assert set(installed) == expected
+    assert installed["apt-daily-upgrade.conf"] == "$units/apt-daily-upgrade.timer.d/idtrack-web.conf"
+    check = (DEPLOY / "vm" / "check.sh").read_text(encoding="utf-8")
+    assert '"$deploy/vm/install_host.sh" --check' in check
+    setup = (REPOSITORY / "SETUP.md").read_text(encoding="utf-8")
+    section = setup[setup.index("\n## 10. ") : setup.index("\n## 11. ")]
+    assert not re.search(r"^\s*\$ .*\binstall .*deploy/vm/", section, re.MULTILINE), (
+        "a file of deploy/vm/ installed by hand"
+    )
+    for part in ("docker", "site", "updates", "check"):
+        assert f"sudo deploy/vm/install_host.sh {part}" in section, part
+
+
+def test_the_security_updates_run_in_the_night_before_the_check() -> None:
+    """Ubuntu runs its updates at 06:00 UTC, 08:00 in Berlin's summer: the drop-in moves them to 04:30 Berlin time
+    in every season, after the Thursday refresh and reboot windows and before the daily check."""
+    drop_in = (DEPLOY / "vm" / "apt-daily-upgrade.conf").read_text(encoding="utf-8")
+    assert re.findall(r"^OnCalendar=(.*)$", drop_in, re.MULTILINE) == ["", "*-*-* 04:30:00 Europe/Berlin"]
+    assert "\nRandomizedDelaySec=30min\n" in drop_in
+    times = {
+        name: re.search(
+            r"^OnCalendar=.*(\d\d):(\d\d):00 Europe/Berlin$",
+            (DEPLOY / "vm" / name).read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+        for name in ("idtrack-web-refresh.timer", "reboot-if-required.timer", "idtrack-web-check.timer")
+    }
+    hours = {name: int(found[1]) for name, found in times.items() if found}
+    assert hours == {"idtrack-web-refresh.timer": 2, "reboot-if-required.timer": 3, "idtrack-web-check.timer": 8}
+
+
+def test_the_refresh_goes_back_to_the_images_that_ran() -> None:
+    """The weekly refresh tags the images the containers run as the previous ones before it pulls or builds, waits
+    for the new ones to be healthy, and otherwise tags the previous ones back, starts them and fails (the alert);
+    images no container uses are removed only after a healthy start."""
+    text = (DEPLOY / "vm" / "refresh_images.sh").read_text(encoding="utf-8")
+    order = [
+        'docker tag "$(docker inspect -f \'{{.Image}}\' "$container")" "$name-previous"',
+        "docker compose pull --quiet caddy",
+        "build_image.sh",
+        'if ! docker compose up -d --wait --wait-timeout "$wait"; then',
+        'docker tag "$name-previous" "$name"',
+        'fail "the new images did not start',
+        "docker image prune -f",
+    ]
+    places = [text.index(part) for part in order]
+    assert places == sorted(places)
+    assert text.count("docker compose up -d") == 2 and text.count("docker image prune") == 1
+
+
+def test_the_daily_check_reads_the_night_and_the_updates() -> None:
+    """The daily check reads the kernel's messages of 24 hours across a reboot, and finds updates that stopped, a
+    reboot overdue, a timer of the updates off and a host file that differs."""
+    text = (DEPLOY / "vm" / "check.sh").read_text(encoding="utf-8")
+    assert "journalctl --since -24h --no-pager _TRANSPORT=kernel" in text and "journalctl -k --since" not in text
+    for found in (
+        "last completed a run",
+        "has never completed a run",
+        "a reboot has been pending",
+        "apt-daily-upgrade.timer",
+    ):
+        assert found in text, found
+    assert "(( days < 3 ))" in text and "(( pending <= 8 ))" in text
+
+
 @pytest.mark.parametrize("path", UNITS, ids=lambda p: p.name)
 def test_every_unit_runs_what_the_repository_holds(path: Path) -> None:
     """Each unit's commands under /opt/idtrack-web are files of the repository (SETUP.md clones it there), executable
-    where they are run; each timer starts a service of the repository; each OnFailure= names a unit of it; each
-    timer is installed by the command its comment gives."""
+    where they are run; each timer starts a service of the repository; each OnFailure= names a unit of it."""
     unit = configparser.ConfigParser(strict=False, interpolation=None)
     unit.optionxform = str  # type: ignore[assignment,method-assign]
     unit.read_string(path.read_text(encoding="utf-8"))
     if path.suffix == ".timer":
         assert (path.with_suffix(".service")).is_file()
         assert "OnCalendar" in unit["Timer"] and unit["Install"]["WantedBy"] == "timers.target"
-        assert f"deploy/vm/{path.name}" in path.read_text(encoding="utf-8")
         return
     for command in unit["Service"].get("ExecStart", "").split("\n"):
         program = command.split()[0] if command.strip() else ""
@@ -405,7 +525,94 @@ def test_the_examples_of_the_configuration_name_every_setting() -> None:
     vm = DEPLOY / "vm" / "idtrack-web.env.example"
     assert settings_named(vm) <= known
     lines = vm.read_text(encoding="utf-8").splitlines()
-    assert {"IDTRACK_WEB_SOURCE=directory", "IDTRACK_WEB_DIRECTORY=/srv/store", "IDTRACK_WEB_WORKERS=3"} <= set(lines)
+    expected = {"IDTRACK_WEB_SOURCE=directory", "IDTRACK_WEB_DIRECTORY=/srv/store", "IDTRACK_WEB_WORKERS=3"}
+    assert expected | {"IDTRACK_WEB_GRAPH_CACHE_ENTRIES=50000"} <= set(lines)
+
+
+def manifest(published: str, graphs: dict[str, tuple[str, str]]) -> dict[str, Any]:
+    """Return a manifest of a folder store, as idtrack-web publish writes it, of the graph and lineages files named."""
+    return {
+        "published": published,
+        "graphs": [
+            {
+                "organism": organism,
+                "file": {"key": f"idtrack/6/{organism}/{graph}.npz"},
+                "lineages": {"key": f"idtrack/6/{organism}/{lineages}.lineages.json"},
+            }
+            for organism, (graph, lineages) in graphs.items()
+        ],
+    }
+
+
+def prune(store: Path, *arguments: str) -> list[str]:
+    """Run deploy/prune_store.py on a store; return the keys it removed."""
+    done = subprocess.run(
+        [sys.executable, "-I", str(DEPLOY / "prune_store.py"), str(store), "--delete", *arguments],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return sorted(line.split()[1] for line in done.stdout.splitlines() if line.startswith("  removing "))
+
+
+@pytest.mark.parametrize(("keep", "release_a"), [(2, "kept"), (1, "removed")])
+def test_pruning_counts_releases_by_their_graphs(tmp_path: Path, keep: int, release_a: str) -> None:
+    """A release is its set of graph files: publishing release B again (its lineages written anew, as each update of
+    the web app does) is not a release of its own, so the release before it, A, is kept to go back to; the manifest
+    of B that the new one replaced, and every lineages file or graph file no kept manifest names, are removed."""
+    folder = tmp_path / "idtrack" / "6"
+    (folder / "manifests").mkdir(parents=True)
+    (folder / "homo_sapiens").mkdir()
+    manifests = {
+        "A": manifest("2026-11-01T00:00:00Z", {"homo_sapiens": ("ga", "la")}),
+        "B": manifest("2026-11-10T00:00:00Z", {"homo_sapiens": ("gb", "lb")}),
+        "B2": manifest("2026-11-20T00:00:00Z", {"homo_sapiens": ("gb", "lb2")}),
+    }
+    for name, content in manifests.items():
+        (folder / "manifests" / f"{name}.json").write_text(json.dumps(content), encoding="utf-8")
+    (folder / "manifest.json").write_text(json.dumps(manifests["B2"]), encoding="utf-8")
+    for name in ("ga.npz", "gb.npz", "la.lineages.json", "lb.lineages.json", "lb2.lineages.json", "lx.lineages.json"):
+        (folder / "homo_sapiens" / name).write_bytes(b"x")
+    removed = prune(tmp_path, "--keep", str(keep))
+    always = ["idtrack/6/homo_sapiens/lb.lineages.json", "idtrack/6/homo_sapiens/lx.lineages.json"]
+    always.append("idtrack/6/manifests/B.json")
+    of_a = ["idtrack/6/homo_sapiens/ga.npz", "idtrack/6/homo_sapiens/la.lineages.json", "idtrack/6/manifests/A.json"]
+    assert removed == sorted(always + (of_a if release_a == "removed" else []))
+    left = sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*") if p.is_file())
+    assert "idtrack/6/homo_sapiens/gb.npz" in left and "idtrack/6/homo_sapiens/lb2.lineages.json" in left
+    assert ("idtrack/6/manifests/A.json" in left) == (release_a == "kept")
+
+
+def maintenance_page(tmp_path: Path, docs_url: str | None) -> subprocess.CompletedProcess[str]:
+    """Write the maintenance page with deploy/maintenance_page.sh from a server's settings naming ``docs_url``."""
+    settings = tmp_path / "idtrack-web.env"
+    settings.write_text(
+        "IDTRACK_WEB_SOURCE=directory\n" + (f"IDTRACK_WEB_DOCS_URL={docs_url}\n" if docs_url else ""), encoding="utf-8"
+    )
+    return subprocess.run(
+        ["bash", str(DEPLOY / "maintenance_page.sh"), str(settings), str(tmp_path / "out" / "maintenance.html")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_the_maintenance_page_links_the_documentation_where_the_setting_says(tmp_path: Path) -> None:
+    """The page written for a server links IDTrack's documentation at IDTRACK_WEB_DOCS_URL (the server's default
+    without it), in both its languages, and is otherwise the page of the repository, its style (allowed by its hash)
+    included; an address that is not the documentation's root is refused."""
+    template = (DEPLOY / "maintenance.html").read_text(encoding="utf-8")
+    links = template.count(f'href="{DOCS_URL}"')
+    assert links >= 2 and f'default="{DOCS_URL}"' in (DEPLOY / "maintenance_page.sh").read_text(encoding="utf-8")
+    assert maintenance_page(tmp_path, None).returncode == 0
+    assert (tmp_path / "out" / "maintenance.html").read_text(encoding="utf-8") == template
+    done = maintenance_page(tmp_path, "https://docs.example.org/idtrack")
+    assert done.returncode == 0, done.stderr
+    page = (tmp_path / "out" / "maintenance.html").read_text(encoding="utf-8")
+    assert page.count('href="https://docs.example.org/idtrack/"') == links and DOCS_URL not in page
+    assert page == template.replace(f'href="{DOCS_URL}"', 'href="https://docs.example.org/idtrack/"')
+    for wrong in ('https://docs.example.org/"><script>', "http://docs.example.org/", "https://a.org/?q=1"):
+        assert maintenance_page(tmp_path, wrong).returncode == 2, wrong
 
 
 def version_of(text: str) -> tuple[int, ...]:

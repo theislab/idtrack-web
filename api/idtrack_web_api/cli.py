@@ -50,7 +50,7 @@ def prepare_registry(settings: Settings) -> Any:
     manifest_key = settings.manifest_key or default_manifest_key()
     log.info("Reading %s from the %s.", manifest_key, store.describe())
     data = prepare(store, manifest_key, resolve_organisms(settings.organisms))
-    return load_registry(data, settings.search_states, settings.search_seconds)
+    return load_registry(data, settings.search_states, settings.search_seconds, settings.graph_cache_entries)
 
 
 def _serve(settings: Settings) -> int:

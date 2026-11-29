@@ -1,6 +1,7 @@
 # The weekly refresh of Caddy's image and the api's (deploy/vm/refresh_images.sh), started by
-# idtrack-web-refresh.timer (SETUP.md, section 10.8). A failure leaves the running containers as they were and
-# raises the alert of idtrack-web-alert@.service.
+# idtrack-web-refresh.timer (SETUP.md, section 10.8). A failure raises the alert of idtrack-web-alert@.service and
+# leaves the site on the images that ran before (a new image that does not start healthy is replaced by the previous
+# one again).
 [Unit]
 Description=Refresh the images of idtrack-web (Caddy, the api's base)
 Wants=network-online.target
