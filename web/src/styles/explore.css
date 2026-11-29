@@ -1263,7 +1263,7 @@
   min-width: 40px;
 }
 
-/* The field on the paper itself, as on the home: no card around it. */
+/* The field on the paper itself: no card around it. */
 .lineage-field__box {
   position: relative;
   height: clamp(22rem, 56svh, 34rem);

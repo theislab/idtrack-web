@@ -1,6 +1,6 @@
 // Explore's graphs as fields: each graph of this server a band of its lineage field (`GET /organisms/{organism}/
-// lineages?limit=1500`, laid out by the home's worker and drawn by the home's renderer, `createBands` of
-// components/hero/field.ts, seen square on), all on one release axis (lib/explore/graphsField.ts), so that a graph
+// lineages?limit=1500`, laid out in the page's worker and drawn by `createBands` of
+// components/explore/field.ts, seen square on), all on one release axis (lib/explore/graphsField.ts), so that a graph
 // whose releases begin later begins further right; each change of a graph's serving assembly a dashed hairline in its
 // band with the assembly's name over it. One WebGL2 context draws every band (the still on a 2D canvas without a GPU
 // and under reduced motion); the bands reveal together along time once and then hold still. The pointer brightens a
@@ -21,16 +21,7 @@ import { href, nameView, navigate } from "../../lib/router";
 import { useRequest } from "../../lib/useRequest";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { exposeClock, readInks, reducedMotion, STEPPED, watchTheme, watchVisible } from "../figure/canvas";
-import {
-  bandAt,
-  bandLift,
-  bandsPlace,
-  createBands,
-  fieldAt,
-  LINES_DRAWN,
-  type Bands,
-  type FieldPlace,
-} from "./field";
+import { bandAt, bandLift, bandsPlace, createBands, fieldAt, LINES_DRAWN, type Bands, type FieldPlace } from "./field";
 import { ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { Plate } from "../figure/Plate";
@@ -49,9 +40,7 @@ interface BandPick extends Picked {
 function useBandLayouts(graphs: readonly GraphDescription[]) {
   const key = graphs.map((g) => g.organism).join("|");
   return useRequest(`graphs-field|${BAND_LIMIT}|${key}`, async (signal, fresh) => {
-    const answers = await Promise.all(
-      graphs.map((g) => loadLineageLayout(g.organism, BAND_LIMIT, signal, fresh)),
-    );
+    const answers = await Promise.all(graphs.map((g) => loadLineageLayout(g.organism, BAND_LIMIT, signal, fresh)));
     const first = answers[0];
     if (!first) throw new Error("no graph");
     return { ...first, data: answers.map((a) => a.data) };

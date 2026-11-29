@@ -22,8 +22,7 @@ const body: LineagesResponse = {
 vi.mock("../src/lib/explore/lineageWorker.ts?worker&url", () => ({ default: "/assets/lineageWorker.js" }));
 vi.mock("../src/api/client", () => ({
   api: {
-    lineages: () =>
-      Promise.resolve({ data: body, raw: JSON.stringify(body), requestId: null, serverTiming: null }),
+    lineages: () => Promise.resolve({ data: body, raw: JSON.stringify(body), requestId: null, serverTiming: null }),
     lineageOf: () => Promise.reject(new Error("not asked")),
   },
 }));

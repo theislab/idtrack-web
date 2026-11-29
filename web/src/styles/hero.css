@@ -345,7 +345,7 @@
 }
 
 /* Forced colours remove backgrounds: the key's swatches drawn as backgrounds take the system's text colour, as the
-   pictures' marks do (components/hero/canvas.ts, readInks); their shapes tell the kinds apart. */
+   pictures' marks do (components/figure/canvas.ts, readInks); their shapes tell the kinds apart. */
 @media (forced-colors: active) {
   .hero2__key-tick,
   .hero2__key-journey {

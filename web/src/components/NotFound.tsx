@@ -81,7 +81,7 @@ const RULE_H = 26;
 interface Ended {
   organism: string;
   thread: EndedThread;
-  /** The thread and those round it, laid out as the home lays its field, and the thread's place there. */
+  /** The thread and those round it, laid out as every lineage field is, and the thread's place there. */
   layout: LineageLayout;
   index: number;
 }

@@ -172,7 +172,7 @@ const HORIZON_BAND = 20;
 /** The least outer radius of a disc worth drawing (CSS px). */
 const LEAST_RADIUS = 44;
 /** The ends of the picture: the content column's left edge, and the right edge every picture of the home may reach
- *  (`reachOf`, components/hero/canvas.ts). */
+ *  (`reachOf`, components/figure/canvas.ts). */
 export function pictureEnds(room: HeroRoom): { left: number; right: number } {
   return { left: room.left, right: reachOf(room.width, room.right) };
 }

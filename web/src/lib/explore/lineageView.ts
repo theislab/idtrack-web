@@ -1,6 +1,6 @@
 // The view of an organism's lineage field (components/explore/LineageField.tsx): where the field stands in its box for
 // a view of the release axis, how a view moves and zooms, and an id's words and the release it is opened at. Pure
-// functions of the layout (lib/hero/lineageLayout.ts) and the renderer's frame (components/hero/field.ts).
+// functions of the layout (lib/explore/lineageLayout.ts) and the renderer's frame (components/explore/field.ts).
 import { placeOf, type FieldFrame } from "../../components/explore/field";
 import { EDGE_FLOATS, runsOf, stableName, type LineageLayout } from "./lineageLayout";
 
@@ -17,8 +17,7 @@ export function viewFrame(width: number, height: number, view: readonly [number,
   const span = Math.max(1e-6, view[1] - view[0]);
   const left = pad - (view[0] / span) * inner;
   const usable = Math.max(1, height - AXIS_ROOM);
-  // Both ends of the plane alike: the renderer's projective map is then a plain scaling, and the field is read flat,
-  // every release as wide as the next (the home's picture sets it in perspective; a figure to read does not).
+  // Both ends alike: the field is read square on, every release as wide as the next.
   const edge = { top: usable / 2 - usable * 0.47, bottom: usable / 2 + usable * 0.47 };
   return { far: { x: left, ...edge }, near: { x: left + inner / span, ...edge } };
 }

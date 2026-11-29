@@ -1,5 +1,5 @@
-// An organism's History tab, its first view: the lineage field of the home (`GET /organisms/{organism}/lineages`,
-// laid out by the home's worker, lib/hero/lineageLoad.ts, and drawn by the home's renderer, components/hero/field.ts),
+// An organism's History tab, its first view: the graph's lineage field (`GET /organisms/{organism}/lineages`,
+// laid out in the page's worker, lib/explore/lineageLoad.ts, and drawn by components/explore/field.ts),
 // here to be read: every line one gene id of whole families over the releases at which a version of it is active, a
 // dot at each new version, a curve for each history edge to another id. The field is built once per answer (the
 // request's state is stable from one render to the next) and its tab keeps it drawn while another tab is shown. The
@@ -57,7 +57,7 @@ import { ErrorPanel } from "../ErrorPanel";
 import { CaptionMore } from "../v2/CaptionMore";
 import { Button, Link, Mono, Skeleton } from "../ui";
 
-/** The theme's inks (components/hero/canvas.ts); in the light theme the version grains (the history hue) are set a
+/** The theme's inks (components/figure/canvas.ts); in the light theme the version grains (the history hue) are set a
  *  step toward the paper, so that the columns of grains of a busy release do not read as a grid over the lines. */
 function inks(element: Element): Inks {
   const read = readInks(element);

@@ -1,5 +1,5 @@
 // The density of a drawing of hairlines, added up in floats on the CPU and written once as pixels: the 2D still of the
-// lineage field (components/hero/field.ts) draws through it what the WebGL field draws into its texture of half floats,
+// lineage field (components/explore/field.ts) draws through it what the WebGL field draws into its texture of half floats,
 // and maps it as the shader does (1 − e^−density, the same two-stop ramp and bloom), so that a page without a GPU sees
 // the same engraving, its dense core made of lines, never burnt to white. Pure, so that each rule is tested as it is.
 

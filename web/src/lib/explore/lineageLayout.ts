@@ -340,7 +340,6 @@ export function layoutLineages(body: LineagesResponse): LineageLayout {
   };
 }
 
-
 /** A number's hash in [0, 1) (a multiplicative hash), the same wherever the layout is made. */
 const unitHash = (i: number) => (Math.imul(i + 1, 2246822519) >>> 0) / 4294967296;
 

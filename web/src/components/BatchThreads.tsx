@@ -2,7 +2,7 @@
 // one level thread from the release it is read at to its target, in the order of the list, its knots in their hues
 // where its best path steps (from a pitch of 6 px; under it the histogram of steps under the threads carries them);
 // read and answered at one release, a grain there. Above 140 threads they are added up on a 2D canvas, in slices, and
-// mapped as the home's field maps density: a thousand identifiers are a field. Drawn along time once. Pointing at a
+// mapped as the lineage fields map density: a thousand identifiers are a field. Drawn along time once. Pointing at a
 // thread names its row; a press opens it in the table. One tab stop: the arrow keys move along the threads, Enter
 // opens the row, Escape hides the note.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";

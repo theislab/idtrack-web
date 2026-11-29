@@ -1,5 +1,5 @@
 // An organism's head figure: its graph's own field as a strip (`GET /organisms/{organism}/lineages?limit=1500`, laid
-// out by the home's worker), drawn as the engraved still on a 2D canvas (`createStrip` of components/hero/field.ts:
+// out in the page's worker), drawn as the engraved still on a 2D canvas (`createStrip` of components/explore/field.ts:
 // no WebGL context), shown from the left along time once; behind it each assembly a band over the releases it serves
 // (alternately shaded, a dashed hairline where the serving assembly changes). The pointer names the id under it (the
 // layout's own picking); a press, or Enter, opens that id in the History tab's field, lifted, the strip becoming the

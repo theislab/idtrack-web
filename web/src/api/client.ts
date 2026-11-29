@@ -558,7 +558,7 @@ export const api = {
   history: (organism: string, options?: ShareOptions) =>
     get<HistoryResponse>(`${organismPath(organism)}/history`, "GET /organisms/{organism}/history", share(options)),
   /** The lineages of a graph's gene ids (whole families, at most `limit` ids), read once by the server. Checked as an
-   *  object only: its thousands of small arrays are read by the home's layout (lib/hero/lineageLayout.ts), which places
+   *  object only: its thousands of small arrays are read by the lineages' layout (lib/explore/lineageLayout.ts), which places
    *  only what it can, and a check of every element took a long task on a slow phone. */
   lineages: (organism: string, limit: number, options?: ShareOptions) =>
     get<LineagesResponse>(`${organismPath(organism)}/lineages`, "GET /organisms/{organism}/lineages", share(options), {

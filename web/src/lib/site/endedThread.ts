@@ -1,8 +1,8 @@
 // The thread that ends on the page of an address that leads nowhere (components/NotFound.tsx): a real gene id of the
 // graph in view whose history stops before the graph's last release. Read from the lineages the server holds ready
 // (`GET /organisms/{organism}/lineages?limit=1500`): the first id in the answer's own order (the families of the
-// showcase's journeys first, then the others, as the home's field is given them) whose last active release is before
-// the graph's last; drawn with the threads round it in the layout (lib/hero/lineageLayout.ts), those nearest it in
+// showcase's journeys first, then the others, as the lineage fields are given them) whose last active release is before
+// the graph's last; drawn with the threads round it in the layout (lib/explore/lineageLayout.ts), those nearest it in
 // its column at its last release.
 import type { LineagesResponse } from "../../api/types";
 
@@ -39,7 +39,7 @@ export function endedThread(body: Pick<LineagesResponse, "ids" | "active" | "rel
 }
 
 /** The thread that ends and the `count` threads round it, as one answer of the same form (laid out by the home's own
- *  layout, lib/hero/lineageLayout.ts): the ids nearest it in the answer's order, its own family first among them
+ *  layout, lib/explore/lineageLayout.ts): the ids nearest it in the answer's order, its own family first among them
  *  (half before it, half after, the rest from the other side at an end of the answer), with their runs, their new
  *  versions, their families and the history edges between them; `index` is the thread's place in it. */
 export function roundThread(

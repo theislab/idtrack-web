@@ -2,7 +2,7 @@
 // is one level thread from the release it is read at to its target, stacked in the order of the list; the knots of
 // its best path where they step (in the figure grammar's glyphs, at the release of the step's later id, in Ensembl's
 // direction); an identifier read and answered at one release is a grain there. Above `DENSE` threads the threads are
-// added up on a canvas and their density mapped as the home's field maps it (1 − e^−d), so that a thousand parallel
+// added up on a canvas and their density mapped as the lineage fields map it (1 − e^−d), so that a thousand parallel
 // threads are a field, not a tangle. Every mark is read from the batch's answer.
 import { glyphOf, type Glyph } from "../components/figure/glyph";
 import type { PathStep } from "../api/types";
@@ -164,7 +164,7 @@ export function addThreads(grid: Grid, threads: readonly Thread[], from: number,
 /** How dark one thread is in the field: 1 − e^−0.4 (a third of the ink); five over one another, seven eighths. */
 export const GAIN = 0.4;
 
-/** The ink's opacity of a density, as the home's field maps it. */
+/** The ink's opacity of a density, as the lineage fields map it. */
 export function inkOf(density: number, gain = GAIN): number {
   return 1 - Math.exp(-density * gain);
 }

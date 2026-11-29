@@ -332,7 +332,9 @@ export function fanSampling(layout: LineageLayout, frame: FieldFrame, dpr: numbe
     if (fans <= 0 || n < 2) return 1;
     const u = (k + 0.5) / (n - 1);
     const height =
-      (frame.far.bottom - frame.far.top + (frame.near.bottom - frame.near.top - (frame.far.bottom - frame.far.top)) * u) *
+      (frame.far.bottom -
+        frame.far.top +
+        (frame.near.bottom - frame.near.top - (frame.far.bottom - frame.far.top)) * u) *
       dpr;
     return Math.max(1, Math.ceil(fans / Math.max(1, height)));
   });
@@ -363,10 +365,7 @@ export function edgeWeight(layout: LineageLayout, every: Int32Array, e: number):
 
 /** The sampled gaps in words, for the pointer's card, the sentence for screen readers and the History tab: each gap
  *  whose inner fan curves are sampled, its releases, its fan curves and one in how many of the inner ones is drawn. */
-export function sampledGaps(
-  layout: LineageLayout,
-  every: Int32Array,
-): SampledGap[] {
+export function sampledGaps(layout: LineageLayout, every: Int32Array): SampledGap[] {
   const out: SampledGap[] = [];
   every.forEach((k, g) => {
     if (k > 1)
@@ -437,7 +436,9 @@ function strongStroke(inks: Inks, dpr: number): { offsets: number[]; rgb: Rgb; a
   const offsets = (width: number) => {
     const across = Math.max(1, width * dpr);
     const count = Math.max(1, Math.round(across));
-    return Array.from({ length: count }, (_, i) => (count > 1 ? -(across - 1) / 2 + (i * (across - 1)) / (count - 1) : 0));
+    return Array.from({ length: count }, (_, i) =>
+      count > 1 ? -(across - 1) / 2 + (i * (across - 1)) / (count - 1) : 0,
+    );
   };
   return { offsets: offsets(3), rgb: inks.ink, alpha: 3, halo: offsets(5) };
 }
@@ -491,7 +492,11 @@ export function createField(canvas: HTMLCanvasElement, layout: LineageLayout, op
  *  the development clock (`exposeClock` of `canvas.ts`). */
 export type Bands = Picture<FieldPlace>;
 
-export function createBands(canvas: HTMLCanvasElement, layouts: readonly LineageLayout[], options: FieldOptions): Bands {
+export function createBands(
+  canvas: HTMLCanvasElement,
+  layouts: readonly LineageLayout[],
+  options: FieldOptions,
+): Bands {
   return fieldPicture<FieldPlace>(
     canvas,
     layouts.map((layout) => ({ layout })),
@@ -1678,7 +1683,7 @@ export interface StripOptions {
   reduced: boolean;
   /** Ids drawn as the strongest thread: 3 px of ink with a margin of the paper (`--thread-3`). */
   strong?: readonly number[];
-  /** "field" (the default): the density in ink as the home's still; "context": every line one hairline of the
+  /** "field" (the default): the lines in the theme's ink, as every field draws them; "context": every line one hairline of the
    *  context ink (`--thread-context`), every one alike. */
   tone?: "field" | "context";
   painted?: () => void;

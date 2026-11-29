@@ -22,7 +22,7 @@ declare global {
     dataLayer?: IArguments[];
     /** Google's call that queues a command for its tag (lib/analytics.ts). */
     gtag?: (...args: unknown[]) => void;
-    /** Development only (components/hero/canvas.ts, `?hero-frames`): draw the home's picture at a moment, in seconds. */
+    /** Development only (components/figure/canvas.ts, `?hero-frames`): draw the home's picture at a moment, in seconds. */
     __heroTime?: (seconds: number) => void;
     /** Development only: the GPU work of the picture's last frame. */
     __heroWork?: () => unknown;
