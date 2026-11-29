@@ -35,6 +35,7 @@ import { useShowcase } from "../../lib/showcase";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { Plate } from "../figure/Plate";
 import { ReplayControls } from "../figure/Replay";
+import { answerHue } from "../figure/glyph";
 import type { LegendEntry } from "../figure/Legend";
 import { usePen } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
@@ -247,6 +248,12 @@ function usePlay(
 }
 
 /** The plate's key: every mark it draws. */
+/** The plate's key: every mark it draws, the answer's in the hue of its database (`answerHue`, as drawn). */
+function legendOf(finalDatabase: string | null): LegendEntry[] {
+  const hue = answerHue(finalDatabase);
+  return LEGEND.map((e) => (e.key === "final" ? { ...e, hue } : e));
+}
+
 const LEGEND: LegendEntry[] = [
   { key: "gene", glyph: "gene", text: "The best answer's path: a gene over the releases the path holds it" },
   { key: "ahead", glyph: "gene-thin", text: "What the acts ahead draw, or another candidate reached" },
@@ -327,7 +334,7 @@ function StagePlateView({
     <Plate
       claim={claim}
       request={request}
-      legend={LEGEND}
+      legend={legendOf(result?.final_database ?? null)}
       more={more}
       rule={geometry ? <StageRule geometry={geometry} /> : <div className="play__rule-room" />}
       {...(result ? { summary: drawingSummary(result, act) } : {})}

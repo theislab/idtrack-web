@@ -364,17 +364,15 @@
   color: var(--ink-3);
 }
 
-/* The status and its cautions on one line; the sentence of the answer under it. */
+/* The status and its cautions on one line; the sentence of the answer under it. "no caution" is a link to the
+   limitations, so it takes the one link's solid underline (app.css), in the line's ink. */
 .answer__no-caution {
   color: inherit;
-  text-decoration: underline dotted var(--line-strong);
-  text-underline-offset: 3px;
 }
 
 @media (hover: hover) {
   .answer__no-caution:hover {
     color: var(--ink-1);
-    text-decoration-color: var(--ink-1);
   }
 }
 

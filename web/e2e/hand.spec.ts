@@ -148,13 +148,14 @@ test.describe("tidiness", () => {
       }),
     );
     for (const t of tags) expect(t).toBe(0);
-    const links = await page.locator("#main a[href]").evaluateAll((all) =>
+    // A link that is no term is underlined solid (the no-caution answer's "no caution" among them).
+    const links = await page.locator("#main a[href]:not(.term)").evaluateAll((all) =>
       all
-        .map((a) => getComputedStyle(a))
-        .filter((s) => s.textDecorationLine.includes("underline"))
-        .map((s) => s.textDecorationStyle),
+        .map((a) => [a.textContent.trim().slice(0, 40), getComputedStyle(a)] as const)
+        .filter(([, s]) => s.textDecorationLine.includes("underline"))
+        .map(([text, s]) => [text, s.textDecorationStyle] as const),
     );
-    for (const style of links) expect(["solid", "dotted"]).toContain(style);
+    for (const [text, style] of links) expect(style, text).toBe("solid");
     // A term is dotted, wherever a page marks it so.
     for (const u of await underlinesOf(page)) if (u.kind === "term") expect(u.style, u.text).toBe("dotted");
   });

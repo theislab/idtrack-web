@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cutRequest } from "../src/components/figure/labels";
 import { Plate } from "../src/components/figure/Plate";
+import { CaptionMore } from "../src/components/v2/CaptionMore";
 import { Skeleton } from "../src/components/ui";
 import { light, litKey, litProps, unlight, useLit, UNLIT_MS } from "../src/lib/lit";
 import { beginWait, useWaiting, WAIT_SHOWN_MS, waitsInHand } from "../src/lib/pending";
@@ -175,5 +176,19 @@ describe("a view transition's names", () => {
     expect(pressed.style.getPropertyValue("view-transition-name")).toBe("path");
     expect(held.style.getPropertyValue("view-transition-name")).toBe("");
     pressed.remove();
+  });
+});
+
+describe("a fold of a caption", () => {
+  it("reads More, as a plate's signature line does, and is named for a screen reader as the figure's more", () => {
+    render(
+      <p>
+        <CaptionMore lead="The claim.">How to read it.</CaptionMore>
+      </p>,
+    );
+    const toggle = screen.getByRole("button", { name: "More about this figure" });
+    expect(toggle.textContent).toBe("More");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Less about this figure" }).textContent).toBe("Less");
   });
 });

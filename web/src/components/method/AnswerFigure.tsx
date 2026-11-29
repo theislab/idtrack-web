@@ -8,6 +8,7 @@ import type { ConversionResult } from "../../api/types";
 import { answerLayout, FORMS, HEADS, type Column, type Placed } from "../../lib/method/answerLayout";
 import { databaseLabel } from "../../lib/databases";
 import { useVocabulary } from "../../lib/vocabularyContext";
+import { answerHue } from "../figure/glyph";
 import { GlyphSwatch, StepGlyph } from "../figure/glyphs";
 import { Prose, StatusBadge } from "../ui";
 import { FigureLegend } from "../figure/Legend";
@@ -39,6 +40,8 @@ export function AnswerFigure({ result }: { result: ConversionResult }) {
   const glyph = (p: Placed) =>
     p.column === "target" ? "final" : p.column === "read" ? "read" : p.column === "ensembl_gene" ? "identity" : "form";
   const finalDb = result.final_database ?? "ensembl_gene";
+  // The answer's mark in the one rule of every figure and key (`answerHue`).
+  const answer = answerHue(result.final_database);
   const forms = layout.placed.some((p) => glyph(p) === "form");
   const entries = [
     { key: "read", glyph: "read" as const, text: "The identifier, read through the database that attaches it" },
@@ -49,6 +52,7 @@ export function AnswerFigure({ result }: { result: ConversionResult }) {
     {
       key: "final",
       glyph: "final" as const,
+      hue: answer,
       text: `An id of ${databaseLabel(finalDb)} attached to the gene: an answer`,
     },
   ];
@@ -164,6 +168,7 @@ export function AnswerFigure({ result }: { result: ConversionResult }) {
             }
           >
             <StepGlyph
+              {...(glyph(p) === "final" ? { hue: answer } : {})}
               glyph={glyph(p)}
               x={cx(p.column)}
               y={cy(p)}

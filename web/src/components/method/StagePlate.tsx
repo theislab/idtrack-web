@@ -17,6 +17,7 @@ import { useVocabulary } from "../../lib/vocabularyContext";
 import { databaseLabel } from "../../lib/databases";
 import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
+import { answerHue, type Hue } from "../figure/glyph";
 import { GeneBar, StepGlyph } from "../figure/glyphs";
 import { Pen } from "../figure/Pen";
 import { assemblyBands } from "../figure/releases";
@@ -39,9 +40,11 @@ function role(act: Stage, drawing: Stage | null, kind: PenRole): PenRole | undef
   return drawing === act ? kind : undefined;
 }
 
-function hueOf(knot: PlateKnot): string {
+function hueOf(knot: PlateKnot, answer: Hue): string {
   if (knot.ink) return "ink";
-  if (knot.glyph === "bridge" || knot.glyph === "read" || knot.glyph === "final") return "external";
+  // The answer's mark in the one rule of every figure (`answerHue`): ink for an Ensembl id, else the external hue.
+  if (knot.glyph === "final") return answer;
+  if (knot.glyph === "bridge" || knot.glyph === "read") return "external";
   if (knot.glyph === "handoff") return "handoff";
   if (knot.glyph === "event") return "event";
   if (knot.glyph === "form") return "ink";
@@ -83,9 +86,19 @@ function Thread({
   return <path d={thread.d} className={cls} {...penRole(pen, pen === "path" ? thread.order : undefined)} />;
 }
 
-function Knot({ knot, pen, ahead = false }: { knot: PlateKnot; pen?: PenRole | undefined; ahead?: boolean }) {
+function Knot({
+  knot,
+  answer,
+  pen,
+  ahead = false,
+}: {
+  knot: PlateKnot;
+  answer: Hue;
+  pen?: PenRole | undefined;
+  ahead?: boolean;
+}) {
   return (
-    <g className={`fig-hue--${hueOf(knot)}${ahead ? " play__ahead-knot" : ""}`}>
+    <g className={`fig-hue--${hueOf(knot, answer)}${ahead ? " play__ahead-knot" : ""}`}>
       <StepGlyph
         glyph={knot.glyph}
         x={knot.x}
@@ -264,6 +277,7 @@ export interface StageDrawingProps {
 
 /** The plate's drawing (its release rule is drawn apart, under it: `StageRule`). */
 export function StageDrawing({ result, graph, geometry, act, drawing, svgRef, summary }: StageDrawingProps) {
+  const answer = answerHue(result.final_database);
   const g = geometry;
   const shown = (a: Stage) => at(a) <= at(act);
   const ranked = shown("rank");
@@ -311,7 +325,7 @@ export function StageDrawing({ result, graph, geometry, act, drawing, svgRef, su
           {g.knots
             .filter((k) => !shown(k.act))
             .map((k) => (
-              <Knot key={k.key} knot={k} ahead />
+              <Knot key={k.key} knot={k} answer={answer} ahead />
             ))}
         </g>
         {/* Rank: every other candidate, in the context's ink. */}
@@ -355,7 +369,7 @@ export function StageDrawing({ result, graph, geometry, act, drawing, svgRef, su
             .filter((k) => shown(k.act))
             .map((k) => (
               <g key={k.key} className="fig-target" {...bind(k.key)}>
-                <Knot knot={k} pen={role(k.act, drawing, "knot")} />
+                <Knot knot={k} answer={answer} pen={role(k.act, drawing, "knot")} />
               </g>
             ))}
         </g>

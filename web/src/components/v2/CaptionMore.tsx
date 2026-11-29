@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useMore } from "./useMore";
 
 export function CaptionMore({ lead, children }: { lead: ReactNode; children: ReactNode }) {
-  const more = useMore({ words: "long" });
+  const more = useMore();
   return (
     <span className={`caption-more${more.open ? " is-open" : ""}`}>
       {lead} {more.rest(children)}

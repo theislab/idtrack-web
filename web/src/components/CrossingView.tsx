@@ -8,7 +8,7 @@ import type { ModelCandidate, ModelNode, ModelStep, PathModel } from "../lib/pat
 import { databaseLabel } from "../lib/databases";
 import { nodeKindWords } from "../lib/pathReading";
 import { GlyphSwatch } from "./figure/glyphs";
-import type { Glyph } from "./figure/glyph";
+import { answerHue, type Glyph } from "./figure/glyph";
 import { IdMenu, SymbolOf, type IdContext } from "./IdMenu";
 
 /** The candidates drawn: the best, at most this many. */
@@ -66,7 +66,10 @@ function Chain({ candidate, model, context }: { candidate: ModelCandidate; model
               </span>
             ) : null}
             <span className={`crossing__node ${last ? "crossing__node--answer" : ""}`}>
-              <GlyphSwatch glyph={glyphOfNode(node, last)} />
+              <GlyphSwatch
+                glyph={glyphOfNode(node, last)}
+                {...(glyphOfNode(node, last) === "final" ? { hue: answerHue(model.result.final_database) } : {})}
+              />
               <span className="crossing__id">
                 <IdMenu id={node?.label ?? id} release={model.result.to_release} context={context} strong={last} />
                 {node?.api.kind === "ensembl_gene" ? (
