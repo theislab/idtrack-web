@@ -39,27 +39,27 @@
 /* ---- The journeys, Explore's first figure (components/explore/Journeys.tsx) ------------------------------------- */
 
 /* The figure's room: the window less the page's head, the tabs and the primer's line, within bounds (it never grows
-   with the figure):
-   the frame within it holds the drawing and its caption; the filter stands under the room, below the first screen. */
-.journeys-story__figure {
+   with the figure). The plate fills it: the drawing takes the room less the signature line at rest, and what the
+   line's "More" unfolds goes under it (the room then grows, the drawing does not). The filter stands under the room,
+   below the first screen. */
+.journeys-story__room {
+  --journeys-room: clamp(22rem, calc(100svh - var(--masthead-height) - 18.5rem), 40rem);
+
   position: relative;
   min-width: 0;
-  height: clamp(22rem, calc(100svh - var(--masthead-height) - 18.5rem), 40rem);
-  margin: 0;
+  min-height: var(--journeys-room);
 }
 
-.journeys-story__frame {
+.journeys-story__sizer {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 12px;
+  inset: 0 0 auto;
+  height: var(--journeys-room);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .journeys-story__plot {
   position: relative;
-  flex: none;
 }
 
 .journeys-story__failed {
@@ -68,15 +68,11 @@
 }
 
 /* With "Draw all", the figure grows with its rows instead of filling a room. */
-.journeys-story__figure--all {
-  height: auto;
+.journeys-story__room--all {
+  min-height: 0;
 }
 
-.journeys-story__figure--all .journeys-story__frame {
-  position: static;
-}
-
-/* Under the caption: a quiet filter of the journeys drawn and "Draw all". */
+/* Under the plate: a quiet filter of the journeys drawn and "Draw all". */
 .journeys-story__tools {
   margin-top: var(--space-5);
   display: flex;
@@ -121,32 +117,11 @@
   }
 }
 
-/* The key of the journeys, a hover card at the end of the caption's claim: its marks, then the sets with the
-   databases each reads and answers in. */
-.journeys-story__key .fig-legend {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-3);
-  max-width: none;
-}
-
+/* The key of the journeys holds, after its marks, the sets with the databases each reads and answers in. */
 .journeys-story__sets {
   margin: 0;
   padding-left: var(--space-4);
   font-size: var(--text-xs);
-  color: var(--ink-2);
-}
-
-.journeys-story__caption {
-  margin: 0;
-  max-width: 72ch;
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  color: var(--ink-3);
-}
-
-.journeys-story__caption em,
-.journeys-story__caption .mono {
   color: var(--ink-2);
 }
 
@@ -188,8 +163,8 @@
 }
 
 @media (max-width: 760px) {
-  .journeys-story__figure {
-    height: clamp(28rem, 72svh, 36rem);
+  .journeys-story__room {
+    --journeys-room: clamp(28rem, 72svh, 36rem);
   }
 
   .journeys-story__list:not(.visually-hidden) {

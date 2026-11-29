@@ -21,6 +21,8 @@ import { handoffsOf, MAPPING_WORDS } from "../src/lib/explore/handoffs";
 import { historyColumns } from "../src/lib/explore/history";
 import { ensemblSteps } from "../src/lib/path/steps";
 import { storiesOf } from "../src/lib/explore/gallery";
+import { journeySets } from "../src/lib/home/journeys";
+import { filterChoices, rankedSets } from "../src/lib/home/useJourneys";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
 import { data, expectAccessible, shot } from "./helpers";
 
@@ -576,8 +578,8 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
   await answered.first().focus();
   await expect(page.locator(".jr-names text").first()).toBeVisible();
   // Its key is a hover card.
-  await page.getByRole("button", { name: "Key: reading the journeys" }).click();
-  await expect(page.getByRole("list", { name: "The marks of the journeys" })).toBeVisible();
+  await page.locator(".journeys-story").getByRole("button", { name: "Key of the figure" }).click();
+  await expect(page.getByRole("region", { name: "Key of the figure" })).toContainText("split or merge");
   await page.keyboard.press("Escape");
   // "Draw all" draws every journey; the filter keeps those of one kind.
   const all = page.getByRole("button", { name: /^Draw all \d+/ });
@@ -594,6 +596,18 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
     })
     .toBe(total);
   expect(total).toBeGreaterThanOrEqual(drawn);
+  // The filter offers a kind only where a journey of this graph is of it: each choice keeps one or more.
+  const showcase = (await (
+    await page.request.get(`/api/v1/organisms/${data.organism}/showcase`)
+  ).json()) as ShowcaseResponse;
+  const offered = filterChoices(rankedSets(journeySets(showcase)));
+  const radios = page.getByRole("radiogroup", { name: "Journeys drawn" }).getByRole("radio");
+  await expect(radios).toHaveCount(offered.length > 1 ? offered.length : 0);
+  for (const radio of await radios.all()) {
+    await radio.click();
+    await expect(figure.locator(".jr-row").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Draw all [1-9]\d*|Fit to the screen)$/ })).toBeVisible();
+  }
   await page.getByRole("radio", { name: "Back in time" }).click();
   for (const row of await figure.locator(".jr-row").all()) await expect(row).toHaveClass(/jr-row--back/);
   await shot(page, info, "32-explore-journeys");

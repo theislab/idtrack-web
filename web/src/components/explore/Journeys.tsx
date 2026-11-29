@@ -6,7 +6,6 @@
 // away.
 import { Suspense, useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { StepGlyph } from "../figure/glyphs";
-import { HoverCard } from "../v2/HoverCard";
 import { Segmented } from "../v2/Segmented";
 import type { GraphDescription } from "../../api/types";
 import { databaseLabel, isEnsembl } from "../../lib/databases";
@@ -19,16 +18,15 @@ import {
   type Journey,
   type LegendMark,
 } from "../../lib/home/journeys";
-import { filteredSets, rankedSets, setDatabases, type JourneyFilter } from "../../lib/home/useJourneys";
+import { filterChoices, filteredSets, rankedSets, setDatabases, type JourneyFilter } from "../../lib/home/useJourneys";
 import { CONVOLUTION_WORDS, journeyStepsText } from "../../lib/path/steps";
 import { lazyPart } from "../../lib/lazyPart";
 import { organismName } from "../../lib/organismNames";
 import { useShowcase } from "../../lib/showcase";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { ErrorPanel } from "../ErrorPanel";
-import { FigureLegend, type LegendEntry } from "../figure/Legend";
-import { CaptionMore } from "../v2/CaptionMore";
-import { Mono } from "../ui";
+import type { LegendEntry } from "../figure/Legend";
+import { Plate } from "../figure/Plate";
 import type { JourneysDrawn } from "./JourneysFigure";
 
 // The drawing is its own chunk, asked for at once (beside the showcase), so that its frame stands before the journeys
@@ -128,6 +126,32 @@ function useHeight<T extends HTMLElement>() {
   return [ref, height] as const;
 }
 
+/** The height of the plate's signature line at rest, in the room `ref` holds: measured while "More" is folded and
+ *  kept while it is open, so that what "More" unfolds goes under the line and never changes what the figure draws. */
+function useSignHeight() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const room = ref.current;
+    if (!room) return;
+    const measure = () => {
+      const sign = room.querySelector<HTMLElement>(".plate__sign");
+      if (!sign || sign.querySelector(".plate__more")) return;
+      const next = Math.ceil(sign.getBoundingClientRect().height);
+      setHeight((h) => (h !== null && Math.abs(h - next) < 2 ? h : next));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    const sign = room.querySelector(".plate__sign");
+    if (sign) observer.observe(sign);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return [ref, height] as const;
+}
+
 /** A journey in words: its identifier, where it is read, its answer, its steps and its bridges (the figure's text
  *  alternative, and the list a reader can open). */
 function journeyWords(j: Journey): string {
@@ -141,6 +165,37 @@ function journeyWords(j: Journey): string {
   ].join(
     ", ",
   )} at release ${r.to_release}${m.backward ? ", walked back in time" : ""}, ${journeyStepsText(r)}${journeyClauses(j)}`;
+}
+
+/** The plate's claim: how many journeys are drawn, of how many kept (a filter) or held, or why none is. */
+function JourneysClaim({
+  state,
+  name,
+  count,
+}: {
+  state: "drawn" | "failed" | "none" | "waiting";
+  name: string;
+  count: { all: number; kept: number; drawn: number | null; filtered: boolean };
+}) {
+  const graph = (
+    <>
+      the <em>{name}</em> graph
+    </>
+  );
+  if (state === "failed") return <>The journeys of {graph}: not drawn, since the server did not give them</>;
+  if (state === "none") return <>This server holds no chosen journeys for {graph}</>;
+  if (state === "waiting") return <>The journeys of {graph}, drawn when they arrive</>;
+  const { all, kept, drawn, filtered } = count;
+  const of = filtered ? `${String(kept)} kept` : String(all);
+  return (
+    <>
+      {drawn !== null
+        ? `${String(drawn)} of the ${of}`
+        : `The ${filtered ? `${String(kept)} kept of the ${String(all)}` : String(all)}`}{" "}
+      journeys of {graph}
+      {drawn !== null ? ", the most convoluted first" : ""}
+    </>
+  );
 }
 
 /** The journeys of a graph, filling the room the stories give them. */
@@ -157,11 +212,11 @@ export function JourneysStory({ graph }: { graph: GraphDescription }) {
 function JourneysOf({ graph }: { graph: GraphDescription }) {
   const id = useId();
   const answer = useShowcase(graph.organism);
-  const [roomRef, roomHeight] = useHeight<HTMLDivElement>();
-  const [captionRef, captionHeight] = useHeight<HTMLElement>();
+  const [sizerRef, roomHeight] = useHeight<HTMLDivElement>();
+  const [roomRef, signHeight] = useSignHeight();
   const [drawn, setDrawn] = useState<JourneysDrawn | null>(null);
   const [listed, setListed] = useState(false);
-  const [filter, setFilter] = useState<JourneyFilter>("all");
+  const [chosen, setFilter] = useState<JourneyFilter>("all");
   const [drawAll, setDrawAll] = useState(false);
   // How a reader reaches a journey: by touch where the primary pointer cannot hover (the caption says so).
   const [touch] = useState(() => typeof window.matchMedia === "function" && window.matchMedia("(hover: none)").matches);
@@ -171,8 +226,11 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
     );
   }, []);
   const showcase = answer.state === "done" ? answer.answer.data : null;
-  // The sets ranked (the most convoluted journey of each first, the most branched set first), then filtered.
+  // The sets ranked (the most convoluted journey of each first, the most branched set first), then filtered: only by a
+  // kind this graph's journeys hold (a choice that would keep none is not offered).
   const ranked = showcase ? rankedSets(journeySets(showcase)) : null;
+  const choices = ranked ? filterChoices(ranked) : ["all" as const];
+  const filter = choices.includes(chosen) ? chosen : "all";
   const sets = ranked ? filteredSets(ranked, filter) : null;
   const all = ranked ? journeyList(ranked) : [];
   const kept = sets ? journeyList(sets) : [];
@@ -180,19 +238,66 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
   const endpoint = `GET /api/v1/organisms/${graph.organism}/showcase`;
   const first = graph.releases[0];
   const last = graph.snapshot_release;
-  // The figure fills the room less its caption and the air between them (its tools stand under the room).
-  const fit = roomHeight !== null && captionHeight !== null ? Math.max(160, roomHeight - captionHeight - 12 - 2) : null;
+  // The figure fills the room less its signature line at rest (what "More" unfolds goes under it, never into it).
+  const fit = roomHeight !== null && signHeight !== null ? Math.max(160, roomHeight - signHeight - 12 - 2) : null;
   const listId = `${id}-list`;
-  const some = drawn !== null && drawn.drawn < drawn.of;
+  // What the figure reported drawing, while it is of the journeys kept now.
+  const shown = drawn !== null && drawn.of === kept.length ? drawn : null;
+  const some = shown !== null && shown.drawn < shown.of;
   const filtered = filter !== "all";
-  const keyEntries = legendEntries(drawn?.marks ?? legendMarks(kept));
+  const keyEntries = legendEntries(shown?.marks ?? legendMarks(kept));
+  const claim = (
+    <JourneysClaim
+      state={showcase && all.length ? "drawn" : answer.state === "failed" ? "failed" : showcase ? "none" : "waiting"}
+      name={name}
+      count={{ all: all.length, kept: kept.length, drawn: some ? shown.drawn : null, filtered }}
+    />
+  );
+  const more =
+    showcase && all.length ? (
+      <>
+        Each is drawn along its best answer&apos;s path through releases {first}–{last}, as this server answered it when
+        it started. The journeys of a set share their request&apos;s parameters; {CONVOLUTION_WORDS}, and the sets by
+        their most convoluted journey. A journey&apos;s steps are those of its best answer&apos;s path, as the
+        answer&apos;s &quot;In words&quot; lists them. At rest the rows are drawn without their ids:{" "}
+        {touch
+          ? "tap a journey for its ids and steps, again to open it. "
+          : "point at a journey for its ids and steps; Enter or a click opens it. "}
+        <button
+          type="button"
+          className="journeys-story__list-toggle"
+          aria-expanded={listed}
+          aria-controls={listId}
+          onClick={() => {
+            setListed((o) => !o);
+          }}
+        >
+          {listed ? "Hide the list" : `Every one of the ${String(all.length)} in words`}
+        </button>
+      </>
+    ) : undefined;
+  const setsKey =
+    ranked?.length && showcase && all.length ? (
+      <>
+        <p className="cases-key__lead">The sets, with the databases each reads and answers in:</p>
+        <ul className="journeys-story__sets">
+          {ranked.map((set, s) => (
+            <li key={s}>{setDatabases(set, graph.snapshot_release, setReading(set), databaseLabel)}</li>
+          ))}
+        </ul>
+      </>
+    ) : undefined;
   return (
     <>
-      <figure
-        className={`journeys-story__figure${drawAll ? " journeys-story__figure--all" : ""}`}
-        aria-describedby={`${id}-caption`}
-      >
-        <div className="journeys-story__frame" ref={roomRef}>
+      <div className={`journeys-story__room${drawAll ? " journeys-story__room--all" : ""}`} ref={roomRef}>
+        <div className="journeys-story__sizer" ref={sizerRef} aria-hidden="true" />
+        <Plate
+          claim={claim}
+          request={endpoint}
+          {...(showcase && all.length ? { legend: keyEntries } : {})}
+          {...(setsKey ? { keyExtra: setsKey } : {})}
+          {...(more ? { more } : {})}
+        >
           <div className="journeys-story__plot">
             {answer.state === "failed" ? (
               <div className="journeys-story__failed" style={fit !== null ? { minHeight: fit } : undefined}>
@@ -211,85 +316,18 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
               </Suspense>
             ) : null}
           </div>
-          <figcaption id={`${id}-caption`} className="fig-caption journeys-story__caption" ref={captionRef}>
-            {showcase && all.length ? (
-              <>
-                <CaptionMore
-                  lead={
-                    <>
-                      {drawn && some
-                        ? `${drawn.drawn} of the ${filtered ? `${kept.length} kept` : all.length}`
-                        : `The ${filtered ? `${kept.length} kept of the ${all.length}` : all.length}`}{" "}
-                      journeys of the <em>{name}</em> graph{some ? ", the most convoluted first" : ""}.
-                    </>
-                  }
-                >
-                  Each is drawn along its best answer&apos;s path through releases {first}–{last}, as this server
-                  answered it when it started (<Mono>{endpoint}</Mono>). The journeys of a set share their
-                  request&apos;s parameters; {CONVOLUTION_WORDS}, and the sets by their most convoluted journey. A
-                  journey&apos;s steps are those of its best answer&apos;s path, as the answer&apos;s &quot;In
-                  words&quot; lists them. At rest the rows are drawn without their ids:{" "}
-                  {touch
-                    ? "tap a journey for its ids and steps, again to open it. "
-                    : "point at a journey for its ids and steps; Enter or a click opens it. "}
-                  <button
-                    type="button"
-                    className="journeys-story__list-toggle"
-                    aria-expanded={listed}
-                    aria-controls={listId}
-                    onClick={() => {
-                      setListed((o) => !o);
-                    }}
-                  >
-                    {listed ? "Hide the list" : `Every one of the ${all.length} in words`}
-                  </button>
-                </CaptionMore>{" "}
-                <HoverCard
-                  className="cases-key journeys-story__key"
-                  triggerClassName="cases-key__button"
-                  label="Key: reading the journeys"
-                  trigger={<>Key</>}
-                >
-                  <FigureLegend entries={keyEntries} label="The marks of the journeys" />
-                  {ranked?.length ? (
-                    <>
-                      <p className="cases-key__lead">The sets, with the databases each reads and answers in:</p>
-                      <ul className="journeys-story__sets">
-                        {ranked.map((set, s) => (
-                          <li key={s}>{setDatabases(set, graph.snapshot_release, setReading(set), databaseLabel)}</li>
-                        ))}
-                      </ul>
-                    </>
-                  ) : null}
-                </HoverCard>
-              </>
-            ) : answer.state === "failed" ? (
-              <>
-                The journeys of the <em>{name}</em> graph, from <Mono>{endpoint}</Mono>: not drawn, since the server did
-                not give them.
-              </>
-            ) : showcase ? (
-              <>
-                This server holds no chosen journeys for the <em>{name}</em> graph (<Mono>{endpoint}</Mono> answered
-                none).
-              </>
-            ) : (
-              <>
-                The journeys of the <em>{name}</em> graph through releases {first}–{last}, from <Mono>{endpoint}</Mono>,
-                drawn when they arrive.
-              </>
-            )}
-          </figcaption>
-        </div>
-      </figure>
+        </Plate>
+      </div>
       <div className="journeys-story__tools" hidden={answer.state === "failed" || (showcase !== null && !all.length)}>
-        <Segmented
-          className="journeys-story__filter"
-          label="Journeys drawn"
-          value={filter}
-          onChange={setFilter}
-          options={FILTERS.map((f) => ({ value: f.value, label: f.label }))}
-        />
+        {choices.length > 1 ? (
+          <Segmented
+            className="journeys-story__filter"
+            label="Journeys drawn"
+            value={filter}
+            onChange={setFilter}
+            options={FILTERS.filter((f) => choices.includes(f.value)).map((f) => ({ value: f.value, label: f.label }))}
+          />
+        ) : null}
         <button
           type="button"
           className="journeys-story__all"
@@ -298,7 +336,7 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
             setDrawAll((d) => !d);
           }}
         >
-          {drawAll ? "Fit to the screen" : `Draw all ${kept.length}`}
+          {drawAll ? "Fit to the screen" : `Draw all ${String(kept.length)}`}
         </button>
       </div>
       {showcase ? (

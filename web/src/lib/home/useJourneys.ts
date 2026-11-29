@@ -189,6 +189,14 @@ export function filteredSets<T extends JourneySet>(sets: readonly T[], filter: J
     .map((set, s) => ({ ...set, journeys: set.journeys.map((j) => ({ ...j, set: s })) }));
 }
 
+/** The filters a reader is offered for these sets: every journey, then each kind that keeps at least one (a choice
+ *  that would empty the figure is not a choice), in the filter's order. */
+export function filterChoices(sets: readonly JourneySet[]): JourneyFilter[] {
+  const kinds: JourneyFilter[] = ["events", "bridges", "back", "databases"];
+  const journeys = sets.flatMap((set) => set.journeys);
+  return ["all", ...kinds.filter((k) => journeys.some((j) => keeps(k, j)))];
+}
+
 /** What a figure costs: the part that does not grow with its sets and rows, each set's words, and a row. */
 export interface JourneysCost {
   /** The bands' names, the events' lines and the axis. */

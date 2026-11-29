@@ -21,9 +21,9 @@ import {
   releaseFor,
   viewFrame,
 } from "../src/lib/explore/lineageView";
-import { conversions, description, fixture } from "./fixtures";
+import { conversions, description, fixture, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
 import { journeySets, setReading } from "../src/lib/home/journeys";
-import { rankedSets, setLabels, setWords } from "../src/lib/home/useJourneys";
+import { filterChoices, filteredSets, rankedSets, setLabels, setWords } from "../src/lib/home/useJourneys";
 import { graphsSentence } from "../src/lib/explore/facts";
 import { BANDS, graphsGeometry } from "../src/lib/explore/graphsField";
 import { groupedInteger } from "../src/lib/numbers";
@@ -305,5 +305,19 @@ describe("a set's label where its way is not known", () => {
     const reading = { databases: [], every: true, mixed: false };
     expect(setLabels([{ set: { from: null, to: 56, db: null }, reading, back: null }], 115)).toEqual(["to 56"]);
     expect(setLabels([{ set: { from: 101, to: 56, db: null }, reading, back: null }], 115)).toEqual(["back to 56"]);
+  });
+});
+
+describe("the journeys' filter offers only what keeps a journey", () => {
+  it("offers a kind only where a journey of the graph is of it, and every kind it offers keeps one", () => {
+    for (const organism of SHOWCASE_ORGANISMS) {
+      const sets = rankedSets(journeySets(showcaseOf(organism)));
+      const offered = filterChoices(sets);
+      expect(offered[0]).toBe("all");
+      for (const kind of ["events", "bridges", "back", "databases"] as const) {
+        const kept = filteredSets(sets, kind).flatMap((s) => s.journeys).length;
+        expect(offered.includes(kind), `${organism} ${kind}: ${String(kept)} kept`).toBe(kept > 0);
+      }
+    }
   });
 });

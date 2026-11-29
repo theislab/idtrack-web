@@ -31,7 +31,7 @@ function conversionsAsked(page: Page): string[] {
 
 /** Wait until the journeys' figure is drawn (or says why it is not). */
 async function figureDrawn(page: Page): Promise<void> {
-  await expect(page.locator(".journeys-story__caption")).not.toContainText("drawn when they arrive");
+  await expect(page.locator(".journeys-story .plate__sign")).not.toContainText("drawn when they arrive");
 }
 
 /** Every text of the journeys' figure lies inside its drawing and over none of its marks (the figure grammar's rule). */
@@ -76,10 +76,22 @@ test("Explore's journeys: the caption names the endpoint, the list says every jo
   const showcase = await showcaseOf(page, data.organism);
   const list = journeyList(rankedSets(journeySets(showcase)));
   if (list.length) {
-    await page.getByRole("button", { name: "More about this figure" }).first().click();
-    await expect(page.locator(".journeys-story__caption")).toContainText(
+    // The signature line names the request; "More" says how to read the figure and changes nothing it draws.
+    await expect(page.locator(".journeys-story .plate__sign")).toContainText(
       `GET /api/v1/organisms/${data.organism}/showcase`,
     );
+    const drawn = async () =>
+      page.evaluate(() => ({
+        rows: document.querySelectorAll(".journeys-story .journeys__svg [data-journey]").length,
+        height: Math.round(
+          document.querySelector(".journeys-story .journeys__svg")?.getBoundingClientRect().height ?? 0,
+        ),
+      }));
+    const before = await drawn();
+    await page.locator(".journeys-story").getByRole("button", { name: "More about this figure" }).click();
+    await expect(page.locator(".journeys-story .plate__more")).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(await drawn(), "opening More changes nothing the figure draws").toEqual(before);
     const words = page.getByRole("list", { name: "The journeys in words" }).locator("li");
     await expect(words).toHaveCount(list.length);
     for (const [j, journey] of list.entries())
@@ -158,8 +170,8 @@ async function figureAt(page: Page): Promise<string[]> {
     const found: string[] = [];
     const box = (s: string) => document.querySelector(s)?.getBoundingClientRect() ?? null;
     const svg = box(".journeys-story .journeys__svg");
-    const caption = box(".journeys-story__caption");
-    const frame = box(".journeys-story__frame");
+    const caption = box(".journeys-story .plate__sign");
+    const frame = box(".journeys-story__room");
     if (!svg || !caption || !frame) return ["the figure is not drawn"];
     const rows = [...document.querySelectorAll(".journeys-story .journeys__svg [data-journey]")];
     const named = rows.filter((g) => (g.getAttribute("aria-label") ?? "").trim().length > 0).length;
@@ -239,7 +251,7 @@ test("Explore's journeys: a showcase the server refuses is said in their place, 
   const place = page.locator(".journeys-story__failed");
   await expect(place).toBeVisible();
   await expect(place.getByRole("button", { name: /Try again in \d+ s/ })).toBeDisabled();
-  await expect(page.locator(".journeys-story__caption")).toContainText("not drawn");
+  await expect(page.locator(".journeys-story .plate__sign")).toContainText("not drawn");
   await expectAccessible(page);
   await shot(page, info, "44b-explore-showcase-refused");
 });

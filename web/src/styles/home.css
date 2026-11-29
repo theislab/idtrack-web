@@ -413,11 +413,6 @@
   fill: var(--ink-3);
 }
 
-/* The journeys' caption runs the figure's width, its claim and Key on one line where they fit. */
-.journeys-story__caption {
-  max-width: none;
-}
-
 /* A walk back in time: one arrowhead before its answer. */
 .jr-arrowhead {
   fill: none;
