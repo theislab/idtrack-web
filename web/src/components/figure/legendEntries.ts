@@ -24,28 +24,3 @@ const LIT = new Set<string>(["version", "event", "loop", "handoff", "read", "bri
 export function lightsOf(e: LegendEntry): string | undefined {
   return e.lights ?? (e.glyph && LIT.has(e.glyph) ? e.glyph : undefined);
 }
-
-/** The documentation's names of the glyphs, in the order a path is read (DESIGN.md, the glyph table). */
-const GLYPH_NAMES: [Glyph, string][] = [
-  ["form", "The release the identifier is read at, or an Ensembl form of it read as its gene"],
-  ["read", "An identifier read through an external database"],
-  ["version", "A new version or a replacement in Ensembl's history"],
-  ["event", "A split, a merge, or both"],
-  ["loop", "A re-mapping of a gene to itself"],
-  ["handoff", "A history step between two assemblies"],
-  ["bridge", "An id a bridge passes through (two genes carry it)"],
-  ["final", "The answer's id in the database asked"],
-  ["identity", "A gene that is its own answer"],
-];
-
-/** A Key's entries for the glyphs a figure draws (`drawn`: the kinds of its marks), in the order a path is read, each
- *  named in the documentation's words: generated from the marks, never a list kept by hand. */
-export function glyphEntries(drawn: Iterable<Glyph>, hue?: Partial<Record<Glyph, Hue>>): LegendEntry[] {
-  const present = new Set(drawn);
-  return GLYPH_NAMES.filter(([g]) => present.has(g)).map(([glyph, text]) => ({
-    key: glyph,
-    glyph,
-    text,
-    ...(hue?.[glyph] ? { hue: hue[glyph] } : {}),
-  }));
-}

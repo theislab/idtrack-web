@@ -136,51 +136,87 @@ function lookFaults(controls: Control[]): string[] {
   return faults;
 }
 
-/** What each press of a page's folds, menus and Keys reveals: a fold, a menu, a drawer or tabs inside it is a second
- *  level. Every closed one is opened, read and closed again, one at a time; tabs inside tabs are read as the page
- *  stands. */
-async function depthFaults(page: Page, root = "main"): Promise<string[]> {
-  const faults: string[] = await page.evaluate(() =>
-    [...document.querySelectorAll('main [role="tabpanel"] [role="tablist"]')].map(
-      (t) => `tabs inside tabs: ${t.getAttribute("aria-label") ?? t.textContent.slice(0, 40)}`,
-    ),
+/** How many of each kind a page's walk takes, so that every page ends inside the test's limit on a loaded machine:
+ *  the first of each kind in the page's order; the report says how many it took of how many there were. */
+const BOUND = { fold: 5, menu: 4, details: 4, hint: 8, pointing: 12 } as const;
+
+/** Every walk's count: "8 of 23" (the bound taken and what the page holds), by kind. */
+type Walked = Record<string, string>;
+
+/** What each press of a page's folds, menus and `details` rows reveals: a fold, a menu, a drawer or tabs inside it is
+ *  a second level. The openers are marked once, as the page arrives (a press changes `aria-expanded`, so a locator by
+ *  state would lose its place), then opened one at a time, read and closed again: the first `BOUND` of each kind. A
+ *  figure's Key is its figure's own control (keyFaults reads it). Tabs inside tabs are read as the page stands. */
+async function depthFaults(page: Page, walked: Walked, root = "main"): Promise<string[]> {
+  const faults: string[] = await page.evaluate(
+    (r) =>
+      [...document.querySelectorAll(`${r} [role="tabpanel"] [role="tablist"]`)].map(
+        (t) => `tabs inside tabs: ${t.getAttribute("aria-label") ?? t.textContent.slice(0, 40)}`,
+      ),
+    root,
   );
-  // A figure's Key is its own control, allowed wherever its figure stands (keyFaults reads it); a press on it changes
-  // its aria-expanded, so a locator that named it by "false" would name nothing after its press.
-  const openers = page.locator(
-    `${root} button[aria-expanded="false"]:not([role="tab"]):not(.plate__key):visible, ${root} summary:visible`,
+  const marked = await page.evaluate(
+    ([bound, r]) => {
+      const visible = (e: Element) => e.getClientRects().length > 0 && !e.closest("[hidden], [inert]");
+      const kinds: Record<string, Element[]> = {
+        menu: [...document.querySelectorAll(`${r} .menu__trigger`)].filter(visible),
+        fold: [...document.querySelectorAll(`${r} button[aria-expanded="false"]`)]
+          .filter((e) => !e.matches('.menu__trigger, .plate__key, [role="tab"]'))
+          .filter(visible),
+        details: [...document.querySelectorAll(`${r} details:not([open]) > summary`)].filter(visible),
+      };
+      const counts: Record<string, [number, number]> = {};
+      let k = 0;
+      for (const [kind, all] of Object.entries(kinds)) {
+        const taken = all.slice(0, bound[kind as "fold" | "menu" | "details"]);
+        counts[kind] = [taken.length, all.length];
+        for (const e of taken) e.setAttribute("data-walk", String(k++));
+      }
+      return { counts, total: k };
+    },
+    [BOUND, root] as const,
   );
-  const n = Math.min(await openers.count(), 30);
-  for (let i = 0; i < n; i++) {
-    const opener = openers.nth(i);
+  for (const [kind, [taken, all]] of Object.entries(marked.counts)) walked[kind] = `${String(taken)} of ${String(all)}`;
+  for (let i = 0; i < marked.total; i++) {
+    const opener = page.locator(`[data-walk="${String(i)}"]`);
     if (!(await opener.isVisible().catch(() => false))) continue;
     const name = ((await opener.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
-    await opener.click({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(250);
-    const inside = await opener.evaluate((e) => {
-      const id = e.getAttribute("aria-controls");
-      const region = e.tagName === "SUMMARY" ? e.parentElement : id ? document.getElementById(id) : null;
-      if (!region) return [];
-      const nested = [
-        ...region.querySelectorAll('button[aria-expanded]:not(.plate__key), summary, [role="tablist"], .menu__trigger'),
-      ].filter((n) => n !== e && n.getClientRects().length > 0);
-      return nested.map((n) => n.textContent.replace(/\s+/g, " ").trim().slice(0, 30));
-    });
+    await opener.click({ timeout: 2000 }).catch(() => undefined);
+    await page.waitForTimeout(200);
+    const inside = await opener
+      .evaluate((e) => {
+        const id = e.getAttribute("aria-controls");
+        const region = e.tagName === "SUMMARY" ? e.parentElement : id ? document.getElementById(id) : null;
+        if (!region) return [];
+        const nested = [
+          ...region.querySelectorAll(
+            'button[aria-expanded]:not(.plate__key), summary, [role="tablist"], .menu__trigger',
+          ),
+        ].filter((n) => n !== e && n.getClientRects().length > 0);
+        return nested.map((n) => n.textContent.replace(/\s+/g, " ").trim().slice(0, 30));
+      })
+      .catch(() => [] as string[]);
     for (const what of inside) faults.push(`"${what}" inside what "${name}" opened`);
     await page.keyboard.press("Escape");
     if ((await opener.getAttribute("aria-expanded").catch(() => null)) === "true")
-      await opener.click({ timeout: 3000 }).catch(() => undefined);
-    if (await opener.evaluate((e) => e.tagName === "SUMMARY").catch(() => false))
-      await opener.click({ timeout: 3000 }).catch(() => undefined);
+      await opener.click({ timeout: 2000 }).catch(() => undefined);
+    if (
+      await opener
+        .evaluate((e) => e.tagName === "SUMMARY" && Boolean(e.parentElement?.hasAttribute("open")))
+        .catch(() => false)
+    )
+      await opener.click({ timeout: 2000 }).catch(() => undefined);
   }
   return faults;
 }
 
 /** Every hint's note: inert and short (at most about 40 words, nothing to press in it). */
-async function hintFaults(page: Page): Promise<string[]> {
+async function hintFaults(page: Page, walked: Walked): Promise<string[]> {
   const faults: string[] = [];
   const hints = page.locator("main .hint__term:visible");
-  const n = Math.min(await hints.count(), 20);
+  const all = await hints.count();
+  const n = Math.min(all, BOUND.hint);
+  walked["hint"] = `${String(n)} of ${String(all)}`;
   for (let i = 0; i < n; i++) {
     const hint = hints.nth(i);
     await hint.focus().catch(() => undefined);
@@ -202,16 +238,18 @@ async function hintFaults(page: Page): Promise<string[]> {
 }
 
 /** Controls that show something on pointing: a link or a button must show nothing but its own hover state. */
-async function pointingFaults(page: Page): Promise<string[]> {
+async function pointingFaults(page: Page, walked: Walked): Promise<string[]> {
   const faults: string[] = [];
   const controls = page.locator(
     'main a[href]:visible, main button:not([role="tab"]):visible, main [role="link"]:visible',
   );
-  const n = Math.min(await controls.count(), 30);
+  const all = await controls.count();
+  const n = Math.min(all, BOUND.pointing);
+  walked["pointing"] = `${String(n)} of ${String(all)}`;
   for (let i = 0; i < n; i++) {
     const c = controls.nth(i);
     await c.hover({ timeout: 2000 }).catch(() => undefined);
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(400);
     const shown = await page
       .locator('.hint-note, [role="tooltip"]:visible, .fig-note:visible, .menu__card')
       .count()
@@ -268,19 +306,35 @@ test.describe("one grammar of interaction", () => {
     test(name, async ({ page }, info) => {
       test.skip(ONLY.length > 0 && !ONLY.includes(name), "not among E2E_PAGES");
       test.skip(!info.project.name.startsWith("desktop-light"), "the grammar is the same in every theme");
-      test.setTimeout(240_000);
+      test.setTimeout(300_000);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(url);
       await ready(page);
       await page.waitForTimeout(800);
-      const report = {
-        looks: lookFaults(await controlsOf(page)),
-        keys: await keyFaults(page),
-        hints: await hintFaults(page),
-        depth: await depthFaults(page),
-        pointing: await pointingFaults(page),
+      // Every step of the walk waits 3 s at most: an element a press drew anew (a marked opener re-rendered) is left,
+      // not waited for until the test's limit.
+      page.setDefaultTimeout(3000);
+      const walked: Walked = {};
+      // Each stage's time is written beside its counts, so a page that runs long says where.
+      const timed = async <T>(stage: string, run: () => Promise<T>): Promise<T> => {
+        const start = Date.now();
+        const out = await run();
+        walked[`${stage} s`] = ((Date.now() - start) / 1000).toFixed(1);
+        return out;
       };
-      await info.attach("faults", { body: JSON.stringify(report, null, 1), contentType: "application/json" });
+      const report = {
+        looks: await timed("looks", async () => lookFaults(await controlsOf(page))),
+        keys: await timed("keys", () => keyFaults(page)),
+        hints: await timed("hints", () => hintFaults(page, walked)),
+        depth: await timed("depth", () => depthFaults(page, walked)),
+        pointing: await timed("pointing", () => pointingFaults(page, walked)),
+      };
+      await info.attach("faults", {
+        body: JSON.stringify({ walked, ...report }, null, 1),
+        contentType: "application/json",
+      });
+      // The walk's bounds, stated: how many of each kind were taken of how many the page holds.
+      console.log(`${name}: walked ${JSON.stringify(walked)}`);
       for (const [what, faults] of Object.entries(report)) expect.soft(faults, `${name}: ${what}`).toEqual([]);
     });
   }

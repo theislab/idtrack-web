@@ -22,6 +22,7 @@ import { useFold } from "../v2/fold";
 import { KeyGlyph } from "./KeyGlyph";
 import { setKeysOpen, useKeysOpen } from "./keyState";
 import { cutRequest } from "./labels";
+import { useWidth } from "./useWidth";
 import { FigureLegend } from "./Legend";
 import type { LegendEntry } from "./legendEntries";
 
@@ -30,8 +31,8 @@ export interface PlateProps {
   claim: ReactNode;
   /** The request the picture was drawn from, as Copy gives it (`GET /api/v1/organisms/homo_sapiens/showcase`). */
   request: string;
-  /** The figure's own legend, one entry for each kind of mark it draws (generated from its marks: `glyphEntries`, or
-   *  the path drawing's entries); "Key" opens it (none, and no `keyExtra`: the plate has no Key, a defect where it
+  /** The figure's own legend, one entry for each kind of mark it draws (generated from its marks: the path drawing's
+   *  entries, `pathKeyOf`, or a figure's own from the `Mark`s it draws); "Key" opens it (none, and no `keyExtra`: the plate has no Key, a defect where it
    *  draws marks). */
   legend?: LegendEntry[];
   /** What the Key holds besides the legend's entries (a figure's own legend component, its sets, its scale). */
@@ -87,7 +88,9 @@ export function Plate({
 }: PlateProps) {
   const ruleRef = useViewName("release-rule", rule !== undefined);
   const fold = useFold();
-  const cut = cutRequest(request);
+  // The request is cut to the room of its line (the signature line's width): it never wraps.
+  const { ref: signRef, width: signWidth } = useWidth<HTMLElement>(1232);
+  const cut = cutRequest(request, signWidth);
   const figure = useRef<HTMLElement>(null);
   const legendId = useId();
   const open = useKeysOpen();
@@ -134,7 +137,7 @@ export function Plate({
           {rule}
         </div>
       ) : null}
-      <figcaption className="plate__sign">
+      <figcaption className="plate__sign" ref={signRef}>
         {hasKey ? (
           <button
             type="button"

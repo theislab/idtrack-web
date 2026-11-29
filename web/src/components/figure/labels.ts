@@ -186,38 +186,56 @@ export function placeYears(
   return placeLabels(ordered, { bounds, gap: YEAR_GAP });
 }
 
-/** The most characters of a request on the signature line; a longer one is cut (`cutRequest`). */
-const REQUEST_ROOM = 72;
-
 /** A parameter that is a switch of how the answer was read (`explain=true`, `allow_bridges=false`), never what names
  *  the picture's source. */
 const SWITCH = /=(true|false)$/;
 
-/** A request cut to `room` characters where it can be, keeping what names the picture's source: first its switches go
- *  (`&…` marks that some went), then the middle of its path (`GET …/homo_sapiens/convert?…`); the identifier, the
- *  releases, a database asked and every other value stay whole, however long the line becomes. A request without a
- *  query is cut in its middle (its start, the method and the endpoint, and its end stay). The whole request is on the
- *  line's title, for a screen reader, and in Copy. */
-export function cutRequest(request: string, room = REQUEST_ROOM): string {
-  if (request.length <= room) return request;
+/** The parameters that name a picture's source: the identifier or name asked, the releases, the database asked. */
+const NAMING = /^(id|identifier|name|gene|from|to|release|from_release|to_release|db|final_database|from_database)=/;
+
+/** Drop the parameters a query does not keep (`keep`), marking the drop with "…". */
+function keepParams(request: string, keep: (p: string) => boolean): string {
   const at = request.indexOf("?");
-  if (at < 0) {
-    const head = Math.ceil((room - 1) * 0.62);
-    const tail = room - 1 - head;
-    return `${request.slice(0, head)}…${request.slice(request.length - tail)}`;
-  }
-  const path = request.slice(0, at);
+  if (at < 0) return request;
   const params = request.slice(at + 1).split("&");
-  const kept = params.filter((p) => !SWITCH.test(p));
-  const query = kept.join("&") + (kept.length < params.length ? (kept.length ? "&…" : "…") : "");
-  const whole = `${path}?${query}`;
-  if (whole.length <= room) return whole;
-  // The path's middle: the method, then its last two parts (the organism and the endpoint).
-  const space = path.indexOf(" ");
-  const method = space < 0 ? "" : path.slice(0, space);
-  const address = space < 0 ? path : path.slice(space + 1);
-  const parts = address.split("/").filter(Boolean);
-  if (parts.length <= 2) return whole;
-  const short = `…/${parts.slice(-2).join("/")}`;
-  return `${method ? `${method} ` : ""}${short}?${query}`;
+  const kept = params.filter((p) => p === "…" || keep(p));
+  if (kept.length === params.length) return request;
+  const marked = kept.filter((p) => p !== "…");
+  return `${request.slice(0, at)}?${[...marked, "…"].join("&")}`;
+}
+
+/** A request cut to the room it has on its line (`room`, px, measured in the figures' monospaced face at 11 px), so
+ *  that it never wraps. What goes, in this order, until it fits: the switches (`explain=true`), the method word
+ *  ("GET"), the API's base (`/api/v1` as "…"), the path's middle (`…/organisms/` as "…/"), the parameters that name
+ *  no source (`limit=1500`), then the endpoint's name; the organism, the identifier, the releases and a database
+ *  asked stay. Where even they do not fit (a conversion's request on a phone) the rest is cut in its middle, its
+ *  start (the organism) and its end (the releases) kept. "…" marks every cut; the whole request is for a screen
+ *  reader, and in Copy. */
+export function cutRequest(request: string, room: number): string {
+  const fits = (text: string) => textWidth(text) <= room;
+  if (fits(request)) return request;
+  const steps: ((text: string) => string)[] = [
+    (t) => keepParams(t, (p) => !SWITCH.test(p)),
+    (t) => t.replace(/\b(GET|POST|PUT|PATCH|DELETE) /g, ""),
+    (t) => t.replace(/\/api\/v1(?=\/|$|\s)/g, "…"),
+    (t) => t.replace(/…\/organisms\//g, "…/"),
+    (t) => keepParams(t, (p) => NAMING.test(p)),
+    (t) => t.replace(/(…\/[^/?\s]+)\/[^?\s]+(?=\?)/g, "$1/…"),
+  ];
+  let text = request;
+  for (const step of steps) {
+    text = step(text);
+    if (fits(text)) return text;
+  }
+  // Still too long (a conversion's request on a phone): cut in its middle, so that its start (the organism) and its
+  // end (the releases) stay.
+  const chars = Math.max(8, Math.floor(room / (MONO_ADVANCE * FIG_TEXT)));
+  const middle = (whole: string, n: number) => {
+    const head = Math.ceil((n - 1) * 0.5);
+    return `${whole.slice(0, head)}…${whole.slice(whole.length - (n - 1 - head))}`;
+  };
+  // The path with the organism whole, the query cut in its middle where the path leaves it room.
+  const at = text.indexOf("?") + 1;
+  if (at > 0 && chars - at >= 8) return text.slice(0, at) + middle(text.slice(at), chars - at);
+  return middle(text, chars);
 }

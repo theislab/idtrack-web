@@ -6,10 +6,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { cutRequest } from "../src/components/figure/labels";
+import { cutRequest, textWidth } from "../src/components/figure/labels";
 import { Plate } from "../src/components/figure/Plate";
 import { setKeysOpen } from "../src/components/figure/keyState";
-import { glyphEntries } from "../src/components/figure/legendEntries";
 import { CaptionMore } from "../src/components/v2/CaptionMore";
 import { Skeleton } from "../src/components/ui";
 import { light, litKey, litProps, unlight, useLit, UNLIT_MS } from "../src/lib/lit";
@@ -149,11 +148,6 @@ describe("a plate", () => {
     expect(key.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("names, from the marks a figure draws, one entry for each kind, in the order a path is read", () => {
-    const entries = glyphEntries(["final", "event", "form", "event", "version"]);
-    expect(entries.map((e) => e.glyph)).toEqual(["form", "version", "event", "final"]);
-  });
-
   it("sets a control of its figure above the drawing", () => {
     const { container } = render(
       <Plate claim="A walk" request="GET /a" controls={<button type="button">Replay the path</button>}>
@@ -190,31 +184,65 @@ describe("a plate", () => {
     for (const m of rules) expect(m[2], m[1]).not.toMatch(drawn);
   });
 
-  it("cuts a long request by its switches first, then its path's middle, and keeps what names the source", () => {
+  it("cuts a long request to its room in order: switches, the method, the API's base, the path's middle, other parameters", () => {
     const answer =
       "GET /api/v1/organisms/homo_sapiens/convert?identifier=ENSG00000258574&from_release=64&to_release=48&explain=true&allow_bridges=true";
-    const cut = cutRequest(answer);
-    // The identifier and both releases stay whole; the switches go first, marked by "&…".
+    // The switches go first, marked by "&…"; the rest whole where it then fits.
+    expect(cutRequest("GET /api/v1/organisms/sus_scrofa/convert?identifier=afp&explain=true", 1232)).toBe(
+      "GET /api/v1/organisms/sus_scrofa/convert?identifier=afp&explain=true",
+    );
+    const cut = cutRequest(answer, 600);
     for (const kept of ["identifier=ENSG00000258574", "from_release=64", "to_release=48", "homo_sapiens/convert"])
       expect(cut).toContain(kept);
     expect(cut).not.toContain("explain");
-    expect(cut).toBe("GET …/homo_sapiens/convert?identifier=ENSG00000258574&from_release=64&to_release=48&…");
-    // A database asked is a value, never a switch: it stays.
-    expect(cutRequest(request, 40)).toContain("db=Ensembl%20gene");
-    expect(cutRequest(request, 40)).toContain("id=ENSG00000258574");
-    // Where the switches alone make the room, the path stays whole.
-    expect(cutRequest("GET /api/v1/organisms/sus_scrofa/convert?identifier=afp&explain=true")).toBe(
-      "GET /api/v1/organisms/sus_scrofa/convert?identifier=afp&explain=true",
+    // On a phone's line: the method word goes, then the base, then the path's middle.
+    expect(cutRequest("GET /api/v1/organisms/homo_sapiens/lineages?limit=1500", 288)).toBe(
+      "…/homo_sapiens/lineages?limit=1500",
     );
-    expect(cutRequest("GET /api/v1/organisms/sus_scrofa/convert?identifier=afp&explain=true", 60)).toBe(
-      "GET /api/v1/organisms/sus_scrofa/convert?identifier=afp&…",
+    expect(cutRequest("GET /api/v1/organisms/macaca_fascicularis/lineages?limit=1500", 288)).toBe(
+      "…/macaca_fascicularis/lineages?…",
     );
     // A request without a query is cut in its middle, its start and end kept.
     const plain = `idtrack-reproducibility ${"0".repeat(40)}: results/index.tsv`;
-    const short = cutRequest(plain, 40);
+    const short = cutRequest(plain, 40 * 0.64 * 11);
     expect(short).toHaveLength(40);
     expect(short.endsWith("index.tsv")).toBe(true);
-    expect(cutRequest("GET /api/v1/organisms")).toBe("GET /api/v1/organisms");
+    expect(cutRequest("GET /api/v1/organisms", 288)).toBe("GET /api/v1/organisms");
+  });
+
+  it("never wraps: every request a plate signs fits its line at 288, 328, 358 and 1232 px, for every organism", () => {
+    const organisms = ["homo_sapiens", "mus_musculus", "sus_scrofa", "macaca_mulatta", "macaca_fascicularis"];
+    const signed = (o: string) => [
+      `GET /api/v1/organisms/${o}/lineages?limit=1500`,
+      `GET /api/v1/organisms/${o}/lineages?limit=40`,
+      `GET /api/v1/organisms/${o}/lineages?id=ENSMFAG00000012345`,
+      `GET /api/v1/organisms/${o}/convert?identifier=ENSMFAG00000012345.2&from_release=64&to_release=115&explain=true&allow_bridges=true`,
+      `GET /api/v1/organisms/${o}/convert?identifier=ENSMFAG00000012345&to_release=115&final_database=HGNC%20Symbol`,
+      `GET /api/v1/organisms/${o}/genes-named?name=INS&release=98`,
+      `POST /api/v1/organisms/${o}/convert/batch`,
+      `GET /api/v1/organisms/${o}/showcase`,
+      `GET /api/v1/organisms/${o}/history`,
+      `GET /api/v1/organisms/${o}/databases`,
+      `GET /api/v1/organisms/${o} · GET /api/v1/version`,
+      "GET /api/v1/organisms/{organism}/lineages?limit=1500",
+      "GET /api/v1/organisms",
+      "idtrack-reproducibility 59e5691: results/index.tsv",
+    ];
+    for (const o of organisms)
+      for (const request of signed(o))
+        for (const width of [288, 328, 358, 1232]) {
+          const room = width;
+          const text = cutRequest(request, room);
+          expect(textWidth(text), `${request} at ${String(width)} px: ${text}`).toBeLessThanOrEqual(room);
+          // What names the source stays: the organism always; the identifier and the releases wherever the line
+          // holds them with it (a conversion's whole request is longer than a phone's line: its middle is cut).
+          if (request.includes(`/${o}`)) expect(text, text).toContain(o);
+          const naming = (request.split("?")[1] ?? "")
+            .split("&")
+            .filter((p) => /^(id|identifier|name|from_release|to_release|release|final_database)=/.test(p));
+          if (textWidth(`…/${o}/…?${naming.join("&")}`) <= room)
+            for (const kept of naming) expect(text, text).toContain(kept);
+        }
   });
 });
 
