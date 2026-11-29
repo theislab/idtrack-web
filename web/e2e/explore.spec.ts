@@ -899,3 +899,56 @@ test("in forced colours of a dark scheme an organism's strip and its History fie
     expect(seen.coloured / seen.inked, `${address}: pixels of a colour of the site`).toBeLessThan(0.01);
   }
 });
+
+test("History: a lineage worker that never answers ends in the field drawn on the page, and the wait ends", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  // The worker loads and never posts: the page's bound stops it and lays the lineages out itself.
+  await page.route(/lineageWorker[^/]*\.js(\?.*)?$/, (route) =>
+    route.fulfill({ contentType: "text/javascript", body: 'self.addEventListener("message", () => {});' }),
+  );
+  await page.goto(`/organisms/${data.organism}?tab=history`);
+  await expect(page.getByRole("application", { name: /^The lineages of [\d  ,]+ gene ids of the/ })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.locator(".lineage-field__box canvas")).toHaveCount(1);
+  await expect(page.locator(".mast__wait")).not.toHaveAttribute("data-wait", "on", { timeout: 15_000 });
+});
+
+test("History: the field holds its drawing while another tab is shown, and a return draws nothing again", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    const w = window as unknown as { painted: number };
+    w.painted = 0;
+    const put = CanvasRenderingContext2D.prototype.putImageData;
+    CanvasRenderingContext2D.prototype.putImageData = function (this: CanvasRenderingContext2D, ...args: never[]) {
+      if (this.canvas.classList.contains("lineage-field__canvas")) w.painted += 1;
+      return put.apply(this, args as never);
+    } as typeof put;
+  });
+  await page.goto(`/organisms/${data.organism}?tab=history`);
+  const field = page.locator(".lineage-field__box");
+  await expect(field).toHaveAttribute("data-mode", /webgl2|canvas2d/, { timeout: 30_000 });
+  const painted = () => page.evaluate(() => (window as unknown as { painted: number }).painted);
+  // Drawn whole (the count no longer grows).
+  let before = -1;
+  await expect
+    .poll(
+      async () => {
+        const now = await painted();
+        const settled = now === before;
+        before = now;
+        return settled;
+      },
+      { timeout: 30_000, intervals: [1000] },
+    )
+    .toBe(true);
+  await page.getByRole("tab", { name: "Composition" }).click();
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(field).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(await painted()).toBe(before);
+});

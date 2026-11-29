@@ -584,3 +584,31 @@ test("no page asks anything of another site before the visitor's consent", async
   }
   expect([...elsewhere]).toEqual([]);
 });
+
+test("the canvas plates print: the 404's ended thread and an organism's strip, in ink on white, in either theme", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  /** Whether a plate's canvas holds ink (dark pixels on the white of print). */
+  const inked = (selector: string) =>
+    page.locator(selector).evaluate((canvas: HTMLCanvasElement) => {
+      const context = canvas.getContext("2d");
+      if (!context || !canvas.width) return 0;
+      const d = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let dark = 0;
+      for (let i = 0; i < d.length; i += 4) if ((d[i + 3] ?? 0) > 128 && (d[i] ?? 255) < 110) dark++;
+      return dark;
+    });
+  for (const [address, selector] of [
+    ["/nothing-here", ".notfound__plate canvas"],
+    [`/organisms/${data.organism}`, ".ostrip canvas"],
+  ] as const) {
+    await page.emulateMedia({ media: "screen" });
+    await page.goto(address);
+    await expect(page.locator(selector)).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(2000);
+    // Print media applied, and the plate read at once: it is drawn again in one pass, never in slices.
+    await page.emulateMedia({ media: "print" });
+    expect(await inked(selector)).toBeGreaterThan(50);
+  }
+});
