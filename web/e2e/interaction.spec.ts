@@ -45,6 +45,8 @@ interface Control {
   caret: boolean;
   out: boolean;
   arrow: boolean;
+  /** The site's one main action that leads to its page (the home's): a filled box whose words end in →. */
+  primary: boolean;
 }
 
 /** The controls of `root` (the page's `main`, or a part of the shell) and their looks (what the eye reads before
@@ -105,6 +107,7 @@ function controlsOf(page: Page, root = "main", skip = ""): Promise<Control[]> {
           caret: e.textContent.trim().endsWith("▾"),
           out: /^https?:\/\//.test(href) && !href.startsWith(location.origin),
           arrow: e.textContent.includes("↗"),
+          primary: e.classList.contains("button--primary") && e.textContent.trim().endsWith("→"),
         });
       }
       return out;
@@ -117,6 +120,7 @@ function controlsOf(page: Page, root = "main", skip = ""): Promise<Control[]> {
 function lookFaults(controls: Control[]): string[] {
   const faults: string[] = [];
   for (const c of controls) {
+    if (c.primary && c.kind === "link") continue;
     if (c.dotted && c.kind !== "hint") faults.push(`a dotted underline on a ${c.kind}: ${c.where}`);
     if (c.solid && c.kind !== "link") faults.push(`a solid underline on a ${c.kind}: ${c.where}`);
     if (c.kind === "link" && !c.solid) faults.push(`a link without its solid underline: ${c.where}`);

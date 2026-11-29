@@ -735,9 +735,18 @@
    in the context's ink, the entry in hand in ink; its room held while the showcase's answers come. */
 .palette__thread {
   flex: none;
+  display: flex;
+  justify-content: flex-end;
   align-self: center;
-  width: 96px;
+  width: 160px;
   height: 20px;
+}
+
+/* On a phone the row's words take its width: an identifier is never broken beside a drawing. */
+@media (max-width: 640px) {
+  .palette__thread {
+    display: none;
+  }
 }
 
 .palette__thread .sketch {

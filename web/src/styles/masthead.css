@@ -274,9 +274,12 @@
 
 /* The organism in view: a menu (Menu.tsx), its look the menu's own: a box ending in ▾; its list in a menu's card (a
    sheet from the bottom on a phone). At the tools' height. */
-.org-chip__button {
+.org-chip__button.menu__trigger {
   max-width: 100%;
   min-height: 36px;
+  border-color: var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
   white-space: nowrap;
   font-size: var(--text-sm);
 }
@@ -473,7 +476,7 @@
 /* The narrowest phones (up to 360 px): the tools a little tighter, so that the server's dot, the organism, the palette,
    the theme and the menu stand inside the page's 16 px edges (each still a target of 36 px). */
 @media (max-width: 360px) {
-  .org-chip__button {
+  .org-chip__button.menu__trigger {
     padding: 0 var(--space-2);
   }
 

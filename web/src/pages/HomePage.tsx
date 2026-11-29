@@ -101,7 +101,8 @@ export function HomePage() {
             to={href("/convert", current ? { organism: current.organism } : {})}
             className="button button--primary hero2__primary"
           >
-            Convert an identifier
+            {/* The site's one main action, a filled box that leads to its page: its arrow says it leads on. */}
+            Convert an identifier<span aria-hidden="true">&nbsp;→</span>
           </Link>
           <a href={docsPage()} className="hero2__secondary">
             Read the documentation

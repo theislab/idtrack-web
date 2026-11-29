@@ -48,7 +48,7 @@ import { Absent, Mono, TableFrame } from "./ui";
 import { Drawer } from "./v2/Drawer";
 import "../styles/load-panel.css";
 
-const CHART_H = 104;
+const CHART_H = 140;
 const PAD = { right: 8, top: 10, bottom: 20 };
 /** The advance of a figure of the axes' labels (the monospaced face at 11 px), so that the labels stand in a gutter
  *  of their own width, inside the drawer's edge. */

@@ -1047,13 +1047,18 @@ test.describe("the palette's threads", () => {
     const rows = page.locator(".palette__option", { has: page.locator(".palette__thread") });
     await expect(rows).toHaveCount(showcase.cases.length);
     await expect(rows.locator("svg.sketch").first()).toBeVisible();
-    // Each thread is its own case's: its lanes are stable ids of its answer's path, 96 by 20 px.
+    // Each thread is its own case's: its lanes are stable ids of its answer's path, 96 (or, for a longer walk, 160) by
+    // 20 px.
     for (const [i, c] of showcase.cases.entries()) {
       const row = rows.nth(i);
       await expect(row.locator(".palette__detail")).toHaveText(c.query.identifier);
       const sketch = row.locator("svg.sketch");
+      // No case with a path leaves its place empty: a walk too long for 96 px has 160.
+      await expect(sketch).toHaveCount(c.result.path ? 1 : 0);
       if (!(await sketch.count())) continue;
-      expect(await sketch.evaluate((s) => [s.getAttribute("width"), s.getAttribute("height")])).toEqual(["96", "20"]);
+      expect(["96,20", "160,20"]).toContain(
+        await sketch.evaluate((s) => `${s.getAttribute("width") ?? ""},${s.getAttribute("height") ?? ""}`),
+      );
       await expect(sketch.locator(".pd-knot")).toHaveCount(
         lineageOf(c.result as unknown as ConversionResult)?.knots.length ?? 0,
       );

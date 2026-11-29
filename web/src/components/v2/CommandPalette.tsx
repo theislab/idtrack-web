@@ -41,6 +41,8 @@ import { href, navigate } from "../../lib/router";
 import { fromShowcase, useShowcaseQueries } from "../../lib/showcase";
 import { LANGUAGES } from "../../lib/apiExamples";
 import { PathSketch } from "../figure/PathSketch";
+import { layoutPath } from "../../lib/path/layout";
+import { lineageOf } from "../../lib/path/lineage";
 import { requestTheme } from "../../lib/theme";
 import { EXIT_MS, exitMoves } from "./useExit";
 
@@ -500,13 +502,25 @@ function visitCommand(organism: string | null, showcase: ShowcaseResponse | null
   ];
 }
 
-/** An entry's thread at the right of its row: the answer's best path in miniature, 96 by 20 px, in the context's ink
- *  (the entry in hand in ink, palette's stylesheet); its room held while the showcase's answers come, and empty where
- *  the answer has no path to draw. Its words are the row's: the sketch is hidden from a screen reader. */
+/** The miniature's box: 96 by 20 px, or 160 px wide where 96 is too narrow for the walk's marks to stand apart (the
+ *  path grammar's rule for a longer walk); `null` where neither holds them. */
+function threadWidth(result: ConversionResult): number | null {
+  const lineage = lineageOf(result);
+  if (!lineage) return null;
+  for (const width of [96, 160]) if (!layoutPath(lineage, { scale: "mini", width, height: 20 }).tight) return width;
+  return null;
+}
+
+/** An entry's thread at the right of its row: the answer's best path in miniature, drawn by the path engine as every
+ *  miniature of the site is, in ink (the entry in hand as the others); its room (160 px, the longer walk's) held while
+ *  the showcase's answers come, so that nothing moves when they arrive; a shorter walk stands at its right.
+ *  Its words are the row's: the sketch is hidden from a screen reader. Not on a phone, where the row's words take its
+ *  width (palette's stylesheet). */
 function Thread({ result }: { result: ConversionResult | null }) {
+  const width = result ? threadWidth(result) : null;
   return (
     <span className="palette__thread">
-      {result ? <PathSketch result={result} width={96} height={20} tone="context" /> : null}
+      {result && width !== null ? <PathSketch result={result} width={width} height={20} /> : null}
     </span>
   );
 }
