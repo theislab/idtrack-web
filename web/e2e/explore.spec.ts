@@ -119,11 +119,15 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
   await expect(page.locator(".bench__graphs")).toContainText(
     all ? "Measured on the graphs this server holds" : "Measured on other graphs",
   );
-  // The tools: each task's rows as the generated file holds them.
+  // The tools: each task a row that opens to its claim, its numbers and its table, the rows as the generated file
+  // holds them.
   await page.getByRole("tab", { name: "Other tools" }).click();
-  const tools = page.getByRole("region", { name: "Tools against IDTrack on the same lines" });
   for (const task of Object.keys(BENCHMARKS.tools.tasks)) {
-    await page.getByRole("radio", { name: new RegExp(`^${task} `) }).click();
+    const row = page
+      .locator(".tool-tasks > li")
+      .filter({ has: page.getByRole("button", { name: new RegExp(`^${task} `) }) });
+    await row.getByRole("button", { name: new RegExp(`^${task} `) }).click();
+    const tools = row.getByRole("region", { name: "Tools against IDTrack on the same lines" });
     await expect(tools.locator("tbody tr")).toHaveCount(BENCHMARKS.tools.tools.filter((t) => t.task === task).length);
     const apart = BENCHMARKS.tools.tools
       .filter((t) => t.task === task)

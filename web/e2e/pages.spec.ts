@@ -538,9 +538,9 @@ test("Explore: the graphs side by side, then one graph: assemblies, composition,
   // The build: the digest short, whole one press away; the file's SHA-256 whole, as the file's name (on a phone in its
   // row).
   await page.getByRole("tab", { name: "Build" }).click();
-  await page.getByRole("button", { name: /^Content digest .*: the whole digest$/ }).click();
+  // The content digest whole, with its copy button.
   await expect(page.getByText(graph?.content_digest ?? "-", { exact: true })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Copy content digest" })).toBeVisible();
   const fileRow = page.getByRole("button", {
     name: /^(How it was checked, and how to rebuild it|Check a graph file of yours)/,
   });
