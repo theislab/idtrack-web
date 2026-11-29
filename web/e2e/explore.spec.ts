@@ -402,6 +402,14 @@ test("Organism: the database matrix holds its room until its rows come; its fold
   const lines = page.getByRole("list", { name: "The matrix, one database a line" }).locator("li");
   await expect(lines.first()).toBeAttached();
   expect(Math.abs(((await frame.boundingBox())?.height ?? 0) - before)).toBeLessThan(1);
+  // A run of releases is a thread, never thicker than the path's 3 px.
+  const weights = await page
+    .locator(".dbm__svg .dbm__run")
+    .evaluateAll((runs) =>
+      runs.map((r) => (r instanceof SVGLineElement ? parseFloat(getComputedStyle(r).strokeWidth) : 99)),
+    );
+  expect(weights.length).toBeGreaterThan(0);
+  expect(Math.max(...weights)).toBeLessThanOrEqual(3);
   const matrix = (await (await page.request.get(`/api/v1/organisms/${data.organism}/databases`)).json()) as {
     releases: number[];
     databases: { releases: number[] }[];

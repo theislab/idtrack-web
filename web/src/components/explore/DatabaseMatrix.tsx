@@ -348,13 +348,13 @@ export function DatabaseMatrix({
                     />
                   ) : null}
                   {runs(d.releases).map(([a, b]) => (
-                    <rect
+                    // A run of releases is a thread of the path's weight (3 px), never a bar.
+                    <line
                       key={a}
-                      x={scale.x(a - 0.5) + 0.5}
-                      y={stripY(i) - 2}
-                      width={Math.max(1, scale.x(b + 0.5) - scale.x(a - 0.5) - 1)}
-                      height={4}
-                      rx={1}
+                      x1={scale.x(a - 0.5) + 0.5}
+                      x2={scale.x(a - 0.5) + 0.5 + Math.max(1, scale.x(b + 0.5) - scale.x(a - 0.5) - 1)}
+                      y1={stripY(i)}
+                      y2={stripY(i)}
                       className="dbm__run"
                     />
                   ))}

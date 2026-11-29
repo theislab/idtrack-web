@@ -493,7 +493,8 @@
 }
 
 .dbm__run {
-  fill: var(--ink-2);
+  stroke: var(--ink-2);
+  stroke-width: var(--thread-3);
 }
 
 .dbm__focus {
@@ -788,7 +789,10 @@
 }
 
 @media (forced-colors: active) {
-  .dbm__run,
+  .dbm__run {
+    stroke: CanvasText;
+  }
+
   .counts__dot,
   .bar-cell__bar {
     fill: CanvasText;

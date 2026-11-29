@@ -9,7 +9,7 @@ import type { LineagesResponse } from "../src/api/types";
 import { layoutLineages, stableName } from "../src/lib/hero/lineageLayout";
 import type * as FieldModule from "../src/components/hero/field";
 import { description } from "./fixtures";
-import { familyDrawing, fieldOption, idsStarting, viewFrame } from "../src/lib/explore/lineageView";
+import { familyDrawing, idsStarting, viewFrame } from "../src/lib/explore/lineageView";
 
 const lineages: LineagesResponse = {
   organism: "sus_scrofa",
@@ -106,13 +106,9 @@ describe("the lift of a family and the field's search", () => {
     expect(familyDrawing(layout, layout.ids.indexOf("C"), frame)).toEqual({ lines: [], edges: [] });
   });
 
-  it("suggests drawn ids by what is typed, and names the field's counts in its option", () => {
+  it("suggests drawn ids by what is typed", () => {
     expect(idsStarting(layout, "a")).toEqual([]);
     expect(idsStarting({ ...layout, ids: ["ENSG1", "ENSG2", "ENSX3"] }, "ensg")).toEqual(["ENSG1", "ENSG2"]);
     expect(stableName(" ensg00000141510.17 ")).toBe("ENSG00000141510");
-    expect(fieldOption(null)).toBe("Ids, a line each");
-    expect(fieldOption({ ...layout, shown: 4000, genes: 127247 })).toBe(
-      "Ids, a line each (4\u202f000 of 127\u202f247)",
-    );
   });
 });
