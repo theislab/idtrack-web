@@ -55,7 +55,7 @@ function kindOf(step: PathStep): MarkKind {
 }
 
 /** The marks of a list of steps on the release axis (a history step halfway between its two releases). */
-export function marksOf(steps: readonly PathStep[], to: number): JourneyMark[] {
+function marksOf(steps: readonly PathStep[], to: number): JourneyMark[] {
   return steps.map((step, i) => {
     const at =
       step.old_release !== null && step.new_release !== null
@@ -70,13 +70,7 @@ export function journeyModel(result: ConversionResult): JourneyModel | null {
   if (!best.length || result.from_release === null || !result.path) return null;
   const from = result.from_release;
   const to = result.to_release;
-  const marks: JourneyMark[] = bestSteps(result).map((step, i) => {
-    const at =
-      step.old_release !== null && step.new_release !== null
-        ? (step.old_release + step.new_release) / 2
-        : (step.release ?? to);
-    return { step, number: i + 1, kind: kindOf(step), at };
-  });
+  const marks = marksOf(bestSteps(result), to);
   const crossings: Crossing[] = [];
   const read = result.from_databases.filter((d) => !isEnsembl(d));
   if (read.length) crossings.push({ at: from, databases: read, role: "read" });

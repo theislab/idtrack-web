@@ -276,18 +276,20 @@ interface SetParameters {
 /** What sets one set apart from the others of its figure, in at most four words, the label drawn over its rows (its
  *  whole wording, `setWords`, is in the key and in each of its journeys' notes): read in another database ("from
  *  another database", "from 2 other databases"), else the way it walks and where to ("back to 48", "forward to
- *  115"). Where two sets of the figure would read alike, each says the releases it joins instead ("from 64 to 115",
+ *  115"; where the way is not known, neither from its journeys' answers nor from its releases, only where to: "to
+ *  56"). Where two sets of the figure would read alike, each says the releases it joins instead ("from 64 to 115",
  *  "inferred release to 115" where the release read is the one IDTrack infers). */
 export function setLabels(
-  sets: readonly { set: SetParameters; reading: SetReading; back: boolean }[],
+  sets: readonly { set: SetParameters; reading: SetReading; back: boolean | null }[],
   snapshot: number,
 ): string[] {
   const to = (s: SetParameters) => s.to ?? snapshot;
-  const backward = (s: SetParameters, back: boolean) => back || (s.from !== null && to(s) < s.from);
+  const backward = (s: SetParameters, back: boolean | null) => back ?? (s.from === null ? null : to(s) < s.from);
   const first = sets.map(({ set, reading, back }) => {
     const n = reading.databases.length;
     if (n && !reading.mixed) return n === 1 ? "from another database" : `from ${String(n)} other databases`;
-    return `${backward(set, back) ? "back" : "forward"} to ${String(to(set))}`;
+    const way = backward(set, back);
+    return `${way === null ? "" : way ? "back " : "forward "}to ${String(to(set))}`;
   });
   return first.map((label, i) => {
     if (first.indexOf(label) === first.lastIndexOf(label)) return label;

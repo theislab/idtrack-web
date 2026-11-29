@@ -26,6 +26,7 @@ import { OrganismStrip } from "../components/explore/OrganismStrip";
 import { stripScale } from "../lib/explore/strip";
 import { loadLineageLayout } from "../lib/hero/lineageLoad";
 import { FactsStrip } from "../components/explore/FactsStrip";
+import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Plate } from "../components/figure/Plate";
 import {
   caseMarks,
@@ -279,6 +280,7 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
   const { ref, width } = useWidth<HTMLDivElement>(900);
   if (!organisms.length) return null;
   const scale = releaseScale(releases, 4, width - 8);
+  const years = useYearRow(releases, width);
   return (
     <section className="explore-panel" aria-labelledby="graphs-history">
       <PanelHead id="graphs-history" title="Ensembl's id history, release by release" />
@@ -303,8 +305,8 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
         keyExtra={<HistoryLegend genes={false} kept={false} />}
         rule={
           <div className="idh-rows__axis" ref={ref} aria-hidden="true">
-            <svg width={width} height={26}>
-              <ReleaseTicks scale={scale} y={2} releases={releases} />
+            <svg width={width} height={26 + (years.length ? YEAR_ROW : 0)}>
+              <ReleaseTicks scale={scale} y={2} releases={releases} years={years} />
             </svg>
           </div>
         }
@@ -1026,6 +1028,15 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
   const tab = location.search.get("tab") ?? initial ?? "composition";
   const fieldShown = tab === "history" && historyView === "lineages";
   const scale = stripScale(d.releases, width);
+  const years = useYearRow(d.releases, width);
+  const headRule = (
+    <>
+      <svg className="ostrip__axis" width={width} height={26 + (years.length ? YEAR_ROW : 0)} aria-hidden="true">
+        <ReleaseTicks scale={scale} y={2} releases={d.releases} bounds={[0, width]} years={years} />
+      </svg>
+      <AssemblyNames description={d} assemblies={assemblies} handoffs={handoffs} />
+    </>
+  );
   return (
     <div className="page page--organism">
       <header className="page-head">
@@ -1035,54 +1046,47 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
         <p className="lede">{graphFacts(d, genes)}</p>
       </header>
 
-      <section className="organism-figure" aria-label="The graph and its assemblies" ref={plateRef}>
-        <Plate
-          claim={
-            layout ? (
+      <section className="organism-figure" aria-labelledby="organism-figure" ref={plateRef}>
+        <h2 id="organism-figure" className="visually-hidden">
+          The graph and its assemblies
+        </h2>
+        {fieldShown ? (
+          // While the History tab shows the field, the strip's place holds the rule and the names alone.
+          <div className="organism-figure__rule">{headRule}</div>
+        ) : (
+          <Plate
+            claim={
               <>
-                {groupedInteger(layout.shown)} of the {groupedInteger(layout.genes)} gene ids of the{" "}
-                <em>{organismName(d.organism)}</em> graph
+                The <em>{organismName(d.organism)}</em> graph&apos;s gene ids, each a line over its releases
               </>
-            ) : (
+            }
+            request={`GET /api/v1/organisms/${d.organism}/lineages?limit=${String(STRIP_LIMIT)}`}
+            more={
               <>
-                The gene ids of the <em>{organismName(d.organism)}</em> graph
+                A line is a gene id over the releases at which a version of it is active; behind the lines, each
+                assembly over the releases it serves, a dashed hairline where it changes.{" "}
+                {layout
+                  ? `${groupedInteger(layout.shown)} of the graph's ${groupedInteger(layout.genes)} gene ids are drawn: `
+                  : ""}
+                the graph&apos;s lineages as this server holds them ready (its first {groupedInteger(STRIP_LIMIT)} gene
+                ids, whole families), laid out as the home&apos;s picture lays them out and seen square on. The
+                assemblies stand in the order they serve releases; the assembly that serves a release is the one whose
+                annotation counts there. An identifier exists at a release only on the assembly that serves it; an
+                identifier of an earlier assembly converts to the gene of the assembly that serves the target release,
+                through Ensembl&apos;s history across the assembly change (
+                <a href={docsPage("concepts.html#concept-releases-assemblies")}>IDTrack&apos;s documentation</a>). Each
+                name under the rule opens its assembly&apos;s facts: its key, the releases it serves and holds, the
+                change from the assembly before it with whether Ensembl maps it, and its external databases. In
+                IDTrack&apos;s words: <Prose text={docs.assemblyMapping.lead} />{" "}
+                <a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>
               </>
-            )
-          }
-          request={`GET /api/v1/organisms/${d.organism}/lineages?limit=${String(STRIP_LIMIT)}`}
-          keyExtra={
-            <ul className="fig-legend">
-              <li>A line: a gene id, over the releases at which a version of it is active</li>
-              <li>Behind the lines, each assembly over the releases it serves; a dashed hairline where it changes</li>
-            </ul>
-          }
-          more={
-            <>
-              The graph&apos;s lineages as this server holds them ready (its first {groupedInteger(STRIP_LIMIT)} gene
-              ids, whole families), laid out as the home&apos;s picture lays them out and seen square on. The assemblies
-              stand in the order they serve releases; the assembly that serves a release is the one whose annotation
-              counts there. An identifier exists at a release only on the assembly that serves it; an identifier of an
-              earlier assembly converts to the gene of the assembly that serves the target release, through
-              Ensembl&apos;s history across the assembly change (
-              <a href={docsPage("concepts.html#concept-releases-assemblies")}>IDTrack&apos;s documentation</a>). Each
-              name under the rule opens its assembly&apos;s facts: its key, the releases it serves and holds, the change
-              from the assembly before it with whether Ensembl maps it, and its external databases. In IDTrack&apos;s
-              words: <Prose text={docs.assemblyMapping.lead} />{" "}
-              <a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>
-            </>
-          }
-          rule={
-            <>
-              <svg className="ostrip__rule" width={width} height={26} aria-hidden="true">
-                <ReleaseTicks scale={scale} y={2} releases={d.releases} bounds={[0, width]} />
-              </svg>
-              <AssemblyNames description={d} assemblies={assemblies} handoffs={handoffs} />
-            </>
-          }
-          summary={`The ${organismName(d.organism)} graph's gene ids as lines over its releases ${String(d.releases[0] ?? "")} to ${String(d.releases[d.releases.length - 1] ?? "")}, on the bands of its ${String(assemblies.length)} assemblies.`}
-        >
-          {fieldShown ? null : <OrganismStrip description={d} layout={layout} width={width} />}
-        </Plate>
+            }
+            rule={headRule}
+            summary={`The ${organismName(d.organism)} graph's gene ids as lines over its releases ${String(d.releases[0] ?? "")} to ${String(d.releases[d.releases.length - 1] ?? "")}, on the bands of its ${String(assemblies.length)} assemblies.`}
+          >
+            <OrganismStrip description={d} layout={layout} width={width} />
+          </Plate>
+        )}
       </section>
 
       <Tabs

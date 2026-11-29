@@ -38,7 +38,7 @@ type ShowcaseCase = ShowcaseResponse["cases"][number];
 
 /** The life of a gene the answer reaches nothing from: its id and the releases at which it exists (its `active`
  *  ranges, read by converting the identifier at the release it is read at). */
-export interface SketchLife {
+interface SketchLife {
   gene: string;
   active: [number, number | null][];
 }

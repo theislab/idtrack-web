@@ -506,10 +506,11 @@ describe("the kinds of the cases", () => {
     expect(about.textContent).toContain(KIND_TEXT.tie.concept);
     expect(screen.getByRole("link", { name: "Open the answer" })).toBeTruthy();
     for (const c of tie.candidates.filter((c) => c.best)) expect(about.textContent).not.toContain(c.target);
-    // The small figure is drawn once the page has painted what comes first.
+    // The small figure is the answer's thread in miniature, named by what it draws.
     await waitFor(() => {
-      expect(document.querySelector(".case-sketch svg[role=img]")?.getAttribute("aria-label")).toContain(tie.query_id);
+      expect(document.querySelector(".case__drawing[role=img]")?.getAttribute("aria-label")).toContain(tie.query_id);
     });
+    expect(document.querySelector(".case__drawing svg.sketch")).not.toBeNull();
   });
 
   it("state every kind's concept, with its documentation's link, in at most 60 words", () => {

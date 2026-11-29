@@ -520,9 +520,12 @@ export function JourneysFigure({
 
   // Each set is labelled by what sets it apart (at most four words, `setLabels`); its whole wording is in the key and in
   // each of its journeys' notes.
-  const walksBack = (set: JourneySet) =>
-    set.journeys.length > 0 && set.journeys.every((j) => j.model?.backward ?? false);
-  const wording = allSets.map((set) => setWords(set, graph.snapshot_release, setReading(set), walksBack(set)));
+  // Whether a set's journeys walk back in time, from their answers (null where none of them has one to read).
+  const walksBack = (set: JourneySet): boolean | null => {
+    const read = set.journeys.flatMap((j) => (j.model ? [j.model.backward] : []));
+    return read.length ? read.every(Boolean) : null;
+  };
+  const wording = allSets.map((set) => setWords(set, graph.snapshot_release, setReading(set), walksBack(set) ?? false));
   // The labels are wrapped by their measured length once the page's styles apply: a reader's own text spacing (WCAG
   // 1.4.12) widens them, and the figure then wraps them to more lines rather than running them out of its box.
   const texts = setLabels(
@@ -532,10 +535,14 @@ export function JourneysFigure({
   const { probe, spread } = useTextSpread(texts.reduce((a, b) => (b.length > a.length ? b : a), ""));
   const allLines = texts.map((text) => wrapWords(text, (width - 8) / spread, FIG_TEXT, "sans"));
 
+  // The row of years under the axis takes its room out of the figure's: the rows fill what is left.
+  const years = useYearRow(graph.releases, width);
+  const yearRoom = years.length ? YEAR_ROW : 0;
+  const rowsFit = fit - yearRoom;
   // The journeys the room holds, chosen by the one rule; then the events among them.
   const sets = chooseJourneys(
     allSets,
-    drawAll ? Number.MAX_SAFE_INTEGER : fit,
+    drawAll ? Number.MAX_SAFE_INTEGER : rowsFit,
     { head: headHeight(1), set: (s) => setHeight(allLines[s]?.length ?? 1), row: ROW },
     narrow && !drawAll ? PHONE_ROWS : Infinity,
   );
@@ -556,13 +563,12 @@ export function JourneysFigure({
     sets: sets.map((s) => s.journeys.length),
     setLines: setLines.map((l) => l.length),
     events: events.length ? 1 : 0,
-    fit: drawAll ? 0 : fit,
+    fit: drawAll ? 0 : rowsFit,
   });
 
   // Until the journeys arrive, the frame fills the room: the bands from their names to the axis.
-  const bottom = waiting ? Math.max(g.bottom, fit - 34) : g.bottom;
-  const years = useYearRow(releases, width);
-  const height = (waiting ? bottom + 34 : g.height) + (years.length ? YEAR_ROW : 0);
+  const bottom = waiting ? Math.max(g.bottom, rowsFit - 34) : g.bottom;
+  const height = (waiting ? bottom + 34 : g.height) + yearRoom;
   const axisY = bottom + 4;
 
   const marks = legendMarks(list);

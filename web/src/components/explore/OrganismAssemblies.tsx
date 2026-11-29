@@ -1,5 +1,5 @@
-// An organism's assemblies under its head figure's release rule: one row of quiet names, each with the releases it
-// serves ("primary" a word after the primary one), each a press that opens its facts (its key, the releases it serves
+// An organism's assemblies under its head figure's release rule: one row of quiet names (the releases each serves are
+// its band over the rule, and its facts; "primary" a word after the primary one), each a press that opens its facts (its key, the releases it serves
 // and holds data at, the change from the assembly before it with whether Ensembl maps it, its external databases
 // whole) in one expandable under the row. Every value is the api's.
 import { useId, useState } from "react";
@@ -69,8 +69,8 @@ function AssemblyFacts({ a, handoff: h }: { a: AssemblyDescription; handoff: Han
 /** The releases an assembly serves, in a few characters ("48–54"), or that it serves none. */
 const servesText = (a: AssemblyDescription) => (a.serves.length ? releaseRanges(a.serves) : "no release");
 
-/** The assemblies as one row of quiet names, each with the releases it serves ("primary" a word after the primary
- *  one), each a press that opens its facts in one expandable under the row; a second press, or another name, closes
+/** The assemblies as one row of quiet names ("primary" a word after the primary one; the releases each serves are
+ *  said to a screen reader in its name), each a press that opens its facts in one expandable under the row; a second press, or another name, closes
  *  it. */
 export function AssemblyNames({
   description: d,
@@ -99,8 +99,8 @@ export function AssemblyNames({
                 setOpen((o) => (o === a.assembly ? null : a.assembly));
               }}
             >
-              <span className="anames__assembly mono">{a.name ?? String(a.assembly)}</span>{" "}
-              <span className="anames__serves mono">{servesText(a)}</span>
+              <span className="anames__assembly mono">{a.name ?? String(a.assembly)}</span>
+              <span className="visually-hidden"> serves {servesText(a)}</span>
               {a.assembly === d.primary_assembly ? <span className="anames__primary">, primary</span> : null}
             </button>
           </li>

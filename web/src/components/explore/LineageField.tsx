@@ -132,6 +132,8 @@ function FieldView({
   const field = useRef<Field | null>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [view, setView] = useState<[number, number]>([0, 1]);
+  const viewNow = useRef(view);
+  viewNow.current = view;
   // The id the address names, lifted at once where it is drawn.
   const askedIndex = asked === null ? -1 : idIndex(layout, asked);
   const [picked, setPicked] = useState<Picked | null>(() =>
@@ -177,6 +179,10 @@ function FieldView({
     f.element.setAttribute("aria-hidden", "true");
     field.current = f;
     setMode(f.mode);
+    // Placed before it is inked: the still draws on the first ink it is given, in the place it then has.
+    const room = element.getBoundingClientRect();
+    if (room.width > 0 && room.height > 0)
+      f.resize(room.width, room.height, viewFrame(room.width, room.height, viewNow.current));
     f.setColours(inks(element));
     const measure = () => {
       const { width, height } = element.getBoundingClientRect();

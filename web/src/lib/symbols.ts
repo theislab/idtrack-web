@@ -35,7 +35,7 @@ const held = new Map<string, Promise<Symbols | null>>();
 const SYMBOLS_MAX = 200;
 
 /** The symbols of `genes` at `release` (one batch request, held for the page's session). */
-export function symbolsOf(
+function symbolsOf(
   organism: string,
   release: number,
   genes: readonly string[],

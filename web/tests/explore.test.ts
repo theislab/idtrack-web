@@ -299,3 +299,11 @@ describe("Explore's graphs as fields", () => {
     }
   });
 });
+
+describe("a set's label where its way is not known", () => {
+  it("says only where to, never a way its answers do not show", () => {
+    const reading = { databases: [], every: true, mixed: false };
+    expect(setLabels([{ set: { from: null, to: 56, db: null }, reading, back: null }], 115)).toEqual(["to 56"]);
+    expect(setLabels([{ set: { from: 101, to: 56, db: null }, reading, back: null }], 115)).toEqual(["back to 56"]);
+  });
+});

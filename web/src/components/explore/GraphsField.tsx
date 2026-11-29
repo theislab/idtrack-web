@@ -18,6 +18,7 @@ import { groupedInteger } from "../../lib/numbers";
 import { commonName, organismName } from "../../lib/organismNames";
 import { href, navigate } from "../../lib/router";
 import { useRequest } from "../../lib/useRequest";
+import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { exposeClock, readInks, reducedMotion, STEPPED, watchTheme, watchVisible } from "../hero/canvas";
 import { bandAt, bandLift, bandsPlace, createBands, fieldAt, type Bands, type FieldPlace } from "../hero/field";
 import { ReleaseTicks } from "../figure/axis";
@@ -56,6 +57,7 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
   const answer = useBandLayouts(graphs);
   const { ref, width } = useWidth<HTMLDivElement>(1200);
   const geometry = graphsGeometry(width, graphs);
+  const years = useYearRow(geometry.scale.releases, width);
   const first = geometry.scale.first;
   const last = geometry.scale.last;
   const layouts = answer.state === "done" ? answer.answer.data : null;
@@ -85,8 +87,14 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
         </>
       }
       rule={
-        <svg className="gfield__rule" width={width} height={26} aria-hidden="true">
-          <ReleaseTicks scale={geometry.scale} y={2} releases={geometry.scale.releases} bounds={[0, width]} />
+        <svg className="gfield__axis" width={width} height={26 + (years.length ? YEAR_ROW : 0)} aria-hidden="true">
+          <ReleaseTicks
+            scale={geometry.scale}
+            y={2}
+            releases={geometry.scale.releases}
+            bounds={[0, width]}
+            years={years}
+          />
         </svg>
       }
       summary={`${claim}: each graph a band of its gene ids as lines over the releases, on one axis.`}
@@ -165,6 +173,7 @@ function BandsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the place is a function of the width and the graphs
     [width, graphs],
   );
+  const sizeRef = useRef({ width, height: geometry.height, place });
   const [picked, setPicked] = useState<BandPick | null>(null);
   const [focused, setFocused] = useState(false);
 
@@ -184,6 +193,8 @@ function BandsView({
       },
     });
     picture.current = made;
+    // Placed before it is inked: the still draws on the first ink it is given, in the place it then has.
+    if (sizeRef.current.width > 0) made.resize(sizeRef.current.width, sizeRef.current.height, sizeRef.current.place);
     made.setColours(readInks(element));
     const stopVisible = watchVisible(element, (on) => {
       made.setRunning(on);
@@ -208,7 +219,8 @@ function BandsView({
   }, [layouts]);
 
   useEffect(() => {
-    picture.current?.resize(width, geometry.height, place);
+    sizeRef.current = { width, height: geometry.height, place };
+    if (width > 0) picture.current?.resize(width, geometry.height, place);
   }, [width, geometry.height, place]);
 
   // The line picked is lifted (its family in full ink).

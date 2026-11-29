@@ -44,7 +44,7 @@
 .journeys-story__figure {
   position: relative;
   min-width: 0;
-  height: clamp(22rem, calc(100svh - var(--masthead-height) - 23rem), 40rem);
+  height: clamp(22rem, calc(100svh - var(--masthead-height) - 18.5rem), 40rem);
   margin: 0;
 }
 
@@ -1600,7 +1600,7 @@
   stroke-width: var(--thread-2);
 }
 
-.gfield__rule {
+.gfield__axis {
   display: block;
   overflow: visible;
 }
@@ -1661,7 +1661,7 @@
   stroke-width: var(--thread-2);
 }
 
-.ostrip__rule {
+.ostrip__axis {
   display: block;
   overflow: visible;
 }

@@ -33,6 +33,7 @@ export function OrganismStrip({
   const named = useViewName("field");
   const scale = stripScale(d.releases, width);
   const frame = flatFrame(scale.x(scale.first), scale.x(scale.last), STRIP.INSET, STRIP.HEIGHT - STRIP.INSET);
+  const sized = useRef({ width, frame });
   const [picked, setPicked] = useState<Picked | null>(null);
   const [focused, setFocused] = useState(false);
 
@@ -45,6 +46,8 @@ export function OrganismStrip({
     element.querySelector(".ostrip__bands")?.after(canvas);
     const made = createStrip(canvas, layout, { reduced: reducedMotion() });
     strip.current = made;
+    // Placed before it is inked: the still is drawn once it has both.
+    if (sized.current.width > 0) made.resize(sized.current.width, STRIP.HEIGHT, sized.current.frame);
     made.setColours(readInks(element));
     const stopTheme = watchTheme(() => {
       made.setColours(readInks(element));
@@ -58,7 +61,8 @@ export function OrganismStrip({
   }, [layout]);
 
   useEffect(() => {
-    strip.current?.resize(width, STRIP.HEIGHT, frame);
+    sized.current = { width, frame };
+    if (width > 0) strip.current?.resize(width, STRIP.HEIGHT, frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the frame is a function of the width and the releases
   }, [width, layout, d]);
 
