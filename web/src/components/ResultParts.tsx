@@ -1,5 +1,5 @@
 // Small parts the panels of a result share: the panel of the figure, codes with their meaning on focus, a match read
-// into its parts, a criterion's value.
+// into its parts, a value cut after six digits, a criterion's value.
 import type { ReactNode } from "react";
 import type { Candidate } from "../api/types";
 import { MATCH_WORDS } from "../lib/answerLinks";
@@ -113,17 +113,47 @@ export function Match({ match }: { match: string }) {
   );
 }
 
-/** The criterion's value of a candidate, typed, with the sort-key mark where the api gives no reading of its parts;
- *  what is said of the value itself (absent, a tuple as IDTrack gives it) a press or a pointing away, never a native
- *  title. How the criterion ranks is said once, by the criterion's name (`CriterionTerm`). */
-export function CriterionValue({ criterion, candidate }: { criterion: Criterion; candidate: Candidate }) {
-  const shown = criterionValue(criterion, candidate);
-  if (!shown.note) return <Mono>{shown.text}</Mono>;
+/** A value as a text of IDTrack: every decimal of more than six significant digits cut after its sixth with "…" (never
+ *  rounded), and, where it is cut or something is said of it, the whole value as IDTrack gave it and what is said a
+ *  press or a pointing away (read out in place of the cut text). */
+function CutValue({ text, note }: { text: string; note?: string | undefined }) {
+  const cut = text.replace(/\d+\.\d+/g, (m) => shortScore(Number(m)).text);
+  if (cut === text && !note) return <Mono>{text}</Mono>;
+  if (cut === text)
+    return (
+      <Toggletip className="value-tip" tip={<span className="term__card">{note}</span>}>
+        <span className="mono">{text}</span>
+      </Toggletip>
+    );
   return (
-    <Toggletip className="value-tip" tip={<span className="term__card">{shown.note}</span>}>
-      <span className="mono">{shown.text}</span>
+    <Toggletip
+      className="value-tip"
+      tip={
+        <span className="term__card">
+          As IDTrack gave it: <span className="mono">{text}</span>
+          {note ? (
+            <>
+              . <span className="term__meaning">{note}</span>
+            </>
+          ) : null}
+        </span>
+      }
+    >
+      <span className="mono" aria-hidden="true">
+        {cut}
+      </span>
+      <span className="visually-hidden">{text}</span>
     </Toggletip>
   );
+}
+
+/** The criterion's value of a candidate, typed, with the sort-key mark where the api gives no reading of its parts;
+ *  cut after six digits as `CutValue` cuts it, and what is said of the value itself (absent, a tuple as IDTrack gives
+ *  it) a press or a pointing away, never a native title. How the criterion ranks is said once, by the criterion's name
+ *  (`CriterionTerm`). */
+export function CriterionValue({ criterion, candidate }: { criterion: Criterion; candidate: Candidate }) {
+  const shown = criterionValue(criterion, candidate);
+  return <CutValue text={shown.text} note={shown.note} />;
 }
 
 /** A criterion by its name, opening on a press to IDTrack's meaning, how it ranks (which value of each field it compares

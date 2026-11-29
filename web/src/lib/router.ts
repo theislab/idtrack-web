@@ -26,10 +26,16 @@ export function useLocation(): Location {
   return { path: url.pathname, search: url.searchParams };
 }
 
+/** Go to an address. Another page (another path) starts at its top, as a page that loads does, unless the address
+ *  names a place on it (a fragment, brought into view once drawn); another state of the same page (its query) keeps
+ *  the reader's place; Back and Forward keep the browser's own. */
 export function navigate(to: string, options: { replace?: boolean } = {}): void {
   if (to === snapshot()) return;
+  const before = window.location.pathname;
   if (options.replace) window.history.replaceState(null, "", to);
   else window.history.pushState(null, "", to);
+  const after = new URL(to, window.location.href);
+  if (after.pathname !== before && !after.hash && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
   window.dispatchEvent(new Event(CHANGE));
 }
 

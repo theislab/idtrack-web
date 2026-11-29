@@ -62,15 +62,25 @@ describe("panel a", () => {
   it("names the state of the deciding criterion, and says a decision once", () => {
     show("homo_sapiens", "convert_tp53");
     openTab("Record");
-    const facts = document.querySelector(".answer__facts")?.textContent ?? "";
-    expect(facts).toContain("— (one candidate)");
+    const anatomy = document.querySelector(".anatomy")?.textContent ?? "";
+    expect(anatomy).toContain("nothing to decide");
+    expect(anatomy).not.toContain("one candidate:");
     expect(document.querySelector(".answer")?.textContent).not.toContain("no criterion had to decide");
   });
 
-  it("states a tie as a tie in the facts", () => {
+  it("states a tie as a tie in the stages", () => {
     show("homo_sapiens", "convert_status_tie");
     openTab("Record");
-    expect(document.querySelector(".answer__facts")?.textContent).toContain("none: a tie");
+    expect(document.querySelector(".anatomy")?.textContent).toMatch(/equal best/);
+  });
+
+  it("keeps in the record's facts only what the verdict and the four stages do not state", () => {
+    show("homo_sapiens", "convert_tp53");
+    openTab("Record");
+    const labels = [...document.querySelectorAll(".answer__facts dt")].map((dt) => dt.textContent);
+    expect(labels[0]).toBe("Organism");
+    for (const said of ["Read at release", "To release", "Target database", "Candidates", "Decided by"])
+      expect(labels).not.toContain(said);
   });
 
   it("labels an answer without a target by what was asked for", () => {

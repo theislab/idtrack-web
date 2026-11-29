@@ -94,7 +94,7 @@ for (const item of cases) {
 
     // Every step of a candidate, in order, with its numbers: releases (Ensembl's order), score, splits and merges,
     // places; the candidates one at a time, the first few chosen in turn (the Path tab, in words).
-    if (steps.length) await page.getByRole("radio", { name: "In words" }).click();
+    if (steps.length) await page.getByRole("switch", { name: "In words" }).check();
     const choose = page.locator(".reading").getByLabel("Candidate", { exact: true });
     for (const [i, candidate] of answer.candidates.slice(0, 4).entries()) {
       if (answer.candidates.length > 1) await choose.selectOption(String(i));

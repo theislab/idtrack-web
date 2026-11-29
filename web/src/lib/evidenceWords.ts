@@ -35,6 +35,14 @@ export function standingClaim(mark: EvidenceMark): string | null {
   return last === general[general.length - 1] ? last : null;
 }
 
+/** A mark's text without the standing claim of its class, where the page says that claim already (the verdict's line
+ *  of the caution closes with it): what the mark adds. */
+export function detailWithout(mark: EvidenceMark, said: boolean): string {
+  const claim = said ? standingClaim(mark) : null;
+  if (!claim || !mark.detail.endsWith(claim)) return mark.detail;
+  return mark.detail.slice(0, mark.detail.length - claim.length).trimEnd();
+}
+
 /** The words of a text that carry meaning (lower case, four letters or more). */
 function wordsOf(text: string): Set<string> {
   return new Set((text.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter(Boolean));

@@ -19,7 +19,12 @@ export interface IdContext {
   /** The database the conversion asked for (`null`: Ensembl genes). */
   finalDatabase: string | null;
   symbols: Symbols | null;
+  /** The graph's first release, where an Ensembl gene's history can be followed from (absent: not offered). */
+  firstRelease?: number | null;
 }
+
+/** How long a copy's check stands before the menu closes. */
+const COPIED_MS = 600;
 
 const ENSEMBL_ID = /^ENS[A-Z]*[GTP]\d{11}(\.\d+)?$/;
 
@@ -108,6 +113,23 @@ export function IdMenu({
       </Link>
     ),
   });
+  const first = context.firstRelease ?? null;
+  // An Ensembl gene's history through the graph: its conversion from the graph's first release to this one.
+  if (gene && first !== null && first < at)
+    items.push({
+      key: "follow",
+      node: (
+        <Link
+          to={convertHref(organism, {
+            ...plainConversion(id.replace(/\.\d+$/, "")),
+            fromRelease: first,
+            toRelease: at,
+          })}
+        >
+          Follow it from release {first} to {at}
+        </Link>
+      ),
+    });
   if (gene)
     items.push(
       {
@@ -155,7 +177,7 @@ export function IdMenu({
       hover={false}
       className={`idmenu ${className}`}
       label={`${id}: what to do with it`}
-      tip={
+      tip={(close) => (
         <span className="idmenu__card">
           <span className="idmenu__id mono">{id}</span>
           <span className="idmenu__items">
@@ -165,11 +187,18 @@ export function IdMenu({
               </span>
             ))}
             <span className="idmenu__item">
-              <CopyButton text={id} label="Copy the id" what={id} />
+              <CopyButton
+                text={id}
+                label="Copy the id"
+                what={id}
+                onCopied={() => {
+                  window.setTimeout(close, COPIED_MS);
+                }}
+              />
             </span>
           </span>
         </span>
-      }
+      )}
     >
       {children ?? <span className={`mono ${strong ? "mono--strong" : ""}`}>{id}</span>}
     </Toggletip>

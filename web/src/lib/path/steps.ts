@@ -16,35 +16,18 @@ export function journeySteps(result: ConversionResult): PathStep[] {
   return bestSteps(result);
 }
 
-/** A count in its two parts: the number, and the words that say what it counts (a tab shows them apart). */
-export interface Counted {
-  n: number;
-  words: string;
-}
-
-/** The steps of a journey, counted (15, "steps"). */
-export function journeyStepsCount(result: ConversionResult): Counted {
-  const n = journeySteps(result).length;
-  return { n, words: noun(n, "step") };
-}
-
 /** The steps of a journey in words ("15 steps"). */
 export function journeyStepsText(result: ConversionResult): string {
   return plural(journeySteps(result).length, "step");
 }
 
-/** Every step of the explained path of all candidates (the Path tab's drawing), counted: 21, "steps over 16
- *  candidates" where more than one candidate shares it, else as a journey's steps. */
-export function allStepsCount(result: ConversionResult): Counted {
+/** Every step of the explained path of all candidates in words: "21 steps over 16 candidates" where more than one
+ *  candidate shares it, else as a journey's steps. */
+export function allStepsText(result: ConversionResult): string {
   const n = result.path?.steps.length ?? 0;
   const candidates = result.candidates.length;
-  return { n, words: candidates > 1 ? `${noun(n, "step")} over ${plural(candidates, "candidate")}` : noun(n, "step") };
-}
-
-/** Every step of the explained path of all candidates in words ("21 steps over 16 candidates"). */
-export function allStepsText(result: ConversionResult): string {
-  const { n, words } = allStepsCount(result);
-  return `${groupedInteger(n)} ${words}`;
+  const steps = `${groupedInteger(n)} ${noun(n, "step")}`;
+  return candidates > 1 ? `${steps} over ${plural(candidates, "candidate")}` : steps;
 }
 
 /** A history step in Ensembl's direction: the event's earlier id (at its last release, `old`) and its later id (at

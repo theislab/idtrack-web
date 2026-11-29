@@ -26,19 +26,25 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import type { GraphDescription } from "../api/types";
 import { databaseLabel } from "../lib/databases";
 import type { Highlight } from "../lib/highlight";
 import {
+  brokenScale,
   curve,
   fitLabel,
   HORIZONTAL_METRICS,
   laneLabel,
   laneNames,
   layoutPath,
+  markedReleases,
   pathLabels,
+  pathSummary,
   presentMarks,
+  quietRuns,
+  revealFront,
   scoreSteps,
   shownCandidates,
   VERTICAL_METRICS,
@@ -48,7 +54,7 @@ import {
 } from "../lib/pathLayout";
 import type { ModelCandidate, ModelNode, ModelStep, PathModel } from "../lib/pathModel";
 import { candidateTitle, nodeFacts, nodeKindWords, stepFacts, type AssemblyNames } from "../lib/pathReading";
-import { shortScore, stepWords } from "../lib/resultWords";
+import { stepWords } from "../lib/resultWords";
 import type { Symbols } from "../lib/symbols";
 import { criterionValue, yesNo } from "../lib/values";
 import { spaced, type Vocabulary } from "../lib/vocabulary";
@@ -57,7 +63,7 @@ import { Bands } from "./figure/axis";
 import { GeneBar, GlyphSwatch, StepGlyph } from "./figure/glyphs";
 import { isEvent, type Glyph } from "./figure/glyph";
 import { FigureLegend, type LegendEntry } from "./figure/Legend";
-import { middleCut, stackLabels, textWidth, wrapWords, type PlacedLabel } from "./figure/labels";
+import { middleCut, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
 import { assemblyBands, bandRange, scaleOf, shortNames, type Band } from "./figure/releases";
 import { useDismiss, useHover } from "./figure/roving";
 import { ScoreTrack } from "./figure/ScoreTrack";
@@ -81,7 +87,7 @@ const RECORD = [
 
 const PHONE_WIDTH = 640;
 const CHAR = textWidth("0"); // the 11 px monospaced face, one character
-const TOP = 44; // the band names (two rows) and the answer column's head (horizontal)
+const TOP = 44; // the band names (two rows) over the lanes (horizontal)
 const BOTTOM = 50; // the release axis and its title (horizontal)
 const SCORE_TRACK = 58; // the score track under the lanes (horizontal)
 const LIMIT_WIDE = 10;
@@ -94,11 +100,10 @@ const ROW_OFFSET: Record<string, number> = { a0: -12, a1: -25 };
 /** Half the gap between two gene bars that meet at a step. */
 const JOINT = 2;
 /** A figure reveals along its time axis once, in the one duration of every figure (DIRECTION.md, `--v2-dur-4`),
- *  from the release the identifier is read at toward the answer; one light then travels the chosen path. */
+ *  from the release the identifier is read at toward the answer; one light travels the chosen path and is the pen. */
 const REVEAL_MS = 900;
-const LIGHT_MS = 1300;
-/** `--v2-ease-out`: things that arrive. */
-const EASE_OUT = "0.16 1 0.3 1";
+/** The room a run of releases without an event of the path takes on a phone's timeline, drawn as a break. */
+const BREAK_ROOM = 28;
 /** The height the releases of a drawn path take on a phone's timeline at first, at most (one screen and a little). */
 const PHONE_AXIS = 760;
 
@@ -170,13 +175,11 @@ export interface PathViewProps {
   /** What the reader points at elsewhere in the answer: a candidate to draw strongly (a row of the candidates'
    *  table), a step to ring (a row of the path in words); the step shown in the drawing is told back. */
   highlight: Highlight;
-  /** The id of the text reading beside the drawing (its accessible description). */
-  readingId: string;
   /** The database the conversion asked for (`null`: Ensembl genes). */
   requestedDatabase: string | null;
   /** The genes' symbols at the target release, where they have come (written beside the answers). */
   symbols?: Symbols | null;
-  /** What stands first on the drawing's toolbar (the answer's choice between the drawing and the words). */
+  /** What stands first on the drawing's toolbar (the answer's switch between the drawing and the words). */
   lead?: ReactNode;
 }
 
@@ -185,7 +188,6 @@ export function PathView({
   description,
   names,
   highlight: store,
-  readingId,
   requestedDatabase,
   symbols = null,
   lead = null,
@@ -217,9 +219,16 @@ export function PathView({
   // The key names the marks of the candidates drawn (on a phone a wide tie draws the first of its best answers).
   const drawnBest = capped ?? Number.POSITIVE_INFINITY;
   const present = useMemo(() => presentMarks(model, limit, drawnBest), [model, limit, drawnBest]);
+  // The drawing's description: one sentence in the page while the drawing is (a screen reader announces it with the
+  // drawing's name).
+  const summaryId = `${useId().replace(/:/g, "")}-summary`;
+  const reveal = revealKey(model, description.organism, requestedDatabase);
 
   return (
     <div className="pv fig" ref={wrapper}>
+      <p id={summaryId} className="visually-hidden">
+        {pathSummary(model)}
+      </p>
       {width === 0 ? (
         <div className="pv-frame pv-frame--waiting" aria-hidden="true" />
       ) : vertical ? (
@@ -234,8 +243,8 @@ export function PathView({
           highlight={highlight}
           litStep={litStep}
           onStepShown={store.setStep}
-          readingId={readingId}
-          requestedDatabase={requestedDatabase}
+          summaryId={summaryId}
+          revealKey={reveal}
           symbols={symbols}
           lead={lead}
         />
@@ -251,8 +260,8 @@ export function PathView({
           highlight={highlight}
           litStep={litStep}
           onStepShown={store.setStep}
-          readingId={readingId}
-          requestedDatabase={requestedDatabase}
+          summaryId={summaryId}
+          revealKey={reveal}
           symbols={symbols}
           lead={lead}
         />
@@ -291,7 +300,7 @@ export function PathView({
           </Button>
         </p>
       ) : null}
-      <PathLegend present={present} />
+      <PathKey present={present} />
     </div>
   );
 }
@@ -310,8 +319,10 @@ interface DrawingProps {
   litStep: number | null;
   /** Tell the step the drawing shows (pointed at or focused), so its row in the words is marked. */
   onStepShown: (index: number | null) => void;
-  readingId: string;
-  requestedDatabase: string | null;
+  /** The id of the drawing's one-sentence description. */
+  summaryId: string;
+  /** The answer this drawing draws, for its reveal once a page session. */
+  revealKey: string;
   symbols: Symbols | null;
   lead: ReactNode;
 }
@@ -827,54 +838,152 @@ function revealStart(read: number, staircase: number, model: PathModel, lo: numb
   return Math.min(Math.max(back ? read - staircase : read, lo), hi);
 }
 
-/** The clip that reveals a drawing once along its time axis, from the release read (`at`, on the time axis) outward in
- *  the walk's direction: toward later releases for a walk forward, toward earlier ones for a walk back. */
-function RevealClip({
-  id,
-  at,
-  extent,
-  across,
-  back,
-  vertical,
-}: {
-  id: string;
-  at: number;
+/** The answers whose drawing has revealed in this page session, by the conversion asked: a drawing shown again (a
+ *  return to Path, the switch back from the words, Back) stands finished at once; another answer reveals. */
+const revealedPaths = new Set<string>();
+
+function revealKey(model: PathModel, organism: string, database: string | null): string {
+  const r = model.result;
+  return [organism, r.query_id, r.from_release ?? "", r.to_release, database ?? ""].join("|");
+}
+
+/** `--v2-ease-out`, cubic-bezier(0.16, 1, 0.3, 1): the progress at a fraction of the duration (solved for x by
+ *  Newton's method, then bisection where the slope is flat). */
+function easeOut(x: number): number {
+  const [x1, y1, x2, y2] = [0.16, 1, 0.3, 1];
+  const at = (a: number, b: number, u: number) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
+  const slope = (a: number, b: number, u: number) =>
+    3 * a * (1 - u) ** 2 + 6 * (b - a) * u * (1 - u) + 3 * (1 - b) * u * u;
+  let u = x;
+  for (let i = 0; i < 8; i++) {
+    const d = slope(x1, x2, u);
+    if (Math.abs(d) < 1e-6) break;
+    u -= (at(x1, x2, u) - x) / d;
+  }
+  if (u < 0 || u > 1 || Math.abs(at(x1, x2, u) - x) > 1e-4) {
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 30; i++) {
+      u = (lo + hi) / 2;
+      if (at(x1, x2, u) < x) lo = u;
+      else hi = u;
+    }
+  }
+  return at(y1, y2, u);
+}
+
+function prefersReducedMotion(): boolean {
+  // A browser has matchMedia; a test's DOM may not.
+  const media = (window as { matchMedia?: Window["matchMedia"] }).matchMedia;
+  return typeof media === "function" && media.call(window, "(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Where the reveal starts on the time axis, how far it runs, which way, and along which axis of the drawing. */
+interface RevealGeometry {
+  start: number;
   extent: number;
-  across: number;
   back: boolean;
   vertical: boolean;
-}) {
+}
+
+/** The clip's box when its front stands at `front`. */
+function clipBox({ extent, back, vertical }: RevealGeometry, front: number): Record<string, number> {
   const [pos, size] = vertical ? ["y", "height"] : ["x", "width"];
-  const common = { dur: `${REVEAL_MS}ms`, fill: "freeze", calcMode: "spline", keySplines: EASE_OUT, keyTimes: "0;1" };
-  const box = vertical ? { x: 0, width: across } : { y: 0, height: across };
+  return back ? { [pos]: front, [size]: extent - front } : { [pos]: 0, [size]: front };
+}
+
+/** The drawing reveals once a page session for each answer, from the release read toward the answer, and one light
+ *  travels the chosen path as the pen of the reveal: the clip's front stands where the light has come, on the light's
+ *  one curve (`--v2-ease-out`) and to its one end (`REVEAL_MS`). Moved frame by frame through the geometry's
+ *  attributes (never a style attribute, which the page's policy forbids, nor SMIL, which a browser applies as one);
+ *  nothing moves under reduced motion. */
+function useReveal(key: string, geometry: RevealGeometry) {
+  const [revealed, setRevealed] = useState(() => prefersReducedMotion() || revealedPaths.has(key));
+  const [drawnKey, setDrawnKey] = useState(key);
+  if (drawnKey !== key) {
+    setDrawnKey(key);
+    setRevealed(prefersReducedMotion() || revealedPaths.has(key));
+  }
+  const clip = useRef<SVGRectElement>(null);
+  const dot = useRef<SVGCircleElement>(null);
+  const track = useRef<SVGPathElement>(null);
+  const geometryRef = useRef(geometry);
+  useLayoutEffect(() => {
+    geometryRef.current = geometry;
+  });
+  useEffect(() => {
+    if (revealed) return;
+    revealedPaths.add(key);
+    const t0 = performance.now();
+    let farthest = geometryRef.current.start;
+    let frame = 0;
+    const tick = (now: number) => {
+      const g = geometryRef.current;
+      const p = Math.min(1, (now - t0) / REVEAL_MS);
+      const e = easeOut(p);
+      const path = track.current;
+      let light = g.back ? g.start - e * g.start : g.start + e * (g.extent - g.start);
+      if (path && typeof path.getTotalLength === "function") {
+        const point = path.getPointAtLength(e * path.getTotalLength());
+        light = point.x;
+        dot.current?.setAttribute("cx", String(point.x));
+        dot.current?.setAttribute("cy", String(point.y));
+        dot.current?.setAttribute("opacity", String(Math.min(1, p / 0.08, (1 - p) / 0.15)));
+      }
+      farthest = revealFront(g.start, light, farthest, g.back);
+      // In the light's last moments the front runs on to the drawing's far end, so the reveal and the light end as one.
+      const close = Math.max(0, (p - 0.85) / 0.15);
+      const end = g.back ? 0 : g.extent;
+      const front = farthest + (end - farthest) * close * close * (3 - 2 * close);
+      const box = clipBox(g, front);
+      for (const [name, value] of Object.entries(box)) clip.current?.setAttribute(name, String(value));
+      if (p < 1) frame = requestAnimationFrame(tick);
+      else setRevealed(true);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [revealed, key]);
+  return { revealed, clip, dot, track };
+}
+
+/** The clip of the reveal, at its start; the reveal moves its front. */
+function RevealClip({
+  id,
+  geometry,
+  across,
+  clip,
+}: {
+  id: string;
+  geometry: RevealGeometry;
+  across: number;
+  clip: RefObject<SVGRectElement | null>;
+}) {
+  const box = geometry.vertical ? { x: 0, width: across } : { y: 0, height: across };
   return (
     <clipPath id={id}>
-      {back ? (
-        <rect {...box} {...{ [pos]: at, [size]: extent - at }}>
-          <animate attributeName={pos} from={String(at)} to="0" {...common} />
-          <animate attributeName={size} from={String(extent - at)} to={String(extent)} {...common} />
-        </rect>
-      ) : (
-        <rect {...box} {...{ [pos]: 0, [size]: at }}>
-          <animate attributeName={size} from={String(at)} to={String(extent)} {...common} />
-        </rect>
-      )}
+      <rect ref={clip} {...box} {...clipBox(geometry, geometry.start)} />
     </clipPath>
   );
 }
 
-/** One light that travels the chosen path once as the drawing reveals: from the identifier read, step by step along
- *  its genes' bars and Ensembl's steps, to the answer. */
+/** The light that travels the chosen path once as the drawing reveals: from the identifier read, step by step along
+ *  its genes' bars and Ensembl's steps, to the answer (its track is the path it follows, not drawn). */
 function TravellingLight({
   layout,
   toXY,
   scale,
   vertical,
+  dot,
+  track,
 }: {
   layout: PathLayout;
   toXY: (t: number, s: number) => [number, number];
   scale: (r: number) => number;
   vertical: boolean;
+  dot: RefObject<SVGCircleElement | null>;
+  track: RefObject<SVGPathElement | null>;
 }) {
   const best = layout.shown.find((c) => c.best);
   if (!best) return null;
@@ -890,24 +999,8 @@ function TravellingLight({
   const swap = vertical ? `translate(${toXY(0, 0)[0]},0) matrix(0,1,1,0,0,0)` : `translate(0,${toXY(0, 0)[1]})`;
   return (
     <g transform={swap} aria-hidden="true" className="pv-light">
-      <circle r={3.6} className="pv-light__dot" opacity={0}>
-        <animateMotion
-          dur={`${LIGHT_MS}ms`}
-          fill="freeze"
-          path={d}
-          calcMode="spline"
-          keyPoints="0;1"
-          keyTimes="0;1"
-          keySplines="0.65 0 0.35 1"
-        />
-        <animate
-          attributeName="opacity"
-          values="0;1;1;0"
-          keyTimes="0;0.08;0.85;1"
-          dur={`${LIGHT_MS}ms`}
-          fill="freeze"
-        />
-      </circle>
+      <path ref={track} className="pv-light__track" d={d} />
+      <circle ref={dot} r={3.6} className="pv-light__dot" opacity={0} />
     </g>
   );
 }
@@ -923,8 +1016,8 @@ function HorizontalPath({
   highlight,
   litStep,
   onStepShown,
-  readingId,
-  requestedDatabase,
+  summaryId,
+  revealKey: revealOf,
   symbols,
   lead,
 }: DrawingProps) {
@@ -1026,19 +1119,16 @@ function HorizontalPath({
     };
   }, [plotL, plotR, height, r0, rN]);
 
-  const reduced = useMemo(() => {
-    // A browser has matchMedia; a test's DOM may not.
-    const media = (window as { matchMedia?: Window["matchMedia"] }).matchMedia;
-    return typeof media === "function" && media.call(window, "(prefers-reduced-motion: reduce)").matches;
-  }, []);
-  // The path draws itself once, from the release it is read at toward the answer, and one light travels the chosen
-  // path (none under reduced motion).
-  const [revealed, setRevealed] = useState(reduced);
-  useEffect(() => {
-    if (revealed) return;
-    const timer = window.setTimeout(() => setRevealed(true), LIGHT_MS + 50);
-    return () => window.clearTimeout(timer);
-  }, [revealed]);
+  const reduced = useMemo(prefersReducedMotion, []);
+  // The path draws itself once, from the release it is read at toward the answer, one light its pen.
+  const back = model.result.to_release < (model.result.from_release ?? model.result.to_release);
+  const geometry: RevealGeometry = {
+    start: revealStart(scale(model.result.from_release ?? model.result.to_release), upperRoom, model, left, width),
+    extent: width,
+    back,
+    vertical: false,
+  };
+  const { revealed, clip: revealRect, dot, track } = useReveal(revealOf, geometry);
   const revealId = useId().replace(/:/g, "");
   const duration = (ms: number) => (reduced ? 0 : ms);
 
@@ -1137,22 +1227,11 @@ function HorizontalPath({
 
   return (
     <div className="pv-frame">
-      {/* One row: the zoom, "Fit the path", and the other views in a popover (the event of the best path, every
-          release), with the releases in view and how to pan and zoom by hand. */}
+      {/* One row: the switch to the words, and "View": a popover of the views (the whole path, its event, every
+          release), the zoom, the releases in view and the assemblies' releases, and how to pan and zoom by hand. */}
       <div className="pv-toolbar">
         {lead}
         <div className="pv-toolbar__tools" role="group" aria-label="Zoom of the path">
-          <Button
-            variant="quiet"
-            className="pv-tool pv-preset"
-            aria-pressed={preset === "fit"}
-            onClick={() => {
-              setPreset("fit");
-              fit(true);
-            }}
-          >
-            Fit the path
-          </Button>
           <HoverCard
             hover={false}
             className="pv-views"
@@ -1188,6 +1267,19 @@ function HorizontalPath({
                     out="Zoom out"
                     into="Zoom in"
                   />
+                  <button
+                    type="button"
+                    className="pv-views__item pv-preset"
+                    aria-pressed={preset === "fit"}
+                    onClick={(e) => {
+                      choose(e, () => {
+                        setPreset("fit");
+                        fit(true);
+                      });
+                    }}
+                  >
+                    Fit the path
+                  </button>
                   {event ? (
                     <button
                       type="button"
@@ -1228,23 +1320,25 @@ function HorizontalPath({
                     </span>
                     . Drag the drawing to pan; ctrl or shift with the wheel, or a pinch, zooms.
                   </p>
+                  <BandReleases bands={bands} />
                 </div>
               );
             }}
           </HoverCard>
         </div>
       </div>
-      <Overview
-        bands={bands}
-        base={base}
-        width={width}
-        left={left}
-        plotR={plotR}
-        span={fitSpan}
-        view={[scale.invert(plotL), scale.invert(plotR)]}
-        onCentre={centreOn}
-        range={[r0, rN]}
-      />
+      {view[0] > r0 || view[1] < rN ? (
+        <Overview
+          base={base}
+          width={width}
+          left={left}
+          plotR={plotR}
+          span={fitSpan}
+          view={[scale.invert(plotL), scale.invert(plotR)]}
+          onCentre={centreOn}
+          range={[r0, rN]}
+        />
+      ) : null}
       <div className="pv-canvas">
         <svg
           ref={svgRef}
@@ -1252,29 +1346,14 @@ function HorizontalPath({
           width={width}
           height={height}
           role="group"
-          aria-label={`Path of ${model.result.query_id} from release ${model.result.from_release ?? "—"} to ${model.result.to_release}: ${layout.shown.length} candidates drawn. Arrow keys move between its elements; the reading beside it says every step.`}
-          aria-describedby={readingId}
+          aria-label={`Path of ${model.result.query_id} from release ${model.result.from_release ?? "—"} to ${model.result.to_release}: ${layout.shown.length} ${layout.shown.length === 1 ? "candidate" : "candidates"} drawn. Arrow keys move between its elements; the switch “In words” says every step.`}
+          aria-describedby={summaryId}
         >
           <defs>
             <clipPath id={clipId}>
               <rect x={left} y={0} width={plotR - left + 6} height={height} />
             </clipPath>
-            {!revealed ? (
-              <RevealClip
-                id={revealId}
-                at={revealStart(
-                  scale(model.result.from_release ?? model.result.to_release),
-                  upperRoom,
-                  model,
-                  left,
-                  width,
-                )}
-                extent={width}
-                across={height}
-                back={model.result.to_release < (model.result.from_release ?? model.result.to_release)}
-                vertical={false}
-              />
-            ) : null}
+            {!revealed ? <RevealClip id={revealId} geometry={geometry} across={height} clip={revealRect} /> : null}
           </defs>
           <g clipPath={`url(#${clipId})`}>
             <Bands
@@ -1285,6 +1364,7 @@ function HorizontalPath({
               labelY={13}
               outerY={27}
               view={[left, plotR]}
+              ranges={false}
             />
             <g className="pv-grid" aria-hidden="true">
               {ticks
@@ -1364,7 +1444,9 @@ function HorizontalPath({
               plot={[left, plotR]}
             />
           </g>
-          {!revealed ? <TravellingLight layout={layout} toXY={toXY} scale={scale} vertical={false} /> : null}
+          {!revealed ? (
+            <TravellingLight layout={layout} toXY={toXY} scale={scale} vertical={false} dot={dot} track={track} />
+          ) : null}
           {gutter > 40 ? (
             <RowTitles layout={layout} model={model} width={gutter} top={TOP} isStrong={isStrong} titles={laneTitles} />
           ) : null}
@@ -1397,7 +1479,6 @@ function HorizontalPath({
             focus={focus}
             x={answerT}
             width={answerWidth}
-            requestedDatabase={requestedDatabase}
             symbols={symbols}
           />
         </svg>
@@ -1522,10 +1603,10 @@ function GeneLabel({ label, y, strong, bridge }: { label: PlacedLabel; y: number
   );
 }
 
-/** The graph's whole release range in miniature: the assembly bands, the drawn path's releases and the window in
- *  view. Pressing or dragging on it centres the view there (the toolbar's buttons do the same by keyboard). */
+/** The graph's whole release range in miniature, a navigation aid drawn quietly: a hairline track, the drawn path's
+ *  releases on it and the window in view as a quiet band. Shown only where the view leaves releases out; pressing or
+ *  dragging on it centres the view there (the toolbar's views do the same by keyboard). */
 function Overview({
-  bands,
   base,
   width,
   left,
@@ -1535,7 +1616,6 @@ function Overview({
   onCentre,
   range,
 }: {
-  bands: Band[];
   base: (release: number) => number;
   width: number;
   left: number;
@@ -1558,7 +1638,7 @@ function Overview({
     <svg
       className={`pv-overview ${dragging ? "is-dragging" : ""}`}
       width={width}
-      height={30}
+      height={18}
       aria-hidden="true"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -1571,25 +1651,28 @@ function Overview({
       onPointerUp={() => setDragging(false)}
       onPointerCancel={() => setDragging(false)}
     >
-      {bands.map((band, i) => (
-        <rect
-          key={band.assembly}
-          className={`pv-overview__band ${i % 2 ? "pv-overview__band--b" : ""}`}
-          x={base(band.first - 0.5)}
-          y={9}
-          width={Math.max(0, base(band.last + 0.5) - base(band.first - 0.5))}
-          height={12}
-        />
-      ))}
-      {span ? <line className="pv-overview__span" x1={base(span[0])} x2={base(span[1])} y1={15} y2={15} /> : null}
-      <rect className="pv-overview__window" x={v0} y={4} width={Math.max(4, v1 - v0)} height={22} rx={3} />
-      <text className="pv-overview__label" x={left - 8} y={19} textAnchor="end">
-        {range[0]}
-      </text>
-      <text className="pv-overview__label" x={plotR + 8} y={19}>
-        {range[1]}
-      </text>
+      <rect className="pv-overview__window" x={v0} y={3} width={Math.max(4, v1 - v0)} height={12} rx={2} />
+      <line className="pv-overview__track" x1={base(range[0] - 0.5)} x2={base(range[1] + 0.5)} y1={9.5} y2={9.5} />
+      {span ? <line className="pv-overview__span" x1={base(span[0])} x2={base(span[1])} y1={9.5} y2={9.5} /> : null}
     </svg>
+  );
+}
+
+/** The assemblies' releases, in the View popover (the drawing's bands name the assemblies; their releases are here
+ *  and on pointing at a band's name). */
+function BandReleases({ bands }: { bands: Band[] }) {
+  if (!bands.length) return null;
+  return (
+    <p className="pv-views__note">
+      Assemblies:{" "}
+      {bands.map((band, i) => (
+        <span key={`${band.assembly}-${band.first}`}>
+          {i ? ", " : ""}
+          {band.name} <span className="mono">{bandRange(band)}</span>
+        </span>
+      ))}
+      .
+    </p>
   );
 }
 
@@ -1604,7 +1687,8 @@ function VerticalPath({
   highlight,
   litStep,
   onStepShown,
-  readingId,
+  summaryId,
+  revealKey: revealOf,
   lead,
 }: DrawingProps) {
   const releases = description.releases;
@@ -1613,28 +1697,29 @@ function VerticalPath({
   const [all, setAll] = useState(false);
   const tipId = useId();
   const span = drawnSpan(model, limit) ?? [r0, rN];
+  const a = all ? r0 : Math.max(r0, span[0] - 1);
+  const b = all ? rN : Math.min(rN, span[1] + 1);
+  // Runs of at least five releases without an event of the drawn paths are drawn as a break on the timeline, so the
+  // journey reads in a thumb's scroll or two.
+  const breaks = useMemo(() => quietRuns(markedReleases(model, limit), a, b), [model, limit, a, b]);
+  const quiet = breaks.reduce((n, [lo, hi]) => n + hi - lo + 1, 0);
   // The pitch of a release: the drawn path's releases take about one screen of a phone (26 px each for a short path,
   // 14 at the least for a long one, where the labels still stand apart on their leaders); the buttons change it.
   const [chosen, setChosen] = useState<number | null>(null);
-  const pixels = chosen ?? Math.max(14, Math.min(26, Math.floor(PHONE_AXIS / (span[1] - span[0] + 3))));
+  const pixels =
+    chosen ??
+    Math.max(14, Math.min(26, Math.floor((PHONE_AXIS - breaks.length * BREAK_ROOM) / (b - a + 1 - quiet + 1))));
   const setPixels = (change: (p: number) => number) => {
     setChosen(change(pixels));
   };
-  const a = all ? r0 : Math.max(r0, span[0] - 1);
-  const b = all ? rN : Math.min(rN, span[1] + 1);
   const metrics = VERTICAL_METRICS;
   // The timeline starts 16 px under the toolbar; where the walk runs down from the release read (forward), the forms it
   // is read through stand in a staircase above that release, and their room is held.
   const forward = model.result.to_release >= (model.result.from_release ?? model.result.to_release);
   const top = 16 + (forward ? Math.min(4, drawnUpper(model, limit)) * metrics.indent : 0);
-  const scale = useMemo(
-    () =>
-      scaleLinear()
-        .domain([a - 0.5, b + 0.5])
-        .range([top, top + (b - a + 1) * pixels]),
-    [a, b, top, pixels],
-  );
-  const answerT = top + (b - a + 1) * pixels + 30;
+  const timeline = useMemo(() => brokenScale(a, b, top, pixels, breaks, BREAK_ROOM), [a, b, top, pixels, breaks]);
+  const scale = timeline.at;
+  const answerT = top + timeline.length + 30;
   const left = 46;
   // The lanes stand side by side across the phone: where the best answers alone (a tie of many genes) leave the labels'
   // column less than sixteen characters and the score track, as many of them are drawn as leave it that, the first in
@@ -1694,7 +1779,8 @@ function VerticalPath({
   // Labels in a column to the right of the lanes, pushed apart where they would overlap, joined by a leader line; a
   // gene after a gene of the same id on its lane is labelled by its version; an id with no room is cut in its middle.
   const labels = useMemo(() => {
-    const wanted: { key: string; at: number; x: number; text: string; strong: boolean; kind: string }[] = [];
+    const wanted: { key: string; at: number; x: number; text: string; strong: boolean; kind: string; band?: Band }[] =
+      [];
     const previousOnLane = new Map<number, string>();
     const places = [...layout.nodes.values()].sort((p, q) => p.t0 - q.t0);
     for (const place of places) {
@@ -1720,7 +1806,7 @@ function VerticalPath({
         kind: "answer",
       });
     }
-    // The assembly bands are named in the same column, where each band begins.
+    // The assembly bands are named in the same column, where each band begins (their releases on pointing).
     for (const band of bands) {
       if (band.last < a || band.first > b) continue;
       const y = scale(Math.max(band.first, a) - 0.5) + 10;
@@ -1728,22 +1814,27 @@ function VerticalPath({
         key: `band:${band.assembly}`,
         x: gutter,
         at: y,
-        text: `${band.name} ${bandRange(band)}`,
+        text: band.name,
         strong: false,
         kind: "band",
+        band,
       });
     }
     const room = (drawWidth - gutter - 4) / CHAR;
     const shorts = shortNames(bands.map((band) => band.name));
-    const bandText = (band: Band) =>
-      [`${band.name} ${bandRange(band)}`, band.name, `${shorts.get(band.name) ?? band.name} ${bandRange(band)}`].find(
-        (t) => t.length <= room,
-      ) ??
-      shorts.get(band.name) ??
-      band.name;
-    for (const w of wanted) {
-      const band = w.kind === "band" ? bands.find((b) => `band:${b.assembly}` === w.key) : undefined;
-      if (band) w.text = bandText(band);
+    const bandText = (band: Band) => (band.name.length <= room ? band.name : (shorts.get(band.name) ?? band.name));
+    for (const w of wanted) if (w.band) w.text = bandText(w.band);
+    // A break of the timeline is named in the column too: how many releases it leaves out.
+    for (const [lo, hi] of breaks) {
+      const count = releases.filter((r) => r >= lo && r <= hi).length;
+      wanted.push({
+        key: `break:${lo}`,
+        x: gutter,
+        at: (scale(lo - 0.5) + scale(hi + 0.5)) / 2 + 4,
+        text: `${count} releases`,
+        strong: false,
+        kind: "break",
+      });
     }
     return stackLabels(
       wanted.sort((p, q) => p.at - q.at || (p.kind === "band" ? -1 : q.kind === "band" ? 1 : p.x - q.x)),
@@ -1752,20 +1843,22 @@ function VerticalPath({
       const text = middleCut(w.text, Math.floor(room));
       return text === null ? [] : [{ ...w, text }];
     });
-  }, [layout, toXY, gutter, drawWidth, bands, scale, a, b]);
+  }, [layout, toXY, gutter, drawWidth, bands, scale, a, b, breaks, releases]);
   const totalHeight = Math.max(height, (labels[labels.length - 1]?.placed ?? 0) + 30);
-  // The timeline draws itself once from the release read toward the answer, and one light travels the chosen path
-  // (none under reduced motion).
-  const reduced = useMemo(() => {
-    const media = (window as { matchMedia?: Window["matchMedia"] }).matchMedia;
-    return typeof media === "function" && media.call(window, "(prefers-reduced-motion: reduce)").matches;
-  }, []);
-  const [revealed, setRevealed] = useState(reduced);
-  useEffect(() => {
-    if (revealed) return;
-    const timer = window.setTimeout(() => setRevealed(true), LIGHT_MS + 50);
-    return () => window.clearTimeout(timer);
-  }, [revealed]);
+  // The timeline draws itself once from the release read toward the answer, one light its pen.
+  const geometry: RevealGeometry = {
+    start: revealStart(
+      scale(model.result.from_release ?? model.result.to_release),
+      (Math.min(4, drawnUpper(model, limit)) + 1) * metrics.indent,
+      model,
+      0,
+      totalHeight,
+    ),
+    extent: totalHeight,
+    back: !forward,
+    vertical: true,
+  };
+  const { revealed, clip: revealRect, dot, track } = useReveal(revealOf, geometry);
   const revealId = useId().replace(/:/g, "");
 
   return (
@@ -1802,6 +1895,7 @@ function VerticalPath({
               >
                 All releases
               </button>
+              <BandReleases bands={bands} />
             </div>
           </HoverCard>
         </div>
@@ -1812,8 +1906,8 @@ function VerticalPath({
           width={drawWidth}
           height={totalHeight}
           role="group"
-          aria-label={`Path of ${model.result.query_id} from release ${model.result.from_release ?? "—"} to ${model.result.to_release}, as a timeline from top to bottom. Arrow keys move between its elements; the reading below says every step.`}
-          aria-describedby={readingId}
+          aria-label={`Path of ${model.result.query_id} from release ${model.result.from_release ?? "—"} to ${model.result.to_release}, as a timeline from top to bottom. Arrow keys move between its elements; the switch “In words” says every step.`}
+          aria-describedby={summaryId}
         >
           {bands.map((band, i) => {
             if (band.last < a || band.first > b) return null;
@@ -1834,8 +1928,17 @@ function VerticalPath({
           })}
           <g className="pv-axis" aria-hidden="true">
             <line className="pv-axis__base" x1={left - 14} x2={left - 14} y1={scale(a - 0.5)} y2={scale(b + 0.5)} />
+            {breaks.map(([lo, hi]) => (
+              <TimelineBreak
+                key={lo}
+                x={left - 14}
+                y0={scale(lo - 0.5)}
+                y1={scale(hi + 0.5)}
+                releases={releases.filter((r) => r >= lo && r <= hi).length}
+              />
+            ))}
             {releases.map((r) => {
-              if (r < a || r > b) return null;
+              if (r < a || r > b || breaks.some(([lo, hi]) => r >= lo && r <= hi)) return null;
               const y = scale(r);
               const labelled = pixels >= 16 || r % 5 === 0;
               return (
@@ -1852,20 +1955,7 @@ function VerticalPath({
           </g>
           {!revealed ? (
             <defs>
-              <RevealClip
-                id={revealId}
-                at={revealStart(
-                  scale(model.result.from_release ?? model.result.to_release),
-                  (Math.min(4, drawnUpper(model, limit)) + 1) * metrics.indent,
-                  model,
-                  0,
-                  totalHeight,
-                )}
-                extent={totalHeight}
-                across={drawWidth}
-                back={!forward}
-                vertical
-              />
+              <RevealClip id={revealId} geometry={geometry} across={drawWidth} clip={revealRect} />
             </defs>
           ) : null}
           <g clipPath={revealed ? undefined : `url(#${revealId})`}>
@@ -1882,7 +1972,9 @@ function VerticalPath({
               across={[0, drawWidth]}
             />
           </g>
-          {!revealed ? <TravellingLight layout={layout} toXY={toXY} scale={(r) => scale(r)} vertical /> : null}
+          {!revealed ? (
+            <TravellingLight layout={layout} toXY={toXY} scale={(r) => scale(r)} vertical dot={dot} track={track} />
+          ) : null}
           {scored.length ? (
             <ScoreTrack
               vertical
@@ -1902,18 +1994,21 @@ function VerticalPath({
           <g className="pv-labels" aria-hidden="true">
             {labels.map((l) => (
               <g key={l.key}>
-                {l.kind !== "band" && (Math.abs(l.placed - l.at) > 2 || l.x + 8 < gutter) ? (
+                {l.kind !== "band" && l.kind !== "break" && (Math.abs(l.placed - l.at) > 2 || l.x + 8 < gutter) ? (
                   <path className="pv-leader" d={`M${l.x + 6},${l.at}L${gutter - 4},${l.placed}`} />
                 ) : null}
                 <text
                   className={
                     l.kind === "band"
                       ? "fig-band__name pv-band__label"
-                      : `pv-label ${l.strong ? "pv-label--strong" : ""} ${l.kind === "answer" ? "pv-label--answer" : ""}`
+                      : l.kind === "break"
+                        ? "pv-break__label"
+                        : `pv-label ${l.strong ? "pv-label--strong" : ""} ${l.kind === "answer" ? "pv-label--answer" : ""}`
                   }
                   x={gutter}
                   y={l.placed + 4}
                 >
+                  {l.band ? <title>{`${l.band.name}, releases ${bandRange(l.band)}`}</title> : null}
                   {l.text}
                 </text>
               </g>
@@ -1940,6 +2035,21 @@ function VerticalPath({
         />
       </div>
     </div>
+  );
+}
+
+/** A break of a phone's timeline: the releases it leaves out take a short gap of the axis, marked by two slanted
+ *  strokes (the column beside the drawing says how many releases). */
+function TimelineBreak({ x, y0, y1, releases }: { x: number; y0: number; y1: number; releases: number }) {
+  const mid = (y0 + y1) / 2;
+  return (
+    <g className="pv-break" data-releases={releases}>
+      <line className="pv-break__gap" x1={x} x2={x} y1={mid - 5} y2={mid + 5} />
+      <path
+        className="pv-break__mark"
+        d={`M${x - 5},${mid - 1}L${x + 5},${mid - 6}M${x - 5},${mid + 6}L${x + 5},${mid + 1}`}
+      />
+    </g>
   );
 }
 
@@ -2118,7 +2228,9 @@ function EventStubLayer({
           ? [x - 22, y - 26, x + 22, y + 26]
           : [x - 26, y - 22, x + 26, y + 22];
         if (placed.some((p) => meets(p, fan))) return null;
+        // A single stub is its own count: a count is written from two.
         const counts = stubCounts(edge.step, x, y, vertical).filter((c) => {
+          if (c.n < 2) return false;
           const box = countBox(c);
           if (bounds && (box[0] < bounds[0] || box[2] > bounds[1])) return false;
           if (placed.some((p) => meets(p, box))) return false;
@@ -2431,8 +2543,8 @@ function PathMarks({
   );
 }
 
-/** The second line of an answer in the answer column: the gene's symbol, whether it is best (and what decided), and
- *  its score (cut after six digits; the note holds it whole), as much of it as fits the column, in that order. */
+/** The second line of an answer in the answer column: the gene's symbol and whether it is best (and what decided), as
+ *  much of it as fits the column. Its score is in its note, a pointing or a focus away, and on the Decision tab. */
 function answerLine(
   c: ModelCandidate,
   { symbol, decided, tiedWith, room }: { symbol: string; decided: string | null; tiedWith: number; room: number },
@@ -2440,7 +2552,6 @@ function answerLine(
   const parts = [
     symbol,
     c.best ? (decided ? `best, by ${decided}` : tiedWith ? `best, tied with ${tiedWith}` : "best") : "",
-    `score ${shortScore(c.api.score).text}`,
   ].filter(Boolean);
   while (parts.length > 1 && textWidth(parts.join(" · "), 11, "sans") > room) parts.pop();
   return parts.join(" · ");
@@ -2455,7 +2566,6 @@ function AnswerColumn({
   x,
   width,
   vertical = false,
-  requestedDatabase = null,
   symbols = null,
 }: {
   layout: PathLayout;
@@ -2466,31 +2576,13 @@ function AnswerColumn({
   x: number;
   width: number;
   vertical?: boolean;
-  requestedDatabase?: string | null;
   symbols?: Symbols | null;
 }) {
   const decision = model.decision;
   return (
     <g className="pv-answers">
       {!vertical ? (
-        <>
-          <line className="pv-answers__rule" x1={x - 14} x2={x - 14} y1={6} y2={TOP + layout.stackSize} />
-          <text className="pv-answers__head" x={x + 6} y={TOP - 26}>
-            {`${model.result.no_target ? "Reached" : "Answer"} at ${model.result.to_release}`}
-          </text>
-          <text className="pv-answers__db" x={x + 6} y={TOP - 12}>
-            {wrapWords(
-              model.result.no_target
-                ? `no ${databaseLabel(requestedDatabase ?? "ensembl_gene")} for the best`
-                : databaseLabel(model.result.final_database ?? "ensembl_gene"),
-              width - 16,
-            ).map((line, i) => (
-              <tspan key={i} x={x + 6} dy={i ? 13 : 0}>
-                {line}
-              </tspan>
-            ))}
-          </text>
-        </>
+        <line className="pv-answers__rule" x1={x - 14} x2={x - 14} y1={6} y2={TOP + layout.stackSize} />
       ) : null}
       {layout.folded.map((fold) => {
         const [fx, fy] = toXY(layout.answerT, fold.s);
@@ -2550,9 +2642,9 @@ function AnswerColumn({
   );
 }
 
-/** The legend of the path view: the figure grammar's glyphs, as drawn; the marks this drawing holds, the key to every
- *  mark of the path view on request. */
-function PathLegend({ present }: { present?: Set<string> }) {
+/** The key of the path view, folded into a "Key" hover card under the drawing (as every figure's key): the marks this
+ *  drawing holds first, then the other marks of the path view. */
+function PathKey({ present }: { present: Set<string> }) {
   const life: ReactNode = (
     <svg width="30" height="16" aria-hidden="true" className="fig-swatch">
       <g className="pv-life">
@@ -2602,7 +2694,7 @@ function PathLegend({ present }: { present?: Set<string> }) {
           </g>
         </svg>
       ),
-      text: "Other ids of the same split or merge, and how many (counted by the API; named in the words)",
+      text: "Other ids of the same split or merge, counted from two (by the API; named in the words)",
     },
     { key: "loop", glyph: "loop", text: "A re-mapping of a gene to itself" },
     { key: "handoff", glyph: "handoff", text: "A step across an assembly change" },
@@ -2612,17 +2704,33 @@ function PathLegend({ present }: { present?: Set<string> }) {
     { key: "score", swatch: score, text: "Ensembl's score of a step, on the track (open: no score)" },
     { key: "life", swatch: life, text: "Releases the gene exists; the cap is its last" },
   ];
-  if (!present) return <FigureLegend label="Legend of the path" entries={entries} />;
   const local = entries.filter((e) => present.has(e.key));
+  const rest = entries.filter((e) => !present.has(e.key));
   return (
-    <div className="pv-legend">
-      <FigureLegend label="Legend of this path" entries={local} />
-      {local.length < entries.length ? (
-        <details className="pv-legend__all">
-          <summary>Key to every mark of the path view</summary>
-          <FigureLegend label="Key to every mark of the path view" entries={entries} />
-        </details>
-      ) : null}
+    <div className="pv-key">
+      <HoverCard
+        className="pv-key__card"
+        triggerClassName="pv-key__button"
+        label="Key: the marks of the path"
+        trigger={
+          <>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+              <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
+              <path d="M8 7.2v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              <circle cx="8" cy="4.9" r="0.9" fill="currentColor" />
+            </svg>
+            Key
+          </>
+        }
+      >
+        <FigureLegend label="The marks of this path" entries={local} />
+        {rest.length ? (
+          <>
+            <p className="pv-key__lead">The other marks of the path view:</p>
+            <FigureLegend label="The other marks of the path view" entries={rest} />
+          </>
+        ) : null}
+      </HoverCard>
     </div>
   );
 }

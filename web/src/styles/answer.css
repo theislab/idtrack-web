@@ -310,19 +310,21 @@
 
 /* ---- The verdict's parts (fix round 5): the case line, the query's settings, the arrow's note, the status line ---- */
 
-/* The verdict's top line where the answer is a case of the showcase: which case, and the previous and the next. */
+/* The verdict's top line where the answer is a case of the showcase, one row at every width: the previous case's
+   arrow, which case this is, the next case's arrow. Each arrow is a 44 px target whose glyph keeps the text's grid (the
+   previous one's at the card's text edge, its room reaching into the card's padding), so the line is no taller and no
+   more indented than its words. */
 .case-tour {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-5);
-  margin: calc(-1 * var(--space-2)) 0 var(--space-1);
+  align-items: center;
+  margin: calc(-1 * var(--space-4)) 0 calc(-1 * var(--space-2));
   font-size: var(--text-xs);
   color: var(--ink-3);
 }
 
 .case-tour__here {
-  margin: 0 auto 0 0;
+  min-width: 0;
+  margin: 0 0 0 var(--space-3);
 }
 
 .case-tour__here strong {
@@ -330,16 +332,36 @@
   color: var(--ink-2);
 }
 
-.case-tour a {
-  font-weight: var(--weight-medium);
+.case-tour__arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  width: 44px;
+  height: 44px;
+  padding-left: 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-md);
+  line-height: 1;
   color: var(--ink-2);
   text-decoration: none;
 }
 
+.case-tour__arrow--prev {
+  margin: 0 -12px 0 -10px;
+}
+
+.case-tour__arrow--next {
+  margin-left: 10px;
+}
+
+.case-tour__arrow--none {
+  color: var(--line-strong);
+}
+
 @media (hover: hover) {
-  .case-tour a:hover {
+  a.case-tour__arrow:hover {
     color: var(--ink-1);
-    text-decoration: underline;
   }
 }
 
@@ -351,23 +373,67 @@
   color: var(--ink-3);
 }
 
+/* On a phone only the settings away from their defaults are said; the whole line from 641 px. */
+.answer__asked-words--changed {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .answer__asked-words--all {
+    display: none;
+  }
+
+  .answer__asked-words--changed {
+    display: inline;
+  }
+}
+
+/* Edit: a pencil and the word at the card's body size, a target of 32 px (44 px under a finger), one width whether it
+   says Edit or Close, so that the query's column never moves. */
 .answer__edit {
-  min-height: 24px;
-  padding: 0 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  width: 4.6rem;
+  min-height: 32px;
+  margin: -4px 0 -4px -6px;
+  padding: 0 6px;
   border: 0;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--ink-2);
   font: inherit;
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.answer__edit-word {
   text-decoration: underline dotted var(--line-strong);
   text-underline-offset: 3px;
-  cursor: pointer;
+}
+
+.answer__edit-glyph {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
 }
 
 @media (hover: hover) {
   .answer__edit:hover {
+    background: color-mix(in srgb, var(--ink-1) 6%, transparent);
     color: var(--ink-1);
-    text-decoration-color: var(--ink-1);
+  }
+}
+
+@media (pointer: coarse) {
+  .answer__edit {
+    min-height: 44px;
+    margin-block: -10px;
   }
 }
 
@@ -375,22 +441,15 @@
   color: var(--ink-3);
 }
 
-/* The status, its cautions and notes on one line; the sentence of the answer under it. */
-.answer__note-count {
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-}
-
-.answer__no-caution,
-.answer__note-link {
+/* The status and its cautions on one line; the sentence of the answer under it. */
+.answer__no-caution {
   color: inherit;
   text-decoration: underline dotted var(--line-strong);
   text-underline-offset: 3px;
 }
 
 @media (hover: hover) {
-  .answer__no-caution:hover,
-  .answer__note-link:hover {
+  .answer__no-caution:hover {
     color: var(--ink-1);
     text-decoration-color: var(--ink-1);
   }
@@ -409,6 +468,13 @@
   max-width: none;
 }
 
+/* On a phone the releases the path's events span are left to the drawing under the verdict, which writes them. */
+@media (max-width: 640px) {
+  .answer__events-span {
+    display: none;
+  }
+}
+
 /* The verdict closes its gaps: the answer's rows follow each other at the text's rhythm. */
 .result--v2 .answer {
   gap: var(--space-2);
@@ -424,24 +490,181 @@
   unicode-bidi: isolate;
 }
 
-/* On a phone the case line keeps the kinds of the cases; its count is said to a screen reader only. */
-.case-tour__count-narrow {
-  display: none;
-}
-
-@media (max-width: 640px) {
-  .case-tour__count {
-    display: none;
-  }
-
-  .case-tour__count-narrow {
-    display: inline;
-  }
-}
-
 /* Inside the Record tab the facts begin the panel: no rule or room above them. */
 .result__tabs .answer__facts {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;
+}
+
+/* ---- Edit's form over an answer: it unfolds (its height over 320 ms, its words over 200 ms) and folds (160 ms) ---- */
+
+.convert-edit {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.convert-edit__clip {
+  display: flow-root;
+  min-height: 0;
+}
+
+.convert-edit--waiting,
+.convert-edit--opening,
+.convert-edit--closing {
+  overflow: hidden;
+}
+
+.convert-edit--waiting {
+  grid-template-rows: 0fr;
+}
+
+.convert-edit--waiting > .convert-edit__clip {
+  opacity: 0;
+}
+
+.convert-edit--opening {
+  animation: edit-unfold var(--dur-3) var(--ease-out) both;
+}
+
+.convert-edit--opening > .convert-edit__clip {
+  animation: edit-words-in var(--dur-2) var(--ease-out) 60ms both;
+}
+
+.convert-edit--closing {
+  animation: edit-fold var(--dur-exit) var(--ease-in-out) both;
+}
+
+.convert-edit--closing > .convert-edit__clip {
+  animation: edit-words-out var(--dur-exit) var(--ease-in-out) both;
+}
+
+@keyframes edit-unfold {
+  from {
+    grid-template-rows: 0fr;
+  }
+
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+
+@keyframes edit-fold {
+  from {
+    grid-template-rows: 1fr;
+  }
+
+  to {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes edit-words-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes edit-words-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---- A copy done: a check drawn in the history's hue before "Copied" ------------------------------------------ */
+
+.copied-check {
+  flex: none;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.copied-check path {
+  fill: none;
+  stroke: var(--hue-history);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: copied-draw var(--dur-exit) var(--ease-out) both;
+}
+
+@keyframes copied-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.answer__more-title {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ---- From one case to the next: the last answer dims (160 ms) and stays until the next comes in (200 ms) -------- */
+
+.answer__body,
+.result__rest {
+  display: contents;
+}
+
+.result-stale .answer__body > *,
+.result-stale .result__rest > * {
+  opacity: 0.3;
+  transition: opacity var(--dur-exit) var(--ease-out);
+}
+
+.result-arrived .answer__body > *,
+.result-arrived .result__rest > * {
+  animation: answer-in var(--dur-2) var(--ease-out) both;
+}
+
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* A gene's head among many targets keeps its symbol's line before the symbol comes: nothing moves when it arrives. */
+.answer__target--gene {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.answer__target-symbol {
+  display: block;
+  min-height: 1.5rem;
+  font-size: var(--text-sm);
+  line-height: 1.5rem;
+}
+
+/* ---- On a phone: Copy and Cite at the card's text edge; the five tabs' names in the window's width ------------- */
+
+@media (max-width: 640px) {
+  .result--v2 .answer__actions {
+    margin-left: calc(-1 * var(--space-3));
+  }
+}
+
+@media (max-width: 480px) {
+  .result__tabs .tabs__tab {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* Over a reading at one release: one quiet line that no history was walked, and the way to the gene's history. */
+.result__same-release {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.result__same-release a {
+  color: var(--ink-2);
+  font-weight: var(--weight-medium);
 }

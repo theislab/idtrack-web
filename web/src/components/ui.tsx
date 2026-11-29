@@ -184,11 +184,14 @@ export function CopyButton({
   text,
   label = "Copy",
   what,
+  onCopied,
 }: {
   /** The text copied, or a function that writes it when the button is pressed (a long text is not kept in the page). */
   text: string | (() => string);
   label?: string;
   what: string;
+  /** Called once the text is copied (a menu closes a moment after its copy). */
+  onCopied?: () => void;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   return (
@@ -208,6 +211,7 @@ export function CopyButton({
         navigator.clipboard.writeText(typeof text === "function" ? text() : text).then(
           () => {
             setState("copied");
+            onCopied?.();
             window.setTimeout(() => {
               setState("idle");
             }, 1600);

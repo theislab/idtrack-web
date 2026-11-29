@@ -16,3 +16,9 @@ export function expand(name: string | RegExp): void {
 export function resetAddress(): void {
   window.history.replaceState(null, "", "/");
 }
+
+/** Open the candidates folded under a comparison on the Decision tab (where no comparison stands, they are open). */
+export function openCandidates(): void {
+  const fold = screen.queryByRole("button", { name: /^Every candidate, ranked/ });
+  if (fold?.getAttribute("aria-expanded") === "false") fireEvent.click(fold);
+}

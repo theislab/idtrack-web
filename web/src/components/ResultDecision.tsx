@@ -1,7 +1,7 @@
 // Panel d of a result: the decision (the best answer and the runner-up compared criterion by criterion in idtrack's
-// order, the deciding criterion marked, with its meaning from the vocabulary) and every candidate, ranked, each with its
-// whole ranking record on request.
-import { startTransition, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+// order, the criteria that compared equal and those not compared each folded into one row, the deciding criterion the
+// one claim) and every candidate, ranked, folded under the comparison, each with its ranking on request.
+import { startTransition, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import type { Candidate, ConversionResult } from "../api/types";
 import { databaseLabel } from "../lib/databases";
 import type { Highlight } from "../lib/highlight";
@@ -10,13 +10,14 @@ import type { Decision } from "../lib/pathModel";
 import { ABSENT, criterionValue, firstWords, yesNo } from "../lib/values";
 import { criterionOf, spaced, type Criterion } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
-import { RECORD, shortScore, SUCCESSOR_CRITERIA } from "../lib/resultWords";
+import { RECORD, SUCCESSOR_CRITERIA } from "../lib/resultWords";
 import { IdMenu, SymbolOf, type IdContext } from "./IdMenu";
 import { CriterionTerm, CriterionValue, ScoreValue, Term } from "./ResultParts";
 import { Toggletip } from "./Toggletip";
 import { usePhone } from "../lib/usePhone";
 import { navigate } from "../lib/router";
 import { Button, Mono, Prose, TableFrame } from "./ui";
+import { Expandable } from "./v2/Expandable";
 
 /** The candidates of the first ranks that every drawing of the path holds (a phone's drawing holds four): each of them
  *  can be drawn strong on the Path tab from its row. */
@@ -30,30 +31,164 @@ function showPath() {
   navigate(`${window.location.pathname}${text ? `?${text}` : ""}`, { replace: true });
 }
 
-/** A value as the sentence of the decision writes it: every decimal of more than six significant digits cut after
- *  its sixth with "…" (never rounded), the whole value as IDTrack gave it a press or a pointing away. */
-function SentenceValue({ text, title }: { text: string; title?: string | undefined }) {
-  const cut = text.replace(/\d+\.\d+/g, (m) => shortScore(Number(m)).text);
-  if (cut === text && !title) return <Mono>{text}</Mono>;
+/** Where a criterion stands against the deciding one: before it (equal), the one that decides, after it (not compared),
+ *  or unknown (the api's vocabulary lacks the deciding criterion). */
+type CompareState = "equal" | "decides" | "after" | "unknown";
+
+/** The criteria in IDTrack's order as runs of one state: a run of two or more equal or not compared criteria is folded
+ *  into one row; a single criterion is its own row. */
+function compareRuns(
+  criteria: readonly Criterion[],
+  at: number,
+): { state: CompareState; items: [Criterion, number][] }[] {
+  const runs: { state: CompareState; items: [Criterion, number][] }[] = [];
+  criteria.forEach((c, i) => {
+    const state: CompareState = at < 0 ? "unknown" : i < at ? "equal" : i === at ? "decides" : "after";
+    const last = runs[runs.length - 1];
+    if (last?.state === state && state !== "decides") last.items.push([c, i]);
+    else runs.push({ state, items: [[c, i]] });
+  });
+  return runs;
+}
+
+/** The words of a folded run: "Criteria 1 to 6: equal", "Criteria 8 and 9: not compared". */
+function runWords(state: CompareState, items: readonly [Criterion, number][]): string {
+  const first = (items[0]?.[1] ?? 0) + 1;
+  const last = (items[items.length - 1]?.[1] ?? 0) + 1;
+  const span = items.length === 2 ? `${first} and ${last}` : `${first} to ${last}`;
+  return `Criteria ${span}: ${state === "equal" ? "equal" : state === "after" ? "not compared" : "not placed"}`;
+}
+
+/** One criterion's row of the comparison: its number, its name (its meaning beside it while the meanings are shown),
+ *  the two values, and how it stood. */
+function CompareRow({
+  c,
+  i,
+  state,
+  best,
+  runner,
+  meanings,
+  id,
+}: {
+  c: Criterion;
+  i: number;
+  state: CompareState;
+  best: Candidate;
+  runner: Candidate;
+  meanings: boolean;
+  /** The id a folded run's button controls (its first row). */
+  id?: string | undefined;
+}) {
   return (
-    <Toggletip
-      className="decision__value value-tip"
-      tip={
-        <span className="term__card">
-          As IDTrack gave it: <span className="mono">{text}</span>
-          {title ? (
-            <>
-              . <span className="term__meaning">{title}</span>
-            </>
-          ) : null}
-        </span>
-      }
-    >
-      <span className="mono" aria-hidden="true">
-        {cut}
-      </span>
-      <span className="visually-hidden">{text}</span>
-    </Toggletip>
+    <tr className={`compare__row compare__row--${state}`} id={id}>
+      <td className="compare__n mono">{i + 1}</td>
+      <th scope="row" className="compare__criterion">
+        {state === "decides" ? spaced(c.code) : <CriterionTerm criterion={c} />}
+        {meanings && c.meaning ? (
+          <span className="compare__meaning">
+            <Prose text={c.meaning} />
+          </span>
+        ) : null}
+      </th>
+      <td data-label="Best answer">
+        <CriterionValue criterion={c} candidate={best} />
+      </td>
+      <td data-label="Runner-up">
+        <CriterionValue criterion={c} candidate={runner} />
+      </td>
+      <td className="compare__state" data-label="Compared">
+        {state === "equal" ? (
+          "equal"
+        ) : state === "decides" ? (
+          <span className="tag tag--decides">decides</span>
+        ) : state === "after" ? (
+          <span className="muted">not compared</span>
+        ) : (
+          ABSENT
+        )}
+      </td>
+    </tr>
+  );
+}
+
+/** A run of criteria of one state: a single criterion as its row; two or more folded into one row that names the run
+ *  ("Criteria 1 to 6: equal") and opens, in place, every criterion of it in IDTrack's order. */
+function CompareRun({
+  state,
+  items,
+  best,
+  runner,
+  meanings,
+}: {
+  state: CompareState;
+  items: [Criterion, number][];
+  best: Candidate;
+  runner: Candidate;
+  meanings: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  if (items.length < 2 || state === "decides")
+    return (
+      <tbody>
+        {items.map(([c, i]) => (
+          <CompareRow key={c.code} c={c} i={i} state={state} best={best} runner={runner} meanings={meanings} />
+        ))}
+      </tbody>
+    );
+  return (
+    <tbody className={`compare__run compare__run--${state}${open ? " is-open" : ""}`}>
+      <tr className="compare__fold">
+        <td className="compare__n" aria-hidden="true" />
+        <th scope="rowgroup" colSpan={4} className="compare__fold-head">
+          <button
+            type="button"
+            className="compare__fold-button"
+            aria-expanded={open}
+            aria-controls={open ? id : undefined}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <span className="expandable__chevron" aria-hidden="true" />
+            {runWords(state, items)}
+          </button>
+        </th>
+      </tr>
+      {open
+        ? items.map(([c, i], k) => (
+            <CompareRow
+              key={c.code}
+              c={c}
+              i={i}
+              state={state}
+              best={best}
+              runner={runner}
+              meanings={meanings}
+              id={k === 0 ? id : undefined}
+            />
+          ))
+        : null}
+    </tbody>
+  );
+}
+
+/** What the comparison is and what the runner-up is, said once, with each criterion's meaning, on a press. */
+function CompareMeanings({ successor }: { successor: boolean }) {
+  return (
+    <div className="decision__meanings">
+      <p>
+        The best answer and the runner-up, criterion by criterion in the order in which IDTrack compares them; the first
+        criterion in which they differ decides, and no criterion after it is compared. Each criterion&apos;s meaning
+        stands beside its name.
+      </p>
+      <p>
+        The runner-up is the first candidate after the best answer: the pair IDTrack&apos;s ranking compares (its result
+        names no runner-up)
+        {successor
+          ? "; within one lineage the best answer compared is the one that descends from the runner-up's own entry gene"
+          : ""}
+        .
+      </p>
+    </div>
   );
 }
 
@@ -69,13 +204,12 @@ function DecisionText({ decision, context }: { decision: Decision; context: IdCo
   const at = criteria.findIndex((c) => c.code === decision.key);
   const best = decision.best.api;
   const runner = decision.runnerUp.api;
-  const bestValue = criterionValue(criterion, best);
-  const runnerValue = criterionValue(criterion, runner);
-  const sortKey = bestValue.sortKey === true;
+  const sortKey = criterionValue(criterion, best).sortKey === true;
+  const runs = compareRuns(criteria, at);
   return (
     <div className="decision">
-      {/* The decision in one sentence: the pair compared, the criterion that decided (its meaning and how it ranks a
-          press or a pointing away), and the values it compared. */}
+      {/* The decision in one sentence: the pair compared and the criterion that decided (its meaning and how it ranks a
+          press or a pointing away); the values it compared stand once, in the comparison's deciding row. */}
       <p className="decision__sentence">
         <Mono strong>{best.target}</Mono> ranks before the runner-up{" "}
         <IdMenu id={runner.target} release={context.toRelease} context={context} />
@@ -106,27 +240,14 @@ function DecisionText({ decision, context }: { decision: Decision; context: IdCo
             , criterion {at + 1} of the {vocabulary.criteria.length} in IDTrack&apos;s order
           </>
         ) : null}
-        : <SentenceValue text={bestValue.text} title={bestValue.note} /> against{" "}
-        <SentenceValue text={runnerValue.text} title={runnerValue.note} />.
+        .
       </p>
+      {meanings ? <CompareMeanings successor={SUCCESSOR_CRITERIA.includes(decision.key)} /> : null}
       <div className="decision__compare">
         <table className="compare">
-          <caption>
-            The best answer and the runner-up, criterion by criterion in the order in which IDTrack compares them; the
-            first criterion in which they differ decides, and no criterion after it is compared.
-            {vocabulary.criteria.length ? (
-              <>
-                {" "}
-                <Button
-                  variant="quiet"
-                  className="compare__toggle"
-                  aria-expanded={meanings}
-                  onClick={() => setMeanings((m) => !m)}
-                >
-                  {meanings ? "Hide what each criterion means" : "Show what each criterion means"}
-                </Button>
-              </>
-            ) : null}
+          <caption className="visually-hidden">
+            The best answer and the runner-up, criterion by criterion in IDTrack&apos;s order; the criteria that
+            compared equal before the deciding one, and those not compared after it, are each folded into one row.
           </caption>
           <thead>
             <tr>
@@ -134,85 +255,64 @@ function DecisionText({ decision, context }: { decision: Decision; context: IdCo
                 #
               </th>
               <th scope="col">Criterion</th>
-              <th scope="col">
-                Best answer <Mono strong>{best.target}</Mono>
-              </th>
-              <th scope="col">
-                Runner-up <Mono>{runner.target}</Mono>{" "}
-                <span className="muted">(rank {decision.runnerUp.index + 1})</span>
-              </th>
+              <th scope="col">Best answer</th>
+              <th scope="col">Runner-up</th>
               <th scope="col">Compared</th>
             </tr>
           </thead>
-          <tbody>
-            {criteria.map((c, i) => {
-              const state = at < 0 ? "unknown" : i < at ? "equal" : i === at ? "decides" : "after";
-              return (
-                <tr key={c.code} className={`compare__row compare__row--${state}`}>
-                  <td className="compare__n mono">{i + 1}</td>
-                  <th scope="row" className="compare__criterion">
-                    <CriterionTerm criterion={c} />
-                    {meanings && c.meaning ? (
-                      <span className="compare__meaning">
-                        <Prose text={c.meaning} />
-                      </span>
-                    ) : null}
-                  </th>
-                  <td data-label="Best answer">
-                    <CriterionValue criterion={c} candidate={best} />
-                  </td>
-                  <td data-label={`Runner-up (rank ${decision.runnerUp.index + 1})`}>
-                    <CriterionValue criterion={c} candidate={runner} />
-                  </td>
-                  <td className="compare__state" data-label="Compared">
-                    {state === "equal" ? (
-                      "equal"
-                    ) : state === "decides" ? (
-                      <span className="tag tag--decides">decides</span>
-                    ) : state === "after" ? (
-                      <span className="muted">not compared</span>
-                    ) : (
-                      ABSENT
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
+          {runs.map((run) => (
+            <CompareRun
+              key={run.items[0]?.[0].code ?? run.state}
+              state={run.state}
+              items={run.items}
+              best={best}
+              runner={runner}
+              meanings={meanings}
+            />
+          ))}
         </table>
       </div>
+      {vocabulary.criteria.length ? (
+        <p className="decision__more">
+          <Button
+            variant="quiet"
+            className="compare__toggle"
+            aria-expanded={meanings}
+            onClick={() => setMeanings((m) => !m)}
+          >
+            {meanings ? "Hide what each criterion means" : "Show what each criterion means"}
+          </Button>
+        </p>
+      ) : null}
       {sortKey ? (
         <p className="decision__fallback">
-          <span className="tag">as given</span> IDTrack gives this value as its sort key; the text above names its
+          <span className="tag">as given</span> IDTrack gives this value as its sort key; the comparison names its
           parts, and the API gives no reading of each part. The values are shown as IDTrack wrote them.
         </p>
       ) : null}
-      <p className="decision__note muted">
-        The runner-up is the first candidate after the best answer: the pair IDTrack&apos;s ranking compares (its result
-        names no runner-up)
-        {SUCCESSOR_CRITERIA.includes(decision.key)
-          ? "; within one lineage the best answer compared is the one that descends from the runner-up's own entry gene"
-          : ""}
-        .
-      </p>
     </div>
   );
 }
 
-/** The fields of a candidate shown in its row; the rest of its record opens below it. */
-function RecordGrid({
+/** A candidate's ranking, opened below its row: its value of every criterion in the order in which they decide, then
+ *  the fields no criterion compares. For the best answer and the runner-up, which the comparison above sets side by
+ *  side criterion by criterion, only what the comparison lacks. */
+function RankingGrid({
   candidate,
   criteria,
   decided,
+  compared,
 }: {
   candidate: Candidate;
   criteria: Criterion[];
   decided: string | null;
+  /** The candidate is one of the pair the comparison above sets side by side. */
+  compared: boolean;
 }) {
   const vocabulary = useVocabulary();
   const meaning = (field: string) => vocabulary.candidateFields.get(field) ?? null;
   const extra: [string, string, string][] = [
-    ["best", yesNo(candidate.best), "best"],
+    ...(compared ? [] : [["best", yesNo(candidate.best), "best"] as [string, string, string]]),
     ["name authority", yesNo(candidate.authority), "authority"],
     ["display name", yesNo(candidate.display_name), "display_name"],
     ["external steps", String(candidate.external_steps), "external_steps"],
@@ -228,21 +328,27 @@ function RecordGrid({
   ];
   return (
     <div className="record">
-      <p className="record__head">Ranking record, in the order in which the criteria decide</p>
-      <dl className="record__grid">
-        {criteria.map((c, i) => (
-          <div key={c.code} className={c.code === decided ? "record__item is-decided" : "record__item"}>
-            <dt>
-              <span className="mono record__n">{i + 1}</span> <CriterionTerm criterion={c} />
-              {c.code === decided ? <span className="tag tag--decides">decides</span> : null}
-            </dt>
-            <dd>
-              <CriterionValue criterion={c} candidate={candidate} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <dl className="record__grid record__grid--more">
+      {compared ? (
+        <p className="record__head">Its criteria are compared above; beside them, the fields no criterion compares</p>
+      ) : (
+        <>
+          <p className="record__head">Its ranking, in the order in which the criteria decide</p>
+          <dl className="record__grid">
+            {criteria.map((c, i) => (
+              <div key={c.code} className={c.code === decided ? "record__item is-decided" : "record__item"}>
+                <dt>
+                  <span className="mono record__n">{i + 1}</span> <CriterionTerm criterion={c} />
+                  {c.code === decided ? <span className="tag tag--decides">decides</span> : null}
+                </dt>
+                <dd>
+                  <CriterionValue criterion={c} candidate={candidate} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      <dl className={compared ? "record__grid" : "record__grid record__grid--more"}>
         {extra.map(([label, value, field]) => (
           <div key={label} className="record__item">
             <dt>
@@ -275,9 +381,12 @@ function CandidateRow({
   highlight,
   context,
   onPath,
+  compared,
 }: {
   c: Candidate;
   i: number;
+  /** One of the pair the comparison above sets side by side (its ranking opens to what the comparison lacks). */
+  compared: boolean;
   /** The candidate a bridge from the same gene reaches, ranked below the best answer by the bridge's gap alone. */
   rival: boolean;
   decided: string | null;
@@ -379,19 +488,19 @@ function CandidateRow({
             variant="quiet"
             className="cand__toggle"
             aria-expanded={expanded}
-            aria-label={`${expanded ? "Hide" : "Show"} the ranking record of candidate ${i + 1}, ${c.target}`}
+            aria-label={`${expanded ? "Hide" : "Show"} the ranking of candidate ${i + 1}, ${c.target}`}
             onClick={() => setExpanded((e) => !e)}
             onFocus={() => highlight.setCandidate(i)}
             onBlur={() => highlight.setCandidate(null)}
           >
-            <span aria-hidden="true">{expanded ? "Record ▴" : "Record ▾"}</span>
+            <span aria-hidden="true">{expanded ? "Ranking ▴" : "Ranking ▾"}</span>
           </Button>
         </td>
       </tr>
       {expanded ? (
         <tr className="cand__detail">
           <td colSpan={columns} data-label="">
-            <RecordGrid candidate={c} criteria={criteria} decided={decided} />
+            <RankingGrid candidate={c} criteria={criteria} decided={decided} compared={compared} />
           </td>
         </tr>
       ) : null}
@@ -399,14 +508,21 @@ function CandidateRow({
   );
 }
 
+/** How unscored steps rank, said in the head of their column with the api's meaning of the field. */
+const UNSCORED_NOTE =
+  "Unscored steps count the history steps between two different stable ids to which Ensembl gave no score; a step without a score between two versions of one stable id is not counted (its score is taken as 1). A path with such a step ranks below every path whose scores are measured, before the score compares them.";
+
 function Candidates({
   result,
   highlight,
   context,
+  pair,
 }: {
   result: ConversionResult;
   highlight: Highlight;
   context: IdContext;
+  /** The ranks of the best answer and the runner-up the comparison sets side by side (none: no comparison). */
+  pair: readonly number[];
 }) {
   const vocabulary = useVocabulary();
   const decided = result.decided_by;
@@ -510,7 +626,13 @@ function Candidates({
               {head("Read through", "entry_databases")}
               {head("History steps", "history_steps", "num")}
               {head("Cross-ref. steps", "external_steps", "num")}
-              {head("Unscored steps", "unscored_steps", `num ${decided === "score" ? "is-decided" : ""}`)}
+              <th scope="col" className={`num ${decided === "score" ? "is-decided" : ""}`}>
+                <Term
+                  code="unscored_steps"
+                  meaning={[fieldText("unscored_steps"), UNSCORED_NOTE].filter(Boolean).join(" ")}
+                  words="Unscored steps"
+                />
+              </th>
               <th scope="col" className={decided === "score" ? "is-decided" : undefined}>
                 <Term code="score" meaning={score.meaning} words="Score" />
                 {decided === "score" ? <span className="cand__decides"> decides</span> : null}
@@ -534,6 +656,7 @@ function Candidates({
               c={c}
               i={i}
               rival={rivalIndex === i}
+              compared={pair.includes(i)}
               decided={decided}
               decider={decider}
               geneColumn={geneColumn}
@@ -566,11 +689,6 @@ function Candidates({
           />
         </div>
       ) : null}
-      <p className="cand__note muted">
-        Unscored steps count the history steps between two different stable ids to which Ensembl gave no score; a step
-        without a score between two versions of one stable id is not counted (its score is taken as 1). A path with such
-        a step ranks below every path whose scores are measured, before the score compares them.
-      </p>
     </>
   );
 }
@@ -674,15 +792,32 @@ export function DecisionPanelBody({
   requestedDatabase: string | null;
   context: IdContext;
 }) {
+  const title = result.no_target
+    ? `Genes reached, ranked (no ${databaseLabel(requestedDatabase ?? "ensembl_gene")} for the best answer; the others not looked up)`
+    : "Every candidate, ranked";
+  const list = (
+    <Candidates
+      result={result}
+      highlight={highlight}
+      context={context}
+      pair={decision ? [decision.best.index, decision.runnerUp.index] : []}
+    />
+  );
+  // What decided (the comparison, or why nothing was compared) is the panel's claim; every candidate folds into one
+  // row under it, its count at the row's end.
   return (
     <>
       {decision ? <DecisionText decision={decision} context={context} /> : <NoDecision result={result} />}
-      <h3 className="figure-panel__subtitle" id={listId}>
-        {result.no_target
-          ? `Genes reached, ranked (no ${databaseLabel(requestedDatabase ?? "ensembl_gene")} for the best answer; the others not looked up)`
-          : "Every candidate, ranked"}
-      </h3>
-      <Candidates result={result} highlight={highlight} context={context} />
+      <Expandable
+        className="decision__candidates"
+        summary={title}
+        meta={`${groupedInteger(result.candidates.length)} candidate${result.candidates.length === 1 ? "" : "s"}`}
+      >
+        <h3 className="visually-hidden" id={listId}>
+          {title}
+        </h3>
+        {list}
+      </Expandable>
     </>
   );
 }

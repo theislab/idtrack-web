@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readParameters, releaseOf, RELEASE_MAX } from "../src/lib/convertParameters";
 import { DEFAULT_DOCS, docsPage, setDocsRoot } from "../src/lib/links";
 
 describe("the documentation's address", () => {
@@ -36,5 +37,20 @@ describe("the documentation's address", () => {
     walk(root);
     const naming = files.filter((f) => readFileSync(f, "utf8").includes("readthedocs.io"));
     expect(naming).toEqual([]);
+  });
+});
+
+describe("a release in the address of a conversion", () => {
+  it("is a number only where the api's bound holds it exactly; any other text is sent as typed", () => {
+    expect(releaseOf("48")).toBe(48);
+    expect(releaseOf(" 115 ")).toBe(115);
+    expect(releaseOf(String(RELEASE_MAX))).toBe(RELEASE_MAX);
+    expect(releaseOf("")).toBeNull();
+    expect(releaseOf(null)).toBeNull();
+    // Past the bound, or past what a number holds exactly, the digits are kept: the refusal quotes what was asked.
+    expect(releaseOf("1000000000")).toBe("1000000000");
+    expect(releaseOf("99999999999999999")).toBe("99999999999999999");
+    expect(readParameters(new URLSearchParams("id=TP53&to=99999999999999999")).toRelease).toBe("99999999999999999");
+    expect(releaseOf("latest")).toBe("latest");
   });
 });

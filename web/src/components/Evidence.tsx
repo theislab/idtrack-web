@@ -1,12 +1,12 @@
 // The evidence of an answer a reader should weigh, where the answer is: one short mark per class (`lib/evidence.ts`),
-// each opening on a press to what the result says, IDTrack's meaning of the code it is read from, the code itself, and
-// the limitation of IDTrack's documentation it falls under. A caution is marked by a small triangle, a note by a dot
+// each opening on a press to what the result says, the limitation of IDTrack's documentation it falls under, and, for
+// programs, IDTrack's meaning of the code it is read from and the code itself. A caution is marked by a small triangle, a note by a dot
 // (shape and words, never colour alone). `compact` draws the marks small, at most `max` of them and "+ N more", for a
 // table's cell.
 import { useMemo } from "react";
 import type { ConversionResult } from "../api/types";
 import { evidenceOf, type EvidenceAsk, type EvidenceMark } from "../lib/evidence";
-import { meaningAdds, sentenceCase } from "../lib/evidenceWords";
+import { detailWithout, meaningAdds, sentenceCase } from "../lib/evidenceWords";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { Toggletip } from "./Toggletip";
 import { Link, Prose } from "./ui";
@@ -60,16 +60,25 @@ export function MarkTitle({ mark }: { mark: EvidenceMark }) {
   );
 }
 
-/** What a mark rests on: what the result says (the answer's own sentence), its ways on, the limitation of IDTrack's
- *  documentation it falls under (one linked line), and, folded under "Why this is flagged", the class's meaning (where
- *  it adds to the answer's sentence, labelled by whose reading it is) and the code it is read from. Said once each. */
-export function EvidenceCard({ mark, links }: { mark: EvidenceMark; links: EvidenceLinks }) {
+/** What a mark rests on, each said once: what the result says (the answer's own sentence, without the standing claim
+ *  where `claimSaid` says the page states it in view), its ways on, one line naming the limitation of IDTrack's
+ *  documentation it falls under, and, folded under "For programs", the class's meaning (where it adds to the answer's
+ *  sentence, labelled by whose reading it is) and the field it is read from. */
+export function EvidenceCard({
+  mark,
+  links,
+  claimSaid = false,
+}: {
+  mark: EvidenceMark;
+  links: EvidenceLinks;
+  claimSaid?: boolean;
+}) {
   const { readAtHref, askHref } = links;
   const adds = meaningAdds(mark);
   return (
     <span className="evidence__card">
       <span className="evidence__card-detail">
-        <Prose text={mark.detail} />
+        <Prose text={detailWithout(mark, claimSaid)} />
       </span>
       {mark.readAt !== undefined && readAtHref ? (
         <span className="evidence__card-action">
@@ -83,7 +92,7 @@ export function EvidenceCard({ mark, links }: { mark: EvidenceMark; links: Evide
       ) : null}
       {mark.limitation ? (
         <span className="evidence__card-limitation">
-          <span className="evidence__card-source">Known limitation of IDTrack:</span>{" "}
+          <span className="evidence__card-source">Known limitation:</span>{" "}
           <a href={mark.limitation.href} target="_blank" rel="noreferrer">
             {mark.limitation.title}
             <span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
@@ -92,7 +101,7 @@ export function EvidenceCard({ mark, links }: { mark: EvidenceMark; links: Evide
         </span>
       ) : null}
       <details className="evidence__card-why">
-        <summary>Why this is flagged</summary>
+        <summary>For programs</summary>
         {adds && mark.meaning ? (
           <span className="evidence__card-meaning">
             <span className="evidence__card-source">{sourceLabel(mark.source)}:</span> <Prose text={mark.meaning} />

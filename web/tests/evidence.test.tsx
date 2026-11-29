@@ -5,9 +5,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
-import { Evidence } from "../src/components/Evidence";
+import { Evidence, EvidenceCard } from "../src/components/Evidence";
 import limitations from "../src/generated/limitations.json";
 import { cautionCount, evidenceOf, LIMITATION_OF } from "../src/lib/evidence";
+import { standingClaim } from "../src/lib/evidenceWords";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { conversions, fixture, vocabularyResponse } from "./fixtures";
@@ -94,12 +95,41 @@ describe("Evidence", () => {
     expect(button.getAttribute("aria-label")).toMatch(/^Caution: /);
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
-    // The card says what the result says, and why the mark is flagged a press further.
+    // The card says what the result says, and, for programs, the class's meaning and its code a press further.
     const mark = evidenceOf(result, vocabulary)[0];
     expect(document.body.textContent).toContain((mark?.detail ?? "-").replace(/`/g, ""));
-    expect(document.body.textContent).toContain("Why this is flagged");
+    expect(document.body.textContent).toContain("For programs");
     fireEvent.keyDown(button, { key: "Escape" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("says each mark's facts once: the claim the verdict states left out where it is said, codes for programs", () => {
+    const marks = all.flatMap((c) => evidenceOf(c.result, vocabulary));
+    const claimed = marks.find((m) => standingClaim(m) !== null && m.limitation !== null);
+    expect(claimed).toBeTruthy();
+    if (!claimed) return;
+    const claim = standingClaim(claimed) ?? "-";
+    const words = (text: string) => text.replace(/`/g, "");
+    for (const said of [true, false]) {
+      render(
+        <VocabularyContext.Provider value={vocabulary}>
+          <EvidenceCard mark={claimed} links={{}} claimSaid={said} />
+        </VocabularyContext.Provider>,
+      );
+      const card = document.querySelector(".evidence__card");
+      const shown = [...(card?.childNodes ?? [])]
+        .filter((n) => !(n instanceof HTMLElement && n.matches("details")))
+        .map((n) => n.textContent)
+        .join(" ");
+      // The claim is written out only where the verdict's line does not state it on screen.
+      expect(shown.includes(words(claim))).toBe(!said);
+      // One line names the limitation; the class's meaning and the field it is read from are folded for programs.
+      expect(shown.match(/Known limitation/g)).toHaveLength(1);
+      expect(shown).not.toContain("cautions[].code");
+      expect(card?.querySelector("details > summary")?.textContent).toBe("For programs");
+      expect(card?.querySelector("details")?.textContent).toContain(claimed.code);
+      cleanup();
+    }
   });
 
   it("draws at most a few marks in compact form, and counts the rest", () => {

@@ -6,6 +6,9 @@
 // the answer comes before its actions on a phone.
 import { expect, test, type Page } from "@playwright/test";
 import { convertUrl, data, expectAccessible, isPhone, waitForResult } from "./helpers";
+import type { ShowcaseQuery } from "../src/api/types";
+import { isCaseKind } from "../src/lib/home/caseKinds";
+import { caseHref, caseQueryOf } from "../src/lib/home/links";
 
 // The real graphs (the small graph of the api's tests is also a pig's, without these cases).
 const graph = process.env["E2E_DATA"] ?? "pig";
@@ -131,4 +134,321 @@ test("the places' drawing sets no text on a bar", async ({ page }) => {
       .map(({ text }) => text);
   });
   expect(crossings).toEqual([]);
+});
+
+test.describe("the path view's drawing", () => {
+  test("is described by a sentence in the page, sets no style its policy blocks, and reveals once an answer", async ({
+    page,
+  }) => {
+    // Every report of the page's content security policy (a style attribute it blocks is one).
+    await page.addInitScript(() => {
+      const w = window as unknown as { violations: string[] };
+      w.violations = [];
+      document.addEventListener("securitypolicyviolation", (e) => {
+        w.violations.push(`${e.violatedDirective} ${e.sourceFile}:${e.lineNumber}`);
+      });
+    });
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    const drawing = page.getByRole("group", { name: /^Path of/ });
+    await expect(drawing).toBeVisible();
+    // The description it names is in the page while the drawing is: one sentence of the path.
+    const described = await drawing.getAttribute("aria-describedby");
+    expect(described).toBeTruthy();
+    await expect(page.locator(`[id="${described ?? ""}"]`)).toHaveText(/^The path of .+\.$/);
+    await expect(drawing).toHaveAttribute("aria-label", /the switch “In words”/);
+    // The reveal and its light end; no style was blocked on the way (every engine reports one it blocks).
+    await expect(page.locator(".pv-light")).toHaveCount(0, { timeout: 5_000 });
+    expect(await page.evaluate(() => (window as unknown as { violations: string[] }).violations)).toEqual([]);
+    const settled = await page.locator(".pv-svg defs clipPath").count();
+    // Shown again (another tab, then Path; the words, then the drawing), the drawing stands finished at once.
+    await page.getByRole("tab", { name: /^Decision/ }).click();
+    await page.getByRole("tab", { name: /^Path/ }).click();
+    await expect(drawing).toBeVisible();
+    expect(await page.locator(".pv-light").count()).toBe(0);
+    expect(await page.locator(".pv-svg defs clipPath").count()).toBe(settled);
+    const words = page.getByRole("switch", { name: "In words" });
+    await words.check();
+    await words.uncheck();
+    await expect(drawing).toBeVisible();
+    expect(await page.locator(".pv-light").count()).toBe(0);
+    expect(await page.locator(".pv-svg defs clipPath").count()).toBe(settled);
+  });
+
+  test("writes a count of a split's or merge's other ids from two, its gutter ids in the monospaced face", async ({
+    page,
+  }) => {
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    await expect(page.getByRole("group", { name: /^Path of/ })).toBeVisible();
+    for (const count of await page.locator(".pv-stubs__count").allTextContents())
+      expect(Number(count.replace("+", ""))).toBeGreaterThanOrEqual(2);
+    for (const family of await page
+      .locator(".pv-rows__id")
+      .evaluateAll((ids) => ids.map((id) => getComputedStyle(id).fontFamily)))
+      expect(family).toMatch(/mono/i);
+  });
+
+  test("shows its overview strip only where the view leaves releases out", async ({ page }, info) => {
+    test.skip(isPhone(info), "the phone's timeline has no strip");
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    await expect(page.getByRole("group", { name: /^Path of/ })).toBeVisible();
+    await page.getByRole("button", { name: /^View/ }).click();
+    await page.getByRole("button", { name: "All releases" }).click();
+    await expect(page.locator(".pv-overview")).toHaveCount(0);
+    await page.getByRole("button", { name: /^View/ }).click();
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(page.locator(".pv-overview")).toHaveCount(1);
+  });
+});
+
+test.describe("the answer's panels say each fact once", () => {
+  test("Decision: the deciding criterion is the one claim; the rest folds, a press away", async ({ page }) => {
+    test.skip(!human, "the human graph's split of ENSG00000239975");
+    await open(page, "id=ENSG00000239975&from=115&to=48&tab=decision");
+    const panel = page.locator(".decision");
+    // One criterion's row is shown, the one that decides; the criteria before it and after it are a row each.
+    await expect(panel.locator("tr.compare__row")).toHaveCount(1);
+    await expect(panel.locator("tr.compare__row--decides")).toContainText("score");
+    const folds = panel.locator(".compare__fold-button");
+    await expect(folds).toHaveText(["Criteria 1 to 6: equal", "Criteria 8 and 9: not compared"]);
+    // The values compared stand once: cut in the row, not repeated in the sentence; the whole value is read out.
+    await expect(page.locator(".decision__sentence")).not.toContainText("0.702957");
+    await expect(panel.locator("tr.compare__row--decides")).toContainText("0.702957…");
+    await expect(panel.locator("tr.compare__row--decides .visually-hidden").first()).toContainText("0.7029578942");
+    // Opening a run shows its criteria in IDTrack's order.
+    await folds.first().click();
+    await expect(panel.locator("tr.compare__row--equal")).toHaveCount(6);
+    await expect(panel.locator("tr.compare__row--equal th").first()).toContainText("own version");
+    // What the comparison is, said once, behind its press.
+    await expect(page.locator(".decision__meanings")).toHaveCount(0);
+    await page.getByRole("button", { name: "Show what each criterion means" }).click();
+    await expect(page.locator(".decision__meanings")).toContainText("The runner-up is the first candidate");
+    // Every candidate is one row a press away; a row's control opens its ranking, named apart from the Record tab.
+    await page.getByRole("button", { name: /^Every candidate, ranked/ }).click();
+    await expect(page.getByRole("button", { name: /^Show the ranking of candidate 1,/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /ranking record/ })).toHaveCount(0);
+    await expectAccessible(page);
+  });
+
+  test("Evidence: each caution once in the API's words, the claim the verdict states not repeated, codes for programs", async ({
+    page,
+  }) => {
+    test.skip(!human, "the human graph's merge of ENSG00000258574");
+    await open(page, "id=ENSG00000258574&from=64&to=48&tab=evidence");
+    const list = page.getByRole("list", { name: "Evidence to weigh" });
+    const claim = "no record of Ensembl states it";
+    // The verdict states the bridge's claim on its line, in view; the Evidence tab opens with what it adds.
+    await expect(page.locator(".answer__cautions")).toContainText(claim);
+    await expect(list.locator(".evidence-list__item--caution")).toContainText("BLID");
+    await expect(list.locator(".evidence-list__item--caution")).not.toContainText(claim);
+    await expect(list.locator(".evidence__card-limitation")).toHaveText(/^Known limitation: /);
+    // The code it is read from is for programs, one press away; a note opens on a press.
+    await expect(list.getByText("cautions[].code", { exact: false })).toBeHidden();
+    await expect(list.locator(".evidence__card-why > summary").first()).toHaveText("For programs");
+    const note = list.locator(".evidence-list__note > .expandable__summary");
+    await expect(note).toHaveAttribute("aria-expanded", "false");
+    await note.click();
+    await expect(list.locator(".evidence-list__item--note")).toContainText("0.550042, at releases 54");
+    await expectAccessible(page);
+  });
+
+  test("Record: the facts the verdict and the stages do not state, in one row", async ({ page }, info) => {
+    test.skip(!human, "the human graph's merge of ENSG00000258574");
+    await open(page, "id=ENSG00000258574&from=64&to=48&tab=record");
+    const labels = page.locator(".answer__facts dt");
+    await expect(labels).toHaveText(["Organism", "Symbols", "Graph", "Server time"]);
+    const tops = await labels.evaluateAll((dts) => dts.map((dt) => Math.round(dt.getBoundingClientRect().top)));
+    // One row of four (two columns on a phone).
+    expect(new Set(tops).size).toBe(isPhone(info) ? 2 : 1);
+    // The Walked stage's strip opens its kinds of step and the bridges considered.
+    await page.getByRole("button", { name: /^The kinds of the \d+ steps/ }).click();
+    await expect(page.locator(".anatomy__card")).toContainText("bridges considered");
+    await page.keyboard.press("Escape");
+    await expectAccessible(page);
+  });
+});
+
+test.describe("the verdict's line, its tour and Edit", () => {
+  test("a query keeps its line only where its column holds it: never under the arrow, never past the window", async ({
+    page,
+  }) => {
+    for (const n of [20, 30, 34, 40, 64, 256]) {
+      const id = "QXZJKWQXZJ".repeat(26).slice(0, n);
+      await open(page, `id=${id}`);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `${n} characters: no sideways scroll`).toBeLessThanOrEqual(0);
+      const query = await page.locator(".answer__query-id").boundingBox();
+      const arrow = await page.locator(".answer__arrow").boundingBox();
+      if (!query || !arrow) throw new Error("no query or arrow");
+      const apart = query.x + query.width <= arrow.x + 1 || query.y + query.height <= arrow.y + 1;
+      expect(apart, `${n} characters: the query stays clear of the arrow`).toBe(true);
+    }
+  });
+
+  test("Edit unfolds the form and folds it, its columns still; '/' opens it with the identifier selected", async ({
+    page,
+  }) => {
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    const answerX = async () => (await page.locator(".answer__to").boundingBox())?.x ?? -1;
+    const before = await answerX();
+    // The form's frame is sampled at every frame while it unfolds: it grows through heights between none and whole.
+    const heights = page.evaluate(
+      () =>
+        new Promise<number[]>((resolve) => {
+          const seen: number[] = [];
+          const start = performance.now();
+          let still = 0;
+          // Until the frame has stood unfolded for a few frames (or 4 s).
+          const step = () => {
+            const frame = document.querySelector(".convert-edit");
+            seen.push(frame ? frame.getBoundingClientRect().height : 0);
+            const moving = !frame || /convert-edit--(waiting|opening)/.test(frame.className);
+            still = moving ? 0 : still + 1;
+            if (still < 5 && performance.now() - start < 4000) requestAnimationFrame(step);
+            else resolve(seen);
+          };
+          requestAnimationFrame(step);
+        }),
+    );
+    await page.getByRole("button", { name: "Edit the conversion" }).click();
+    const grown = await heights;
+    const whole = Math.max(...grown);
+    expect(whole).toBeGreaterThan(40);
+    expect(
+      grown.some((h) => h > 2 && h < whole - 2),
+      "a height between none and whole",
+    ).toBe(true);
+    for (let k = 1; k < grown.length; k++) expect(grown[k]).toBeGreaterThanOrEqual((grown[k - 1] ?? 0) - 0.5);
+    await expect(page.getByRole("button", { name: "Close the conversion" })).toBeVisible();
+    expect(await answerX(), "the answer's column does not move").toBe(before);
+    await page.getByRole("button", { name: "Close the conversion" }).click();
+    await expect(page.locator(".convert-edit")).toHaveCount(0);
+    expect(await answerX()).toBe(before);
+    // Edit's target is at least 32 px each way.
+    const edit = await page.getByRole("button", { name: "Edit the conversion" }).boundingBox();
+    expect(Math.min(edit?.width ?? 0, edit?.height ?? 0)).toBeGreaterThanOrEqual(32);
+    // "/" with nothing focused opens Edit with the identifier selected.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+    });
+    await page.keyboard.press("/");
+    const field = page.getByRole("textbox", { name: "Identifier" });
+    await expect(field).toBeFocused();
+    const selected = await field.evaluate(
+      (input: HTMLInputElement) => input.selectionStart === 0 && input.selectionEnd === input.value.length,
+    );
+    expect(selected).toBe(true);
+    await expectAccessible(page);
+  });
+
+  test("the case tour is one row: previous, the case, next; the arrow keys step through the cases", async ({
+    page,
+  }, info) => {
+    const queries = (await (await page.request.get(`/api/v1/organisms/${data.organism}/showcase/queries`)).json()) as {
+      cases: { kind: string; query: ShowcaseQuery }[];
+    };
+    const cases = queries.cases.filter((c) => isCaseKind(c.kind));
+    test.skip(cases.length < 3, "the graph holds fewer than three cases");
+    const href = (i: number) => {
+      const c = cases[i];
+      if (!c) throw new Error(`no case ${i + 1}`);
+      return caseHref(caseQueryOf(data.organism, c.query));
+    };
+    await page.goto(href(1));
+    await waitForResult(page);
+    const tour = page.getByRole("navigation", { name: "The cases of this graph" });
+    const prev = tour.getByRole("link", { name: /^Previous case: / });
+    const here = tour.locator(".case-tour__here");
+    const next = tour.getByRole("link", { name: /^Next case: / });
+    await expect(here).toBeVisible();
+    await expect(here).toContainText(`Case 2 of ${cases.length}`);
+    const boxes = await Promise.all([prev, here, next].map((l) => l.boundingBox()));
+    const [p, h, n] = boxes;
+    if (!p || !h || !n) throw new Error("the tour's parts are not drawn");
+    // One row, in reading order, each arrow a 44 px target.
+    expect(Math.abs(p.y + p.height / 2 - (h.y + h.height / 2))).toBeLessThan(4);
+    expect(Math.abs(n.y + n.height / 2 - (h.y + h.height / 2))).toBeLessThan(4);
+    expect(p.x + p.width).toBeLessThanOrEqual(h.x + 1);
+    expect(h.x + h.width).toBeLessThanOrEqual(n.x + 1);
+    for (const b of [p, n]) expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+    // Every tab's name is in the window.
+    for (const tab of await page.getByRole("tablist", { name: "The answer in detail" }).getByRole("tab").all()) {
+      const box = await tab.boundingBox();
+      expect((box?.x ?? 0) + (box?.width ?? 0), isPhone(info) ? "on a phone too" : "").toBeLessThanOrEqual(
+        page.viewportSize()?.width ?? 0,
+      );
+    }
+    // The arrow keys step, while nothing that uses them has the focus.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+    });
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search).toBe(href(2));
+    await waitForResult(page);
+    await expect(here).toContainText(`Case 3 of ${cases.length}`);
+    await page.keyboard.press("ArrowLeft");
+    await waitForResult(page);
+    await expect(here).toContainText(`Case 2 of ${cases.length}`);
+    // After the last case, the stories of the graph.
+    await page.goto(href(cases.length - 1));
+    await waitForResult(page);
+    await expect(tour.getByRole("link", { name: "Next: the stories of this graph" })).toHaveAttribute(
+      "href",
+      `/organisms?organism=${data.organism}`,
+    );
+    await expectAccessible(page);
+  });
+
+  test("a copy draws its check, then its menu closes", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "the clipboard's permission is Chromium's to grant");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    await page.getByRole("button", { name: /^Copy: / }).click();
+    const items = page.locator(".answer__more-item");
+    const at = (await items.allTextContents()).findIndex((t) => t.startsWith("Copy a link"));
+    const item = items.nth(at);
+    await item.click();
+    await expect(page.locator(".answer__more .copied-check")).toBeVisible();
+    await expect(item).toContainText("Copied");
+    await expect(item).toBeHidden({ timeout: 3000 });
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("/convert?");
+  });
+
+  test("an answer read and answered at one release leads to its gene's history in one press", async ({ page }) => {
+    test.skip(!human, "TP53 of the human graph");
+    await open(page, "id=TP53");
+    const follow = page.getByRole("link", { name: /^Follow it from release \d+/ });
+    await expect(follow).toBeVisible();
+    await follow.click();
+    await waitForResult(page);
+    await expect(page).toHaveURL(/id=ENSG00000141510&from=48&to=115/);
+    const answer = (await (
+      await page.request.get(
+        `/api/v1/organisms/homo_sapiens/convert?identifier=ENSG00000141510&from_release=48&to_release=115`,
+      )
+    ).json()) as { candidates: { best: boolean; history_steps: number }[] };
+    expect(answer.candidates.find((c) => c.best)?.history_steps).toBe(19);
+    await expect(page.locator(".result__same-release")).toHaveCount(0);
+  });
+
+  test("an answer of many targets keeps its symbol's line: nothing moves when the symbol comes", async ({ page }) => {
+    test.skip(!human, "the human graph's transcripts of BRCA1");
+    await page.addInitScript(() => {
+      (window as unknown as { shift: number }).shift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+          if (!entry.hadRecentInput) (window as unknown as { shift: number }).shift += entry.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await open(page, "id=ENST00000346315.2&db=RefSeq_mRNA");
+    await expect(page.locator(".answer__target-symbol").first()).toContainText("BRCA1");
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThanOrEqual(0.01);
+  });
 });

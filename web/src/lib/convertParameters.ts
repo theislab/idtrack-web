@@ -13,10 +13,18 @@ export interface ConvertParameters {
   explain: boolean;
 }
 
-/** A release from text: a number, null when empty, or the text itself when it is not a whole number. */
+/** The largest release the api accepts (its parameters' bound, `RELEASE_MAX` of the api's schemas, stated in the
+ *  OpenAPI description of every release: "a whole number from 0 to 999999999"). */
+export const RELEASE_MAX = 999_999_999;
+
+/** A release from text: a number, null when empty, or the text itself when it is not a whole number within the api's
+ *  bound (a longer run of digits would lose its value as a number: it is sent as typed, so a refusal quotes it). */
 export function releaseOf(text: string | null): number | string | null {
   if (text === null || text.trim() === "") return null;
-  return /^\d+$/.test(text.trim()) ? Number(text.trim()) : text;
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return text;
+  const value = Number(trimmed);
+  return Number.isSafeInteger(value) && value <= RELEASE_MAX ? value : text;
 }
 
 const nonEmpty = (text: string | null) => (text === null || text === "" ? null : text);

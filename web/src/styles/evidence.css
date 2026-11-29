@@ -176,3 +176,27 @@
     border-color: CanvasText;
   }
 }
+
+/* A note on the Evidence tab: its title on a row that opens what it rests on (a caution is always written out). */
+.result__tabs .evidence-list .evidence-list__note.expandable {
+  margin-top: 0;
+  border-top: 0;
+  border-bottom: 0;
+}
+
+.evidence-list .evidence-list__item--note {
+  padding-block: var(--space-2);
+}
+
+.evidence-list__note > .expandable__summary {
+  min-height: 32px;
+  padding: 0;
+}
+
+.evidence-list__note .expandable__title {
+  font-weight: var(--weight-medium);
+}
+
+.evidence-list__note .evidence__card {
+  padding-top: var(--space-2);
+}

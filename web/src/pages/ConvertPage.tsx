@@ -1,8 +1,23 @@
 // Convert one identifier: the form, and the answer with its candidates, its path and why the best won.
-import { Suspense, useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
+import {
+  createContext,
+  Suspense,
+  use,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+  type SyntheticEvent,
+} from "react";
 import { api, API_BASE, queryString } from "../api/client";
-import type { GraphDescription } from "../api/types";
+import type { ConversionResult, GraphDescription } from "../api/types";
+import { exitMoves, useExit } from "../components/v2/useExit";
 import { ConvertEmpty } from "../components/ConvertEmpty";
+import { ConvertExamples } from "../components/ConvertExamples";
 import { CaseTour } from "../components/home/CaseTour";
 import { useCaseTour } from "../lib/home/caseTour";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -31,10 +46,9 @@ import { groupedInteger } from "../lib/numbers";
 import { conversionSentence, conversionTitle } from "../lib/outcomes";
 import { href, navigate, useLocation } from "../lib/router";
 import { setTitleDetail } from "../lib/title";
-import { useRequest } from "../lib/useRequest";
+import { useRequest, type RequestState } from "../lib/useRequest";
 import { useLimits } from "../lib/vocabularyContext";
-import { examplesOf, pathSketch, placeholderOf, type Example } from "../lib/home/examples";
-import { CONVOLUTION_WORDS } from "../lib/path/steps";
+import { examplesOf, placeholderOf } from "../lib/home/examples";
 import { useShowcase } from "../lib/showcase";
 import "../styles/convert.css";
 
@@ -225,6 +239,52 @@ function ConvertForOrganism({
       Boolean(w.field && parameters[w.field.field] !== null),
     );
 
+  const reveal = notRelease !== null || refused.some((a) => FIELD_OF_ARGUMENT[a] !== undefined);
+  // The form stands open where there is no verdict to fold it into (a refusal, a cancelled conversion), and while edited.
+  const answered = result.state === "done" || result.state === "loading";
+  const folds = answered && !reveal && !isCancelled;
+  const { frame, showForm } = useFormOverAnswer({
+    folds,
+    editing,
+    shownAnswer: result.state === "done",
+    open: () => {
+      if (editing) selectIdentifier(formId);
+      else setEditingKey(key);
+    },
+  });
+  // The settings' line is the same element while the conversion is (Edit reads its state from the context below), so
+  // that opening or closing the form draws the form alone, not the answer again.
+  const asking = JSON.stringify(parameters);
+  const asked = useMemo(
+    () => <AskedLine parameters={parameters} formId={formId} />,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of the settings counts, not their object's identity
+    [asking, formId],
+  );
+  const editState = useMemo(
+    () => ({
+      editing,
+      toggle: () => {
+        setEditingKey(editing ? null : key);
+      },
+    }),
+    [editing, key],
+  );
+  const place = tour.place;
+  const placeKey = place ? `${place.organism}|${place.at}|${place.cases.map((c) => c.kind).join(",")}` : null;
+  const tourLine = useMemo(
+    () => (place ? <CaseTour place={place} /> : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of the place counts, not its object's identity
+    [placeKey],
+  );
+  // Between two cases of the tour, the answer of the last case stays, dimmed, until the next one is drawn in its place.
+  const shown = useShownAnswer(result, {
+    key,
+    query,
+    finalDatabase: parameters.finalDatabase,
+    asked,
+    tourCase: tour.place !== null && tour.settled,
+  });
+  useHeldHeight(area, shown.stale);
   // Before a conversion, the hero with the form in it; then the form in one row over the answer (also over a refusal of
   // the address or a cancelled conversion, which send nothing).
   if (result.state === "idle" && !notRelease && !isCancelled)
@@ -233,34 +293,27 @@ function ConvertForOrganism({
         form={<ConvertForm description={description} parameters={parameters} onSubmit={go} variant="hero" />}
       />
     );
-  const reveal = notRelease !== null || refused.some((a) => FIELD_OF_ARGUMENT[a] !== undefined);
-  // The form stands open where there is no verdict to fold it into (a refusal, a cancelled conversion), and while edited.
-  const answered = result.state === "done" || result.state === "loading";
-  const showForm = editing || reveal || !answered || isCancelled;
-  const asked = (
-    <AskedLine
-      parameters={parameters}
-      editing={editing}
-      formId={formId}
-      onEdit={() => {
-        setEditingKey(editing ? null : key);
-      }}
-    />
-  );
   return (
-    <>
+    <EditContext value={editState}>
       <ConvertTitle />
-      {/* One form for the answer's life: it follows the address (a link, Back), and a submit keeps its focus. */}
+      {/* One form for the answer's life: it follows the address (a link, Back), and a submit keeps its focus. Over an
+          answer, Edit unfolds it and it folds again after each conversion. */}
       {showForm ? (
-        <ConvertForm
-          id={formId}
-          description={description}
-          parameters={parameters}
-          onSubmit={go}
-          reveal={reveal}
-          answered={answered && !reveal && !isCancelled}
-          focusOnOpen={editing}
-        />
+        <EditFrame
+          state={
+            !folds ? null : frame.waiting ? "waiting" : frame.opening ? "opening" : frame.closing ? "closing" : null
+          }
+        >
+          <ConvertForm
+            id={formId}
+            description={description}
+            parameters={parameters}
+            onSubmit={go}
+            reveal={reveal}
+            answered={folds}
+            focusOnOpen={editing}
+          />
+        </EditFrame>
       ) : null}
 
       <section
@@ -318,7 +371,9 @@ function ConvertForOrganism({
                 announce(`The conversion of ${parameters.identifier} was cancelled.`);
               }}
             />
-            <ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} />
+            {shown.stale ? null : (
+              <ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} />
+            )}
           </>
         ) : null}
         {result.state === "failed" ? (
@@ -341,69 +396,273 @@ function ConvertForOrganism({
         {result.state === "done" && query && !tour.settled ? (
           <ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} />
         ) : null}
-        {result.state === "done" && query && tour.settled ? (
-          <ErrorBoundary part="The answer" resetKey={key ?? ""}>
-            <Suspense
-              fallback={<ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} />}
-            >
-              <div data-result="">
-                <GraphNotice linked={linkedGraph} description={description} />
-                <ResultView
-                  asked={asked}
-                  tour={tour.place ? <CaseTour place={tour.place} /> : null}
-                  result={result.answer.data}
-                  raw={result.answer.raw}
-                  description={description}
-                  requestedDatabase={parameters.finalDatabase}
-                  apiUrl={`${API_BASE}/organisms/${encodeURIComponent(organism)}/convert${queryString({ ...query })}`}
-                  serverTiming={result.answer.serverTiming}
-                  requestId={result.answer.requestId}
-                />
-              </div>
-            </Suspense>
-          </ErrorBoundary>
+        {shown.answer && (shown.stale || (query && tour.settled)) ? (
+          <ShownAnswerView
+            shown={shown.answer}
+            stale={shown.stale}
+            asked={asked}
+            tour={tourLine}
+            description={description}
+            linkedGraph={linkedGraph}
+            skeleton={<ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} />}
+          />
         ) : null}
       </section>
-    </>
+    </EditContext>
+  );
+}
+
+/** How long the answer's place keeps the last case's height once the next case is drawn (its path drawn in stages). */
+const HOLD_MS = 900;
+
+/** While the last case's answer stands dimmed and for a moment after the next is drawn, the answer's place keeps its
+ *  height, so that the page under it does not jump while the next answer's parts arrive. */
+function useHeldHeight(area: RefObject<HTMLElement | null>, holding: boolean) {
+  useLayoutEffect(() => {
+    const element = area.current;
+    if (!element) return;
+    if (holding) {
+      element.style.setProperty("min-height", `${element.getBoundingClientRect().height}px`);
+      return;
+    }
+    if (!element.style.getPropertyValue("min-height")) return;
+    const timer = window.setTimeout(() => {
+      element.style.removeProperty("min-height");
+    }, HOLD_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [area, holding]);
+}
+
+/** Whether the form over an answer is open, and the way to open or close it: read by Edit, under the query. */
+const EditContext = createContext<{ editing: boolean; toggle: () => void }>({
+  editing: false,
+  toggle: () => undefined,
+});
+
+/** How long Edit's unfolding takes (tokens.css `--dur-3`). */
+const UNFOLD_MS = 320;
+
+/** The form over an answer, as Edit unfolds it: drawn while open and while it folds (`closing`, `EXIT_MS`). Its
+ *  unfolding waits (folded) for the first frame after the form is drawn, so that the work of drawing it never eats the
+ *  motion, then runs for `UNFOLD_MS` (`opening`). Under reduced motion it neither unfolds nor folds: it is there, or
+ *  not. */
+function useEditFrame(editing: boolean): { shown: boolean; closing: boolean; waiting: boolean; opening: boolean } {
+  const { shown, closing } = useExit(editing);
+  const [phase, setPhase] = useState<"still" | "waiting" | "opening">("still");
+  const [was, setWas] = useState(editing);
+  if (was !== editing) {
+    setWas(editing);
+    setPhase(editing && exitMoves() ? "waiting" : "still");
+  }
+  useEffect(() => {
+    if (phase === "still") return;
+    let frame = 0;
+    let timer = 0;
+    if (phase === "waiting")
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+          setPhase("opening");
+        });
+      });
+    else
+      timer = window.setTimeout(() => {
+        setPhase("still");
+      }, UNFOLD_MS);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [phase]);
+  return { shown, closing, waiting: phase === "waiting", opening: phase === "opening" };
+}
+
+/** The form over an answer: folded into the verdict, unfolded by Edit or "/" (elsewhere, as over a refusal, it
+ *  stands open). */
+function useFormOverAnswer({
+  folds,
+  editing,
+  shownAnswer,
+  open,
+}: {
+  folds: boolean;
+  editing: boolean;
+  shownAnswer: boolean;
+  open: () => void;
+}) {
+  const frame = useEditFrame(editing);
+  useSlashToEdit(folds && shownAnswer, open);
+  return { frame, showForm: folds ? frame.shown : true };
+}
+
+/** Focus the identifier's field of the form and select its text (a new identifier replaces it as it is typed). */
+function selectIdentifier(formId: string) {
+  const input = document.getElementById(formId)?.querySelector<HTMLInputElement>(".field--identifier input");
+  input?.focus();
+  input?.select();
+}
+
+/** "/" over an answer opens Edit with the identifier selected, unless a field, a menu or a dialog has the keys. */
+function useSlashToEdit(enabled: boolean, open: () => void) {
+  useEffect(() => {
+    if (!enabled) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest("input, textarea, select, [contenteditable], [role='menu']"))
+        return;
+      if (document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      open();
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("keydown", key);
+    };
+  }, [enabled, open]);
+}
+
+type DoneAnswer = Extract<RequestState<ConversionResult>, { state: "done" }>["answer"];
+
+/** An answer as the page draws it, with what it was asked with. */
+interface ShownAnswer {
+  key: string;
+  answer: DoneAnswer;
+  query: Record<string, string | number | boolean | null>;
+  finalDatabase: string | null;
+  /** Its settings' line, as drawn when it was the page's answer. */
+  asked: ReactNode;
+  /** It took the place of the dimmed answer of the last case (its values come in). */
+  arrived: boolean;
+}
+
+/** The answer the page draws: the current one once it is there; while the next case of the tour is on its way, the
+ *  last answer, dimmed (`stale`), so that the verdict and the path keep their place until the next is drawn. */
+function useShownAnswer(
+  result: RequestState<ConversionResult>,
+  now: Omit<ShownAnswer, "answer" | "arrived" | "query" | "key"> & {
+    key: string | null;
+    query: ShownAnswer["query"] | null;
+    tourCase: boolean;
+  },
+): { answer: ShownAnswer | null; stale: boolean } {
+  const [last, setLast] = useState<ShownAnswer | null>(null);
+  if (result.state === "done" && now.key !== null && now.query && last?.key !== now.key) {
+    const record: ShownAnswer = {
+      key: now.key,
+      answer: result.answer,
+      query: now.query,
+      finalDatabase: now.finalDatabase,
+      asked: now.asked,
+      arrived: last !== null && now.tourCase,
+    };
+    setLast(record);
+    return { answer: record, stale: false };
+  }
+  if (result.state === "done") return { answer: last, stale: false };
+  if (result.state === "loading" && now.tourCase && last !== null) return { answer: last, stale: true };
+  return { answer: null, stale: false };
+}
+
+/** The frame of the form: over an answer it unfolds and folds (answer.css, "Edit's form over an answer"). */
+function EditFrame({ state, children }: { state: "waiting" | "opening" | "closing" | null; children: ReactNode }) {
+  return (
+    <div className={`convert-edit${state ? ` convert-edit--${state}` : ""}`}>
+      <div className="convert-edit__clip">{children}</div>
+    </div>
+  );
+}
+
+/** The answer drawn: the current one, or the last case's, dimmed, while the next case is on its way (its own settings'
+ *  line then, and the tour of the case asked); an answer that took a dimmed one's place has its values come in. */
+function ShownAnswerView({
+  shown,
+  stale,
+  asked,
+  tour,
+  description,
+  linkedGraph,
+  skeleton,
+}: {
+  shown: ShownAnswer;
+  stale: boolean;
+  asked: ReactNode;
+  tour: ReactNode;
+  description: GraphDescription;
+  linkedGraph: string | null;
+  skeleton: ReactNode;
+}) {
+  const organism = description.organism;
+  return (
+    <ErrorBoundary part="The answer" resetKey={shown.key}>
+      <Suspense fallback={skeleton}>
+        <div
+          key={shown.key}
+          data-result={stale ? undefined : ""}
+          data-stale={stale ? "" : undefined}
+          className={stale ? "result-stale" : shown.arrived ? "result-arrived" : undefined}
+        >
+          <GraphNotice linked={linkedGraph} description={description} />
+          <ResultView
+            asked={stale ? shown.asked : asked}
+            tour={tour}
+            stale={stale}
+            result={shown.answer.data}
+            raw={shown.answer.raw}
+            description={description}
+            requestedDatabase={shown.finalDatabase}
+            apiUrl={`${API_BASE}/organisms/${encodeURIComponent(organism)}/convert${queryString({ ...shown.query })}`}
+            serverTiming={shown.answer.serverTiming}
+            requestId={shown.answer.requestId}
+          />
+        </div>
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
 /** The settings a conversion was asked with that its verdict does not show otherwise (the releases are on its arrow,
  *  the database asked over its answer), in the words of a batch's head, and Edit, which unfolds the form above the
  *  verdict. A screen reader hears every setting here. */
-function AskedLine({
-  parameters,
-  editing,
-  formId,
-  onEdit,
-}: {
-  parameters: ConvertParameters;
-  editing: boolean;
-  formId: string;
-  onEdit: () => void;
-}) {
+function AskedLine({ parameters, formId }: { parameters: ConvertParameters; formId: string }) {
+  const { editing, toggle: onEdit } = use(EditContext);
   const release = (value: ConvertParameters["fromRelease"]) => (value === null ? null : String(value));
   const from = release(parameters.fromRelease);
   const to = release(parameters.toRelease);
+  const settings = [
+    {
+      words: `read in ${parameters.fromDatabase === null ? "any database" : databaseLabel(parameters.fromDatabase)}`,
+      changed: parameters.fromDatabase !== null,
+    },
+    { words: parameters.allowBridges ? "bridges allowed" : "no bridges", changed: !parameters.allowBridges },
+    ...(parameters.explain ? [] : [{ words: "no path asked", changed: true }]),
+  ];
+  const words = settings.map((s) => s.words);
+  const changed = settings.filter((s) => s.changed).map((s) => s.words);
   return (
     <p className="answer__asked">
       <span className="visually-hidden">
         Asked: read at {from ?? "the release IDTrack infers"}, to {to ?? "the graph's last release"}, in{" "}
         {databaseLabel(parameters.finalDatabase ?? "ensembl_gene")};{" "}
       </span>
-      <span className="answer__asked-words">
-        read in {parameters.fromDatabase === null ? "any database" : databaseLabel(parameters.fromDatabase)} ·{" "}
-        {parameters.allowBridges ? "bridges allowed" : "no bridges"}
-        {parameters.explain ? "" : " · no path asked"}
-      </span>{" "}
+      <span className="answer__asked-words answer__asked-words--all">{words.join(" · ")}</span>
+      {/* On a phone only what differs from the defaults is said (every setting is in the form Edit opens). */}
+      {changed.length ? (
+        <span className="answer__asked-words answer__asked-words--changed">{changed.join(" · ")}</span>
+      ) : null}{" "}
       <button
         type="button"
         className="answer__edit"
         aria-expanded={editing}
         aria-controls={editing ? formId : undefined}
+        aria-keyshortcuts="/"
         onClick={onEdit}
       >
-        {editing ? "Close" : "Edit"}
+        <svg className="answer__edit-glyph" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path d="M3 13 L3.6 10.4 L10.8 3.2 L12.8 5.2 L5.6 12.4 Z M9.6 4.4 L11.6 6.4" />
+        </svg>
+        <span className="answer__edit-word">{editing ? "Close" : "Edit"}</span>
         <span className="visually-hidden"> the conversion</span>
       </button>
     </p>
@@ -575,7 +834,10 @@ function ConvertForm({
   }
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (focusOnOpen) formRef.current?.querySelector<HTMLInputElement>(".field--identifier input")?.focus();
+    if (!focusOnOpen) return;
+    const input = formRef.current?.querySelector<HTMLInputElement>(".field--identifier input");
+    input?.focus();
+    input?.select();
   }, [focusOnOpen]);
   // The form says a new question once it differs from the address.
   const changed =
@@ -792,15 +1054,17 @@ function ConvertForm({
           Convert
         </Button>
         {hero ? (
-          <Examples
+          <ConvertExamples
             examples={examples}
             waiting={showcase.state === "loading" || showcase.state === "idle"}
+            runWith={keptSetting(toRelease, finalDatabase)}
             onPick={(e) => {
+              // An example keeps the target the settings name (a link to a database's conversions carries it).
               onSubmit({
                 ...plainConversion(e.query.identifier),
                 fromRelease: e.query.from ?? null,
-                toRelease: e.query.to ?? null,
-                finalDatabase: e.query.db ?? null,
+                toRelease: toRelease.trim() ? releaseOf(toRelease) : (e.query.to ?? null),
+                finalDatabase: finalDatabase || (e.query.db ?? null),
               });
             }}
           />
@@ -838,117 +1102,13 @@ function ConvertForm({
   );
 }
 
-/** The width and height of an example's sketch. */
-const SKETCH_W = 96;
-const SKETCH_H = 22;
-
-/** An example's path as a small figure in the answer's grammar (lib/home/examples.ts, `pathSketch`): each stable id a
- *  lane, Ensembl's steps between ids as diagonals (an event of other ids, a split or merge, as a dot in the event
- *  hue), a bridge dashed; the release read an open circle, the release answered a square. Its shape is all it says:
- *  the words beside it name the case. */
-function ExampleSketch({ example }: { example: Example }) {
-  const sketch = pathSketch(example.result);
-  if (!sketch) return <span className="convert-example__sketch" aria-hidden="true" />;
-  const span = Math.max(1, sketch.last - sketch.first);
-  const x = (r: number) => 3 + ((r - sketch.first) / span) * (SKETCH_W - 6);
-  const lanes = Math.max(1, sketch.lanes.length - 1);
-  const pitch = Math.min(6, (SKETCH_H - 6) / lanes);
-  const y = (lane: number) => 3 + lane * pitch;
-  const readLane = sketch.lanes.findIndex((l) => l.from <= sketch.read && l.to >= sketch.read);
-  const answerLane = sketch.lanes.length - 1;
-  return (
-    <svg
-      className="convert-example__sketch"
-      width={SKETCH_W}
-      height={SKETCH_H}
-      viewBox={`0 0 ${SKETCH_W} ${SKETCH_H}`}
-      aria-hidden="true"
-      focusable="false"
-    >
-      {sketch.lanes.map((lane, i) => (
-        <line key={lane.id} className="convert-example__lane" x1={x(lane.from)} x2={x(lane.to)} y1={y(i)} y2={y(i)} />
-      ))}
-      {sketch.steps.map((step, i) => (
-        <line
-          key={i}
-          className={`convert-example__step${step.bridge ? " convert-example__step--bridge" : ""}`}
-          x1={x(step.from)}
-          x2={x(step.to)}
-          y1={y(step.laneFrom)}
-          y2={y(step.laneTo)}
-        />
-      ))}
-      {sketch.steps
-        .filter((step) => step.fan)
-        .map((step, i) => (
-          <circle key={i} className="convert-example__event" cx={x(step.to)} cy={y(step.laneTo)} r={1.8} />
-        ))}
-      <circle className="convert-example__read" cx={x(sketch.read)} cy={y(Math.max(0, readLane))} r={2.2} />
-      <rect
-        className="convert-example__answer"
-        x={x(sketch.answered) - 2.2}
-        y={y(answerLane) - 2.2}
-        width={4.4}
-        height={4.4}
-      />
-    </svg>
-  );
-}
-
-/** The examples, one a line: a sketch of its path, the identifier, the releases it is read at and answered (left out on
- *  a phone, where the sketch shows the travel), what its answer shows and the facts its answer states. Their room is
- *  held while the showcase is on its way (nothing moves when they come); where the server gives none, none stand. */
-function Examples({
-  examples,
-  waiting,
-  onPick,
-}: {
-  examples: Example[];
-  waiting: boolean;
-  onPick: (example: Example) => void;
-}) {
-  if (!examples.length && !waiting) return null;
-  return (
-    <div
-      className={`convert-examples${examples.length ? "" : " convert-examples--waiting"}`}
-      role="group"
-      aria-label={`Examples from this graph's showcase, the most convoluted first: ${CONVOLUTION_WORDS}`}
-    >
-      <span className="convert-examples__label" aria-hidden="true">
-        Try
-      </span>
-      <ul className="convert-examples__list">
-        {examples.map((e) => (
-          <li key={`${e.kind}-${e.query.identifier}`}>
-            <button
-              type="button"
-              className="convert-example"
-              onClick={() => {
-                onPick(e);
-              }}
-            >
-              <ExampleSketch example={e} />
-              <span className="convert-example__id mono">
-                <bdi>{e.query.identifier}</bdi>
-              </span>
-              <span className="visually-hidden">{`, read at release ${e.from}, to release ${e.to}`}</span>
-              <span className="convert-example__at mono" aria-hidden="true">
-                {e.from}→{e.to}
-              </span>
-              <span className="convert-example__kind">
-                <span className="visually-hidden">: </span>
-                {e.title}
-                {e.facts.length ? <span className="convert-example__facts"> · {e.facts.join(" · ")}</span> : null}
-                {e.facts.length ? (
-                  <span className="convert-example__facts-said visually-hidden">{`: ${e.facts.join(", ")}`}</span>
-                ) : null}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+/** What an example keeps of the form's settings when pressed (the target release and database they name), said in its
+ *  card; null where they name neither. */
+function keptSetting(toRelease: string, finalDatabase: string): string | null {
+  const to = toRelease.trim();
+  if (!to && !finalDatabase) return null;
+  const said = [to ? `to release ${to}` : null, finalDatabase ? `into ${databaseLabel(finalDatabase)}` : null];
+  return `Run ${said.filter(Boolean).join(" ")}, as the settings say.`;
 }
 
 /** The releases asked for, on the graph's assemblies (which assembly serves each release, from the graph's own

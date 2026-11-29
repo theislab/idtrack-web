@@ -88,16 +88,19 @@ describe("words that follow the result", () => {
     expect(status).toContain("One best answer, ranked first of 2 candidates");
     expect(status).toContain("split and merge at 69 → 70");
     expect(status).not.toContain("leads to one target");
-    // The deciding values are given beside the criterion, with the decision.
+    // The sentence names the deciding criterion and its place; the values compared stand once, in its row.
     openTab(/^Decision/);
     expect(document.querySelector(".decision__sentence")?.textContent).toMatch(
-      /decided by score, criterion \d of the \d+ in IDTrack's order: unscored steps 0, score 0\.998716(?:unscored steps 0, score 0\.998716)? against unscored steps 0, score 0\.997436/,
+      /decided by score, criterion \d of the \d+ in IDTrack's order\.$/,
+    );
+    expect(document.querySelector(".compare__row--decides")?.textContent).toMatch(
+      /unscored steps 0, score 0\.998716.*unscored steps 0, score 0\.997436/,
     );
   });
 
   it("names the other ids of a split or merge, from the api's conversion of the same transition", async () => {
     show("convert_split_and_merge_peers");
-    fireEvent.click(screen.getByRole("radio", { name: "In words" }));
+    fireEvent.click(screen.getByRole("switch", { name: "In words" }));
     // A path of few such events names them at once (one conversion each); the press hides them.
     const [button] = screen.getAllByRole("button", { name: "Hide" });
     expect(button).toBeTruthy();

@@ -46,7 +46,7 @@ test("the path view draws and reads the api's path, step for step", async ({ pag
 
   // The reading ("In words") lists every step of the best candidate, in order (the others on choice); each score as
   // the api wrote it.
-  await page.getByRole("radio", { name: "In words" }).click();
+  await page.getByRole("switch", { name: "In words" }).check();
   const reading = page.locator(".reading");
   const best0 = answer.candidates.find((c) => c.best);
   const bestSteps = [...(best0?.path ?? []), ...(best0?.final_path ?? [])];
@@ -62,7 +62,7 @@ test("the path view draws and reads the api's path, step for step", async ({ pag
   }
 
   // The drawing: one element per drawn step, the best answer in the answer column with the deciding criterion.
-  await page.getByRole("radio", { name: "Drawing" }).click();
+  await page.getByRole("switch", { name: "In words" }).uncheck();
   const drawing = page.getByRole("group", { name: /^Path of/ });
   await expect(drawing).toBeVisible();
   const drawnSteps = drawing.locator("g.pv-step");
@@ -133,6 +133,8 @@ test("zoom and pan along the releases", async ({ page }, info) => {
   await page.mouse.move(box.x + box.width * 0.6, box.y + 40, { steps: 8 });
   await page.mouse.up();
   await expect.poll(shown).not.toBe(zoomed);
+  // The whole path again: a view of the same popover.
+  await page.getByRole("button", { name: /^View/ }).click();
   await page.getByRole("button", { name: "Fit the path" }).click();
   await shot(page, info, "05-path-zoomed");
 });
@@ -190,10 +192,13 @@ test("every note of the path view stands whole in the window, and every element 
     expect(box.bottom).toBeLessThanOrEqual(box.height + 1);
     expect(box.clipped).toBe(false);
     if (box.scrolls) {
-      // A note longer than its room is read whole by keyboard: PageDown scrolls it.
-      const before = await tip.evaluate((el) => el.scrollTop);
-      await page.keyboard.press("PageDown");
-      expect(await tip.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);
+      // A note longer than its room is read whole by keyboard: PageDown scrolls it on, PageUp back (the last element
+      // is shown again as the arrow stays on it, its note already at its end).
+      const [before, end] = await tip.evaluate((el) => [el.scrollTop, el.scrollHeight - el.clientHeight]);
+      await page.keyboard.press(before < end - 1 ? "PageDown" : "PageUp");
+      const after = await tip.evaluate((el) => el.scrollTop);
+      if (before < end - 1) expect(after).toBeGreaterThan(before);
+      else expect(after).toBeLessThan(before);
     }
     // The element shown is named with its facts and described by the note.
     const focused = page.locator(":focus");
@@ -204,15 +209,15 @@ test("every note of the path view stands whole in the window, and every element 
   await page.keyboard.press("Enter");
   await expect(page.locator(":focus")).toHaveAttribute("aria-pressed", "true");
   if (!isPhone(info)) {
-    // The toolbar says which view it set: the whole path, at first.
-    await expect(page.getByRole("button", { name: "Fit the path" })).toHaveAttribute("aria-pressed", "true");
     // The pinned note is let go first (it may stand over the toolbar).
     await page.keyboard.press("Escape");
+    // The View popover says which view it set: the whole path, at first.
     const views = page.getByRole("button", { name: /^View/ });
     await views.click();
+    await expect(page.getByRole("button", { name: "Fit the path" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "All releases" }).click();
-    await expect(page.getByRole("button", { name: "Fit the path" })).toHaveAttribute("aria-pressed", "false");
     await views.click();
+    await expect(page.getByRole("button", { name: "Fit the path" })).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("button", { name: "All releases" })).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
   }
@@ -282,7 +287,7 @@ test("in forced colours, every text of the answer's figures is the system's text
 test("a conversion back in time, through bridges", async ({ page }, info) => {
   await page.goto(convertUrl(data.backward));
   await waitForResult(page);
-  await page.getByRole("radio", { name: "In words" }).click();
+  await page.getByRole("switch", { name: "In words" }).check();
   // Each step of Ensembl's history in Ensembl's direction (the releases ascending), the walk's direction marked apart.
   await expect(page.locator(".reading")).toContainText("walked backward");
   for (const when of await page.locator(".reading .steps__when").allInnerTexts()) {
@@ -318,6 +323,8 @@ test("the candidate chosen in the decision is the one the path draws strong", as
   await page.goto(convertUrl(data.long));
   await waitForResult(page);
   await page.getByRole("tab", { name: /^Decision/ }).click();
+  // Under the comparison, every candidate is one row a press away.
+  await page.getByRole("button", { name: /^Every candidate, ranked/ }).click();
   const rows = page.getByRole("region", { name: "Candidates, ranked" }).locator("tbody tr.cand__row");
   // The panel follows the tab a moment later.
   await expect(rows.nth(1)).toBeVisible();
@@ -382,4 +389,49 @@ test("every id of an answer is a way on, and a link made on another graph says s
     await expect(page.getByRole("heading", { name: "This link was made on another graph" })).toHaveCount(0);
   }
   await shot(page, info, "07-answer-hub");
+});
+
+test("the Convert page's head is laid out in its frame as the page lays it out: nothing moves when the code comes", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const shifts: string[] = [];
+    (window as unknown as { shifts: string[] }).shifts = shifts;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as (PerformanceEntry & { sources: { node: Node | null }[] })[])
+        for (const s of e.sources) if (s.node instanceof Element) shifts.push(s.node.className);
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto(`/convert?organism=${data.organism}`);
+  await expect(page.locator(".convert-form")).toBeVisible();
+  await page.waitForTimeout(1500);
+  // The head (the title, its sentence, the form's room) stands where the frame drew it.
+  const shifted = await page.evaluate(() => (window as unknown as { shifts: string[] }).shifts);
+  expect(shifted.filter((c) => c.includes("convert-landing"))).toEqual([]);
+});
+
+test("a link that names a target keeps it: the page starts at its top, and an example converts into it", async ({
+  page,
+}) => {
+  // A database's row of an organism's page leads to Convert with the database and a release it is held at.
+  await page.goto(`/organisms/${data.organism}?tab=databases`);
+  const link = page.locator('main a[href*="/convert"][href*="db="]').filter({ visible: true }).first();
+  await expect(link).toBeAttached();
+  const target = new URL((await link.getAttribute("href")) ?? "", page.url()).searchParams;
+  await link.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  // Pressed from the keyboard (the row's link is its one control).
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/convert\?/);
+  await expect(page.getByRole("heading", { level: 1, name: "Convert an identifier" })).toBeVisible();
+  // Another page starts at its top: the title is not under the masthead.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const examples = page.locator(".convert-example");
+  if (!(await examples.count())) return;
+  await examples.first().click();
+  await waitForResult(page);
+  const asked = new URL(page.url()).searchParams;
+  expect(asked.get("db")).toBe(target.get("db"));
+  if (target.get("to")) expect(asked.get("to")).toBe(target.get("to"));
 });

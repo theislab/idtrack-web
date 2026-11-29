@@ -12,7 +12,7 @@ import { splitLimitation } from "../src/lib/noTarget";
 import { criterionValue, prose } from "../src/lib/values";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
-import { expand, openTab, resetAddress } from "./disclose";
+import { expand, openCandidates, openTab, resetAddress } from "./disclose";
 import { conversions as recordedConversions, description, fixture, vocabularyResponse } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
@@ -32,6 +32,15 @@ afterEach(() => {
   cleanup();
   resetAddress();
 });
+
+/** The text an element reads out: without what is drawn for the eye alone (a value cut after six digits). */
+function readOut(element: Element | null | undefined): string {
+  const clone = element?.cloneNode(true) as Element | undefined;
+  clone?.querySelectorAll("[aria-hidden='true']").forEach((e) => {
+    e.remove();
+  });
+  return clone?.textContent ?? "";
+}
 
 function show(organism: string, name: string) {
   const recorded = fixture(organism, name);
@@ -53,6 +62,9 @@ describe("ResultView", () => {
     expect(screen.getAllByText(best?.target ?? "").length).toBeGreaterThan(0);
     openTab(/^Decision/);
     expect(document.querySelector(".decision__sentence")?.textContent).toMatch(/, decided by /);
+    // Under the comparison, every candidate is one row a press away.
+    expect(screen.queryByRole("region", { name: "Candidates, ranked" })).toBeNull();
+    openCandidates();
     const table = screen.getByRole("region", { name: "Candidates, ranked" });
     expect(within(table).getAllByRole("row")).toHaveLength(result.candidates.length + 1);
     // Each candidate's score as the api wrote it, beside the steps without a score that the criterion compares first.
@@ -97,7 +109,7 @@ describe("ResultView", () => {
 
   it("reads the path in words, every candidate and step", () => {
     const result = show("homo_sapiens", "convert_tp53");
-    fireEvent.click(screen.getByRole("radio", { name: "In words" }));
+    fireEvent.click(screen.getByRole("switch", { name: "In words" }));
     const reading = screen.getByText("The path in words").closest(".reading");
     expect(reading).not.toBeNull();
     // One candidate's steps at a time, the best first: one row per step, in order.
@@ -316,12 +328,15 @@ describe("ResultView", () => {
     const runner = result.candidates.find((c) => !c.best);
     if (!best || !runner) throw new Error("no pair");
     openTab(/^Decision/);
-    const rows = [...document.querySelectorAll(".compare tbody tr")];
+    // Every folded run opens in place, so that each criterion stands in its row in idtrack's order.
+    for (const fold of [...document.querySelectorAll<HTMLButtonElement>(".compare__fold-button")])
+      fireEvent.click(fold);
+    const rows = [...document.querySelectorAll(".compare tbody tr.compare__row")];
     expect(rows).toHaveLength(vocabulary.criteria.length);
     const at = vocabulary.criteria.findIndex((c) => c.code === result.decided_by);
     vocabulary.criteria.forEach((criterion, i) => {
       const row = rows[i];
-      const cells = [...(row?.querySelectorAll("td") ?? [])].map((td) => td.textContent);
+      const cells = [...(row?.querySelectorAll("td") ?? [])].map((td) => readOut(td));
       expect(row?.querySelector("th")?.textContent).toContain(criterion.code.replace(/_/g, " "));
       expect(cells[1]).toBe(criterionValue(criterion, best).text);
       expect(cells[2]).toBe(criterionValue(criterion, runner).text);
@@ -337,8 +352,10 @@ describe("ResultView", () => {
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
     expect(tabs[0]).toMatch(/^Path/);
     expect(tabs).toEqual(expect.arrayContaining([expect.stringMatching(/^Decision/), "Reading", "Record"]));
-    // The Decision tab carries the count of candidates; only the chosen panel is drawn.
-    expect(screen.getByRole("tab", { name: /^Decision/ }).textContent).toContain(String(result.candidates.length));
+    // The tabs carry their names alone (the verdict says the path and the candidates); only the chosen panel is drawn.
+    expect(screen.getByRole("tab", { name: /^Decision/ }).textContent).toBe("Decision");
+    expect(screen.getByRole("tab", { name: /^Path/ }).textContent).toBe("Path");
+    expect(result.candidates.length).toBeGreaterThan(1);
     expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
     // The anatomy (read, walked, ranked, answered) is the record's, stage by stage.
     openTab("Record");
@@ -348,21 +365,6 @@ describe("ResultView", () => {
     expect(document.querySelectorAll(".figure-panel__head .panel-letter")).toHaveLength(0);
   });
 
-  it("opens a candidate's whole ranking record, every criterion in idtrack's order", () => {
-    const result = show("sus_scrofa", "convert_refseq_peptide_long");
-    const first = result.candidates[0];
-    if (!first) throw new Error("no candidate");
-    openTab(/^Decision/);
-    const toggle = screen.getAllByRole("button", { name: /^Show the ranking record of candidate 1/ })[0];
-    if (!toggle) throw new Error("no toggle");
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    const items = [...document.querySelectorAll(".record__grid:not(.record__grid--more) .record__item")];
-    expect(items.map((i) => i.querySelector("dd")?.textContent)).toEqual(
-      vocabulary.criteria.map((c) => criterionValue(c, first).text),
-    );
-  });
-
   it("shows the api's answer as sent", () => {
     const recorded = fixture("sus_scrofa", "convert_symbol_ins");
     show("sus_scrofa", "convert_symbol_ins");
@@ -370,6 +372,77 @@ describe("ResultView", () => {
     expand(/^The API's answer, as sent/);
     const pre = document.querySelector("pre.raw");
     expect(pre?.textContent).toBe(recorded.raw);
+  });
+});
+
+describe("The Decision tab", () => {
+  it("makes the deciding criterion the one claim: equal criteria and those not compared fold into a row each", () => {
+    for (const [name, folds] of [
+      ["convert_decided_by_annotation", ["Criteria 1 to 8: equal"]],
+      ["convert_decided_by_own_version", ["Criteria 2 to 9: not compared"]],
+      ["convert_decided_by_score", ["Criteria 1 to 6: equal", "Criteria 8 and 9: not compared"]],
+    ] as const) {
+      const result = show("sus_scrofa", name);
+      openTab(/^Decision/);
+      const shown = [...document.querySelectorAll(".compare tbody tr.compare__row")];
+      expect(shown, name).toHaveLength(1);
+      expect(shown[0]?.className).toContain("compare__row--decides");
+      expect([...document.querySelectorAll(".compare__fold-button")].map((b) => b.textContent)).toEqual(folds);
+      // The sentence names the pair and the criterion; the values compared stand once, in the deciding row.
+      const sentence = document.querySelector(".decision__sentence")?.textContent ?? "";
+      const best = result.candidates.find((c) => c.best);
+      const criterion = vocabulary.criteria.find((c) => c.code === result.decided_by);
+      if (!best || !criterion) throw new Error("no decision");
+      expect(sentence).not.toContain(criterionValue(criterion, best).text);
+      // What the comparison and the runner-up are is said once, a press away.
+      expect(document.querySelector(".decision__meanings")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Show what each criterion means" }));
+      expect(document.querySelector(".decision__meanings")?.textContent).toContain(
+        "The runner-up is the first candidate",
+      );
+      cleanup();
+    }
+  });
+
+  it("cuts a criterion's value after six significant digits, the whole value read out and a press away", () => {
+    const result = show("sus_scrofa", "convert_decided_by_score");
+    const best = result.candidates.find((c) => c.best);
+    if (!best) throw new Error("no best");
+    openTab(/^Decision/);
+    const cell = document.querySelector(".compare__row--decides td[data-label='Best answer']");
+    const exact = criterionValue({ code: "score", meaning: null, fields: [] }, best).text;
+    const shown = cell?.querySelector("[aria-hidden='true']")?.textContent ?? cell?.textContent ?? "";
+    if (/\d\.\d{7,}/.test(exact)) {
+      expect(shown).toContain("…");
+      expect(cell?.querySelector(".visually-hidden")?.textContent).toContain(exact);
+    }
+  });
+
+  it("opens a candidate's ranking, every criterion in idtrack's order; for the pair compared, what the comparison lacks", () => {
+    const result = show("sus_scrofa", "convert_refseq_peptide_long");
+    const third = result.candidates[2];
+    if (!third) throw new Error("no third candidate");
+    openTab(/^Decision/);
+    openCandidates();
+    // The row's control is named for what it opens: the candidate's ranking (the tab named Record is the answer's).
+    expect(screen.queryAllByRole("button", { name: /ranking record/ })).toHaveLength(0);
+    const toggle = screen.getAllByRole("button", { name: /^Show the ranking of candidate 3,/ })[0];
+    if (!toggle) throw new Error("no toggle");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const items = [...document.querySelectorAll(".record__grid:not(.record__grid--more) .record__item")];
+    expect(items.map((i) => readOut(i.querySelector("dd")))).toEqual(
+      vocabulary.criteria.map((c) => criterionValue(c, third).text),
+    );
+    fireEvent.click(toggle);
+    // The best answer's ranking holds only the fields the comparison above does not set side by side.
+    const first = screen.getAllByRole("button", { name: /^Show the ranking of candidate 1,/ })[0];
+    if (!first) throw new Error("no toggle");
+    fireEvent.click(first);
+    const record = document.querySelector(".cand__detail .record")?.textContent ?? "";
+    expect(record).toContain("name authority");
+    expect(record).toContain("final path");
+    expect(document.querySelectorAll(".cand__detail .record__n")).toHaveLength(0);
   });
 });
 

@@ -2,6 +2,8 @@
 // empty. Drawn instead as what did happen: the identifier read through databases at that release, the gene it is
 // read as, and the id in the database asked, left to right (top to bottom on a phone), each node with the glyph of the
 // figure grammar and each crossing with its databases. The release is named once.
+import { useId } from "react";
+import { pathSummary } from "../lib/pathLayout";
 import type { ModelCandidate, ModelNode, ModelStep, PathModel } from "../lib/pathModel";
 import { databaseLabel } from "../lib/databases";
 import { nodeKindWords } from "../lib/pathReading";
@@ -110,27 +112,22 @@ function DatabaseList({ databases }: { databases: readonly string[] }) {
   );
 }
 
-export function CrossingView({
-  model,
-  release,
-  readingId,
-  context,
-}: {
-  model: PathModel;
-  release: number;
-  readingId: string;
-  context: IdContext;
-}) {
+export function CrossingView({ model, release, context }: { model: PathModel; release: number; context: IdContext }) {
   const bests = model.candidates.filter((c) => c.best);
   const shown = bests.slice(0, SHOWN);
   const rest = model.candidates.length - shown.length;
+  // The drawing's description: one sentence in the page while the drawing is.
+  const summaryId = `${useId().replace(/:/g, "")}-summary`;
   return (
     <div
       className="crossing fig"
       role="group"
-      aria-label={`The reading at release ${release}`}
-      aria-describedby={readingId}
+      aria-label={`The reading at release ${release}; the switch “In words” says every step.`}
+      aria-describedby={summaryId}
     >
+      <p id={summaryId} className="visually-hidden">
+        {pathSummary(model)}
+      </p>
       <p className="crossing__release">
         At release <span className="mono">{release}</span>
       </p>

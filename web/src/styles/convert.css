@@ -82,18 +82,19 @@
   font-weight: var(--weight-strong);
 }
 
-/* ---- The examples of the hero: one a line, the identifier, its releases and what its answer shows ------------ */
+/* ---- The examples of the hero (components/ConvertExamples.tsx): a sketch of each path, what it shows, one clause -- */
 
 .convert-examples {
   grid-area: ex;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-3);
-  align-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
+/* The room of the examples is held while the showcase is on its way, as tall as they stand once drawn: three rows
+   below 1100 px (each its figure beside its words; on a phone its figure over its kind), one row of three above. */
 .convert-examples--waiting {
-  min-height: calc(3 * 28px);
+  min-height: 281px;
 }
 
 .convert-examples--waiting .convert-examples__label {
@@ -101,7 +102,6 @@
 }
 
 .convert-examples__label {
-  padding-top: 5px;
   font-size: var(--text-xs);
   color: var(--ink-3);
 }
@@ -111,25 +111,30 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: max-content max-content max-content minmax(0, 1fr);
-  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
 }
 
-.convert-examples__list > li {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+.convert-examples__list > li,
+.convert-examples__list .convert-example-card {
+  display: flex;
+  min-width: 0;
 }
 
+/* An example is one whole-row button, borderless: its figure, then what it shows and the clause of its path. */
 .convert-example {
-  grid-column: 1 / -1;
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: subgrid;
-  align-items: baseline;
-  column-gap: var(--space-3);
-  min-height: 28px;
-  padding: 3px var(--space-2);
-  margin-left: calc(-1 * var(--space-2));
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-areas:
+    "figure kind"
+    "figure clause";
+  grid-template-rows: auto 1fr;
+  gap: 2px var(--space-4);
+  align-items: start;
+  padding: var(--space-2);
+  margin: calc(-1 * var(--space-2));
   border: 0;
   border-radius: var(--radius);
   background: none;
@@ -139,7 +144,23 @@
   cursor: pointer;
 }
 
-.convert-example__id {
+.convert-example__figure {
+  grid-area: figure;
+  display: grid;
+  gap: 2px;
+  width: 240px;
+}
+
+.convert-example__ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  color: var(--ink-3);
+}
+
+.convert-example__kind {
+  grid-area: kind;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   text-decoration: underline;
@@ -147,45 +168,39 @@
   text-underline-offset: 0.2em;
 }
 
-.convert-example__at {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-}
-
-.convert-example__kind {
+.convert-example__clause {
+  grid-area: clause;
   font-size: var(--text-xs);
   color: var(--ink-2);
 }
 
-.convert-example__facts {
-  color: var(--ink-3);
-}
-
-/* The facts said to a screen reader where they are not shown (a phone). */
-.convert-example__facts-said {
-  display: none;
-}
-
-/* An example's sketch: the path's shape in the answer's grammar (each stable id a lane, steps as diagonals). */
+/* An example's sketch: the path in the answer's grammar (each stable id a lane, steps as connectors), 240 by 60. */
 .convert-example__sketch {
-  align-self: center;
+  display: block;
+  width: 240px;
+  height: 60px;
   overflow: visible;
+}
+
+.convert-example__track {
+  stroke: var(--line);
+  stroke-width: 1;
 }
 
 .convert-example__lane {
   stroke: var(--ink-2);
-  stroke-width: 1.6;
+  stroke-width: 3;
   stroke-linecap: round;
 }
 
 .convert-example__step {
   stroke: var(--hue-history);
-  stroke-width: 1.1;
+  stroke-width: 1.5;
 }
 
 .convert-example__step--bridge {
   stroke: var(--hue-external);
-  stroke-dasharray: 2 1.5;
+  stroke-dasharray: 3 2;
 }
 
 .convert-example__event {
@@ -195,11 +210,75 @@
 .convert-example__read {
   fill: var(--paper);
   stroke: var(--ink-1);
-  stroke-width: 1.1;
+  stroke-width: 1.5;
 }
 
 .convert-example__answer {
   fill: var(--ink-1);
+}
+
+/* A sketch reveals once, along its time axis from the release read: over the figure grammar's 900 ms. */
+.convert-example__sketch--reveal {
+  animation: convert-example-reveal var(--dur-4) var(--ease-out) both;
+}
+
+.convert-example__sketch--reveal-back {
+  animation: convert-example-reveal-back var(--dur-4) var(--ease-out) both;
+}
+
+@keyframes convert-example-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes convert-example-reveal-back {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .convert-example__sketch--reveal,
+  .convert-example__sketch--reveal-back {
+    animation: none;
+  }
+}
+
+/* The card of an example: the identifier, its releases and the facts of its answer, each with what it means. */
+.convert-example-card .hovercard__card {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 24rem;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* The clause stands in the card only where the row leaves it out (a phone). */
+.convert-example__card-clause {
+  display: none;
+}
+
+.convert-example__card-id {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+}
+
+.convert-example__card-fact strong {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+}
+
+.convert-example__card-run {
+  color: var(--ink-1);
 }
 
 @media (forced-colors: active) {
@@ -215,49 +294,57 @@
   }
 }
 
-/* On a phone each example is its sketch beside its id and its kind: the sketch shows the travel (the releases, and the
-   facts its answer states, are said to a screen reader and in the answer). */
-@media (max-width: 640px) {
+/* Three side by side where the room holds them: each its figure over what it shows and its clause. */
+@media (min-width: 1100px) {
   .convert-examples__list {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .convert-examples__list > li {
-    display: block;
+  .convert-examples--waiting {
+    min-height: 153px;
   }
 
   .convert-example {
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "sketch id"
-      "sketch kind";
-    align-items: center;
-    row-gap: 0;
-    width: 100%;
+      "figure"
+      "kind"
+      "clause";
+    grid-template-rows: auto auto 1fr;
   }
 
-  .convert-example__sketch {
-    grid-area: sketch;
-    width: 72px;
+  .convert-example__figure {
+    margin-bottom: var(--space-1);
+  }
+}
+
+/* On a phone each example is its figure over what it shows; its clause is said to a screen reader and stands in its
+   card (the first screen's words stay inside a phone's limit). */
+@media (max-width: 640px) {
+  .convert-examples--waiting {
+    min-height: 358px;
   }
 
-  .convert-example .convert-example__id {
-    grid-area: id;
-  }
-
-  .convert-example .convert-example__kind {
-    grid-area: kind;
-  }
-
-  .convert-example__at,
-  .convert-example__facts {
-    display: none;
-  }
-
-  .convert-example__facts-said {
+  .convert-example__card-clause {
     display: inline;
+  }
+
+  .convert-example__clause {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .convert-example {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "figure"
+      "kind"
+      "clause";
+    grid-template-rows: auto auto 1fr;
   }
 }
 
@@ -266,7 +353,7 @@
     background: var(--surface-sunk);
   }
 
-  .convert-example:hover .convert-example__id {
+  .convert-example:hover .convert-example__kind {
     text-decoration-color: var(--ink-1);
   }
 }
@@ -342,34 +429,5 @@
     margin-top: 26px;
     width: auto;
     padding: 0 var(--space-4);
-  }
-}
-
-/* ---- The landing (components/ConvertEmpty.tsx): the head of every page of Convert, flush left ----------------- */
-
-.convert-landing {
-  max-width: 760px;
-  padding: var(--space-7) 0 var(--space-6);
-}
-
-.convert-landing__title {
-  margin: 0;
-  letter-spacing: var(--track-title);
-}
-
-.convert-landing__lede {
-  margin: var(--space-2) 0 0;
-  max-width: 40rem;
-  font-size: var(--text-md);
-  color: var(--ink-2);
-}
-
-.convert-landing__form {
-  margin-top: var(--space-6);
-}
-
-@media (max-width: 640px) {
-  .convert-landing {
-    padding: var(--space-5) 0;
   }
 }

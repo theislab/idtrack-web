@@ -52,8 +52,8 @@ export function Toggletip({
 }: {
   /** The term as shown. */
   children: ReactNode;
-  /** What the card says. */
-  tip: ReactNode;
+  /** What the card says (a function: given the way to close the card, which gives the focus back to the term). */
+  tip: ReactNode | ((close: () => void) => ReactNode);
   className?: string;
   /** The button's accessible name where its text alone does not say it. */
   label?: string;
@@ -88,6 +88,17 @@ export function Toggletip({
     setOpen(false);
     setHover(false);
   }, []);
+
+  /** Close from inside the card (an action of its content): the card is found by its id, so that what the content is
+   *  given reads no ref while it is drawn; the focus goes back to the term where the card held it. */
+  const closeFromTip = () => {
+    const shownCard = document.getElementById(id);
+    const inside = shownCard?.contains(document.activeElement) ?? false;
+    const termButton = shownCard?.parentElement?.querySelector<HTMLButtonElement>(".toggletip__term");
+    setOpen(false);
+    setHover(false);
+    if (inside) termButton?.focus({ preventScroll: true });
+  };
 
   // Escape closes a shown card wherever focus is (a card opened by pointing has no focus of its own).
   useEffect(() => {
@@ -193,7 +204,7 @@ export function Toggletip({
           ref={card}
           inert={closing}
         >
-          {tip}
+          {typeof tip === "function" ? tip(closeFromTip) : tip}
         </span>
       ) : null}
     </span>

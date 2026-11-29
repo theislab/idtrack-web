@@ -901,13 +901,6 @@
 
 /* ---- The hero: the Convert page before a conversion, one screen ------------------------------------------------ */
 
-/* The hero stands on the content's width, as every page and the masthead do: one left edge and one right edge for the
-   first screen. It is as tall as the window under the masthead; the words and the figure are each centred in it. */
-.page.page--hero {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
 .hero {
   --fig-ground: var(--paper);
   --hero-pad: var(--space-5);
@@ -1035,11 +1028,6 @@
 
 /* On a phone one column: the line, the sentence, the form, then the figure and the ways on. */
 @media (max-width: 760px) {
-  .page.page--hero {
-    padding-left: var(--space-4);
-    padding-right: var(--space-4);
-  }
-
   .hero {
     grid-template-rows: none;
     row-gap: var(--space-3);

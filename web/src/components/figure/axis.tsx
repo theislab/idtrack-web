@@ -25,7 +25,7 @@ export function Bands({
   top: number;
   bottom: number;
   labels?: boolean;
-  /** Write each band's releases after its name where it has room (false: the name alone; the axis gives them). */
+  /** Write each band's releases after its name where it has room (false: the name alone, its releases on pointing). */
   ranges?: boolean;
   labelY?: number;
   outerY?: number;
@@ -101,6 +101,7 @@ export function Bands({
           <g key={`label-${key}`}>
             {inner ? (
               <text x={inner.x} y={labelY ?? top + 14} className="fig-band__name">
+                {ranges ? null : <title>{`${band.name}, releases ${bandRange(band)}`}</title>}
                 {inner.text.startsWith(`${band.name} `) ? (
                   <>
                     {band.name}
@@ -124,6 +125,7 @@ export function Bands({
                   })()}
                 />
                 <text x={outer.x} y={outerY} textAnchor={outer.anchor} className="fig-band__name fig-band__name--out">
+                  {ranges ? null : <title>{`${band.name}, releases ${bandRange(band)}`}</title>}
                   {outer.text}
                 </text>
               </>

@@ -43,11 +43,13 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   await expect(page.locator(".pv__more")).toContainText(`of ${answer.candidates.length} candidates are drawn`);
   // The page stays light: a bounded number of elements, with the tab of the drawing open.
   expect(await page.evaluate(() => document.getElementsByTagName("*").length)).toBeLessThan(6000);
-  await page.getByRole("radio", { name: "In words" }).click();
+  await page.getByRole("switch", { name: "In words" }).check();
   const best = answer.candidates[0];
   const steps = (best?.path.length ?? 0) + (best?.final_path.length ?? 0);
   await expect(page.locator(".reading .steps__row")).toHaveCount(isPhone(info) ? Math.min(6, steps) : steps);
   await page.getByRole("tab", { name: /^Decision/ }).click();
+  const fold = page.getByRole("button", { name: /^Every candidate, ranked/ });
+  if (await fold.count()) await fold.click();
   const rows = page.getByRole("region", { name: "Candidates, ranked" }).locator("tbody tr.cand__row");
   await expect(rows).toHaveCount(isPhone(info) ? 10 : 25);
   await expect(page.locator(".pager").first()).toContainText(`of ${answer.candidates.length}`);
@@ -58,7 +60,7 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   await expect(page.locator(".answer__list-ids li")).toHaveCount(answer.candidates.length);
   await shot(page, info, "31-large-answer");
   await page.getByRole("tab", { name: /^Path/ }).click();
-  await page.getByRole("radio", { name: "Drawing" }).click();
+  await page.getByRole("switch", { name: "In words" }).uncheck();
   await page.getByRole("button", { name: `Draw all ${answer.candidates.length}` }).click();
   await expect(page.locator(".pv__more")).toContainText(`All ${answer.candidates.length} candidates are drawn`);
 });

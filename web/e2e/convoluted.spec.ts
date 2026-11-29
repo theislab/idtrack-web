@@ -1,7 +1,7 @@
 // The answer end to end on the convoluted cases of the graph's showcase (splits, merges, ties, bridges, steps across
 // assemblies, read from the server: nothing is named here): the verdict stands on the first screen with each caution on
 // its line; each caution's triangle opens what it rests on; every tab opens its panel within the window's width; the
-// path's toolbar is one row (zoom, "Fit the path", "View"); More, and Cite's drawer, open and give the focus back.
+// path's toolbar is one row (the switch to the words, "View"); More, and Cite's drawer, open and give the focus back.
 import { expect, test, type Page } from "@playwright/test";
 import type { ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
@@ -52,11 +52,11 @@ test("every convoluted case: the verdict, its cautions, the tabs, the toolbar an
       .getByRole("button", { name: /^What .* rests on$/ });
     if (await marks.count()) {
       await marks.first().click();
-      await expect(page.locator(".answer__caution-card .hovercard__card"), where).toContainText("Why this is flagged");
+      await expect(page.locator(".answer__caution-card .hovercard__card"), where).toContainText("For programs");
       await page.keyboard.press("Escape");
       await expect(page.locator(".answer__caution-card .hovercard__card")).toHaveCount(0);
     }
-    // The path's toolbar is one row of three tools besides the choice of the drawing or the words.
+    // The path's toolbar is one row: the switch to the words and View.
     const view = page.getByRole("button", { name: /^View/ });
     if (!isPhone(info) && (await view.count())) {
       const tops = await page

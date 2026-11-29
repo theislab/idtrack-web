@@ -1,0 +1,43 @@
+/* The head of the Convert page before a conversion (components/ConvertEmpty.tsx): its title, its sentence and the
+   room of its form, flush left on the content's width. The page's frame (src/prerender.tsx) draws this head before the
+   page's code has arrived, so its style is the entry's, applied at the first paint: a style that came with the page's
+   code would move the head when it arrived. */
+
+.page.page--hero {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.convert-landing {
+  max-width: 760px;
+  padding: var(--space-7) 0 var(--space-6);
+}
+
+.convert-landing__title {
+  margin: 0;
+  letter-spacing: var(--track-title);
+}
+
+.convert-landing__lede {
+  margin: var(--space-2) 0 0;
+  max-width: 40rem;
+  font-size: var(--text-md);
+  color: var(--ink-2);
+}
+
+.convert-landing__form {
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 760px) {
+  .page.page--hero {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .convert-landing {
+    padding: var(--space-5) 0;
+  }
+}

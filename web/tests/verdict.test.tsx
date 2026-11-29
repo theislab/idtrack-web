@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // The verdict as a reader meets it on real answers of the human graph: a reading of the string at other releases that
 // leads to the answer's own gene is no other meaning; the sentence states Ensembl's events on the path of every answer,
-// one candidate or many; each caution is a sentence with what it rests on a press away; the status says the notes and
-// links the limitations where no caution is raised; the Evidence tab says each fact once, labelled by whose reading it
+// one candidate or many; each caution is a sentence with what it rests on a press away; the notes are left to the
+// Evidence tab, and "no caution" links this site's limitations; the Evidence tab says each fact once, labelled by whose reading it
 // is; a walk back in time to no gene states the gene's first release and its place. The examples of Convert, their
 // facts and sketches, the citation's forms and the identifiers made visible are checked here too.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -15,7 +15,8 @@ import { meaningAdds, standingClaim, verdictOrder } from "../src/lib/evidenceWor
 import docs from "../src/generated/idtrack_docs.json";
 import { outcomeWords, referenceRis, referenceText } from "../src/lib/answerProvenance";
 import { evidenceOf } from "../src/lib/evidence";
-import { answerFacts, examplesOf, pathSketch, placeholderOf } from "../src/lib/home/examples";
+import { bestSteps } from "../src/lib/home/caseKinds";
+import { answerFacts, examplesOf, pathSketch, placeholderOf, plainClause } from "../src/lib/home/examples";
 import { convolution } from "../src/lib/path/steps";
 import { HORIZONTAL_METRICS, layoutPath } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
@@ -85,7 +86,7 @@ describe("a reading at other releases", () => {
     expect(verdict).not.toContain("named another gene");
     expect(screen.queryAllByRole("link", { name: /^Read it at release/ })).toHaveLength(0);
     openTab(/^Evidence/);
-    expect(document.body.textContent).toContain("the same gene at releases");
+    expect(screen.getByRole("tabpanel").textContent).toMatch(/the same gene at releases/i);
   });
 
   it("that leads to another gene is the api's caution on the verdict, with the way to read it there", () => {
@@ -147,23 +148,33 @@ describe("the cautions and notes of the verdict", () => {
     expect(card?.textContent).toContain("Answers that only a bridge reaches");
   });
 
-  it("says 'no caution' as a link to the limitations, and counts the notes with the first named", () => {
+  it("says 'no caution' as a link to this site's limitations, and leaves the notes to the Evidence tab's count", () => {
     const result = show("convert_showcase_split");
     const marks = evidenceOf(result, vocabulary);
     expect(marks.filter((m) => m.tone === "caution")).toHaveLength(0);
     const none = screen.getByRole("link", { name: /^no caution raised by this site's rules/ });
-    expect(none.getAttribute("href")).toMatch(/limitations\.html$/);
+    expect(none.getAttribute("href")).toBe("/method?about=limitations");
+    expect(none.getAttribute("target")).toBeNull();
+    // The notes are not on the verdict: the Evidence tab counts them, and says each one.
     const notes = marks.filter((m) => m.tone === "note");
-    expect(text(".answer__note-count")).toContain(`${notes.length} notes:`);
-    const link = document.querySelector<HTMLAnchorElement>(".answer__note-link");
-    expect(link?.getAttribute("href")).toMatch(/tab=evidence/);
-    if (link) fireEvent.click(link);
-    expect(screen.getByRole("tab", { name: /^Evidence/ }).getAttribute("aria-selected")).toBe("true");
+    expect(notes.length).toBeGreaterThan(0);
+    for (const note of notes) expect(text(".answer")).not.toContain(note.label.replace(/`/g, ""));
+    const evidence = screen.getByRole("tab", { name: /^Evidence/ });
+    expect(evidence.textContent).toContain(String(marks.length));
+    fireEvent.click(evidence);
+    expect(document.querySelectorAll(".evidence-list__item")).toHaveLength(marks.length);
   });
 
   it("orders and titles the Evidence tab as the verdict does, each fact said once, labelled by whose reading", () => {
     const result = show("convert_showcase_bridge");
     openTab(/^Evidence/);
+    // A caution is written out; a note opens on a press.
+    for (const note of [
+      ...document.querySelectorAll<HTMLButtonElement>(".evidence-list__note > .expandable__summary"),
+    ]) {
+      expect(note.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(note);
+    }
     const marks = verdictOrder(evidenceOf(result, vocabulary));
     const heads = [...document.querySelectorAll(".evidence-list__head")].map((h) => h.textContent);
     expect(heads[0]).toMatch(/Another gene may be the one meant: /);
@@ -177,7 +188,7 @@ describe("the cautions and notes of the verdict", () => {
       // The limitation is one linked line, its title alone.
       if (mark.limitation)
         expect(item?.querySelector(".evidence__card-limitation")?.textContent).toBe(
-          `Known limitation of IDTrack: ${mark.limitation.title} (IDTrack's documentation, opens in a new tab) ↗`,
+          `Known limitation: ${mark.limitation.title} (IDTrack's documentation, opens in a new tab) ↗`,
         );
     }
     // The bridge decided (its gap), not a split: no split's rule is said of this answer.
@@ -187,6 +198,8 @@ describe("the cautions and notes of the verdict", () => {
   it("says the split's rule once, walked back as the genes that merged", () => {
     show("convert_showcase_split");
     openTab(/^Evidence/);
+    // A note is a row each, opened in place (a caution is written out); every row is opened here.
+    for (const row of document.querySelectorAll(".evidence-list__note .expandable__summary")) fireEvent.click(row);
     // The split's rule is said once on its card; the limitation's title beside it is a link.
     const split = [...document.querySelectorAll(".evidence-list__item")].find((i) =>
       i.textContent.includes("the genes that merged"),
@@ -306,32 +319,58 @@ describe("the examples of Convert", () => {
     expect(placeholderOf([])).toBe("a gene id, symbol or accession");
   });
 
-  it("state what their answers' fields say: walked backward, through a bridge, another gene, a tie", () => {
-    expect(answerFacts(load("convert_showcase_merge"))).toEqual([
+  it("state what their answers' fields say, each with its meaning: walked backward, across assemblies, through a bridge, another gene, a tie", () => {
+    const texts = (name: string) => answerFacts(load(name)).map((f) => f.text);
+    expect(texts("convert_showcase_merge")).toEqual([
       "walked backward",
+      "across two assemblies",
       "through a bridge",
       "another gene",
     ]);
-    expect(answerFacts(load("convert_showcase_split"))).toEqual(["walked backward", "another gene"]);
-    expect(answerFacts(load("convert_showcase_tie"))).toEqual(["walked backward", "a tie of 3 genes"]);
+    expect(texts("convert_showcase_split")).toEqual(["walked backward", "across two assemblies", "another gene"]);
+    expect(texts("convert_showcase_tie")).toEqual(["walked backward", "across three assemblies", "a tie of 3 genes"]);
+    // The bridge's meaning names the identifier the path crosses through, as the path names it.
+    const merge = load("convert_showcase_merge");
+    const through = bestSteps(merge).find((s) => s.kind === "bridge_near")?.target;
+    expect(through).toBeTruthy();
+    expect(answerFacts(merge).find((f) => f.text === "through a bridge")?.meaning).toContain(`(${through ?? ""})`);
+  });
+
+  it("say what each path holds in one plain clause, counted from its steps, with no term of the method", () => {
+    const merge = load("convert_showcase_merge");
+    const sketch = pathSketch(merge);
+    const steps = bestSteps(merge).filter((s) => s.kind === "history");
+    const splits = steps.filter((s) => s.splits > 0).length;
+    const merges = steps.filter((s) => s.merges > 0).length;
+    const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+    const clause = plainClause(merge, sketch);
+    expect(clause.toLowerCase()).toContain(`${words[sketch?.lanes.length ?? 0] ?? ""} gene ids`);
+    expect(clause).toContain(`${words[splits] ?? ""} split`);
+    expect(clause).toContain(`${words[merges] ?? ""} merge`);
+    expect(clause).not.toMatch(/bridge|walked|\d/);
+    for (const e of examplesOf(showcase(), "homo_sapiens"))
+      expect(e.clause).toBe(plainClause(e.result, pathSketch(e.result)));
   });
 
   it("are sketched with a lane per stable id of the best path, the bridge dashed", () => {
-    const merge = load("convert_showcase_merge");
-    const sketch = pathSketch(merge);
-    expect(sketch).not.toBeNull();
-    const best = merge.candidates.find((c) => c.best);
-    const ids = new Set(
-      [...(best?.path ?? []), ...(best?.final_path ?? [])]
-        .map((i) => merge.path?.steps[i])
-        .flatMap((s) => (s ? [s.source, s.target] : []))
-        .filter((id): id is string => id !== null && /^ENSG\d+/.test(id))
-        .map((id) => id.replace(/\.\d+$/, "")),
-    );
-    expect(sketch?.lanes.map((l) => l.id).sort()).toEqual([...ids].sort());
-    expect(sketch?.steps.filter((s) => s.bridge)).toHaveLength(1);
-    // Drawn in Ensembl's direction: every step from the earlier release to the later.
-    for (const step of sketch?.steps ?? []) expect(step.from).toBeLessThanOrEqual(step.to);
+    for (const name of ["convert_showcase_merge", "convert_showcase_bridge"]) {
+      const result = load(name);
+      const sketch = pathSketch(result);
+      expect(sketch).not.toBeNull();
+      const best = result.candidates.find((c) => c.best);
+      const ids = new Set(
+        [...(best?.path ?? []), ...(best?.final_path ?? [])]
+          .map((i) => result.path?.steps[i])
+          .flatMap((s) => (s ? [s.source, s.target] : []))
+          .filter((id): id is string => id !== null && /^ENSG\d+/.test(id))
+          .map((id) => id.replace(/\.\d+$/, "")),
+      );
+      expect(sketch?.lanes.map((l) => l.id).sort()).toEqual([...ids].sort());
+      // A bridge that passes through a protein and a transcript before it reaches a gene is drawn too.
+      expect(sketch?.steps.filter((s) => s.bridge)).toHaveLength(best?.bridges ?? 0);
+      // Drawn in Ensembl's direction: every step from the earlier release to the later.
+      for (const step of sketch?.steps ?? []) expect(step.from).toBeLessThanOrEqual(step.to);
+    }
   });
 });
 

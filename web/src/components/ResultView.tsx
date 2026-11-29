@@ -6,11 +6,10 @@
 import { memo, useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
 import type { ConversionResult, GraphDescription } from "../api/types";
 import { anatomyOf } from "../lib/anatomy";
-import { allStepsCount, journeySteps, journeyStepsCount } from "../lib/path/steps";
 import { evidenceHrefs, evidenceOf, type EvidenceAsk, type EvidenceMark } from "../lib/evidence";
 import { createHighlight } from "../lib/highlight";
 import { indentJson } from "../lib/jsonView";
-import { groupedInteger, noun } from "../lib/numbers";
+import { groupedInteger } from "../lib/numbers";
 import { atOneRelease, buildModel, type PathModel } from "../lib/pathModel";
 import { CrossingView } from "./CrossingView";
 import { useSymbols } from "../lib/symbols";
@@ -24,12 +23,13 @@ import { DecisionPanelBody } from "./ResultDecision";
 import { FigurePanel } from "./ResultParts";
 import { Details, GenePlaces, OtherReadings, ReadingPanel } from "./ResultReading";
 import type { IdContext } from "./IdMenu";
-import { Button, CopyButton } from "./ui";
+import { Button, CopyButton, Link, Switch } from "./ui";
+import { ENSEMBL_GENE } from "../lib/answerLinks";
+import { convertHref, plainConversion } from "../lib/convertParameters";
 import { CaptionMore } from "./v2/CaptionMore";
 import { EvidenceCard, EvidenceGlyph, MarkTitle } from "./Evidence";
 import { verdictOrder } from "../lib/evidenceWords";
 import { Expandable } from "./v2/Expandable";
-import { Segmented } from "./v2/Segmented";
 import { Tabs, type TabItem } from "./v2/Tabs";
 import "../styles/result.css";
 import "../styles/answer.css";
@@ -64,9 +64,53 @@ function PathCaption({ model }: { model: PathModel }) {
   );
 }
 
+/** Over an answer read and answered at one release whose answer is an Ensembl gene: that no history was walked, and
+ *  the conversion of the same gene from the graph's first release to the same target, which walks its history. */
+function SameReleaseLead({
+  model,
+  description,
+  requestedDatabase,
+}: {
+  model: PathModel;
+  description: GraphDescription;
+  requestedDatabase: string | null;
+}) {
+  const r = model.result;
+  const first = description.releases[0];
+  const gene = r.candidates.find((c) => c.best)?.gene;
+  if (r.from_release === null || r.from_release !== r.to_release || first === undefined || first >= r.to_release)
+    return null;
+  if (!gene || !ENSEMBL_GENE.test(gene)) return null;
+  const stable = gene.replace(/\.\d+$/, "");
+  return (
+    <p className="result__same-release">
+      Read and answered at release <span className="mono">{r.to_release}</span>: no history was walked.{" "}
+      <Link
+        to={convertHref(description.organism, {
+          ...plainConversion(stable),
+          fromRelease: first,
+          toRelease: r.to_release,
+          finalDatabase: requestedDatabase,
+        })}
+      >
+        Follow it from release <span className="mono">{first}</span> →
+      </Link>
+    </p>
+  );
+}
+
+/** Whether the verdict's lines of the cautions are on screen as the Evidence tab is drawn: measured once, as the tab is
+ *  first drawn, so that nothing moves while it is read (before the verdict is laid out, as on arriving at the tab by
+ *  its address, the verdict stands at the top of the page: in view). */
+function verdictInView(): boolean {
+  const box = document.querySelector(".answer__cautions")?.getBoundingClientRect();
+  return !box || (box.bottom > 0 && box.top < window.innerHeight);
+}
+
 /** Every mark of the answer's evidence in the verdict's order and with the verdict's titles (another gene first, then
- *  the other cautions, then the notes), each with what it rests on written out (the tab is the place to read them
- *  whole; the verdict keeps each caution on its line). */
+ *  the other cautions, then the notes), each opening with what it adds to the verdict: a caution's standing claim,
+ *  which the verdict's line states, is written out here only where that line is out of view as the tab opens. A
+ *  caution is written out (it never folds); a note is its title on a row that opens what it rests on. */
 function EvidenceList({
   marks,
   readAtHref,
@@ -76,20 +120,40 @@ function EvidenceList({
   readAtHref: (release: number) => string;
   askHref: (ask: EvidenceAsk) => string;
 }) {
+  const [claimSaid] = useState(verdictInView);
   return (
     <ul className="evidence-list" aria-label="Evidence to weigh">
-      {verdictOrder(marks).map((mark) => (
-        <li key={`${mark.kind}|${mark.label}`} className={`evidence-list__item evidence-list__item--${mark.tone}`}>
-          <p className="evidence-list__head">
+      {verdictOrder(marks).map((mark) => {
+        const card = (
+          <EvidenceCard mark={mark} links={{ readAtHref, askHref }} claimSaid={claimSaid && mark.tone === "caution"} />
+        );
+        const title = (
+          <>
             <EvidenceGlyph tone={mark.tone} />{" "}
             <span>
               <span className="visually-hidden">{mark.tone === "caution" ? "Caution: " : "Note: "}</span>
               <MarkTitle mark={mark} />
             </span>
-          </p>
-          <EvidenceCard mark={mark} links={{ readAtHref, askHref }} />
-        </li>
-      ))}
+          </>
+        );
+        return (
+          <li key={`${mark.kind}|${mark.label}`} className={`evidence-list__item evidence-list__item--${mark.tone}`}>
+            {mark.tone === "caution" ? (
+              <>
+                <p className="evidence-list__head">{title}</p>
+                {card}
+              </>
+            ) : (
+              <Expandable
+                className="evidence-list__note"
+                summary={<span className="evidence-list__head">{title}</span>}
+              >
+                {card}
+              </Expandable>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -167,6 +231,7 @@ export const ResultView = memo(function ResultView({
   requestId = null,
   asked = null,
   tour = null,
+  stale = false,
 }: {
   result: ConversionResult;
   raw: string;
@@ -183,6 +248,8 @@ export const ResultView = memo(function ResultView({
   asked?: ReactNode;
   /** The verdict's top line: the case of the showcase this answer is. */
   tour?: ReactNode;
+  /** The answer of the last case, kept dimmed while the next is on its way: only its top line (the tour) is live. */
+  stale?: boolean;
 }) {
   // When the page received this answer, for its provenance.
   const [received, setReceived] = useState(() => ({ result, at: new Date().toISOString() }));
@@ -237,8 +304,9 @@ export const ResultView = memo(function ResultView({
       toRelease: result.to_release,
       finalDatabase: requestedDatabase,
       symbols,
+      firstRelease: description.releases[0] ?? null,
     }),
-    [description.organism, result.to_release, requestedDatabase, symbols],
+    [description.organism, description.releases, result.to_release, requestedDatabase, symbols],
   );
   const base = useId().replace(/:/g, "");
   const hasPath = model.steps.length > 0;
@@ -247,42 +315,40 @@ export const ResultView = memo(function ResultView({
   const [view, setView] = useState<"drawing" | "words">("drawing");
   const id = (panel: string) => `${base}-${panel}`;
   const readingId = id("words");
-  // The Path tab counts the journey's steps, the one count of a journey on every page (lib/path/steps.ts): the best
-  // answer's path as "In words" lists it; without a best answer, every step drawn, named over the candidates.
-  const stepsCount = journeySteps(result).length ? journeyStepsCount(result) : allStepsCount(result);
   const { askHref, readAtHref } = evidenceHrefs(description.organism, result, requestedDatabase);
 
+  // One switch between the drawing (off) and the path in words (on).
   const viewChoice = (
-    <Segmented
-      label="The path"
-      value={view}
-      onChange={setView}
-      options={[
-        { value: "drawing", label: "Drawing" },
-        { value: "words", label: "In words" },
-      ]}
-    />
+    <div className="result__words-switch">
+      <Switch
+        label="In words"
+        checked={view === "words"}
+        onChange={(words) => {
+          setView(words ? "words" : "drawing");
+        }}
+      />
+    </div>
   );
   const items: TabItem[] = [];
   if (hasPath)
     items.push({
       id: "path",
       label: "Path",
-      count: stepsCount,
       panel: () => (
         <FigurePanel
           title={oneRelease !== null ? `The reading at release ${oneRelease}` : "The path through the releases"}
           id={id("path")}
           className="result__path"
         >
-          {/* The choice between the drawing and the words stands first on the drawing's toolbar, and alone on its row
-              over the words or a reading at one release (the same place). */}
+          <SameReleaseLead model={model} description={description} requestedDatabase={requestedDatabase} />
+          {/* The switch to the words stands first on the drawing's toolbar, and alone on its row over the words or a
+              reading at one release (the same place). */}
           {view === "words" || oneRelease !== null ? <div className="result__view-bar">{viewChoice}</div> : null}
           {view === "words" ? (
             <ReadingPanel model={model} names={names} id={readingId} highlight={highlight} context={context} />
           ) : oneRelease !== null ? (
             <figure className="pv-figure">
-              <CrossingView model={model} release={oneRelease} readingId={readingId} context={context} />
+              <CrossingView model={model} release={oneRelease} context={context} />
               <FigureCaption wide>
                 <CaptionMore
                   lead={
@@ -311,7 +377,6 @@ export const ResultView = memo(function ResultView({
                 description={description}
                 names={names}
                 highlight={highlight}
-                readingId={readingId}
                 requestedDatabase={requestedDatabase}
                 symbols={symbols}
                 lead={viewChoice}
@@ -326,7 +391,6 @@ export const ResultView = memo(function ResultView({
     items.push({
       id: "decision",
       label: "Decision",
-      count: { n: result.candidates.length, words: noun(result.candidates.length, "candidate") },
       panel: () => (
         <FigurePanel title="The decision" id={id("decision")} className="result__candidates">
           <DecisionPanelBody
@@ -414,21 +478,24 @@ export const ResultView = memo(function ResultView({
         receivedAt={receivedAt}
         asked={asked}
         tour={tour}
+        stale={stale}
       />
-      {model.problems.length ? (
-        <div className="notice notice--danger" role="alert">
-          <p className="notice__title">The path the API sent is not consistent</p>
-          <ul>
-            {model.problems.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {hasCandidates && !hasPath ? (
-        <p className="result__no-path muted">The path was not asked for (Show the path is off): no path is drawn.</p>
-      ) : null}
-      <Tabs items={items} label="The answer in detail" param="tab" className="result__tabs" />
+      <div className="result__rest" inert={stale}>
+        {model.problems.length ? (
+          <div className="notice notice--danger" role="alert">
+            <p className="notice__title">The path the API sent is not consistent</p>
+            <ul>
+              {model.problems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {hasCandidates && !hasPath ? (
+          <p className="result__no-path muted">The path was not asked for (Show the path is off): no path is drawn.</p>
+        ) : null}
+        <Tabs items={items} label="The answer in detail" param="tab" className="result__tabs" />
+      </div>
     </article>
   );
 });

@@ -6,6 +6,7 @@
 // ids first in the order the walk meets them (a staircase), alternatives below.
 // Horizontal on a wide screen (t = x), vertical on a phone (t = y): the same layout, the axes swapped.
 import { middleCut, placeLabels, textWidth, type PlacedLabel } from "../components/figure/labels";
+import { journeyStepsText } from "./path/steps";
 import type { ModelCandidate, ModelNode, ModelStep, PathModel } from "./pathModel";
 
 export interface LayoutMetrics {
@@ -675,4 +676,102 @@ export function presentMarks(model: PathModel, limit: number, maxBest: number): 
     }
   }
   return present;
+}
+
+/** The drawing in one sentence, for a screen reader while the drawing is shown (its accessible description): the
+ *  identifier, its releases, the journey's steps counted as every page counts them, the events of Ensembl's history and
+ *  the bridges on the best answer's path, and the answer. */
+export function pathSummary(model: PathModel): string {
+  const r = model.result;
+  const best = model.candidates.filter((c) => c.best);
+  let events = 0;
+  let bridges = 0;
+  for (const index of new Set(best.flatMap((c) => c.steps))) {
+    const step = model.steps[index];
+    if (step?.kind === "split_merge") events++;
+    if (step?.kind === "bridge_near") bridges++;
+  }
+  const along = [
+    events ? `${events} ${events === 1 ? "split or merge" : "splits or merges"} of Ensembl's history` : "",
+    bridges ? `${bridges} ${bridges === 1 ? "bridge" : "bridges"}` : "",
+  ].filter(Boolean);
+  const from = r.from_release === null ? "" : ` from release ${r.from_release}`;
+  const answers = best.map((c) => c.api.target);
+  const to = answers.length
+    ? `, to ${answers.length === 1 ? answers[0] : `${answers.length} best answers, ${answers.slice(0, 3).join(", ")}${answers.length > 3 ? " and more" : ""}`}`
+    : ", to no answer";
+  return `The path of ${r.query_id}${from} to release ${r.to_release}: ${journeyStepsText(r)}${along.length ? `, with ${along.join(" and ")}` : ""}${to}.`;
+}
+
+/** The releases at which the drawn candidates' paths hold an event: a step's ends, the release read and the release
+ *  answered at. */
+export function markedReleases(model: PathModel, limit: number, maxBest = Number.POSITIVE_INFINITY): number[] {
+  const marked = new Set<number>([model.result.to_release]);
+  if (model.result.from_release !== null) marked.add(model.result.from_release);
+  for (const candidate of shownCandidates(model, limit, maxBest)) {
+    for (const index of candidate.steps) {
+      const step = model.steps[index];
+      if (step) marked.add(step.sourceRelease).add(step.targetRelease);
+    }
+  }
+  return [...marked].sort((a, b) => a - b);
+}
+
+/** The fewest releases without an event of the path that a phone's timeline draws as a break instead of at its pitch. */
+const QUIET_RUN = 5;
+
+/** A run of releases a timeline draws as a break: its first and last release. */
+export type ReleaseBreak = [number, number];
+
+/** The runs of at least `QUIET_RUN` releases between `a` and `b` that hold no marked release. */
+export function quietRuns(marked: readonly number[], a: number, b: number): ReleaseBreak[] {
+  const inside = marked.filter((r) => r >= a && r <= b);
+  const ends = [a - 1, ...inside, b + 1];
+  const runs: ReleaseBreak[] = [];
+  for (let i = 1; i < ends.length; i++) {
+    const lo = (ends[i - 1] ?? 0) + 1;
+    const hi = (ends[i] ?? 0) - 1;
+    if (hi - lo + 1 >= QUIET_RUN) runs.push([lo, hi]);
+  }
+  return runs;
+}
+
+/** A timeline's scale with breaks: releases `a` to `b` at `pitch` pixels each from `top`, but each run of `breaks`
+ *  takes `room` pixels in all. Continuous and increasing, so a release's half (a bar's end) maps between its
+ *  neighbours; `length` is the timeline's whole length. */
+export function brokenScale(
+  a: number,
+  b: number,
+  top: number,
+  pitch: number,
+  breaks: readonly ReleaseBreak[],
+  room: number,
+): { at: (release: number) => number; length: number } {
+  // The timeline's pieces in release units (a release r spans r - 0.5 to r + 0.5): drawn ones at the pitch, breaks
+  // squeezed to `room`.
+  const pieces: { r0: number; r1: number; px: number }[] = [];
+  let r = a - 0.5;
+  for (const [lo, hi] of breaks) {
+    if (lo - 0.5 > r) pieces.push({ r0: r, r1: lo - 0.5, px: (lo - 0.5 - r) * pitch });
+    pieces.push({ r0: lo - 0.5, r1: hi + 0.5, px: room });
+    r = hi + 0.5;
+  }
+  if (b + 0.5 > r) pieces.push({ r0: r, r1: b + 0.5, px: (b + 0.5 - r) * pitch });
+  const length = pieces.reduce((sum, p) => sum + p.px, 0);
+  const at = (release: number) => {
+    let y = top;
+    for (const p of pieces) {
+      if (release <= p.r1) return y + ((release - p.r0) / (p.r1 - p.r0)) * p.px;
+      y += p.px;
+    }
+    const last = pieces[pieces.length - 1];
+    return y + (last ? (release - last.r1) * pitch : 0);
+  };
+  return { at, length };
+}
+
+/** Where a reveal's front stands as its light travels: past the release read (`start`) in the walk's direction, as far
+ *  as the light has come (the farthest so far, so the front never goes back where the light turns across lanes). */
+export function revealFront(start: number, light: number, farthest: number, back: boolean): number {
+  return back ? Math.min(start, light, farthest) : Math.max(start, light, farthest);
 }
