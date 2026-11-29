@@ -26,6 +26,7 @@ import type {
   StatusResponse,
   NamesResponse,
   OrganismsResponse,
+  ReleasesResponse,
   VersionResponse,
   VocabularyResponse,
 } from "./types";
@@ -277,7 +278,7 @@ function letGoOfOldest(): void {
 }
 
 /** The id of the block of answers the server writes into the page it sends (`/organisms`, `/version`, `/vocabulary`,
- *  `/limits`: a JSON object of each address and the answer's text as the api sends it). */
+ *  `/releases`, `/limits`: a JSON object of each address and the answer's text as the api sends it). */
 export const PRELOAD_ID = "idtrack-preload";
 
 /** Hold the answers the server wrote into the page, as if asked already: the first paint waits for no request of
@@ -505,6 +506,8 @@ export const api = {
     get<unknown>("/openapi.json", "GET /openapi.json", share(options), { shape: "object" }),
   version: (options?: ShareOptions) => get<VersionResponse>("/version", "GET /version", share(options)),
   vocabulary: (options?: ShareOptions) => get<VocabularyResponse>("/vocabulary", "GET /vocabulary", share(options)),
+  /** The month Ensembl published each of its releases (IDTrack's table, the same for every graph). */
+  releases: (options?: ShareOptions) => get<ReleasesResponse>("/releases", "GET /releases", share(options)),
   limits: (options?: ShareOptions) => get<LimitsResponse>("/limits", "GET /limits", share(options)),
   organisms: (options?: ShareOptions) => get<OrganismsResponse>("/organisms", "GET /organisms", share(options)),
   organism: (organism: string, options?: ShareOptions) =>

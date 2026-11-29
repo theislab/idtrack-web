@@ -3896,8 +3896,9 @@ export interface operations {
            *       "openapi": "/api/v1/openapi.json",
            *       "llms_txt": "/llms.txt",
            *       "llms_full_txt": "/llms-full.txt",
-           *       "reference": "/developers",
+           *       "reference": null,
            *       "vocabulary": "/api/v1/vocabulary",
+           *       "releases": "/api/v1/releases",
            *       "limits": "/api/v1/limits",
            *       "organisms": "/api/v1/organisms",
            *       "endpoints": [
@@ -3930,6 +3931,12 @@ export interface operations {
            *           "path": "/api/v1/vocabulary",
            *           "operation_id": "vocabulary",
            *           "summary": "What the codes of the answers mean: IDTrack's own tables, the API's where IDTrack has none"
+           *         },
+           *         {
+           *           "method": "GET",
+           *           "path": "/api/v1/releases",
+           *           "operation_id": "list_releases",
+           *           "summary": "The month Ensembl published each of its releases, as IDTrack states it"
            *         },
            *         {
            *           "method": "GET",
@@ -4270,12 +4277,12 @@ export interface operations {
           /**
            * @example {
            *       "api_version": "0.1.2",
-           *       "idtrack_version": "0.1.2",
-           *       "idtrack_commit": "7f71b2606a61b7e46b99361406ad403ae21eb5b9",
+           *       "idtrack_version": "0.1.3.dev0",
+           *       "idtrack_commit": "1561f256300f0ff5e67fccf508c9246f9cecfb0e",
            *       "graph_format_version": 6,
            *       "manifest": {
            *         "key": "idtrack/6/manifest.json",
-           *         "sha256": "a26e9cf639bf77ea83a0bc82e6cbfd39f818626eeb431af7e15eed2cf6bb4af6",
+           *         "sha256": "d22c0f2522ebd386f341ec15bf3233428bf11f519833cf1ca2584875cea1e3fe",
            *         "size": 4549
            *       },
            *       "graphs": [
@@ -4292,7 +4299,8 @@ export interface operations {
            *           "package_version": null,
            *           "package_version_note": "none: built from a source folder, not an installed idtrack",
            *           "package_commit": "23239cfeef786ccb999609cf3f0303041d0f09e7",
-           *           "build_date": "2026-11-22T18:27:50Z"
+           *           "build_date": "2026-11-22T18:27:50Z",
+           *           "download": null
            *         },
            *         {
            *           "organism": "macaca_fascicularis",
@@ -4307,7 +4315,8 @@ export interface operations {
            *           "package_version": null,
            *           "package_version_note": "none: built from a source folder, not an installed idtrack",
            *           "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540",
-           *           "build_date": "2026-11-22T12:42:15Z"
+           *           "build_date": "2026-11-22T12:42:15Z",
+           *           "download": null
            *         },
            *         {
            *           "organism": "macaca_mulatta",
@@ -4322,7 +4331,8 @@ export interface operations {
            *           "package_version": null,
            *           "package_version_note": "none: built from a source folder, not an installed idtrack",
            *           "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540",
-           *           "build_date": "2026-11-22T13:12:43Z"
+           *           "build_date": "2026-11-22T13:12:43Z",
+           *           "download": null
            *         },
            *         {
            *           "organism": "mus_musculus",
@@ -4337,7 +4347,8 @@ export interface operations {
            *           "package_version": null,
            *           "package_version_note": "none: built from a source folder, not an installed idtrack",
            *           "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540",
-           *           "build_date": "2026-11-22T13:54:23Z"
+           *           "build_date": "2026-11-22T13:54:23Z",
+           *           "download": null
            *         },
            *         {
            *           "organism": "sus_scrofa",
@@ -4352,7 +4363,8 @@ export interface operations {
            *           "package_version": null,
            *           "package_version_note": "none: built from a source folder, not an installed idtrack",
            *           "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540",
-           *           "build_date": "2026-11-22T12:55:16Z"
+           *           "build_date": "2026-11-22T12:55:16Z",
+           *           "download": null
            *         }
            *       ],
            *       "docs_url": "https://idtrack.readthedocs.io/en/stable/",
@@ -4531,6 +4543,18 @@ export interface operations {
            *           "taken": true
            *         }
            *       ],
+           *       "release_date_sources": [
+           *         {
+           *           "code": "ens_release",
+           *           "meaning": "The table ens_release of Ensembl's archive database (ensembl_archive_<release>, read from its MySQL dump): Ensembl's list of its releases, each with the month it was published and the name of its archive site.",
+           *           "source": "idtrack"
+           *         },
+           *         {
+           *           "code": "archive_list",
+           *           "meaning": "The table of assemblies of Ensembl's archive pages (info/website/archives/assembly.html): the month of each release it lists, linked to the release's archive site.",
+           *           "source": "idtrack"
+           *         }
+           *       ],
            *       "errors": [
            *         {
            *           "code": "invalid_request",
@@ -4596,7 +4620,7 @@ export interface operations {
            *           "meaning": "The best answer is reached through a bridge: where Ensembl's history gives the gene no successor (walking back: no predecessor), the walk passes to another gene that carried the same id after it (before it), where their places overlap or cannot be compared (the path's `bridges` give each check). That is IDTrack's inference, not Ensembl's record.",
            *           "reads_path": false,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches"
+           *             "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#answers-that-only-a-bridge-reaches"
            *           ],
            *           "source": "idtrack-web"
            *         },
@@ -4606,7 +4630,7 @@ export interface operations {
            *           "meaning": "A bridge on the best answer's path joins two genes that both exist at one release: the gene it enters lived beside the gene it leaves rather than after it. A bridge's gene is a plausible successor at that place, not one that Ensembl's history proves, and here the two genes overlap in time.",
            *           "reads_path": true,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#answers-that-only-a-bridge-reaches"
+           *             "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#answers-that-only-a-bridge-reaches"
            *           ],
            *           "source": "idtrack-web"
            *         }
@@ -4644,6 +4668,51 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
+          /**
+           * @example {
+           *       "releases": [
+           *         {
+           *           "release": 3,
+           *           "year": 2002,
+           *           "month": 1,
+           *           "sources": [
+           *             "ens_release"
+           *           ]
+           *         },
+           *         {
+           *           "release": 4,
+           *           "year": 2002,
+           *           "month": 3,
+           *           "sources": [
+           *             "ens_release"
+           *           ]
+           *         },
+           *         {
+           *           "release": 5,
+           *           "year": 2002,
+           *           "month": 5,
+           *           "sources": [
+           *             "ens_release"
+           *           ]
+           *         }
+           *       ],
+           *       "table": {
+           *         "retrieved": "2026-11-28",
+           *         "sources": {
+           *           "ens_release": {
+           *             "address": "https://ftp.ensembl.org/pub/release-116/mysql/ensembl_archive_116/ens_release.txt.gz",
+           *             "release": 116,
+           *             "sha256": "c83a38ce5d252ffad62c39257dfd763d6d00c478706922f393c21f7b717602f3"
+           *           },
+           *           "archive_list": {
+           *             "address": "https://jun2026.archive.ensembl.org/info/website/archives/assembly.html",
+           *             "sha256": "b3b4a9be998e7a2d4123df62f21afb49ad27433aa5db62358fdf0d13a0213938"
+           *           }
+           *         },
+           *         "disagreements": []
+           *       }
+           *     }
+           */
           "application/json": components["schemas"]["ReleasesResponse"];
         };
       };
@@ -8453,7 +8522,7 @@ export interface operations {
            *                 "tone": "note",
            *                 "label": "a split: its successors ranked by score, not by place",
            *                 "text": "At Ensembl's split and merge at releases 71 → 72 (`ENSG00000267973.1` → `ENSG00000270834.1`) the runner-up leaves the best answer's path, and 7 other genes were reached: the successors are ranked by the genes' annotation, not by which lies where the old gene lay.",
-           *                 "limitation": "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",
+           *                 "limitation": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",
            *                 "alert": false,
            *                 "ask": null,
            *                 "read_at": null
@@ -11658,7 +11727,7 @@ export interface operations {
            *                 "tone": "note",
            *                 "label": "CCDS: Ensembl's cross-references",
            *                 "text": "the answer's ids are CCDS's: the answer is the gene Ensembl's cross-references give, and the database's own file can give another gene, or none.",
-           *                 "limitation": "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#ensembl-s-cross-references-against-the-databases-own-files",
+           *                 "limitation": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#ensembl-s-cross-references-against-the-databases-own-files",
            *                 "alert": false,
            *                 "ask": null,
            *                 "read_at": null

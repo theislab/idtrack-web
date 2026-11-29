@@ -138,7 +138,15 @@ export default defineConfig(
         "error",
         {
           allowConstantExport: true,
-          allowExportNames: ["useOrganisms", "useVocabulary", "useLimits", "VocabularyContext", "LimitsContext"],
+          allowExportNames: [
+            "useOrganisms",
+            "useVocabulary",
+            "useLimits",
+            "VocabularyContext",
+            "LimitsContext",
+            "useReleaseDates",
+            "ReleaseDatesContext",
+          ],
         },
       ],
       // A table that scrolls sideways is a focusable region, so that a keyboard can scroll it (WCAG 2.1.1).

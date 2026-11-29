@@ -1,0 +1,35 @@
+/* A release number with its date (components/ReleaseDate.tsx; DESIGN.md, "Release dates"). The number keeps the box
+   of the text around it, with a date or without: the hover card's wrapper and trigger are inline text, so a date that
+   arrives moves nothing. */
+
+.release-date.hovercard {
+  display: inline;
+}
+
+.release-date__trigger {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted color-mix(in srgb, currentcolor 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+/* The date written after the number: secondary text, never louder than the number. */
+.release-date__quiet {
+  color: var(--ink-3);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+
+.release-date__card {
+  display: block;
+}
+
+@media (forced-colors: active) {
+  .release-date__quiet {
+    color: GrayText;
+  }
+}

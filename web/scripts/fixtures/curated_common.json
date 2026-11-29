@@ -148,6 +148,11 @@
   },
   {
     "kind": "get",
+    "name": "releases",
+    "path": "/releases"
+  },
+  {
+    "kind": "get",
     "name": "limits",
     "path": "/limits"
   }

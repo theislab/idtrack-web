@@ -23,9 +23,9 @@ of its addresses). Only the build's own files are sent: no hidden file (a name t
 ``.well-known``) and nothing outside the build's folder, even through a link.
 
 The page is sent with the answers every view needs first written into it (:py:data:`PRELOAD_ID`: ``/organisms``,
-``/version``, ``/vocabulary``, ``/limits``, each its text exactly as the API sends it), so that its first paint waits
-for no request of the API; its ``ETag`` is that of the page as sent (file, answers and frame), so a new build or a
-server with other graphs is a new tag.
+``/version``, ``/vocabulary``, ``/releases``, ``/limits``, each its text exactly as the API sends it), so that its
+first paint waits for no request of the API; its ``ETag`` is that of the page as sent (file, answers and frame), so a
+new build or a server with other graphs is a new tag.
 
 Each address gets the page with its **frame** (:py:data:`FRAMES_FILE`, written by the build's ``scripts/prerender.ts``):
 the masthead and the page's head as HTML inside the page's root, drawn before any code has arrived, in its head the

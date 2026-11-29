@@ -14,6 +14,7 @@ import { takeReloadNotice } from "./lib/chunks";
 import { focusWhenThere, fragmentTarget } from "./lib/focus";
 import { organismName } from "./lib/organismNames";
 import { OrganismsProvider, useOrganisms } from "./lib/organisms";
+import { ReleaseDatesProvider } from "./lib/releaseDatesContext";
 import { routeOf } from "./lib/routes";
 import { navigate, useLocation } from "./lib/router";
 import { organismLike, pageNameOf, setPageTitle } from "./lib/title";
@@ -261,14 +262,16 @@ function Main() {
 export function App() {
   return (
     <OrganismsProvider>
-      <a lang="en" className="skip" href="#main">
-        Skip to the content
-      </a>
-      <Consent />
-      <Masthead />
-      <Main />
-      <SiteFooter />
-      <Announcer />
+      <ReleaseDatesProvider>
+        <a lang="en" className="skip" href="#main">
+          Skip to the content
+        </a>
+        <Consent />
+        <Masthead />
+        <Main />
+        <SiteFooter />
+        <Announcer />
+      </ReleaseDatesProvider>
     </OrganismsProvider>
   );
 }

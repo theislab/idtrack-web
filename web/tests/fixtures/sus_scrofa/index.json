@@ -884,6 +884,16 @@
   "file": "vocabulary.json"
  },
  {
+  "name": "releases",
+  "method": "GET",
+  "path": "/releases",
+  "query": {},
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "releases.json"
+ },
+ {
   "name": "limits",
   "method": "GET",
   "path": "/limits",

@@ -3,7 +3,13 @@
 // api sent it.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ConversionResult, GraphDescription, ShowcaseResponse, VocabularyResponse } from "../src/api/types";
+import type {
+  ConversionResult,
+  GraphDescription,
+  ReleasesResponse,
+  ShowcaseResponse,
+  VocabularyResponse,
+} from "../src/api/types";
 
 export interface Recorded {
   organism: string;
@@ -51,6 +57,11 @@ export function fixture(organism: string, name: string): Recorded {
 /** The api's vocabulary as recorded (it is the same for every graph: idtrack's tables and the api's error codes). */
 export function vocabularyResponse(): VocabularyResponse {
   return JSON.parse(fixture("sus_scrofa", "vocabulary").raw) as VocabularyResponse;
+}
+
+/** The months of Ensembl's releases as the api sent them (`GET /releases`: IDTrack's table, the same for every graph). */
+export function releasesResponse(): ReleasesResponse {
+  return JSON.parse(fixture("sus_scrofa", "releases").raw) as ReleasesResponse;
 }
 
 /** The human graph's showcase as the api sent it (`GET .../showcase`), and each of its answers by its place. */
