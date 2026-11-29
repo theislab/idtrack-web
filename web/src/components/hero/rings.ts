@@ -30,6 +30,7 @@ import {
   stillContext,
   hostPicture,
   programsDone,
+  reachOf,
   startProgram,
   uniformsOf,
   type HeroRoom,
@@ -170,14 +171,10 @@ function outerWithin(room: number, n: number): number {
 const HORIZON_BAND = 20;
 /** The least outer radius of a disc worth drawing (CSS px). */
 const LEAST_RADIUS = 44;
-/** How far short of the window's right edge a picture may run where the window is wider than the content column. */
-const WIDE_MARGIN = 48;
-
-/** The ends of the picture: the content column's left edge, and its right one, or 48 px short of the window's right
- *  edge where the window is wider than the column and 96 px. */
+/** The ends of the picture: the content column's left edge, and the right edge every picture of the home may reach
+ *  (`reachOf`, components/hero/canvas.ts). */
 export function pictureEnds(room: HeroRoom): { left: number; right: number } {
-  const wide = room.width > room.right - room.left + 2 * WIDE_MARGIN;
-  return { left: room.left, right: wide ? Math.max(room.right, room.width - WIDE_MARGIN) : room.right };
+  return { left: room.left, right: reachOf(room.width, room.right) };
 }
 
 /** The place of `n` rings in the hero's room, clear of the words (with a margin) and above the caption, inside the

@@ -320,8 +320,9 @@ describe("the lineages' field", () => {
       expect(f, String(width)).not.toBeNull();
       if (!f) continue;
       expect(f.far.x).toBe(room.left);
-      // On a window wider than the column by more than 96 px the field runs to 48 px short of its edge.
-      expect(f.near.x).toBe(width === 1440 ? 1440 - 48 : room.right);
+      // On a window wider than the column by more than 96 px (both: 1,440 and 1,366 px over a column of 1,232) the
+      // field runs to 48 px short of its edge, as the rings and the cords do.
+      expect(f.near.x).toBe(width - 48);
       expect(f.far.bottom).toBe(f.near.bottom);
       expect(f.near.bottom).toBeLessThanOrEqual(caption - AXIS_ROOM);
       expect(clearOf(f, words), String(width)).toBe(true);
@@ -543,6 +544,8 @@ describe("the rings", () => {
       // of the window's.
       const ends = pictureEnds(r);
       expect(ends.right, String(width)).toBe(width > right - box.left + 96 ? width - 48 : right);
+      // One rule for every picture's width: the rings' ends are the reach the lineages and the cords are given.
+      expect(ends.right, String(width)).toBe(reachOf(width, right));
       expect(place.cx + place.outer + reach, String(width)).toBeLessThanOrEqual(ends.right + 1e-6);
       expect(place.cx - place.outer - reach, String(width)).toBeGreaterThanOrEqual(ends.left - 1e-6);
     }

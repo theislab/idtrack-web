@@ -252,9 +252,8 @@ export function exposeClock(draw: (seconds: number) => void, work: () => unknown
 
 /** The room of the hero a picture is composed in (CSS px of the field): its size, the box of the words (their text
  *  and the actions, the actions with a margin of their own), the caption's top, the content column's edges, and the
- *  right edge a picture may reach (`reach`: the column's right edge, or on a window wider than the column by more than
- *  twice `WIDE_MARGIN`, that much short of the window's own edge, `reachOf`; the column's edge where it is not
- *  given; the words and the caption keep the column). */
+ *  right edge a picture may reach (`reach`, `reachOf`; the column's edge where it is not given; the words and the
+ *  caption keep the column). */
 export interface HeroRoom {
   width: number;
   height: number;
@@ -268,9 +267,11 @@ export interface HeroRoom {
 /** How far short of a wide window's right edge a picture may run (CSS px). */
 const WIDE_MARGIN = 48;
 
-/** The right edge a picture may reach in a hero `width` wide whose content column ends at `right` (`HeroRoom.reach`). */
+/** The right edge a picture may reach in a hero `width` wide whose content column ends at `right` (`HeroRoom.reach`),
+ *  the one rule of every picture of the home: the column's right edge, or `WIDE_MARGIN` short of the window's own
+ *  right edge where that lies farther out. */
 export function reachOf(width: number, right: number): number {
-  return width - right > 2 * WIDE_MARGIN ? width - WIDE_MARGIN : right;
+  return Math.max(right, width - WIDE_MARGIN);
 }
 
 /** A point in CSS pixels of a picture's canvas. */
