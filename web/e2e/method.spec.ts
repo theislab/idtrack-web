@@ -262,11 +262,19 @@ test("a stage figure keeps two marks beside it and every other in its Key; the r
   const card = page.locator(".figure-key .hovercard__card, .hovercard__card").filter({ hasText: "A gene version" });
   await expect(card).toBeVisible();
   await page.keyboard.press("Escape");
-  // No strip of the whole axis where the figure already shows every release; the bands named, their releases on
-  // pointing.
+  // A strip of the whole axis only where the figure's window is not that whole axis (the window is named in the
+  // drawing's name: "drawn over releases a to b"); the bands named, their releases on pointing.
   const texts = await figure.locator(".stage-fig text").evaluateAll((all) => all.map((t) => t.textContent));
   expect(texts.some((t) => t.startsWith("drawn:"))).toBe(false);
-  await expect(figure.locator(".stage-fig__overview")).toHaveCount(0);
+  const graphs = ((await (await page.request.get("/api/v1/organisms")).json()) as { organisms: GraphDescription[] })
+    .organisms;
+  const releases = graphs.find((g) => g.organism === data.organism)?.releases ?? [];
+  const drawnOver = /drawn over releases (\d+) to (\d+)/.exec(
+    (await figure.locator(".stage-fig__svg").getAttribute("aria-label")) ?? "",
+  );
+  expect(drawnOver).not.toBeNull();
+  const whole = Number(drawnOver?.[1]) === releases[0] && Number(drawnOver?.[2]) === releases[releases.length - 1];
+  await expect(figure.locator(".stage-fig__overview")).toHaveCount(whole ? 0 : 1);
   expect(await figure.locator(".fig-band__range").count()).toBe(0);
   expect(await figure.locator(".stage-fig__band-ranges title").count()).toBeGreaterThan(0);
   // At rest the replay is one button (the site's one replay control); once started, a step back and a step on beside
