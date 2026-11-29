@@ -59,7 +59,6 @@ describe("the type system", () => {
       ".home-section-head h3",
       ".hero-figure__title h3",
       ".explore-head h2",
-      ".method-panel__titles h3",
     ]);
     for (const { name, text } of sheets.filter((s) => s.name !== "app.css")) {
       for (const rule of rules(text)) {
