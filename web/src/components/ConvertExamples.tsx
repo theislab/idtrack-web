@@ -26,7 +26,7 @@ import { useWidth } from "./figure/useWidth";
 import { HoverCard } from "./v2/HoverCard";
 
 /** The gutter of the examples' names (a phone sets the name over its lanes instead). */
-export const GUTTER = 200;
+const GUTTER = 200;
 /** The pitch of an example's lanes, the most height of a group, and a phone's height of a group, px. */
 const LANE_PITCH = 6;
 const GROUP_MAX = 56;

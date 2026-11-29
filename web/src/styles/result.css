@@ -2128,13 +2128,6 @@ a.anatomy__link:hover .anatomy__go {
   stroke: color-mix(in srgb, var(--line) 70%, transparent);
 }
 
-.pv-rows__head {
-  font-family: var(--font-sans);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  fill: var(--ink-3);
-}
-
 .pv-rows__row text {
   font-family: var(--font-sans);
   font-size: var(--text-2xs);
@@ -2576,7 +2569,6 @@ a.anatomy__link:hover .anatomy__go {
   .pv-rows__id,
   .pv-rows__row .pv-rows__id,
   .pv-rows__row--strong .pv-rows__id,
-  .pv-rows__head,
   .pv-rows__score,
   .pv-break__label,
   .pv-answer__rank,
@@ -2646,55 +2638,7 @@ a.anatomy__link:hover .anatomy__go {
   }
 }
 
-/* ---- The key of the path, a "Key" hover card under the drawing ---------------------------------------------- */
-
-.pv-key {
-  display: flex;
-  margin-top: var(--space-2);
-}
-
-.pv-key__button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink-1) 6%, transparent);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
-  cursor: pointer;
-}
-
-.pv-key__button[aria-expanded="true"] {
-  color: var(--ink-1);
-  background: color-mix(in srgb, var(--ink-1) 8%, transparent);
-}
-
-@media (hover: hover) {
-  .pv-key__button:hover {
-    color: var(--ink-1);
-    background: color-mix(in srgb, var(--ink-1) 8%, transparent);
-  }
-}
-
-@media (pointer: coarse) {
-  .pv-key__button {
-    min-height: 44px;
-  }
-}
-
-.pv-key__card .hovercard__card {
-  width: min(420px, calc(100vw - 32px));
-  display: grid;
-  gap: var(--space-3);
-}
-
-.pv-key__card .fig-legend {
-  margin: 0;
-}
+/* ---- The key of the path ("Key" on the plate's signature line): its lead to the other marks of the path view --- */
 
 .pv-key__lead {
   margin: 0;
