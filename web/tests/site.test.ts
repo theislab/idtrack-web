@@ -12,6 +12,7 @@ import licences from "../src/generated/licences.json" with { type: "json" };
 import { writtenDate } from "../src/lib/site/dates";
 import { metaHead, PAGE_META } from "../src/lib/pageMeta";
 import { PAGE_PATHS, routeOf } from "../src/lib/routes";
+import pagePaths from "./fixtures/page_paths.json";
 import { standing } from "../src/lib/site/accessibility";
 import { DATA_TERMS } from "../src/lib/site/dataTerms";
 import { endedThread, roundThread } from "../src/lib/site/endedThread";
@@ -195,6 +196,9 @@ describe("the pages' heads", () => {
     expect(routeOf("/licences").page).toBe("licences");
     expect(routeOf("/accessibility").page).toBe("accessibility");
     expect(routeOf("/legal/fr").page).toBe("none");
+    // An address of an odd form is a page exactly where the server answers it as one (the list both read).
+    for (const { path, page } of pagePaths.paths) expect(routeOf(path).page !== "none", path).toBe(page);
+    expect(routeOf("/%63onvert")).toMatchObject({ page: "redirect", to: "/convert" });
     expect(documentTitle("Legal notice")).toBe("Legal notice · IDTrack");
     expect(documentTitle("Convert", "TP53")).toBe("TP53 · Convert · IDTrack");
   });

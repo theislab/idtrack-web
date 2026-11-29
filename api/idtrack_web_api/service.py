@@ -22,13 +22,14 @@ from idtrack_web_api.adapter import (
     SearchBudgetError,
     batch_groups,
     item_error_code,
+    release_dates,
 )
 from idtrack_web_api.cautions import Facts, cautions_of
 from idtrack_web_api.errors import ApiError, listed
 from idtrack_web_api.schemas import DATABASE_MAX_LENGTH
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from idtrack_web_api.adapter import Graph
     from idtrack_web_api.config import Settings
@@ -146,16 +147,55 @@ def conversion_arguments(
     )
 
 
-def answered(problem: InputRefusedError) -> ApiError:
+def year_words(value: int) -> str | None:
+    """Return what a release argument that is a year means, by IDTrack's table of release dates (``None``: no year).
+
+    A year names the releases Ensembl published in it (the table's, never typed), not the release a list was made with.
+
+    Args:
+        value: The value sent as a release.
+
+    Returns:
+        str | None: The sentence, or ``None`` where the table dates no release in that year.
+    """
+    published = [int(d["release"]) for d in release_dates() if d.get("year") == value]
+    if not published:
+        return None
+    named = ", ".join(map(str, published[:-1])) + (f" and {published[-1]}" if len(published) > 1 else str(published[0]))
+    return (
+        f"{value} is a year: Ensembl published {'release' if len(published) == 1 else 'releases'} {named} in {value} "
+        "(`GET /api/v1/releases`). A year names candidates, not the release a list was made with: ask `POST "
+        ".../source-inference` and send its `from_release`."
+    )
+
+
+def answered(
+    problem: InputRefusedError, releases: Mapping[str, int | None] | None = None, where: str = "query"
+) -> ApiError:
     """Return the API error of IDTrack's refusal of an input.
+
+    A release refused (``unknown_release``) that is a year of IDTrack's table of dates says so (:py:func:`year_words`),
+    in the message and in ``details``.
 
     Args:
         problem: The refusal.
+        releases: The request's release arguments by name (to read the value a refused release had).
+        where: Where they were sent: ``query`` or ``body``.
 
     Returns:
         ApiError: The error, with IDTrack's message, argument and accepted values.
     """
-    return ApiError(problem.code, problem.message, argument=problem.argument, allowed=problem.allowed)
+    value = (releases or {}).get(problem.argument or "")
+    year = year_words(value) if problem.code == "unknown_release" and value is not None else None
+    if year is None:
+        return ApiError(problem.code, problem.message, argument=problem.argument, allowed=problem.allowed)
+    return ApiError(
+        problem.code,
+        f"{problem.message} {year}",
+        argument=problem.argument,
+        allowed=problem.allowed,
+        details=[{"location": [where, str(problem.argument)], "message": year}],
+    )
 
 
 def _remaining(deadline: float) -> float:
@@ -204,6 +244,11 @@ def out_of_time(settings: Settings, converted: int, total: int) -> ApiError:
         headers={"Retry-After": "5"},
         progress={"answered": converted, "of": total, "items": "identifiers"},
     )
+
+
+def _releases(arguments: ConversionArguments) -> dict[str, int | None]:
+    """Return a conversion's release arguments by name (to say what a refused one was)."""
+    return {"from_release": arguments.from_release, "to_release": arguments.to_release}
 
 
 def _searched(arguments: ConversionArguments) -> ConversionArguments:
@@ -301,6 +346,7 @@ def caution_facts(graph: Graph, asked: str | None, budget_seconds: float) -> Fac
     held = graph.databases()
     symbol_databases = tuple(held.get("symbol_databases", ()))
     kinds = {str(d["name"]): str(d["kind"]) for d in held.get("databases", ())}
+    forms = {str(d["name"]): str(d["form"]) for d in held.get("databases", ())}
     record = graph.api.graph.record
     mappings = frozenset(
         (int(m["from"]), int(m["to"])) for m in (record.assembly_mappings.values() if record is not None else ())
@@ -319,6 +365,16 @@ def caution_facts(graph: Graph, asked: str | None, budget_seconds: float) -> Fac
     releases = list(graph.releases())
 
     holders, spellings, held_at = _name_lookups(graph, releases)
+
+    def held_in(gene: str, release: int) -> list[str]:
+        authority_at(release)  # the release's final databases, read once
+        found: set[str] = set()
+        try:
+            for version in graph.gene_versions(gene.rsplit(".", 1)[0]) or (gene,):
+                found.update(str(m["database"]) for m in graph.names_of(version, release) if not m.get("synonym"))
+        except InputRefusedError:
+            return []
+        return [d for d in finals[release] if d in found]
 
     def symbols_of(genes: list[str], release: int, database: str) -> dict[str, list[str]]:
         arguments = ConversionArguments(
@@ -351,6 +407,8 @@ def caution_facts(graph: Graph, asked: str | None, budget_seconds: float) -> Fac
         kinds=kinds,
         spellings=spellings,
         held_at=held_at,
+        held_in=held_in,
+        forms=forms,
     )
 
 
@@ -400,7 +458,7 @@ def convert_one(
     try:
         result = graph.graph.convert(identifier, _searched(arguments), budget)
     except InputRefusedError as problem:
-        raise answered(problem) from None
+        raise answered(problem, _releases(arguments)) from None
     except SearchBudgetError as error:
         if budget < settings.search_seconds and not error.states_exhausted:
             msg = "request_budget_exceeded"
@@ -472,7 +530,7 @@ def convert_batch(
         try:
             results = graph.graph.convert_many(group, _searched(arguments), budget)
         except InputRefusedError as problem:
-            raise answered(problem) from None
+            raise answered(problem, _releases(arguments), "body") from None
         for result in results:
             error = result.get("error")
             if error is not None:
@@ -500,7 +558,7 @@ def final_databases(graph: LoadedGraph, to_release: int | None) -> list[str]:
     try:
         return graph.graph.final_databases(to_release)
     except InputRefusedError as problem:
-        raise answered(problem) from None
+        raise answered(problem, {"to_release": to_release}) from None
 
 
 def check_release(graph: LoadedGraph, release: int | None, name: str) -> None:
@@ -516,14 +574,14 @@ def check_release(graph: LoadedGraph, release: int | None, name: str) -> None:
     """
     releases = graph.graph.releases()
     if release is not None and release not in releases:
-        msg = "unknown_release"
-        raise ApiError(
-            msg,
+        problem = InputRefusedError(
+            "unknown_release",
             f"`{name}`={release} is not a release of this graph, which covers the Ensembl releases {releases[0]} to "
             f"{releases[-1]}.",
-            argument=name,
-            allowed=list(releases),
+            name,
+            tuple(releases),
         )
+        raise answered(problem, {name: release})
 
 
 def genes_named(graph: LoadedGraph, name: str, *, fold_case: bool, release: int | None = None) -> list[dict[str, Any]]:
@@ -569,6 +627,8 @@ def names_of(graph: LoadedGraph, gene: str, release: int | None) -> list[dict[st
     try:
         return graph.graph.names_of(gene, release)
     except InputRefusedError as problem:
+        if problem.code == "unknown_release":
+            raise answered(problem, {"release": release}) from None
         versions = graph.graph.gene_versions(gene.strip()) if problem.code == "unknown_identifier" else ()
         if versions:
             msg = "invalid_argument"
@@ -601,6 +661,31 @@ def source_inference(graph: LoadedGraph, identifiers: list[str], mode: str) -> d
         return graph.graph.source_inference(identifiers, mode)
     except InputRefusedError as problem:
         raise answered(problem) from None
+
+
+def not_counted(graph: LoadedGraph, identifiers: list[str], mode: str) -> list[str]:
+    """Return the distinct identifiers IDTrack's source inference counts at no origin, as sent, in the list's order.
+
+    IDTrack counts a string only where it is an identifier (a name where it is a name, never where it is only a
+    synonym; an Ensembl id at every origin of its node), and gives their number alone (``not_found``). Each is found
+    by IDTrack's own call: the inference of that identifier alone, which IDTrack refuses (``unknown_identifier``)
+    exactly where it counts the string nowhere. Asked only where ``not_found`` is not 0.
+
+    Args:
+        graph: The graph.
+        identifiers: The identifiers, as checked for the inference.
+        mode: What an origin is.
+
+    Returns:
+        list[str]: The identifiers not counted.
+    """
+    found = []
+    for identifier in dict.fromkeys(identifiers):
+        try:
+            graph.graph.source_inference([identifier], mode)
+        except InputRefusedError:
+            found.append(identifier)
+    return found
 
 
 #: The parts of an origin of each mode of ``API.source_inference``, in the order IDTrack writes them (its text of

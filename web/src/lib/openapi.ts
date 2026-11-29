@@ -376,7 +376,7 @@ const GROUPS: { tag: string; title: string; about: string }[] = [
   { tag: "names", title: "Names", about: "The genes a name of an external database names, and the names of a gene." },
   {
     tag: "organisms",
-    title: "Graphs",
+    title: "Organisms",
     about: "What each organism's graph holds: releases, assemblies, databases, its build.",
   },
   {

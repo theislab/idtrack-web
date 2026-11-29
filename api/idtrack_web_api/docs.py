@@ -23,7 +23,7 @@ from idtrack_web_api import limitations
 from idtrack_web_api.cautions import CAUTIONS
 from idtrack_web_api.contract import ENDPOINT_ERRORS, _examples, index
 from idtrack_web_api.errors import CODES, RETRYABLE, retry_words
-from idtrack_web_api.schemas import FROM_RELEASE_RULE, SOURCE_RELEASE_RULE
+from idtrack_web_api.schemas import FROM_RELEASE_RULE, RELEASE_SERIES, SOURCE_COUNT_RULE, SOURCE_RELEASE_RULE
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -280,15 +280,16 @@ _READING_TEXT = """## Reading an answer
 - **How the string was read** is in `match` (a step after its prefixes, each followed by `:`; meanings: `match_steps`, `match_prefixes` of the vocabulary). A `match` that holds `synonym:` was read as a synonym; `copy:` (a batch only) as the copy of another item; `version_newer_than_graph` means an Ensembl version newer than any the graph holds was read as the latest version (its `reasons` may be empty: check `match`). `other_readings`, when not empty, lists what the same string means elsewhere (another release, another gene). `from_databases` (and a candidate's `entry_databases`) names the databases that read the string; it is empty for a versioned Ensembl gene id, which is read as the gene itself.
 - **A `from_database` the identifier is not an id of** answers as if the string were absent from that database (`no_conversion` with `no_gene_at_start`, or `not_found`), not as a retired id: send it without `from_database` to read it in every database. Some databases come in two forms, a database of accessions and one of their labels (`RefSeq_peptide` and `RefSeq peptide`; `kind` and `labels` of `GET /api/v1/organisms/{organism}/databases` say which is which).
 - **The strength of the evidence** is in each candidate's ranking record (meanings: `candidate_fields`): `bridges` above 0 means the answer crossed between genes through an id two genes carried, which is IDTrack's inference, not Ensembl's history; with `explain=true`, a step's `places` of `places_apart` means Ensembl's history moved the gene to another place, and a node's `non_reference` that the gene lies outside the reference sequence (a haplotype, a patch). `score` is the product of Ensembl's mapping scores along the history of the path (1.0 without a scored event), as sent: one of the criteria that rank the candidates (`criteria` of the vocabulary), in their order. `decided_by` names the criterion that separated the best answer from the runner-up.
-- **Every result carries `cautions`**: the API's reading of its evidence by stated rules (`cautions` of the vocabulary: each code's meaning, whether it reads the path, and every section of IDTrack's limitations its marks can fall under), the same with or without `explain`. Each item has its `code`, `tone`, a short `label` for display, a sentence with the result's values (`text`) and, where IDTrack documents one, the `limitation` that applies to this answer; `alert` is `true` where another gene may be meant; `ask`, where one conversion answers the doubt, is that conversion: send the result's own request with the fields `changes` names set to `ask`'s values; `read_at` is the release of another meaning of the string. `GET .../showcase/queries` names the codes each of its conversions carries: an example of a code, one request away. An item of `tone` `caution` makes the answer one to review before relying on it (a bridge, a gene that lies outside the reference sequence, a bare number read in an old numbering, a synonym, another meaning at other releases, ...); a `note` is an exact fact that is no fault. A pipeline that keeps `converted` and `tie` should keep the cautions beside each answer (the table's `cautions` column holds their codes) rather than trust the status alone.
+- **Every result carries `cautions`**: the API's reading of its evidence by stated rules (`cautions` of the vocabulary: each code's meaning, whether it reads the path, and every section of IDTrack's limitations its marks can fall under), the same with or without `explain`. Each item has its `code`, `tone`, a short `label` for display, a sentence with the result's values (`text`) and, where IDTrack documents one, the `limitation` that applies to this answer; `alert` is `true` where another gene may be meant; `ask`, where one conversion answers the doubt, is that conversion: send the result's own request with the fields `changes` names set to `ask`'s values; `read_at` is the release of another meaning of the string. `GET .../showcase/queries` names the codes each of its conversions carries: an example of a code, one request away ({SHOWCASE_CODES}). An item of `tone` `caution` makes the answer one to review before relying on it (a bridge, a gene that lies outside the reference sequence, a bare number read in an old numbering, a synonym, another meaning at other releases, ...); a `note` is an exact fact that is no fault. A pipeline that keeps `converted` and `tie` should keep the cautions beside each answer (the table's `cautions` column holds their codes) rather than trust the status alone.
 {SIGNS}
 - **A batch's answer depends on the batch** while `read_copies` is `true` (the default): an item that is another item of the same batch with `-1`, `.1` or `_1` appended, and is itself no exact name, is answered as that item's copy (`match` begins with `copy:`). Keep such names in one batch, or send `"read_copies": false` to convert every item alone, as `GET .../convert` does.
 - **What the graph does not hold answers nothing** ({DATABASES_NOT_HELD}): the name authorities' own ids (HGNC, MGI and VGNC ids such as `HGNC:11998`), UniProt's secondary accessions, entry names and isoforms (`Q9Y6K9-2`), RNAcentral, and microarray probe sets (Affymetrix, Illumina and Agilent probes such as `201746_at`, which Ensembl maps but the graphs do not select): each is `not_found`; map them elsewhere, or ask by the symbol, the primary accession or the Ensembl id. The databases a graph holds: `external_databases` of `GET /api/v1/organisms/{organism}`; the values `final_database` takes at a release: `GET .../final-databases?to_release=`. Database names are matched as IDTrack matches them; send them as these lists write them. What each holds: `kind` of `GET /api/v1/organisms/{organism}/databases` (`ensembl`: an Ensembl gene id, `versioned` or not; `accession`; `label`: symbols and other names). For NCBI Gene ids ask `EntrezGene`; `NCBI gene (formerly Entrezgene)` holds NCBI's official symbols (its `labels_of` is `EntrezGene`).
 - One organism at a time: IDTrack converts within the organism's own graph; it does not map between species.
-- **A release is Ensembl's number** (`from_release`, `to_release`, every release of an answer); the month Ensembl published each is in `GET /api/v1/releases` (IDTrack's table: a month and a year, never a day, as Ensembl states them; the same for every graph; a release it does not list has no date).
+- **A release is Ensembl's number** (`from_release`, `to_release`, every release of an answer); the month Ensembl published each is in `GET /api/v1/releases` (IDTrack's table: a month and a year, never a day, as Ensembl states them; the same for every graph; a release it does not list has no date). {SERIES}
 """
 _READING = (
     _READING_TEXT.replace("{FROM_RELEASE_RULE}", FROM_RELEASE_RULE)
+    .replace("{SERIES}", RELEASE_SERIES)
     .replace("{SIGNS}", _signs())
     .replace("{DATABASES_NOT_HELD}", limitations.link("databases-the-graph-does-not-hold"))
 )
@@ -298,7 +299,8 @@ _RULES = """## How to use it from a program
 - Send `Accept: application/json`; send a body as `Content-Type: application/json` in UTF-8, typed strictly (a release is a number, never `"115"`); a query's release is digits only, a query's boolean `true` or `false`. A query parameter or a key of a body that an endpoint does not take, or a query parameter given twice, is refused with `unknown_parameter`.
 - Branch on `error.code`, which is stable; `message` is for people. `argument` names the parameter at fault, `allowed` lists the accepted values (releases, databases, organisms, parameters, methods), `details` each problem of a request of the wrong shape. A batch item with `status: "error"` carries `error.code` too.
 - For many identifiers send `POST .../convert/batch` in pieces of at most `batch_max` (`GET /api/v1/limits`) rather than one request each. One item's failure is that item's `error`; an identifier the API refuses at its boundary (over `identifier_max_length` characters, control characters inside it) refuses the whole batch (`400 invalid_identifier`, every such index in `details`): remove or correct it and send the batch again. White space at the ends of an identifier (a space, a tab, a line break) is no part of it: it is read without, and `query_id` keeps it as sent. `format=tsv` answers a table: its columns are listed in the OpenAPI document (`x-columns` and the description of the `200` answer's `text/tab-separated-values`), one row per candidate, `error_code` the stable code of an item's error.
-- For a list from a paper or an old table whose release is not known, ask `POST .../source-inference` with the list first (`"mode": "release"`), and read its answer as IDTrack documents it: `inference.band` holds the origins the list cannot tell apart from the best one, and `inference.margin` how far the best stands above the first origin outside the band (`null`: none lies outside). {SOURCE_RELEASE_RULE} For one identifier in every database at a release, `GET .../convert/each-database`.
+- For a list from a paper or an old table whose release is not known, ask `POST .../source-inference` with the list first (`"mode": "release"`), and read its answer as IDTrack documents it: `inference.band` holds the origins the list cannot tell apart from the best one, and `inference.margin` how far the best stands above the first origin outside the band (`null`: none lies outside). {SOURCE_COUNT_RULE} {SOURCE_RELEASE_RULE} For one identifier in every database at a release, `GET .../convert/each-database`.
+- **A year names candidates, not the release a list was made with.** The releases Ensembl published in a year are those of `GET /api/v1/releases` with that `year`, and a list made then may use an earlier one: ask `POST .../source-inference` and send its `from_release`. A year sent as a release is refused (`unknown_release`), its message and `details` naming that year's releases from the same table.
 - Retry exactly the codes whose `retryable` is `true` in the vocabulary's `errors` (`request_timeout` 408, `rate_limited` 429, `internal_error` 500, `server_busy` and `request_budget_exceeded` 503), as each one's `retry` says: wait the `Retry-After` header's seconds (also `retry_after` of the error) where it is sent (`retry_after` of the vocabulary's entry is `true`), then send again, waiting longer each time it repeats; a `request_budget_exceeded` refused again is sent in smaller pieces (its `progress` says how far it went). Every other code answers the same request the same way until it is changed. A searching request refused for what it holds (a `4xx` other than `408`, `422` and `429`) is charged as a read, not as a search. A client's allowances (when `allowances_enforced` of `GET /api/v1/limits` is `true`) count its searching requests (`rate_per_minute`, `rate_burst`), its other requests (`read_share` times as many), the seconds its searches took (`rate_search_seconds` per minute) and its searches in progress at once (`rate_concurrent_searches`): a `429` names the one used up in `allowance`, and every answer gives the client's standing in `RateLimit-Policy` and `RateLimit`.
 - Ask `explain=true` only when you read the path; it makes answers much larger.
 - Keep `/api/v1/vocabulary`, `/api/v1/organisms` and `/api/v1/version` between runs (they change only with the server's graphs and versions), and record the graph beside the results you publish: every answer of one graph carries `Idtrack-Graph-Digest` (the graph's `content_digest`) and `Idtrack-Version`. Every `GET` of the API but the live answers (`/api/v1/health` and `/api/v1/status`, which have none) has an `ETag`: send it back as `If-None-Match` and an unchanged answer is `304`, without a search; `/llms.txt` and `/llms-full.txt` have theirs too.
@@ -375,12 +377,32 @@ for result in results:
 """
 
 
+def showcase_codes(held: list[dict[str, Any]]) -> str:
+    """Return how far the showcases of the graphs held give an example of a caution's code, counted from them.
+
+    Args:
+        held: Per organism held, ``caution_codes``: the codes its showcase's conversions carry.
+
+    Returns:
+        str: The words.
+    """
+    found = sorted({code for o in held for code in o.get("caution_codes", ())})
+    if not found:
+        return f"on this server none of the {len(CAUTIONS)} codes: its graphs hold no showcase"
+    return (
+        f"on this server's graphs {len(found)} of the {len(CAUTIONS)} codes: "
+        + ", ".join(f"`{c}`" for c in found)
+        + "; the others have no example here"
+    )
+
+
 def _rules(base: str, held: list[dict[str, Any]]) -> str:
     """Return the rules for programs, the client's example drawn from an organism the server holds."""
     organism, example = _example_of(held)
     arguments = "".join(f", {k}={json.dumps(v)}" for k, v in example.items() if k != "identifier")
     return (
         _RULES.replace("{BASE}", base or "https://<this server>")
+        .replace("{SOURCE_COUNT_RULE}", SOURCE_COUNT_RULE)
         .replace("{SOURCE_RELEASE_RULE}", SOURCE_RELEASE_RULE)
         .replace("{ORGANISM}", organism)
         .replace("{IDENTIFIERS}", json.dumps([example["identifier"], "NOT_A_GENE"]))
@@ -429,6 +451,23 @@ def _shortened(value: Any) -> Any:
     return value
 
 
+#: A list the recorder trimmed, as its note says (``x-recorded``): its path, the items kept and the items answered.
+_TRIMMED = re.compile(r"`([\w.]+)` to its first (\d+) of (\d+) items")
+
+
+def _marked(answer: Any, recorded: str) -> Any:
+    """Return a shown answer with each list the recorder trimmed marked as the lists cut here are (``... N more``)."""
+    for path, kept, total in _TRIMMED.findall(recorded):
+        holder = answer
+        *parents, last = path.split(".")
+        for key in parents:
+            holder = holder.get(key) if isinstance(holder, dict) else None
+        items = holder.get(last) if isinstance(holder, dict) else None
+        if isinstance(items, list) and len(items) == int(kept) and int(total) > int(kept):
+            holder[last] = [*items, f"... {int(total) - int(kept)} more"]
+    return answer
+
+
 def _example_section(document: dict[str, Any]) -> list[str]:
     examples = _examples().get("operations", {})
     paths = {op["operationId"]: (m.upper(), p) for p, ops in document["paths"].items() for m, op in ops.items()}
@@ -455,7 +494,8 @@ def _example_section(document: dict[str, Any]) -> list[str]:
         if "body" in sample:
             lines += ["Content-Type: application/json", "", json.dumps(sample["body"])]
         answer = sample["responses"]["application/json"]
-        shown = answer if op in {"convert", "convert_batch"} else _shortened(answer)
+        whole = json.loads(json.dumps(answer))  # a copy: the document's example is not changed
+        shown = _marked(whole if op in {"convert", "convert_batch"} else _shortened(whole), sample.get("recorded", ""))
         lines += ["```", "", "Answer (`200`):", "", "```json", json.dumps(shown, ensure_ascii=False), "```"]
     return lines
 
@@ -488,7 +528,7 @@ def llms_full_txt(base: str, document: dict[str, Any], held: list[dict[str, Any]
         "",
         *endpoint_lines(document),
         "",
-        _READING,
+        _READING.replace("{SHOWCASE_CODES}", showcase_codes(held or [])),
         "## Errors",
         "",
         f"Every answer that is not a success is {envelope(document)}. The codes:",

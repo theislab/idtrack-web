@@ -81,7 +81,7 @@ _REQUESTS, _IN_FLIGHT, _ERRORS_4XX, _ERRORS_5XX = 3, 4, 5, 6
 _SEARCH_HELD, _SEARCH_RUNNING = 7, 8
 _CPU_SECONDS, _CPU_SHARE, _CPU_AT = 9, 10, 11
 _RSS, _PSS, _USS, _MEMORY_AT = 12, 13, 14, 15
-_RING_WRITTEN, _STATUS_REQUESTS, _SENDING = 16, 17, 18
+_RING_WRITTEN, _STATUS_REQUESTS, _SENDING, _CONNECTIONS = 16, 17, 18, 19
 _HEADER = 20
 _RING_END = _HEADER
 _RING_SECONDS = _RING_END + RING
@@ -502,7 +502,9 @@ class LoadMonitor:
 
         Args:
             row: The row.
-            ended: Its process ended without giving the row back: the requests it held were lost.
+            ended: Its process ended without giving the row back: the requests it held were lost, one a connection it
+                held (taken and not yet closed or handed on; or, where no connection was counted, one a request in
+                the application).
         """
         if self._get(row, _PID) > 0:
             self._server[_RETIRED_REQUESTS] += self._get(row, _REQUESTS)
@@ -510,7 +512,7 @@ class LoadMonitor:
             self._server[_RETIRED_5XX] += self._get(row, _ERRORS_5XX)
             self._server[_RETIRED_STATUS] += self._get(row, _STATUS_REQUESTS)
             if ended:
-                self._server[_LOST] += max(0.0, self._get(row, _IN_FLIGHT))
+                self._server[_LOST] += max(0.0, self._get(row, _CONNECTIONS), self._get(row, _IN_FLIGHT))
         self._clear(row)
 
     def worker_exited(self, pid: int) -> None:
@@ -546,6 +548,16 @@ class LoadMonitor:
         row = self._mine()
         if row:
             self._add(row, _IN_FLIGHT, 1.0)
+
+    def connection_held(self, change: int) -> None:
+        """Count a connection this worker took (``+1``) or no longer holds (``-1``: closed, or handed to the queue).
+
+        Args:
+            change: ``+1`` or ``-1``.
+        """
+        row = self._mine()
+        if row:
+            self._add(row, _CONNECTIONS, float(change))
 
     def status_request(self) -> None:
         """Count a request to ``/status`` (kept apart, so that watching the load does not change what it reports)."""

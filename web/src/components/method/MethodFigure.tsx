@@ -39,7 +39,7 @@ import { answerHue } from "../figure/glyph";
 import type { LegendEntry } from "../figure/Legend";
 import { usePen } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
-import { Link, Mono } from "../ui";
+import { Link, Mono, Prose } from "../ui";
 import { ActThread } from "./ActThread";
 import { ActRows } from "./ActRows";
 import { StageDrawing, StageRule } from "./StagePlate";
@@ -375,7 +375,8 @@ function ActLine({ result, act }: { result: ConversionResult; act: Stage }) {
   );
 }
 
-/** The cautions of the answer drawn: each on the surface, by its label, with the way to the answer that states it. */
+/** The cautions of the answer drawn: each on the surface, by its one sentence that says why (the api's `line`), with the
+ *  way to the answer that states it. */
 function ActCautions({ result, query }: { result: ConversionResult; query: CaseQuery | null }) {
   const cautions = result.cautions.filter((c) => c.tone === "caution");
   return (
@@ -385,7 +386,7 @@ function ActCautions({ result, query }: { result: ConversionResult; query: CaseQ
           <span className="act__caution-mark" aria-hidden="true">
             ▲
           </span>{" "}
-          {c.label}
+          <Prose text={c.line} />
           {" · "}
         </span>
       ))}

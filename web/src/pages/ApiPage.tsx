@@ -1145,7 +1145,8 @@ function Conventions({
         <p className="api-card__source">
           <Mono>GET /api/v1/limits</Mono>, each bound opening to the document&apos;s description of it; the per-client
           allowances are those <Mono>allowance_fields</Mono> names
-          {allowancesOff ? ", configured but not applied on this server (allowances_enforced is false)" : ""}.
+          {allowancesOff ? ", configured but not applied on this server (allowances_enforced is false)" : ""}. A
+          parameter&apos;s fixed bounds (a length, a range) stand with the parameter.
         </p>
       </Expandable>
       <Expandable className="api-convention" summary="Timing" meta="Server-Timing on every answer">

@@ -76,8 +76,9 @@ def holds_kind(kind: str, result: dict[str, Any], assemblies: set[int]) -> bool:
         return any(is_handoff(s) for s in steps)
     if kind == "bridge":
         return {"bridge_near", "bridge_far"} <= reasons
-    if kind == "other_release":
-        return any(r["reason"] == "other_release" for r in result["other_readings"])
+    if kind == "other_release":  # another gene than the best answer's at other releases
+        best = {c["gene"] for c in result["candidates"] if c["best"]}
+        return any(r["reason"] == "other_release" and not set(r["genes"]) <= best for r in result["other_readings"])
     if kind == "tie":
         return bool(result["status"] == "tie" and result["tie"])
     if kind == "lineage":

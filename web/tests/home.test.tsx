@@ -14,7 +14,7 @@ import { runs } from "../src/lib/explore/runs";
 import { releaseScale, shortNames } from "../src/components/figure/releases";
 import { bestSteps, CASE_KINDS, holdsKind, isRenamedAnswer } from "../src/lib/home/caseKinds";
 import { crossesAssembly } from "../src/lib/path/assembly";
-import { KIND_TEXT } from "../src/lib/home/cases";
+import { caseLine, KIND_TEXT } from "../src/lib/home/cases";
 import { facts } from "../src/lib/explore/facts";
 import { figureModel, previousOnLane, shortLabel, type FigureGene } from "../src/lib/explore/figureModel";
 import { isEnsembl } from "../src/lib/databases";
@@ -454,6 +454,21 @@ describe("the kinds of the cases", () => {
         (result.path?.refused ?? []).some((s) => s.reason === "mitochondrial_genome"),
       );
     }
+  });
+
+  it("show another meaning only where another gene than the best answer's is meant", () => {
+    const result = answers.find((r) => r.candidates.some((c) => c.best));
+    if (!result) throw new Error("no answer with a best candidate");
+    const best = result.candidates.find((c) => c.best)?.gene ?? "";
+    const reading = { reason: "other_release" as const, releases: [48, 49], graph_id: "X", match: "exact" };
+    const same: ConversionResult = { ...result, other_readings: [{ ...reading, genes: [best] }] };
+    expect(holdsKind("other_release", same)).toBe(false); // the same gene under its former name: no other meaning
+    const other = {
+      ...result,
+      other_readings: [{ ...reading, genes: [best, "ENSG00000211459.2"] }],
+    } as ConversionResult;
+    expect(holdsKind("other_release", other)).toBe(true);
+    expect(caseLine("other_release", other, String)).toBe("It names 1 other gene at other releases.");
   });
 
   it("each have a title, a concept and the page of idtrack's documentation that states it", () => {

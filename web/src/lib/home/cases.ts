@@ -7,7 +7,7 @@ import type { ConversionResult, PathStep } from "../../api/types";
 import { databaseLabel } from "../databases";
 import { crossesAssembly } from "../path/assembly";
 import { journeySteps, stableId } from "../path/steps";
-import type { CaseKind } from "./caseKinds";
+import { otherMeaningGenes, type CaseKind } from "./caseKinds";
 
 /** A conversion as the page's address writes it (`/convert?organism=&id=&from=&to=&db=`). */
 export interface CaseQuery {
@@ -167,10 +167,8 @@ export function caseLine(kind: CaseKind, result: ConversionResult, assemblyName:
     }
     case "tie":
       return `${count(new Set(best.map((c) => stableId(c.gene))).size, "gene")} tie; IDTrack picks none.`;
-    case "other_release": {
-      const genes = new Set(result.other_readings.filter((r) => r.reason === "other_release").flatMap((r) => r.genes));
-      return `It names ${count(genes.size, "other gene")} at other releases.`;
-    }
+    case "other_release":
+      return `It names ${count(otherMeaningGenes(result).length, "other gene")} at other releases.`;
     case "retired":
       return `No gene answers it at ${result.to_release}.`;
     case "refused":

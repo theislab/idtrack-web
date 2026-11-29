@@ -18,7 +18,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from idtrack_web_api.adapter import RESULT_CLASSES
+from idtrack_web_api import limitations
+from idtrack_web_api.adapter import RESULT_CLASSES, release_dates
 
 _STRICT = ConfigDict(extra="forbid", strict=True, frozen=True)
 _ATTRIBUTE = re.compile(r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*) \((?P<type>.+?)\): (?P<text>.*)$")
@@ -126,6 +127,13 @@ class Caution(BaseModel):
         ),
     )
     label: str = Field(..., description="A few words that name it, with the result's values (for a mark on a page).")
+    line: str = Field(
+        ...,
+        description=(
+            "The mark in one sentence of 8 to 24 words, with the result's values: what is doubtful and why (for the "
+            "line a page shows beside the answer; the whole is `text`)."
+        ),
+    )
     text: str = Field(..., description="What the result says, with its own values.")
     limitation: str | None = Field(
         ...,
@@ -159,6 +167,16 @@ API_FIELDS: dict[str, dict[str, tuple[Any, str]]] = {
                 "answer) or that is worth knowing (`note`), cautions first, with the section of IDTrack's documented "
                 "limitations it falls under. Read with the path whatever `explain` asks: every rule holds for every "
                 "answer. Empty: nothing to weigh. Added by the API to IDTrack's result."
+            ),
+        )
+    },
+    "GraphDescription": {
+        "package_version_note": (
+            str | None,
+            (
+                "The build record's own text where it gives no version (a graph built from a source folder rather "
+                "than an installed IDTrack); `package_version` is then `null`, as in `GET /api/v1/version`. `null` "
+                "where the record gives a version. Added by the API to IDTrack's description."
             ),
         )
     },
@@ -369,7 +387,7 @@ class GraphVersion(BaseModel):
         description=(
             "The build record's own text where it gives no version (for a graph built from a source folder rather "
             "than an installed IDTrack); `null` where it gives a version. The graph's description "
-            "(`GET /api/v1/organisms/{organism}`) carries the record as it is."
+            "(`GET /api/v1/organisms/{organism}`) gives the same pair."
         ),
     )
     package_commit: str | None = Field(..., description="The IDTrack commit that built the graph, where known.")
@@ -390,8 +408,10 @@ class VersionResponse(BaseModel):
 
     model_config = _STRICT
     api_version: str = Field(..., description="The version of this API.")
-    idtrack_version: str = Field(..., description="The version of IDTrack that answers.")
-    idtrack_commit: str | None = Field(..., description="The IDTrack commit that answers, where known.")
+    idtrack_version: str = Field(..., title="IDTrack version", description="The version of IDTrack that answers.")
+    idtrack_commit: str | None = Field(
+        ..., title="IDTrack commit", description="The IDTrack commit that answers, where known."
+    )
     graph_format_version: int = Field(..., description="The graph file format this IDTrack reads.")
     manifest: GraphFile = Field(..., description="The manifest the graphs were read from.")
     graphs: list[GraphVersion] = Field(..., description="The loaded graphs.")
@@ -1185,8 +1205,9 @@ class RequestsLoad(BaseModel):
     lost: int = Field(
         ...,
         description=(
-            "Requests a worker held when it ended without giving back its row (killed by the master's timeout, the "
-            "kernel's out-of-memory killer or a signal): their clients got no answer."
+            "Requests lost: the connections a worker held when it ended without giving back its row (killed by the "
+            "master's timeout, the kernel's out-of-memory killer or a signal), each taken and not yet answered and "
+            "closed; their clients got no answer (a connection that had not yet sent all its request counts too)."
         ),
     )
     status_requests: int = Field(
@@ -1576,6 +1597,37 @@ FROM_RELEASE_RULE = (
     "release of the list's source to read it as it was then (`POST .../source-inference` finds it for a list)."
 )
 
+_MONTHS = (
+    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+    "December",
+)  # fmt: skip
+
+
+def _release_series() -> str:
+    """Return the end of the releases IDTrack's table dates, as the documentation of release dates states it."""
+    dated = sorted(release_dates(), key=lambda d: int(d["release"]))
+    first, last = dated[0], dated[-1]
+    month = f"{_MONTHS[int(last['month']) - 1]} {last['year']}" if last.get("month") else str(last["year"])
+    document = limitations.DOCUMENT.replace("/limitations.rst", "/releases.rst")
+    return (
+        f"IDTrack's table dates releases {first['release']} to {last['release']}; by IDTrack's documentation "
+        f"([release dates]({document})), {last['release']}, of {month}, is the last of Ensembl's numbered series: an "
+        "Ensembl version after it has no release number to date."
+    )
+
+
+#: The end of the numbered releases (IDTrack's table, as its documentation states it), stated in ``/releases`` and the
+#: texts for programs.
+RELEASE_SERIES = _release_series()
+
+#: IDTrack's rule of which strings a source inference counts (its documentation, "Where a list comes from"), stated in
+#: the endpoint, its request, its answer and the texts for programs.
+SOURCE_COUNT_RULE = (
+    "A name counts where it is a name, never where it is only a synonym (a synonym says the string was once a name or "
+    "an alias, not that a table of that release wrote it); an Ensembl id counts at every origin of its gene. A string "
+    "that counts nowhere is in `inference.not_found` and named in `not_counted`."
+)
+
 #: The one rule of dating a list by its source inference, stated in the schema, the endpoint, README and the texts for
 #: programs: IDTrack's margin (its documentation, "Where a list comes from") decides, and no other threshold.
 SOURCE_RELEASE_RULE = (
@@ -1669,7 +1721,7 @@ class SourceInferenceRequest(BaseModel):
             "The identifiers, as a list from one source holds them (at most `batch_max` of `GET /api/v1/limits`, "
             "each checked "
             "as a batch's): each distinct identifier counts once at every origin at which it is an identifier, read "
-            "as it was at each release."
+            f"as it was at each release. {SOURCE_COUNT_RULE}"
         ),
     )
     mode: Literal["assembly_release", "release", "assembly", "complete"] = Field(
@@ -1704,8 +1756,9 @@ class SourceInferenceResponse(BaseModel):
     best: Origin | None = Field(
         ...,
         description=(
-            "The band's first origin (the best), its parts named; `null` when the band is empty. The same origin is "
-            "`inference.band[0]`, written as IDTrack writes an origin of the mode."
+            "The band's first origin in IDTrack's order (the best), its parts named; `null` when the band is empty. "
+            "Not a release to send unless `from_release` is set: `from_release` is the field to send. The same origin "
+            "is `inference.band[0]`, written as IDTrack writes an origin of the mode."
         ),
     )
     from_release: int | None = Field(
@@ -1720,7 +1773,19 @@ class SourceInferenceResponse(BaseModel):
         description=(
             "IDTrack's `SourceInference.to_dict()`: the band of origins the list cannot tell apart from the best, best "
             "first, the margin and every origin's count; an origin is written by the mode (`[assembly, release]`, a "
-            "release, an assembly, or `[database, assembly, release]`)."
+            "release, an assembly, or `[database, assembly, release]`). Its `not_found` counts the distinct strings "
+            "IDTrack counts at no origin: not in the graph, only a synonym, or refused as identifiers (`not_counted` "
+            "names them)."
+        ),
+    )
+    not_counted: list[str] = Field(
+        ...,
+        description=(
+            "The distinct identifiers IDTrack counts at no origin, as sent, in the list's order (the strings "
+            "`inference.not_found` counts; two spellings of one identifier, such as one with white space, are each "
+            "named): each not in the graph, only a synonym at every release, or refused as an identifier (a missing "
+            "value). Each is found by IDTrack's own inference of it alone, which it refuses exactly there. Converted, "
+            "such a string can still answer a gene (read as a synonym)."
         ),
     )
 
@@ -1769,6 +1834,8 @@ class EachDatabaseResponse(BaseModel):
 __all__ = [
     "DATABASE_MAX_LENGTH",
     "FROM_RELEASE_RULE",
+    "RELEASE_SERIES",
+    "SOURCE_COUNT_RULE",
     "SOURCE_RELEASE_RULE",
     "BatchArguments",
     "BatchRequest",

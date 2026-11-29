@@ -8,6 +8,7 @@ document taken from the docstrings of IDTrack's result classes, and IDTrack's me
 
 from __future__ import annotations
 
+import json
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -57,6 +58,10 @@ def test_the_documents_write_idtrack_in_prose(client: TestClient) -> None:
     assert found == []
     document = client.get(f"{P}/openapi.json").json()
     assert document["info"]["title"] == "IDTrack web API"
+    # A title made from a field's name (`idtrack_version`: "Idtrack Version") is prose too: the name as IDTrack.
+    titles = re.findall(r'"title": "([^"]*)"', json.dumps(document))
+    assert [t for t in titles if re.search(r"\bIdtrack\b(?![-\w])", t)] == []
+    assert "IDTrack version" in titles and "IDTrack commit" in titles
     assert client.get("/llms.txt").text.startswith("# IDTrack web API\n")
 
 

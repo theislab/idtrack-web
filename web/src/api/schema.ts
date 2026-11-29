@@ -110,7 +110,7 @@ export type paths = {
     };
     /**
      * The month Ensembl published each of its releases, as IDTrack states it
-     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`).
+     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was made with: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../source-inference` and send its `from_release`.
      */
     get: operations["list_releases"];
     put?: never;
@@ -130,7 +130,7 @@ export type paths = {
     };
     /**
      * The bounds this server enforces, as configured
-     * @description The bounds this server enforces, as configured: identifiers per batch, characters per identifier, body and answer sizes, time and search budgets, and each client's allowances.
+     * @description The bounds this server enforces, as configured: identifiers per batch, characters per identifier, body and answer sizes, time and search budgets, and each client's allowances. A parameter's fixed bounds (a length, a range such as `limit` of `.../lineages`) are not settings: they stand with the parameter in its schema.
      */
     get: operations["limits"];
     put?: never;
@@ -290,7 +290,7 @@ export type paths = {
     };
     /**
      * The lineages of gene ids in the graph: active releases, new versions, edges to other ids
-     * @description The lineages of the graph's gene ids as Ensembl's stable id history gives them, read from IDTrack's graph: per id the releases at which it is active and those at which a new version of it begins, and the history edges between ids with their releases and Ensembl's scores. Ids joined by such edges form a family, given whole: first the families of the genes the showcase's answers name, then the others in a fixed order (the digest of each one's smallest id), until `limit` ids. No event is classified by IDTrack's rules here (a split or a merge is a property of a path; see `PathStep.reason`). Computed from the graph when it was published and read by the server at its start; the home page draws them. With `id`, one gene id's whole family alone, wherever it stands in the order.
+     * @description The lineages of the graph's gene ids as Ensembl's stable id history gives them, read from IDTrack's graph: per id the releases at which it is active and those at which a new version of it begins, and the history edges between ids with their releases and Ensembl's scores. Ids joined by such edges form a family, given whole: first the families of the genes the showcase's answers name, then the others in a fixed order (the digest of each one's smallest id), until `limit` ids. No event is classified by IDTrack's rules here (a split or a merge is a property of a path; see `PathStep.reason`). Computed from the graph when it was published and read by the server at its start; the home page draws them. With `id`, one gene id's whole family alone, wherever it stands in the order. Per id (`ids`), `active` holds runs `[first, last]` of releases, `versions` the releases at which a new version of it begins, and `edges` holds `[from index, to index, old release, new release, score]`.
      */
     get: operations["lineages"];
     put?: never;
@@ -372,7 +372,7 @@ export type paths = {
     put?: never;
     /**
      * Where a list of identifiers comes from: the releases, assemblies or databases it fits
-     * @description Infer where a list of identifiers comes from (IDTrack's `API.source_inference`): each distinct identifier counts once at every origin (release, assembly, database, by `mode`) at which it is an identifier, read as it was at that release; the best origin is the one where most are found, and the band holds the origins the list cannot tell apart from it (a one-sided sign test at IDTrack's level 0.05). For a list from a paper, ask this first. Where `inference.margin` is a number, `from_release` is the best origin's release: send it as `from_release` when the list is converted, so each identifier is read as it was then. Where `inference.margin` is `null`, no origin lies outside the band, so the list does not date itself: `from_release` is `null`, and the list is converted without it (each identifier read at its own release), the band kept beside the results. Several origins of the band can find as many identifiers as the best; the best is the first of them in IDTrack's order (by count, then by origin). Refused with `unknown_identifier` when none of the identifiers is in the graph.
+     * @description Infer where a list of identifiers comes from (IDTrack's `API.source_inference`): each distinct identifier counts once at every origin (release, assembly, database, by `mode`) at which it is an identifier, read as it was at that release. A name counts where it is a name, never where it is only a synonym (a synonym says the string was once a name or an alias, not that a table of that release wrote it); an Ensembl id counts at every origin of its gene. A string that counts nowhere is in `inference.not_found` and named in `not_counted`. The best origin is the one where most are found, and the band holds the origins the list cannot tell apart from it (a one-sided sign test at IDTrack's level 0.05). For a list from a paper, ask this first. Where `inference.margin` is a number, `from_release` is the best origin's release: send it as `from_release` when the list is converted, so each identifier is read as it was then. Where `inference.margin` is `null`, no origin lies outside the band, so the list does not date itself: `from_release` is `null`, and the list is converted without it (each identifier read at its own release), the band kept beside the results. Several origins of the band can find as many identifiers as the best; the best is the first of them in IDTrack's order (by count, then by origin). Refused with `unknown_identifier` when IDTrack counts none of the identifiers (none is in the graph, or each is only a synonym).
      */
     post: operations["source_inference"];
     delete?: never;
@@ -772,6 +772,11 @@ export type components = {
        * @description A few words that name it, with the result's values (for a mark on a page).
        */
       label: string;
+      /**
+       * Line
+       * @description The mark in one sentence of 8 to 24 words, with the result's values: what is doubtful and why (for the line a page shows beside the answer; the whole is `text`).
+       */
+      line: string;
       /**
        * Text
        * @description What the result says, with its own values.
@@ -1668,6 +1673,11 @@ export type components = {
       counts: {
         [key: string]: number;
       };
+      /**
+       * Package Version Note
+       * @description The build record's own text where it gives no version (a graph built from a source folder rather than an installed IDTrack); `package_version` is then `null`, as in `GET /api/v1/version`. `null` where the record gives a version. Added by the API to IDTrack's description.
+       */
+      package_version_note: string | null;
     };
     /**
      * GraphFile
@@ -1740,7 +1750,7 @@ export type components = {
       package_version: string | null;
       /**
        * Package Version Note
-       * @description The build record's own text where it gives no version (for a graph built from a source folder rather than an installed IDTrack); `null` where it gives a version. The graph's description (`GET /api/v1/organisms/{organism}`) carries the record as it is.
+       * @description The build record's own text where it gives no version (for a graph built from a source folder rather than an installed IDTrack); `null` where it gives a version. The graph's description (`GET /api/v1/organisms/{organism}`) gives the same pair.
        */
       package_version_note?: string | null;
       /**
@@ -2775,7 +2785,7 @@ export type components = {
       errors_5xx: number;
       /**
        * Lost
-       * @description Requests a worker held when it ended without giving back its row (killed by the master's timeout, the kernel's out-of-memory killer or a signal): their clients got no answer.
+       * @description Requests lost: the connections a worker held when it ended without giving back its row (killed by the master's timeout, the kernel's out-of-memory killer or a signal), each taken and not yet answered and closed; their clients got no answer (a connection that had not yet sent all its request counts too).
        */
       lost: number;
       /**
@@ -3020,15 +3030,20 @@ export type components = {
        * @description The mode asked (`source_modes` of `GET /api/v1/vocabulary`).
        */
       mode: string;
-      /** @description The band's first origin (the best), its parts named; `null` when the band is empty. The same origin is `inference.band[0]`, written as IDTrack writes an origin of the mode. */
+      /** @description The band's first origin in IDTrack's order (the best), its parts named; `null` when the band is empty. Not a release to send unless `from_release` is set: `from_release` is the field to send. The same origin is `inference.band[0]`, written as IDTrack writes an origin of the mode. */
       best: components["schemas"]["Origin"] | null;
       /**
        * From Release
        * @description The release to send as `from_release` when the list is converted, or `null`. Where `inference.margin` is a number, `from_release` is the best origin's release: send it as `from_release` when the list is converted, so each identifier is read as it was then. Where `inference.margin` is `null`, no origin lies outside the band, so the list does not date itself: `from_release` is `null`, and the list is converted without it (each identifier read at its own release), the band kept beside the results. Several origins of the band can find as many identifiers as the best; the best is the first of them in IDTrack's order (by count, then by origin). It is `null` too in mode `assembly` (an origin without a release) and with no band.
        */
       from_release: number | null;
-      /** @description IDTrack's `SourceInference.to_dict()`: the band of origins the list cannot tell apart from the best, best first, the margin and every origin's count; an origin is written by the mode (`[assembly, release]`, a release, an assembly, or `[database, assembly, release]`). */
+      /** @description IDTrack's `SourceInference.to_dict()`: the band of origins the list cannot tell apart from the best, best first, the margin and every origin's count; an origin is written by the mode (`[assembly, release]`, a release, an assembly, or `[database, assembly, release]`). Its `not_found` counts the distinct strings IDTrack counts at no origin: not in the graph, only a synonym, or refused as identifiers (`not_counted` names them). */
       inference: components["schemas"]["SourceInference"];
+      /**
+       * Not Counted
+       * @description The distinct identifiers IDTrack counts at no origin, as sent, in the list's order (the strings `inference.not_found` counts; two spellings of one identifier, such as one with white space, are each named): each not in the graph, only a synonym at every release, or refused as an identifier (a missing value). Each is found by IDTrack's own inference of it alone, which it refuses exactly there. Converted, such a string can still answer a gene (read as a synonym).
+       */
+      not_counted: string[];
     };
     /**
      * StatusHistory
@@ -3258,12 +3273,12 @@ export type components = {
        */
       api_version: string;
       /**
-       * Idtrack Version
+       * IDTrack version
        * @description The version of IDTrack that answers.
        */
       idtrack_version: string;
       /**
-       * Idtrack Commit
+       * IDTrack commit
        * @description The IDTrack commit that answers, where known.
        */
       idtrack_commit: string | null;
@@ -3533,7 +3548,7 @@ export type components = {
     SourceInferenceRequest: {
       /**
        * Identifiers
-       * @description The identifiers, as a list from one source holds them (at most `batch_max` of `GET /api/v1/limits`, each checked as a batch's): each distinct identifier counts once at every origin at which it is an identifier, read as it was at each release.
+       * @description The identifiers, as a list from one source holds them (at most `batch_max` of `GET /api/v1/limits`, each checked as a batch's): each distinct identifier counts once at every origin at which it is an identifier, read as it was at each release. A name counts where it is a name, never where it is only a synonym (a synonym says the string was once a name or an alias, not that a table of that release wrote it); an Ensembl id counts at every origin of its gene. A string that counts nowhere is in `inference.not_found` and named in `not_counted`.
        */
       identifiers: string[];
       /**
@@ -3682,7 +3697,7 @@ export type components = {
         "application/json": components["schemas"]["ErrorResponse"];
       };
     };
-    /** @description `unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `unknown_identifier`, an identifier this graph does not hold. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.) */
+    /** @description `unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `unknown_identifier`, an identifier this graph does not hold; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.) */
     Refusal400_lineages: {
       headers: {
         "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3854,7 +3869,7 @@ export type components = {
     /** @description The client's standing in the allowances this request drew on, `"searches";r=29;t=1`: `r` what is left (whole units: requests, or seconds of search), `t` the seconds until it is full again. */
     RateLimit: string;
     /**
-     * @description The server's own time on the request, in milliseconds, as metrics `name;dur=` (`x-metrics` gives the meaning of each): `app`: the server's whole time on the request, from the moment a worker took its connection until its answer started; it contains `queue`, `search` and `write`; `queue`: for a request that searched: the time it waited for a worker free of searches and for that worker's search thread; `search`: for a request that searched: the search's own time; `write`: for a request that searched: the time spent writing its answer and compressing it; `cache`: sent as `cache;desc="hit"` for an answer sent again from the server's memory without a search, and `cache;desc="revalidated"` for a `304` to an `If-None-Match` that names the answer's `ETag`.
+     * @description The server's own time on the request, in milliseconds, as metrics `name;dur=` (`x-metrics` gives the meaning of each): `app`: the server's whole time on the request, from the moment a worker took its connection until its answer started; it contains `queue`, `search` and `write`; `queue`: for a request that searched: the time it waited for a worker free of searches and for that worker's search thread; `search`: for a request that searched: the search's own time; `write`: for a request that searched: the time spent writing its answer and compressing it; `cache`: `cache;desc="revalidated"`: a `304` to an `If-None-Match` that names the answer's `ETag`. An answer sent again from the server's memory (for up to ten minutes) is not named, so that no client learns what another asked.
      * @example app;dur=12.402, queue;dur=0.081, search;dur=11.734, write;dur=0.204
      */
     "Server-Timing": string;
@@ -9691,7 +9706,7 @@ export interface operations {
          * @example 50
          */
         limit?: number;
-        /** @description A gene id of the graph, with or without its version: its whole family alone (the same lists, indices from the family's first id), in place of the first families up to `limit`; `unknown_identifier` for an id the graph's history does not hold. */
+        /** @description A gene id of the graph, with or without its version: its whole family alone (the same lists, indices from the family's first id), in place of the first families up to `limit`; `unknown_identifier` for an id the graph's history does not hold, `missing_value` for an empty one. */
         id?: string | null;
       };
       header?: never;

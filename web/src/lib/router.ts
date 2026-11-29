@@ -108,7 +108,9 @@ export interface Location {
 
 export function useLocation(): Location {
   const href = useSyncExternalStore(subscribe, snapshot, snapshot);
-  const url = new URL(href, "http://local");
+  // The address's path as written: joined to an origin, never resolved against one (`//convert` is a path here, not
+  // another host).
+  const url = new URL(`http://local${href}`);
   return { path: url.pathname, search: url.searchParams };
 }
 

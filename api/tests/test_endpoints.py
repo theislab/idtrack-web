@@ -15,6 +15,7 @@ from idtrack.ids import public_name
 
 from idtrack_web_api import tsv
 from idtrack_web_api.adapter import FORMAT_VERSION
+from idtrack_web_api.graphs import package_version
 from tests.conftest import without_cautions
 
 if TYPE_CHECKING:
@@ -232,13 +233,13 @@ def test_limits_are_the_settings(make_client: Callable[..., TestClient], check_r
 
 def test_organisms(client: TestClient, check_response: Callable[..., Any], cut_idtrack: API) -> None:
     data = check_response(client.get(f"{P}/organisms"), f"{P}/organisms")
-    assert data == {
-        "organisms": [cut_idtrack.describe().to_dict()],
-        "names": [{"organism": "sus_scrofa", "aliases": ["pig"]}],
-    }
+    # IDTrack's description, its build's version given as `/version` gives it (a version, or null beside the note).
+    described = cut_idtrack.describe().to_dict()
+    described |= package_version(described["package_version"])
+    assert data == {"organisms": [described], "names": [{"organism": "sus_scrofa", "aliases": ["pig"]}]}
     for name in ("sus_scrofa", "pig", "Sus scrofa"):
         response = client.get(f"{P}/organisms/{name}")
-        assert check_response(response, f"{P}/organisms/{{organism}}") == cut_idtrack.describe().to_dict()
+        assert check_response(response, f"{P}/organisms/{{organism}}") == described
 
 
 def test_final_databases(client: TestClient, check_response: Callable[..., Any], cut_idtrack: API) -> None:

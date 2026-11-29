@@ -13,8 +13,11 @@ In the order a request meets it:
 6. **Conditional and repeated requests**: a GET of the API other than ``/health`` and ``/status`` has an ``ETag`` made
    of the server's identity (its start, versions and graphs: an answer is a function of the graphs and the arguments)
    and the request's path and query; ``If-None-Match`` naming it is answered ``304`` at once, and an answer this worker
-   sent before is sent again from memory (:py:class:`AnswerCache`), without a search: both are reads, looked up before
-   the client's allowance of searches is read, so that a repeated request is never refused as a search.
+   sent in the last :py:data:`ANSWER_SECONDS` is sent again from memory (:py:class:`AnswerCache`), without a search:
+   both are reads, looked up before the client's allowance of searches is read, so that a repeated request is never
+   refused as a search. An answer of a search kept for another client is charged to this one as a search and its
+   standing reported as a search's (``RateLimit``), and ``Server-Timing`` names no answer from memory, so that no
+   client learns what another asked.
 7. **The client's allowances** (:py:mod:`idtrack_web_api.limits`): a search takes a token of the client's searches
    (given back, and a token of its reads taken instead, where the request is refused for what it holds before any
    search: a ``4xx`` other than ``408``, ``422`` and ``429``),
@@ -44,9 +47,11 @@ answered as ``500 internal_error`` with the request's id (the traceback goes to 
 from __future__ import annotations
 
 import contextvars
+import dataclasses
 import gzip
 import hashlib
 import logging
+import os
 import re
 import time
 import uuid
@@ -83,6 +88,8 @@ COMPRESS_ASIDE_BYTES = 262_144
 _COMPRESSED_TYPES = (b"application/json", b"text/tab-separated-values", b"text/plain", b"text/markdown")
 #: How long a browser may reuse an answer of the API before it revalidates it (``ETag``, ``304``).
 CACHE_CONTROL = b"public, max-age=600"
+#: The seconds an answer is kept to be sent again (as long as ``Cache-Control`` lets a client keep it).
+ANSWER_SECONDS = 600.0
 #: An answer is written in pieces of this many bytes, each once the connection's buffer has room for it.
 SEND_CHUNK = 65_536
 #: A body refused for its size is read and dropped up to this many times the bound, so that its client reads the
@@ -206,34 +213,61 @@ def _matches(wanted: str, etag: str) -> bool:
 
 @dataclass(frozen=True)
 class Kept:
-    """An answer kept to be sent again: its status, its headers of content, its body and, once made, its gzip."""
+    """An answer kept to be sent again: its status, its headers of content, its body and, once made, its gzip.
+
+    ``owner`` is a keyed digest of the key of the client whose request made it (:py:meth:`AnswerCache.owner_of`; never
+    the client's address), ``at`` when it was kept (the cache's clock).
+    """
 
     status: int
     headers: tuple[tuple[bytes, bytes], ...]
     body: bytes
     gzipped: bytes | None = None
+    owner: str = ""
+    at: float = 0.0
 
 
 class AnswerCache:
-    """The answers this worker sent recently, by ``ETag``, up to a total size (least recently used dropped first)."""
+    """The answers this worker sent recently, by ``ETag``, up to a total size (least recently used dropped first).
 
-    def __init__(self, max_bytes: int) -> None:
-        """Set the bound.
+    An answer is kept for :py:data:`ANSWER_SECONDS` at most, then forgotten.
+    """
+
+    def __init__(
+        self, max_bytes: int, seconds: float = ANSWER_SECONDS, clock: Callable[[], float] = time.monotonic
+    ) -> None:
+        """Set the bounds.
 
         Args:
             max_bytes: The most bytes kept in all; an answer larger than an eighth of it is never kept.
+            seconds: How long an answer is kept.
+            clock: The clock its time is read on.
         """
         self.max_bytes = max_bytes
         self.entry_max = max_bytes // 8
+        self.seconds = seconds
+        self.clock = clock
+        self._key = os.urandom(16)  # drawn anew at each start, as the allowances' key
         self.size = 0
         self._entries: OrderedDict[str, Kept] = OrderedDict()
+
+    def owner_of(self, client: str) -> str:
+        """Return what an entry keeps of the client whose request made it: a keyed digest of its key.
+
+        Args:
+            client: The client's key.
+
+        Returns:
+            str: The digest.
+        """
+        return hashlib.blake2b(client.encode("utf-8", "surrogatepass"), key=self._key, digest_size=16).hexdigest()
 
     @staticmethod
     def _bytes(kept: Kept) -> int:
         return len(kept.body) + len(kept.gzipped or b"")
 
     def get(self, etag: str, *, count: bool = True) -> Kept | None:
-        """Return the answer kept under *etag*, if any.
+        """Return the answer kept under *etag*, if any and kept for less than its time (an older one is forgotten).
 
         Args:
             etag: The tag.
@@ -243,6 +277,10 @@ class AnswerCache:
             Kept | None: The answer.
         """
         found = self._entries.get(etag)
+        if found is not None and self.clock() - found.at >= self.seconds:
+            del self._entries[etag]
+            self.size -= self._bytes(found)
+            return None
         if found is not None and count:
             self._entries.move_to_end(etag)
         return found
@@ -254,9 +292,12 @@ class AnswerCache:
             etag: The tag.
             kept: The answer.
         """
-        before = self._entries.get(etag)
+        before = self.get(etag, count=False)
         if self._bytes(kept) > self.entry_max or (before is not None and before.gzipped is not None):
             return
+        # A new entry is kept from now; compressed bytes added beside an entry keep its client and its time.
+        owner, at = (kept.owner, self.clock()) if before is None else (before.owner, before.at)
+        kept = dataclasses.replace(kept, owner=owner, at=at)
         self._entries[etag] = kept
         self.size += self._bytes(kept) - (0 if before is None else self._bytes(before))
         while self.size > self.max_bytes and self._entries:
@@ -379,24 +420,47 @@ class Guard:
         text = b"\n".join([self.identity.encode(), scope.get("raw_path") or scope["path"].encode(), *items])
         return f'"{hashlib.blake2b(text, digest_size=16).hexdigest()}"'
 
-    def in_memory(self, scope: Scope) -> bool:
+    def kept_for(self, etag: str, client: str, *, searching: bool, count: bool = True) -> Kept | None:
+        """Return the answer kept under *etag* that a client is sent from memory as a read.
+
+        Any kept answer of a request that does not search; of a search, only one its own request made (an answer of a
+        search kept for another client is sent as a search: :py:meth:`kept_as_search`).
+
+        Args:
+            etag: The tag.
+            client: The client's key.
+            searching: Whether the request searches.
+            count: Count it as used.
+
+        Returns:
+            Kept | None: The answer.
+        """
+        kept = self.cache.get(etag, count=count)
+        return kept if kept is not None and (not searching or kept.owner == self.cache.owner_of(client)) else None
+
+    def in_memory(self, scope: Scope, client: str) -> bool:
         """Whether this worker answers a request from memory, a read whatever the client's allowance of searches says.
 
-        A ``GET`` of the API whose answer it holds, or whose tag the client sends back (``304``): a refusal of it as a
-        search (decided when its connection was routed, before its answer was looked up) is not sent.
+        A ``GET`` of the API whose answer it holds for this client (:py:meth:`kept_for`), or whose tag the client
+        sends back (``304``): a refusal of it as a search (decided when its connection was routed, before its answer
+        was looked up) is not sent.
 
         Args:
             scope: The request's scope (its method a ``GET``, as ``HEAD`` is answered).
+            client: The client's key.
 
         Returns:
-            bool: Whether its answer is in this worker's memory.
+            bool: Whether its answer is in this worker's memory, as a read.
         """
         path = scope["path"]
         if scope["method"] != "GET" or not path.startswith(API_PREFIX) or path in _LIVE:
             return False
         etag = self.etag(scope)
         wanted = _header(scope, b"if-none-match")
-        return (wanted is not None and _matches(wanted, etag)) or self.cache.get(etag, count=False) is not None
+        searching = is_search(scope["method"], path)
+        return (wanted is not None and _matches(wanted, etag)) or self.kept_for(
+            etag, client, searching=searching, count=False
+        ) is not None
 
     def rate_headers(self, client: str, kind: str) -> list[tuple[bytes, bytes]]:
         """Return ``RateLimit-Policy`` and ``RateLimit`` for a client (none where the allowances are off).
@@ -589,7 +653,9 @@ class Guard:
             kind = next((v for k, v in headers if k == b"content-type"), b"")
             kept: Kept | None = None
             if start["status"] == 200 and etag is not None and not state.get("answer_kept"):
-                kept = Kept(200, tuple(h for h in headers if h[0] in _KEPT_HEADERS), body, gzipped)
+                kept = Kept(
+                    200, tuple(h for h in headers if h[0] in _KEPT_HEADERS), body, gzipped, self.cache.owner_of(client)
+                )
             coded = False
             if (
                 accepts_gzip
@@ -599,7 +665,7 @@ class Guard:
             ):
                 body = gzipped if gzipped is not None else await compressed(body)
                 if kept is not None and kept.gzipped is None:
-                    kept = Kept(kept.status, kept.headers, kept.body, body)
+                    kept = dataclasses.replace(kept, gzipped=body)
                 headers += [(b"content-encoding", b"gzip")]
                 coded = True
             if kept is not None:
@@ -707,7 +773,7 @@ class Guard:
                 status["code"] = 308
                 return
             refusal = None if connection is None else connection.refusal  # decided when the connection was routed
-            if refusal is not None and not (refusal.code == "rate_limited" and self.in_memory(scope)):
+            if refusal is not None and not (refusal.code == "rate_limited" and self.in_memory(scope, client)):
                 limits[:] = self.rate_headers(client, "search") if api else []
                 await refuse(refusal)
                 return
@@ -721,7 +787,7 @@ class Guard:
                 if searching and connection is not None and connection.admitted is not None:
                     # Answered from memory or as 304 if it can be: a read, not the search it was admitted as.
                     memory = wanted is not None and _matches(wanted, etag)
-                    if memory or self.cache.get(etag, count=False) is not None:
+                    if memory or self.kept_for(etag, client, searching=True, count=False) is not None:
                         self.limiter.give_back(client, "search")
                         connection.release_admission()
                 if wanted is not None and _matches(wanted, etag):
@@ -744,12 +810,22 @@ class Guard:
                     )
                     await send({"type": "http.response.body", "body": b""})
                     return
-                kept = self.cache.get(etag)
-                if kept is not None:
-                    state["cache"] = "hit"
+                kept = self.kept_for(etag, client, searching=searching)
+                if kept is None and searching and self.cache.get(etag, count=False) is not None:
+                    # Kept for another client: charged and reported as the search it would have been.
+                    if connection is None or connection.admitted is None:
+                        decided = self.admit_search(client)
+                        if isinstance(decided, ApiError):
+                            await refuse(decided)
+                            return
+                        own = decided
+                    kept = self.cache.get(etag)
+                    limits[:] = self.rate_headers(client, "search")
+                elif kept is not None:
                     if await self._limited(client, refuse):
                         return
                     limits[:] = self.rate_headers(client, "read")
+                if kept is not None:
                     await finish(
                         {"type": "http.response.start", "status": 200, "headers": list(kept.headers)},
                         kept.body,

@@ -57,7 +57,7 @@ from idtrack_web_api.frontend import (
     robots_txt,
     sitemap_xml,
 )
-from idtrack_web_api.graphs import LoadedGraph, Registry
+from idtrack_web_api.graphs import LoadedGraph, Registry, package_version
 from idtrack_web_api.guard import API_PREFIX, CONNECTION, SEND_MIN_RATE, STATUS_PATH, URI_MAX_BYTES, Guard
 from idtrack_web_api.limits import NETWORK_SHARE, READ_SHARE, RateLimiter, SearchSlot
 from idtrack_web_api.monitor import CACHE_SECONDS, LoadMonitor
@@ -83,8 +83,6 @@ _TEXT_PARAMETERS = frozenset({"identifier", "name", "gene"})
 #: A ``Host`` header the API writes into absolute links (``/llms.txt``) when no ``public_url`` is set: a name or an
 #: address, with a port.
 _HOST = re.compile(r"[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?|\[[0-9A-Fa-f:.]{2,45}\](:[0-9]{1,5})?")
-#: The organism's description of a graph build record that holds no version (``package_version``).
-_VERSION = re.compile(r"^[0-9]+(\.[0-9]+)*([a-z]+[0-9]+)?(\.post[0-9]+)?(\.dev[0-9]+)?(\+[A-Za-z0-9.]+)?$")
 
 
 def _json_bytes(data: Any) -> bytes:
@@ -594,6 +592,11 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
     }
     # Each graph's example for the texts for programs: the first journey of its showcase.
     examples_of = {o: (body.get("journeys") or [{}])[0].get("query") for o, body in showcases.items()}
+    # And the codes of the cautions its conversions carry (an example of a code, one request away).
+    codes_of = {
+        o: sorted({c for part in ("journeys", "cases") for item in queries[part] for c in item["cautions"]})
+        for o, queries in ((o, showcase.queries_of(body)) for o, body in showcases.items())
+    }
     del showcases
     # The lineages' answers the site's pages ask for, the default and the largest, written and compressed now (the
     # workers inherit them); any other is cut when asked (:py:func:`lineages.body_bytes`) and kept among the last few.
@@ -974,7 +977,9 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             "The month and the year Ensembl published each of its releases (Ensembl states no day), for every release "
             "IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for "
             "every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their "
-            "files' SHA-256, and where they disagree). Read it once and keep it (`ETag`)."
+            f"files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). {schemas.RELEASE_SERIES} "
+            "A year names candidates, not the release a list was made with: the releases of one `year` are those "
+            "Ensembl published then; to date a list, ask `POST .../source-inference` and send its `from_release`."
         ),
         dependencies=[Depends(only())],
     )
@@ -990,7 +995,9 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         operation_id="limits",
         description=(
             "The bounds this server enforces, as configured: identifiers per batch, characters per identifier, body "
-            "and answer sizes, time and search budgets, and each client's allowances."
+            "and answer sizes, time and search budgets, and each client's allowances. A parameter's fixed bounds (a "
+            "length, a range such as `limit` of `.../lineages`) are not settings: they stand with the parameter in its "
+            "schema."
         ),
         dependencies=[Depends(only())],
     )
@@ -1167,7 +1174,9 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             "a fixed order (the digest of each one's smallest id), until `limit` ids. No event is classified by "
             "IDTrack's rules here (a split or a merge is a property of a path; see `PathStep.reason`). Computed from "
             "the graph when it was published and read by the server at its start; the home page draws them. With "
-            "`id`, one gene id's whole family alone, wherever it stands in the order."
+            "`id`, one gene id's whole family alone, wherever it stands in the order. Per id (`ids`), `active` holds "
+            "runs `[first, last]` of releases, `versions` the releases at which a new version of it begins, and "
+            "`edges` holds `[from index, to index, old release, new release, score]`."
         ),
         dependencies=[Depends(only("limit", "id"))],
     )
@@ -1192,7 +1201,8 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                 description=(
                     "A gene id of the graph, with or without its version: its whole family alone (the same lists, "
                     "indices from the family's first id), in place of the first families up to `limit`; "
-                    "`unknown_identifier` for an id the graph's history does not hold."
+                    "`unknown_identifier` for an id the graph's history does not hold, `missing_value` for an empty "
+                    "one."
                 ),
                 examples=["ENSG00000141510"],
                 json_schema_extra={"minLength": 1, "maxLength": 64},
@@ -1205,6 +1215,9 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                 raise ApiError(msg, "Give `id` or `limit`, not both: `id` answers one family alone.", argument="id")
             table = lineage_tables[graph.organism]
             base = id.strip()
+            if not base:
+                msg = "missing_value"
+                raise ApiError(msg, "`id` is empty; send a gene id, such as `ENSG00000141510`.", argument="id")
             family = table.family_of.get(base)
             if family is None and _VERSIONED.match(base):
                 family = table.family_of.get(base.rsplit(".", 1)[0])
@@ -1584,10 +1597,11 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         description=(
             "Infer where a list of identifiers comes from (IDTrack's `API.source_inference`): each distinct "
             "identifier counts once at every origin (release, assembly, database, by `mode`) at which it is an "
-            "identifier, read as it was at that release; the best origin is the one where most are found, and the "
-            "band holds the origins the list cannot tell apart from it (a one-sided sign test at IDTrack's level "
-            f"0.05). For a list from a paper, ask this first. {schemas.SOURCE_RELEASE_RULE} Refused with "
-            "`unknown_identifier` when none of the identifiers is in the graph."
+            f"identifier, read as it was at that release. {schemas.SOURCE_COUNT_RULE} The best origin is the one where "
+            "most are found, and the band holds the origins the list cannot tell apart from it (a one-sided sign test "
+            f"at IDTrack's level 0.05). For a list from a paper, ask this first. {schemas.SOURCE_RELEASE_RULE} Refused "
+            "with `unknown_identifier` when IDTrack counts none of the identifiers (none is in the graph, or each is "
+            "only a synonym)."
         ),
         dependencies=[Depends(only())],
         openapi_extra={
@@ -1616,6 +1630,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                 "best": best,
                 "from_release": best["release"] if dated and best is not None else None,
                 "inference": inference,
+                "not_counted": service.not_counted(graph, identifiers, body.mode) if inference["not_found"] else [],
             }
 
         body_bytes = await on_search_thread(request, work, written(advice_of(identifiers=len(identifiers))))
@@ -1728,6 +1743,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             "aliases": list(organism_aliases(organism)),
             "releases": list(graph.description.get("releases", [])),
             "example": examples_of.get(organism),
+            "caution_codes": codes_of.get(organism, []),
         }
         for organism, graph in registry.graphs.items()
     ]
@@ -2020,7 +2036,7 @@ def _version(registry: Registry, settings: Settings) -> dict[str, Any]:
                 "file": graph.entry.file.model_dump(mode="json"),
                 "format_version": identity.format_version,
                 "content_digest": identity.content_digest,
-                **_package_version(identity.package_version),
+                **package_version(identity.package_version),
                 "package_commit": identity.package_commit,
                 "build_date": identity.build_date,
                 "download": None if settings.graphs_url is None else settings.graphs_url + graph.graph.file_name(),
@@ -2037,13 +2053,6 @@ def _version(registry: Registry, settings: Settings) -> dict[str, Any]:
         "analytics_id": settings.analytics_id,
         "https_route": settings.https_route,
     }
-
-
-def _package_version(recorded: str | None) -> dict[str, str | None]:
-    """Return a build record's IDTrack version as a version, or its text where the record holds no version."""
-    if recorded is None or _VERSION.match(recorded):
-        return {"package_version": recorded, "package_version_note": None}
-    return {"package_version": None, "package_version_note": recorded}
 
 
 def server_identity(registry: Registry, settings: Settings) -> str:

@@ -86,7 +86,7 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
     "showcase": (*_READ, "unknown_organism"),
     "showcase_queries": (*_READ, "unknown_organism"),
     "history": (*_READ, "unknown_organism"),
-    "lineages": (*_READ, "unknown_organism", "invalid_request", "unknown_identifier"),
+    "lineages": (*_READ, "unknown_organism", "invalid_request", "unknown_identifier", "missing_value"),
     "convert": (
         *_SEARCH,
         "unknown_release",
@@ -137,8 +137,9 @@ TIMING_METRICS: dict[str, str] = {
     "search": "For a request that searched: the search's own time.",
     "write": "For a request that searched: the time spent writing its answer and compressing it.",
     "cache": (
-        'Sent as `cache;desc="hit"` for an answer sent again from the server\'s memory without a search, and '
-        '`cache;desc="revalidated"` for a `304` to an `If-None-Match` that names the answer\'s `ETag`.'
+        '`cache;desc="revalidated"`: a `304` to an `If-None-Match` that names the answer\'s `ETag`. An answer sent '
+        "again from the server's memory (for up to ten minutes) is not named, so that no client learns what another "
+        "asked."
     ),
 }
 

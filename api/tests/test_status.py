@@ -40,8 +40,8 @@ STATUS = f"{P}/status"
 GENE = "ENSSSCG00000040076.1"
 #: One entry of ``Server-Timing``: a name and a duration in milliseconds.
 TIMING = re.compile(r"^(?P<name>[a-z]+);dur=(?P<ms>\d+(\.\d+)?)$")
-#: The entry that tells an answer sent from memory (``hit``) or a ``304`` (``revalidated``).
-CACHE_ENTRY = re.compile(r'^cache;desc="(hit|revalidated)"$')
+#: The entry that tells a ``304`` (``revalidated``).
+CACHE_ENTRY = re.compile(r'^cache;desc="revalidated"$')
 
 
 def server_timing(value: str) -> dict[str, float]:

@@ -242,7 +242,12 @@ def holds_kind(kind: str, result: dict[str, Any], assemblies: set[int]) -> bool:
     if kind == "bridge":
         return {"bridge_near", "bridge_far"} <= reasons
     if kind == "other_release":
-        return any(r["reason"] == "other_release" for r in result["other_readings"])
+        # Another meaning: at other releases the string answers a gene outside the best answer, not the same gene.
+        best_genes = {c["gene"] for c in result["candidates"] if c["best"]}
+        return any(
+            r["reason"] == "other_release" and any(g not in best_genes for g in r["genes"])
+            for r in result["other_readings"]
+        )
     if kind == "tie":
         return bool(result["status"] == "tie" and result["tie"])
     if kind == "retired":

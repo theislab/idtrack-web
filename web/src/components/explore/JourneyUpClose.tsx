@@ -94,6 +94,7 @@ export function JourneyUpClose({
             result={result}
             marks={cautions}
             compact
+            lines
             max={cautions.length}
             label={`Cautions of ${result.query_id}'s answer`}
           />

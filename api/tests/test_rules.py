@@ -17,6 +17,7 @@ from idtrack_web_api import lineages, tsv, writing
 from idtrack_web_api.contract import ENDPOINT_ERRORS
 from idtrack_web_api.errors import CODES
 from idtrack_web_api.frontend import Frontend
+from idtrack_web_api.graphs import package_version
 from idtrack_web_api.schemas import SOURCE_RELEASE_RULE
 from tests.conftest import without_cautions
 from tests.test_endpoints import sample_identifiers
@@ -350,12 +351,17 @@ def test_answers_of_a_graph_name_it(client: TestClient, cut_registry: Any) -> No
     assert client.get(CONVERT, params={"identifier": GENE}).headers["timing-allow-origin"] == "*"
 
 
-def test_a_version_field_holds_a_version() -> None:
-    from idtrack_web_api.app import _package_version
-
-    assert _package_version("0.1.2") == {"package_version": "0.1.2", "package_version_note": None}
-    text = "none: built from a source folder, not an installed idtrack"
-    assert _package_version(text) == {"package_version": None, "package_version_note": text}
+def test_a_version_field_holds_a_version(client: TestClient) -> None:
+    """A build record's version is a version or `null` beside the record's own text, in one shape in every answer that
+    states what built a graph."""
+    assert package_version("0.1.2") == {"package_version": "0.1.2", "package_version_note": None}
+    text = "none: built from a source folder, not an installed IDTrack"
+    assert package_version(text) == {"package_version": None, "package_version_note": text}
+    pair = ("package_version", "package_version_note")
+    [built] = client.get(f"{P}/version").json()["graphs"]
+    [listed] = client.get(f"{P}/organisms").json()["organisms"]
+    one = client.get(f"{P}/organisms/pig").json()
+    assert {k: built[k] for k in pair} == {k: listed[k] for k in pair} == {k: one[k] for k in pair}
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -616,6 +622,9 @@ def test_an_ids_whole_family_is_one_request_away(client: TestClient) -> None:
     assert client.get(url, params={"id": f"{whole['ids'][first]}.1"}).json()["ids"] == one["ids"]
     error = client.get(url, params={"id": "NOT_A_GENE"}).json()["error"]
     assert error["code"] == "unknown_identifier" and error["argument"] == "id"
+    for empty in ("", " "):  # an empty id is a request of the wrong form, as an empty name is
+        error = client.get(url, params={"id": empty}).json()["error"]
+        assert error["code"] == "missing_value" and error["argument"] == "id", empty
     both = client.get(url, params={"id": whole["ids"][first], "limit": 10}).json()["error"]
     assert both["code"] == "invalid_request" and both["argument"] == "id"
 

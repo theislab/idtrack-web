@@ -38,6 +38,8 @@ export interface EvidenceMark {
   tone: EvidenceTone;
   /** A few words, shown in the mark. */
   label: string;
+  /** The mark in one sentence of 8 to 24 words: what is doubtful and why (the line beside an answer). */
+  line: string;
   /** What the result says, with its own values (code spans in backticks). */
   detail: string;
   /** The api's text of the class (`/vocabulary`, `cautions`). */
@@ -109,6 +111,7 @@ export function evidenceOf(result: ConversionResult, vocabulary: Vocabulary = NO
     kind: c.code,
     tone: c.tone === "note" ? "note" : "caution",
     label: c.label,
+    line: c.line,
     detail: c.text,
     meaning: vocabulary.cautions.get(c.code)?.meaning ?? null,
     source: vocabulary.cautions.get(c.code)?.source ?? null,

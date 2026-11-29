@@ -32,26 +32,25 @@ const PAGES: Record<string, { page: Exclude<Route["page"], "organism" | "redirec
 /** The paths of the pages (the server answers each with the page and 200; the sitemap lists them). */
 export const PAGE_PATHS: readonly string[] = Object.keys(PAGES);
 
-/** The page of a path. A trailing slash names the same page (`/batch/` is `/batch`); `/organisms/<name>` is one
- *  graph's page, and anything deeper is no page. */
-export function routeOf(path: string): Route {
+/** The page of a path, read as the server reads it (`api/idtrack_web_api/frontend.py`, `PAGE_ROUTES`): percent-decoded
+ *  once, then a page's path with at most one trailing slash (`/batch/` is `/batch`; `/batch//` is no page);
+ *  `/organisms/<name>` is one graph's page, and anything deeper is no page. */
+export function routeOf(raw: string): Route {
+  let path: string;
+  try {
+    path = decodeURIComponent(raw);
+  } catch {
+    return { page: "none", title: "Not found" };
+  }
   const exact = PAGES[path];
-  if (exact) return exact;
+  if (exact) return path === raw ? exact : { page: "redirect", title: exact.title, to: path };
   if (path.length > 1 && path.endsWith("/")) {
-    const trimmed = path.replace(/\/+$/, "") || "/";
+    const trimmed = path.slice(0, -1);
     if (trimmed in PAGES || /^\/organisms\/[^/]+$/.test(trimmed)) {
       return { page: "redirect", title: PAGES[trimmed]?.title ?? "Explore", to: trimmed };
     }
   }
   const organism = /^\/organisms\/([^/]+)$/.exec(path)?.[1];
-  if (organism) {
-    let name = organism;
-    try {
-      name = decodeURIComponent(organism);
-    } catch {
-      return { page: "none", title: "Not found" };
-    }
-    return { page: "organism", title: name, organism: name };
-  }
+  if (organism) return { page: "organism", title: organism, organism };
   return { page: "none", title: "Not found" };
 }

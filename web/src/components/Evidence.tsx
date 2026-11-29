@@ -116,7 +116,7 @@ export function EvidenceCard({
   );
 }
 
-function Mark({ mark, links }: { mark: EvidenceMark; links: EvidenceLinks }) {
+function Mark({ mark, links, lines }: { mark: EvidenceMark; links: EvidenceLinks; lines: boolean }) {
   const words = mark.label.replace(/`/g, "");
   return (
     <li className={`evidence__mark evidence__mark--${mark.tone}`}>
@@ -126,7 +126,7 @@ function Mark({ mark, links }: { mark: EvidenceMark; links: EvidenceLinks }) {
       >
         <EvidenceGlyph tone={mark.tone} />
         <span className="evidence__label">
-          <Prose text={mark.label} />
+          <Prose text={lines ? mark.line : mark.label} />
         </span>
       </Toggletip>
     </li>
@@ -142,6 +142,7 @@ export function Evidence({
   readAtHref,
   askHref,
   label = "Evidence to weigh",
+  lines = false,
 }: {
   result: ConversionResult;
   /** The marks, where the caller has them already (else read from the result). */
@@ -155,6 +156,8 @@ export function Evidence({
   askHref?: (ask: EvidenceAsk) => string;
   /** The list's accessible name. */
   label?: string;
+  /** Each mark by its one sentence that says why (the api's `line`), as a figure's cautions stand under it. */
+  lines?: boolean;
 }) {
   const vocabulary = useVocabulary();
   const marks = useMemo(() => given ?? evidenceOf(result, vocabulary), [given, result, vocabulary]);
@@ -164,7 +167,7 @@ export function Evidence({
   return (
     <ul className={`evidence ${compact ? "evidence--compact" : ""}`} aria-label={label}>
       {shown.map((mark) => (
-        <Mark key={`${mark.kind}|${mark.label}`} mark={mark} links={{ readAtHref, askHref }} />
+        <Mark key={`${mark.kind}|${mark.label}`} mark={mark} links={{ readAtHref, askHref }} lines={lines} />
       ))}
       {rest > 0 ? (
         <li className="evidence__mark evidence__mark--more">

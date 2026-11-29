@@ -61,6 +61,13 @@ export function isRenamedAnswer(result: ConversionResult): boolean {
   return targets.length > 0 && !targets.includes(result.query_id);
 }
 
+/** The genes the string answers at other releases (its readings `other_release`) that are not the best answer's. */
+export function otherMeaningGenes(result: ConversionResult): string[] {
+  const best = new Set(result.candidates.filter((c) => c.best).map((c) => c.gene));
+  const genes = result.other_readings.filter((r) => r.reason === "other_release").flatMap((r) => r.genes);
+  return [...new Set(genes)].filter((g) => !best.has(g));
+}
+
 /** Whether the answer is a case of the kind (`assemblies`: every assembly of the graph, for a lineage). */
 export function holdsKind(kind: CaseKind, result: ConversionResult, assemblies?: ReadonlySet<number>): boolean {
   const steps = bestSteps(result);
@@ -81,7 +88,8 @@ export function holdsKind(kind: CaseKind, result: ConversionResult, assemblies?:
     case "bridge":
       return reasons.has("bridge_near") && reasons.has("bridge_far");
     case "other_release":
-      return result.other_readings.some((r) => r.reason === "other_release");
+      // Another meaning: at other releases the string answers a gene outside the best answer, not the same gene.
+      return otherMeaningGenes(result).length > 0;
     case "tie":
       return result.status === "tie" && result.tie;
     case "retired":

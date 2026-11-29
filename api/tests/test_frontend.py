@@ -437,6 +437,17 @@ def test_the_routes_are_the_pages_routes() -> None:
         assert not PAGE_ROUTES.match(path), path
 
 
+def test_an_address_of_an_odd_form_is_a_page_as_the_page_reads_it(web: TestClient) -> None:
+    """The server and the page read an address alike (percent-decoded once, at most one trailing slash): each address
+    of the list both read (``web/tests/fixtures/page_paths.json``; ``web/tests/site.test.ts`` holds the page to it) is
+    answered 200 exactly where it is a page, 404 elsewhere."""
+    listed = json.loads((Path(__file__).parents[2] / "web/tests/fixtures/page_paths.json").read_text(encoding="utf-8"))
+    browser = {"Accept": "text/html"}
+    for item in listed["paths"]:
+        response = web.get("http://testserver" + item["path"], headers=browser)
+        assert response.status_code == (200 if item["page"] else 404), item
+
+
 def test_a_wrong_address_asked_by_a_browser_is_the_page_that_says_so(web: TestClient) -> None:
     """The page's template is no address, and an address that names no file is the 404 page wherever a browser asks
     for HTML, a dot in it or not; a program (no `text/html` in `Accept`) gets the JSON error."""

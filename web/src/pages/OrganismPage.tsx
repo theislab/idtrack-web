@@ -1254,9 +1254,9 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
             ) : (
               <span className="muted">commit not recorded</span>
             )}
-            {d.package_version ? (
+            {(d.package_version ?? d.package_version_note) ? (
               <span className="readout__sub">
-                <VersionWords text={d.package_version} />
+                <VersionWords text={d.package_version ?? d.package_version_note ?? ""} />
               </span>
             ) : null}
           </Readout>

@@ -1,0 +1,22 @@
+{
+  "about": "Addresses of odd forms and whether each is a page: the server's routes (api/idtrack_web_api/frontend.py, PAGE_ROUTES, on the percent-decoded path) and the page's (web/src/lib/routes.ts, routeOf) both read this list, so that the status sent and the page drawn agree.",
+  "paths": [
+    { "path": "/convert", "page": true },
+    { "path": "/convert/", "page": true },
+    { "path": "/convert//", "page": false },
+    { "path": "//convert", "page": false },
+    { "path": "/%63onvert", "page": true },
+    { "path": "/convert%2F", "page": true },
+    { "path": "/legal/de", "page": true },
+    { "path": "/legal/de//", "page": false },
+    { "path": "/%6Cegal/de", "page": true },
+    { "path": "/organisms/sus_scrofa", "page": true },
+    { "path": "/organisms/sus_scrofa/", "page": true },
+    { "path": "/organisms/sus_scrofa//", "page": false },
+    { "path": "/organisms/sus%5Fscrofa", "page": true },
+    { "path": "/organisms/a%2Fb", "page": false },
+    { "path": "/organisms/a/b", "page": false },
+    { "path": "/nothing", "page": false },
+    { "path": "/", "page": true }
+  ]
+}

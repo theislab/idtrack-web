@@ -9,5 +9,5 @@ export const TIMING_METRICS: Record<string, string> = {
   search: "For a request that searched: the search's own time.",
   write: "For a request that searched: the time spent writing its answer and compressing it.",
   cache:
-    'Sent as `cache;desc="hit"` for an answer sent again from the server\'s memory without a search, and `cache;desc="revalidated"` for a `304` to an `If-None-Match` that names the answer\'s `ETag`.',
+    "`cache;desc=\"revalidated\"`: a `304` to an `If-None-Match` that names the answer's `ETag`. An answer sent again from the server's memory (for up to ten minutes) is not named, so that no client learns what another asked.",
 };

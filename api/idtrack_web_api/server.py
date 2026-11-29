@@ -298,6 +298,25 @@ def refuse_unread(conn: socket.socket, error: ApiError) -> None:
     log.info("A search no worker will serve: answered %d %s (request %s).", error.status, error.code, request_id)
 
 
+def busy_words(waiting: int, estimate: float, queue_seconds: float, wait: int) -> str:
+    """Return the message of a search refused for its estimated wait (its count of searches waiting in words).
+
+    Args:
+        waiting: The searches waiting in the queue.
+        estimate: The seconds this one would wait.
+        queue_seconds: The most a search may wait for a worker.
+        wait: The seconds to wait before retrying.
+
+    Returns:
+        str: The message.
+    """
+    queued = "1 search waits" if waiting == 1 else f"{waiting} searches wait"
+    return (
+        f"Every worker is in a search and {queued} for one: this one would wait about {estimate:.1f} s, more than the "
+        f"{queue_seconds:g} s a search may wait for a worker (`queue_seconds`); retry in {wait} s."
+    )
+
+
 def restarting() -> ApiError:
     """Return the refusal of a search the server cannot serve because it is stopping."""
     return ApiError(
@@ -346,8 +365,10 @@ class _Connection(asyncio.Protocol):
         waited: float = 0.0,
         admitted: Admission | None = None,
         leave: Callable[[Admission], None] | None = None,
+        closed: Callable[[], None] | None = None,
     ) -> None:
         self.protocol = protocol
+        self._closed = closed
         self.head_seconds = head_seconds
         self.taken_at = taken_at
         self.waited = waited
@@ -379,6 +400,12 @@ class _Connection(asyncio.Protocol):
         admitted, self.admitted = self.admitted, None
         if admitted is not None and self._leave is not None:
             self._leave(admitted)
+
+    def release_connection(self) -> None:
+        """Count the connection as no longer held by its worker (once: it closed, or could not be served)."""
+        closed, self._closed = self._closed, None
+        if closed is not None:
+            closed()
 
     def abort(self) -> None:
         """Close the connection at once, dropping what its client has not taken."""
@@ -428,6 +455,7 @@ class _Connection(asyncio.Protocol):
                 self.timer = None
             self.release_search()
             self.release_admission()
+            self.release_connection()
 
 
 class _Taker:
@@ -522,7 +550,13 @@ class _Taker:
                 self.pause_timer = self.loop.call_later(1.0, self._resume)
                 return
             conn.settimeout(0.0)
+            self._held(1)
             self._spawn(self._route(conn, time.monotonic()))
+
+    def _held(self, change: int) -> None:
+        """Count a connection this worker holds, so that a worker killed with it counts it lost (``/status``)."""
+        if self.gate is not None:
+            self.gate.monitor.connection_held(change)
 
     def _resume(self) -> None:
         self.pause_timer = None
@@ -536,6 +570,7 @@ class _Taker:
         if taken is not None:
             conn, taken_at, admitted = taken
             conn.settimeout(0.0)
+            self._held(1)
             if admitted is not None and self.gate is not None:
                 self.gate.limiter.hold(admitted.place)  # this worker holds its place now
             try:
@@ -598,30 +633,40 @@ class _Taker:
         await self.proxies(scope, _nothing_receive, _nothing_send)  # type: ignore[arg-type]
         return client_key(scope["client"][0])
 
-    async def _route(self, conn: socket.socket, taken_at: float) -> None:  # noqa: PLR0911 - one exit per way
+    async def _route(self, conn: socket.socket, taken_at: float) -> None:
+        """Route a connection this worker took; one it does not serve is no longer held (closed, refused or queued)."""
+        served = False
+        try:
+            served = await self._routed(conn, taken_at)
+        finally:
+            if not served:
+                self._held(-1)
+
+    async def _routed(self, conn: socket.socket, taken_at: float) -> bool:  # noqa: PLR0911 - one exit per way
+        """Serve, refuse or queue a connection; return whether this worker serves it."""
         if self.config.ssl is not None:  # encrypted: nothing to read before the handshake; served where taken
             self._serve(conn, taken_at)
-            return
+            return True
         deadline = taken_at + self.head_seconds
         peeked = await self._peek(conn, deadline, lambda data: route_of(data) is not None, PEEK_BYTES)
         if peeked is None:
             conn.close()
-            return
+            return False
         found = route_of(peeked)
         if found is None or not is_search(*found):
             if self.stopped:
                 conn.close()
-            else:
-                self._serve(conn, taken_at)
-            return
+                return False
+            self._serve(conn, taken_at)
+            return True
         if self.stopped:
             refuse_unread(conn, restarting())
-            return
+            return False
         # The head, and as much of the body as has arrived (a search counts in its worker once all of it is there).
         head = await self._peek(conn, deadline, lambda data: b"\r\n\r\n" in data, HEAD_MAX_BYTES)
         if head is None or self.stopped:
             conn.close()
-            return
+            return False
         whole = request_whole(head)
         admitted: Admission | None = None
         if self.gate is not None:
@@ -631,16 +676,16 @@ class _Taker:
             decided = self.gate.admit_search(client)
             if isinstance(decided, ApiError):
                 self._serve(conn, taken_at, refusal=decided)
-                return
+                return True
             admitted = decided
         if self.searches == 0:
             self._serve(conn, taken_at, search=True, admitted=admitted, whole=whole)
-            return
+            return True
         listed = found[0] == "POST"
         busy = self._busy()
         if busy is None and self.handoff is not None and self.handoff.put(conn, taken_at, admitted, listed=listed):
             conn.close()  # the queue holds the connection now
-            return
+            return False
         if admitted is not None and self.gate is not None:
             self.gate.limiter.give_back(admitted.client, "search")  # refused for the server's capacity
         self._serve(
@@ -655,6 +700,7 @@ class _Taker:
             ),
             admitted=admitted,
         )
+        return True
 
     def _busy(self) -> ApiError | None:
         """Return the refusal of a search that would wait longer for a worker than a search may, by an estimate.
@@ -681,9 +727,7 @@ class _Taker:
         wait = max(1, math.ceil(estimate - settings.queue_seconds))
         return ApiError(
             "server_busy",
-            f"Every worker is in a search and {self.handoff.waiting} searches wait for one: this one would wait about "
-            f"{estimate:.1f} s, more than the {settings.queue_seconds:g} s a search may wait for a worker "
-            f"(`queue_seconds`); retry in {wait} s.",
+            busy_words(waiting, estimate, settings.queue_seconds, wait),
             headers={"Retry-After": str(wait)},
         )
 
@@ -703,7 +747,15 @@ class _Taker:
             counting = (self._search_began, self._search_ended)
         leave = None if self.gate is None else self._leave
         protocol = _Connection(
-            self.protocol_factory(), self.head_seconds, taken_at, refusal, counting, waited, admitted, leave
+            self.protocol_factory(),
+            self.head_seconds,
+            taken_at,
+            refusal,
+            counting,
+            waited,
+            admitted,
+            leave,
+            closed=lambda: self._held(-1),
         )
         if search and whole:
             protocol.request_arrived()
@@ -731,6 +783,7 @@ class _Taker:
             conn.close()
             protocol.release_search()
             protocol.release_admission()
+            protocol.release_connection()
 
 
 def _settle(future: asyncio.Future[None]) -> None:

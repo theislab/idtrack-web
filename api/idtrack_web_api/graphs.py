@@ -7,6 +7,7 @@ worker never loads a graph itself.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -20,6 +21,28 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
+#: A version as a build record writes one (PEP 440's public forms IDTrack's builds give).
+_VERSION = re.compile(r"^[0-9]+(\.[0-9]+)*([a-z]+[0-9]+)?(\.post[0-9]+)?(\.dev[0-9]+)?(\+[A-Za-z0-9.]+)?$")
+
+
+def package_version(recorded: str | None) -> dict[str, str | None]:
+    """Return a build record's IDTrack version as a version, or its text where the record holds no version.
+
+    Every answer that states what built a graph (``/version``, ``/organisms``, ``/organisms/{organism}``) gives this
+    one pair.
+
+    Args:
+        recorded: The record's ``package_version``.
+
+    Returns:
+        dict[str, str | None]: ``package_version`` (a version or ``None``) and ``package_version_note`` (the record's
+        text where it is no version, else ``None``).
+    """
+    if recorded is None or _VERSION.match(recorded):
+        return {"package_version": recorded, "package_version_note": None}
+    return {"package_version": None, "package_version_note": recorded}
+
+
 @dataclass(frozen=True)
 class LoadedGraph:
     """One organism's graph, as the server holds it.
@@ -30,7 +53,8 @@ class LoadedGraph:
         entry: The manifest's entry of the graph.
         path: The verified local file it was loaded from.
         lineages: The verified local file of the lineages of its gene ids (:py:mod:`idtrack_web_api.lineages`).
-        description: IDTrack's description of the graph (``to_dict()``).
+        description: IDTrack's description of the graph (``to_dict()``), its build's version as
+            :py:func:`package_version` gives it.
         load_seconds: How long the load took.
     """
 
@@ -123,7 +147,7 @@ def load_graph(
         entry=entry,
         path=path,
         lineages=lineages,
-        description=graph.describe(),
+        description=(described := graph.describe()) | package_version(described.get("package_version")),
         load_seconds=seconds,
     )
 

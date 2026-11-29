@@ -44,7 +44,7 @@ import { useVocabulary } from "../lib/vocabularyContext";
 import { readerText, statusTone } from "../lib/resultWords";
 import { EvidenceCard } from "./Evidence";
 import { ReleaseDate } from "./ReleaseDate";
-import { lowerFirst, sentenceCase, standingClaim, verdictOrder } from "../lib/evidenceWords";
+import { lowerFirst, verdictOrder } from "../lib/evidenceWords";
 import { answerDatabaseLabel, cautionsWords, pathEvents, statusGlyph } from "../lib/answerWords";
 import { litProps, useLit } from "../lib/lit";
 import { sketchOf } from "../lib/path/sketch";
@@ -105,8 +105,8 @@ function Facts({
   const timing = parseServerTiming(serverTiming);
   const app = timing.find((t) => t.name === "app" && t.dur !== null);
   const search = timing.find((t) => t.name === "search" && t.dur !== null);
-  // An answer sent again from the server's memory (`cache;desc=hit`) or confirmed unchanged (`revalidated`, a 304)
-  // ran no search: its time is that of sending, said so.
+  // An answer confirmed unchanged (`revalidated`, a 304) or sent again from the server's memory (no `search` timed:
+  // the server names no answer from memory) ran no search: its time is that of sending, said so.
   const cache = timing.find((t) => t.name === "cache")?.desc?.replace(/^"|"$/g, "") ?? null;
   return (
     <dl className="answer__facts">
@@ -142,7 +142,7 @@ function Facts({
               .map((t) => (t.dur !== null ? `${t.name} ${t.dur} ms` : `${t.name} ${t.desc ?? ""}`))
               .join(
                 ", ",
-              )}${cache === "hit" ? ". The answer was sent again from the server's memory: no search ran, and the time is that of sending it." : cache === "revalidated" ? ". The server confirmed the browser's copy unchanged (304): no search ran." : ""}`}
+              )}${cache === "revalidated" ? ". The server confirmed the browser's copy unchanged (304): no search ran." : search ? "" : ". No search ran (an answer the server kept for up to ten minutes): the time is that of sending it."}`}
           >
             <Mono>{app.dur}</Mono> ms
             {search ? (
@@ -150,11 +150,11 @@ function Facts({
                 {" "}
                 (search <Mono>{search.dur}</Mono> ms)
               </span>
-            ) : cache === "hit" ? (
-              <span className="muted"> (from memory, no search)</span>
             ) : cache === "revalidated" ? (
               <span className="muted"> (304, no search)</span>
-            ) : null}
+            ) : (
+              <span className="muted"> (no search)</span>
+            )}
           </dd>
         </div>
       ) : null}
@@ -614,12 +614,11 @@ function StatusSentence({
   ) : null;
 }
 
-/** The cautions of the answer, each on one line of the verdict as a sentence (a caution changes how the answer may be
- *  used: it never folds): its lead, and where the answer's own text closes with the standing claim of its class (a
- *  bridge: IDTrack's inference, no record of Ensembl), that claim; then a visible (i) that opens what it rests on (the
- *  answer's sentence, this site's reading of the class, the limitation of IDTrack's documentation it falls under) as a
- *  hover card. Where another gene than the best answer may be the gene meant, its line says so first, with the
- *  conversion that answers the doubt. */
+/** The cautions of the answer, each on one line of the verdict as its one sentence that says what is doubtful and why
+ *  (the api's `line`; a caution changes how the answer may be used: it never folds); then a visible (i) that opens
+ *  what it rests on (the answer's sentence, this site's reading of the class, the limitation of IDTrack's
+ *  documentation it falls under) as a hover card. Where another gene than the best answer may be the gene meant, its
+ *  line says so first, with the conversion that answers the doubt. */
 function CautionLines({
   marks,
   askHref,
@@ -634,7 +633,6 @@ function CautionLines({
     <ul className="answer__cautions" aria-label="Cautions to weigh">
       {verdictOrder(marks).map((mark) => {
         const words = mark.label.replace(/`/g, "");
-        const claim = standingClaim(mark);
         return (
           <li
             key={`${mark.kind}|${mark.label}`}
@@ -644,19 +642,10 @@ function CautionLines({
             <span className="answer__caution-words">
               {mark.alert ? (
                 <>
-                  <strong>Another gene may be the one meant:</strong> <Prose text={mark.label} />
+                  <strong>Another gene may be the one meant:</strong> <Prose text={lowerFirst(mark.line)} />
                 </>
               ) : (
-                <strong>
-                  <Prose text={sentenceCase(mark.label)} />
-                </strong>
-              )}
-              {claim ? (
-                <>
-                  : <Prose text={lowerFirst(claim)} />
-                </>
-              ) : (
-                "."
+                <Prose text={mark.line} />
               )}
               {mark.ask ? (
                 <>

@@ -365,6 +365,7 @@ export function CaseGallery({
                       result={item.result}
                       marks={cautions}
                       compact
+                      lines
                       max={cautions.length}
                       label={`Cautions of ${query.identifier}'s answer`}
                     />

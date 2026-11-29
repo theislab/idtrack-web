@@ -46,8 +46,8 @@ from idtrack_web_api.service import caution_facts
 OPENAPI = Path(__file__).resolve().parents[1] / "api" / "openapi.json"
 #: One entry of ``Server-Timing``: a name and a duration in milliseconds.
 TIMING = re.compile(r"^(?P<name>[a-z]+);dur=(?P<ms>\d+(\.\d+)?)$")
-#: The entry of an answer sent again from the server's memory (``hit``) or revalidated (``304``).
-CACHED = re.compile(r'^cache;desc="(?P<how>hit|revalidated)"$')
+#: The entry of an answer revalidated (``304``); an answer sent again from the server's memory is not named.
+CACHED = re.compile(r'^cache;desc="(?P<how>revalidated)"$')
 
 
 def server_timing(value: str) -> dict[str, float] | None:
@@ -143,9 +143,13 @@ class Checker:
             return [f"Server-Timing missing or unreadable: {value!r}"]
         for part, ms in timing.items():
             self.timings[part].append(ms)
-        searched = template.endswith(("/convert", "/convert/batch")) and status == 200 and "cache_hit" not in timing
-        if searched and not {"queue", "search", "write"} <= set(timing):
-            return [f"a conversion without the search's Server-Timing: {timing}"]
+        # A conversion is searched (its queue, search and write all timed) or sent again from memory (none of them).
+        parts = {"queue", "search", "write"} & set(timing)
+        conversion = template.endswith(("/convert", "/convert/batch")) and status == 200
+        if conversion and parts and parts != {"queue", "search", "write"}:
+            return [f"a conversion with part of the search's Server-Timing: {timing}"]
+        if conversion and not parts:
+            self.tally["conversions sent again from memory"] += 1
         return []
 
 

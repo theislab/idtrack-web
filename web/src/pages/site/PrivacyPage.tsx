@@ -483,8 +483,9 @@ function English() {
         <p>
           The server&apos;s load, shown in the site&apos;s header and in <Mono>GET /api/v1/status</Mono>, is made of
           totals only (processor time, memory, how long requests took, how many are waiting), for the last 15 minutes,
-          in memory. Answers are kept in memory for a while, so that the same question is answered again without a new
-          search; they are not tied to who asked.
+          in memory. Answers are kept in memory for up to ten minutes, so that the same question is answered again
+          without a new search; each with a keyed hash of the address that asked (never the address), so that no visitor
+          learns from the server what another asked.
         </p>
         <p>The legal basis is Art. 6(1)(f) GDPR, as above.</p>
       </Section>
@@ -627,8 +628,9 @@ function German(): ReactNode {
         <p>
           Die Last des Servers, angezeigt im Kopf der Website und unter <Mono>GET /api/v1/status</Mono>, besteht nur aus
           Summen (Rechenzeit, Speicher, Dauer der Anfragen, wartende Anfragen) der letzten 15 Minuten, im Speicher.
-          Antworten werden eine Weile im Speicher gehalten, damit dieselbe Frage ohne neue Suche erneut beantwortet
-          wird; sie sind nicht mit dem Fragenden verknüpft.
+          Antworten werden bis zu zehn Minuten im Speicher gehalten, damit dieselbe Frage ohne neue Suche erneut
+          beantwortet wird; jede mit einem mit Schlüssel gebildeten Hashwert der fragenden Adresse (nie der Adresse
+          selbst), damit kein Besucher vom Server erfährt, was ein anderer gefragt hat.
         </p>
         <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, wie oben.</p>
       </Section>

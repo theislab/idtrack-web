@@ -5,19 +5,21 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from idtrack_web_api import limitations, tsv
 from idtrack_web_api.adapter import Graph
-from idtrack_web_api.cautions import CAUTIONS, PATH_CODES, Facts, cautions_of
+from idtrack_web_api.cautions import CAUTIONS, LINE_WORDS, PATH_CODES, Facts, cautions_of, words
 from idtrack_web_api.service import caution_facts
 from tests.test_endpoints import sample_identifiers
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    import pytest
     from fastapi.testclient import TestClient
     from idtrack.api import API
 
@@ -379,3 +381,147 @@ def test_limitations_are_named_by_rules_read_from_the_answer_and_the_graph() -> 
     [other] = cautions_of(none, held)
     assert other["code"] == "target_at_other_releases" and other["ask"]["to_release"] == 61
     assert "61\N{EN DASH}62, 115" in other["text"]
+
+
+def one_sentence(line: str) -> bool:
+    """Whether a line is one sentence: a capital, a number or a code span first, one full stop, at its end (code spans
+    and numbers such as ``0.0455`` hold no end of a sentence)."""
+    plain = re.sub(r"`[^`]*`", "x", line)
+    ends = re.findall(r"[.!?](?=\s|$)", plain)
+    return (line.startswith("`") or line[:1].isupper() or line[:1].isdigit()) and ends == ["."] and plain.endswith(".")
+
+
+def test_every_line_is_one_sentence_of_8_to_24_words(
+    client: TestClient, cut_idtrack: API, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A mark's ``line`` is what a page shows beside the answer: one sentence of 8 to 24 words that says what is
+    doubtful and why, for every mark the rules make (the synthetic results of the tests above and a sample of the cut
+    graph)."""
+    seen: list[dict[str, Any]] = []
+    rules = cautions_of
+
+    def recording(*args: Any, **kwargs: Any) -> list[dict[str, Any]]:
+        found = rules(*args, **kwargs)
+        seen.extend(found)
+        return found
+
+    monkeypatch.setitem(globals(), "cautions_of", recording)
+    for test in (
+        test_each_rule_reads_what_its_meaning_says,
+        test_another_reading_of_the_same_gene_is_a_note_and_its_release_is_said,
+        test_places_not_compared_are_a_caution_on_bridges_and_a_note_on_ensembls_steps,
+        test_a_split_note_names_only_a_split_that_decided_in_the_walks_direction,
+        test_limitations_are_named_by_rules_read_from_the_answer_and_the_graph,
+        test_a_mark_says_its_own_rule,
+        test_the_other_classes_are_read_from_their_fields,
+    ):
+        test()
+    identifiers = sample_identifiers(cut_idtrack, 120)
+    for arguments in ({}, {"final_database": "HGNC Symbol"}, {"to_release": 80}):
+        answers = client.post(f"{P}/organisms/pig/convert/batch", json={"identifiers": identifiers, **arguments})
+        seen += [c for r in answers.json()["results"] for c in r["cautions"]]
+    low, high = LINE_WORDS
+    wrong = [(c["code"], words(c["line"]), c["line"]) for c in seen if not low <= words(c["line"]) <= high]
+    assert not wrong, wrong
+    assert all(one_sentence(c["line"]) for c in seen), [c["line"] for c in seen if not one_sentence(c["line"])]
+    assert sorted(set(CAUTIONS) - {c["code"] for c in seen}) == []
+
+
+def test_a_mark_says_its_own_rule() -> None:
+    """Each mark says the rule that produced its answer: another gene at other releases is an alert, the same gene a
+    note; a split's label names the criterion that decided; a name read exactly as another gene's synonym before the
+    authority's symbol in another letter case says the reading rule, not a ranking; a missing target is said by what the
+    graph holds, with the other databases that hold the gene at that release."""
+    reading = {"reason": "other_release", "releases": [86, 87, 95], "graph_id": "X", "genes": ["G9"], "match": "exact"}
+    [other] = cautions_of(result(candidates=[candidate()], other_readings=[reading]))
+    assert other["code"] == "other_release" and other["alert"] is True
+    two = [candidate(), candidate(gene="G2", target="G2")]
+    part = cautions_of(result(status="tie", candidates=two, other_readings=[reading | {"genes": ["G1"]}]))
+    assert part[0]["code"] == "other_release" and part[0]["alert"] is False  # part of the best answer: no other gene
+    same = cautions_of(result(candidates=[candidate()], other_readings=[reading | {"genes": ["G1"]}]))
+    assert [(c["code"], c["alert"]) for c in same] == [("other_release_same_gene", False)]
+    # The split's label and line name what decided: the annotation here, Ensembl's scores where the score did.
+    steps = [history_step("E.1", "S.1", 59, 60, reason="split"), history_step("E.1", "T.1", 59, 60, reason="split")]
+    split = result(
+        from_release=50,
+        decided_by="annotation",
+        candidates=[
+            candidate(gene="S.1", target="S.1", path=[0]),
+            candidate(gene="T.1", target="T.1", best=False, path=[1]),
+        ],
+        path={"nodes": [], "bridges": [], "steps": steps},
+    )
+    [note] = cautions_of(split)
+    assert note["label"] == "a split: its successors ranked by annotation, not by place"
+    assert "the genes' annotation" in note["line"] and "score" not in note["line"]
+    [scored] = cautions_of(split | {"decided_by": "score"})
+    assert scored["label"] == "a split: its successors ranked by score, not by place"
+    # A name read exactly as a synonym; the authority's gene holds it in capitals and is no candidate: the reading rule.
+    authority = Facts(
+        symbol_databases=("VGNC Symbol",),
+        authority_at=lambda _release: "VGNC Symbol",
+        holders=lambda _name, _database, _release: {"G2.5": (101, "AFP")},
+    )
+    typed = result(query_id="afp", graph_id="afp", match="synonym:exact", candidates=[candidate()])
+    [runner] = [c for c in cautions_of(typed, authority) if c["code"] == "runner_named"]
+    assert "was read exactly as a synonym of `G1`; an exact synonym comes before a symbol read" in runner["text"]
+    assert (
+        "ranked" not in runner["text"]
+        and runner["label"] == "VGNC Symbol gives `afp` (written `AFP`) to another gene at 115"
+    )
+    # The authority's gene among the candidates (rank 2): the ranking decided, and the sentence says so.
+    ranked = typed | {"candidates": [candidate(), candidate(gene="G2.5", target="G2.5", best=False)]}
+    [runner] = [c for c in cautions_of(ranked, authority) if c["code"] == "runner_named"]
+    assert "IDTrack ranked the best answer first" in runner["text"] and "ranked 2" in runner["line"]
+    # No target in the database asked: what the graph holds there, and the databases of its form that hold the gene.
+    held = Facts(
+        asked="MGI Symbol",
+        held_at=lambda _gene, _database: [61, 115],
+        held_in=lambda _gene, _release: ["EntrezGene", "Havana gene", "MGI Symbol", "RefSeq_mRNA"],
+        forms={"MGI Symbol": "gene", "Havana gene": "gene", "EntrezGene": "gene", "RefSeq_mRNA": "transcript"},
+    )
+    none = result(status="no_target", no_target=True, from_release=52, to_release=52, candidates=[candidate()])
+    [note] = cautions_of(none, held)
+    assert note["text"].startswith(
+        "The graph holds no MGI Symbol id of `G1` at release 52; it holds one at releases 61"
+    )
+    assert "At release 52 it holds ids of the gene in EntrezGene and Havana gene: ask one of them" in note["text"]
+    assert "RefSeq_mRNA" not in note["text"]  # another form: not the gene's own id
+
+
+def test_the_other_classes_are_read_from_their_fields() -> None:
+    """The classes no test above meets, each from the one field its rule reads."""
+    one = [candidate()]
+    scored = {"nodes": [], "bridges": [], "steps": [history_step("G0", "G1", 60, 61, weight=0.0455)]}
+    apart = {"nodes": [], "bridges": [], "steps": [history_step("ENSG1.10", "ENSG1.11", 61, 62, places="places_apart")]}
+    cases = {
+        "also_read_same_step": result(
+            candidates=one,
+            other_readings=[{"reason": "same_step", "graph_id": "Y", "genes": ["G1"], "match": "exact"}],
+        ),
+        "other_reading": result(
+            candidates=one,
+            other_readings=[{"reason": "make_unique_suffix", "graph_id": "Y", "genes": ["G2"], "match": "exact"}],
+        ),
+        "final_other_release": result(candidates=[candidate(final_confidence=1)]),
+        "listed_as_copy": result(candidates=one, alternative_locus_genes=["G1"]),
+        "lowest_score": result(candidates=[candidate(path=[0])], path=scored),
+        "places_apart": result(candidates=[candidate(gene="ENSG1.11", target="ENSG1.11", path=[0])], path=apart),
+        "unscored": result(candidates=[candidate(unscored_steps=2)]),
+        "one_gene": result(candidates=[candidate(target="T1"), candidate(target="T2")], final_database="RefSeq_mRNA"),
+        "read_at_another_release": result(
+            candidates=one, reasons=["read_at_another_release"], from_release=70, from_release_given=60
+        ),
+        "match_copy": result(candidates=one, query_id="TP53-1", match="copy:exact"),
+        "match_version_newer_than_graph": result(candidates=one, match="version_newer_than_graph"),
+        "match_version_not_judged": result(candidates=one, match="version_not_judged"),
+        "match_punctuation": result(candidates=one, match="punctuation:exact"),
+        "match_par_y": result(candidates=one, match="par_y:exact"),
+        "match_lrg": result(candidates=one, query_id="LRG_1", match="lrg:exact"),
+    }
+    for code, answer in cases.items():
+        assert code in codes(cautions_of(answer)), code
+    [moved] = [c for c in cautions_of(cases["places_apart"]) if c["code"] == "places_apart"]
+    assert (
+        moved["line"] == "At 61→62 Ensembl's history moves `ENSG1` to another place; the walk follows Ensembl's record."
+    )

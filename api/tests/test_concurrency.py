@@ -27,6 +27,7 @@ import httpx2
 import pytest
 
 from idtrack_web_api.app import asgi_app
+from idtrack_web_api.server import busy_words
 from tests.conftest import without_cautions
 from tests.test_endpoints import sample_identifiers
 
@@ -321,6 +322,32 @@ def test_status_covers_every_worker_and_the_master(cut_store: Path, cut_idtrack:
         assert after["requests"]["total"] >= requests["total"]
         assert after["last_worker_exit_at"] is not None
         assert after["requests"]["lost"] == 0  # it held no request when it was killed
+
+
+def test_a_killed_worker_counts_every_request_it_held_as_lost(cut_store: Path) -> None:
+    """``requests.lost`` is the number of requests a killed worker's clients lost: every connection it held, also one
+    whose request had not yet reached the application (here a search whose head has not all arrived)."""
+    with serving(cut_store, 0, 1, boots=2, workers=1, extra={"IDTRACK_WEB_HEAD_SECONDS": "60"}) as (base, master):
+        assert status_of(base)["requests"]["lost"] == 0
+        port = int(base.rsplit(":", 1)[1])
+        held = []
+        for i in range(5):
+            conn = socket.create_connection(("127.0.0.1", port), timeout=30)
+            conn.sendall(f"GET {P}/organisms/pig/convert?identifier=X{i} HTTP/1.1\r\nHost: x\r\n".encode())
+            held.append(conn)
+        time.sleep(2.0)  # every connection taken and read up to its unfinished head
+        [worker] = children_of(master)
+        os.kill(worker, signal.SIGKILL)
+        lost = []
+        for conn in held:
+            try:
+                lost.append(conn.recv(1024) == b"")  # closed without an answer
+            except OSError:
+                lost.append(True)  # reset
+            conn.close()
+        assert all(lost)
+        after = until_status(base, lambda r: r["lost"] > 0)
+        assert after["lost"] == len(held)
 
 
 def timing_of(headers: dict[str, str]) -> dict[str, float]:
@@ -730,3 +757,9 @@ def test_a_burst_of_lists_that_meets_a_server_with_no_measure_is_refused_at_once
     assert all(error["code"] == "server_busy" and "would wait" in error["message"] for _, error in refused)
     assert max(seconds for seconds, _ in refused) < 1.0, refused
     assert all(status == 200 for _, status, _ in answers if status != 503)
+
+
+def test_a_refusal_for_the_queue_counts_its_searches_in_words() -> None:
+    """A search refused for its estimated wait names the searches waiting, one or several, in correct English."""
+    assert "and 1 search waits for one: this one would wait about 12.0 s" in busy_words(1, 12.0, 10.0, 2)
+    assert "and 3 searches wait for one" in busy_words(3, 12.0, 10.0, 2)

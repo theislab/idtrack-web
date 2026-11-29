@@ -13,18 +13,17 @@ from typing import TYPE_CHECKING, Any
 
 import anyio
 import pytest
+from fastapi.testclient import TestClient
 
 from idtrack_web_api import docs
 from idtrack_web_api.errors import CODES
-from idtrack_web_api.guard import API_POLICY, URI_MAX_BYTES, Guard
+from idtrack_web_api.guard import ANSWER_SECONDS, API_POLICY, CACHE_CONTROL, URI_MAX_BYTES, AnswerCache, Guard, Kept
 from idtrack_web_api.limits import NETWORK_SHARE, UNREADABLE_CLIENT, RateLimiter, client_key, network_key
 from idtrack_web_api.monitor import LoadMonitor
 from idtrack_web_api.openapi import openapi_document
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    from fastapi.testclient import TestClient
 
 P = "/api/v1"
 CONVERT = f"{P}/organisms/pig/convert"
@@ -230,6 +229,39 @@ def test_no_interactive_reference_loads_third_party_code(client: TestClient) -> 
 # Repeated and conditional requests
 
 
+def test_a_kept_answer_tells_no_client_what_another_asked(make_client: Callable[..., TestClient]) -> None:
+    """An answer of a search kept for one client is sent to another as the search it would have been (charged and
+    reported as one: ``RateLimit`` of its searches), nothing in ``Server-Timing`` names it, and no answer is kept
+    longer than its time (``Cache-Control``'s ``max-age``)."""
+    first = make_client(rate_per_minute=60)
+    app = first.app
+    other = TestClient(app, client=("192.0.2.7", 50000))
+    params = {"identifier": GENE, "to_release": "71"}
+    asked = first.get(CONVERT, params=params)
+    assert asked.status_code == 200 and '"searches"' in asked.headers["ratelimit"]
+    again = first.get(CONVERT, params=params)  # the same client: from memory, a read
+    assert '"reads"' in again.headers["ratelimit"] and "search;dur=" not in again.headers["server-timing"]
+    theirs = other.get(CONVERT, params=params)
+    assert theirs.content == asked.content
+    assert '"searches"' in theirs.headers["ratelimit"] and '"reads"' not in theirs.headers["ratelimit"]
+    assert "cache" not in theirs.headers["server-timing"]
+
+
+def test_an_answer_is_kept_for_its_time_only() -> None:
+    """An answer is forgotten :py:data:`ANSWER_SECONDS` after it was kept (as long as ``Cache-Control`` lets a client
+    keep it); its compressed bytes added later keep its client and its time."""
+    now = [100.0]
+    cache = AnswerCache(1_000_000, clock=lambda: now[0])
+    cache.put("t", Kept(200, (), b"body", owner="a"))
+    now[0] += ANSWER_SECONDS - 1
+    cache.put("t", Kept(200, (), b"body", b"gz", owner="b"))
+    kept = cache.get("t")
+    assert kept is not None and (kept.owner, kept.at, kept.gzipped) == ("a", 100.0, b"gz")
+    now[0] += 1
+    assert cache.get("t") is None and cache.size == 0
+    assert f"public, max-age={int(ANSWER_SECONDS)}".encode() == CACHE_CONTROL
+
+
 def test_answers_are_tagged_kept_and_revalidated(client: TestClient) -> None:
     params = {"identifier": GENE, "to_release": "70"}
     first = client.get(CONVERT, params=params, headers={"accept-encoding": "identity"})
@@ -240,7 +272,7 @@ def test_answers_are_tagged_kept_and_revalidated(client: TestClient) -> None:
     second = client.get(CONVERT, params=params, headers={"accept-encoding": "identity"})
     assert second.content == first.content
     assert second.headers["etag"] == tag
-    assert 'cache;desc="hit"' in second.headers["server-timing"]
+    assert "cache" not in second.headers["server-timing"]  # an answer from memory is not named as one
     assert "search;dur=" not in second.headers["server-timing"]
     for sent in (tag, f"W/{tag}", tag[:-1] + '-gzip"', f'"other", {tag}', "*"):
         response = client.get(CONVERT, params=params, headers={"if-none-match": sent})
