@@ -50,6 +50,7 @@ import {
   tableRows,
   totalsOf,
   truthOf,
+  qualifierOf,
   wilson,
   withoutAsides,
 } from "../scripts/benchmarks.ts";
@@ -224,9 +225,19 @@ describe("the benchmarks as the page shows them", () => {
     );
     expect(truth).toEqual({
       opening: "Nothing of IDTrack.",
-      items: [{ lead: "The walk", text: "the strict walk.", part: null, kind: null, history: true }],
+      items: [{ lead: "The walk", qualifier: null, text: "the strict walk.", part: null, kind: null, history: true }],
       history: true,
     });
+    // The words a lead's parenthesis says of its item reach the reader; the code that reads it does not.
+    expect(qualifierOf("(`Authority`, beside the truth, never the judge): NCBI's files.")).toBe(
+      "beside the truth, never the judge",
+    );
+    expect(qualifierOf("(beside the truth, never the judge): HGNC's set.")).toBe("beside the truth, never the judge");
+    expect(qualifierOf("(`Xrefs`, the tables IDTrack reads): the extract")).toBe("the tables IDTrack reads");
+    expect(qualifierOf("(`gen_d2`; revision `d2_r4`): per release")).toBeNull();
+    expect(qualifierOf("(`check_truth_c`): BioMart agrees")).toBeNull();
+    expect(qualifierOf("(B9): each gene's display cross-reference")).toBeNull();
+    expect(qualifierOf(": the genes, (not a lead's parenthesis)")).toBeNull();
   });
 });
 

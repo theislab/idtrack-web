@@ -114,15 +114,37 @@ export function readerText(markdown: string): string {
  *  truth, which is the history's (the harness's first limit, `historyCaveatOf`). */
 const READS_HISTORY = /\bhistory\b|\bwalk|\baccuracy harness\b/i;
 
+/** The words for a reader in the parenthesis that follows an item's lead (`**Lead** (`Code`, beside the truth, never
+ *  the judge):`): its parts, split at commas and semicolons, that hold no code, no link and are no part's code (`B9`):
+ *  those name what reads it or where it is measured, for a programmer; in the document's order; null when the item
+ *  has no such parenthesis or every part of it is a name. */
+export function qualifierOf(rest: string): string | null {
+  const inner = /^\(((?:[^()]|\([^()]*\))*)\)/.exec(rest)?.[1];
+  if (inner === undefined) return null;
+  const words = inner
+    .split(/\s*[,;]\s*(?![^()]*\))/)
+    .filter((part) => part && !/`|\]\(|https?:/.test(part) && !/^[A-Z]\d+$/.test(part))
+    .map((part) => readerText(part));
+  return words.length ? words.join(", ") : null;
+}
+
 /** What a family is judged against, from its document's section "Truth": the opening sentences (where it says that
- *  nothing of IDTrack is read, and what is read), each top-level item by its lead and its first sentence, and whether
- *  any of it walks Ensembl's history (the shared source the harness names). An item whose lead names one of the
- *  family's parts (`D1, the place`) is that part's truth: it carries the part's code, the kind of truth its lead names
- *  after the code ("the place"), and whether that part's own truth reads the history, so that the caveat of the
- *  shared table stands on exactly the parts it applies to. */
+ *  nothing of IDTrack is read, and what is read), each top-level item by its lead, the words its lead's parenthesis
+ *  says of it (`qualifierOf`: "the tables IDTrack reads", "beside the truth, never the judge") and its first sentence,
+ *  and whether any of it walks Ensembl's history (the shared source the harness names). An item whose lead names one
+ *  of the family's parts (`D1, the place`) is that part's truth: it carries the part's code, the kind of truth its
+ *  lead names after the code ("the place"), and whether that part's own truth reads the history, so that the caveat
+ *  of the shared table stands on exactly the parts it applies to. */
 export function truthOf(markdown: string): {
   opening: string;
-  items: { lead: string; text: string; part: string | null; kind: string | null; history: boolean }[];
+  items: {
+    lead: string;
+    qualifier: string | null;
+    text: string;
+    part: string | null;
+    kind: string | null;
+    history: boolean;
+  }[];
   history: boolean;
 } {
   const lines = section(markdown, "## Truth");
@@ -143,7 +165,14 @@ export function truthOf(markdown: string): {
     ).replace(/[;:,]$/, ".");
     const name = readerText(lead).replace(/:$/, "");
     const [, part = null, kind = null] = /^([A-Z]\d+)\b(?:,\s*(.+))?$/.exec(name) ?? [];
-    return { lead: name, text: body, part, kind, history: READS_HISTORY.test(`${name} ${body}`) };
+    return {
+      lead: name,
+      qualifier: qualifierOf(rest),
+      text: body,
+      part,
+      kind,
+      history: READS_HISTORY.test(`${name} ${body}`),
+    };
   });
   const summary = [said, ...items.flatMap((i) => [i.lead, i.text])].join(" ");
   if (!said.startsWith("Nothing of IDTrack")) throw new Error("a truth section does not open by what it reads");
