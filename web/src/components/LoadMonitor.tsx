@@ -162,13 +162,7 @@ export function LoadMonitor() {
         <div className="load-monitor__slot" hidden={!placed}>
           <ErrorBoundary part="The load panel" size="inline">
             <Suspense fallback={null}>
-              <LoadPanel
-                id={panelId}
-                open={open}
-                onClose={close}
-                snapshot={snapshot}
-                state={state}
-              />
+              <LoadPanel id={panelId} open={open} onClose={close} snapshot={snapshot} state={state} />
             </Suspense>
           </ErrorBoundary>
         </div>

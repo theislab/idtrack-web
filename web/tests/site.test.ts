@@ -294,7 +294,7 @@ describe("the icons and the card", () => {
 describe("the favicon", () => {
   const logo = readLogo(readFileSync(join(web, "src", "components", "logoPaths.ts"), "utf8"));
 
-  it("is the mark at its optical size: cropped to its ink, its edges and smallest nodes legible at 16 px", () => {
+  it("is the mark itself: its own nodes at their own sizes, cropped to its ink, its edges heavier as 16 px needs", () => {
     const svg = faviconSvg(logo, "currentColor");
     const side = Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /.exec(svg)?.[1]);
     const stroke = Number(/stroke-width="([\d.]+)"/.exec(svg)?.[1]);
@@ -302,9 +302,12 @@ describe("the favicon", () => {
     const px = 16 / side;
     // The ink fills the square but for a margin of a few per cent.
     expect(side).toBeLessThan((logo.markWidth + 2 * Math.max(...radii)) * 1.05);
-    expect(stroke * px).toBeGreaterThanOrEqual(1.15);
-    expect(Math.min(...radii) * 2 * px).toBeGreaterThanOrEqual(2.9);
-    expect(radii).toHaveLength(logo.nodes.length);
+    // An edge is about one pixel of a 16 px tab; only the edges are heavier than the mark's.
+    expect(stroke * px).toBeGreaterThanOrEqual(0.85);
+    expect(stroke).toBeLessThanOrEqual(logo.stroke * 3);
+    // Every node at the mark's own radius: the five sizes of node stay apart (no node is lifted to another's size).
+    expect(radii).toEqual(logo.nodes.map(([, , r]) => r));
+    expect(new Set(radii).size).toBe(5);
   });
 
   it("is served as /favicon.ico in 16, 32 and 48 px, each a PNG", () => {

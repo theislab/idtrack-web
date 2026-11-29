@@ -29,7 +29,7 @@ if (typeof window !== "undefined") {
  *  event the browser is dispatching: a mark of a figure lights its id from its own handler). */
 function sourceOf(from: Element | null | undefined): Element | null {
   if (from) return from;
-  const handled = typeof window === "undefined" ? undefined : (Reflect.get(window, "event") as Event | undefined);
+  const handled = typeof window === "undefined" ? undefined : (window as unknown as { event?: Event }).event;
   return handled?.target instanceof Element ? handled.target : null;
 }
 

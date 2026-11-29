@@ -57,7 +57,6 @@ const TICK_ADVANCE = 6.7;
 /** The room between a label and the chart's area. */
 const TICK_GAP = 8;
 
-
 interface ChartProps {
   label: string;
   samples: Sample[];
@@ -556,17 +555,16 @@ function MemorySection({ status, samples, top, titleId, state }: SectionProps & 
         {status.memory.pss_bytes === null ? (
           <Missing field="memory.pss_bytes" />
         ) : (
-          // One reading: the footprint; its share of the limit beside it, the limit in its tip.
-          <>
-            <Value
-              reading={gib(status.memory.pss_bytes)}
-              strong
-              {...(status.memory.limit_bytes === null
-                ? {}
-                : { note: `the limit ${gib(status.memory.limit_bytes).text}, ${memorySource(status)}` })}
-            />
-            {share === null ? null : <> · {percent(share).text} of its limit</>}
-          </>
+          // One reading: the footprint; its share of the limit and the limit in its tip.
+          <Value
+            reading={gib(status.memory.pss_bytes)}
+            strong
+            {...(status.memory.limit_bytes === null
+              ? {}
+              : {
+                  note: `${share === null ? "" : `${percent(share).text} of `}the limit, ${gib(status.memory.limit_bytes).text}: ${memorySource(status)}`,
+                })}
+          />
         )}
       </p>
       <LoadChart
@@ -598,7 +596,9 @@ function StaleNotice({ snapshot }: { snapshot: LoadSnapshot }) {
         `Asked at ${clock(failure.at)}`,
         failure.kind === "unreachable" ? null : failure.message,
         latest ? `the last answer at ${clock(latest.receivedAt)}` : null,
-        `asks again at ${clock(failure.retryAt ?? failure.at + OPEN_INTERVAL_MS)}`,
+        failure.retryAt === null
+          ? `asks again at ${clock(failure.at + OPEN_INTERVAL_MS)}`
+          : `asks again at ${clock(failure.retryAt)}, after the wait the server named (Retry-After)`,
       ]
     : late && latest
       ? [`Asked at ${clock(late.since)}`, `the last answer at ${clock(latest.receivedAt)}`]
@@ -608,6 +608,68 @@ function StaleNotice({ snapshot }: { snapshot: LoadSnapshot }) {
       {parts.filter(Boolean).join(" · ")}
     </p>
   ) : null;
+}
+
+/** How each number is measured: the definitions, the sampling and the charts' axes. */
+function Measured({ status, cpuTop, memTop }: { status: StatusResponse; cpuTop: number; memTop: number }) {
+  return (
+    <Expandable summary="How it is measured" className="load-panel__expand">
+      <ul className="load-method">
+        <li>
+          The workers&apos; capacity: one core for each of the {groupedInteger(status.workers_alive)} workers alive,
+          since a worker runs one search at a time and a search holds Python&apos;s interpreter lock. The master and
+          each worker&apos;s other threads use the cores too, so the share can pass 100 % for a moment. The cores
+          available: {coresSource(status)}.
+        </li>
+        <li>
+          The server&apos;s memory is its own footprint: its processes&apos; PSS summed, each resident page divided by
+          the number of processes sharing it, so the graphs, loaded once by the master before it forks the workers,
+          count once in all. The limit: {memorySource(status)}.
+        </li>
+        <li>
+          Each worker writes its own facts into a table of shared memory made before the fork; a thread of each samples
+          its process&apos;s CPU every {status.sample_interval_seconds}&nbsp;s and its memory every{" "}
+          {status.memory_sample_interval_seconds}&nbsp;s, and the master is sampled by whichever worker comes first. Any
+          worker reads the whole table to answer and keeps its answer for {status.cache_seconds}
+          &nbsp;s.
+        </li>
+        <li>
+          The charts begin with the server&apos;s own samples of the last minutes (one every{" "}
+          {status.history.interval_seconds}&nbsp;s, sent with the answer), then each answer this page takes: every{" "}
+          {OPEN_INTERVAL_MS / 1000}&nbsp;s while this panel is open, every {CLOSED_INTERVAL_MS / 1000}
+          &nbsp;s while it is closed, none while the tab is hidden (a gap the server&apos;s samples fill when it is
+          shown again). The CPU axis ends at {Number(cpuTop.toFixed(3))} cores
+          {cpuTop < status.workers_alive
+            ? `, below the workers' capacity of ${groupedInteger(status.workers_alive)}`
+            : ""}
+          ; the memory axis ends at {Number((memTop / 2 ** 30).toFixed(2))} GiB
+          {status.memory.limit_bytes !== null && status.memory.limit_bytes > memTop
+            ? `, below the limit of ${gib(status.memory.limit_bytes).text}`
+            : ""}
+          .
+        </li>
+        <li>
+          CPU: the CPU time a process used (user and system, all its threads) over the wall time between two samples,
+          counted in the kernel&apos;s 10 ms ticks; 1 is one core kept busy. Cores available: the CPU affinity set, or
+          fewer when a cgroup v2 cpu.max quota allows fewer.
+        </li>
+        <li>
+          Memory, from the kernel&apos;s smaps_rollup: RSS, the resident pages; PSS, each resident page divided by the
+          number of processes sharing it; USS, the pages of the process alone. The state is judged on the server&apos;s
+          own footprint (PSS summed) against the limit; other processes in the limit&apos;s cgroup and reclaimable page
+          cache are shown beside it, not counted. 1 GiB is 1,073,741,824 bytes.
+        </li>
+        <li>
+          Latency: nearest-rank percentiles of the most recent requests that ended in the window, from arrival to the
+          last byte sent. Requests to /status are counted apart.
+        </li>
+        <li>
+          Nothing that identifies the machine is in the answer (no host name, path, user or process id; workers are
+          numbered by their row).
+        </li>
+      </ul>
+    </Expandable>
+  );
 }
 
 export default function LoadPanel({
@@ -721,7 +783,11 @@ export default function LoadPanel({
 
             <Expandable
               summary="Processes"
-              meta={`${groupedInteger(status.workers_alive)} of ${groupedInteger(status.workers_configured)} workers alive`}
+              meta={
+                status.workers_alive === status.workers_configured
+                  ? `${groupedInteger(status.workers_alive)} workers alive`
+                  : `${groupedInteger(status.workers_alive)} of ${groupedInteger(status.workers_configured)} workers alive`
+              }
               className="load-panel__expand"
             >
               {status.workers_exited > 0 && status.last_worker_exit_at !== null ? (
@@ -739,7 +805,7 @@ export default function LoadPanel({
 
             <Expandable
               summary="Requests"
-              meta={`${groupedInteger(status.requests.last_60_seconds)} in the last 60 s · ${groupedInteger(workWaiting(status))} waiting`}
+              meta={`${groupedInteger(status.requests.last_60_seconds)} in the last minute · ${workWaiting(status) === 0 ? "none" : groupedInteger(workWaiting(status))} waiting`}
               className="load-panel__expand"
             >
               <dl className="load-stats load-stats--four">
@@ -859,62 +925,7 @@ export default function LoadPanel({
               ) : null}
             </Expandable>
 
-            <Expandable summary="How it is measured" className="load-panel__expand">
-              <ul className="load-method">
-                <li>
-                  The workers&apos; capacity: one core for each of the {groupedInteger(status.workers_alive)} workers
-                  alive, since a worker runs one search at a time and a search holds Python&apos;s interpreter lock. The
-                  master and each worker&apos;s other threads use the cores too, so the share can pass 100 % for a
-                  moment. The cores available: {coresSource(status)}.
-                </li>
-                <li>
-                  The server&apos;s memory is its own footprint: its processes&apos; PSS summed, each resident page
-                  divided by the number of processes sharing it, so the graphs, loaded once by the master before it
-                  forks the workers, count once in all. The limit: {memorySource(status)}.
-                </li>
-                <li>
-                  Each worker writes its own facts into a table of shared memory made before the fork; a thread of each
-                  samples its process&apos;s CPU every {status.sample_interval_seconds}&nbsp;s and its memory every{" "}
-                  {status.memory_sample_interval_seconds}&nbsp;s, and the master is sampled by whichever worker comes
-                  first. Any worker reads the whole table to answer and keeps its answer for {status.cache_seconds}
-                  &nbsp;s.
-                </li>
-                <li>
-                  The charts begin with the server&apos;s own samples of the last minutes (one every{" "}
-                  {status.history.interval_seconds}&nbsp;s, sent with the answer), then each answer this page takes:
-                  every {OPEN_INTERVAL_MS / 1000}&nbsp;s while this panel is open, every {CLOSED_INTERVAL_MS / 1000}
-                  &nbsp;s while it is closed, none while the tab is hidden (a gap the server&apos;s samples fill when it
-                  is shown again). The CPU axis ends at {Number(cpuTop.toFixed(3))} cores
-                  {cpuTop < status.workers_alive
-                    ? `, below the workers' capacity of ${groupedInteger(status.workers_alive)}`
-                    : ""}
-                  ; the memory axis ends at {Number((memTop / 2 ** 30).toFixed(2))} GiB
-                  {status.memory.limit_bytes !== null && status.memory.limit_bytes > memTop
-                    ? `, below the limit of ${gib(status.memory.limit_bytes).text}`
-                    : ""}
-                  .
-                </li>
-                <li>
-                  CPU: the CPU time a process used (user and system, all its threads) over the wall time between two
-                  samples, counted in the kernel&apos;s 10 ms ticks; 1 is one core kept busy. Cores available: the CPU
-                  affinity set, or fewer when a cgroup v2 cpu.max quota allows fewer.
-                </li>
-                <li>
-                  Memory, from the kernel&apos;s smaps_rollup: RSS, the resident pages; PSS, each resident page divided
-                  by the number of processes sharing it; USS, the pages of the process alone. The state is judged on the
-                  server&apos;s own footprint (PSS summed) against the limit; other processes in the limit&apos;s cgroup
-                  and reclaimable page cache are shown beside it, not counted. 1 GiB is 1,073,741,824 bytes.
-                </li>
-                <li>
-                  Latency: nearest-rank percentiles of the most recent requests that ended in the window, from arrival
-                  to the last byte sent. Requests to /status are counted apart.
-                </li>
-                <li>
-                  Nothing that identifies the machine is in the answer (no host name, path, user or process id; workers
-                  are numbered by their row).
-                </li>
-              </ul>
-            </Expandable>
+            <Measured status={status} cpuTop={cpuTop} memTop={memTop} />
             <Expandable summary="The answer as sent" className="load-panel__expand">
               <pre className="raw load-raw">{latest?.raw}</pre>
             </Expandable>

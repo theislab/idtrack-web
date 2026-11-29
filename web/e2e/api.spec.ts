@@ -35,7 +35,7 @@ test("the load monitor: a quiet reading, its panel by keyboard, Escape back", as
   await page.goto(`/convert?organism=${data.organism}`);
   const trigger = page.locator(".load-monitor__trigger");
   await expect(trigger).toBeVisible();
-  await expect(trigger).toContainText(/Server load: (ok|busy|memory near its bound|saturated)/i);
+  await expect(trigger).toContainText(/Server load: (ok|busy|memory high|saturated)/i);
   if (isPhone(info)) {
     // On a phone the trigger is the dot alone at rest: nothing of the readings stands beside it, and the pill that
     // holds them (each after its name, with its line) is unseen until pointing or focus unfolds it.
@@ -64,8 +64,14 @@ test("the load monitor: a quiet reading, its panel by keyboard, Escape back", as
   const rows = panel.getByRole("region", { name: "Processes", exact: true }).locator("tbody tr");
   await expect(rows).toHaveCount(status.workers_alive + (status.master ? 1 : 0));
   await expect(panel.getByRole("link", { name: "GET /api/v1/status" })).toHaveAttribute("href", "/api/v1/status");
-  // The definitions are hints beside their labels (the capacity, the cores, the footprint), not printed.
-  await expect(panel.getByRole("button", { name: "Hint" })).toHaveCount(3);
+  // One term a reading: its exact value and its other figures in its tip; the definitions are rows of "How it is
+  // measured", no hint beside a label.
+  await expect(panel.getByRole("button", { name: /^Hint/ })).toHaveCount(0);
+  await expect(panel.locator(".load-figure .exact")).toHaveCount(2);
+  await expect(panel.locator(".load-figure .exact__tip").first()).toContainText(
+    /cores used, .* of the \d+ cores available/,
+  );
+  await expect(panel.locator(".load-panel__state")).toContainText(/^(OK\. No work waits\.|Busy|Memory high|Saturated)/);
   await expectAccessible(page);
   await page.waitForTimeout(400);
   await plainShot(page, info, "40-load-panel", false);
@@ -83,8 +89,12 @@ test("the load monitor without an answer of /status says so, and never shows a v
   await expect(trigger).not.toContainText("GiB");
   await trigger.click();
   const panel = page.getByRole("dialog", { name: "Server load" });
-  await expect(panel).toContainText("This page gets no answer from /status.");
-  await expect(panel).toContainText("The API cannot be reached.");
+  // The state's line, then one quiet line of the times, no box; the fact is said once.
+  await expect(panel.locator(".load-panel__state")).toContainText("Unreachable. No answer from /status.");
+  await expect(panel.locator(".load-panel__notice")).toHaveText(
+    /^Asked at \d\d:\d\d:\d\d · asks again at \d\d:\d\d:\d\d$/,
+  );
+  await expect(panel.locator(".notice")).toHaveCount(0);
   await expect(panel).not.toContainText("GiB");
   await expectAccessible(page);
   await plainShot(page, info, "41-load-unreachable", false);
@@ -119,19 +129,22 @@ test("the load monitor says a reading is late while /status waits, and never sho
   await page.goto(`/convert?organism=${data.organism}`);
   const trigger = page.locator(".load-monitor__trigger");
   await expect(trigger).toHaveAccessibleName(
-    /Server load: (ok|busy|memory near its bound|saturated)\. CPU .* of the workers' capacity, memory .* GiB/,
+    /Server load: (ok|busy|memory high|saturated)\. CPU .* of the workers' capacity, memory .* GiB/,
   );
   hold = true;
   await trigger.click();
   const panel = page.getByRole("dialog", { name: "Server load" });
   await expect(trigger).toHaveAccessibleName(
-    /^Server load: late, no answer from \/status for \d+ s; the last reading, at /,
+    /^Server load: late, no answer from \/status since \d\d:\d\d:\d\d; the last reading, at /,
     {
       timeout: 15_000,
     },
   );
-  await expect(panel).toContainText(/Asked at \d\d:\d\d:\d\d, \d+ s ago/);
-  await expect(panel).toContainText("they are not current");
+  await expect(panel.locator(".load-panel__notice")).toHaveText(
+    /^Asked at \d\d:\d\d:\d\d · the last answer at \d\d:\d\d:\d\d$/,
+  );
+  // No figure counts up in the masthead while the reading is late.
+  await expect(trigger.locator(".load-monitor__word")).toHaveText("late");
 });
 
 test("the load monitor waits a refusal's Retry-After, and tells an unreadable answer from none", async ({ page }) => {

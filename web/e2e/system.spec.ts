@@ -262,11 +262,15 @@ async function routeStatus(page: Page, state: StatusRoute, widest: boolean): Pro
   });
 }
 
-test("the load monitor holds no empty room, and a new value never moves it", async ({ page }, info) => {
+test("the load monitor holds no empty room, and neither a new value nor a state moves another tool", async ({
+  page,
+}, info) => {
   test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here; the theme changes no width");
-  test.setTimeout(360_000);
-  const widths = [1440, 1280, 1279, 1100, 1024, 861, 641, 390, 320];
+  test.setTimeout(420_000);
+  const widths = [1440, 1280, 1279, 1100, 1024, 1023, 861, 641, 390, 320];
   const seen: Record<string, number> = {};
+  // The chip's, search's and the theme's boxes at each width, as the first state left them: every state the same.
+  const tools: Record<number, string> = {};
   const wrong: string[] = [];
   for (const state of STATES)
     for (const widest of [true, false]) {
@@ -279,9 +283,9 @@ test("the load monitor holds no empty room, and a new value never moves it", asy
         waiting: /reading/,
         ok: /Memory/,
         busy: /busy/,
-        memory: /memory near its bound/,
+        memory: /memory high/,
         saturated: /saturated/,
-        late: /late \d+ s/,
+        late: /late/,
       }[state as string];
       // The second ask, which the failing states need, is sent 15 s after the first.
       if (state === "refused" || state === "unreadable" || state === "unreachable")
@@ -318,6 +322,18 @@ test("the load monitor holds no empty room, and a new value never moves it", asy
           };
         });
         const where = `${state}${widest ? " (widest)" : ""} at ${width} px`;
+        if ([641, 1023, 1280, 1440].includes(width)) {
+          const boxes = JSON.stringify(
+            await page.evaluate(() =>
+              [".org-chip__button", ".mast__palette", ".theme-button"].map((sel) => {
+                const r = document.querySelector(sel)?.getBoundingClientRect();
+                return r ? [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 2) / 2) : null;
+              }),
+            ),
+          );
+          tools[width] ??= boxes;
+          if (tools[width] !== boxes) wrong.push(`${where}: the other tools moved, ${boxes} against ${tools[width]}`);
+        }
         const key = `${state} ${width}`;
         if (widest) seen[key] = box.width;
         else if (Math.abs((seen[key] ?? 0) - box.width) > 0.5)

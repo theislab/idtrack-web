@@ -1718,13 +1718,13 @@
   overflow-wrap: anywhere;
 }
 
-/* The contents on a screen too narrow for the side column: a list to open under the head, and a way back to it. */
+/* The contents on a screen too narrow for the side column: a row that opens under the head (a hairline above and below,
+   on the paper, no box), and a way back to it. */
 .api-contents {
   display: none;
   margin-top: var(--space-5);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-block: 1px solid var(--line);
+  background: var(--paper);
 }
 
 .api-contents > summary {
@@ -1732,7 +1732,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  padding: 0 var(--space-4);
+  padding: 0;
   font-weight: var(--weight-medium);
   cursor: pointer;
 }
@@ -1777,7 +1777,6 @@
     position: sticky;
     top: var(--masthead-offset, 0);
     z-index: 15;
-    box-shadow: 0 1px 0 var(--line);
   }
 
   .api-contents > summary {

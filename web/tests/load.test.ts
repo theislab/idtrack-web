@@ -35,6 +35,8 @@ import {
   STATE_ORDER,
   STATE_RULES,
   STATE_SENTENCES,
+  spanWords,
+  chartSpan,
   STATE_WORDS,
   STATUS_TIMEOUT_MS,
   workWaiting,
@@ -169,6 +171,21 @@ describe("the state rule", () => {
       expect(STATE_SENTENCES[state], state).not.toMatch(/last answer|\d\d:\d\d/);
     }
     expect(STATE_RULES.late).toContain(`${String(LATE_MS / 1000)} s`);
+    // The state's line is short: the word and one clause; the thresholds are the rules' ("How the state is judged").
+    expect(`${STATE_WORDS.ok}. ${STATE_SENTENCES.ok}`).toBe("OK. No work waits.");
+    for (const state of STATE_ORDER) expect(STATE_SENTENCES[state].split(/\s+/).length, state).toBeLessThanOrEqual(10);
+    // One name for a state everywhere, of at most three words.
+    expect(STATE_WORDS.memory).toBe("Memory high");
+    for (const state of STATE_ORDER) expect(STATE_WORDS[state].split(" ").length, state).toBeLessThanOrEqual(3);
+  });
+
+  it("names the span a chart draws, from its samples' own times", () => {
+    expect(spanWords(chartSpan([]))).toBe("the last minute");
+    const history = Array.from({ length: 90 }, (_, i) => ({ at: i * 10_000 }));
+    // The server's own samples, 90 of them 10 s apart, then each answer of the page.
+    expect(spanWords(chartSpan(history))).toBe("the last 15 minutes");
+    expect(spanWords(chartSpan([...history, { at: 40 * 60_000 }]))).toBe("the last 40 minutes");
+    expect(spanWords(chartSpan([{ at: 0 }, { at: 2 * 3_600_000 }]))).toBe("the last 2 hours");
   });
 
   it("draws every reading that is not current by one rule: late, refused, unreadable and unreachable", () => {

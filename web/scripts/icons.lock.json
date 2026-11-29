@@ -1,12 +1,12 @@
 {
   "about": "Written by scripts/icons.ts: do not edit.",
-  "source": "f3b1066e5a455799c12e7b7ebb3ae6514e1fe2b4c1d1e9a32e280adf6503f96f",
+  "source": "174b05b058b490b61a1d3c3da31a477eeec0454c58905fa18103b96967163a03",
   "files": {
     "apple-touch-icon.png": "5031626b86cde75e196386640a9ef65fb93af5ce978a58f8edcf332d68b107e6",
     "icon-192.png": "9a7605b2472b980741e07d4079e20184dc64421a4c44ff327d4288c8cc3438aa",
     "icon-512.png": "d9e4a51e9c86bf264cbb0bc39c203cb4ab6da595affb90938d7fa1124d6cd838",
     "social-card.png": "afab8e25cbe32be718f5fcceeffad28e575965fdc8c3fa3ca62fe752335a5490",
-    "favicon.ico": "4b30ed346e5ddbc2885e9ba28365497f0f166fb68a55a4d5cc44b0eafe995ad0",
-    "favicon.svg": "f479bf5bbe5c5700554400f922673d416f7fb3a3ebc0c8ef7f39720e0099e19f"
+    "favicon.ico": "5024d50eeda0912d03cec2a43fe650a80c99f05d658a9aea8a0af25464b275a1",
+    "favicon.svg": "6bf46d0cccb854b20c5c1c0ef814893fe16098273562158613306493300cc3fd"
   }
 }

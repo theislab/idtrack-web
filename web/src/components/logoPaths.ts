@@ -1,5 +1,5 @@
 // IDTrack's mark, drawn as SVG paths (the source: idtrack/docs/_logo/logo.svg): a graph of identifiers, edges from
-// centre to centre, three sizes of node. Beside it the site sets the name, IDTrack, in its own type.
+// centre to centre, five sizes of node (radii 40, 52, 68, 84 and 100). Beside it the site sets the name, IDTrack, in its own type.
 export const MARK_WIDTH = 758;
 export const MARK_HEIGHT = 571;
 export const MARK_EDGES =

@@ -91,7 +91,14 @@ export function SiteFooter() {
               setOpen((o) => !o);
             }}
           >
-            <svg className="foot__chevron" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" focusable="false">
+            <svg
+              className="foot__chevron"
+              viewBox="0 0 12 12"
+              width="10"
+              height="10"
+              aria-hidden="true"
+              focusable="false"
+            >
               <path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
             IDTrack <Mono>{shown}</Mono>

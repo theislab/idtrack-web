@@ -1,6 +1,6 @@
 // The site's icons and its card, rendered from the mark as the site draws it (src/components/logoPaths.ts, IDTrack's
-// mark): the favicon, the mark's optical size for a browser's tab (its edges and small nodes heavier, cropped to its
-// ink, so that its nodes stay apart at 16 px), as public/favicon.svg (its ink following the system's scheme) and as
+// mark): the favicon, the mark's own nodes and bonds at their own sizes with only its edges heavier, as far as a
+// browser's tab of 16 px needs (cropped to its ink), as public/favicon.svg (its ink following the system's scheme) and as
 // public/favicon.ico (16, 32 and 48 px on paper, for the clients that ask for that address); the touch icon (180 px),
 // the web manifest's icons (192 and 512 px) and the card a link to the site shows (1200 x 630 px: the mark and the
 // name IDTrack set in Inter, as the masthead sets them, with a line in Source Serif 4, and the site's one figure of an
@@ -66,10 +66,10 @@ function markShapes(logo: Logo, colour: string): string {
   );
 }
 
-/** The favicon's optical size, in the mark's units: edges this wide and every node at least this radius (the mark's
- *  own: 17 and 40), so that at 16 px an edge is about 1.2 px and the smallest node about 3 px across. */
-const FAVICON_STROKE = 64;
-const FAVICON_NODE = 80;
+/** The favicon's edges, in the mark's units (the mark's own: 17): at 16 px an edge is then about 0.9 px, one pixel of
+ *  a tab, and every node keeps the mark's own radius, so that the favicon is the mark itself, its five sizes of node
+ *  apart. */
+const FAVICON_STROKE = 44;
 /** The favicon's ink in the light and the dark scheme (the site's ink 1). */
 const FAVICON_INK = "#14171b";
 const FAVICON_INK_DARK = "#eceef1";
@@ -79,7 +79,7 @@ const ICO_SIZES = [16, 32, 48] as const;
 /** The favicon's drawing: the mark at its optical size on a square cropped to its ink (4 % to spare), in `ink` (a
  *  colour, or `currentColor` with a style that sets it). */
 export function faviconSvg(logo: Logo, ink: string, style = "", size?: number): string {
-  const nodes = logo.nodes.map(([x, y, r]) => [x, y, Math.max(r, FAVICON_NODE)] as const);
+  const nodes = logo.nodes;
   const left = Math.min(...nodes.map(([x, , r]) => x - r));
   const right = Math.max(...nodes.map(([x, , r]) => x + r));
   const top = Math.min(...nodes.map(([, y, r]) => y - r));

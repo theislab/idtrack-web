@@ -532,8 +532,10 @@
     display: inline-flex;
     width: 100%;
     min-height: 48px;
+    justify-content: flex-start;
     margin-top: var(--space-3);
     font-size: var(--text-lg);
+    text-align: left;
     border: 0;
     background: none;
     font-family: inherit;
@@ -718,8 +720,11 @@
   color: var(--ink-2);
 }
 
-/* Inside the fold the links stand in running text: underlined, solid. */
+/* Inside the fold the links stand in running text: underlined, solid; each a target of 24 px. */
 .foot__about a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -746,6 +751,19 @@
   }
 }
 
+/* The narrowest phones: the version and the ways out still on one line. */
+@media (max-width: 360px) {
+  .foot__brand,
+  .foot__fold {
+    gap: var(--space-1);
+  }
+
+  .foot__links,
+  .foot__legal {
+    column-gap: 10px;
+  }
+}
+
 /* A finger's height for every word of the row on a touch screen (44 px). */
 @media (pointer: coarse) {
   .foot__inner {
@@ -753,7 +771,7 @@
     row-gap: 0;
   }
 
-  .foot a,
+  .foot__inner > nav a,
   .foot__button,
   .foot__fold {
     display: inline-flex;

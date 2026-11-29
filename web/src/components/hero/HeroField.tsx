@@ -15,7 +15,7 @@ import { useHeroRetry } from "../../lib/hero/retry";
 import type { ConversionResult, GraphDescription, ShowcaseResponse } from "../../api/types";
 import { convolutedAnswers, journeyReleases, JOURNEYS } from "../../lib/hero/journey";
 import { grownSince, seenBefore } from "../../lib/hero/seen";
-import { visitIndex } from "../../lib/hero/visit";
+import { holdVisitJourney, visitIndex } from "../../lib/hero/visit";
 import {
   grownParts,
   ringLifted,
@@ -512,6 +512,10 @@ export function HeroField({
   }, [ready, rings, answers, visit]);
   const visitSaid = useMemo(() => visitOf(journey?.result ?? null, showcaseBody), [journey, showcaseBody]);
   const thread = useMemo(() => (journey && rings ? threadOf(journey.result, rings) : null), [journey, rings]);
+  // The visit's journey is met again beyond the home, for this page load (lib/hero/visit.ts).
+  useEffect(() => {
+    if (journey) holdVisitJourney(organism, journey.result);
+  }, [journey, organism]);
   const { dates } = useReleaseDates();
   const grownSaid = grown.length && historyBody ? grownParts(grown, historyBody) : null;
   const box = useRef<HTMLDivElement>(null);

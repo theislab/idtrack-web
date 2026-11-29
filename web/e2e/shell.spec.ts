@@ -509,7 +509,7 @@ test.describe("the masthead's tools", () => {
     await page.goto(`/convert?organism=${data.organism}`);
     await page.locator(".load-monitor__trigger").click();
     const panel = page.getByRole("dialog", { name: "Server load" });
-    await expect(panel.locator(".load-caption").first()).toHaveText(/this session/);
+    await expect(panel.locator(".load-caption").first()).toHaveText(/, the last (minute|\d+ minutes|\d+ hours)\.$/);
     const shown = await panel
       .locator(".load-caption")
       .evaluateAll((captions) =>
@@ -606,7 +606,7 @@ test.describe("the masthead's tools", () => {
     const found: [string, RegExp][] = [
       ["truth", /^What each family is judged against/],
       ["download", /^Download a list's table/],
-      ["examples", /^Convert an identifier/],
+      ["one identifier", /^ConvertConvert an identifier/],
       ["accuracy pig", /^Accuracy: each benchmark family whole.*in Sus scrofa/],
     ];
     for (const [query, label] of found) {
@@ -880,9 +880,11 @@ test.describe("the footer", () => {
     const footer = page.locator("footer.foot");
     await expect(footer.locator(".foot__brand")).toContainText(/IDTrack\s*\d+\.\d+/);
     // At rest: the mark, IDTrack and its version, and the links as single words; no sentence.
-    const words = await footer.locator("a, button").evaluateAll((links) =>
-      links.filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.textContent.trim()),
-    );
+    const words = await footer
+      .locator("a, button")
+      .evaluateAll((links) =>
+        links.filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.textContent.trim()),
+      );
     expect(words.slice(1)).toEqual(["Docs", "PyPI", "GitHub", "API", "Legal", "Privacy", "Licences", "Accessibility"]);
     await expect(footer).not.toContainText(/Developed|Sources|BSD|Ensembl|credits|llms/);
     const hrefs = Object.fromEntries(
@@ -945,6 +947,87 @@ test.describe("the footer", () => {
     await expectAccessible(page);
     await version.click();
     await expect(card).toBeHidden();
+  });
+});
+
+test.describe("the organism's chip", () => {
+  test("names every organism whole on a phone, and stands on no address that names no graph", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "phone-light", "the widths are set here");
+    const organisms = (
+      (await (await page.request.get("/api/v1/organisms")).json()) as { organisms: { organism: string }[] }
+    ).organisms.map((o) => o.organism);
+    for (const organism of organisms)
+      for (const width of [320, 360, 390, 412]) {
+        await page.setViewportSize({ width, height: 700 });
+        await page.goto(`/convert?organism=${organism}`);
+        const name = page.locator(".org-chip__name");
+        await expect(name).toBeVisible();
+        const fit = await name.evaluate((e) => ({
+          cut: e.scrollWidth - e.clientWidth,
+          right: e.closest(".mast__tools")?.getBoundingClientRect().right ?? 0,
+          text: e.textContent,
+        }));
+        expect(fit.cut, `${organism} at ${String(width)} px: "${fit.text ?? ""}" whole`).toBeLessThanOrEqual(0);
+        expect(fit.right).toBeLessThanOrEqual(width - 15.5);
+        expect(fit.text ?? "").not.toContain("…");
+      }
+    await page.goto("/organisms/nothing");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("nothing");
+    await expect(page.locator(".org-chip")).toHaveCount(0);
+    await page.goto(`/organisms/${data.organism}`);
+    await expect(page.locator(".org-chip__button")).toBeVisible();
+  });
+});
+
+test.describe("the palette's entries", () => {
+  test("names the pages as the masthead does, offers a typed year's releases and each endpoint's examples by language", async ({
+    page,
+  }, info) => {
+    test.skip(isPhone(info), "a keyboard's shortcut");
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.waitForLoadState("networkidle");
+    await page.locator(".mast__palette").click();
+    const field = page.getByRole("combobox", { name: /^Search/ });
+    const pages = page.locator(".palette__option", { has: page.locator(".palette__label") });
+    for (const [label, title] of [
+      ["Names", "Names, release by release"],
+      ["Explore", "Stories from Ensembl's history"],
+      ["Method", "How IDTrack answers, and how often it is right"],
+      ["API", "IDTrack over HTTP"],
+    ] as const) {
+      const row = pages.filter({ has: page.locator(".palette__label", { hasText: new RegExp(`^${label}$`) }) });
+      await expect(row.first().locator(".palette__detail")).toHaveText(title);
+    }
+    // A typed year that is no release: that year's releases, each opening Convert with it in its field.
+    const dates = (await (await page.request.get("/api/v1/releases")).json()) as {
+      releases: { release: number; year: number }[];
+    };
+    const graph = (
+      (await (await page.request.get("/api/v1/organisms")).json()) as {
+        organisms: { organism: string; releases: number[] }[];
+      }
+    ).organisms.find((o) => o.organism === data.organism);
+    const year = dates.releases.find((d) => graph?.releases.includes(d.release))?.year;
+    if (year !== undefined) {
+      const releases = dates.releases.filter((d) => d.year === year && graph?.releases.includes(d.release));
+      await field.fill(String(year));
+      await expect(page.locator(".palette__group").first()).toHaveText(
+        `Releases of ${String(year)}: ${releases.map((d) => d.release).join(", ")}`,
+      );
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(
+        new RegExp(`/convert\\?organism=${data.organism}&from=${String(releases[0]?.release)}$`),
+      );
+      await page.locator(".mast__palette").click();
+    }
+    await field.fill("R example convert");
+    await expect(
+      page
+        .locator(".palette__option", { hasText: /^Examples in R: (GET|POST) \/organisms\/\{?organism\}?\/convert/ })
+        .first(),
+    ).toBeVisible();
   });
 });
 

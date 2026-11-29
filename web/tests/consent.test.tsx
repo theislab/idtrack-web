@@ -26,7 +26,8 @@ const GRAPHS = {
 /** The mark of the page view counted last (the event's own parameter, as the data layer holds it). */
 function lastMark(): string {
   const views = layer().filter((a) => a[0] === "event" && a[1] === "page_view");
-  return String((views[views.length - 1]?.[2] as Record<string, unknown> | undefined)?.["idtrack_view"] ?? "");
+  const mark = (views[views.length - 1]?.[2] as Record<string, unknown> | undefined)?.["idtrack_view"];
+  return typeof mark === "string" ? mark : "";
 }
 
 /** Google's switch that stops the tag of the test's id (a property of the window named after the id). */
@@ -205,16 +206,13 @@ describe("the gate in front of the browser's ways of sending", () => {
     expect(gate(`https://www.google.com/ccm/collect?tid=G-TEST1234&en=page_view&ep.idtrack_view=${mark}`, "")).toEqual(
       [],
     );
-    expect(
-      gate(`https://www.googletagmanager.com/a?id=G-TEST1234&en=page_view&ep.idtrack_view=${mark}`, ""),
-    ).toEqual([]);
+    expect(gate(`https://www.googletagmanager.com/a?id=G-TEST1234&en=page_view&ep.idtrack_view=${mark}`, "")).toEqual(
+      [],
+    );
     // A marked page view of another measurement id than the server's is no hit of this site's.
     expect(gate(`${COLLECT}?v=2&tid=G-OTHER999&en=page_view&ep.idtrack_view=${mark}`, "")).toEqual([]);
     // A hit whose one event is in its own address (no body) is read there.
-    const [single] = gate(
-      `${COLLECT}?v=2&tid=G-TEST1234&en=page_view&ep.idtrack_view=${mark}&ep.extra=x&up.who=y`,
-      "",
-    );
+    const [single] = gate(`${COLLECT}?v=2&tid=G-TEST1234&en=page_view&ep.idtrack_view=${mark}&ep.extra=x&up.who=y`, "");
     expect(single?.url).toContain(`dl=${encodeURIComponent(`${window.location.origin}/batch`)}`);
     expect(single?.url).not.toMatch(/ep\.|up\./);
   });
@@ -240,7 +238,8 @@ describe("the gate in front of the browser's ways of sending", () => {
     };
     Object.defineProperty(Navigator.prototype, "sendBeacon", { configurable: true, writable: true, value: sendBeacon });
     const fetched: string[] = [];
-    const fetcher = vi.fn((input: RequestInfo | URL, _init?: RequestInit) => {
+    const fetcher = vi.fn((...args: [RequestInfo | URL, RequestInit?]) => {
+      const [input] = args;
       fetched.push(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
       return Promise.resolve(new Response(null, { status: 204 }));
     });
@@ -267,7 +266,12 @@ describe("the gate in front of the browser's ways of sending", () => {
       body: "en=page_view",
       browsingTopics: true,
     } as RequestInit);
-    expect(fetcher.mock.calls[1]?.[1]).toEqual({ method: "POST", keepalive: true, mode: "no-cors", credentials: "omit" });
+    expect(fetcher.mock.calls[1]?.[1]).toEqual({
+      method: "POST",
+      keepalive: true,
+      mode: "no-cors",
+      credentials: "omit",
+    });
     Reflect.deleteProperty(Navigator.prototype, "sendBeacon");
     vi.unstubAllGlobals();
   });

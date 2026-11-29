@@ -20,9 +20,7 @@ export function SitePageLinks() {
       {SITE_PAGES.map(({ to, word, name }) =>
         german && to === "/legal" ? (
           <span key={to} lang="de">
-            <Link to="/legal/de">
-              Impressum
-            </Link>
+            <Link to="/legal/de">Impressum</Link>
           </span>
         ) : (
           <Link key={to} to={to} {...(name ? { label: name } : {})}>

@@ -3,8 +3,6 @@
 
 /* ---- The panel: a drawer (v2.css), as wide as every drawer ---- */
 
-
-
 .load-panel__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

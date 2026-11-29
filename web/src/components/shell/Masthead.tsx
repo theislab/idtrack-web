@@ -16,7 +16,7 @@ import { PEN_PACE, WET_PX } from "../../lib/motion";
 import { useWaiting } from "../../lib/pending";
 import { preloadRoute } from "../../lib/pageParts";
 import { docsPage } from "../../lib/links";
-import { commonName, organismName } from "../../lib/organismNames";
+import { chipName, commonName, organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
 import { useRecentConversions } from "../../lib/recent";
 import { routeOf } from "../../lib/routes";
@@ -75,16 +75,6 @@ function OrganismOptions({ onChoose, current }: { onChoose: (organism: string) =
       ))}
     </ul>
   );
-}
-
-/** The organism's name in the chip: its common name; below 641 px, where the row is short, a common name of more than
- *  one word gives way to the binomial with its genus abbreviated ("M. mulatta"), so that every name stands whole. */
-export function chipName(organism: string, phone: boolean): string {
-  const common = commonName(organism);
-  if (common && (!phone || !/\s/.test(common))) return capital(common);
-  const binomial = organismName(organism);
-  const [genus, ...rest] = binomial.split(" ");
-  return phone && genus && rest.length > 0 ? `${genus.charAt(0)}. ${rest.join(" ")}` : binomial;
 }
 
 function OrganismChip() {
@@ -302,7 +292,11 @@ function useChipShown(path: string): boolean {
   const route = routeOf(path);
   const listed = useRequest("organisms", (signal, fresh) => api.organisms({ signal, fresh }));
   if (!IN_ONE_GRAPH.has(route.page)) return false;
-  return !(route.page === "organism" && listed.state === "done" && organismNamed(route.organism, listed.answer.data) === null);
+  return !(
+    route.page === "organism" &&
+    listed.state === "done" &&
+    organismNamed(route.organism, listed.answer.data) === null
+  );
 }
 
 export function Masthead() {

@@ -2,10 +2,12 @@
 // One field and a list: the conversions this browser opened last; what is typed converted in the organism in view
 // (or in the graph whose Ensembl ids it is shaped like), or looked up as a name; every page and the views the
 // addresses name (Method's stages, accuracy and uses; Explore's graphs; each organism, to use it or to open its graph
-// and its history; the API's endpoints; the theme; the home's three pictures; the citation); the showcase's cases of
-// the organism in view (from `GET /organisms/{organism}/showcase/queries`), each with its thread at the right of its
-// row (its best path in miniature, from the showcase's answer, asked once the palette is drawn so that it opens as
-// fast without it; a typed identifier whose plain conversion is a case shows its thread too). Found word by word, each
+// and its history; the API's endpoints and their examples in each language; the theme; the citation); a typed year's
+// releases, each opening Convert with that release in its field; the journey the home followed in this visit, then the
+// showcase's cases of the organism in view (from `GET /organisms/{organism}/showcase/queries`), each with its thread at
+// the right of its row (its best path in miniature, from the showcase's answer, asked once the palette is drawn so that
+// it opens as fast without it; a typed identifier whose plain conversion is a case, and a recent conversion that is
+// one, show its thread too). The pages are named as the masthead names them, their titles beside. Found word by word, each
 // word typed the start of a word of an entry's name or of the words it is known by (lib/palette.ts, which orders
 // them); a page or view is offered in another organism when a word typed names it ("accuracy mouse"). The entries are
 // indexed once per set, and the list follows the field a frame behind while it is drawn, so a keystroke shows at once;
@@ -27,13 +29,17 @@ import { convertHref, plainConversion } from "../../lib/convertParameters";
 import { isCaseKind } from "../../lib/home/caseKinds";
 import { KIND_TEXT } from "../../lib/home/cases";
 import { docsPage } from "../../lib/links";
+import { visitJourneyOf } from "../../lib/hero/visit";
 import { anchorOf } from "../../lib/openapi";
+import { typedYear, type ReleaseDates } from "../../lib/releaseDates";
+import { useReleaseDates } from "../../lib/releaseDatesContext";
 import { commonName, organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
 import { ensemblSpecies, indexed, namedIn, organismWords, ranked } from "../../lib/palette";
 import { clearRecent, readRecent, type Recent } from "../../lib/recent";
 import { href, navigate } from "../../lib/router";
 import { fromShowcase, useShowcaseQueries } from "../../lib/showcase";
+import { LANGUAGES } from "../../lib/apiExamples";
 import { PathSketch } from "../figure/PathSketch";
 import { requestTheme } from "../../lib/theme";
 import { EXIT_MS, exitMoves } from "./useExit";
@@ -185,18 +191,32 @@ function conversionCommands(
   return out;
 }
 
-/** The conversions this browser opened last, and the way to forget them. */
-function recentCommands(recent: readonly Recent[], forget: (r: Recent[]) => void): Command[] {
+/** The conversions this browser opened last, and the way to forget them; one that is a case of the showcase of the
+ *  organism in view carries its thread, as the case does. */
+function recentCommands(
+  recent: readonly Recent[],
+  forget: (r: Recent[]) => void,
+  organism: string | null,
+  showcase: ShowcaseResponse | null,
+): Command[] {
   if (!recent.length) return [];
   const span = (r: Recent) => (r.from || r.to ? `, ${r.from ?? "its release"} → ${r.to ?? "the last"}` : "");
   return [
-    ...recent.map((r, i) => ({
-      id: `recent-${i}`,
-      group: "Recent",
-      label: r.identifier,
-      detail: `${organismName(r.organism)}${span(r)}${r.db ? `, ${r.db}` : ""}`,
-      run: go(href("/convert", { organism: r.organism, id: r.identifier, from: r.from, to: r.to, db: r.db })),
-    })),
+    ...recent.map((r, i) => {
+      const release = (v: string | null) => (v !== null && /^\d+$/.test(v) ? Number(v) : null);
+      const thread =
+        r.organism === organism
+          ? fromShowcase(showcase, { identifier: r.identifier, from: release(r.from), to: release(r.to), db: r.db })
+          : null;
+      return {
+        id: `recent-${i}`,
+        group: "Recent",
+        label: r.identifier,
+        detail: `${organismName(r.organism)}${span(r)}${r.db ? `, ${r.db}` : ""}`,
+        ...(thread ? { thread } : {}),
+        run: go(href("/convert", { organism: r.organism, id: r.identifier, from: r.from, to: r.to, db: r.db })),
+      };
+    }),
     {
       id: "recent-clear",
       group: "Recent",
@@ -210,14 +230,15 @@ function recentCommands(recent: readonly Recent[], forget: (r: Recent[]) => void
   ];
 }
 
-const PAGES: [string, string, string][] = [
-  ["/", "Home", "start"],
-  ["/convert", "Convert an identifier", "one examples"],
-  ["/batch", "Convert a list", "batch many examples"],
-  ["/names", "Names of genes", "symbol synonym"],
-  ["/organisms", "Explore Ensembl's history", "stories cases journeys"],
-  ["/method", "Method and accuracy", "benchmarks how"],
-  ["/developers", "The API", "http openapi developers examples"],
+/** The pages, each named as the masthead and the section's tabs name it, with its title as the second line. */
+const PAGES: [string, string, string, string | undefined][] = [
+  ["/", "Home", "start", undefined],
+  ["/convert", "Convert", "one identifier examples", "Convert an identifier"],
+  ["/batch", "A list", "batch many examples convert", "Convert a list"],
+  ["/names", "Names", "genes symbol synonym", "Names, release by release"],
+  ["/organisms", "Explore", "stories cases journeys", "Stories from Ensembl's history"],
+  ["/method", "Method", "benchmarks accuracy how", "How IDTrack answers, and how often it is right"],
+  ["/developers", "API", "http openapi developers examples", "IDTrack over HTTP"],
 ];
 
 /** The pages and views that take an organism, in the organism `named` (each found by its name's words too), for a
@@ -234,11 +255,12 @@ function namedCommands(o: { organism: string; aliases?: readonly string[] }): Co
 
 function pageCommands(organism: string | null, withDocs = true): Command[] {
   return [
-    ...PAGES.map(([path, label, words]) => ({
+    ...PAGES.map(([path, label, words, title]) => ({
       id: `page-${path}`,
       group: "Pages",
       label,
-      words,
+      words: `${words} ${title ?? ""}`,
+      detail: title,
       run: go(withOrganism(path, organism)),
     })),
     {
@@ -391,17 +413,91 @@ function caseCommands(
   }));
 }
 
+/** The language the API page shows its examples in (components/api/CodeTabs.tsx keeps it by this key). */
+const API_LANGUAGE = "idtrack-api-language";
+
 function endpointCommands(
   endpoints: readonly { method: string; path: string; summary: string; id: string }[],
 ): Command[] {
-  return endpoints.map((e) => ({
-    id: `endpoint-${e.method}-${e.path}`,
-    group: "API endpoints",
-    label: `${e.method} ${e.path.replace(/^\/api\/v\d+/, "") || "/"}`,
-    words: `${e.id.replace(/_/g, " ")} ${e.summary} endpoint`,
-    detail: e.summary,
-    run: go(`/developers#${anchorOf(e.method, e.path)}`),
+  return endpoints.flatMap((e) => {
+    const label = `${e.method} ${e.path.replace(/^\/api\/v\d+/, "") || "/"}`;
+    const words = `${e.id.replace(/_/g, " ")} ${e.summary}`;
+    const anchor = anchorOf(e.method, e.path);
+    return [
+      {
+        id: `endpoint-${e.method}-${e.path}`,
+        group: "API endpoints",
+        label,
+        words: `${words} endpoint`,
+        detail: e.summary,
+        run: go(`/developers#${anchor}`),
+      },
+      // Each endpoint's examples, by language: its Examples tab, in that language.
+      ...LANGUAGES.map((l) => ({
+        id: `examples-${l.key}-${e.method}-${e.path}`,
+        group: "API examples",
+        label: `Examples in ${l.label}: ${label}`,
+        words: `${words} example examples code ${l.label}`,
+        detail: e.summary,
+        run: () => {
+          try {
+            window.localStorage.setItem(API_LANGUAGE, l.key);
+          } catch {
+            // Storage off: the page shows its own first language.
+          }
+          go(`/developers#${anchor}/examples`)();
+        },
+      })),
+    ];
+  });
+}
+
+/** A typed year that names no release of the graph: its releases, each opening Convert with that release in its field
+ *  (nothing is converted until the visitor asks). */
+function yearCommands(
+  typed: string,
+  organism: string | null,
+  releases: readonly number[],
+  dates: ReleaseDates,
+): Command[] {
+  const found = organism ? typedYear(dates, releases, typed) : null;
+  if (!found || !organism) return [];
+  return found.releases.map((release) => ({
+    id: `year-${String(release)}`,
+    group: `Releases of ${String(found.year)}: ${found.releases.join(", ")}`,
+    label: `Convert from release ${String(release)}`,
+    words: String(found.year),
+    detail: `in ${organismName(organism)}, the release in the field, nothing converted yet`,
+    run: go(href("/convert", { organism, from: release })),
   }));
+}
+
+/** The journey the home followed in this visit, first among the cases of the graph (lib/hero/visit.ts), opening the
+ *  showcase's own query of it. */
+function visitCommand(organism: string | null, showcase: ShowcaseResponse | null): Command[] {
+  const result = visitJourneyOf(organism);
+  const query = showcase
+    ? [...showcase.journeys, ...showcase.cases].find((j) => j.result === result)?.query
+    : undefined;
+  if (!result || !organism || !query) return [];
+  return [
+    {
+      id: "visit",
+      group: "Cases of this graph",
+      label: "This visit's journey",
+      words: `this visit home journey ${result.query_id}`,
+      detail: result.query_id,
+      thread: result,
+      run: go(
+        convertHref(organism, {
+          ...plainConversion(query.identifier),
+          fromRelease: query.from_release ?? null,
+          toRelease: query.to_release ?? null,
+          finalDatabase: query.final_database ?? null,
+        }),
+      ),
+    },
+  ];
 }
 
 /** An entry's thread at the right of its row: the answer's best path in miniature, 96 by 20 px, in the context's ink
@@ -495,12 +591,17 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       ...pageCommands(organism),
       ...viewCommands(organism),
       ...organismCommands(organisms, organism, choose),
+      ...visitCommand(organism, showcase),
       ...(queries.state === "done" && organism ? caseCommands(queries.answer.data.cases, organism, showcase) : []),
       ...endpointCommands(endpoints),
     ]);
   }, [current, organisms, queries, choose, endpoints, showcase]);
   const named = useMemo(() => new Map(organisms.map((o) => [o.organism, indexed(namedCommands(o))])), [organisms]);
-  const recentEntries = useMemo(() => recentCommands(recent, setRecent), [recent]);
+  const recentEntries = useMemo(
+    () => recentCommands(recent, setRecent, current?.organism ?? null, showcase),
+    [recent, current, showcase],
+  );
+  const { dates } = useReleaseDates();
 
   const commands = useMemo<Command[]>(() => {
     const organism = current?.organism ?? null;
@@ -509,10 +610,11 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     const asked = namedIn(query, organisms);
     const inNamed = asked.organisms.flatMap((o) => named.get(o) ?? []);
     return [
+      ...yearCommands(query, organism, current?.releases ?? [], dates),
       ...ranked(inNamed, [], asked.rest),
       ...ranked(entries, conversionCommands(query, organism, species, showcase), query),
     ];
-  }, [query, current, organisms, named, entries, recentEntries, species, showcase]);
+  }, [query, current, organisms, named, entries, recentEntries, species, showcase, dates]);
 
   // How many entries match, said once typing pauses (not at each keystroke, nor on opening).
   const [said, setSaid] = useState({ query: "", text: "" });

@@ -15,6 +15,7 @@ import type { ConversionResult } from "../src/api/types";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { ErrorPanel } from "../src/components/ErrorPanel";
 import { Link } from "../src/components/ui";
+import { MARK_EDGES, MARK_NODES, MARK_STROKE } from "../src/components/logoPaths";
 import { light, litProps, useLit } from "../src/lib/lit";
 import { navigate, PAGE_TURN, useLocation } from "../src/lib/router";
 import { NO_VOCABULARY } from "../src/lib/vocabulary";
@@ -36,6 +37,7 @@ import { beginWait, WAIT_SHOWN_MS, waitsInHand } from "../src/lib/pending";
 import { PEN_PACE, WET_PX } from "../src/lib/motion";
 import { IN_ONE_GRAPH } from "../src/components/shell/graphPages";
 import { MastWait } from "../src/components/shell/Masthead";
+import { chipName } from "../src/lib/organismNames";
 import { EXIT_MS } from "../src/components/v2/useExit";
 import { description, fixture, ORGANISMS, recorded } from "./fixtures";
 
@@ -490,6 +492,21 @@ describe("a read that failed", () => {
 });
 
 describe("a change of the server's graphs", () => {
+  it("is named in the chip by one rule: its common name; on a phone a name of one word, else the short binomial", () => {
+    expect(chipName("homo_sapiens", false)).toBe("Human");
+    expect(chipName("macaca_mulatta", false)).toBe("Rhesus macaque");
+    expect(chipName("homo_sapiens", true)).toBe("Human");
+    expect(chipName("sus_scrofa", true)).toBe("Pig");
+    expect(chipName("macaca_mulatta", true)).toBe("M. mulatta");
+    expect(chipName("macaca_fascicularis", true)).toBe("M. fascicularis");
+    // An organism without a common name: its binomial, short on a phone.
+    expect(chipName("oryzias_latipes", false)).toBe("Oryzias latipes");
+    expect(chipName("oryzias_latipes", true)).toBe("O. latipes");
+    // The chip's name is never cut with an ellipsis.
+    const css = readFileSync(join(import.meta.dirname, "..", "src", "styles", "masthead.css"), "utf8");
+    expect(css).not.toMatch(/\.org-chip__name \{[^}]*ellipsis/);
+  });
+
   function respond(body: string) {
     return new Response(body, { status: 200, headers: { "content-type": "application/json", "x-request-id": "rid" } });
   }
@@ -988,5 +1005,25 @@ describe("a change of page", () => {
       expect(css).toContain(`:root.page-turning::view-transition-new(${name}):only-child`);
     }
     expect(rule(":root.page-turning .mast")).toMatch(/view-transition-name: masthead/);
+  });
+});
+
+describe("the site's icons", () => {
+  it("are the masthead's mark: the favicon its own nodes and bonds, the manifest's icons the mark at every size", () => {
+    const web = join(import.meta.dirname, "..");
+    const favicon = readFileSync(join(web, "public", "favicon.svg"), "utf8");
+    const circles = [...favicon.matchAll(/<circle cx="(\d+)" cy="(\d+)" r="(\d+)"\/>/g)].map((m) =>
+      [m[1], m[2], m[3]].map(Number),
+    );
+    expect(circles).toEqual(MARK_NODES.map((n) => [...n]));
+    expect(favicon).toContain(`d="${MARK_EDGES}"`);
+    // Only the edges are heavier than the mark's, as far as 16 px needs.
+    const stroke = Number(/stroke-width="(\d+)"/.exec(favicon)?.[1]);
+    expect(stroke).toBeGreaterThan(MARK_STROKE);
+    expect(stroke).toBeLessThanOrEqual(MARK_STROKE * 3);
+    const manifest = JSON.parse(readFileSync(join(web, "public", "site.webmanifest"), "utf8")) as {
+      icons: { src: string }[];
+    };
+    expect(manifest.icons.map((i) => i.src).every((src) => src.endsWith(".png"))).toBe(true);
   });
 });
