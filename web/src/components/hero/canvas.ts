@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 // What the home's pictures and the History tab's lineage field share: the theme's inks read from the page, the watch
 // on the theme, on the element being on screen and on reduced motion; the one decision of the page on how WebGL draws
-// here; the care of a WebGL context that the browser takes away and gives back; and the development clock that steps
-// the pictures' time. One definition of each, so that a rule changes in one place.
+// here (read on the first picture's own context, so that a page holds one live WebGL2 context); the care of a WebGL
+// context that the browser takes away and gives back; and the development clock that steps the pictures' time. One definition of each, so that a rule changes in one place.
 
 export type Rgb = [number, number, number];
 
@@ -11,7 +11,7 @@ export interface Inks {
   ink: Rgb;
   /** The ink of a thread of the context (`--thread-context`): a relative that matters, at 3:1 or more on the paper. */
   context: Rgb;
-  /** The accent (`--accent`): what is live, the pen; in the light theme the hero's travelling light. */
+  /** The accent (`--accent`): what is live, the pen. */
   accent: Rgb;
   paper: Rgb;
   history: Rgb;
@@ -150,9 +150,10 @@ export interface Graphics {
   software: boolean;
 }
 
+/** The page's one decision on WebGL, read once, on the context the first picture asks of its own canvas: a page never
+ *  holds a second live context to decide by (where WebGL draws in software that first context is let go with its
+ *  canvas, and every picture is its still). */
 let graphics: Graphics | null = null;
-/** The small canvas the decision was read on, kept for the page's life: no context is ever given up on purpose. */
-let probeCanvas: HTMLCanvasElement | null = null;
 
 /** The renderer's name a WebGL2 context reports (unmasked where the browser gives it). */
 function rendererOf(gl: WebGL2RenderingContext): string {
@@ -165,20 +166,16 @@ export function softwareRenderer(name: string): boolean {
   return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
 }
 
-/** The page's one decision on WebGL, read once on a canvas of one pixel that is never drawn on screen. */
-export function pageGraphics(): Graphics {
-  if (graphics) return graphics;
-  probeCanvas = document.createElement("canvas");
-  probeCanvas.width = 1;
-  probeCanvas.height = 1;
+/** The WebGL2 context of a picture's canvas, or null; the page's decision read on it where it is the first. */
+function askWebgl(canvas: HTMLCanvasElement, attributes: WebGLContextAttributes): WebGL2RenderingContext | null {
   let gl: WebGL2RenderingContext | null = null;
   try {
-    gl = probeCanvas.getContext("webgl2", { powerPreference: "low-power" });
+    gl = canvas.getContext("webgl2", attributes);
   } catch {
     gl = null;
   }
-  graphics = { webgl2: gl !== null, software: gl !== null && softwareRenderer(rendererOf(gl)) };
-  return graphics;
+  graphics ??= { webgl2: gl !== null, software: gl !== null && softwareRenderer(rendererOf(gl)) };
+  return gl;
 }
 
 /** A new canvas in the place of `canvas` (a canvas keeps the one kind of context it first gave): the old one is let go,
@@ -360,57 +357,58 @@ export function hostPicture<P>(
     element = freshCanvas(element);
     become(still(element));
   };
-  const graphics = pageGraphics();
-  if (!graphics.webgl2 || (graphics.software && !stepped)) {
+  // Once decided, a page that draws in software (or has no WebGL2) asks no canvas for WebGL again.
+  const decided = graphics as Graphics | null;
+  const asked = !decided || (decided.webgl2 && (!decided.software || stepped));
+  const gl = asked ? askWebgl(element, webgl.attributes) : null;
+  if (!gl || (graphics?.software && !stepped)) {
+    // A canvas asked for WebGL is let go, its context with it (a canvas keeps the one kind of context it first gave).
+    if (asked) element = freshCanvas(element);
     become(still(element));
   } else {
-    const gl = element.getContext("webgl2", webgl.attributes);
-    if (!gl) become(still(freshCanvas(element)));
-    else {
-      // A context lost while the programs compile or the picture is built (the browser answers every question of a
-      // lost context with nothing) is not a failure: the picture waits for it to come back, or for `giveUp`.
-      const failed = () => {
-        if (!gl.isContextLost()) toStill();
-      };
-      const begin = () => {
+    // A context lost while the programs compile or the picture is built (the browser answers every question of a
+    // lost context with nothing) is not a failure: the picture waits for it to come back, or for `giveUp`.
+    const failed = () => {
+      if (!gl.isContextLost()) toStill();
+    };
+    const begin = () => {
+      if (ended || gl.isContextLost()) return;
+      let pending: ReturnType<WebglPart<P>["start"]>;
+      try {
+        pending = webgl.start(gl);
+      } catch {
+        failed();
+        return;
+      }
+      const poll = () => {
+        raf = 0;
         if (ended || gl.isContextLost()) return;
-        let pending: ReturnType<WebglPart<P>["start"]>;
+        let picture: Picture<P>;
         try {
-          pending = webgl.start(gl);
+          if (!pending.done()) {
+            raf = requestAnimationFrame(poll);
+            return;
+          }
+          picture = pending.build();
         } catch {
           failed();
           return;
         }
-        const poll = () => {
-          raf = 0;
-          if (ended || gl.isContextLost()) return;
-          let picture: Picture<P>;
-          try {
-            if (!pending.done()) {
-              raf = requestAnimationFrame(poll);
-              return;
-            }
-            picture = pending.build();
-          } catch {
-            failed();
-            return;
-          }
-          become(picture);
-        };
-        raf = requestAnimationFrame(poll);
+        become(picture);
       };
-      stopWatch = watchContext(element, {
-        lost: () => {
-          if (raf) cancelAnimationFrame(raf);
-          raf = 0;
-          inner?.destroy();
-          inner = null;
-        },
-        restored: begin,
-        giveUp: toStill,
-      });
-      begin();
-    }
+      raf = requestAnimationFrame(poll);
+    };
+    stopWatch = watchContext(element, {
+      lost: () => {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        inner?.destroy();
+        inner = null;
+      },
+      restored: begin,
+      giveUp: toStill,
+    });
+    begin();
   }
   made = true;
   // Once destroyed, the host is told nothing more and tells its picture nothing more (a resize or a repaint asked for

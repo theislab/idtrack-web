@@ -30,6 +30,7 @@ import {
   flatFrame,
   frameOf,
   LIGHT_RAMP,
+  litCount,
   paletteOf,
   pickAt,
   placeOf,
@@ -56,12 +57,12 @@ import { failureWords } from "../src/lib/hero/failure";
 import { journeyReleases } from "../src/lib/hero/journey";
 import { planOf } from "../src/lib/useRequest";
 import {
-  COHORT_EASE,
   DOT_FLOATS,
   EDGE_FLOATS,
   idAt,
   layoutLineages,
-  MAX_OPEN,
+  litLines,
+  type LineageLayout,
   SEGMENT_FLOATS,
   simplified,
 } from "../src/lib/hero/lineageLayout";
@@ -91,9 +92,26 @@ const lineages: LineagesResponse = {
   edges: [[0, 1, 11, 12, 0.9]],
 };
 
+/** The outline of a layout is its data: at every release the drawn height of the field (from its top edge to its
+ *  bottom edge) over the widest equals the count of ids alive there over the widest, within one line; and the top
+ *  half's height over the widest is that side's count alive over the widest, within one line. */
+function expectOutlineIsCounts(layout: LineageLayout): void {
+  const n = layout.releases.length;
+  for (let k = 0; k < n; k++) {
+    const ys = [...(layout.columns[k] ?? [])].map((i) => layout.y[i * n + k] ?? 0);
+    const alive = ys.length;
+    const above = ys.filter((v) => v < 0).length;
+    const top = alive ? Math.min(...ys) - 0.5 / layout.widest : 0;
+    const bottom = alive ? Math.max(...ys) + 0.5 / layout.widest : 0;
+    expect(Math.abs((bottom - top) * layout.widest - alive)).toBeLessThanOrEqual(1);
+    expect(Math.abs(-Math.min(0, layout.top[k] ?? 0) * layout.widest - above)).toBeLessThanOrEqual(1);
+  }
+}
+
 describe("the lineages' layout", () => {
   it("stands each release's active ids on one side of the centre, oldest nearest it, and draws only what the api says", () => {
     const layout = layoutLineages(lineages, [12]);
+    expectOutlineIsCounts(layout);
     // The column of each release holds exactly its active ids.
     expect(layout.columns.map((c) => [...c].sort())).toEqual([
       [0, 2],
@@ -131,8 +149,11 @@ describe("the lineages' layout", () => {
     // A grain carries its id's phase too.
     expect(layout.dots[2]).toBeCloseTo(layout.segments[first * SEGMENT_FLOATS + 5] ?? -2);
     // The edges and grains the light reaches are those of the lines that carry it (here every line).
-    expect(layout.pulseEdges.length).toBe(EDGE_FLOATS);
-    expect(layout.pulseDots.length).toBe(layout.dots.length);
+    const lit = litLines(layout, layout.shown);
+    expect(lit.edges.length).toBe(EDGE_FLOATS);
+    expect(lit.dots.length).toBe(layout.dots.length);
+    // A line that carries no light brings none to its edges or grains.
+    expect(litLines(layout, 0).edges.length).toBe(0);
     // The one edge is no fan: drawn at its full weight at any size.
     expect([...layout.edgeRole]).toEqual([0]);
     expect([...layout.fanGaps]).toEqual([0, 0, 0, 0]);
@@ -150,6 +171,7 @@ describe("the lineages' layout", () => {
       edges: Array.from({ length: n - 1 }, (_, i) => [0, i + 1, 11, 12, null]),
     };
     const layout = layoutLineages(crowded);
+    expectOutlineIsCounts(layout);
     expect(layout.counts.fans).toBe(n - 1);
     expect(layout.fanGaps[1]).toBe(n - 1);
     // The fan out of G0: its two outermost curves are its outer ones, the rest inner.
@@ -171,7 +193,7 @@ describe("the lineages' layout", () => {
     );
   });
 
-  it("orders a cohort's families by a hash, and opens a cohort from the outline's edge over its first releases", () => {
+  it("orders a cohort's families by a hash, and stands every id in its own row from its first release (no cone)", () => {
     // Twenty single-id families born at 10 (the showcase's the first four), and forty born together at 12.
     const ids = 60;
     const body: LineagesResponse = {
@@ -202,8 +224,9 @@ describe("the lineages' layout", () => {
           Math.sign((before[a] ?? 0) - (before[a - 1] ?? 0)),
         );
     }
-    // The cohort of 12 opens over its first releases from the edge of the ids already there: at 12 it takes at most
-    // MAX_OPEN of the field's height beyond them (and the first release's cohort the same, from the centre).
+    // The cohort of 12 stands at its own rows from 12, and the first release's ids at theirs from the first release:
+    // the outline is the count alive at every release, never a cone that opens over the releases after.
+    expectOutlineIsCounts(layout);
     const reach = (k: number, from: number, to: number) =>
       Math.max(
         0,
@@ -211,13 +234,9 @@ describe("the lineages' layout", () => {
           .filter((i) => i >= from && i < to)
           .map((i) => Math.abs(layout.y[i * n + k] ?? 0)),
       );
-    expect(reach(2, 20, ids) - reach(2, 0, 20)).toBeLessThanOrEqual(MAX_OPEN + 1 / layout.widest);
+    expect(reach(0, 0, 20)).toBeCloseTo(reach(1, 0, 20));
+    expect(reach(2, 20, ids)).toBeCloseTo(reach(3, 20, ids));
     expect(reach(2, 20, ids)).toBeGreaterThan(reach(2, 0, 20));
-    const own = (k: number) => reach(k, 20, ids) - reach(k, 0, 20);
-    expect(own(3) - own(2)).toBeLessThanOrEqual(MAX_OPEN + 1 / layout.widest);
-    expect(own(3)).toBeGreaterThan(own(2));
-    expect(COHORT_EASE).toBe(2);
-    expect(reach(0, 0, 20)).toBeLessThan(reach(1, 0, 20));
     // The outermost line's edge is `top`, half a line out.
     for (let k = 0; k < n; k++) {
       const ys = [...(layout.columns[k] ?? [])].map((i) => layout.y[i * n + k] ?? 0);
@@ -238,12 +257,46 @@ describe("the lineages' layout", () => {
     expect(drawn(layout.lines.all)).toBeGreaterThan(0);
     expect(drawn(layout.lines.focal)).toBeGreaterThan(0);
     expect(drawn(layout.lines.focal)).toBeLessThan(drawn(layout.lines.all));
-    expect(drawn(layout.lines.pulses)).toBeGreaterThan(0);
+    expect(drawn(litLines(layout, 2).lines)).toBeGreaterThan(0);
   });
 });
 
 describe("the lineages' field", () => {
   const frame: FieldFrame = { far: { x: 40, top: 600, bottom: 760 }, near: { x: 1400, top: 200, bottom: 760 } };
+
+  it("lights as many lines as the field is tall, so that the share of its ink that moves is the same at any size", () => {
+    // A graph of many lines: the lights grow with the field's mean height, a phone's field as a wide screen's.
+    const many = layoutLineages({
+      ...lineages,
+      genes: 5000,
+      ids: Array.from({ length: 5000 }, (_, i) => `G${String(i)}`),
+      family_starts: Array.from({ length: 5000 }, (_, i) => i),
+      active: Array.from({ length: 5000 }, () => [[10, 13]]),
+      versions: Array.from({ length: 5000 }, () => []),
+      edges: [],
+    });
+    const wide = flatFrame(0, 1300, 300, 700);
+    const phone = flatFrame(0, 360, 500, 700);
+    expect(litCount(many, wide) / 400).toBeCloseTo(litCount(many, phone) / 200, 1);
+    expect(litCount(many, phone)).toBeLessThan(litCount(many, wide));
+    // The mean height of a plane in perspective, not its near end's.
+    expect(litCount(many, frame)).toBeLessThan(litCount(many, flatFrame(40, 1400, 200, 760)));
+    expect(litCount(many, frame)).toBeGreaterThan(litCount(many, flatFrame(40, 1400, 600, 760)));
+    // A sample whose ids are each active over half the axis fills its field half as much at once: twice the lights.
+    const halves = layoutLineages({
+      ...lineages,
+      genes: 5000,
+      ids: Array.from({ length: 5000 }, (_, i) => `G${String(i)}`),
+      family_starts: Array.from({ length: 5000 }, (_, i) => i),
+      active: Array.from({ length: 5000 }, (_, i) => (i % 4 < 2 ? [[10, 11]] : [[12, 13]])),
+      versions: Array.from({ length: 5000 }, () => []),
+      edges: [],
+    });
+    expect(halves.widest).toBe(many.widest / 2);
+    expect(litCount(halves, phone)).toBe(2 * litCount(many, phone));
+    // Never more lights than lines.
+    expect(litCount(layoutLineages(lineages), wide)).toBe(4);
+  });
 
   it("is a plane in perspective by default: the ends where the frame says, the foot level, the inverse its inverse", () => {
     expect(placeOf(frame, 0, -0.5)).toEqual({ x: 40, y: 600 });
@@ -842,15 +895,58 @@ describe("how a picture is drawn", () => {
     const canvas = document.createElement("canvas");
     canvas.width = 800;
     const start = vi.fn();
-    const still = recorder("canvas2d", canvas);
-    const picture = canvasModule.hostPicture<number>(canvas, { attributes: {}, start }, () => still.picture, false);
+    document.body.append(canvas);
+    const picture = canvasModule.hostPicture<number>(
+      canvas,
+      { attributes: {}, start },
+      (c) => recorder("canvas2d", c).picture,
+      false,
+    );
     expect(picture.mode).toBe("canvas2d");
     expect(start).not.toHaveBeenCalled();
-    // Only the probe of one pixel was asked for WebGL2, once for the page.
-    expect(asked).toEqual(["webgl2:1"]);
-    expect(canvasModule.pageGraphics()).toEqual({ webgl2: true, software: true });
+    // The decision is read on the picture's own canvas, once for the page: no second canvas holds a context to decide
+    // by, and the canvas asked is let go (the still draws on another in its place).
+    expect(asked).toEqual(["webgl2:800"]);
+    expect(canvas.isConnected).toBe(false);
+    expect(picture.element).not.toBe(canvas);
+    const other = document.createElement("canvas");
+    canvasModule.hostPicture<number>(
+      other,
+      { attributes: {}, start },
+      () => recorder("canvas2d", other).picture,
+      false,
+    );
+    expect(asked).toEqual(["webgl2:800"]);
+    picture.element.remove();
     expect(softwareRenderer("llvmpipe (LLVM 15.0.7, 256 bits)")).toBe(true);
     expect(softwareRenderer("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)")).toBe(false);
+  });
+
+  it("holds one live WebGL2 context on a page that draws by a GPU: the picture's own", async () => {
+    vi.resetModules();
+    const contexts: string[] = [];
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
+      this: HTMLCanvasElement,
+      kind: string,
+    ) {
+      if (kind === "webgl2") contexts.push(String(this.width));
+      return kind === "webgl2" ? fakeGl(this, "ANGLE (NVIDIA GeForce)") : null;
+    } as never);
+    const canvasModule = await import("../src/components/hero/canvas");
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    const start = vi.fn(() => ({ done: () => false, build: () => recorder("webgl2", canvas).picture }));
+    const picture = canvasModule.hostPicture<number>(
+      canvas,
+      { attributes: {}, start },
+      () => recorder("canvas2d", canvas).picture,
+      false,
+    );
+    expect(contexts).toEqual(["640"]);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(picture.element).toBe(canvas);
+    picture.destroy();
   });
 
   it("builds itself again on a context given back, and draws its still where none comes back within 2 s", () => {
@@ -1238,13 +1334,31 @@ describe("what makes a visitor return", () => {
 });
 
 describe("the lineages' still on a 2D canvas", () => {
-  it("is inked before its room is measured without drawing, then drawn coarse and whole, its words with the first pixels", async () => {
-    vi.resetModules();
-    vi.useFakeTimers();
-    vi.stubGlobal(
-      "requestAnimationFrame",
-      (f: FrameRequestCallback) => setTimeout(() => f(0), 16) as unknown as number,
-    );
+  /** A 2D context that records what is written: each band of rows put, each scaled drawing, each move of the bitmap. */
+  function recorded() {
+    const puts: string[] = [];
+    const stub = {
+      setTransform: () => undefined,
+      clearRect: () => undefined,
+      putImageData: (...args: unknown[]) => puts.push(`put ${typeof args[6] === "number" ? String(args[6]) : "all"}`),
+      drawImage: (...args: unknown[]) => puts.push(args.length === 3 ? `moved ${String(args[1])}` : "scaled"),
+      getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+      save: () => undefined,
+      restore: () => undefined,
+      stroke: () => undefined,
+      globalCompositeOperation: "source-over",
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (kind: string) {
+      return kind === "2d" ? stub : null;
+    } as never);
+    return puts;
+  }
+  const frames = () => {
+    let raf = 0;
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => {
+      raf++;
+      return setTimeout(() => f(0), 16) as unknown as number;
+    });
     vi.stubGlobal("cancelAnimationFrame", (h: number) => clearTimeout(h));
     vi.stubGlobal(
       "ImageData",
@@ -1258,21 +1372,14 @@ describe("the lineages' still on a 2D canvas", () => {
         }
       },
     );
-    const puts: string[] = [];
-    const stub = {
-      setTransform: () => undefined,
-      clearRect: () => undefined,
-      putImageData: () => puts.push("put"),
-      drawImage: () => puts.push("scaled"),
-      getImageData: () => ({ data: new Uint8ClampedArray(4) }),
-      putImageDataScaled: () => undefined,
-      save: () => undefined,
-      restore: () => undefined,
-      stroke: () => undefined,
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (kind: string) {
-      return kind === "2d" ? stub : null;
-    } as never);
+    return () => raf;
+  };
+
+  it("is inked before its room is measured without drawing, then drawn coarse and whole, its words with the first pixels", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    frames();
+    const puts = recorded();
     const { createField: make } = await import("../src/components/hero/field");
     const layer = document.createElement("div");
     const word = document.createElement("span");
@@ -1280,7 +1387,7 @@ describe("the lineages' still on a 2D canvas", () => {
     word.style.opacity = "0";
     layer.append(word);
     const painted = vi.fn();
-    const field = make(document.createElement("canvas"), layoutLineages(lineages), { reduced: false, layer, painted });
+    const field = make(document.createElement("canvas"), layoutLineages(lineages), { reduced: true, layer, painted });
     expect(field.mode).toBe("canvas2d");
     expect(() => {
       field.setColours(lightInks);
@@ -1289,12 +1396,54 @@ describe("the lineages' still on a 2D canvas", () => {
     expect(puts).toEqual([]);
     field.resize(800, 400, flatFrame(10, 790, 10, 390));
     vi.advanceTimersByTime(5000);
-    // The coarse whole picture first (put on a canvas of its own and drawn scaled), then the field at its own
-    // resolution, in place.
-    expect(puts).toEqual(["put", "scaled", "put"]);
+    // The coarse whole picture first (its bands put on a canvas of its own and drawn scaled), then the field at its
+    // own resolution, in place, by bands of at most 32 rows.
+    const scaled = puts.indexOf("scaled");
+    expect(scaled).toBeGreaterThan(0);
+    expect(puts.slice(0, scaled).every((p) => p.startsWith("put "))).toBe(true);
+    const fine = puts.slice(scaled + 1);
+    expect(fine.length).toBeGreaterThan(1);
+    expect(fine.every((p) => /^put \d+$/.test(p) && Number(p.slice(4)) <= 32)).toBe(true);
     expect(painted).toHaveBeenCalledTimes(1);
     expect(word.style.opacity).toBe("1");
     expect(field.stats().frames).toBe(1);
+    // Held once drawn: no size (its tab hidden), or the same size and place, draws nothing again.
+    const before = puts.length;
+    field.resize(0, 0, flatFrame(0, 0, 0, 0));
+    field.resize(800, 400, flatFrame(10, 790, 10, 390));
+    vi.advanceTimersByTime(5000);
+    expect(puts.length).toBe(before);
+    // A pan along time moves the bitmap held at once, and the still is drawn again once the pan rests.
+    field.resize(800, 400, flatFrame(-30, 750, 10, 390));
+    expect(puts.at(-1)).toBe("moved -40");
+    vi.advanceTimersByTime(100);
+    field.resize(800, 400, flatFrame(-50, 730, 10, 390));
+    expect(puts.at(-1)).toBe("moved -20");
+    vi.advanceTimersByTime(5000);
+    expect(puts.length).toBeGreaterThan(before + 4);
+    expect(field.stats().frames).toBe(2);
+    field.destroy();
+  });
+
+  it("bounds each slice of its work by the clock inside its units, the coarse drawing in one slice", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const rafs = frames();
+    recorded();
+    // A clock that runs 2 ms at each reading: every slice ends after a few units of work.
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => (now += 2));
+    const { createField: make } = await import("../src/components/hero/field");
+    const field = make(document.createElement("canvas"), layoutLineages(lineages), { reduced: true });
+    field.setColours(lightInks);
+    field.resize(800, 400, flatFrame(10, 790, 10, 390));
+    vi.advanceTimersByTime(16);
+    const coarse = rafs();
+    // The first frame drew the whole coarse picture (the stats count only whole drawings at their own resolution).
+    expect(field.stats().frames).toBe(0);
+    vi.advanceTimersByTime(60_000);
+    expect(field.stats().frames).toBe(1);
+    expect(rafs() - coarse).toBeGreaterThan(20);
     field.destroy();
   });
 });
