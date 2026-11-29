@@ -769,9 +769,3 @@ export function brokenScale(
   };
   return { at, length };
 }
-
-/** Where a reveal's front stands as its light travels: past the release read (`start`) in the walk's direction, as far
- *  as the light has come (the farthest so far, so the front never goes back where the light turns across lanes). */
-export function revealFront(start: number, light: number, farthest: number, back: boolean): number {
-  return back ? Math.min(start, light, farthest) : Math.max(start, light, farthest);
-}

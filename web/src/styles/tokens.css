@@ -135,6 +135,34 @@
   --elev-1: 0 1px 2px rgb(14 17 22 / 4%), 0 8px 24px rgb(14 17 22 / 6%);
   --elev-2: 0 2px 6px rgb(14 17 22 / 6%), 0 16px 40px rgb(14 17 22 / 12%);
   --elev-3: 0 4px 12px rgb(14 17 22 / 8%), 0 32px 80px rgb(14 17 22 / 18%);
+
+  /* The hand of the piece (DESIGN.md, "The direction"): three weights of line and no other; the ink of a thread of the
+     context (an id that is not on the path followed), solid, at 3:1 or more on the paper, the surfaces and the bands
+     (tests/palette.test.ts); the pen, the one point of light that draws a path once (components/figure/usePen.ts):
+     in light a disc of the accent with a halo of the paper, in dark a white disc with a glow of the accent; its pace
+     along a path, and the bounds of a draw's length (lib/motion.ts holds the same numbers for the script). */
+  --thread-1: 1px;
+  --thread-2: 1.5px;
+  --thread-3: 3px;
+  --thread-context: #7f858c;
+  --pen: var(--accent);
+  --pen-halo: var(--paper);
+  --pen-glow: transparent;
+  --pen-pace: 900;
+  --dur-draw-min: 700ms;
+  --dur-draw-max: 1600ms;
+
+  /* The grid and the rhythm (DESIGN.md, "Tidiness"): twelve columns with 24 px between; a unit of 8 px; a page's
+     title 48 px under the masthead or the section's tabs, its lede 12 px under it, the first element 32 px under that,
+     48 px between a plate and the next block, 96 px between sections (64 px on a phone). */
+  --grid-columns: 12;
+  --grid-gap: 24px;
+  --unit: 8px;
+  --rhythm-title: 48px;
+  --rhythm-lede: 12px;
+  --rhythm-first: 32px;
+  --rhythm-block: 48px;
+  --rhythm-section: 96px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -144,12 +172,20 @@
     --dur-3: 0ms;
     --dur-4: 0ms;
     --dur-exit: 0ms;
+    --dur-draw-min: 0ms;
+    --dur-draw-max: 0ms;
   }
 }
 
 @media (max-width: 860px) {
   :root {
     --masthead-height: 56px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --rhythm-section: 64px;
   }
 }
 
@@ -199,6 +235,10 @@
     --elev-1: 0 0 0 1px rgb(255 255 255 / 4%), 0 8px 24px rgb(0 0 0 / 35%);
     --elev-2: 0 0 0 1px rgb(255 255 255 / 6%), 0 16px 40px rgb(0 0 0 / 50%);
     --elev-3: 0 0 0 1px rgb(255 255 255 / 7%), 0 32px 80px rgb(0 0 0 / 60%);
+    --thread-context: #6b727c;
+    --pen: #ffffff;
+    --pen-halo: transparent;
+    --pen-glow: var(--accent);
   }
 }
 
@@ -238,5 +278,9 @@
     --elev-1: 0 0 0 1px rgb(255 255 255 / 4%), 0 8px 24px rgb(0 0 0 / 35%);
     --elev-2: 0 0 0 1px rgb(255 255 255 / 6%), 0 16px 40px rgb(0 0 0 / 50%);
     --elev-3: 0 0 0 1px rgb(255 255 255 / 7%), 0 32px 80px rgb(0 0 0 / 60%);
+    --thread-context: #6b727c;
+    --pen: #ffffff;
+    --pen-halo: transparent;
+    --pen-glow: var(--accent);
   }
 }

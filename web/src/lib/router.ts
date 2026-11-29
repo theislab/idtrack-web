@@ -1,14 +1,100 @@
 // A small router over the History api: the page's state lives in its address, so every view can be linked to,
 // bookmarked and reloaded.
-import { useSyncExternalStore } from "react";
+//
+// A change of page is one view transition where the browser has the View Transitions API (DESIGN.md, "How the page
+// behaves"): the new page fades in over the old (200 ms), and at most two elements are carried from the old page to
+// the new by their names, besides the root: the release rule of a page's first plate (`release-rule`, the line that
+// continues: time stays, the view of it changes) and the drawing a press opened (`path`: a sketch that grows into the
+// answer's drawing; `field`: a strip that becomes its field), 320 ms. One helper gives the names (`useViewName`,
+// `nameView`), to one element each. Without the API, under reduced motion, or in a hidden tab, the page changes at
+// once, and nothing depends on the transition.
+import { useCallback, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { reducedMotion } from "./motion";
 
 const CHANGE = "idtrack:navigate";
 
+/** The names a view transition carries from one page to the next. */
+export type ViewName = "release-rule" | "path" | "field";
+
+/** The element that holds each name now (one each: a name held twice would void the transition). */
+const holders = new Map<ViewName, HTMLElement | SVGElement>();
+
+function setName(element: HTMLElement | SVGElement, name: ViewName | null): void {
+  // Set through the element's style object (never a style attribute written in the page, which its policy forbids).
+  if (name) element.style.setProperty("view-transition-name", name);
+  else element.style.removeProperty("view-transition-name");
+}
+
+/** Give `name` to `element` for the next transition (a press on a sketch, just before it navigates): whoever held
+ *  it gives it up. */
+export function nameView(element: HTMLElement | SVGElement | null, name: ViewName): void {
+  if (!element) return;
+  const held = holders.get(name);
+  if (held && held !== element) setName(held, null);
+  holders.set(name, element);
+  setName(element, name);
+}
+
+/** A ref that holds `name` for its element while it is on the page and `active`; the first element to ask keeps it
+ *  until it goes (a page's first plate keeps `release-rule`). */
+export function useViewName(name: ViewName, active = true): (element: HTMLElement | SVGElement | null) => () => void {
+  return useCallback(
+    (element: HTMLElement | SVGElement | null) => {
+      const held = holders.get(name);
+      if (element && active && !held?.isConnected) {
+        holders.set(name, element);
+        setName(element, name);
+      }
+      return () => {
+        if (element && holders.get(name) === element) {
+          holders.delete(name);
+          setName(element, null);
+        }
+      };
+    },
+    [name, active],
+  );
+}
+
+type Transitioning = Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } };
+
+/** Run a change of page as a view transition where it can be one; at once otherwise. While it runs the root is
+ *  marked (`page-turning`), so the page's own crossfade (app.css) is told from the theme's (masthead.css). */
+function asTransition(update: () => void): void {
+  const view = document as Transitioning;
+  if (typeof view.startViewTransition !== "function" || reducedMotion() || document.visibilityState !== "visible") {
+    update();
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.add("page-turning");
+  const transition = view.startViewTransition(() => {
+    // The new page must be in the document when the transition's update returns: React draws it at once here.
+    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the transition pictures the page drawn in its update
+    flushSync(update);
+  });
+  void transition.finished.finally(() => {
+    root.classList.remove("page-turning");
+  });
+}
+
+/** Whether a change of address is another page (its path), not another state of the same page. */
+let pathBefore = typeof window === "undefined" ? "" : window.location.pathname;
+
 function subscribe(callback: () => void): () => void {
-  window.addEventListener("popstate", callback);
+  // Back and Forward: the browser has changed the address; the page follows it in the same transition as a press.
+  const onPop = () => {
+    const now = window.location.pathname;
+    const otherPage = now !== pathBefore;
+    pathBefore = now;
+    if (otherPage) asTransition(callback);
+    else callback();
+  };
+  window.addEventListener("popstate", onPop);
   window.addEventListener(CHANGE, callback);
   return () => {
-    window.removeEventListener("popstate", callback);
+    window.removeEventListener("popstate", onPop);
     window.removeEventListener(CHANGE, callback);
   };
 }
@@ -28,15 +114,23 @@ export function useLocation(): Location {
 
 /** Go to an address. Another page (another path) starts at its top, as a page that loads does, unless the address
  *  names a place on it (a fragment, brought into view once drawn); another state of the same page (its query) keeps
- *  the reader's place; Back and Forward keep the browser's own. */
-export function navigate(to: string, options: { replace?: boolean } = {}): void {
+ *  the reader's place; Back and Forward keep the browser's own. Another page arrives in a view transition, and so does
+ *  another state of the same page where the caller asks (`transition`: a press that opens a thread, an example that
+ *  becomes its answer, after `nameView(sketch, "path")`). */
+export function navigate(to: string, options: { replace?: boolean; transition?: boolean } = {}): void {
   if (to === snapshot()) return;
   const before = window.location.pathname;
-  if (options.replace) window.history.replaceState(null, "", to);
-  else window.history.pushState(null, "", to);
   const after = new URL(to, window.location.href);
-  if (after.pathname !== before && !after.hash && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
-  window.dispatchEvent(new Event(CHANGE));
+  const go = () => {
+    if (options.replace) window.history.replaceState(null, "", to);
+    else window.history.pushState(null, "", to);
+    pathBefore = after.pathname;
+    if (after.pathname !== before && !after.hash && window.scrollY > 0)
+      window.scrollTo({ top: 0, behavior: "instant" });
+    window.dispatchEvent(new Event(CHANGE));
+  };
+  if (after.pathname !== before || options.transition) asTransition(go);
+  else go();
 }
 
 /** An address from a path and parameters; empty values are left out. */

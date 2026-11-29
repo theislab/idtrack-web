@@ -304,19 +304,19 @@
 .case-sketch__end--weak {
   fill: var(--surface);
   stroke: var(--ink-2);
-  stroke-width: 1.2;
+  stroke-width: var(--thread-1);
 }
 
 .case-sketch__empty {
   fill: var(--surface);
   stroke: var(--ink-3);
-  stroke-width: 1.2;
+  stroke-width: var(--thread-1);
   stroke-dasharray: 2 1.5;
 }
 
 .case-sketch__refused line {
   stroke: var(--ink-2);
-  stroke-width: 1.4;
+  stroke-width: var(--thread-2);
 }
 
 /* The best path's change of stable id: a step from one lane to the next. */
@@ -327,18 +327,18 @@
 
 .case-sketch__cap {
   stroke: var(--ink-1);
-  stroke-width: 1.6;
+  stroke-width: var(--thread-2);
 }
 
 .case-sketch__stop {
   stroke: var(--ink-1);
-  stroke-width: 1.6;
+  stroke-width: var(--thread-2);
 }
 
 .case-sketch__gene {
   fill: var(--fig-ground);
   stroke: var(--ink-1);
-  stroke-width: 1.3;
+  stroke-width: var(--thread-2);
 }
 
 /* A name with another meaning: the releases at which it names the answer's gene (ink), and, pale with an outline that
@@ -558,7 +558,7 @@
 .jr-arrowhead {
   fill: none;
   stroke: var(--ink-1);
-  stroke-width: 1.3;
+  stroke-width: var(--thread-2);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -611,7 +611,7 @@
    is a short tick on the bands' head, in its step's hue, on the line named in the gutter. */
 .jr-event__tick {
   stroke: var(--hue-history);
-  stroke-width: 1.6;
+  stroke-width: var(--thread-2);
   stroke-linecap: round;
 }
 
@@ -620,7 +620,7 @@
 }
 
 .jr-event.is-lit .jr-event__tick {
-  stroke-width: 2.4;
+  stroke-width: var(--thread-3);
 }
 
 .jr-events__name {
@@ -670,13 +670,13 @@
 /* A journey's line, one segment per stable id: the tone alternates where the id changes. */
 .journeys__svg .jr-line--b,
 .fig-swatch .jr-line--b {
-  fill: var(--ink-3);
+  stroke: var(--ink-3);
 }
 
 /* The stubs of a split or a merge: a short line in the event's hue for each other id. */
 .jr-fork {
   stroke: var(--hue-event);
-  stroke-width: 1.1;
+  stroke-width: var(--thread-1);
   stroke-linecap: round;
 }
 
@@ -689,12 +689,12 @@
 .jr-same {
   fill: none;
   stroke: var(--ink-2);
-  stroke-width: 1.2;
+  stroke-width: var(--thread-1);
 }
 
 /* A journey read and answered at one release: the crossing between the databases, dashed. */
 .jr-crossing {
-  stroke-width: 1.4;
+  stroke-width: var(--thread-2);
 }
 
 /* While the journeys are on their way: what the figure waits for, centred over its frame. */
@@ -724,7 +724,7 @@
 
 /* A bridge: dashed on its row, from the id two genes carry to where it lands. */
 .jr-bridge {
-  stroke-width: 1.4;
+  stroke-width: var(--thread-2);
 }
 
 /* A set's words: a sentence on the paper above its block. */
@@ -844,7 +844,7 @@
 .fig-product__line {
   fill: none;
   stroke: var(--ink-2);
-  stroke-width: 1.2;
+  stroke-width: var(--thread-1);
 }
 
 .fig-product__end {
@@ -865,17 +865,15 @@
   fill: none;
   stroke: var(--ink-1);
   stroke-width: 1.5;
-  transition: cy 300ms var(--ease-in-out);
 }
 
-/* The cursor, its ring and the veil move as one group; the ring also glides between lanes. */
+/* The cursor, its ring and the veil move as one group along the time axis; between lanes the ring stands at once. */
 .replay__marks {
   transition: transform 300ms var(--ease-in-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .replay__marks,
-  .replay__ring {
+  .replay__marks {
     transition: none;
   }
 }

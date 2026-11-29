@@ -30,6 +30,7 @@ import {
   type Answer,
 } from "../api/client";
 import { loadStore } from "./loadStore";
+import { beginWait } from "./pending";
 
 /** The longest wait of `Retry-After` after which a read is asked again by itself (longer: the person decides). */
 const AUTO_RETRY_MAX_SECONDS = 120;
@@ -126,26 +127,32 @@ export function useRequest<T>(
   useEffect(() => {
     if (key === null) return;
     const controller = new AbortController();
-    latest.current(controller.signal, attempt > 0).then(
-      (answer) => {
-        if (controller.signal.aborted) return;
-        streak.current = { key, failures: 0 };
-        // What an answer draws (a figure's model, a long table) is drawn as a transition: the page keeps answering a
-        // press or a key while it is made.
-        startTransition(() => {
-          setSettled({ key, attempt, state: { state: "done", answer } });
-        });
-      },
-      (error: unknown) => {
-        if (controller.signal.aborted || isAbort(error)) return;
-        const failure = asRequestError(error);
-        const failures = (streak.current.key === key ? streak.current.failures : 0) + 1;
-        streak.current = { key, failures };
-        plans.set(failure, planOf(failure, failures));
-        setSettled({ key, attempt, state: { state: "failed", error: failure } });
-      },
-    );
+    // A request in hand is a wait of the page (lib/pending.ts): the masthead says so once it is older than 150 ms.
+    const done = beginWait();
+    latest
+      .current(controller.signal, attempt > 0)
+      .finally(done)
+      .then(
+        (answer) => {
+          if (controller.signal.aborted) return;
+          streak.current = { key, failures: 0 };
+          // What an answer draws (a figure's model, a long table) is drawn as a transition: the page keeps answering a
+          // press or a key while it is made.
+          startTransition(() => {
+            setSettled({ key, attempt, state: { state: "done", answer } });
+          });
+        },
+        (error: unknown) => {
+          if (controller.signal.aborted || isAbort(error)) return;
+          const failure = asRequestError(error);
+          const failures = (streak.current.key === key ? streak.current.failures : 0) + 1;
+          streak.current = { key, failures };
+          plans.set(failure, planOf(failure, failures));
+          setSettled({ key, attempt, state: { state: "failed", error: failure } });
+        },
+      );
     return () => {
+      done();
       controller.abort();
     };
   }, [key, attempt, latest]);

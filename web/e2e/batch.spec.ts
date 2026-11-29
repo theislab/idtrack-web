@@ -588,8 +588,8 @@ test("Names: the name question is asked at a release, which is marked on the lan
   await page.getByRole("button", { name: "Find genes" }).click();
   await expect(page).toHaveURL(new RegExp(`release=${String(top)}`));
   await expect(page.locator(".names-verdict").first()).toContainText(`at release ${String(top)}`);
-  // The lanes' key is the caption's Key card.
-  await page.getByRole("button", { name: "Key: reading the lanes" }).click();
+  // The lanes' key is the plate's Key card, on its signature line.
+  await page.getByRole("button", { name: "Key of the figure" }).click();
   await expect(page.locator(".names-legend")).toContainText("the release asked");
   await page.keyboard.press("Escape");
   expect(asked).toEqual([String(top)]);

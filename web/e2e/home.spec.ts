@@ -8,7 +8,8 @@ import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
 import { convolutedAnswers } from "../src/lib/hero/cordsModel";
-import { examplesOf, pathSketch } from "../src/lib/home/examples";
+import { examplesOf } from "../src/lib/home/examples";
+import { sketchOf } from "../src/lib/path/sketch";
 import { convertUrl, data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
 
 async function showcaseOf(page: Page, organism: string): Promise<ShowcaseResponse> {
@@ -262,9 +263,9 @@ test("the examples are journeys of the showcase that travel, each named by what 
     for (const fact of e.facts) expect(visible.replace(e.title, "")).not.toContain(fact.text);
     for (const fact of e.facts) await expect(button).toHaveAccessibleDescription(new RegExp(`${fact.text}: `));
     // The sketch: one lane per stable id of the best path, about 240 by 60 px, its two end releases written.
-    const sketch = pathSketch(e.result);
-    await expect(button.locator(".convert-example__lane")).toHaveCount(sketch?.lanes.length ?? 0);
-    const box = await button.locator(".convert-example__sketch").boundingBox();
+    const sketch = sketchOf(e.result);
+    await expect(button.locator(".sketch__lane")).toHaveCount(sketch?.lanes.length ?? 0);
+    const box = await button.locator(".sketch").boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(isPhone(info) ? 200 : 236);
     expect(box?.height).toBeGreaterThanOrEqual(isPhone(info) ? 50 : 58);
     if (sketch) await expect(button.locator(".convert-example__ends")).toHaveText(`${sketch.first}${sketch.last}`);

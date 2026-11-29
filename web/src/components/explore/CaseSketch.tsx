@@ -200,7 +200,7 @@ function Ended({
   return (
     <g className="case-sketch__ended">
       {inView.map(([a, b]) => (
-        <GeneBar key={a} x0={scale.x(a - 0.5) + 1} x1={scale.x(b + 0.5) - 1} y={y} size="thin" />
+        <GeneBar key={a} x0={scale.x(a - 0.5) + 1} x1={scale.x(b + 0.5) - 1} y={y} weight={2} />
       ))}
       {life ? null : <line x1={scale.x(from)} x2={capX} y1={y} y2={y} className="case-sketch__stop" />}
       <line x1={capX} x2={capX} y1={y - 5} y2={y + 5} className="case-sketch__cap" />
@@ -347,7 +347,7 @@ function BestLanes({ segments, laneY }: { segments: readonly LaneSegment[]; lane
   return (
     <g className="case-sketch__lanes">
       {segments.map((sg, k) => (
-        <GeneBar key={k} x0={sg.x0} x1={sg.x1} y={laneY(sg.lane)} size="thin" strong />
+        <GeneBar key={k} x0={sg.x0} x1={sg.x1} y={laneY(sg.lane)} weight={2} strong />
       ))}
       {segments.slice(1).map((sg, k) => (
         <line
@@ -418,7 +418,7 @@ function Paths({
             {segments.length > 1 ? (
               <BestLanes segments={segments} laneY={laneY} />
             ) : (
-              <GeneBar x0={x0} x1={x1} y={yy} size="thin" strong={strong} />
+              <GeneBar x0={x0} x1={x1} y={yy} weight={2} strong={strong} />
             )}
             {bridge.length >= 2 ? (
               <line

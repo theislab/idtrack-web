@@ -1,98 +1,40 @@
 // The examples of the Convert page (lib/home/examples.ts): conversions of the graph's showcase, the most convoluted
-// first. Each is a whole-row button: a sketch of its path in the answer's lane grammar with its two end releases
-// written, then what its answer shows and one plain clause of what its path holds. The identifier, the releases and
+// first. Each is a whole-row button: its path's sketch (the thread in miniature, components/figure/PathSketch.tsx)
+// with its two end releases written, then what its answer shows and one plain clause of what its path holds. The identifier, the releases and
 // the facts its answer states (each with what it means) are in the row's hover card, one gesture away; a press runs
 // the conversion.
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 import { CONVOLUTION_WORDS } from "../lib/path/steps";
-import { pathSketch, type Example, type PathSketch } from "../lib/home/examples";
+import { sketchOf } from "../lib/path/sketch";
+import type { Example } from "../lib/home/examples";
+import { PathSketch } from "./figure/PathSketch";
+import type { PenControl } from "./figure/usePen";
 import { HoverCard } from "./v2/HoverCard";
 
-/** Whether the examples' sketches have been drawn once in this visit (they reveal only then). */
-let sketchesShown = false;
-
-/** The drawing box of a sketch, in px: wide enough that each stable id's lane and each step between them is seen. */
+/** The drawing box of a sketch, in px, and the most room between two lanes. */
 const SKETCH_W = 240;
 const SKETCH_H = 60;
-/** The room kept round the marks, and the most room between two lanes. */
-const PAD = 6;
 const MAX_PITCH = 14;
 
-/** An example's path in the answer's grammar (lib/home/examples.ts, `pathSketch`): each stable id a lane over the
- *  releases it holds, Ensembl's steps between ids as connectors (an event of other ids, a split or merge, a dot in the
- *  event hue), a bridge dashed; the release read an open circle, the release answered a square. Each lane's row is a
- *  hairline across the whole span, so the ids can be counted. Time runs left to right; the end releases are written
- *  under its ends. */
-function ExampleSketch({ sketch, revealed }: { sketch: PathSketch; revealed: boolean }) {
-  const span = Math.max(1, sketch.last - sketch.first);
-  const x = (r: number) => PAD + ((r - sketch.first) / span) * (SKETCH_W - 2 * PAD);
-  const gaps = Math.max(1, sketch.lanes.length - 1);
-  const pitch = Math.min(MAX_PITCH, (SKETCH_H - 2 * PAD) / gaps);
-  // The lanes stand in the middle of the box when they need less than its height.
-  const top = (SKETCH_H - pitch * (sketch.lanes.length - 1)) / 2;
-  const y = (lane: number) => top + lane * pitch;
-  const readLane = Math.max(
-    0,
-    sketch.lanes.findIndex((l) => l.from <= sketch.read && l.to >= sketch.read),
-  );
-  const answerLane = sketch.lanes.length - 1;
-  // It reveals once in a visit, along its time axis from the release read toward the release answered.
-  const reveal = revealed
-    ? ""
-    : sketch.answered < sketch.read
-      ? " convert-example__sketch--reveal-back"
-      : " convert-example__sketch--reveal";
-  return (
-    <svg
-      className={`convert-example__sketch${reveal}`}
-      viewBox={`0 0 ${String(SKETCH_W)} ${String(SKETCH_H)}`}
-      aria-hidden="true"
-      focusable="false"
-    >
-      {sketch.lanes.map((lane, i) => (
-        <line
-          key={`${lane.id}-track`}
-          className="convert-example__track"
-          x1={x(sketch.first)}
-          x2={x(sketch.last)}
-          y1={y(i)}
-          y2={y(i)}
-        />
-      ))}
-      {sketch.lanes.map((lane, i) => (
-        <line key={lane.id} className="convert-example__lane" x1={x(lane.from)} x2={x(lane.to)} y1={y(i)} y2={y(i)} />
-      ))}
-      {sketch.steps.map((step, i) => (
-        <line
-          key={i}
-          className={`convert-example__step${step.bridge ? " convert-example__step--bridge" : ""}`}
-          x1={x(step.from)}
-          x2={x(step.to)}
-          y1={y(step.laneFrom)}
-          y2={y(step.laneTo)}
-        />
-      ))}
-      {sketch.steps
-        .filter((step) => step.fan)
-        .map((step, i) => (
-          <circle key={i} className="convert-example__event" cx={x(step.to)} cy={y(step.laneTo)} r={3} />
-        ))}
-      <circle className="convert-example__read" cx={x(sketch.read)} cy={y(readLane)} r={4} />
-      <rect className="convert-example__answer" x={x(sketch.answered) - 4} y={y(answerLane) - 4} width={8} height={8} />
-    </svg>
-  );
-}
-
-/** The figure of an example: its sketch and, under its ends, the earliest and the latest release it spans. */
-function ExampleFigure({ example, revealed }: { example: Example; revealed: boolean }) {
-  const sketch = pathSketch(example.result);
-  if (!sketch) return <span className="convert-example__figure" aria-hidden="true" />;
+/** The figure of an example: its path's sketch (components/figure/PathSketch.tsx), drawn by the pen on arrival once a
+ *  page session and again on pointing or focus, and under its ends the earliest and the latest release it spans. */
+function ExampleFigure({ example, onPen }: { example: Example; onPen: (pen: PenControl | null) => void }) {
+  const model = sketchOf(example.result);
+  if (!model) return <span className="convert-example__figure" aria-hidden="true" />;
   return (
     <span className="convert-example__figure" aria-hidden="true">
-      <ExampleSketch sketch={sketch} revealed={revealed} />
+      <PathSketch
+        result={example.result}
+        width={SKETCH_W}
+        height={SKETCH_H}
+        lanePitch={MAX_PITCH}
+        pen="now"
+        penKey={`example|${example.query.identifier}`}
+        onPen={onPen}
+      />
       <span className="convert-example__ends mono">
-        <span>{sketch.first}</span>
-        <span>{sketch.last}</span>
+        <span>{model.first}</span>
+        <span>{model.last}</span>
       </span>
     </span>
   );
@@ -136,10 +78,30 @@ export function ConvertExamples({
   onPick: (example: Example) => void;
 }) {
   const id = useId();
-  // The sketches reveal the first time they are drawn in a page's visit; a return to the page shows them drawn.
-  const [revealed] = useState(() => sketchesShown);
+  // Each sketch's pen, by its example's identifier: pointing at an example or focusing it draws its path once more.
+  const pens = useRef(new Map<string, PenControl>());
+  const penOf = useCallback(
+    (identifier: string) => (pen: PenControl | null) => {
+      if (pen) pens.current.set(identifier, pen);
+      else pens.current.delete(identifier);
+    },
+    [],
+  );
+  const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    if (examples.length) sketchesShown = true;
+    const element = list.current;
+    if (!element) return;
+    const draw = (event: Event) => {
+      const item = (event.target as Element).closest("[data-example]");
+      const pen = pens.current.get(item?.getAttribute("data-example") ?? "");
+      if (pen && pen.state !== "drawing") pen.play();
+    };
+    element.addEventListener("pointerover", draw);
+    element.addEventListener("focusin", draw);
+    return () => {
+      element.removeEventListener("pointerover", draw);
+      element.removeEventListener("focusin", draw);
+    };
   }, [examples.length]);
   if (!examples.length && !waiting) return null;
   return (
@@ -156,13 +118,13 @@ export function ConvertExamples({
       <span id={`${id}-order`} hidden>
         {`The most convoluted first: ${CONVOLUTION_WORDS}`}
       </span>
-      <ul className="convert-examples__list">
+      <ul className="convert-examples__list" ref={list}>
         {examples.map((e, k) => (
-          <li key={`${e.kind}-${e.query.identifier}`}>
+          <li key={`${e.kind}-${e.query.identifier}`} data-example={e.query.identifier}>
             <HoverCard
               trigger={
                 <>
-                  <ExampleFigure example={e} revealed={revealed} />
+                  <ExampleFigure example={e} onPen={penOf(e.query.identifier)} />
                   <span className="convert-example__kind">{e.title}</span>
                   <span className="convert-example__clause">{e.clause}</span>
                   <span className="visually-hidden">{`: ${e.query.identifier}, read at release ${String(e.from)}, answered at release ${String(e.to)}`}</span>

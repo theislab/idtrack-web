@@ -76,7 +76,7 @@ const HANDOFF = (
 const REFUSED = (
   <svg className="kind-fig" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
     <GeneBar x0={8} x1={MID - 6} y={C - 12} />
-    <GeneBar x0={MID + 6} x1={W - 8} y={C + 12} strong={false} />
+    <GeneBar x0={MID + 6} x1={W - 8} y={C + 12} weight={1} strong={false} />
     <line x1={MID - 6} x2={MID + 6} y1={C - 12} y2={C + 12} className="kind-fig__refused-line" />
     <text x={MID} y={C + 4} textAnchor="middle" className="kind-fig__refused">
       ×

@@ -1,0 +1,237 @@
+// @vitest-environment jsdom
+// The thread in miniature and the pen (components/figure/PathSketch.tsx, usePen.ts, lib/path/sketch.ts): a sketch
+// draws exactly the answer's best path (a lane per stable gene id it passes through, a knot per step every page
+// counts, each in its glyph), and the pen times a draw from the path's length, draws a key once a page session and
+// draws nothing under reduced motion.
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useRef } from "react";
+import type { ConversionResult } from "../src/api/types";
+import { glyphOf } from "../src/components/figure/glyph";
+import { PathSketch } from "../src/components/figure/PathSketch";
+import { Pen } from "../src/components/figure/Pen";
+import { penRole, usePen } from "../src/components/figure/usePen";
+import { DRAW_MAX_MS, DRAW_MIN_MS, drawDuration, PEN_PACE, penTiming, RING_MS, CONTEXT_MS } from "../src/lib/motion";
+import { sketchOf } from "../src/lib/path/sketch";
+import { journeySteps } from "../src/lib/path/steps";
+import { fixture, ORGANISMS, recorded, showcaseAnswers } from "./fixtures";
+
+const load = (organism: string, name: string) => JSON.parse(fixture(organism, name).raw) as ConversionResult;
+
+/** Every answer of the showcase fixtures: the human graph's showcase whole, and each recorded showcase answer. */
+function showcaseFixtures(): { name: string; result: ConversionResult }[] {
+  const named = ORGANISMS.flatMap((organism) =>
+    recorded(organism)
+      .filter((e) => e.name.includes("showcase_") && e.status === 200 && e.path.endsWith("/convert"))
+      .map((e) => ({ name: `${organism}/${e.name}`, result: JSON.parse(e.raw) as ConversionResult })),
+  );
+  return [...showcaseAnswers(), ...named];
+}
+
+/** The stable ids of the genes the best path's steps pass through (the api's `path.nodes` of kind Ensembl gene). */
+function genesOfPath(result: ConversionResult): string[] {
+  const kinds = new Map((result.path?.nodes ?? []).map((n) => [n.id, n.kind]));
+  const ids = journeySteps(result)
+    .flatMap((s) => [s.source, s.target])
+    .filter((id): id is string => id !== null && kinds.get(id) === "ensembl_gene")
+    .map((id) => id.replace(/\.\d+$/, ""));
+  return [...new Set(ids)].sort();
+}
+
+afterEach(cleanup);
+
+describe("the sketch of a best path", () => {
+  const answers = showcaseFixtures().filter((a) => sketchOf(a.result) !== null);
+
+  it("is drawn for every showcase answer with a path", () => {
+    expect(answers.length).toBeGreaterThanOrEqual(30);
+  });
+
+  it("has one lane per stable gene id of the best path and one knot per step, each in its glyph", () => {
+    for (const { name, result } of answers) {
+      const model = sketchOf(result);
+      expect(model?.lanes.map((l) => l.id).sort(), name).toEqual(genesOfPath(result));
+      const steps = journeySteps(result);
+      expect(
+        model?.knots.map((k) => k.index),
+        name,
+      ).toEqual(steps.map((_, i) => i));
+      const kinds = new Map((result.path?.nodes ?? []).map((n) => [n.id, n.kind]));
+      expect(
+        model?.knots.map((k) => k.glyph),
+        name,
+      ).toEqual(steps.map((s) => glyphOf(s, s.source === null ? undefined : kinds.get(s.source))));
+      // Every link stands in Ensembl's direction, from the earlier release to the later.
+      for (const link of model?.links ?? []) expect(link.from, name).toBeLessThanOrEqual(link.to);
+    }
+  });
+
+  it("draws each bridge of the best path, through a protein or a transcript too, dashed", () => {
+    for (const name of ["convert_showcase_merge", "convert_showcase_bridge"]) {
+      const result = load("homo_sapiens", name);
+      const best = result.candidates.find((c) => c.best);
+      expect(
+        sketchOf(result)?.links.filter((l) => l.bridge),
+        name,
+      ).toHaveLength(best?.bridges ?? 0);
+    }
+  });
+
+  it("renders the model: its lanes, its knots, the ends where no step marks them, and the pen's layer", () => {
+    for (const { name, result } of answers.slice(0, 12)) {
+      const model = sketchOf(result);
+      const { container, unmount } = render(<PathSketch result={result} width={160} height={28} />);
+      const lanes = [...container.querySelectorAll(".sketch__lane")].map((l) => l.getAttribute("data-id"));
+      expect(lanes.sort(), name).toEqual(model?.lanes.map((l) => l.id).sort());
+      const knots = [...container.querySelectorAll(".sketch__knot")].map((k) => k.getAttribute("data-glyph"));
+      expect(knots, name).toEqual(model?.knots.map((k) => k.glyph));
+      expect(container.querySelectorAll('[data-pen="path"]').length, name).toBe(
+        (model?.lanes.length ?? 0) + (model?.links.length ?? 0),
+      );
+      expect(container.querySelector("[data-pen-layer]"), name).not.toBeNull();
+      // An image hidden from a screen reader unless it is named.
+      expect(container.querySelector("svg")?.getAttribute("aria-hidden"), name).toBe("true");
+      unmount();
+    }
+  });
+
+  it("draws nothing where the answer has no path", () => {
+    const result = load("homo_sapiens", "convert_showcase_merge");
+    const empty = { ...result, candidates: result.candidates.map((c) => ({ ...c, best: false })) };
+    const { container } = render(<PathSketch result={empty} width={160} height={28} />);
+    expect(container.querySelector("svg")).toBeNull();
+  });
+});
+
+describe("the pen's timing", () => {
+  it("draws at 900 px a second, never under 700 ms and never over 1.6 s", () => {
+    expect(PEN_PACE).toBe(900);
+    // A path of 3 steps across a 240 px sketch, and one of 18 steps across an answer's drawing.
+    expect(drawDuration(260)).toBe(DRAW_MIN_MS);
+    expect(drawDuration(900)).toBe(1000);
+    expect(drawDuration(2400)).toBe(DRAW_MAX_MS);
+    expect(drawDuration(0)).toBe(DRAW_MIN_MS);
+  });
+
+  it("sets off after the context, arrives, and ends with the ring", () => {
+    const t = penTiming(1350);
+    expect(t.setOff).toBe(CONTEXT_MS);
+    expect(t.draw).toBe(1500);
+    expect(t.arrive).toBe(CONTEXT_MS + 1500);
+    expect(t.end).toBe(CONTEXT_MS + 1500 + RING_MS);
+    expect(t.at(675)).toBe(CONTEXT_MS + 750);
+  });
+});
+
+/** A DOM with what a browser gives a draw: lengths, points and boxes of lines, matrices, and Web Animations that
+ *  record their timing. */
+interface Made {
+  target: Element;
+  delay: number;
+  duration: number;
+}
+
+function browserLike(made: Made[], reduced: boolean) {
+  const identity = {
+    a: 1,
+    b: 0,
+    c: 0,
+    d: 1,
+    e: 0,
+    f: 0,
+    inverse() {
+      return identity;
+    },
+    multiply() {
+      return identity;
+    },
+  };
+  const proto = SVGElement.prototype as unknown as Record<string, unknown>;
+  const lineOf = (e: Element) => ["x1", "y1", "x2", "y2"].map((n) => Number(e.getAttribute(n) ?? 0));
+  proto["getTotalLength"] = function (this: Element) {
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = lineOf(this);
+    return Math.hypot(x2 - x1, y2 - y1);
+  };
+  proto["getPointAtLength"] = function (this: Element, at: number) {
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = lineOf(this);
+    const length = Math.hypot(x2 - x1, y2 - y1) || 1;
+    return { x: x1 + ((x2 - x1) * at) / length, y: y1 + ((y2 - y1) * at) / length };
+  };
+  proto["getCTM"] = () => identity;
+  proto["getScreenCTM"] = () => identity;
+  proto["getBBox"] = function (this: Element) {
+    const x = Number(this.getAttribute("cx") ?? this.getAttribute("x1") ?? 0);
+    const y = Number(this.getAttribute("cy") ?? this.getAttribute("y1") ?? 0);
+    return { x, y, width: 0, height: 0 };
+  };
+  (Element.prototype as unknown as Record<string, unknown>)["animate"] = function (
+    this: Element,
+    _frames: Keyframe[],
+    timing: KeyframeAnimationOptions,
+  ) {
+    made.push({ target: this, delay: timing.delay ?? 0, duration: Number(timing.duration ?? 0) });
+    const still = () => {
+      // An animation of the test's DOM is recorded, never run.
+    };
+    return { currentTime: 0, play: still, pause: still, cancel: still } as unknown as Animation;
+  };
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduced && query.includes("reduced-motion") }));
+}
+
+/** A figure of one path: three lines in a row, 900 px in all, with a knot at the end of the second. */
+function Figure({ drawKey }: { drawKey: string }) {
+  const ref = useRef<SVGSVGElement>(null);
+  usePen(ref, { key: drawKey });
+  return (
+    <svg ref={ref}>
+      <line x1={0} y1={0} x2={300} y2={0} {...penRole("path", 0)} />
+      <line x1={300} y1={0} x2={600} y2={0} {...penRole("path", 1)} />
+      <line x1={600} y1={0} x2={900} y2={0} {...penRole("path", 2)} />
+      <circle cx={600} cy={0} r={3} {...penRole("knot")} />
+      <rect x={0} y={0} width={900} height={10} {...penRole("context")} />
+      <Pen />
+    </svg>
+  );
+}
+
+describe("the pen", () => {
+  let made: Made[];
+  beforeEach(() => {
+    made = [];
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("draws each element of the path in its stretch of the draw, and ties the knot as it passes", () => {
+    browserLike(made, false);
+    render(<Figure drawKey="pen-test-a" />);
+    const lines = made.filter((m) => m.target.tagName === "line" && m.target.hasAttribute("data-pen"));
+    // 900 px at 900 px a second: 1 s, after the context's 200 ms; each third of the path a third of it.
+    expect(lines.map((m) => [Math.round(m.delay), Math.round(m.duration)])).toEqual([
+      [200, 333],
+      [533, 333],
+      [867, 333],
+    ]);
+    const knot = made.find((m) => m.target.tagName === "circle" && m.target.getAttribute("data-pen") === "knot");
+    expect(Math.round(knot?.delay ?? 0)).toBe(867);
+    const context = made.find((m) => m.target.getAttribute("data-pen") === "context");
+    expect([context?.delay, context?.duration]).toEqual([0, 200]);
+  });
+
+  it("draws a key once a page session: the figure drawn again stands finished", () => {
+    browserLike(made, false);
+    const first = render(<Figure drawKey="pen-test-b" />);
+    const once = made.length;
+    expect(once).toBeGreaterThan(0);
+    first.unmount();
+    render(<Figure drawKey="pen-test-b" />);
+    expect(made.length).toBe(once);
+  });
+
+  it("draws nothing under reduced motion: the figure stands finished at once", () => {
+    browserLike(made, true);
+    render(<Figure drawKey="pen-test-c" />);
+    expect(made).toEqual([]);
+  });
+});

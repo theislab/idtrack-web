@@ -85,6 +85,17 @@
   fill: var(--ink-3);
 }
 
+/* The row of years under the releases (`ReleaseTicks`, `years`): quiet, in the text's face, never a number to read
+   first. */
+.fig-axis__year {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  fill: var(--ink-3);
+  paint-order: stroke;
+  stroke: var(--fig-ground);
+  stroke-width: 3px;
+}
+
 /* ---- Marks: the hue of each family of step --------------------------------------------------------------------- */
 
 .fig-hue--history {
@@ -107,14 +118,35 @@
   --hue: var(--ink-1);
 }
 
-/* A gene over the releases the path holds it: ink; an alternative the engine considered, lighter. */
+/* A gene over the releases the path holds it: a thread in ink, in one of the three weights; the path followed with a
+   1 px halo of the ground on each side; an alternative the engine considered in the context's ink (solid: a relative
+   that matters to the reading is seen by everyone). */
 .fig-gene {
-  fill: var(--ink-1);
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-linecap: butt;
 }
 
-.fig-gene--weak {
-  fill: var(--ink-3);
-  opacity: 0.55;
+.fig-gene--1 {
+  stroke-width: var(--thread-1);
+}
+
+.fig-gene--2 {
+  stroke-width: var(--thread-2);
+}
+
+.fig-gene--3 .fig-gene__thread {
+  stroke-width: var(--thread-3);
+}
+
+.fig-gene__halo {
+  stroke: var(--fig-ground);
+  stroke-width: calc(var(--thread-3) + 2px);
+}
+
+.fig-gene--weak,
+.fig-gene--weak .fig-gene__thread {
+  stroke: var(--thread-context);
 }
 
 .fig-glyph--version {
@@ -189,7 +221,7 @@
 /* A step that joins two releases apart, in its hue; a crossing through an external database, dashed. */
 .fig-link {
   stroke: var(--hue, var(--hue-history));
-  stroke-width: 2;
+  stroke-width: var(--thread-2);
   fill: none;
 }
 
@@ -235,7 +267,7 @@
 .fig-score__none {
   fill: var(--fig-ground);
   stroke: var(--ink-3);
-  stroke-width: 1.2;
+  stroke-width: var(--thread-1);
 }
 
 .fig-score--weak {
@@ -347,6 +379,211 @@
   font-weight: var(--weight-strong);
 }
 
+/* ---- The plate (components/figure/Plate.tsx): the drawing on the bare paper, the release rule, the signature
+   line. No frame, no card, no shadow, no background: the paper is the plate's ground. Its parts: the drawing, 8 px,
+   the release rule, 12 px, the signature line. ------------------------------------------------------------------- */
+
+.plate {
+  --fig-ground: var(--paper);
+
+  margin: 0;
+  min-width: 0;
+}
+
+.plate__drawing {
+  position: relative;
+  min-width: 0;
+}
+
+.plate__rule {
+  margin-top: var(--space-2);
+}
+
+/* The signature line: the claim, then Key and More as quiet words, and the request at the right in the monospaced
+   face; under 640 px the request takes a line of its own. What More opens stands under the line. */
+.plate__sign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+}
+
+.plate__claim {
+  color: var(--ink-1);
+  max-width: var(--measure-caption);
+}
+
+.plate__key {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+  min-height: 24px;
+  cursor: pointer;
+  text-decoration: underline dotted var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.plate__sign .caption-more__toggle {
+  margin-left: 0;
+}
+
+.plate__request {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.plate__more {
+  flex-basis: 100%;
+  max-width: var(--measure-caption);
+}
+
+.plate-key .hovercard__card {
+  width: min(420px, calc(100vw - 32px));
+  display: grid;
+  gap: var(--space-3);
+}
+
+.plate-key .fig-legend {
+  margin: 0;
+  flex-direction: column;
+}
+
+@media (max-width: 640px) {
+  .plate__request {
+    flex-basis: 100%;
+    margin-left: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---- The thread in miniature (components/figure/PathSketch.tsx): lanes in --thread-2, in ink at 70 % mixed with
+   the paper (solid), or in the context's ink; hue at the knots alone; a bridge dashed. ---------------------------- */
+
+.sketch {
+  --fig-ground: var(--paper);
+  --sketch-ink: color-mix(in srgb, var(--ink-1) 70%, var(--paper));
+
+  display: block;
+  overflow: visible;
+}
+
+.sketch--context {
+  --sketch-ink: var(--thread-context);
+}
+
+.sketch__lane,
+.sketch__link {
+  fill: none;
+  stroke: var(--sketch-ink);
+  stroke-width: var(--thread-2);
+  stroke-linecap: butt;
+}
+
+.sketch__link--bridge {
+  stroke-dasharray: 3 2;
+}
+
+/* The answer in Ensembl at the release asked: the filled square in ink. */
+.sketch__end .fig-glyph__shape {
+  fill: var(--ink-1);
+}
+
+@media (forced-colors: active) {
+  .sketch__lane,
+  .sketch__link {
+    stroke: CanvasText;
+  }
+
+  .sketch__end .fig-glyph__shape {
+    fill: CanvasText;
+  }
+}
+
+/* ---- An identifier lit wherever it is drawn (lib/lit.ts): a word goes to full ink with the accent's underline; a
+   mark of a drawing to full ink (its figure dims the others to 45 %, its own rule). No transform, no scale. ------- */
+
+[data-lit]:not(svg, svg *) {
+  color: var(--ink-1);
+  text-decoration-line: underline;
+  text-decoration-color: var(--accent);
+}
+
+svg [data-lit] {
+  opacity: 1;
+}
+
+/* ---- The pen (components/figure/usePen.ts, Pen.tsx): one light that draws the path followed, once --------------- */
+
+/* At rest nothing of the pen shows; a draw moves and shows its parts (Web Animations of opacity and transform). */
+.pen {
+  pointer-events: none;
+}
+
+.pen__wet,
+.pen__ring,
+.pen__light {
+  opacity: 0;
+}
+
+/* The wet ink: the thread's own ink, 1.5 px heavier than its weight (set by the draw), over 36 px behind the light. */
+.pen__wet {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The light: in light a disc of the accent with a 3 px halo of the paper (painted under the disc); in dark a white
+   disc in a glow of the accent. */
+.pen__disc {
+  fill: var(--pen);
+  stroke: var(--pen-halo);
+  stroke-width: 6px;
+  paint-order: stroke;
+}
+
+.pen__glow {
+  fill: var(--pen-glow);
+  opacity: 0.5;
+  filter: blur(3px);
+}
+
+.pen__ring {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: var(--thread-2);
+}
+
+/* The route the pen follows where a figure gives one (`data-pen="track"`): not drawn. */
+.pen-track {
+  fill: none;
+  stroke: none;
+}
+
+/* A knot ties from its own centre. */
+[data-pen="knot"] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (forced-colors: active) {
+  .pen {
+    display: none;
+  }
+}
+
 /* ---- Motion: a path draws itself once, left to right; nothing moves under reduced motion. ---------------------- */
 
 @keyframes fig-in {
@@ -412,13 +649,13 @@
   .fig-band__name,
   .fig-band__range,
   .fig-axis__label,
+  .fig-axis__year,
   .fig-label,
   .fig-score__tick {
     fill: CanvasText;
     stroke: Canvas;
   }
 
-  .fig-gene,
   .fig-glyph--event,
   .fig-glyph--handoff .fig-glyph__shape,
   .fig-glyph--final .fig-glyph__shape,
@@ -427,10 +664,23 @@
     fill: CanvasText;
   }
 
-  .fig-gene--weak,
   .fig-glyph--weak {
     fill: GrayText;
     opacity: 1;
+  }
+
+  .fig-gene,
+  .fig-gene__thread {
+    stroke: CanvasText;
+  }
+
+  .fig-gene__halo {
+    stroke: Canvas;
+  }
+
+  .fig-gene--weak,
+  .fig-gene--weak .fig-gene__thread {
+    stroke: GrayText;
   }
 
   .fig-glyph--version,

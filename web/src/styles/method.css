@@ -347,7 +347,7 @@
 
 .kind-fig__refused-line {
   stroke: var(--line-strong);
-  stroke-width: 1.2;
+  stroke-width: var(--thread-1);
   stroke-dasharray: 2 2;
 }
 
@@ -1001,7 +1001,7 @@
 .stage-fig__ov-band {
   fill: transparent;
   stroke: var(--line-strong);
-  stroke-width: 0.5;
+  stroke-width: var(--thread-1);
 }
 
 .stage-fig__ov-band--b {
@@ -1011,7 +1011,7 @@
 .stage-fig__ov-window {
   fill: none;
   stroke: var(--ink-1);
-  stroke-width: 1.4;
+  stroke-width: var(--thread-2);
   rx: 2px;
 }
 
@@ -1049,7 +1049,7 @@
 .answer-fig__edge {
   fill: none;
   stroke: var(--hue-external);
-  stroke-width: 1.2;
+  stroke-width: var(--thread-1);
   stroke-dasharray: 4 3;
 }
 
@@ -1152,7 +1152,7 @@
 
 .stage-thread__lit {
   stroke: var(--hue-history);
-  stroke-width: 2;
+  stroke-width: var(--thread-2);
   transition: stroke-dasharray var(--dur-3) var(--ease-out);
 }
 
@@ -1197,7 +1197,7 @@
 
 .stage-fig__other {
   stroke: var(--hue-event);
-  stroke-width: 1.4;
+  stroke-width: var(--thread-2);
   stroke-linecap: round;
 }
 

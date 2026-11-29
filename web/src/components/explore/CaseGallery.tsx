@@ -113,7 +113,7 @@ const KEY: [KeyMark, ReactNode, string][] = [
     "branch",
     <Swatch key="branch">
       <line x1={6} x2={6} y1={3} y2={12} className="case-sketch__branch" />
-      <GeneBar x0={6} x1={26} y={12} size="thin" strong={false} />
+      <GeneBar x0={6} x1={26} y={12} weight={1} strong={false} />
     </Swatch>,
     "another gene of a split or a tie",
   ],

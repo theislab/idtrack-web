@@ -211,3 +211,90 @@ export async function withoutPreload(page: Page): Promise<void> {
     return route.fulfill({ response, body });
   });
 }
+
+/** A box of the page (DESIGN.md, "Tidiness"): a visible container of 1,500 px² or more with a border on three sides,
+ *  a background of its own or a shadow. */
+interface Box {
+  /** The element, as its tag and first two classes. */
+  name: string;
+  /** What makes it a box. */
+  why: "border" | "background" | "shadow";
+  area: number;
+}
+
+/** Every box in the first viewport (or within `scope`, a selector), as the first-sight counting rule counts them: a
+ *  field, a floating surface and a table are the three kinds the site allows; a figure's marks are not boxes. */
+export async function boxesOf(page: Page, scope = "body"): Promise<Box[]> {
+  return page.evaluate((selector) => {
+    const root = document.querySelector(selector);
+    if (!root) return [];
+    const out: { name: string; why: "border" | "background" | "shadow"; area: number }[] = [];
+    const transparent = (c: string) => c === "transparent" || /rgba\(.*,\s*0\)$/.test(c);
+    for (const element of root.querySelectorAll<HTMLElement>("*")) {
+      if (element.closest("svg, canvas")) continue;
+      const r = element.getBoundingClientRect();
+      const area = r.width * r.height;
+      if (area < 1500 || r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= window.innerWidth)
+        continue;
+      const s = getComputedStyle(element);
+      if (s.visibility === "hidden" || s.display === "none" || Number(s.opacity) === 0) continue;
+      const sides = (["Top", "Right", "Bottom", "Left"] as const).filter(
+        (side) =>
+          parseFloat(s.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0 &&
+          s.getPropertyValue(`border-${side.toLowerCase()}-style`) !== "none",
+      ).length;
+      const why =
+        sides >= 3
+          ? "border"
+          : !transparent(s.backgroundColor) &&
+              s.backgroundColor !== getComputedStyle(element.parentElement ?? element).backgroundColor
+            ? "background"
+            : s.boxShadow !== "none"
+              ? "shadow"
+              : null;
+      if (!why) continue;
+      const classes = [...element.classList].slice(0, 2).join(".");
+      out.push({
+        name: `${element.tagName.toLowerCase()}${classes ? `.${classes}` : ""}`,
+        why,
+        area: Math.round(area),
+      });
+    }
+    return out;
+  }, scope);
+}
+
+/** The underline of each link, term and identifier within `scope` (DESIGN.md, "Tidiness": a link solid, a term
+ *  dotted, an identifier solid in the strong line), for a test that each kind keeps its one style. */
+export async function underlinesOf(
+  page: Page,
+  scope = "#main",
+): Promise<{ kind: "link" | "term" | "identifier"; text: string; style: string; color: string }[]> {
+  return page.evaluate((selector) => {
+    const root = document.querySelector(selector);
+    if (!root) return [];
+    const kindOf = (e: Element): "link" | "term" | "identifier" | null =>
+      e.matches(".ident") ? "identifier" : e.matches(".term") ? "term" : e.matches("a[href]") ? "link" : null;
+    return [...root.querySelectorAll(".ident, .term, a[href]")].flatMap((e) => {
+      const kind = kindOf(e);
+      if (!kind) return [];
+      const s = getComputedStyle(e);
+      return [
+        {
+          kind,
+          text: e.textContent.trim().slice(0, 40),
+          style: s.textDecorationStyle,
+          color: s.textDecorationColor,
+        },
+      ];
+    });
+  }, scope);
+}
+
+/** Take the View Transitions API away from the page (an init script), as a browser without it is: every flow must
+ *  pass, the page changing at once. */
+export async function withoutViewTransitions(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    delete (Document.prototype as { startViewTransition?: unknown }).startViewTransition;
+  });
+}

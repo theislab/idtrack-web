@@ -300,7 +300,7 @@ function JourneyRow({
       ) : (
         segments.map((sg, k) => (
           <OnLane key={k} dy={sg.lane * pitch}>
-            <GeneBar x0={sg.x0} x1={sg.x1} y={y} size="thin" className={`jr-line${k % 2 ? " jr-line--b" : ""}`} />
+            <GeneBar x0={sg.x0} x1={sg.x1} y={y} weight={2} className={`jr-line${k % 2 ? " jr-line--b" : ""}`} />
           </OnLane>
         ))
       )}

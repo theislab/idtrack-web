@@ -255,7 +255,6 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--ink-2);
-  transition: width 0.2s var(--ease);
 }
 
 .batch-form__gauge-fill.is-over {
@@ -327,7 +326,6 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--ink-1);
-  transition: width var(--dur-3) var(--ease-out);
 }
 
 .batch-parts__words {
@@ -625,8 +623,7 @@
   margin: 0;
 }
 
-.batch-key__button,
-.names-key__button {
+.batch-key__button {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
@@ -642,22 +639,19 @@
     color var(--dur-1);
 }
 
-.batch-key__button[aria-expanded="true"],
-.names-key__button[aria-expanded="true"] {
+.batch-key__button[aria-expanded="true"] {
   color: var(--ink-1);
   background: color-mix(in srgb, var(--ink-1) 10%, transparent);
 }
 
 @media (hover: hover) {
-  .batch-key__button:hover,
-  .names-key__button:hover {
+  .batch-key__button:hover {
     color: var(--ink-1);
     background: color-mix(in srgb, var(--ink-1) 10%, transparent);
   }
 }
 
-.batch-key .hovercard__card,
-.names-key .hovercard__card {
+.batch-key .hovercard__card {
   width: min(420px, calc(100vw - 32px));
   display: grid;
   gap: var(--space-3);
@@ -1493,12 +1487,10 @@ th[aria-sort] .sort-state {
   overflow-wrap: anywhere;
 }
 
-.names-figure {
-  margin: 0;
+/* The lanes are a plate (components/figure/Plate.tsx): its spacing is the plate's. */
+.names-figure .plate__drawing {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  min-width: 0;
 }
 
 /* The lanes' key, in the caption's Key card. */
@@ -2059,7 +2051,7 @@ th[aria-sort] .sort-state {
 
 .travel__leader {
   stroke: var(--ink-3);
-  stroke-width: 0.75;
+  stroke-width: var(--thread-1);
 }
 
 .events {

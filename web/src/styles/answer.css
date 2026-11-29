@@ -582,7 +582,7 @@
 .copied-check path {
   fill: none;
   stroke: var(--hue-history);
-  stroke-width: 1.6;
+  stroke-width: var(--thread-2);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;

@@ -359,7 +359,7 @@
 
 .arows__held {
   stroke: var(--ink-3);
-  stroke-width: 2;
+  stroke-width: var(--thread-2);
   stroke-linecap: round;
 }
 
@@ -649,7 +649,7 @@
 .idh__line {
   fill: none;
   stroke: var(--ink-1);
-  stroke-width: 1.6;
+  stroke-width: var(--thread-2);
   stroke-linejoin: round;
 }
 
@@ -968,7 +968,7 @@
 .arows__handoff--none {
   fill: var(--surface);
   stroke: var(--hue-handoff);
-  stroke-width: 1.6;
+  stroke-width: var(--thread-2);
 }
 
 .arows__handoff--unstated {
@@ -1363,7 +1363,7 @@
 .astrip__track {
   stroke: var(--ink-3);
   stroke-opacity: 0.35;
-  stroke-width: 0.5;
+  stroke-width: var(--thread-1);
 }
 
 .astrip__held {
@@ -1379,7 +1379,7 @@
 .astrip__edge {
   fill: none;
   stroke: var(--ink-1);
-  stroke-width: 0.75;
+  stroke-width: var(--thread-1);
 }
 
 .astrip__name {
@@ -1608,7 +1608,7 @@
 .lineage-field__edge {
   fill: none;
   stroke: var(--hue-history);
-  stroke-width: 1.2;
+  stroke-width: var(--thread-1);
 }
 
 .lineage-field__edge--fan {

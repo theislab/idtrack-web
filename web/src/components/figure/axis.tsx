@@ -139,19 +139,23 @@ export function Bands({
 
 /** The release axis: a hairline with a tick per release where there is room, longer every fifth and at a labelled
  *  release; the first and the last release labelled, then the round releases (every tenth, then every fifth) where
- *  they touch no label already placed; every label inside `bounds` (the figure's own box). */
+ *  they touch no label already placed; every label inside `bounds` (the figure's own box). `years` (lib/releaseDates.ts,
+ *  `yearRow`): a quiet row of years under the releases, each at the first release published in it, placed by the
+ *  same rule (a year that touches one already placed is left out; the first is always tried first). */
 export function ReleaseTicks({
   scale,
   y,
   releases,
   labels = true,
   bounds,
+  years,
 }: {
   scale: ReleaseScale;
   y: number;
   releases: readonly number[];
   labels?: boolean;
   bounds?: [number, number];
+  years?: readonly { release: number; year: number }[];
 }) {
   const every = labelEvery(scale.step);
   const first = releases[0];
@@ -165,6 +169,19 @@ export function ReleaseTicks({
   for (const r of releases) if (r % (every * 2) === 0 && r !== first && r !== last) add(r);
   for (const r of releases) if (r % every === 0 && r % (every * 2) !== 0 && r !== first && r !== last) add(r);
   const placed = labels ? placeLabels(requests, { bounds: box, gap: 8 }) : new Map<string, PlacedLabel>();
+  const yearsPlaced =
+    labels && years?.length
+      ? placeLabels(
+          years.map((m) => ({
+            key: String(m.year),
+            anchor: scale.x(m.release),
+            forms: [String(m.year)],
+            align: "start" as const,
+            rows: ["years"],
+          })),
+          { bounds: box, gap: 12 },
+        )
+      : new Map<string, PlacedLabel>();
   return (
     <g className="fig-axis" aria-hidden="true">
       <line x1={scale.x0} x2={scale.x1} y1={y} y2={y} className="fig-axis__line" />
@@ -177,6 +194,11 @@ export function ReleaseTicks({
       })}
       {[...placed.values()].map((p) => (
         <text key={p.key} x={p.x} y={y + 8 + FIG_TEXT} textAnchor={p.anchor} className="fig-axis__label">
+          {p.text}
+        </text>
+      ))}
+      {[...yearsPlaced.values()].map((p) => (
+        <text key={`year-${p.key}`} x={p.x} y={y + 12 + 2 * FIG_TEXT} textAnchor={p.anchor} className="fig-axis__year">
           {p.text}
         </text>
       ))}

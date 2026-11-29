@@ -26,7 +26,6 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
-  type RefObject,
 } from "react";
 import type { GraphDescription } from "../api/types";
 import { databaseLabel } from "../lib/databases";
@@ -44,7 +43,6 @@ import {
   pathSummary,
   presentMarks,
   quietRuns,
-  revealFront,
   scoreSteps,
   shownCandidates,
   VERTICAL_METRICS,
@@ -61,6 +59,8 @@ import { spaced, type Vocabulary } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { Bands } from "./figure/axis";
 import { GeneBar, GlyphSwatch, StepGlyph } from "./figure/glyphs";
+import { Pen } from "./figure/Pen";
+import { penRole, usePen } from "./figure/usePen";
 import { isEvent, type Glyph } from "./figure/glyph";
 import { FigureLegend, type LegendEntry } from "./figure/Legend";
 import { middleCut, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
@@ -99,9 +99,6 @@ const ROWS_PHONE = 3;
 const ROW_OFFSET: Record<string, number> = { a0: -12, a1: -25 };
 /** Half the gap between two gene bars that meet at a step. */
 const JOINT = 2;
-/** A figure reveals along its time axis once, in the one duration of every figure (DIRECTION.md, `--v2-dur-4`),
- *  from the release the identifier is read at toward the answer; one light travels the chosen path and is the pen. */
-const REVEAL_MS = 900;
 /** The room a run of releases without an event of the path takes on a phone's timeline, drawn as a break. */
 const BREAK_ROOM = 28;
 /** The height the releases of a drawn path take on a phone's timeline at first, at most (one screen and a little). */
@@ -830,46 +827,9 @@ function ZoomButtons({ onOut, onIn, out, into }: { onOut: () => void; onIn: () =
   );
 }
 
-/** Where a drawing's reveal starts on its time axis: at the release read, with the identifier and the forms it is read
- *  through (a staircase before that release) shown from the start, so that the first marks are whole at once. A walk
- *  forward reveals toward later releases, which leaves the staircase behind it; a walk back starts past it. */
-function revealStart(read: number, staircase: number, model: PathModel, lo: number, hi: number): number {
-  const back = model.result.to_release < (model.result.from_release ?? model.result.to_release);
-  return Math.min(Math.max(back ? read - staircase : read, lo), hi);
-}
-
-/** The answers whose drawing has revealed in this page session, by the conversion asked: a drawing shown again (a
- *  return to Path, the switch back from the words, Back) stands finished at once; another answer reveals. */
-const revealedPaths = new Set<string>();
-
 function revealKey(model: PathModel, organism: string, database: string | null): string {
   const r = model.result;
   return [organism, r.query_id, r.from_release ?? "", r.to_release, database ?? ""].join("|");
-}
-
-/** `--v2-ease-out`, cubic-bezier(0.16, 1, 0.3, 1): the progress at a fraction of the duration (solved for x by
- *  Newton's method, then bisection where the slope is flat). */
-function easeOut(x: number): number {
-  const [x1, y1, x2, y2] = [0.16, 1, 0.3, 1];
-  const at = (a: number, b: number, u: number) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
-  const slope = (a: number, b: number, u: number) =>
-    3 * a * (1 - u) ** 2 + 6 * (b - a) * u * (1 - u) + 3 * (1 - b) * u * u;
-  let u = x;
-  for (let i = 0; i < 8; i++) {
-    const d = slope(x1, x2, u);
-    if (Math.abs(d) < 1e-6) break;
-    u -= (at(x1, x2, u) - x) / d;
-  }
-  if (u < 0 || u > 1 || Math.abs(at(x1, x2, u) - x) > 1e-4) {
-    let lo = 0;
-    let hi = 1;
-    for (let i = 0; i < 30; i++) {
-      u = (lo + hi) / 2;
-      if (at(x1, x2, u) < x) lo = u;
-      else hi = u;
-    }
-  }
-  return at(y1, y2, u);
 }
 
 function prefersReducedMotion(): boolean {
@@ -878,112 +838,18 @@ function prefersReducedMotion(): boolean {
   return typeof media === "function" && media.call(window, "(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Where the reveal starts on the time axis, how far it runs, which way, and along which axis of the drawing. */
-interface RevealGeometry {
-  start: number;
-  extent: number;
-  back: boolean;
-  vertical: boolean;
-}
-
-/** The clip's box when its front stands at `front`. */
-function clipBox({ extent, back, vertical }: RevealGeometry, front: number): Record<string, number> {
-  const [pos, size] = vertical ? ["y", "height"] : ["x", "width"];
-  return back ? { [pos]: front, [size]: extent - front } : { [pos]: 0, [size]: front };
-}
-
-/** The drawing reveals once a page session for each answer, from the release read toward the answer, and one light
- *  travels the chosen path as the pen of the reveal: the clip's front stands where the light has come, on the light's
- *  one curve (`--v2-ease-out`) and to its one end (`REVEAL_MS`). Moved frame by frame through the geometry's
- *  attributes (never a style attribute, which the page's policy forbids, nor SMIL, which a browser applies as one);
- *  nothing moves under reduced motion. */
-function useReveal(key: string, geometry: RevealGeometry) {
-  const [revealed, setRevealed] = useState(() => prefersReducedMotion() || revealedPaths.has(key));
-  const [drawnKey, setDrawnKey] = useState(key);
-  if (drawnKey !== key) {
-    setDrawnKey(key);
-    setRevealed(prefersReducedMotion() || revealedPaths.has(key));
-  }
-  const clip = useRef<SVGRectElement>(null);
-  const dot = useRef<SVGCircleElement>(null);
-  const track = useRef<SVGPathElement>(null);
-  const geometryRef = useRef(geometry);
-  useLayoutEffect(() => {
-    geometryRef.current = geometry;
-  });
-  useEffect(() => {
-    if (revealed) return;
-    revealedPaths.add(key);
-    const t0 = performance.now();
-    let farthest = geometryRef.current.start;
-    let frame = 0;
-    const tick = (now: number) => {
-      const g = geometryRef.current;
-      const p = Math.min(1, (now - t0) / REVEAL_MS);
-      const e = easeOut(p);
-      const path = track.current;
-      let light = g.back ? g.start - e * g.start : g.start + e * (g.extent - g.start);
-      if (path && typeof path.getTotalLength === "function") {
-        const point = path.getPointAtLength(e * path.getTotalLength());
-        light = point.x;
-        dot.current?.setAttribute("cx", String(point.x));
-        dot.current?.setAttribute("cy", String(point.y));
-        dot.current?.setAttribute("opacity", String(Math.min(1, p / 0.08, (1 - p) / 0.15)));
-      }
-      farthest = revealFront(g.start, light, farthest, g.back);
-      // In the light's last moments the front runs on to the drawing's far end, so the reveal and the light end as one.
-      const close = Math.max(0, (p - 0.85) / 0.15);
-      const end = g.back ? 0 : g.extent;
-      const front = farthest + (end - farthest) * close * close * (3 - 2 * close);
-      const box = clipBox(g, front);
-      for (const [name, value] of Object.entries(box)) clip.current?.setAttribute(name, String(value));
-      if (p < 1) frame = requestAnimationFrame(tick);
-      else setRevealed(true);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [revealed, key]);
-  return { revealed, clip, dot, track };
-}
-
-/** The clip of the reveal, at its start; the reveal moves its front. */
-function RevealClip({
-  id,
-  geometry,
-  across,
-  clip,
-}: {
-  id: string;
-  geometry: RevealGeometry;
-  across: number;
-  clip: RefObject<SVGRectElement | null>;
-}) {
-  const box = geometry.vertical ? { x: 0, width: across } : { y: 0, height: across };
-  return (
-    <clipPath id={id}>
-      <rect ref={clip} {...box} {...clipBox(geometry, geometry.start)} />
-    </clipPath>
-  );
-}
-
-/** The light that travels the chosen path once as the drawing reveals: from the identifier read, step by step along
- *  its genes' bars and Ensembl's steps, to the answer (its track is the path it follows, not drawn). */
-function TravellingLight({
+/** The route the pen follows as the drawing draws itself (components/figure/usePen.ts): from the identifier read,
+ *  step by step along its genes and Ensembl's steps, to the answer. It is not drawn. */
+function PenTrack({
   layout,
   toXY,
   scale,
   vertical,
-  dot,
-  track,
 }: {
   layout: PathLayout;
   toXY: (t: number, s: number) => [number, number];
   scale: (r: number) => number;
   vertical: boolean;
-  dot: RefObject<SVGCircleElement | null>;
-  track: RefObject<SVGPathElement | null>;
 }) {
   const best = layout.shown.find((c) => c.best);
   if (!best) return null;
@@ -998,9 +864,8 @@ function TravellingLight({
   if (!d) return null;
   const swap = vertical ? `translate(${toXY(0, 0)[0]},0) matrix(0,1,1,0,0,0)` : `translate(0,${toXY(0, 0)[1]})`;
   return (
-    <g transform={swap} aria-hidden="true" className="pv-light">
-      <path ref={track} className="pv-light__track" d={d} />
-      <circle ref={dot} r={3.6} className="pv-light__dot" opacity={0} />
+    <g transform={swap} aria-hidden="true">
+      <path className="pen-track" d={d} {...penRole("track")} />
     </g>
   );
 }
@@ -1120,16 +985,9 @@ function HorizontalPath({
   }, [plotL, plotR, height, r0, rN]);
 
   const reduced = useMemo(prefersReducedMotion, []);
-  // The path draws itself once, from the release it is read at toward the answer, one light its pen.
-  const back = model.result.to_release < (model.result.from_release ?? model.result.to_release);
-  const geometry: RevealGeometry = {
-    start: revealStart(scale(model.result.from_release ?? model.result.to_release), upperRoom, model, left, width),
-    extent: width,
-    back,
-    vertical: false,
-  };
-  const { revealed, clip: revealRect, dot, track } = useReveal(revealOf, geometry);
-  const revealId = useId().replace(/:/g, "");
+  // The path draws itself once an answer in a page session, from the release it is read at toward the answer: the
+  // pen (components/figure/usePen.ts).
+  usePen(svgRef, { key: revealOf });
   const duration = (ms: number) => (reduced ? 0 : ms);
 
   const event = useMemo(() => eventOf(model), [model]);
@@ -1353,7 +1211,6 @@ function HorizontalPath({
             <clipPath id={clipId}>
               <rect x={left} y={0} width={plotR - left + 6} height={height} />
             </clipPath>
-            {!revealed ? <RevealClip id={revealId} geometry={geometry} across={height} clip={revealRect} /> : null}
           </defs>
           <g clipPath={`url(#${clipId})`}>
             <Bands
@@ -1374,7 +1231,7 @@ function HorizontalPath({
                 ))}
             </g>
             <RowTracks layout={layout} left={left} right={plotR} top={TOP} />
-            <g clipPath={revealed ? undefined : `url(#${revealId})`}>
+            <g>
               <PathMarks
                 layout={layout}
                 model={model}
@@ -1404,7 +1261,7 @@ function HorizontalPath({
             </g>
           </g>
           {scored.length ? (
-            <g clipPath={revealed ? undefined : `url(#${revealId})`}>
+            <g>
               <ScoreTrack
                 items={scored
                   .map(({ edge, weight, hue }) => ({
@@ -1430,7 +1287,7 @@ function HorizontalPath({
               </text>
             </g>
           ) : null}
-          <g clipPath={revealed ? undefined : `url(#${revealId})`}>
+          <g>
             <PathMarks
               layout={layout}
               model={model}
@@ -1444,9 +1301,7 @@ function HorizontalPath({
               plot={[left, plotR]}
             />
           </g>
-          {!revealed ? (
-            <TravellingLight layout={layout} toXY={toXY} scale={scale} vertical={false} dot={dot} track={track} />
-          ) : null}
+          <PenTrack layout={layout} toXY={toXY} scale={scale} vertical={false} />
           {gutter > 40 ? (
             <RowTitles layout={layout} model={model} width={gutter} top={TOP} isStrong={isStrong} titles={laneTitles} />
           ) : null}
@@ -1481,6 +1336,7 @@ function HorizontalPath({
             width={answerWidth}
             symbols={symbols}
           />
+          <Pen />
         </svg>
         <Tooltip
           item={shownItem}
@@ -1574,7 +1430,7 @@ function RowTitles({
         const id = titles.get(lane);
         return (
           <g key={`lane:${lane}`} className={`pv-rows__row ${strong ? "pv-rows__row--strong" : ""}`}>
-            <GeneBar x0={10} x1={22} y={s + top} size="thick" strong={strong} />
+            <GeneBar x0={10} x1={22} y={s + top} weight={strong ? 3 : 1} strong={strong} />
             <text x={28} y={s + top + (id ? -2 : 3.5)}>
               Ensembl gene
             </text>
@@ -1597,6 +1453,7 @@ function GeneLabel({ label, y, strong, bridge }: { label: PlacedLabel; y: number
       x={label.x}
       y={y}
       textAnchor={label.anchor}
+      {...penRole(strong ? "label" : "context")}
     >
       {label.text}
     </text>
@@ -1845,21 +1702,9 @@ function VerticalPath({
     });
   }, [layout, toXY, gutter, drawWidth, bands, scale, a, b, breaks, releases]);
   const totalHeight = Math.max(height, (labels[labels.length - 1]?.placed ?? 0) + 30);
-  // The timeline draws itself once from the release read toward the answer, one light its pen.
-  const geometry: RevealGeometry = {
-    start: revealStart(
-      scale(model.result.from_release ?? model.result.to_release),
-      (Math.min(4, drawnUpper(model, limit)) + 1) * metrics.indent,
-      model,
-      0,
-      totalHeight,
-    ),
-    extent: totalHeight,
-    back: !forward,
-    vertical: true,
-  };
-  const { revealed, clip: revealRect, dot, track } = useReveal(revealOf, geometry);
-  const revealId = useId().replace(/:/g, "");
+  // The timeline draws itself once from the release read toward the answer: the pen.
+  const svgRef = useRef<SVGSVGElement>(null);
+  usePen(svgRef, { key: revealOf });
 
   return (
     <div className="pv-frame">
@@ -1902,6 +1747,7 @@ function VerticalPath({
       </div>
       <div className={`pv-canvas${drawWidth > width ? " pv-canvas--wide" : ""}`}>
         <svg
+          ref={svgRef}
           className="pv-svg pv-svg--vertical"
           width={drawWidth}
           height={totalHeight}
@@ -1953,12 +1799,7 @@ function VerticalPath({
               );
             })}
           </g>
-          {!revealed ? (
-            <defs>
-              <RevealClip id={revealId} geometry={geometry} across={drawWidth} clip={revealRect} />
-            </defs>
-          ) : null}
-          <g clipPath={revealed ? undefined : `url(#${revealId})`}>
+          <g>
             <PathMarks
               layout={layout}
               model={model}
@@ -1972,9 +1813,7 @@ function VerticalPath({
               across={[0, drawWidth]}
             />
           </g>
-          {!revealed ? (
-            <TravellingLight layout={layout} toXY={toXY} scale={(r) => scale(r)} vertical dot={dot} track={track} />
-          ) : null}
+          <PenTrack layout={layout} toXY={toXY} scale={(r) => scale(r)} vertical />
           {scored.length ? (
             <ScoreTrack
               vertical
@@ -2024,6 +1863,7 @@ function VerticalPath({
             width={0}
             vertical
           />
+          <Pen />
         </svg>
         <Tooltip
           item={shownItem}
@@ -2307,7 +2147,7 @@ function PathMarks({
               >
                 <g transform={swap}>
                   <path className="pv-hit" d={d} />
-                  <path className="pv-line" d={d} />
+                  <path className="pv-line" d={d} {...penRole(strong ? "path" : "context")} />
                 </g>
               </g>
             );
@@ -2318,7 +2158,14 @@ function PathMarks({
             const [x, y] = toXY(place.t0, place.s);
             return (
               <g key={place.node.id} aria-hidden="true">
-                <StepGlyph glyph="form" x={x} y={y} size="thin" strong={nodeStrong(place)} />
+                <StepGlyph
+                  glyph="form"
+                  x={x}
+                  y={y}
+                  size="thin"
+                  strong={nodeStrong(place)}
+                  pen={nodeStrong(place) ? "knot" : "context"}
+                />
               </g>
             );
           })}
@@ -2340,7 +2187,7 @@ function PathMarks({
               const t1 = scale(Math.min(end, range[1]));
               if (first > range[1] || end < range[0]) return null;
               return (
-                <g key={`${place.node.id}:${i}`} className="pv-life">
+                <g key={`${place.node.id}:${i}`} className="pv-life" {...penRole("context")}>
                   <line x1={t0} x2={t1} y1={place.s} y2={place.s} />
                   {last !== null && last <= range[1] && last > place.node.last ? (
                     <line className="pv-life__end" x1={t1} x2={t1} y1={place.s - 6} y2={place.s + 6} />
@@ -2360,6 +2207,7 @@ function PathMarks({
                 <path
                   key={`leader:${answer.candidate.index}`}
                   className={`pv-answer-leader ${isStrong([answer.candidate.index], answer.candidate.best) ? "pv-strong" : "pv-weak"}`}
+                  {...penRole(isStrong([answer.candidate.index], answer.candidate.best) ? "path" : "context")}
                   d={`M${end + 4},${place.s}C${(end + layout.answerT) / 2},${place.s} ${(end + layout.answerT) / 2},${answer.s} ${layout.answerT - 8},${answer.s}`}
                 />
               );
@@ -2374,6 +2222,7 @@ function PathMarks({
               key={`line:${edge.step.index}`}
               className={`${stepClass(edge.step)} pv-line ${strong ? "pv-strong" : "pv-weak"}`}
               d={edgePath(edge, layout, scale)}
+              {...penRole(strong ? "path" : "context")}
             />
           );
         })}
@@ -2393,7 +2242,14 @@ function PathMarks({
             >
               <g transform={swap}>
                 <rect className="pv-hit-node" x={b0} y={place.s - 12} width={Math.max(12, b1 - b0)} height={24} />
-                <GeneBar x0={b0} x1={b1} y={place.s} size={strong ? "thick" : "thin"} strong={strong} />
+                <GeneBar
+                  x0={b0}
+                  x1={b1}
+                  y={place.s}
+                  weight={strong ? 3 : 1}
+                  strong={strong}
+                  pen={strong ? "path" : "context"}
+                />
                 {focus.focusedKey === key ? (
                   <rect
                     className="fig-focus"
@@ -2428,7 +2284,7 @@ function PathMarks({
               className={`${stepClass(step)} ${strong ? "pv-strong" : "pv-weak"} ${active ? "pv-active" : ""}`}
             >
               <circle className="pv-hit-node" cx={x} cy={y} r={12} />
-              <StepGlyph glyph="identity" x={x} y={y} strong={strong} />
+              <StepGlyph glyph="identity" x={x} y={y} strong={strong} pen={strong ? "knot" : "context"} />
               {ringed ? <circle className="fig-focus" cx={x} cy={y} r={13} /> : null}
               {pointed ? <circle className="pv-lit" cx={x} cy={y} r={13} /> : null}
             </g>
@@ -2455,6 +2311,7 @@ function PathMarks({
                     size={strong ? "thick" : "thin"}
                     strong={strong}
                     event={glyph === "handoff" && isEvent(step.api)}
+                    pen={strong ? "knot" : "context"}
                   />
                 </g>
               ) : (
@@ -2465,6 +2322,7 @@ function PathMarks({
                   size={strong ? "thick" : "thin"}
                   strong={strong}
                   event={glyph === "handoff" && isEvent(step.api)}
+                  pen={strong ? "knot" : "context"}
                 />
               )
             ) : null}
@@ -2473,13 +2331,15 @@ function PathMarks({
           </g>
         );
       })}
-      <EventStubLayer
-        edges={edges}
-        toXY={toXY}
-        vertical={vertical}
-        isStrong={isStrong}
-        bounds={vertical ? (across ?? null) : (plot ?? null)}
-      />
+      <g {...penRole("context")}>
+        <EventStubLayer
+          edges={edges}
+          toXY={toXY}
+          vertical={vertical}
+          isStrong={isStrong}
+          bounds={vertical ? (across ?? null) : (plot ?? null)}
+        />
+      </g>
       {/* The identifier, the forms it is read through and the ids bridges pass through. */}
       {[...layout.nodes.values()].map((place) => {
         if (place.node.role === "gene") return null;
@@ -2509,7 +2369,7 @@ function PathMarks({
               className={`pv-node-group ${strong ? "pv-strong" : "pv-weak"} ${focus.shown === key ? "pv-active" : ""} ${place.node.isQuery ? "pv-query" : ""}`}
             >
               <circle className="pv-hit-node" cx={x} cy={y} r={12} />
-              <StepGlyph glyph={glyph} x={x} y={y} strong={strong} />
+              <StepGlyph glyph={glyph} x={x} y={y} strong={strong} pen={strong ? "knot" : "context"} />
               {focus.focusedKey === key ? <circle className="fig-focus" cx={x} cy={y} r={11} /> : null}
             </g>
             {!vertical

@@ -9,7 +9,6 @@ import {
   markedReleases,
   pathSummary,
   quietRuns,
-  revealFront,
   shownCandidates,
 } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
@@ -376,13 +375,5 @@ describe("the drawing's description, breaks and reveal", () => {
       const [a, b] = model.span ?? [result.to_release, result.to_release];
       for (const [lo, hi] of quietRuns(marked, a, b)) for (const r of marked) expect(r < lo || r > hi).toBe(true);
     }
-  });
-
-  it("moves the reveal's front with its light, never back, in the walk's direction", () => {
-    expect(revealFront(100, 120, 100, false)).toBe(120);
-    expect(revealFront(100, 110, 120, false)).toBe(120);
-    expect(revealFront(100, 90, 100, false)).toBe(100);
-    expect(revealFront(300, 250, 300, true)).toBe(250);
-    expect(revealFront(300, 280, 250, true)).toBe(250);
   });
 });

@@ -16,7 +16,8 @@ import docs from "../src/generated/idtrack_docs.json";
 import { outcomeWords, referenceRis, referenceText } from "../src/lib/answerProvenance";
 import { evidenceOf } from "../src/lib/evidence";
 import { bestSteps } from "../src/lib/home/caseKinds";
-import { answerFacts, examplesOf, pathSketch, placeholderOf, plainClause } from "../src/lib/home/examples";
+import { answerFacts, examplesOf, placeholderOf, plainClause } from "../src/lib/home/examples";
+import { sketchOf } from "../src/lib/path/sketch";
 import { convolution } from "../src/lib/path/steps";
 import { HORIZONTAL_METRICS, layoutPath } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
@@ -338,39 +339,17 @@ describe("the examples of Convert", () => {
 
   it("say what each path holds in one plain clause, counted from its steps, with no term of the method", () => {
     const merge = load("convert_showcase_merge");
-    const sketch = pathSketch(merge);
+    const sketch = sketchOf(merge);
     const steps = bestSteps(merge).filter((s) => s.kind === "history");
     const splits = steps.filter((s) => s.splits > 0).length;
     const merges = steps.filter((s) => s.merges > 0).length;
     const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-    const clause = plainClause(merge, sketch);
+    const clause = plainClause(merge);
     expect(clause.toLowerCase()).toContain(`${words[sketch?.lanes.length ?? 0] ?? ""} gene ids`);
     expect(clause).toContain(`${words[splits] ?? ""} split`);
     expect(clause).toContain(`${words[merges] ?? ""} merge`);
     expect(clause).not.toMatch(/bridge|walked|\d/);
-    for (const e of examplesOf(showcase(), "homo_sapiens"))
-      expect(e.clause).toBe(plainClause(e.result, pathSketch(e.result)));
-  });
-
-  it("are sketched with a lane per stable id of the best path, the bridge dashed", () => {
-    for (const name of ["convert_showcase_merge", "convert_showcase_bridge"]) {
-      const result = load(name);
-      const sketch = pathSketch(result);
-      expect(sketch).not.toBeNull();
-      const best = result.candidates.find((c) => c.best);
-      const ids = new Set(
-        [...(best?.path ?? []), ...(best?.final_path ?? [])]
-          .map((i) => result.path?.steps[i])
-          .flatMap((s) => (s ? [s.source, s.target] : []))
-          .filter((id): id is string => id !== null && /^ENSG\d+/.test(id))
-          .map((id) => id.replace(/\.\d+$/, "")),
-      );
-      expect(sketch?.lanes.map((l) => l.id).sort()).toEqual([...ids].sort());
-      // A bridge that passes through a protein and a transcript before it reaches a gene is drawn too.
-      expect(sketch?.steps.filter((s) => s.bridge)).toHaveLength(best?.bridges ?? 0);
-      // Drawn in Ensembl's direction: every step from the earlier release to the later.
-      for (const step of sketch?.steps ?? []) expect(step.from).toBeLessThanOrEqual(step.to);
-    }
+    for (const e of examplesOf(showcase(), "homo_sapiens")) expect(e.clause).toBe(plainClause(e.result));
   });
 });
 

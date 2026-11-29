@@ -18,7 +18,7 @@ import { BandBackdrop, LaneEnds, RangesText, ReleaseLane, ReleaseScale } from ".
 import { placeLabels, type PlacedLabel } from "./figure/labels";
 import { useWidth } from "./figure/useWidth";
 import { Button, Link, Mono, TableFrame, TextInput } from "./ui";
-import { CaptionMore } from "./v2/CaptionMore";
+import { Plate } from "./figure/Plate";
 import { HoverCard } from "./v2/HoverCard";
 
 /** Genes drawn at first, and how many more each press draws. */
@@ -63,7 +63,44 @@ export function NameMatches({
     release !== null && axis.index.has(release) ? [{ release, label: `${release}`, kind: "target" as const }] : [];
   const scale = <ReleaseScale axis={axis} bands={bands} marks={marks} highlight={pointed ?? []} />;
   return (
-    <figure className="names-figure">
+    <Plate
+      className="names-figure"
+      claim={
+        first === "gene" ? (
+          <>One group per gene, one lane per database: the releases at which it attaches the name to the gene.</>
+        ) : (
+          <>One row per attachment: the releases at which the database attaches the name to the gene.</>
+        )
+      }
+      request={endpoint}
+      keyExtra={<Legend marks={marks.length > 0} />}
+      more={
+        <>
+          <Mono>{groupedInteger(counts.attachments)}</Mono> {counts.attachments === 1 ? "attachment" : "attachments"} in
+          all, {counts.synonyms ? <Mono>{groupedInteger(counts.synonyms)}</Mono> : "none"} as{" "}
+          {counts.synonyms === 1 ? "a synonym" : "synonyms"}.{" "}
+          {first === "gene" ? (
+            <>
+              Each group is an Ensembl id, in each of its versions, with what the databases of its names call it at the
+              graph&rsquo;s last release, <Mono>{description.snapshot_release}</Mono> (converted there by{" "}
+              <Mono>POST …/convert/batch</Mono>). Every version stands on its database&rsquo;s lane (a tick where the
+              version changes, the version written above its segment where it has room), filled where the name is the
+              database&rsquo;s name of the gene, hatched where it is one of its synonyms. Where a database&rsquo;s name
+              of the gene becomes a synonym, a mark on the synonym&rsquo;s lane says from which release and what the
+              database names the gene there (that gene version converted into the database at that release). Beside each
+              lane, each version&rsquo;s exact releases (the first two, and the rest on a press).
+            </>
+          ) : (
+            <>
+              Filled: the name the database gives; hatched: one of its synonyms; the releases are written beside the
+              lane, every release included.
+            </>
+          )}{" "}
+          Behind the lanes, the assemblies that serve the releases; pointing at a lane names the first and last release
+          of each run on the scale.
+        </>
+      }
+    >
       {first === "gene" ? (
         <GenesNamed
           matches={matches}
@@ -91,49 +128,7 @@ export function NameMatches({
           asked={asked ?? ""}
         />
       )}
-      <figcaption className="fig-caption">
-        <CaptionMore
-          lead={
-            first === "gene" ? (
-              <>One group per gene, one lane per database: the releases at which it attaches the name to the gene.</>
-            ) : (
-              <>One row per attachment: the releases at which the database attaches the name to the gene.</>
-            )
-          }
-        >
-          <Mono>{groupedInteger(counts.attachments)}</Mono> {counts.attachments === 1 ? "attachment" : "attachments"} in
-          all, {counts.synonyms ? <Mono>{groupedInteger(counts.synonyms)}</Mono> : "none"} as{" "}
-          {counts.synonyms === 1 ? "a synonym" : "synonyms"}.{" "}
-          {first === "gene" ? (
-            <>
-              Each group is an Ensembl id, in each of its versions, with what the databases of its names call it at the
-              graph&rsquo;s last release, <Mono>{description.snapshot_release}</Mono> (converted there by{" "}
-              <Mono>POST …/convert/batch</Mono>). Every version stands on its database&rsquo;s lane (a tick where the
-              version changes, the version written above its segment where it has room), filled where the name is the
-              database&rsquo;s name of the gene, hatched where it is one of its synonyms. Where a database&rsquo;s name
-              of the gene becomes a synonym, a mark on the synonym&rsquo;s lane says from which release and what the
-              database names the gene there (that gene version converted into the database at that release). Beside each
-              lane, each version&rsquo;s exact releases (the first two, and the rest on a press).
-            </>
-          ) : (
-            <>
-              Filled: the name the database gives; hatched: one of its synonyms; the releases are written beside the
-              lane, every release included.
-            </>
-          )}{" "}
-          Behind the lanes, the assemblies that serve the releases; pointing at a lane names the first and last release
-          of each run on the scale. As IDTrack lists them, from <Mono>{endpoint}</Mono>.
-        </CaptionMore>{" "}
-        <HoverCard
-          className="names-key"
-          triggerClassName="names-key__button"
-          label="Key: reading the lanes"
-          trigger={<>Key</>}
-        >
-          <Legend marks={marks.length > 0} />
-        </HoverCard>
-      </figcaption>
-    </figure>
+    </Plate>
   );
 }
 

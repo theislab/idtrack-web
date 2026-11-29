@@ -171,3 +171,14 @@ export function stackLabels<T extends { at: number }>(wanted: readonly T[], pitc
       return { ...w, placed };
     });
 }
+
+/** The most characters of a request on the signature line; a longer one is cut in its middle. */
+const REQUEST_ROOM = 72;
+
+/** A request cut in its middle to `room` characters (its start, the method and the endpoint, and its end stay). */
+export function cutRequest(request: string, room = REQUEST_ROOM): string {
+  if (request.length <= room) return request;
+  const head = Math.ceil((room - 1) * 0.62);
+  const tail = room - 1 - head;
+  return `${request.slice(0, head)}…${request.slice(request.length - tail)}`;
+}

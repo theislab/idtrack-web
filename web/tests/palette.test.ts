@@ -21,9 +21,11 @@ function block(selector: RegExp): string {
 }
 
 function token(text: string, name: string): string {
-  const match = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(text);
+  const match = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6}|var\\(--[\\w-]+\\))`).exec(text);
   if (!match?.[1]) throw new Error(`no --${name}`);
-  return match[1];
+  // A token that names another (`--pen: var(--accent)`) takes its value, in the same theme's block.
+  const named = /^var\(--([\w-]+)\)$/.exec(match[1]);
+  return named?.[1] ? token(text, named[1]) : match[1];
 }
 
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -95,6 +97,15 @@ describe.each(Object.entries(themes))("the %s theme", (_, text) => {
   });
   it("sets every step hue off from the surface at 3:1 or more", () => {
     for (const hue of hues) expect(contrast(hue, surface), hue).toBeGreaterThanOrEqual(3);
+  });
+  it("sets the ink of a thread of the context off from the paper, the surfaces and the bands at 3:1 or more", () => {
+    const ink = token(text, "thread-context");
+    for (const ground of ["paper", "surface", "surface-sunk", "surface-raised", "band"]) {
+      expect(contrast(ink, token(text, ground)), ground).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("sets the pen off from the paper at 3:1 or more", () => {
+    expect(contrast(token(text, "pen"), token(text, "paper"))).toBeGreaterThanOrEqual(3);
   });
   it("sets the text inks off from the surface at 4.5:1 or more", () => {
     for (const ink of ["ink-1", "ink-2", "ink-3", "state-danger", "state-ok", "state-warn"]) {

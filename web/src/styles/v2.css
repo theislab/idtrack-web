@@ -771,7 +771,7 @@
   }
 }
 
-.caption-more.is-closing .caption-more__frame {
+.caption-more__frame.is-closing {
   grid-template-rows: 0fr;
   transition: grid-template-rows var(--dur-exit) var(--ease-in-out);
 }

@@ -3,15 +3,13 @@
 // what its answer shows, with a sketch of its path, one plain clause of what the path holds and the facts its answer's
 // fields state (each with what it means). Nothing is typed here per organism: the cases are the api's data
 // (api/idtrack_web_api/showcase_data/), each with the kind its answer shows, and the rules below pick among them.
-import type { ConversionResult, PathStep, ShowcaseResponse } from "../../api/types";
+import type { ConversionResult, ShowcaseResponse } from "../../api/types";
 import { stableId } from "../pathReading";
+import { sketchOf } from "../path/sketch";
 import { convolution } from "../path/steps";
 import { bestSteps, isCaseKind, type CaseKind } from "./caseKinds";
 import { KIND_TEXT, type CaseQuery } from "./cases";
 import { caseQueryOf } from "./links";
-
-/** A history step that is one of Ensembl's events with other ids (a split or a merge of the record). */
-const isFan = (step: PathStep) => step.kind === "history" && (step.splits > 0 || step.merges > 0);
 
 /** A fact an answer's fields state, in a few words, and what it means for a reader who does not know the term. */
 export interface AnswerFact {
@@ -95,9 +93,9 @@ function assembliesOf(result: ConversionResult): number[] {
 /** One plain clause of what an answer's best path holds, from its fields: the stable gene ids it passes through (the
  *  sketch's lanes) and Ensembl's splits and merges among its steps ("Six gene ids, three splits, two merges"). Counts
  *  are words; the releases stand at the sketch's ends, the way it runs in time and the rest in its card. */
-export function plainClause(result: ConversionResult, sketch: PathSketch | null): string {
+export function plainClause(result: ConversionResult): string {
   const steps = bestSteps(result).filter((s) => s.kind === "history");
-  const ids = sketch?.lanes.length ?? 0;
+  const ids = sketchOf(result)?.lanes.length ?? 0;
   const splits = steps.filter((s) => s.splits > 0).length;
   const merges = steps.filter((s) => s.merges > 0).length;
   const parts = [
@@ -147,7 +145,7 @@ export function examplesOf(showcase: ShowcaseResponse | null, organism: string, 
       to: result.to_release,
       turns: convolution(result).total,
       facts: answerFacts(result),
-      clause: plainClause(result, pathSketch(result)),
+      clause: plainClause(result),
       result,
     });
   }
@@ -166,88 +164,4 @@ export function examplesOf(showcase: ShowcaseResponse | null, organism: string, 
 export function placeholderOf(examples: readonly Example[], room = 24): string {
   const first = examples[0]?.query.identifier;
   return first && first.length + 5 <= room ? `e.g. ${first}` : "a gene id, symbol or accession";
-}
-
-/** A sketch of an answer's best path in the grammar of the answer's drawing: each stable id of the path on a lane of
- *  its own over the releases it holds there, Ensembl's steps between ids as short diagonals (an event of other ids, a
- *  split or merge, marked), a bridge dashed; time runs left to right from the earliest release to the latest. */
-export interface PathSketch {
-  first: number;
-  last: number;
-  lanes: { id: string; from: number; to: number }[];
-  steps: { from: number; to: number; laneFrom: number; laneTo: number; fan: boolean; bridge: boolean }[];
-  /** The release read at and the release answered. */
-  read: number;
-  answered: number;
-}
-
-export function pathSketch(result: ConversionResult): PathSketch | null {
-  const steps = bestSteps(result);
-  if (result.from_release === null || !steps.length) return null;
-  const read = result.from_release;
-  const answered = result.to_release;
-  const lanes: PathSketch["lanes"] = [];
-  const laneOf = (id: string | null, release: number): number | null => {
-    const stable = stableId(id);
-    if (stable === null || !/^ENS[A-Z]*G\d+$/.test(stable)) return null;
-    let lane = lanes.findIndex((l) => l.id === stable);
-    if (lane < 0) {
-      lanes.push({ id: stable, from: release, to: release });
-      lane = lanes.length - 1;
-    }
-    const held = lanes[lane];
-    if (held) {
-      held.from = Math.min(held.from, release);
-      held.to = Math.max(held.to, release);
-    }
-    return lane;
-  };
-  const drawn: PathSketch["steps"] = [];
-  let bridgeFrom: { lane: number; release: number } | null = null;
-  for (const step of steps) {
-    if (step.kind === "history" || step.kind === "self_loop") {
-      const old = step.old_release ?? step.release;
-      const next = step.new_release ?? step.release;
-      if (old === null || next === null) continue;
-      // A walk back in time leaves each step from its later id: the step is drawn in Ensembl's direction.
-      const [earlier, later] = answered < read ? [step.target, step.source] : [step.source, step.target];
-      const a = laneOf(earlier, old);
-      const b = laneOf(later, next);
-      if (a === null || b === null) continue;
-      drawn.push({ from: old, to: next, laneFrom: a, laneTo: b, fan: isFan(step), bridge: false });
-    } else if (step.kind === "entry" || step.kind === "identity") {
-      const at = step.release ?? read;
-      laneOf(step.target, at);
-    } else if (step.kind === "bridge_near") {
-      const at = step.release ?? read;
-      const lane = laneOf(step.source, at);
-      if (lane !== null) bridgeFrom = { lane, release: at };
-    } else if (step.kind === "bridge_far") {
-      const at = step.release ?? answered;
-      const lane = laneOf(step.target, at);
-      // A bridge may pass through other ids (a protein, a transcript) before it reaches a gene: it is drawn from its
-      // near end to the first gene it reaches.
-      if (lane === null) continue;
-      if (bridgeFrom) {
-        const [x, y] =
-          bridgeFrom.release <= at ? [bridgeFrom, { lane, release: at }] : [{ lane, release: at }, bridgeFrom];
-        drawn.push({ from: x.release, to: y.release, laneFrom: x.lane, laneTo: y.lane, fan: false, bridge: true });
-      }
-      bridgeFrom = null;
-    }
-  }
-  if (!lanes.length) return null;
-  // Each lane runs to the release read or answered where its id is the first or the last of the walk.
-  const firstLane = lanes[0];
-  const lastLane = lanes[lanes.length - 1];
-  if (firstLane) {
-    firstLane.from = Math.min(firstLane.from, read);
-    firstLane.to = Math.max(firstLane.to, read);
-  }
-  if (lastLane) {
-    lastLane.from = Math.min(lastLane.from, answered);
-    lastLane.to = Math.max(lastLane.to, answered);
-  }
-  const ends = [read, answered, ...lanes.flatMap((l) => [l.from, l.to])];
-  return { first: Math.min(...ends), last: Math.max(...ends), lanes, steps: drawn, read, answered };
 }
