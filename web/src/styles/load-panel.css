@@ -24,16 +24,27 @@
   border-bottom: 0;
 }
 
+/* The state's line, on the drawer's surface (no box of its own): the dot, its word and one clause; the word in the
+   state's ink only while the state is not ok, as the masthead's word is. */
 .load-panel__state {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-sunk);
   font-size: var(--text-sm);
   line-height: 1.5;
+}
+
+.load-panel__state--busy strong,
+.load-panel__state--memory strong,
+.load-panel__state--late strong {
+  color: var(--state-warn);
+}
+
+.load-panel__state--saturated strong,
+.load-panel__state--refused strong,
+.load-panel__state--unreadable strong,
+.load-panel__state--unreachable strong {
+  color: var(--state-danger);
 }
 
 .load-panel__state .load-dot {
@@ -93,14 +104,16 @@
 }
 
 .load-panel__data--stale .mono,
-.load-panel__data--stale .load-figure .exact--strong .mono,
-.load-panel__data--stale .load-chart__line {
+.load-panel__data--stale .load-figure .exact--strong .mono {
   color: var(--ink-3);
-  stroke: var(--ink-3);
 }
 
-.load-panel__data--stale .load-chart__area {
-  opacity: 0.03;
+.load-panel__data--stale .load-chart {
+  --trace-ink: var(--ink-3);
+}
+
+.load-panel__data--stale .load-chart__line {
+  stroke-dasharray: 2 1.5;
 }
 
 .load-section {
@@ -335,10 +348,18 @@
   text-align: right;
 }
 
-/* The charts. */
+/* The charts: each a trace of the session's samples in ink (the state's ink while the state is about its measure and not ok;
+   the quiet ink, dashed, while the values are not current), on the drawer's surface, no fill; the bound a dashed
+   hairline; the latest reading a 3 px dot. Nothing in it moves between two readings. */
 .load-chart {
+  --trace-ink: var(--ink-1);
+
   display: grid;
   gap: var(--space-1);
+}
+
+.load-chart--warn {
+  --trace-ink: var(--state-warn);
 }
 
 .load-chart__frame {
@@ -353,13 +374,13 @@
 
 .load-chart__grid {
   stroke: var(--line);
-  stroke-width: 1;
+  stroke-width: var(--thread-1);
   shape-rendering: crispedges;
 }
 
 .load-chart__reference {
   stroke: var(--ink-3);
-  stroke-width: 1;
+  stroke-width: var(--thread-1);
   stroke-dasharray: 3 3;
 }
 
@@ -371,26 +392,26 @@
 
 .load-chart__line {
   fill: none;
-  stroke: var(--ink-1);
-  stroke-width: 1.5;
+  stroke: var(--trace-ink);
+  stroke-width: var(--thread-1);
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
-.load-chart__area {
-  fill: var(--ink-1);
-  opacity: 0.06;
+.load-chart__latest {
+  fill: var(--trace-ink);
 }
 
+/* The sample pointed at, or the one the keys stand on: a ring on the trace under the cursor's hairline. */
 .load-chart__dot {
   fill: var(--surface-raised);
-  stroke: var(--ink-1);
-  stroke-width: 1.5;
+  stroke: var(--trace-ink);
+  stroke-width: var(--thread-2);
 }
 
 .load-chart__cursor {
   stroke: var(--ink-3);
-  stroke-width: 1;
+  stroke-width: var(--thread-1);
 }
 
 .load-chart__readout {
@@ -489,8 +510,8 @@
 }
 
 @media (forced-colors: active) {
-  .load-chart__line {
-    stroke: CanvasText;
+  .load-chart {
+    --trace-ink: CanvasText;
   }
 }
 

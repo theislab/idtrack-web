@@ -3,7 +3,8 @@
 // a link away and Back, deep links with bad values answered with a way on, and no request the page makes twice. The
 // masthead's tools: one cluster in one place on every page, the organism's name whole, the picture menu inside a
 // phone's edges, the load monitor's subject, shapes, pill and readout, the palette's words and count, the theme's
-// crossfade, plain scrims and the favicon.
+// crossfade, plain scrims and the favicon. The masthead's wait, the organism chosen in the masthead alone, the
+// footer's two rows, the palette's threads and the load drawer's traces.
 import { expect, test, type Page } from "@playwright/test";
 import { convertUrl, data, expectAccessible, isPhone, shot, waitForResult, withoutPreload } from "./helpers";
 
@@ -471,7 +472,16 @@ test.describe("the masthead's tools", () => {
     for (const width of [1440, 1280, 1100, 1024, 900]) {
       await page.setViewportSize({ width, height: 800 });
       const seen: Record<string, string> = {};
-      for (const path of ["/", "/convert", "/batch", "/names", "/method"]) {
+      for (const path of [
+        "/",
+        "/convert",
+        "/batch",
+        "/names",
+        "/organisms",
+        `/organisms/${data.organism}`,
+        "/method",
+        "/developers",
+      ]) {
         await page.goto(`${path}?organism=${data.organism}`);
         await page.locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting)").waitFor();
         // The home's picture stands first: the chip, the monitor, search and the theme keep their places.
@@ -701,5 +711,296 @@ test.describe("the masthead's tools", () => {
     const icon = await page.request.get("/favicon.ico", { headers: { accept: "image/*" } });
     expect(icon.status()).toBe(200);
     expect(icon.headers()["content-type"]).toMatch(/^image\//);
+  });
+});
+
+test.describe("the masthead's wait", () => {
+  /** Count every time the wait shows (a watch on its state), from now on. */
+  const watchWait = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as Window & { waitShown?: number };
+      w.waitShown = 0;
+      new MutationObserver(() => {
+        if (document.querySelector('.mast__wait[data-wait="on"]')) w.waitShown = (w.waitShown ?? 0) + 1;
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-wait"] });
+    });
+  const waitShown = (page: Page) => page.evaluate(() => (window as Window & { waitShown?: number }).waitShown ?? 0);
+
+  test("the pen travels the hairline while a conversion is on its way and is gone with its answer", async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.endsWith("light"), "the motion is the same in both themes");
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.waitForLoadState("networkidle");
+    await page.route("**/api/v1/organisms/*/convert?*", async (route) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.continue();
+    });
+    const answer = page.waitForResponse((r) => r.url().includes("/convert?"));
+    const field = page.getByRole("textbox", { name: /Identifier/ }).first();
+    await field.fill(data.symbol.identifier);
+    await field.press("Enter");
+    const wait = page.locator(".mast__wait");
+    await expect(wait).toHaveAttribute("data-wait", "on", { timeout: 1000 });
+    // The pen moves along the column, inside it.
+    const place = () =>
+      page.evaluate(() => {
+        const pen = document.querySelector(".mast__wait-pen")?.getBoundingClientRect();
+        const track = document.querySelector(".mast__wait-track")?.getBoundingClientRect();
+        return pen && track ? { x: pen.x, left: track.left, right: track.right } : null;
+      });
+    const a = await place();
+    await page.waitForTimeout(200);
+    const b = await place();
+    expect(a).not.toBeNull();
+    expect(b?.x).not.toBe(a?.x);
+    // The column's left edge, where the mark stands.
+    expect(b?.left).toBe((await page.locator(".mast__brand").boundingBox())?.x);
+    // Gone with the answer: it fades (160 ms) and is taken away (the frames of a slow host aside, within a second).
+    await answer;
+    const answered = Date.now();
+    await expect(wait).toHaveAttribute("data-wait", "off", { timeout: 5000 });
+    expect(Date.now() - answered).toBeLessThan(1000);
+    await waitForResult(page);
+    await expect(wait).toHaveAttribute("data-wait", "off");
+    expect(await page.locator(".mast__wait-pen").count()).toBe(0);
+    // A page whose code and answers are held answers within 150 ms: no wait is shown (the sections are in the
+    // masthead's row from 1024 px).
+    if (isPhone(info)) return;
+    await page.unroute("**/api/v1/organisms/*/convert?*");
+    for (const s of ["Explore", "Method", "API", "Convert"]) {
+      await page.locator(".mast__nav .mast__link", { hasText: s }).click();
+      await page.waitForLoadState("networkidle");
+    }
+    await watchWait(page);
+    for (let i = 0; i < 12; i++) {
+      await page
+        .locator(".mast__nav .mast__link", { hasText: ["Explore", "Method", "API", "Convert"][i % 4] ?? "Convert" })
+        .click();
+      await page.waitForLoadState("networkidle");
+    }
+    expect(await waitShown(page)).toBe(0);
+  });
+
+  test("under reduced motion the wait is a still rule of ink over the column", async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.waitForLoadState("networkidle");
+    await page.route("**/api/v1/organisms/*/convert?*", async (route) => {
+      await new Promise((r) => setTimeout(r, 1200));
+      await route.continue();
+    });
+    const field = page.getByRole("textbox", { name: /Identifier/ }).first();
+    await field.fill(data.symbol.identifier);
+    await field.press("Enter");
+    await expect(page.locator(".mast__wait")).toHaveAttribute("data-wait", "on", { timeout: 1000 });
+    const look = await page.evaluate(() => {
+      const wait = document.querySelector(".mast__wait");
+      const track = document.querySelector(".mast__wait-track");
+      const pen = document.querySelector(".mast__wait-pen");
+      const ink = getComputedStyle(document.body).color;
+      return {
+        opacity: wait ? getComputedStyle(wait).opacity : null,
+        rule: track ? getComputedStyle(track).backgroundColor : null,
+        ink,
+        pen: pen ? getComputedStyle(pen).display : "none",
+        moving: document.getAnimations().filter((x) => (x as CSSAnimation).animationName === "mast-wait-pass").length,
+      };
+    });
+    expect(look).toEqual({ opacity: "1", rule: look.ink, ink: look.ink, pen: "none", moving: 0 });
+    await context.close();
+  });
+});
+
+test.describe("the organism in view, in the masthead alone", () => {
+  test("its chip stands on every page that works in one graph, at one place, and on no document nor the 404", async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.startsWith("desktop-light"), "once");
+    const at: Record<string, number> = {};
+    for (const path of [
+      "/",
+      "/convert",
+      "/batch",
+      "/names",
+      "/organisms",
+      `/organisms/${data.organism}`,
+      "/method",
+      "/developers",
+    ]) {
+      await page.goto(`${path}?organism=${data.organism}`);
+      const chip = page.locator(".org-chip__button");
+      await expect(chip, path).toBeVisible();
+      await expect(chip).toHaveAccessibleName(/the organism in view/);
+      // A word that opens, not a box: no border and no fill of its own at rest.
+      const look = await chip.evaluate((e) => {
+        const s = getComputedStyle(e);
+        return { border: s.borderTopWidth, fill: s.backgroundColor };
+      });
+      expect(look, path).toEqual({ border: "0px", fill: "rgba(0, 0, 0, 0)" });
+      if (path !== "/") at[path] = Math.round((await chip.boundingBox())?.x ?? -1);
+    }
+    for (const path of ["/legal", "/privacy", "/licences", "/accessibility", "/no/such/page"]) {
+      await page.goto(path);
+      await expect(page.locator("main h1").first()).toBeVisible();
+      await expect(page.locator(".org-chip__button"), path).toHaveCount(0);
+    }
+    // The pages compared at one reading of the server (the monitor's width depends on its state's word).
+    expect(new Set(Object.values(at)).size, JSON.stringify(at)).toBeLessThanOrEqual(2);
+  });
+
+  test("chosen on a graph's page it opens the other graph's page; chosen on Method it sets the accuracy's organism", async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.startsWith("desktop-light"), "once");
+    const organisms = (
+      (await (await page.request.get("/api/v1/organisms")).json()) as { organisms: { organism: string }[] }
+    ).organisms.map((o) => o.organism);
+    test.skip(organisms.length < 2, "a server of one graph");
+    const other = organisms.find((o) => o !== data.organism) ?? data.organism;
+    const pick = async (organism: string) => {
+      await page.locator(".org-chip__button").click();
+      await page
+        .locator(".org-chip__option", {
+          has: page.locator(".org-chip__binomial", { hasText: organismLabel(organism) }),
+        })
+        .click();
+    };
+    await page.goto(`/organisms/${data.organism}?tab=history`);
+    await pick(other);
+    await expect(page).toHaveURL(
+      (url) => url.pathname === `/organisms/${other}` && url.searchParams.get("tab") === "history",
+    );
+    await expect(page.locator(".org-chip__button")).toHaveAccessibleName(new RegExp(organismLabel(other)));
+    // Method: the page's view is kept, and the accuracy is read in the organism chosen.
+    await page.goto(`/method?organism=${data.organism}&accuracy=organism`);
+    await pick(other);
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get("organism") === other && url.searchParams.get("accuracy") === "organism",
+    );
+    // The accuracy names the organism chosen (in its words or in a name given to a screen reader).
+    const common = ((await page.locator(".org-chip__button").getAttribute("aria-label")) ?? "").split(":")[0] ?? "";
+    const named = await page
+      .locator("#accuracy")
+      .evaluate((a) =>
+        [a.textContent, ...[...a.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label"))].join(" "),
+      );
+    expect(common.length).toBeGreaterThan(2);
+    expect(named.toLowerCase()).toContain(common.toLowerCase());
+    expect(named).toContain(organismLabel(other));
+  });
+});
+
+/** An organism's binomial as the page writes it (`mus_musculus` -> `Mus musculus`). */
+function organismLabel(organism: string): string {
+  const name = organism.replace(/_/g, " ");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+test.describe("the footer", () => {
+  test("is two rows, every link kept", async ({ page }) => {
+    await page.goto(`/legal`);
+    const rows = page.locator("footer.foot .foot__row");
+    await expect(rows).toHaveCount(2);
+    const names = await page.locator("footer.foot a").evaluateAll((links) => links.map((a) => a.textContent.trim()));
+    expect(names).toEqual([
+      "Documentation",
+      "PyPI",
+      "GitHub",
+      "API",
+      "llms.txt",
+      "this site",
+      "the benchmarks",
+      "credits",
+      "Legal notice",
+      "Privacy",
+      "Licences",
+      "Accessibility",
+    ]);
+    // On a wide screen each row is one line: its words at the left, its links at the right.
+    const size = page.viewportSize();
+    if (size && size.width >= 1280)
+      for (const row of await rows.all()) {
+        const tops = await row.evaluate((r) => [...r.children].map((c) => Math.round(c.getBoundingClientRect().top)));
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(4);
+      }
+  });
+});
+
+test.describe("the palette's threads", () => {
+  test("each case of the graph carries its thread at the right of its row; a case's id typed shows it", async ({
+    page,
+  }, info) => {
+    test.skip(isPhone(info), "a keyboard's shortcut");
+    const showcase = (await (await page.request.get(`/api/v1/organisms/${data.organism}/showcase`)).json()) as {
+      cases: { query: { identifier: string }; result: { path: { nodes: { id: string }[] } | null } }[];
+    };
+    test.skip(showcase.cases.length === 0, "a graph whose showcase holds no case");
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.waitForLoadState("networkidle");
+    await page.locator(".mast__palette").click();
+    const rows = page.locator(".palette__option", { has: page.locator(".palette__thread") });
+    await expect(rows).toHaveCount(showcase.cases.length);
+    await expect(rows.locator("svg.sketch").first()).toBeVisible();
+    // Each thread is its own case's: its lanes are stable ids of its answer's path, 96 by 20 px.
+    for (const [i, c] of showcase.cases.entries()) {
+      const row = rows.nth(i);
+      await expect(row.locator(".palette__detail")).toHaveText(c.query.identifier);
+      const sketch = row.locator("svg.sketch");
+      if (!(await sketch.count())) continue;
+      expect(await sketch.evaluate((s) => [s.getAttribute("width"), s.getAttribute("height")])).toEqual(["96", "20"]);
+      const nodes = new Set((c.result.path?.nodes ?? []).map((n) => n.id.replace(/\.\d+$/, "")));
+      for (const lane of await sketch
+        .locator(".sketch__lane")
+        .evaluateAll((l) => l.map((e) => e.getAttribute("data-id"))))
+        expect(nodes.has(lane ?? ""), `${c.query.identifier}: lane ${lane ?? ""}`).toBe(true);
+    }
+    // A case's identifier typed: its row and its thread.
+    const first = showcase.cases[0];
+    if (first) {
+      await page.getByRole("combobox", { name: /^Search/ }).fill(first.query.identifier);
+      await expect(
+        page.locator(".palette__option", { hasText: first.query.identifier }).locator(".palette__thread svg.sketch"),
+      ).toHaveCount(first.result.path ? 1 : 0);
+    }
+    await expectAccessible(page);
+  });
+});
+
+test.describe("the load drawer's charts", () => {
+  test("are traces: a hairline and no fill, the latest reading a dot, the state's ink only when not ok", async ({
+    page,
+  }) => {
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting)").waitFor();
+    await page.locator(".load-monitor__trigger").click();
+    const panel = page.getByRole("dialog", { name: "Server load" });
+    await expect(panel.locator(".load-chart__line").first()).toBeVisible();
+    const look = await panel.evaluate((p) => {
+      const line = p.querySelector(".load-chart__line");
+      const latest = p.querySelector(".load-chart__latest");
+      const state = p.querySelector(".load-panel__state");
+      const s = state ? getComputedStyle(state) : null;
+      return {
+        width: line ? getComputedStyle(line).strokeWidth : null,
+        fill: line ? getComputedStyle(line).fill : null,
+        areas: p.querySelectorAll(".load-chart__area").length,
+        latest: latest ? latest.getAttribute("r") : null,
+        stateBox: s ? [s.borderTopWidth, s.backgroundColor] : null,
+        transitions: [...p.querySelectorAll(".load-chart *")].filter(
+          (e) => getComputedStyle(e).transitionDuration !== "0s",
+        ).length,
+      };
+    });
+    expect(look).toEqual({
+      width: "1px",
+      fill: "none",
+      areas: 0,
+      latest: "1.5",
+      stateBox: ["0px", "rgba(0, 0, 0, 0)"],
+      transitions: 0,
+    });
+    await expectAccessible(page);
   });
 });

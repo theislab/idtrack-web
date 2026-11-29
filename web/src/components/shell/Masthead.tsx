@@ -1,17 +1,20 @@
-// The masthead (DIRECTION.md, "The shell"): the mark and IDTrack; four sections and the documentation; at the right
-// one cluster of tools, in one order on every page: the home's picture (on the home only, first, so that what follows
-// keeps its place between pages), the organism in view (a chip opening the organisms, its common name whole from
-// 641 px; on the home, Convert, A list and Names, the pages that work in one graph), the server's state (a dot, with
+// The masthead (DESIGN.md, "Focus, the masthead and the page's edges"): the mark and IDTrack; four sections and the
+// documentation; at the right one cluster of tools, in one order on every page: the home's picture (on the home only,
+// first, so that what follows keeps its place between pages), the organism in view (its common name and a chevron,
+// opening the organisms, whole from 641 px; on every page that works in one graph), the server's state (a dot, with
 // its readings at rest on a wide screen and its word whenever it is not ok; the load panel on a press), the command
-// palette (⌘K / Ctrl K) and the theme. Glass over the page. Where the row cannot hold the sections beside the whole
-// tools, and on a phone, a menu button opens the sections in a drawer (with the home's pictures as a row of sketches
-// below 360 px); on a phone the organisms open as a sheet from the bottom, and the masthead slides back in when the
-// page is scrolled up. Every link carries the organism in view.
-import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+// palette (⌘K / Ctrl K) and the theme. Glass over the page. Its lower hairline is where the site answers a press: while
+// the page waits (lib/pending.ts) the pen travels it across the content column. Where the row cannot hold the sections
+// beside the whole tools, and on a phone, a menu button opens the sections in a drawer (with the home's pictures as a
+// row of sketches below 360 px); on a phone the organisms open as a sheet from the bottom, and the masthead slides back
+// in when the page is scrolled up. Every link carries the organism in view.
+import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { announce } from "../../lib/announce";
 import { chooseHero, HERO_CHOICES, useHeroChoice } from "../../lib/hero/choice";
 import { whenIdle } from "../../lib/idle";
 import { lazyPart } from "../../lib/lazyPart";
+import { PEN_PACE, WET_PX } from "../../lib/motion";
+import { useWaiting } from "../../lib/pending";
 import { preloadRoute } from "../../lib/pageParts";
 import { docsPage } from "../../lib/links";
 import { commonName, organismName } from "../../lib/organismNames";
@@ -28,6 +31,8 @@ import { Link } from "../ui";
 import { Drawer } from "../v2/Drawer";
 import { PaletteFailure } from "../v2/PaletteFailure";
 import { HoverCard } from "../v2/HoverCard";
+import { EXIT_MS } from "../v2/useExit";
+import { IN_ONE_GRAPH } from "./graphPages";
 import { HeroMenu, Sketch } from "./HeroMenu";
 import "../../styles/masthead.css";
 
@@ -40,9 +45,6 @@ const SECTIONS: { path: string; label: string; holds: string[] }[] = [
   { path: "/method", label: "Method", holds: ["/method"] },
   { path: "/developers", label: "API", holds: ["/developers"] },
 ];
-
-/** The pages that work in one graph: they show the organism in view and let another be chosen in the masthead. */
-const IN_ONE_GRAPH = new Set(["home", "convert", "batch", "names"]);
 
 const inSection = (holds: string[], path: string) =>
   routeOf(path).page !== "none" && holds.some((h) => path === h || path.startsWith(`${h}/`));
@@ -250,6 +252,51 @@ function usePaletteKey(open: () => void) {
   }, [open]);
 }
 
+/** How far a pass runs beyond the column's width (px), so that the pen enters whole from its left edge and leaves whole
+ *  at its right: the light's radius and halo before it (7 px), the wet ink behind it (masthead.css, `mast-wait-pass`). */
+const WAIT_REACH = 7 + WET_PX;
+
+/** The masthead's wait (lib/pending.ts): while the page waits for what a visitor started (shown once it is 150 ms old),
+ *  the pen travels the lower hairline across the content column at its pace (900 px a second), again for as long as
+ *  the wait lasts, and fades with the answer (160 ms). Under reduced motion the hairline is drawn in ink instead (in
+ *  forced colours in the highlight colour), still, for as long as the wait lasts. Nothing of it is in the page's
+ *  reading: the page that answers says what it answers. */
+export function MastWait() {
+  const waiting = useWaiting();
+  // "leaving": the answer came; the pen goes on while it fades, then is taken away.
+  const [shown, setShown] = useState<"off" | "on" | "leaving">("off");
+  const [run, setRun] = useState<number | null>(null);
+  const track = useRef<HTMLSpanElement>(null);
+  if (waiting && shown !== "on") setShown("on");
+  if (!waiting && shown === "on") setShown("leaving");
+  useEffect(() => {
+    if (shown !== "leaving") return;
+    const timer = window.setTimeout(() => {
+      setShown("off");
+    }, EXIT_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [shown]);
+  // The pass is timed from the column's width on the screen, measured before the pen is first drawn.
+  useLayoutEffect(() => {
+    if (shown !== "on" || !track.current) return;
+    setRun(Math.round(((track.current.clientWidth + WAIT_REACH) / PEN_PACE) * 1000));
+  }, [shown]);
+  return (
+    <span className="mast__wait" data-wait={shown} aria-hidden="true">
+      <span className="mast__wait-track" ref={track}>
+        {shown !== "off" && run !== null ? (
+          <span className="mast__wait-pen" style={{ animationDuration: `${String(run)}ms` }}>
+            <span className="mast__wait-wet" />
+            <span className="mast__wait-light" />
+          </span>
+        ) : null}
+      </span>
+    </span>
+  );
+}
+
 const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 export function Masthead() {
@@ -361,6 +408,7 @@ export function Masthead() {
           </button>
         </div>
       </div>
+      <MastWait />
       <Drawer
         open={menu}
         onClose={() => {

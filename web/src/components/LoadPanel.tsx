@@ -63,10 +63,14 @@ interface ChartProps {
   read: (s: Sample) => string;
   /** A level drawn as a dashed line where it lies on the axis (the cores available, the memory limit). */
   reference: { value: number; label: string } | null;
+  /** The state's ink, where the state in force is about this chart's measure and is not ok (memory near its bound). */
+  tone?: "warn" | null;
 }
 
-/** A line of this session's samples, with a cursor that the pointer or the arrow keys move along them. */
-function LoadChart({ label, samples, value, top, tick, read, reference }: ChartProps) {
+/** A trace of this session's samples (a hairline, no fill; the bound a dashed hairline where it lies on the axis; the
+ *  latest reading a dot), with a cursor that the pointer or the arrow keys move along them. A new reading redraws the
+ *  trace at once: nothing of it moves between two readings. */
+function LoadChart({ label, samples, value, top, tick, read, reference, tone = null }: ChartProps) {
   const { ref: frame, width } = useWidth<HTMLDivElement>(0);
   const [cursor, setCursor] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
@@ -80,15 +84,6 @@ function LoadChart({ label, samples, value, top, tick, read, reference }: ChartP
   const series = runs(samples, value);
   const box = { from, to: last, top, width: w, height: h };
   const line = seriesPath(series, box);
-  const area = series
-    .map((run) => {
-      const d = seriesPath([run], box);
-      const x = (at: number) => (((at - from) / Math.max(1, last - from)) * w).toFixed(2);
-      const a = run[0];
-      const b = run[run.length - 1];
-      return d && a && b ? `${d}L${x(b.at)},${h}L${x(a.at)},${h}Z` : "";
-    })
-    .join("");
   const xOf = (at: number) => ((at - from) / Math.max(1, last - from)) * w;
   const yOf = (v: number) => h - Math.min(1, Math.max(0, v / top)) * h;
   const point = cursor !== null ? known[cursor] : undefined;
@@ -131,7 +126,7 @@ function LoadChart({ label, samples, value, top, tick, read, reference }: ChartP
   const ticks = [0, top / 2, top];
   const refY = reference && reference.value <= top ? yOf(reference.value) : null;
   return (
-    <div className="load-chart">
+    <div className={`load-chart${tone ? ` load-chart--${tone}` : ""}`}>
       <div
         className="load-chart__frame"
         ref={frame}
@@ -177,10 +172,9 @@ function LoadChart({ label, samples, value, top, tick, read, reference }: ChartP
                   </text>
                 </g>
               ) : null}
-              {area ? <path className="load-chart__area" d={area} /> : null}
               {line ? <path className="load-chart__line" d={line} /> : null}
               {latest && cursor === null ? (
-                <circle className="load-chart__dot" cx={xOf(latest.at)} cy={yOf(value(latest) ?? 0)} r="2.5" />
+                <circle className="load-chart__latest" cx={xOf(latest.at)} cy={yOf(value(latest) ?? 0)} r="1.5" />
               ) : null}
               {point ? (
                 <g>
@@ -543,13 +537,14 @@ function CpuSection({ status, samples, top, titleId }: SectionProps) {
           label: `${groupedInteger(status.workers_alive)} workers' capacity`,
         }}
       />
-      <p className="load-caption">Cores in use by all the server&apos;s processes, this session.</p>
+      <p className="load-caption">Cores the server&apos;s processes use, this session.</p>
     </section>
   );
 }
 
-/** Memory: the server's footprint against its limit, and its chart. */
-function MemorySection({ status, samples, top, titleId }: SectionProps) {
+/** Memory: the server's footprint against its limit, and its chart, in the state's ink while the footprint is near its
+ *  bound (the one state that is about this chart's measure). */
+function MemorySection({ status, samples, top, titleId, state }: SectionProps & { state: LoadState }) {
   const share = memoryShare(status);
   return (
     <section className="load-section" aria-labelledby={`${titleId}-memory`}>
@@ -589,6 +584,7 @@ function MemorySection({ status, samples, top, titleId }: SectionProps) {
             ? null
             : { value: status.memory.limit_bytes, label: `limit ${gib(status.memory.limit_bytes).text}` }
         }
+        tone={state === "memory" ? "warn" : null}
       />
       <p className="load-caption">The server&apos;s footprint (PSS summed), this session.</p>
     </section>
@@ -736,7 +732,7 @@ export default function LoadPanel({
             className={`load-panel__data${isStale(state) ? " load-panel__data--stale" : ""}`}
           >
             <CpuSection status={status} samples={samples} top={cpuTop} titleId={titleId} />
-            <MemorySection status={status} samples={samples} top={memTop} titleId={titleId} />
+            <MemorySection status={status} samples={samples} top={memTop} titleId={titleId} state={state} />
 
             <Expandable
               summary="Processes"

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The shell's rules: every answer is checked against its endpoint's shape; answers are shared and held, and a request
 // is cancelled only when no view waits for it; the routes are decided from the path; what was typed is kept; a part
-// that fails is stated in its place and can be asked for again; a failed read recovers by itself where waiting helps.
+// that fails is stated in its place and can be asked for again; a failed read recovers by itself where waiting helps;
+// the masthead shows a wait as its pen, and the organism in view on every page that works in one graph.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { Suspense } from "react";
@@ -29,6 +30,11 @@ import { fromShowcase } from "../src/lib/showcase";
 import { useRequest } from "../src/lib/useRequest";
 import { loadStore } from "../src/lib/loadStore";
 import { OrganismsProvider, useOrganisms } from "../src/lib/organisms";
+import { beginWait, WAIT_SHOWN_MS, waitsInHand } from "../src/lib/pending";
+import { PEN_PACE, WET_PX } from "../src/lib/motion";
+import { IN_ONE_GRAPH } from "../src/components/shell/graphPages";
+import { MastWait } from "../src/components/shell/Masthead";
+import { EXIT_MS } from "../src/components/v2/useExit";
 import { description, fixture, ORGANISMS, recorded } from "./fixtures";
 
 afterEach(() => {
@@ -665,5 +671,165 @@ describe("the palette's words", () => {
     expect(matchScore(accuracy, "accuracy mouse")).toBe(1);
     expect(matchScore(truth, "truth")).toBe(1);
     expect(matchScore(accuracy, "accuracy pig")).toBe(0);
+  });
+});
+
+describe("the masthead's wait", () => {
+  const pen = (view: ReturnType<typeof render>) => view.container.querySelector(".mast__wait-pen");
+  const state = (view: ReturnType<typeof render>) =>
+    view.container.querySelector(".mast__wait")?.getAttribute("data-wait");
+
+  it("shows the pen only while the page waits, never for a wait under 150 ms, and fades with the answer", () => {
+    vi.useFakeTimers();
+    const view = render(<MastWait />);
+    expect(state(view)).toBe("off");
+    // A quick answer: nothing is drawn.
+    const quick = beginWait();
+    act(() => {
+      vi.advanceTimersByTime(WAIT_SHOWN_MS - 1);
+    });
+    expect(pen(view)).toBeNull();
+    act(() => {
+      quick();
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(state(view)).toBe("off");
+    expect(pen(view)).toBeNull();
+    // A slow one: the pen from 150 ms, for as long as it lasts, its pass timed at the pen's pace over the column (and
+    // its reach past the column's edges).
+    const slow = beginWait();
+    act(() => {
+      vi.advanceTimersByTime(WAIT_SHOWN_MS);
+    });
+    expect(state(view)).toBe("on");
+    const drawn = pen(view) as HTMLElement | null;
+    expect(drawn).not.toBeNull();
+    const column = view.container.querySelector(".mast__wait-track")?.clientWidth ?? 0;
+    expect(drawn?.style.animationDuration).toBe(`${String(Math.round(((column + 7 + WET_PX) / PEN_PACE) * 1000))}ms`);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(state(view)).toBe("on");
+    // The answer: it fades (160 ms), then nothing of it is drawn.
+    act(() => {
+      slow();
+    });
+    expect(state(view)).toBe("leaving");
+    act(() => {
+      vi.advanceTimersByTime(EXIT_MS);
+    });
+    expect(state(view)).toBe("off");
+    expect(pen(view)).toBeNull();
+    expect(waitsInHand()).toBe(0);
+  });
+
+  it("loops in the masthead's stylesheet alone, and is a still rule of ink under reduced motion", () => {
+    const sheet = readFileSync(join(import.meta.dirname, "..", "src", "styles", "masthead.css"), "utf8").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    expect(sheet).toMatch(/\.mast__wait-pen \{[^}]*animation-iteration-count: infinite;/);
+    // The pass moves the light by a transform alone, and the hairline of the column is ink while reduced motion holds.
+    expect(/@keyframes mast-wait-pass \{([\s\S]*?)\n\}/.exec(sheet)?.[1]).toMatch(
+      /^\s*(from|to) \{\s*transform: [^;]+;\s*\}/m,
+    );
+    const reduced = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(sheet)?.[1] ?? "";
+    expect(reduced).toMatch(/\.mast__wait-pen \{\s*display: none;/);
+    expect(reduced).toMatch(/\.mast__wait-track \{\s*background: var\(--ink-1\);/);
+  });
+});
+
+describe("the organism in view", () => {
+  it("is shown in the masthead on every page that works in one graph, and on no document nor the 404", () => {
+    for (const path of [
+      "/",
+      "/convert",
+      "/batch",
+      "/names",
+      "/organisms",
+      "/organisms/homo_sapiens",
+      "/method",
+      "/developers",
+    ])
+      expect(IN_ONE_GRAPH.has(routeOf(path).page), path).toBe(true);
+    for (const path of [
+      "/legal",
+      "/legal/de",
+      "/privacy",
+      "/privacy/de",
+      "/licences",
+      "/accessibility",
+      "/no/such/page",
+    ])
+      expect(IN_ONE_GRAPH.has(routeOf(path).page), path).toBe(false);
+  });
+
+  function respond(body: string) {
+    return new Response(body, { status: 200, headers: { "content-type": "application/json", "x-request-id": "rid" } });
+  }
+
+  function Chooser({ organism }: { organism: string }) {
+    const { choose, current } = useOrganisms();
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          choose(organism);
+        }}
+      >
+        {current?.organism ?? "none"}
+      </button>
+    );
+  }
+
+  it("chosen, keeps the page's view and place, and drops what belongs to one graph", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const path = url.replace("/api/v1", "").split("?")[0] ?? "";
+        if (path === "/organisms")
+          return Promise.resolve(
+            respond(JSON.stringify({ organisms: [description("sus_scrofa"), description("homo_sapiens")] })),
+          );
+        return Promise.resolve(respond(fixture("sus_scrofa", path.slice(1)).raw));
+      }),
+    );
+    const at = (address: string) => {
+      window.history.replaceState(null, "", address);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    };
+    at("/method?organism=sus_scrofa&stage=walk&accuracy=all#cite");
+    const view = render(
+      <OrganismsProvider>
+        <Chooser organism="homo_sapiens" />
+      </OrganismsProvider>,
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    fireEvent.click(view.getByRole("button"));
+    let url = new URL(window.location.href);
+    expect(url.pathname).toBe("/method");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ stage: "walk", accuracy: "all", organism: "homo_sapiens" });
+    expect(url.hash).toBe("#cite");
+    // An identifier is asked of the other graph; its releases and database are this graph's.
+    at("/convert?organism=sus_scrofa&id=TP53&from=60&to=70&db=uniprot&tab=path");
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    fireEvent.click(view.getByRole("button"));
+    url = new URL(window.location.href);
+    expect(Object.fromEntries(url.searchParams)).toEqual({ id: "TP53", tab: "path", organism: "homo_sapiens" });
+    // On a graph's own page, the other graph's page.
+    at("/organisms/sus_scrofa?tab=history");
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    fireEvent.click(view.getByRole("button"));
+    url = new URL(window.location.href);
+    expect(url.pathname + url.search).toBe("/organisms/homo_sapiens?tab=history");
+    at("/");
   });
 });

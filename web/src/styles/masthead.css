@@ -48,6 +48,131 @@
   }
 }
 
+/* The masthead's wait (Masthead.tsx, `MastWait`; lib/pending.ts): the site's one sign that it is working on a press.
+   Over the lower hairline, across the content column, the pen (its light and 36 px of wet ink behind it, tokens.css
+   `--pen`) passes from the column's left edge to its right at its pace, again for as long as the wait lasts, and the
+   whole fades with the answer (160 ms). At rest nothing of it is drawn. Under reduced motion the hairline over the column
+   is ink while the wait lasts, still (in forced colours a rule of the highlight colour). */
+.mast__wait {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-in-out);
+}
+
+.mast__wait[data-wait="on"] {
+  opacity: 1;
+  transition-duration: var(--dur-1);
+}
+
+.mast__wait[data-wait="off"] {
+  visibility: hidden;
+}
+
+/* The column: the light enters at its left edge and leaves at its right, never past them. */
+.mast__wait-track {
+  position: relative;
+  display: block;
+  height: 100%;
+  container-type: inline-size;
+  clip-path: inset(-12px 0);
+}
+
+/* The light's centre sits on the hairline; the pass moves it by a transform alone. */
+.mast__wait-pen {
+  position: absolute;
+  top: 0.5px;
+  left: 0;
+  width: 0;
+  height: 0;
+  animation-name: mast-wait-pass;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* The pen's light: in light a 7 px disc of the accent with a 3 px halo of the paper; in dark a white disc in a glow of
+   the accent. */
+.mast__wait-light {
+  position: absolute;
+  left: -3.5px;
+  top: -3.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pen);
+  box-shadow:
+    0 0 0 3px var(--pen-halo),
+    0 0 8px 4px color-mix(in srgb, var(--pen-glow) 50%, transparent);
+}
+
+/* The wet ink: the hairline drawn 1.5 px heavier over 36 px behind the light, thinning back to its weight. */
+.mast__wait-wet {
+  position: absolute;
+  right: 0;
+  top: -1.25px;
+  width: 36px;
+  height: 2.5px;
+  background: var(--ink-1);
+  clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 70%);
+}
+
+@keyframes mast-wait-pass {
+  from {
+    transform: translateX(-7px);
+  }
+
+  to {
+    transform: translateX(calc(100cqw + 36px));
+  }
+}
+
+@media (max-width: 860px) {
+  .mast__wait {
+    padding: 0 var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mast__wait-pen {
+    display: none;
+  }
+
+  .mast__wait-track {
+    background: var(--ink-1);
+  }
+}
+
+/* Forced colours: the hairline is the system's text colour already; the wait is a rule of the highlight colour, 3 px,
+   over it. */
+@media (forced-colors: active) {
+  .mast__wait {
+    bottom: -2px;
+    height: 3px;
+  }
+
+  .mast__wait-pen {
+    display: none;
+  }
+
+  .mast__wait-track {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+@media print {
+  .mast__wait {
+    display: none;
+  }
+}
+
 /* The masthead's row: what opens from it on a phone (the picture menu) is placed against it. */
 .mast__inner {
   position: relative;
@@ -157,7 +282,9 @@
   }
 }
 
-/* The organism: a chip; its list in a popover (a sheet from the bottom on a phone). */
+/* The organism in view: its name and a chevron, set like the sections' words (a word that opens, not a box: the
+   site's boxes are its fields, its floating surfaces and its tables); its list in a popover (a sheet from the bottom
+   on a phone). Pointing and its open state tint it as a section's word is tinted; forced colours give it a frame. */
 .org-chip__button {
   display: inline-flex;
   align-items: center;
@@ -166,14 +293,27 @@
   min-height: 36px;
   white-space: nowrap;
   padding: 0 var(--space-3);
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--surface);
+  background: none;
   font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-1);
   cursor: pointer;
+  transition: background var(--dur-1);
+}
+
+@media (hover: hover) {
+  .org-chip__button:hover {
+    background: color-mix(in srgb, var(--ink-1) 5%, transparent);
+  }
+}
+
+@media (forced-colors: active) {
+  .org-chip__button {
+    border: 1px solid ButtonText;
+  }
 }
 
 .org-chip--waiting {
@@ -192,7 +332,7 @@
 }
 
 .org-chip__button[aria-expanded="true"] {
-  border-color: var(--line-control);
+  background: color-mix(in srgb, var(--ink-1) 7%, transparent);
 }
 
 .org-chip .hovercard__card {
@@ -508,7 +648,9 @@
   }
 }
 
-/* The footer: one quiet row. */
+/* The footer: two quiet rows, each its words at the column's left edge and its links at its right (SiteFooter.tsx):
+   the versions and the ways out; who develops IDTrack and the site's own pages. A row too narrow for both wraps
+   inside itself, never into a third. */
 .foot {
   border-top: 1px solid var(--line);
   color: var(--ink-3);
@@ -519,6 +661,11 @@
   max-width: var(--content);
   margin: 0 auto;
   padding: var(--space-6) var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.foot__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -575,11 +722,18 @@
   }
 }
 
-/* A finger's row for every link of the footer on a touch screen: its links in two columns. */
+/* A finger's height for every link of the footer on a touch screen (44 px): each row's links wrap inside it, the two
+   rows apart by more than a row's lines. */
 @media (pointer: coarse) {
+  .foot__inner {
+    gap: var(--space-5);
+  }
+
+  .foot__row {
+    row-gap: 0;
+  }
+
   .foot__links {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 var(--space-5);
   }
 
@@ -593,7 +747,6 @@
   }
 
   .foot__links .foot__quiet {
-    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -733,7 +886,6 @@
 }
 
 .foot__origin {
-  flex-basis: 100%;
   margin: 0;
   color: var(--ink-3);
 }
@@ -748,7 +900,6 @@
 }
 
 .foot__legal {
-  flex-basis: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);

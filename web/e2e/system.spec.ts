@@ -377,7 +377,7 @@ test("the phone's masthead: one row, the page's 16 px edges, for every organism 
   page,
 }, info) => {
   test.skip(!info.project.name.startsWith("desktop"), "the widths are set here; once per theme");
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   const organisms = (
     (await (await page.request.get("/api/v1/organisms")).json()) as { organisms: { organism: string }[] }
   ).organisms.map((o) => o.organism);
@@ -385,7 +385,7 @@ test("the phone's masthead: one row, the page's 16 px edges, for every organism 
   for (const width of [320, 340, 360, 390]) {
     await page.setViewportSize({ width, height: 740 });
     for (const organism of organisms)
-      for (const path of ["/", "/convert", "/batch", "/names"]) {
+      for (const path of ["/", "/convert", "/batch", "/names", "/organisms", "/method", "/developers"]) {
         await page.goto(`${path}?organism=${organism}`);
         await expect(page.locator(".org-chip__button")).toBeVisible();
         await page.evaluate(async () => {
@@ -768,10 +768,12 @@ test.describe("the organism in view", () => {
     // An address that names none shows the one last in view.
     await page.goto("/batch");
     await expect(page.locator(".org-chip__button")).toHaveAccessibleName(new RegExp(other.replace(/_/g, " "), "i"));
-    // A graph's own page puts its organism in view; the chip is not on a page of every organism, nor on no page.
+    // A graph's own page puts its organism in view, and its chip names it; no page has no chip of its own.
     await page.goto(`/organisms/${data.organism}`);
     await expect(page.locator(".mast__brand")).toHaveAttribute("href", new RegExp(`organism=${data.organism}`));
-    await expect(page.locator(".org-chip__button")).toHaveCount(0);
+    await expect(page.locator(".org-chip__button")).toHaveAccessibleName(
+      new RegExp(data.organism.replace(/_/g, " "), "i"),
+    );
     await page.goto("/no/such/page");
     await expect(page.getByRole("heading", { level: 1, name: "No such page" })).toBeVisible();
     await expect(page.locator(".org-chip__button")).toHaveCount(0);

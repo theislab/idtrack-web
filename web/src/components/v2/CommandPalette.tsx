@@ -3,12 +3,14 @@
 // (or in the graph whose Ensembl ids it is shaped like), or looked up as a name; every page and the views the
 // addresses name (Method's stages, accuracy and uses; Explore's graphs; each organism, to use it or to open its graph
 // and its history; the API's endpoints; the theme; the home's three pictures; the citation); the showcase's cases of
-// the organism in view (from `GET /organisms/{organism}/showcase/queries`). Found word by word, each word typed the
-// start of a word of an entry's name or of the words it is known by (lib/palette.ts, which orders them); a page or
-// view is offered in another organism when a word typed names it ("accuracy mouse"). The entries are indexed once per
-// set, and the list follows the field a frame behind while it is drawn, so a keystroke shows at once; how many entries
-// match is said once typing pauses. A combobox over a listbox: the arrow keys move, Enter goes, Escape closes (with a
-// short fade) and focus returns.
+// the organism in view (from `GET /organisms/{organism}/showcase/queries`), each with its thread at the right of its
+// row (its best path in miniature, from the showcase's answer, asked once the palette is drawn so that it opens as
+// fast without it; a typed identifier whose plain conversion is a case shows its thread too). Found word by word, each
+// word typed the start of a word of an entry's name or of the words it is known by (lib/palette.ts, which orders
+// them); a page or view is offered in another organism when a word typed names it ("accuracy mouse"). The entries are
+// indexed once per set, and the list follows the field a frame behind while it is drawn, so a keystroke shows at once;
+// how many entries match is said once typing pauses. A combobox over a listbox: the arrow keys move, Enter goes,
+// Escape closes (with a short fade) and focus returns.
 import {
   useDeferredValue,
   useEffect,
@@ -19,7 +21,8 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { api } from "../../api/client";
+import { api, type ShowcaseResponse } from "../../api/client";
+import type { ConversionResult } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
 import { isCaseKind } from "../../lib/home/caseKinds";
 import { KIND_TEXT } from "../../lib/home/cases";
@@ -31,7 +34,8 @@ import { chooseHero, HERO_CHOICES } from "../../lib/hero/choice";
 import { ensemblSpecies, indexed, namedIn, organismWords, ranked } from "../../lib/palette";
 import { clearRecent, readRecent, type Recent } from "../../lib/recent";
 import { href, navigate } from "../../lib/router";
-import { useShowcaseQueries } from "../../lib/showcase";
+import { fromShowcase, useShowcaseQueries } from "../../lib/showcase";
+import { PathSketch } from "../figure/PathSketch";
 import { requestTheme } from "../../lib/theme";
 import { EXIT_MS, exitMoves } from "./useExit";
 
@@ -44,6 +48,8 @@ interface Command {
   /** Its words split once (lib/palette.ts, `indexed`). */
   known?: readonly string[];
   detail?: string | undefined;
+  /** The answer it opens, where the showcase holds it: its thread is drawn at the right of its row. */
+  thread?: ConversionResult | null;
   run: () => void;
 }
 
@@ -85,6 +91,33 @@ function useSpecies(organisms: readonly string[], wanted: boolean): Map<string, 
   return species;
 }
 
+/** The showcase of the organism in view, whose answers draw the cases' threads: asked once the palette has been drawn
+ *  (two frames after it opens), so that its first paint never waits for it; held for the page session like every
+ *  answer (api/client.ts), so that a page that read it already draws the threads in the frame after. Not a wait of the
+ *  page: the threads are a detail of the list, which stands without them. */
+function useThreads(organism: string | null): ShowcaseResponse | null {
+  const [showcase, setShowcase] = useState<{ organism: string; answer: ShowcaseResponse } | null>(null);
+  useEffect(() => {
+    if (organism === null) return;
+    const controller = new AbortController();
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        api.showcase(organism, { signal: controller.signal }).then(
+          (answer) => {
+            setShowcase({ organism, answer: answer.data });
+          },
+          () => undefined,
+        );
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      controller.abort();
+    };
+  }, [organism]);
+  return showcase?.organism === organism ? showcase.answer : null;
+}
+
 /** The api's endpoints, from its OpenAPI document (asked for once something is typed). */
 function useEndpoints(wanted: boolean): { method: string; path: string; summary: string; id: string }[] {
   const [list, setList] = useState<{ method: string; path: string; summary: string; id: string }[]>([]);
@@ -114,7 +147,12 @@ function useEndpoints(wanted: boolean): { method: string; path: string; summary:
 
 /** What is typed, converted in the organism in view (and first in the graph whose Ensembl ids it is shaped like,
  *  where that is another), or looked up as a name. */
-function conversionCommands(typed: string, organism: string | null, species: Map<string, string>): Command[] {
+function conversionCommands(
+  typed: string,
+  organism: string | null,
+  species: Map<string, string>,
+  showcase: ShowcaseResponse | null,
+): Command[] {
   if (!typed || !organism) return [];
   const out: Command[] = [];
   const code = ensemblSpecies(typed);
@@ -127,11 +165,15 @@ function conversionCommands(typed: string, organism: string | null, species: Map
       detail: `in ${organismName(own)}, whose Ensembl ids it is shaped like`,
       run: go(convertHref(own, plainConversion(typed))),
     });
+  // The plain conversion of a case's identifier (from its own release to the last, in any database) is that case: its
+  // thread is drawn; any other conversion has none to show.
+  const thread = fromShowcase(showcase, { identifier: typed });
   out.push({
     id: "convert",
     group: "Convert",
     label: `Convert ${typed}`,
     detail: `in ${organismName(organism)}, to the graph's last release`,
+    ...(thread ? { thread } : {}),
     run: go(convertHref(organism, plainConversion(typed))),
   });
   out.push({
@@ -332,6 +374,7 @@ function caseCommands(
     };
   }[],
   organism: string,
+  showcase: ShowcaseResponse | null,
 ): Command[] {
   return cases.map((c) => ({
     id: `case-${c.kind}-${c.query.identifier}`,
@@ -339,6 +382,13 @@ function caseCommands(
     label: isCaseKind(c.kind) ? KIND_TEXT[c.kind].title : c.kind,
     words: `${c.kind} ${c.query.identifier}`,
     detail: c.query.identifier,
+    // Null until the showcase's answers come: the row keeps the thread's room meanwhile.
+    thread: fromShowcase(showcase, {
+      identifier: c.query.identifier,
+      from: c.query.from_release,
+      to: c.query.to_release,
+      db: c.query.final_database,
+    }),
     run: go(
       convertHref(organism, {
         ...plainConversion(c.query.identifier),
@@ -363,6 +413,17 @@ function endpointCommands(
   }));
 }
 
+/** An entry's thread at the right of its row: the answer's best path in miniature, 96 by 20 px, in the context's ink
+ *  (the entry in hand in ink, palette's stylesheet); its room held while the showcase's answers come, and empty where
+ *  the answer has no path to draw. Its words are the row's: the sketch is hidden from a screen reader. */
+function Thread({ result }: { result: ConversionResult | null }) {
+  return (
+    <span className="palette__thread">
+      {result ? <PathSketch result={result} width={96} height={20} tone="context" /> : null}
+    </span>
+  );
+}
+
 /** How long typing pauses before the count of the entries that match is said. */
 const ANNOUNCE_AFTER_MS = 400;
 
@@ -370,6 +431,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const id = useId();
   const { organisms, current, choose } = useOrganisms();
   const queries = useShowcaseQueries(current?.organism ?? null);
+  const showcase = useThreads(current?.organism ?? null);
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<Recent[]>(readRecent);
@@ -442,10 +504,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       ...pageCommands(organism),
       ...viewCommands(organism),
       ...organismCommands(organisms, organism, choose),
-      ...(queries.state === "done" && organism ? caseCommands(queries.answer.data.cases, organism) : []),
+      ...(queries.state === "done" && organism ? caseCommands(queries.answer.data.cases, organism, showcase) : []),
       ...endpointCommands(endpoints),
     ]);
-  }, [current, organisms, queries, choose, endpoints]);
+  }, [current, organisms, queries, choose, endpoints, showcase]);
   const named = useMemo(() => new Map(organisms.map((o) => [o.organism, indexed(namedCommands(o))])), [organisms]);
   const recentEntries = useMemo(() => recentCommands(recent, setRecent), [recent]);
 
@@ -457,9 +519,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     const inNamed = asked.organisms.flatMap((o) => named.get(o) ?? []);
     return [
       ...ranked(inNamed, [], asked.rest),
-      ...ranked(entries, conversionCommands(query, organism, species), query),
+      ...ranked(entries, conversionCommands(query, organism, species, showcase), query),
     ];
-  }, [query, current, organisms, named, entries, recentEntries, species]);
+  }, [query, current, organisms, named, entries, recentEntries, species, showcase]);
 
   // How many entries match, said once typing pauses (not at each keystroke, nor on opening).
   const [said, setSaid] = useState({ query: "", text: "" });
@@ -565,6 +627,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 >
                   <span className="palette__label">{c.label}</span>
                   {c.detail ? <span className="palette__detail">{c.detail}</span> : null}
+                  {c.thread !== undefined ? <Thread result={c.thread} /> : null}
                 </div>
               </div>
             );

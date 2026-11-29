@@ -1,9 +1,10 @@
 // What the server holds (`/organisms`, `/version`), what its codes mean (`/vocabulary`) and its bounds (`/limits`),
 // read once and shared by every view, and the organism in view: the one the address names (`?organism=`, or the
 // graph's own page `/organisms/<organism>`), else the one last in view in this browser, else a default. Every link of
-// the shell carries it, so that it stays in view from section to section until another is chosen. When the graphs' digests change (the server was
-// given other graphs), every answer held of the earlier ones is forgotten and every view's read is asked again
-// (api/client.ts, a new generation): the version, vocabulary and limits too, and /organisms only once.
+// the shell carries it, so that it stays in view from section to section until another is chosen in the masthead.
+// When the graphs' digests change (the server was given other graphs), every answer held of the earlier ones is
+// forgotten and every view's read is asked again (api/client.ts, a new generation): the version, vocabulary and limits
+// too, and /organisms only once.
 import { createContext, use, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { API_BASE, api, forgetAnswers, type AnyRequestError } from "../api/client";
 import type { GraphDescription, VersionResponse } from "../api/types";
@@ -15,8 +16,10 @@ import { routeOf } from "./routes";
 import { setDocsRoot } from "./links";
 import { useRequest } from "./useRequest";
 
-/** Parameters of the address kept when the organism changes. */
-const KEPT = ["id", "name", "fold_case"];
+/** Parameters of the address kept when the organism changes: what was typed (an identifier, a name) and the view of
+ *  the page in hand (its tab, Method's stage and sections, a list's view); a release, a database or a gene belong to
+ *  one graph and are not carried to another. */
+const KEPT = ["id", "name", "fold_case", "tab", "stage", "about", "accuracy", "view"];
 
 const PREFERRED = ["homo_sapiens", "mus_musculus", "sus_scrofa"];
 
@@ -145,14 +148,14 @@ export function OrganismsProvider({ children }: { children: ReactNode }) {
       unknownRequested: named !== null && list.length > 0 && !asked ? named : null,
       choose: (organism: string) => {
         remember(organism);
-        // On a graph's page, another graph is its page (the same tab); elsewhere the same page of the other graph:
-        // releases and databases belong to one graph; the identifier, a name or a gene may be asked of another.
+        // On a graph's page, another graph is its page (the same tab); elsewhere the same page of the other graph, in
+        // the same view and at the same place of it (its fragment).
         if (route.page === "organism") {
           navigate(href(`/organisms/${encodeURIComponent(organism)}`, { tab: location.search.get("tab") }));
           return;
         }
         const kept = Object.fromEntries([...location.search.entries()].filter(([key]) => KEPT.includes(key)));
-        navigate(href(location.path, { ...kept, organism }));
+        navigate(href(location.path, { ...kept, organism }) + window.location.hash);
       },
     };
   }, [organisms, version, vocabulary, limits, requested, named, route.page, location.path, location.search]);
