@@ -212,11 +212,16 @@ test("the privacy page says what this server does: it counts no visits, and stat
   await expect(page.locator(".doc__summary")).toContainText("this server counts no visits");
   await expect(page.locator(".doc__summary")).not.toContainText("unless");
   await expect(page.locator(".doc__key", { hasText: "idtrack-consent" })).toHaveCount(0);
-  // The line shown without script is true under a page drawn whole: these pages and the API need none.
-  await expect(
-    page.getByText(/^Most pages of IDTrack need JavaScript; the pages about this site and the API do not/),
-  ).toBeVisible();
   await expect(page.getByText("this server does not state which")).toBeVisible();
+  // A server that does not state its route: where a visitor's address is kept says both places, as the certificate's
+  // sentence does, and never that Caddy's log is the one place.
+  await expect(page.getByText("it is kept in Caddy's log above and, where one stands in front of Caddy")).toBeVisible();
+  await expect(page.getByText("is the one place it is kept")).toHaveCount(0);
+  await expect(page.locator(".doc__table caption")).toHaveText("What the site keeps in your browser");
+  // The right to object stands apart (Art. 21(4) GDPR), and the page says what Art. 13(2)(e) and (f) ask.
+  await expect(page.getByRole("heading", { level: 3, name: "Your right to object" })).toBeVisible();
+  await expect(page.getByText("You are not obliged to provide these data")).toBeVisible();
+  await expect(page.getByText(/No decision about you is made by automated means, profiling included/)).toBeVisible();
   await page.goto("/privacy/de");
   const statistik = page.getByRole("region", { name: "Besucherstatistik", exact: true });
   await expect(statistik.getByText("Dieser Server zählt keine Besuche")).toBeVisible();
@@ -260,23 +265,43 @@ test("an address that is no page: 404, its own heading, the way back", async ({ 
   // The site's four sections as the masthead names them, and nothing more: one row, the names alone.
   await expect(sections).toHaveText(["Convert", "Explore", "Method", "API"]);
   await expect(page.locator(".notfound__sections p")).toHaveCount(0);
-  const rows = new Set(
-    await sections.evaluateAll((links) => links.map((a) => Math.round(a.getBoundingClientRect().top))),
+  // Set as the masthead sets its sections: plain words of the label's voice, 24 px apart, in one row at every width.
+  const looks = await sections.evaluateAll((links) =>
+    links.map((a) => {
+      const style = getComputedStyle(a);
+      return {
+        top: Math.round(a.getBoundingClientRect().top),
+        size: style.fontSize,
+        weight: style.fontWeight,
+        line: style.textDecorationLine,
+      };
+    }),
   );
-  if ((page.viewportSize()?.width ?? 0) >= 900) expect(rows.size).toBe(1);
+  expect(new Set(looks.map((l) => l.top)).size).toBe(1);
+  for (const look of looks) expect(look).toMatchObject({ size: "13.5px", weight: "520", line: "none" });
   await expectAccessible(page);
   await shot(page, info, "site-404");
 });
 
-/** The rule of the thread that ends, read here from the API's answer: the first id, in the answer's order, whose last
- *  active release is before the graph's last. */
-function endedOf(body: { ids: string[]; active: number[][][]; releases: number[] }): { id: string; last: number } {
+/** The ids that end, read here from the API's answer: an id whose last active release is before the graph's last,
+ *  that no history edge leaves at or after it, and that runs through a fifth of the releases at least. */
+function endedOf(body: {
+  ids: string[];
+  active: number[][][];
+  releases: number[];
+  edges: number[][];
+}): { id: string; last: number }[] {
   const final = body.releases[body.releases.length - 1] ?? 0;
-  for (const [i, runs] of body.active.entries()) {
+  return body.active.flatMap((runs, i) => {
     const last = Math.max(...runs.map((r) => r[1] ?? 0));
-    if (runs.length && last < final) return { id: body.ids[i] ?? "", last };
-  }
-  throw new Error("no id ends before the graph's last release");
+    const first = Math.min(...runs.map((r) => r[0] ?? 0));
+    const continued = body.edges.some((e) => e[0] === i && (e[2] ?? 0) >= last);
+    // Drawn where it runs through a fifth of the graph's releases at least.
+    const through = body.releases.filter((r) => r >= first && r <= last).length;
+    return runs.length && last < final && !continued && through >= body.releases.length / 5
+      ? [{ id: body.ids[i] ?? "", last }]
+      : [];
+  });
 }
 
 test("an address that leads nowhere: a real thread that ends, named, with its history one press away", async ({
@@ -289,8 +314,10 @@ test("an address that leads nowhere: a real thread that ends, named, with its hi
     ids: string[];
     active: number[][][];
     releases: number[];
+    edges: number[][];
   };
   const ended = endedOf(body);
+  expect(ended.length).toBeGreaterThan(0);
   // The strip is drawn on a 2D canvas: no WebGL context is asked for on the page.
   await page.addInitScript(() => {
     const proto = HTMLCanvasElement.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
@@ -301,20 +328,31 @@ test("an address that leads nowhere: a real thread that ends, named, with its hi
       return ask?.apply(this, args);
     };
   });
-  const response = await page.goto("/nothing-here");
+  const response = await page.goto("/nothing-here?from=a%20b#part");
   expect(response?.status()).toBe(404);
+  const plate = page.locator(".notfound__plate");
+  await expect(plate.locator("canvas")).toBeVisible({ timeout: 30_000 });
+  // The id named is one that ends, and IDTrack's own answer from its last release agrees: nothing continues it.
   const sentence = page.locator(".notfound__head .lede");
-  await expect(sentence).toHaveText(
-    `Like ${ended.id}, last seen in Ensembl ${String(ended.last)}, the address /nothing-here ends here. Its history`,
-  );
-  const history = sentence.getByRole("link", { name: "Its history" });
+  const text = (await sentence.textContent()) ?? "";
+  const named = /^Like (\S+), last seen in Ensembl (\d+), the address \/nothing-here\?from=a b ends here\.$/.exec(text);
+  expect(named, text).not.toBeNull();
+  const [, id = "", last = ""] = named ?? [];
+  expect(ended).toContainEqual({ id, last: Number(last) });
+  const answer = (await (
+    await page.request.get(`/api/v1/organisms/${data.organism}/convert?identifier=${id}&from_release=${last}`)
+  ).json()) as { status: string };
+  expect(answer.status).toBe("no_conversion");
+  // Its id and the way to its history stand in the plate's gutter (above the strip on a phone).
+  const history = plate.getByRole("link", { name: /Its history/ });
   await expect(history).toHaveAttribute(
     "href",
-    `/convert?organism=${data.organism}&id=${encodeURIComponent(ended.id)}&from=${String(ended.last)}`,
+    `/convert?organism=${data.organism}&id=${encodeURIComponent(id)}&from=${last}`,
   );
-  const plate = page.locator(".notfound__plate");
-  await expect(plate.locator("canvas")).toBeVisible();
+  await expect(plate.locator(".notfound__lane")).toContainText(id);
   await expect(plate.locator("figcaption")).toContainText(`GET /api/v1/organisms/${data.organism}/lineages?limit=1500`);
+  // The rule with its row of years, its first and its last year written.
+  await expect(plate.locator(".notfound__rule .fig-axis__year")).not.toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { webgl: number }).webgl)).toBe(0);
   // At most 50 words of the page's own on its first screen.
   // (What a sighted reader reads: the text kept for screen readers and the drawing's own labels left out, as the
@@ -329,6 +367,62 @@ test("an address that leads nowhere: a real thread that ends, named, with its hi
   });
   expect(words).toBeLessThanOrEqual(50);
   await expectAccessible(page);
+});
+
+test("the 404's thread is drawn at its box's size at every pixel density, once, and resized in place", async ({
+  browser,
+}, info) => {
+  const width = info.project.use.viewport?.width ?? 1440;
+  for (const deviceScaleFactor of [2, 3]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor });
+    await context.addInitScript(() => {
+      // Count the canvases the page puts in.
+      (window as unknown as { canvases: number }).canvases = 0;
+      new MutationObserver((changes) => {
+        for (const change of changes)
+          for (const node of change.addedNodes)
+            if (node instanceof HTMLCanvasElement) (window as unknown as { canvases: number }).canvases++;
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const page = await context.newPage();
+    await page.goto("/nothing-here");
+    const canvas = page.locator(".notfound__plate canvas");
+    await expect(canvas).toBeVisible({ timeout: 30_000 });
+    const boxes = await page.evaluate(() => {
+      const box = (selector: string) => {
+        const r = document.querySelector(selector)?.getBoundingClientRect();
+        return r ? [Math.round(r.width), Math.round(r.height)] : null;
+      };
+      const rule = document.querySelector(".notfound__rule .fig-axis__line")?.getBoundingClientRect();
+      const plate = document.querySelector(".notfound__plate")?.getBoundingClientRect();
+      return {
+        canvas: box(".notfound__plate canvas"),
+        strip: box(".notfound__strip"),
+        // The rule on the plates' one place (`ruleSpan`): from the third column, or edge to edge on a phone.
+        rule: rule && plate ? [rule.left - plate.left, plate.right - rule.right] : null,
+        plate: plate?.width ?? 0,
+      };
+    });
+    expect(boxes.canvas, `pixel ratio ${String(deviceScaleFactor)}`).toEqual(boxes.strip);
+    const column = (boxes.plate - 11 * 24) / 12;
+    const gutter = boxes.plate < 641 - 32 ? 0 : 2 * (column + 24);
+    expect(boxes.rule?.[0] ?? -1).toBeCloseTo(gutter, 0);
+    expect(boxes.rule?.[1] ?? -1).toBeCloseTo(0, 0);
+    // A change of width resizes the canvas in place: no canvas is made again.
+    const made = await page.evaluate(() => (window as unknown as { canvases: number }).canvases);
+    for (const w of [width - 120, width - 240]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.waitForTimeout(300);
+    }
+    expect(await page.evaluate(() => (window as unknown as { canvases: number }).canvases)).toBe(made);
+    const resized = await page.evaluate(() => {
+      const c = document.querySelector(".notfound__plate canvas")?.getBoundingClientRect();
+      const s = document.querySelector(".notfound__strip")?.getBoundingClientRect();
+      return [Math.round(c?.width ?? 0), Math.round(s?.width ?? -1)];
+    });
+    expect(resized[0]).toBe(resized[1]);
+    await context.close();
+  }
 });
 
 test("an address that leads nowhere, its graph's lineages refused: the figure of an ended line, no id named", async ({
@@ -408,6 +502,28 @@ test("on a phone a document's sections are one folded line, and a table is read 
   await shot(page, info, "site-privacy-table");
 });
 
+test("the privacy page does not move as its script takes over: its first render is the server's page", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    (window as unknown as { shift: number }).shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+        if (!entry.hadRecentInput) (window as unknown as { shift: number }).shift += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  for (const path of ["/privacy", "/privacy/de"])
+    for (const width of [320, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      await expect(page.locator(".doc__summary")).toBeVisible();
+      await page.waitForTimeout(1200);
+      const shift = await page.evaluate(() => (window as unknown as { shift: number }).shift);
+      expect(shift, `${path} at ${String(width)} px`).toBeLessThanOrEqual(0.005);
+    }
+});
+
 test("the accessibility statement's tests are one line, opening to what each way checks", async ({ page }) => {
   await page.goto("/accessibility");
   const fold = page.locator("#tested").locator("xpath=..").locator("details");
@@ -443,9 +559,9 @@ test("without script every page reaches the site's own pages, and the privacy pa
   await expect(page.getByText("this server does not state which")).toBeVisible();
   await expect(page.locator(".doc__key", { hasText: "idtrack-consent" })).toHaveCount(0);
   // The line shown without script is true under a page drawn whole: these pages and the API need none.
-  await expect(
-    page.getByText(/^Most pages of IDTrack need JavaScript; the pages about this site and the API do not/),
-  ).toBeVisible();
+  expect(await page.locator("body > noscript").textContent()).toMatch(
+    /^Most pages of IDTrack need JavaScript; the pages about this site and the API do not: \/llms\.txt/,
+  );
   // The masthead's monitor says nothing it cannot know.
   await page.goto("/");
   await expect(page.locator(".load-monitor__word").first()).toBeHidden();
@@ -457,11 +573,12 @@ test("without script an address that is no page shows its title, its sentence, t
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  const response = await page.goto("/nothing-<here>");
+  const response = await page.goto("/nothing-<here>?x=1&y=a%20b#part");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1, name: "No such page" })).toBeVisible();
+  // The address as the visitor reads it, its query too and never its fragment, as the page's script quotes it.
   await expect(page.locator(".notfound__head .lede")).toHaveText(
-    "The address /nothing-<here> leads to no page of IDTrack. Like an identifier at its last release, it ends here.",
+    "The address /nothing-<here>?x=1&y=a b leads to no page of IDTrack. Like an identifier at its last release, it ends here.",
   );
   await expect(page.locator(".notfound__figure")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "The pages of IDTrack" }).getByRole("link")).toHaveText([

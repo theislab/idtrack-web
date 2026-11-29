@@ -1,10 +1,7 @@
-// The facts of the site's legal pages, each as its source states it, read on the day below: the provider and its
-// representatives from Helmholtz Munich's own legal notice, its data protection officer from Helmholtz Munich's own
+// The facts of the site's legal pages, each as its source states it: the provider and its representatives from
+// Helmholtz Munich's own legal notice, its data protection officer from Helmholtz Munich's own
 // privacy page, the supervisory authority's address from the authority's own site. The English and the German pages
 // both read them from here, so the two never differ.
-
-/** The day every fact below was read from its source (each page's own date, its "Updated", is lib/site/dates.ts). */
-export const LEGAL_READ = "2026-11-28";
 
 export const SOURCES = {
   legalNotice: "https://www.helmholtz-munich.de/en/legal-notice",

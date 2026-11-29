@@ -335,9 +335,9 @@ export function holdPreloaded(
 /** The data of an answer the server wrote into the page (`path` under the api, `/version`), at once and without a
  *  request: so that a view's first render already says what the server said (the privacy page's sections, which
  *  depend on the server's settings); null where the page holds none. */
-export function preloaded<T>(path: string): T | null {
+export function preloaded(path: string): unknown {
   const entry = held.get(API_BASE + path);
-  return entry?.preloaded === undefined ? null : (entry.preloaded as T);
+  return entry?.preloaded ?? null;
 }
 
 holdPreloaded();

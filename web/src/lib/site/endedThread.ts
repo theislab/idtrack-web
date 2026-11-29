@@ -2,7 +2,8 @@
 // graph in view whose history truly ends. Read from the lineages the server holds ready
 // (`GET /organisms/{organism}/lineages?limit=1500`): an id ends where its last active release is before the graph's
 // last and it is the source of no history edge at or after that release (Ensembl retired it and recorded no other id
-// as its successor; a family is given whole, so every such edge is in the answer). The page draws one of them by the
+// as its successor; a family is given whole, so every such edge is in the answer), and that runs through a fifth of the
+// graph's releases at least, so that it is seen to run before it ends. The page draws one of them by the
 // visit's draw (lib/hero/visit.ts), so each load shows another, and names it only once IDTrack's own answer from its
 // last release agrees that nothing continues it (`no_conversion`). It is drawn with the threads round it in the
 // layout (lib/explore/lineageLayout.ts), those nearest it in the answer's order.
@@ -13,7 +14,11 @@ import { visitIndex } from "../hero/visit";
 export const ENDED_LIMIT = 1500;
 
 /** How many ids that end the page asks IDTrack about, in the draw's order, before it names none. */
-export const ENDED_CHECKS = 8;
+export const ENDED_CHECKS = 12;
+
+/** The least share of the graph's releases a thread that ends runs through, so that it reads as a line that runs and
+ *  then ends at every width (a fifth: about 58 px on a phone of 320 px), not as a mark. */
+export const ENDED_SPAN = 1 / 5;
 
 /** How many threads stand round the one that ends. */
 const ROUND = 40;
@@ -28,8 +33,12 @@ export interface EndedThread {
 }
 
 /** Every id of the answer, in its order, whose history ends: its last active release is before the graph's last, and
- *  no history edge leaves it at or after that release (none of its successors runs on). */
-export function endedThreads(body: Pick<LineagesResponse, "ids" | "active" | "releases" | "edges">): EndedThread[] {
+ *  no history edge leaves it at or after that release (none of its successors runs on); and that runs, from its first
+ *  release to its last, through at least `span` of the graph's releases. */
+export function endedThreads(
+  body: Pick<LineagesResponse, "ids" | "active" | "releases" | "edges">,
+  span = ENDED_SPAN,
+): EndedThread[] {
   const final = body.releases[body.releases.length - 1];
   if (final === undefined) return [];
   // The latest release at which a history edge leaves each id.
@@ -46,9 +55,11 @@ export function endedThreads(body: Pick<LineagesResponse, "ids" | "active" | "re
     const starts = runs.map((r) => r[0] ?? Number.NaN).filter((r) => Number.isFinite(r));
     if (!ends.length || !starts.length) return;
     const last = Math.max(...ends);
+    const first = Math.min(...starts);
     const leaving = leaves.get(index);
-    if (last < final && (leaving === undefined || leaving < last))
-      ended.push({ index, id, first: Math.min(...starts), last });
+    const through = body.releases.filter((r) => r >= first && r <= last).length;
+    if (last < final && (leaving === undefined || leaving < last) && through >= span * body.releases.length)
+      ended.push({ index, id, first, last });
   });
   return ended;
 }
@@ -63,9 +74,10 @@ export function drawOrder<T>(ended: readonly T[], visit: number, count = ENDED_C
   );
 }
 
-/** The thread that ends and the `count` threads round it, as one answer of the same form (laid out by the home's own
- *  layout, lib/explore/lineageLayout.ts): the ids nearest it in the answer's order, its own family first among them
- *  (half before it, half after, the rest from the other side at an end of the answer), with their runs, their new
+/** The thread that ends and the `count` threads round it, as one answer of the same form (laid out by the lineage
+ *  fields' layout, lib/explore/lineageLayout.ts): its own family whole (as far as `count` allows), then the ids nearest it
+ *  in the answer's order that run to the graph's last release, so that the one thread ends among threads that run on
+ *  (ids that end too would leave the plate's right side empty); in the answer's order, with their runs, their new
  *  versions, their families and the history edges between them; `index` is the thread's place in it. */
 export function roundThread(
   body: LineagesResponse,
@@ -73,19 +85,25 @@ export function roundThread(
   count = ROUND,
 ): { body: LineagesResponse; index: number } {
   const n = body.ids.length;
-  const half = Math.floor(count / 2);
-  let from = Math.max(0, thread.index - half);
-  const to = Math.min(n, from + count + 1);
-  from = Math.max(0, to - count - 1);
-  const kept = Array.from({ length: to - from }, (_, k) => from + k);
-  const place = new Map(kept.map((i, k) => [i, k]));
-  // Families as the answer gives them (each id's family is the last family start at or before it).
+  const final = body.releases[body.releases.length - 1];
   const starts = [...body.family_starts];
+  // Families as the answer gives them (each id's family is the last family start at or before it).
   const familyOf = (i: number) => {
     let f = 0;
     for (let k = 0; k < starts.length; k++) if ((starts[k] ?? 0) <= i) f = k;
     return f;
   };
+  const own = familyOf(thread.index);
+  const runsOn = (i: number) => (body.active[i] ?? []).some((r) => r[1] === final);
+  const chosen = new Set<number>([thread.index]);
+  // Its family first, nearest first; then the ids that run on, nearest first.
+  const byDistance = Array.from({ length: n }, (_, i) => i).sort(
+    (a, b) => Math.abs(a - thread.index) - Math.abs(b - thread.index) || a - b,
+  );
+  for (const i of byDistance) if (chosen.size <= count && familyOf(i) === own) chosen.add(i);
+  for (const i of byDistance) if (chosen.size <= count && runsOn(i)) chosen.add(i);
+  const kept = [...chosen].sort((a, b) => a - b);
+  const place = new Map(kept.map((i, k) => [i, k]));
   const familyStarts: number[] = [];
   let previous = -1;
   kept.forEach((i, k) => {

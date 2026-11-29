@@ -95,6 +95,8 @@ describe("the thread that ends on the page of an address that leads nowhere", ()
     ]);
     // An edge that leaves at its last release continues an id too (D, here).
     expect(endedThreads({ ...body, edges: [[3, 0, 14, 15]] }).map((t) => t.id)).toEqual(["B", "E", "F"]);
+    // A thread too short to be seen to run is not drawn: F runs through 3 of 6 releases, D and E through 4.
+    expect(endedThreads(body, 3.5 / 6).map((t) => t.id)).toEqual(["D", "E"]);
     // An id that comes back after a gap and lives to the last release has not ended.
     expect(endedThreads({ ...body, active: body.active.map(() => [[10, 15]]) })).toEqual([]);
     expect(endedThreads({ ...body, ids: [], active: [] })).toEqual([]);
@@ -111,14 +113,18 @@ describe("the thread that ends on the page of an address that leads nowhere", ()
     expect(drawOrder([], 4)).toEqual([]);
   });
 
-  it("is drawn with the ids round it in the answer's order, their families and edges kept", () => {
+  it("is drawn with its family and the nearest ids that run on, in the answer's order, families and edges kept", () => {
     const thread = endedThreads(body)[0];
     if (!thread) throw new Error("no thread");
+    // Room for all: its family whole and every id that runs on; B and F, which end too, are left out.
     const all = roundThread(body, thread, 40);
-    expect(all.body.ids).toEqual(body.ids);
-    expect(all.index).toBe(3);
-    expect(all.body.family_starts).toEqual([0, 2, 5]);
-    expect(all.body.edges).toEqual(body.edges);
+    expect(all.body.ids).toEqual(["A", "C", "D", "E"]);
+    expect(all.index).toBe(2);
+    expect(all.body.family_starts).toEqual([0, 1]);
+    expect(all.body.edges).toEqual([
+      [1, 2, 11, 12],
+      [3, 1, 11, 12],
+    ]);
     const two = roundThread(body, thread, 2);
     expect(two.body.ids).toEqual(["C", "D", "E"]);
     expect(two.body.active).toEqual([body.active[2], body.active[3], body.active[4]]);
@@ -129,6 +135,9 @@ describe("the thread that ends on the page of an address that leads nowhere", ()
       [2, 0, 11, 12],
     ]);
     expect(two.body.family_starts).toEqual([0]);
+    // Beyond its family, the nearest ids that run to the last release: A, not B (nearer, but it ends at 12).
+    const three = roundThread({ ...body, ids: ["A", "B", "C", "D", "E", "F"] }, thread, 3);
+    expect(three.body.ids).toEqual(["A", "C", "D", "E"]);
   });
 });
 

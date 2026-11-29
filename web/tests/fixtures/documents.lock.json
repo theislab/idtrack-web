@@ -1,6 +1,18 @@
 {
-  "legal": { "updated": "2026-11-29", "sha256": "" },
-  "privacy": { "updated": "2026-11-29", "sha256": "" },
-  "licences": { "updated": "2026-11-29", "sha256": "" },
-  "accessibility": { "updated": "2026-11-29", "sha256": "" }
+  "legal": {
+    "updated": "2026-11-29",
+    "sha256": "8b0b7ec980f6192a7826e2d4915242ee524b5ee3dc14c3b8cc8185a1cfd38627"
+  },
+  "privacy": {
+    "updated": "2026-11-29",
+    "sha256": "f56afbcbfce93d23b13b67f9e93288e03e4de973a62b1e401887d41868e51ec9"
+  },
+  "licences": {
+    "updated": "2026-11-29",
+    "sha256": "74f37b722eb9aeec10610c775bac62dfc463ae52d658c24ae0f60ef964df9ee4"
+  },
+  "accessibility": {
+    "updated": "2026-11-29",
+    "sha256": "711d4ef1925a8968cefeb1edab7aa98515ad0ffea545595d56f0fcba1e1db5d0"
+  }
 }

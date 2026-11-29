@@ -32,7 +32,7 @@ function useServer(): ServerFacts {
   const given = use(GivenFactsContext);
   // The server's word as it wrote it into the page, until the shell has read it: the first render already draws the
   // page the server drew, so nothing changes when the script takes over.
-  const version = useOrganisms().version ?? preloaded<VersionResponse>("/version");
+  const version = useOrganisms().version ?? (preloaded("/version") as VersionResponse | null);
   if (given) return given;
   return version
     ? { analytics: version.analytics_id ?? null, route: version.https_route ?? null }
@@ -261,14 +261,14 @@ function ProxyToo({ lang }: { lang: "en" | "de" }) {
   if (lang === "de")
     return route === "behind_proxy" ? (
       <>Gespeichert wird sie in Caddys Protokoll oben und vom Reverse Proxy von Helmholtz Munich nach dessen Regeln.</>
-    ) : route == null ? (
+    ) : route === null || route === undefined ? (
       <>Gespeichert wird sie in Caddys Protokoll oben und, wo einer vor Caddy steht, vom Reverse Proxy des Instituts.</>
     ) : (
       <>Caddys Protokoll oben ist der einzige Ort, an dem sie gespeichert wird.</>
     );
   return route === "behind_proxy" ? (
     <>it is kept in Caddy&apos;s log above and by Helmholtz Munich&apos;s reverse proxy, by the proxy&apos;s rules.</>
-  ) : route == null ? (
+  ) : route === null || route === undefined ? (
     <>it is kept in Caddy&apos;s log above and, where one stands in front of Caddy, by the institute&apos;s proxy.</>
   ) : (
     <>Caddy&apos;s log above is the one place it is kept.</>

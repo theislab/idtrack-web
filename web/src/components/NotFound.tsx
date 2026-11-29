@@ -147,7 +147,7 @@ const KEY: LegendEntry[] = [
     swatch: (
       <svg className="fig-swatch" width={30} height={16} viewBox="0 0 30 16" aria-hidden="true" focusable="false">
         <line className="notfound__key-ended" x1={2} x2={22} y1={8} y2={8} />
-        <line className="notfound__end" x1={22} x2={22} y1={2} y2={14} />
+        <line className="notfound__end" x1={22} x2={22} y1={2.5} y2={13.5} />
       </svg>
     ),
     text: "The id that ends, through its active releases to its last, with no successor",
@@ -191,7 +191,10 @@ function EndedFigure({ ended }: { ended: Ended }) {
     const k = Math.max(0, layout.releases.indexOf(release));
     return place(n > 1 ? k / (n - 1) : 0, layout.y[index * n + k] ?? 0);
   };
-  const end = at(thread.last);
+  // The cap stands where the thread ends: at the right edge of its last release (the boundary after it, where Ensembl's
+  // history of it stops), a bar of 11 by 2 px on whole pixels.
+  const last = at(thread.last);
+  const end = { x: Math.round(last.x + step / 2), y: Math.round(last.y) };
   const start = at(thread.first);
   const scale = releaseScale(layout.releases, 0, plotW);
   const years = useYearRow(layout.releases, plotW);
@@ -310,7 +313,7 @@ function EndedFigure({ ended }: { ended: Ended }) {
         ) : null}
         <div ref={host} className={`notfound__strip${phone ? " notfound__strip--small" : ""}`}>
           <svg className="notfound__marks" width={width} height={h} aria-hidden="true" focusable="false">
-            <line ref={cap} className="notfound__end" x1={end.x} x2={end.x} y1={end.y - 6} y2={end.y + 6} />
+            <line ref={cap} className="notfound__end" x1={end.x} x2={end.x} y1={end.y - 5.5} y2={end.y + 5.5} />
           </svg>
           {phone ? null : (
             <p className="notfound__lane notfound__lane--gutter" style={{ top: labelTop, width: gutter - 24 }}>
