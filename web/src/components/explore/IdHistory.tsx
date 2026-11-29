@@ -55,8 +55,9 @@ const percent = (share: number) => `${(share * 100).toFixed(1)} %`;
 
 const NO_MARKS: readonly CaseMark[] = [];
 
-/** The height of a line of the gutter's words (px). */
-const GUTTER_LINE = 12;
+/** The height a word of the gutter needs within a part, and the pitch of words set outside a part (px). */
+const PART_LINE = 12;
+const GUTTER_LINE = 14;
 
 /** One part of the figure: its name and the largest value of its scale in the left gutter (an organism's page). Each
  *  word of the gutter takes a line of its own: the largest value at the part's far end from zero, zero (where it is
@@ -81,7 +82,7 @@ function PartLabels({
   bottomMax?: boolean;
 }) {
   const lines = zero ? 3 : 2;
-  const roomy = y1 - y0 >= lines * GUTTER_LINE;
+  const roomy = y1 - y0 >= lines * PART_LINE;
   // The baselines, outward from the part's far end where it is short: the largest value first, then the name.
   // (A part drawn downward starts at the baseline of the part above it, whose zero is written there: its own words begin
   // a line under that.)

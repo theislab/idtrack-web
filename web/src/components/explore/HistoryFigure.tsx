@@ -364,6 +364,14 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
     key: `upclose|${model.result.query_id}|${String(model.result.from_release)}|${String(model.result.to_release)}`,
     start: "view",
   });
+  // A draw in hand was laid along the walk as it was drawn then: where the walk is drawn again (the figure's width
+  // changed), the draw is let go, so the next one follows the walk on the page.
+  const laid = useRef(walk);
+  useEffect(() => {
+    if (laid.current === walk) return;
+    laid.current = walk;
+    pen.finish();
+  }, [walk, pen]);
   // The pen follows the replay: on to the step in hand (from where it stands), or back to it.
   const before = useRef<number | null>(null);
   useEffect(() => {
