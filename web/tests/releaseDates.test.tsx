@@ -10,7 +10,9 @@ import { api, type Answer } from "../src/api/client";
 import type { GraphVersion, ReleasesResponse } from "../src/api/types";
 import { GraphDownload } from "../src/components/GraphDownload";
 import { ReleaseDate, ReleaseSpan } from "../src/components/ReleaseDate";
-import { ReleaseHint, ReleaseOptions, YearOffer } from "../src/components/ReleaseField";
+import { ReleaseHint, ReleaseInput } from "../src/components/ReleaseField";
+import { stopAtYear } from "../src/lib/stopAtYear";
+import { listen } from "../src/lib/announce";
 import { ReleaseTicks } from "../src/components/figure/axis";
 import { placeYears } from "../src/components/figure/labels";
 import { releaseScale } from "../src/components/figure/releases";
@@ -20,6 +22,7 @@ import {
   dateOf,
   monthYear,
   NO_DATES,
+  releaseRun,
   releasesOfYear,
   spanOf,
   typedYear,
@@ -206,11 +209,41 @@ describe("a release with its date", () => {
 describe("a release field", () => {
   const year = sent(67).year;
   const ofYear = answer.releases.filter((d) => d.year === year && pig.includes(d.release)).map((d) => d.release);
+  /** The pig graph's first release and the releases Ensembl published in its year, of which the graph holds some. */
+  const pigFirst = Math.min(...pig);
+  const firstYear = sent(pigFirst).year;
+  const ofFirstYear = answer.releases.filter((d) => d.year === firstYear).map((d) => d.release);
+  /** A field of the pig graph, as the forms draw it, with what a press of its line chose. */
+  function field(value: string, state: "loading" | "done" | "failed" = "done", releases: readonly number[] = pig) {
+    const chosen: number[] = [];
+    const drawn = withDates(
+      state,
+      <form aria-label="A form">
+        <label htmlFor="f">From release</label>
+        <ReleaseInput
+          id="f"
+          value={value}
+          releases={releases}
+          describedBy="hint"
+          onChange={(v) => {
+            chosen.push(Number(v));
+          }}
+        />
+        <span id="hint">The hint.</span>
+      </form>,
+    );
+    return {
+      ...drawn,
+      chosen,
+      input: screen.getByLabelText("From release"),
+      line: drawn.container.querySelector(".release-year"),
+    };
+  }
 
   it("lists each release with its date after it", () => {
     expect(withDate(dates, 67)).toBe(`67 · ${monthYear(sent(67))}`);
     expect(withDate(NO_DATES, 67)).toBe("67");
-    const { container } = withDates("done", <ReleaseOptions id="r" releases={pig} />);
+    const { container } = field("");
     const options = [...container.querySelectorAll("option")];
     expect(options.map((o) => o.value)).toEqual(pig.map(String));
     expect(options.find((o) => o.value === "67")?.label).toBe(withDate(dates, 67));
@@ -237,31 +270,78 @@ describe("a release field", () => {
     }
   });
 
-  it("offers the releases of a typed year, each a press, and chooses none by itself", () => {
-    expect(typedYear(dates, pig, ` ${String(year)} `)).toEqual({ year, releases: ofYear });
+  it("reads four digits as a year only where the table dates releases in it and the graph holds no such release", () => {
+    expect(typedYear(dates, pig, ` ${String(year)} `)).toEqual({
+      year,
+      published: ofYear,
+      held: ofYear,
+      first: pigFirst,
+    });
     expect(typedYear(dates, pig, "67")).toBeNull();
-    expect(typedYear(dates, pig, String(sent(3).year))).toBeNull();
+    expect(typedYear(dates, pig, "1999")).toBeNull();
+    expect(typedYear(dates, pig, "20120")).toBeNull();
     expect(typedYear(NO_DATES, pig, String(year))).toBeNull();
-    const chosen: number[] = [];
-    withDates(
-      "done",
-      <YearOffer
-        value={String(year)}
-        releases={pig}
-        onChoose={(r) => {
-          chosen.push(r);
-        }}
-      />,
-    );
+    // Ensembl published more in the graph's first year than the graph holds: the year names them all.
+    expect(ofFirstYear.length).toBeGreaterThan(1);
+    expect(typedYear(dates, pig, String(firstYear))).toEqual({
+      year: firstYear,
+      published: ofFirstYear,
+      held: ofFirstYear.filter((r) => pig.includes(r)),
+      first: pigFirst,
+    });
+    expect(releaseRun([53, 54, 55, 56])).toBe("53 to 56");
+    expect(releaseRun([66, 69])).toBe("66, 69");
+    expect(releaseRun([56])).toBe("56");
+  });
+
+  /** The sentence of a year's line (the field's description). */
+  const sentence = (line: Element | null) => line?.querySelector(":scope > span[id]")?.textContent;
+
+  it("offers the releases of a typed year the graph holds in a menu, and chooses none by itself", () => {
+    const { chosen, input, line } = field(` ${String(year)} `);
     expect(chosen).toEqual([]);
-    const buttons = screen.getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(ofYear.map(String));
-    expect(document.querySelector(".release-year")?.textContent).toMatch(
-      new RegExp(`^Ensembl published .* in ${String(year)}$`),
-    );
-    const [, second] = buttons;
+    expect(sentence(line)).toBe(`${String(year)} is a year: releases ${releaseRun(ofYear)}.`);
+    // The field is marked as holding a year, and its description names the sentence.
+    expect(input.getAttribute("data-year")).toBe(String(year));
+    const said = line?.querySelector(":scope > span[id]")?.id ?? "";
+    expect(input.getAttribute("aria-describedby")).toBe(`hint ${said}`);
+    // The menu: a press opens it (nothing opens on pointing), each release with its month, a choice sets the field.
+    const trigger = screen.getByRole("button", { name: `Choose a release of ${String(year)}` });
+    fireEvent.pointerEnter(trigger);
+    expect(document.querySelectorAll(".release-year__release")).toHaveLength(0);
+    fireEvent.click(trigger);
+    const choices = [...document.querySelectorAll(".release-year__release")];
+    expect(choices.map((c) => c.textContent)).toEqual(ofYear.map((r) => withDate(dates, r)));
+    const [, second] = choices;
     if (second) fireEvent.click(second);
     expect(chosen).toEqual([ofYear[1]]);
+  });
+
+  it("says which of Ensembl's releases of a year the graph holds, and where the graph begins after the year", () => {
+    const held = ofFirstYear.filter((r) => pig.includes(r));
+    const partly = field(String(firstYear)).line;
+    expect(sentence(partly)).toBe(
+      `${String(firstYear)} is a year: Ensembl published ${releaseRun(ofFirstYear)}; this graph holds ${releaseRun(held)}.`,
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Choose a release of ${String(firstYear)}` }));
+    expect([...document.querySelectorAll(".release-year__release")].map((c) => c.textContent)).toEqual(
+      held.map((r) => withDate(dates, r)),
+    );
+    cleanup();
+    const before = field(String(sent(3).year)).line;
+    expect(sentence(before)).toBe(
+      `${String(sent(3).year)} is a year. This graph begins at ${String(pigFirst)}, ${monthYear(sent(pigFirst))}.`,
+    );
+    expect(before?.querySelectorAll("button")).toHaveLength(0);
+    cleanup();
+    // A graph with a gap over the year holds none of its releases.
+    const gap = pig.filter((r) => !ofYear.includes(r));
+    const none = field(String(year), "done", gap).line;
+    expect(sentence(none)).toBe(
+      `${String(year)} is a year. This graph holds none of Ensembl\u2019s ${String(year)} releases, ${releaseRun(
+        answer.releases.filter((d) => d.year === year).map((d) => d.release),
+      )}.`,
+    );
   });
 
   it("offers nothing, and draws nothing, for a release, a number of no year and without the dates", () => {
@@ -271,13 +351,34 @@ describe("a release field", () => {
       ["loading", String(year)],
       ["failed", String(year)],
     ] as const) {
-      const { container, unmount } = withDates(
-        state,
-        <YearOffer value={value} releases={pig} onChoose={() => undefined} />,
-      );
-      expect(container.innerHTML).toBe("");
+      const { line, input, unmount } = field(value, state);
+      expect(line).toBeNull();
+      expect(input.hasAttribute("data-year")).toBe(false);
+      expect(input.getAttribute("aria-describedby")).toBe("hint");
       unmount();
     }
+  });
+
+  it("stops a form's press at the first field that holds a year: it opens it, focuses it and says its line", async () => {
+    const said: string[] = [];
+    const stop = listen((text) => said.push(text));
+    const { container, input, line } = field(String(year));
+    const form = container.querySelector("form");
+    let opened = 0;
+    expect(
+      stopAtYear(form, () => {
+        opened += 1;
+      }),
+    ).toBe(true);
+    expect(opened).toBe(1);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(input);
+    });
+    expect(said[said.length - 1]).toBe(sentence(line));
+    stop();
+    cleanup();
+    const other = field("67");
+    expect(stopAtYear(other.container.querySelector("form"))).toBe(false);
   });
 });
 

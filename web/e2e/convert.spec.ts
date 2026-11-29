@@ -334,14 +334,14 @@ test("a link that names a target keeps it: the page starts at its top, and an ex
   if (target.get("to")) expect(asked.get("to")).toBe(target.get("to"));
 });
 
-test("the examples are one plate under the form: the showcase's most convoluted, each at its true releases on one rule", async ({
+test("the examples are one plate under the form: the showcase's most convoluted, rows on one elastic rule, each a link", async ({
   page,
 }, info) => {
   const showcase = (await (
     await page.request.get(`/api/v1/organisms/${data.organism}/showcase`)
   ).json()) as ShowcaseResponse;
-  const graph = (await (await page.request.get(`/api/v1/organisms/${data.organism}`)).json()) as GraphDescription;
-  const examples = examplesOf(showcase, data.organism);
+  // A phone shows the two most convoluted.
+  const examples = examplesOf(showcase, data.organism).slice(0, isPhone(info) ? 2 : 3);
   await page.goto(`/convert?organism=${data.organism}`);
   const group = page.getByRole("group", { name: "Examples from this graph's showcase", exact: true });
   if (!examples.length) {
@@ -350,106 +350,65 @@ test("the examples are one plate under the form: the showcase's most convoluted,
   }
   // Its order is its description: the most convoluted first, by the stated measure.
   await expect(group).toHaveAccessibleDescription(/^The most convoluted first: ranked by /);
-  // One plate: one figure, its drawing on the paper, one release rule, its signature line naming its request.
+  // One plate: one figure, one rule drawn once under the rows, its signature line with the Key first and the request.
   const plate = group.locator("figure.plate");
   await expect(plate).toHaveCount(1);
-  await expect(plate.locator("figcaption")).toContainText("of the most convoluted answers of the");
+  await expect(plate.locator("figcaption")).toContainText("The most convoluted answers of this graph");
   await expect(plate.locator("figcaption")).toContainText(`GET /api/v1/organisms/${data.organism}/showcase`);
-  await expect(plate.locator(".plate__rule .fig-axis")).toHaveCount(1);
-  // The first screen's controls are the form's and the examples': no Key on the plate.
-  await expect(plate.getByRole("button", { name: /Key/ })).toHaveCount(0);
-  const buttons = group.locator(".convert-example");
-  await expect(buttons).toHaveCount(examples.length);
-  // The rule's first and last labels give the plate's one scale on the screen.
-  const labelX = async (release: number) => {
-    const box = await plate
-      .locator(".plate__rule .fig-axis__label", { hasText: new RegExp(`^${String(release)}$`) })
-      .boundingBox();
-    return box ? box.x + box.width / 2 : null;
-  };
-  const first = graph.releases[0] ?? 0;
-  const last = graph.releases[graph.releases.length - 1] ?? 0;
-  const [x0, x1] = [await labelX(first), await labelX(last)];
-  expect(x0).not.toBeNull();
-  expect(x1).not.toBeNull();
+  await expect(plate.locator(".plate__rule svg.pd-plate-rule")).toHaveCount(1);
+  await expect(plate.locator("figcaption").getByRole("button", { name: /Key/ })).toHaveCount(1);
+  // Each example is a link to its answer (its identifier underlined), never a card that opens on pointing.
+  const links = group.getByRole("link");
+  await expect(links).toHaveCount(examples.length);
+  await expect(group.locator(".hovercard")).toHaveCount(0);
+  const finals = new Map<number, number[]>();
   for (const [k, e] of examples.entries()) {
     expect(e.from).not.toBe(e.to);
-    const button = buttons.nth(k);
-    // Its identifier and its kind stand in the gutter; the clause of its path and its releases are in its name.
-    await expect(button.locator(".convert-example__id")).toHaveText(e.query.identifier);
-    await expect(button.locator(".convert-example__kind")).toHaveText(e.title);
-    await expect(button).toHaveAccessibleName(
-      new RegExp(`${e.query.identifier}.*${e.clause}.*release ${String(e.from)}.*release ${String(e.to)}`),
+    const link = links.nth(k);
+    await expect(link).toHaveAttribute("href", new RegExp(`id=${encodeURIComponent(e.query.identifier)}`));
+    await expect(link.locator(".convert-example__id")).toHaveText(e.query.identifier);
+    expect(await link.locator(".convert-example__id").evaluate((n) => getComputedStyle(n).textDecorationLine)).toBe(
+      "underline",
     );
-    // No fact of its answer and no clause on the surface: each is in the description and the row's card.
-    const visible = await button.evaluate((b) => {
-      const seen = b.cloneNode(true) as HTMLElement;
-      for (const hidden of seen.querySelectorAll(".visually-hidden")) hidden.remove();
-      return seen.textContent;
-    });
-    expect(visible).not.toContain(e.clause);
-    for (const fact of e.facts) expect(visible.replace(e.title, "")).not.toContain(fact.text);
-    for (const fact of e.facts) await expect(button).toHaveAccessibleDescription(new RegExp(`${fact.text}: `));
-    // The path in miniature: a knot for each mark of its lineage, in the order of time, apart from each other.
+    await expect(link.locator(".convert-example__kind")).toHaveText(e.title);
+    await expect(link).toHaveAccessibleName(
+      new RegExp(`${e.query.identifier}.*release ${String(e.from)}.*release ${String(e.to)}`),
+    );
+    await expect(link).toHaveAccessibleDescription(new RegExp(`^${e.claim}\\.`));
+    // Its row of the path drawing: knots of its lineage in the order of time, the answer's mark last.
     const lineage = lineageOf(e.result);
-    const knots = await button.locator(".pd-knot").evaluateAll((gs) =>
+    const knots = await link.locator(".pd-knot").evaluateAll((gs) =>
       gs.map((g) => {
         const r = g.getBoundingClientRect();
         return { key: g.getAttribute("data-knot"), x: r.x + r.width / 2 };
       }),
     );
-    expect(knots.map((k) => k.key)).toEqual(lineage?.knots.map((k) => k.key));
-    const xs = knots.map((k) => k.x);
-    const sorted = [...xs].sort((p, q) => (lineage?.back ? q - p : p - q));
-    expect(xs).toEqual(sorted);
-    // At most 56 px a group (44 on a phone); no release number written on the drawing.
-    const box = await button.locator("svg.sketch").boundingBox();
-    expect(box?.height).toBeLessThanOrEqual(isPhone(info) ? 44 : 56);
-    expect(await button.locator("svg.sketch text").count()).toBe(0);
+    const keys = lineage?.knots.map((kn) => kn.key) ?? [];
+    expect(knots.length).toBeGreaterThan(1);
+    for (const kn of knots) expect(keys).toContain(kn.key);
+    const xs = knots.map((kn) => kn.x);
+    expect(xs).toEqual([...xs].sort((p, q) => (lineage?.back ? q - p : p - q)));
+    const end = lineage?.back ? Math.min(...xs) : Math.max(...xs);
+    finals.set(e.to, [...(finals.get(e.to) ?? []), end]);
   }
-  // Pointing at an example brings it to full ink, the others to 40 %, and shows its card: its releases and each fact
-  // with its meaning.
+  // One rule: the answers at one release stand at one x on every row.
+  for (const xs of finals.values()) expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(1);
+  // Pointing at an example lights it: the others' drawings recede; every word keeps its ink; nothing opens.
   const head = examples[0];
   if (head && !isPhone(info) && examples.length > 1) {
-    await buttons.nth(0).hover();
-    await expect.poll(async () => buttons.nth(1).evaluate((b) => getComputedStyle(b).opacity)).toBe("0.4");
-    expect(await buttons.nth(0).evaluate((b) => getComputedStyle(b).opacity)).toBe("1");
-    const card = page.locator(".convert-example-card .hovercard__card");
-    await expect(card).toBeVisible();
-    // The row names the identifier; the card does not say it again, and opens clear of the title and the field.
-    await expect(card).not.toContainText(head.query.identifier);
-    const cardBox = await card.boundingBox();
-    for (const above of [page.locator("h1"), page.getByLabel("Identifier", { exact: true })]) {
-      const b = await above.boundingBox();
-      if (cardBox && b) expect(cardBox.y, "the card opens under the form").toBeGreaterThanOrEqual(b.y + b.height);
-    }
-    // Its key draws the marks as the plate draws them: the release read an open ring (filled with its ground, the
-    // card's surface as the plate's is the paper), the answer's square in the same ink.
-    const fill = (locator: ReturnType<typeof page.locator>) =>
-      locator.first().evaluate((e) => getComputedStyle(e).fill);
-    expect(await fill(card.locator(".fig-glyph--form"))).toBe(
-      await card.evaluate((e) => getComputedStyle(e).backgroundColor),
-    );
-    expect(await fill(buttons.nth(0).locator(".fig-glyph--form"))).toBe(
-      await page.locator("body").evaluate((e) => getComputedStyle(e).backgroundColor),
-    );
-    expect(await fill(card.locator(".fig-glyph--final .fig-glyph__shape"))).toBe(
-      await fill(buttons.nth(0).locator(".fig-glyph--final .fig-glyph__shape")),
-    );
-    await expect(card).toContainText(`Read at release ${String(head.from)}, answered at ${String(head.to)}.`);
-    for (const fact of head.facts) await expect(card).toContainText(fact.meaning);
-    // The plate has no Key of its own: the card names the marks its thread draws (the card is a pointer's view, hidden
-    // from assistive technology: the example's words describe its button).
-    await expect(card.locator('ul.fig-legend[aria-label="The marks of its thread"]')).toContainText(
-      "The answer, at the release asked",
-    );
+    await links.nth(0).hover();
+    await expect(links.nth(1).locator("svg.pd")).toHaveClass(/pd--dimmed/);
+    await expect(links.nth(0).locator("svg.pd")).not.toHaveClass(/pd--dimmed/);
+    expect(await links.nth(1).evaluate((b) => getComputedStyle(b).opacity)).toBe("1");
+    await expect(page.locator(".hovercard__card")).toHaveCount(0);
+    expect(head.claim.split(/\s+/).length).toBeLessThanOrEqual(20);
+    await expectAccessible(page);
     await page.mouse.move(0, 0);
-    await expect(card).toBeHidden();
   }
   await expectAccessible(page);
   await shot(page, info, "02b-convert-plate");
   if (!head) return;
-  await buttons.nth(0).click();
+  await links.nth(0).click();
   await waitForResult(page);
   await expect(page).toHaveURL(new RegExp(`id=${encodeURIComponent(head.query.identifier)}`));
   if (head.query.from !== undefined) await expect(page).toHaveURL(new RegExp(`from=${String(head.query.from)}`));

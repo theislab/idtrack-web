@@ -540,6 +540,7 @@ function FirstRequest({
       className={`api-first${spec && pictured ? " api-first--drawn" : ""}`}
       id="first-request"
       aria-labelledby="first-request-title"
+      aria-busy={answer === "asking"}
     >
       <div className="api-first__head">
         <h2 id="first-request-title" className="api-first__title">

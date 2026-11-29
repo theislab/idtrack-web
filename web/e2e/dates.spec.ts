@@ -70,23 +70,79 @@ test("a release field says the chosen release's date, lists each release with it
   // The list of releases: each with its date after it.
   const option = page.locator(`datalist option[value="${String(releases[0])}"]`).last();
   await expect(option).toHaveAttribute("label", `${String(releases[0])} · ${words(releases[0] ?? 0)}`);
-  // A year typed: that year's releases of the graph offered, each a press; nothing is sent or chosen.
+  // A year typed: that year's releases of the graph offered in a menu (opened by a press), each with its month; nothing
+  // is sent or chosen.
   await field.fill(String(year));
   const offer = page.locator(".release-year");
-  await expect(offer).toHaveText(new RegExp(`^Ensembl published .* in ${String(year)}$`));
-  await expect(offer.getByRole("button")).toHaveText(ofYear.map(String));
+  await expect(offer).toContainText(`${String(year)} is a year: releases ${String(ofYear[0])}`);
+  const menu = offer.getByRole("button", { name: `Choose a release of ${String(year)}` });
+  await menu.hover();
+  await expect(page.locator(".release-year__release")).toHaveCount(0);
+  await expect(page.locator(".convert-form__settings-toggle")).toContainText(`to ${String(year)}: choose a release`);
+  // Convert pressed over it sends nothing and shows no refusal: the field takes the focus, its line stays.
+  await page.getByRole("button", { name: "Convert", exact: true }).click();
+  await expect(field).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(offer).toBeVisible();
   expect(asked).toEqual([]);
   await expectAccessible(page);
   await shot(page, info, "dates-field-year");
   const chosen = ofYear[ofYear.length - 1] ?? 0;
-  await offer.getByRole("button", { name: `Release ${String(chosen)}` }).click();
+  await menu.click();
+  await expect(page.locator(".release-year__release")).toHaveText(ofYear.map((r) => `${String(r)} · ${words(r)}`));
+  await page.locator(".release-year__release", { hasText: new RegExp(`^${String(chosen)} `) }).click();
   await expect(field).toHaveValue(String(chosen));
   await expect(offer).toHaveCount(0);
   expect(asked).toEqual([]);
-  // The field's hint card says the chosen release's date as a line of its own.
-  const hint = page.locator(".field").filter({ has: field }).getByRole("button", { name: "Hint" });
-  await hint.click();
-  await expect(page.locator(".hovercard__card")).toContainText(`Release ${String(chosen)}: ${words(chosen)}`);
+  // The field's hint (pointing or focus shows it) says the chosen release's date as a line of its own.
+  await page.locator(".field").filter({ has: field }).locator(".hint__term").first().hover();
+  await expect(page.locator(".hint-note")).toContainText(`Release ${String(chosen)}: ${words(chosen)}`);
+  await expectAccessible(page);
+});
+
+test("a year is never sent: on A list and Names a press stops at the field, and an address with a year asks nothing", async ({
+  page,
+}, info) => {
+  const { of } = await datesOf(page);
+  const releases = await releasesOfGraph(page);
+  const year = of(releases[Math.floor(releases.length / 2)] ?? releases[0] ?? 0).year;
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const url = request.url();
+    if (/\/api\/v1\/organisms\/[^/]+\/(convert|genes-named|names-of)/.test(url)) asked.push(url);
+  });
+  // A list: the year in From release, Convert pressed: no batch is sent, the field is focused and says the year.
+  await page.goto(`/batch?organism=${data.organism}`);
+  await page.getByLabel("Identifiers", { exact: true }).fill(data.symbol.identifier);
+  await page.getByRole("button", { name: /^Settings/ }).click();
+  const from = page.getByLabel("From release", { exact: true });
+  await from.fill(String(year));
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  await expect(from).toBeFocused();
+  await expect(page.locator(".release-year")).toHaveText(new RegExp(`^${String(year)} is a year[:.]`));
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(asked).toEqual([]);
+  await expectAccessible(page);
+  await shot(page, info, "dates-year-list");
+  // Names: the year at release; Find genes sends nothing.
+  await page.goto(`/names?organism=${data.organism}`);
+  await page.getByLabel("Name", { exact: true }).fill(data.symbol.identifier);
+  await page.getByRole("button", { name: /^Settings/ }).click();
+  const at = page.getByLabel("At release", { exact: true });
+  await at.fill(String(year));
+  await page.getByRole("button", { name: "Find genes" }).click();
+  await expect(at).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(asked).toEqual([]);
+  await shot(page, info, "dates-year-names");
+  // Addresses with a year: the form stands open with the line under the field, and nothing is asked.
+  await page.goto(`/convert?organism=${data.organism}&id=${data.symbol.identifier}&from=${String(year)}`);
+  await expect(page.locator(".release-year")).toHaveText(new RegExp(`^${String(year)} is a year[:.]`));
+  await expect(page.getByLabel("From release", { exact: true })).toHaveValue(String(year));
+  await page.goto(`/names?organism=${data.organism}&name=${data.symbol.identifier}&release=${String(year)}`);
+  await expect(page.locator(".release-year")).toHaveText(new RegExp(`^${String(year)} is a year[:.]`));
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(asked).toEqual([]);
   await expectAccessible(page);
 });
 

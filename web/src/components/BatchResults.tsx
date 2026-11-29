@@ -106,6 +106,7 @@ import { useRowPath } from "../lib/batchRowPath";
 import { fromListWords, ListReleaseContext, useListRelease, type ListLineActions } from "../lib/batchInference";
 import { SettingsLine } from "./SettingsLine";
 import { settingPieces } from "../lib/settingWords";
+import { NO_DATES } from "../lib/releaseDates";
 import { ErrorPanel } from "./ErrorPanel";
 import { ScoreValue } from "./ResultParts";
 import { Button, Link, Mono, Prose, Select, StatusBadge, TableFrame, TextInput } from "./ui";
@@ -207,6 +208,8 @@ export const BatchResults = memo(function BatchResults({
                 to: target,
                 snapshot: description.snapshot_release,
                 releases: description.releases,
+                // A request sent holds releases of the graph only (a year is never sent): no date is needed to tell one.
+                dates: NO_DATES,
                 finalDatabase: request.final_database,
                 fromDatabase: request.from_database,
                 allowBridges: request.allow_bridges,

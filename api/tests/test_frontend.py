@@ -434,8 +434,12 @@ def test_the_routes_are_the_pages_routes() -> None:
     assert pages, "the page's table of routes is read"
     for path, name in pages.items():
         assert PAGE_ROUTES.match(path) and PAGE_ROUTES.match(path.rstrip("/") + "/"), path
-        assert frame_of(path, has_identifier=False) == name, path
-    assert frame_of("/organisms/sus_scrofa", has_identifier=False) == "organism"
+        assert frame_of(path) == name, path
+    assert frame_of("/organisms/sus_scrofa") == "organism"
+    # An address that asks a question is drawn in its answer's frame.
+    assert frame_of("/convert", asked={"id", "organism"}) == "answer"
+    assert frame_of("/names", asked={"name"}) == frame_of("/names", asked={"gene", "release"}) == "names-answer"
+    assert frame_of("/names", asked={"organism", "ask"}) == "names"
     for path in ("/legal/fr", "/licences/de", "/nothing", "/organisms/a/b"):
         assert not PAGE_ROUTES.match(path), path
 
@@ -454,6 +458,12 @@ def test_an_answers_conversion_goes_with_its_page(web: TestClient) -> None:
     assert "link" not in web.get("/convert?organism=pig", headers={"Accept": "text/html"}).headers
     assert "link" not in web.get("/convert?id=TP53&organism=nowhere", headers={"Accept": "text/html"}).headers
     assert conversion_preload("sus_scrofa", {"id": "TP53"}, frozenset({"id"})) is None  # read otherwise: not sent
+    # A year or a switch that is neither true nor false: the page asks nothing, and nothing is preloaded.
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "from": "2012"}) is None
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "to": "2009"}) is None
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "bridges": "maybe"}) is None
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "explain": "yes"}) is None
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "bridges": "true", "from": "60"}) is not None
 
 
 def test_an_address_of_an_odd_form_is_a_page_as_the_page_reads_it(web: TestClient) -> None:

@@ -394,8 +394,8 @@ test.describe("one heading system on every page", () => {
             if (s.display === "none" || s.visibility === "hidden") continue;
             weights.add(s.fontWeight);
           }
-          // The Convert page before a conversion is its own composition: the title and one sentence.
-          const head = document.querySelector("main .page-head") ?? document.querySelector("main .convert-landing");
+          // Every page's head, the Convert page's before a conversion too: the title and one sentence.
+          const head = document.querySelector("main .page-head");
           return {
             h1: h1 ? { face: face(h1), size: size(h1), text: h1.textContent } : null,
             sections: sections.map((e) => ({ text: e.textContent.slice(0, 30), face: face(e), size: size(e) })),
@@ -403,7 +403,7 @@ test.describe("one heading system on every page", () => {
             head: head
               ? {
                   h1: head.querySelector(":scope > h1") !== null,
-                  lede: head.querySelector(":scope > .lede, :scope > .convert-landing__lede") !== null,
+                  lede: head.querySelector(":scope > .lede") !== null,
                 }
               : null,
           };

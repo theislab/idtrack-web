@@ -708,7 +708,7 @@ test("Names: a gene id without its version offers its versions with their releas
   const refusal = (await (await request.get(`/api/v1/organisms/${data.organism}/names-of?gene=${gene}`)).json()) as {
     error: { allowed: string[] };
   };
-  const menu = page.locator(".names-versions-menu__button");
+  const menu = page.getByRole("button", { name: new RegExp(`of ${gene}: pick one`) });
   await expect(menu).toContainText(
     refusal.error.allowed.length === 1 ? "one version" : `${String(refusal.error.allowed.length)} versions`,
   );
@@ -735,9 +735,21 @@ test("Names: a gene id without its version offers its versions with their releas
   ).json()) as { candidates: { target: string; best: boolean }[] };
   const bests = [...new Set(at.candidates.filter((c) => c.best).map((c) => c.target))];
   expect(bests).toHaveLength(1);
+  // The id without its version is read at the release before names-of is asked (it takes a gene with its version):
+  // no request is refused, and the answer's one sentence says the version read.
+  const refused: string[] = [];
+  page.on("response", (r) => {
+    if (r.url().includes("/api/v1/") && r.status() >= 400) refused.push(r.url());
+  });
   await page.goto(`/names?organism=${data.organism}&gene=${gene}&release=${String(top)}`);
-  await expect(page.locator(".names-version-line")).toHaveText(`IDTrack reads ${gene} as ${bests[0] ?? last}.`);
+  const version = (bests[0] ?? last).slice(gene.length);
   await expect(page.locator(".names-verdict, .empty").first()).toBeVisible();
+  if (await page.locator(".names-verdict").count())
+    await expect(page.locator(".names-verdict")).toHaveText(
+      new RegExp(`^${gene} is version \\${version} there, with .+ in .+\\.$`),
+    );
+  await expect(page.locator(".names-version-line")).toHaveCount(0);
+  expect(refused).toEqual([]);
   // The release asked at is said once on the screen: in the folded question, not again under it.
   await expect(page.locator(".names-folded")).toContainText(`at release ${String(top)}`);
   expect((await page.locator("main").innerText()).split(`at release ${String(top)}`).length - 1).toBe(1);
@@ -763,15 +775,14 @@ test("Names: the name question is asked at a release, which is marked on the lan
   await expect(page).toHaveURL(new RegExp(`release=${String(top)}`));
   // The release is the folded question's, said once: the answer's sentence does not repeat it.
   await expect(page.locator(".names-verdict").first()).not.toContainText("at release");
-  // The signature line names the request the lanes were drawn from, with its query, as the page sent it (cut in its
-  // middle where it is long, whole in its title).
+  // The signature line names the request the lanes were drawn from, with its query, as the page sent it (cut to fit
+  // its line where it is long, whole for a screen reader).
   const signed = page.locator(".plate__request").first();
-  expect((await signed.getAttribute("title")) ?? (await signed.innerText())).toBe(
-    `GET /api/v1/organisms/${data.organism}/genes-named?name=${encodeURIComponent(data.name)}&release=${String(top)}`,
-  );
-  // The lanes' key is the plate's Key card, on its signature line.
-  await page.getByRole("button", { name: "Key of the figure" }).click();
-  await expect(page.locator(".names-legend")).toContainText("the release asked");
+  const whole = `GET /api/v1/organisms/${data.organism}/genes-named?name=${encodeURIComponent(data.name)}&release=${String(top)}`;
+  expect(await signed.evaluate((e) => e.querySelector(".visually-hidden")?.textContent ?? e.textContent)).toBe(whole);
+  // The lanes' Key, first on the plate's signature line: only the marks drawn (the release asked among them).
+  await page.locator(".names-figure .plate__key").click();
+  await expect(page.getByRole("region", { name: "Key of the figure" })).toContainText("The release asked");
   await page.keyboard.press("Escape");
   expect(asked).toEqual([String(top)]);
   // The answer is the page's subject: the head is the title alone, the examples have left, and the form is folded to
@@ -781,4 +792,75 @@ test("Names: the name question is asked at a release, which is marked on the lan
   await expect(page.locator(".names-folded")).toContainText(`The name: ${data.name} · at release ${String(top)}`);
   await page.getByRole("button", { name: "Change" }).click();
   await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
+});
+
+test("Names: a search says its wait once it passes 150 ms, and its lanes draw along time once, with no shift", async ({
+  page,
+}) => {
+  await page.goto(`/names?organism=${data.organism}`);
+  await page.route("**/genes-named**", async (route) => {
+    await new Promise((done) => setTimeout(done, 1200));
+    await route.continue();
+  });
+  await page.getByLabel("Name", { exact: true }).fill(data.name);
+  await page.getByRole("button", { name: "Find genes" }).click();
+  const status = page.locator('p[role="status"][data-said]');
+  await expect(status).toHaveText(`Finding the genes named ${data.name}…`);
+  // The lanes, once drawn, are uncovered along time (one clip animation of 900 ms on their plate).
+  await expect
+    .poll(
+      () =>
+        page
+          .locator(".names-plate")
+          .first()
+          .evaluate((e) => e.getAnimations().map((a) => (a.effect?.getTiming().duration ?? 0) as number)),
+      { intervals: [50] },
+    )
+    .toContain(900);
+  await expect(page.locator(".names-verdict").first()).toBeVisible();
+  // Arriving on an answer's address, the form is folded from the first paint: nothing above the lanes moves.
+  await page.unroute("**/genes-named**");
+  await page.addInitScript(() => {
+    const shifts: number[] = [];
+    (window as unknown as { __shifts: number[] }).__shifts = shifts;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+        if (!entry.hadRecentInput) shifts.push(entry.value);
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto(`/names?organism=${data.organism}&name=${encodeURIComponent(data.name)}`);
+  await expect(page.locator(".names-verdict").first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  const shift = await page.evaluate(() =>
+    (window as unknown as { __shifts: number[] }).__shifts.reduce((a, b) => a + b, 0),
+  );
+  expect(shift).toBeLessThanOrEqual(0.01);
+});
+
+test("a refused setting never takes away the answer shown: it stays under the error, which offers the list without it", async ({
+  page,
+}) => {
+  await page.goto(`/batch?organism=${data.organism}`);
+  await page.getByLabel("Identifiers", { exact: true }).fill(list());
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  const head = page.locator(".batch-figure-head__line");
+  await expect(head).toBeVisible();
+  // A release the graph does not hold (and no year): the api refuses it.
+  // Change opens the form with its setting unfolded.
+  await page.getByRole("button", { name: "Change the list or the setting" }).click();
+  await page.getByLabel("To release", { exact: true }).fill("999");
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  // The last answer stays under it, and the way on converts the list without the refused release.
+  await expect(head).toBeVisible();
+  await page.getByRole("button", { name: "Convert without the to release" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(head).toBeVisible();
+  await expect(page).not.toHaveURL(/to=999/);
+});
+
+test("an address whose release is no whole number is said on A list's arrival, its field open", async ({ page }) => {
+  await page.goto(`/batch?organism=${data.organism}&to=abc`);
+  await expect(page.getByText("A release is a whole number.")).toBeVisible();
+  await expect(page.getByLabel("To release", { exact: true })).toBeVisible();
 });

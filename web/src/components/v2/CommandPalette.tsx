@@ -464,9 +464,9 @@ function yearCommands(
 ): Command[] {
   const found = organism ? typedYear(dates, releases, typed) : null;
   if (!found || !organism) return [];
-  return found.releases.map((release) => ({
+  return found.held.map((release) => ({
     id: `year-${String(release)}`,
-    group: `Releases of ${String(found.year)}: ${found.releases.join(", ")}`,
+    group: `Releases of ${String(found.year)}: ${found.held.join(", ")}`,
     label: `Convert from release ${String(release)}`,
     words: String(found.year),
     detail: `in ${organismName(organism)}, the release in the field, nothing converted yet`,

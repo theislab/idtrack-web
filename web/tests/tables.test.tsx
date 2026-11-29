@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { BatchRequest, BatchResponse, ConversionResult, NamesResponse } from "../src/api/types";
 import { BatchResults, type BatchAnswer } from "../src/components/BatchResults";
 import { NameMatches } from "../src/components/NameMatches";
+import { versionLabels } from "../src/lib/nameThread";
 import { batchProvenance, methodsSentence, rowTable, tableNotes } from "../src/lib/batchExport";
 import {
   batchRows,
@@ -27,7 +28,7 @@ import {
 } from "../src/lib/batchTable";
 import { releaseRanges } from "../src/lib/numbers";
 import { groupByGene, nameCounts } from "../src/lib/nameGroups";
-import { axisOf, bandsOf, runsOf, tickLabels } from "../src/components/figure/releases";
+import { axisOf, bandsOf, releaseScale, runsOf, tickLabels } from "../src/components/figure/releases";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { ORGANISMS, conversions, description, fixture, vocabularyResponse } from "./fixtures";
@@ -411,7 +412,6 @@ describe("the names' lanes", () => {
           <NameMatches
             matches={matches}
             description={graph}
-            address={{}}
             empty="none"
             first="gene"
             release={null}
@@ -437,18 +437,31 @@ describe("the names' lanes", () => {
           expect(body.querySelector(".names-gene__versions")?.textContent).toContain(
             `${String(group.versions.length)} version`,
           );
-          const lanes = body.querySelectorAll("tr.names-lane");
+          // The gene's own thread once at the head of its group: a tick at each change of version, each version's
+          // label at most once (art: a version is labelled once, never on another version's tick).
+          const thread = body.querySelectorAll("tr.names-lane--thread");
+          expect(thread).toHaveLength(1);
+          const versionsDrawn = new Set(group.lanes.flatMap((l) => l.parts.map((p) => p.gene)));
+          expect(thread[0]?.querySelectorAll(".pd-glyph--version")).toHaveLength(versionsDrawn.size - 1);
+          const labels = [...(thread[0]?.querySelectorAll(".names-label") ?? [])].map((t) => t.textContent);
+          expect(new Set(labels).size).toBe(labels.length);
+          for (const label of labels) expect([...versionsDrawn].some((v) => v.endsWith(label))).toBe(true);
+          expect(body.querySelectorAll(".names-label").length).toBeLessThanOrEqual(
+            versionsDrawn.size + group.lanes.length,
+          );
+          const lanes = body.querySelectorAll("tr.names-lane:not(.names-lane--thread)");
           expect(lanes).toHaveLength(group.lanes.length);
           group.lanes.forEach((lane, l) => {
             const row = lanes[l];
             if (!row) throw new Error("no lane");
-            // Each lane's threads are the API's releases for that database, run by run.
-            const threads = [...row.querySelectorAll(".names-thread")];
+            // Each lane's tag line is the API's releases for that database, run by run; no tick on it.
+            const threads = [...row.querySelectorAll(".names-tag")];
+            expect(row.querySelectorAll(".pd-glyph--version")).toHaveLength(0);
             const runs = runsOf(axis, lane.releases);
             expect(
               threads.map((t) => [Number(t.getAttribute("data-first")), Number(t.getAttribute("data-last"))]),
             ).toEqual(runs.map((r) => [r.first, r.last]));
-            expect(row.querySelectorAll(".names-thread--synonym").length > 0).toBe(lane.synonym);
+            expect(row.querySelectorAll(".names-tag--synonym").length > 0).toBe(lane.synonym);
             // Each version on the lane is one stretch, its exact releases in its name (its note says them too).
             const stretches = [...row.querySelectorAll(".names-hit")].map((e) => e.getAttribute("aria-label") ?? "");
             expect(stretches).toHaveLength(lane.parts.length);
@@ -468,18 +481,11 @@ describe("the names' lanes", () => {
       const matches = (JSON.parse(fixture(organism, "names_of_ins_gene").raw) as NamesResponse).matches;
       const graph = description(organism);
       render(
-        <NameMatches
-          matches={matches}
-          description={graph}
-          address={{}}
-          empty="none"
-          first="name"
-          release={null}
-          endpoint="GET"
-        />,
+        <NameMatches matches={matches} description={graph} empty="none" first="name" release={null} endpoint="GET" />,
       );
       const region = screen.getByRole("region", { name: /^The names of / });
-      const rows = [...region.querySelectorAll("tr.names-lane")];
+      expect(region.querySelectorAll("tr.names-lane--thread")).toHaveLength(1);
+      const rows = [...region.querySelectorAll("tr.names-lane:not(.names-lane--thread)")];
       expect(rows).toHaveLength(Math.min(matches.length, 40));
       const axis = axisOf(graph.releases);
       matches.slice(0, 40).forEach((m, i) => {
@@ -487,14 +493,43 @@ describe("the names' lanes", () => {
         if (!row) throw new Error(`no row ${String(i)}`);
         expect(row.querySelector(".names-hit")?.getAttribute("aria-label")).toContain(releaseRanges(m.releases));
         expect(row.textContent).toContain(m.name);
-        const threads = [...row.querySelectorAll(".names-thread")];
+        const threads = [...row.querySelectorAll(".names-tag")];
         expect(threads.map((t) => [Number(t.getAttribute("data-first")), Number(t.getAttribute("data-last"))])).toEqual(
           runsOf(axis, m.releases).map((r) => [r.first, r.last]),
         );
-        expect(row.querySelectorAll(".names-thread--synonym").length > 0).toBe(m.synonym);
+        expect(row.querySelectorAll(".names-tag--synonym").length > 0).toBe(m.synonym);
       });
     });
   }
+
+  it("labels each version once on its own stretch, never on another version's tick or the release asked", () => {
+    // The lane of Vega gene under the name INS (human): .3 at 76 alone, .4 at 77 to 78, .5 at 79 to 80, .6 at 81 to 88.
+    const graph = description("homo_sapiens");
+    const scale = releaseScale(graph.releases, 0, 1023);
+    const thread = [
+      { version: "ENSG00000254647.3", releases: [76] },
+      { version: "ENSG00000254647.4", releases: [77, 78] },
+      { version: "ENSG00000254647.5", releases: [79, 80] },
+      { version: "ENSG00000254647.6", releases: [81, 82, 83, 84, 85, 86, 87, 88] },
+    ];
+    const ticks = thread.slice(1).map((v) => scale.x(Math.min(...v.releases)) - scale.step / 2);
+    for (const asked of [null, 80]) {
+      const labels = versionLabels(thread, scale, asked);
+      expect(new Set(labels.map((l) => l.text)).size).toBe(labels.length);
+      for (const l of labels) {
+        const own = thread.find((v) => v.version.endsWith(l.text));
+        if (!own) throw new Error(`no version ${l.text}`);
+        // Inside its own stretch, so no tick of another version and not the release asked.
+        expect(l.t0).toBeGreaterThanOrEqual(scale.x(Math.min(...own.releases)) - scale.step / 2);
+        expect(l.t1).toBeLessThanOrEqual(scale.x(Math.max(...own.releases)) + scale.step / 2);
+        for (const tick of ticks) expect(tick > l.t0 + 0.5 && tick < l.t1 - 0.5).toBe(false);
+        if (asked !== null) expect(scale.x(asked) > l.t0 - 3 && scale.x(asked) < l.t1 + 3).toBe(false);
+      }
+      // The one-release .3 has no room for its label: it is dropped, not moved onto the tick of .4.
+      expect(labels.map((l) => l.text)).not.toContain(".3");
+      expect(labels.map((l) => l.text)).toContain(".6");
+    }
+  });
 
   it("counts genes by their id and versions apart, in natural order", () => {
     const m = (gene: string, releases: number[], database = "HGNC Symbol", synonym = false) => ({
@@ -525,7 +560,6 @@ describe("the names' lanes", () => {
       <NameMatches
         matches={[]}
         description={description("sus_scrofa")}
-        address={{}}
         empty="Nothing here."
         first="gene"
         release={null}

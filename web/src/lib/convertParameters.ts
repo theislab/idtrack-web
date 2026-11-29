@@ -41,6 +41,21 @@ export function readParameters(search: URLSearchParams): ConvertParameters {
   };
 }
 
+/** The switches of the address and what each reads at its default, in words. */
+const SWITCHES = { bridges: "bridges allowed", explain: "the path shown" } as const;
+
+/** A switch of the address (`bridges`, `explain`) whose value is neither `true` nor `false`, or null: the page says
+ *  so, as it says a release that is no whole number, and asks nothing. */
+export function badSwitch(
+  search: URLSearchParams,
+): { name: keyof typeof SWITCHES; value: string; fallback: string } | null {
+  for (const name of Object.keys(SWITCHES) as (keyof typeof SWITCHES)[]) {
+    const value = search.get(name);
+    if (value !== null && value !== "true" && value !== "false") return { name, value, fallback: SWITCHES[name] };
+  }
+  return null;
+}
+
 export function convertHref(organism: string, p: ConvertParameters): string {
   return href("/convert", {
     organism,

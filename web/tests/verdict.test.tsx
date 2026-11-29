@@ -16,8 +16,7 @@ import { meaningAdds, standingClaim, verdictOrder } from "../src/lib/evidenceWor
 import docs from "../src/generated/idtrack_docs.json";
 import { outcomeWords, referenceRis, referenceText } from "../src/lib/answerProvenance";
 import { evidenceOf } from "../src/lib/evidence";
-import { answerFacts, examplesOf, placeholderOf, plainClause } from "../src/lib/home/examples";
-import { lineageOf } from "../src/lib/path/lineage";
+import { entryOffReference, exampleClaim, examplesOf, placeholderOf } from "../src/lib/home/examples";
 import { convolution, journeySteps } from "../src/lib/path/steps";
 import { HORIZONTAL_METRICS, layoutPath } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
@@ -305,6 +304,15 @@ function showcase(): ShowcaseResponse {
   } as unknown as ShowcaseResponse;
 }
 
+/** The claims of three recorded cases, as written for a reader (read by hand against their answers' steps). */
+const CLAIMS: Record<string, string> = {
+  convert_showcase_merge:
+    "Six gene ids: four splits and merges, back in time, across an assembly change, through a bridge",
+  convert_showcase_split: "Two gene ids: one split and merge, back in time, across an assembly change",
+  convert_showcase_tie:
+    "Two gene ids: one split and merge, back in time, across two assembly changes, a tie of three genes",
+};
+
 describe("the examples of Convert", () => {
   it("are the most convoluted cases by the stated measure, one of each kind, with their facts", () => {
     const examples = examplesOf(showcase(), "homo_sapiens");
@@ -325,36 +333,52 @@ describe("the examples of Convert", () => {
     expect(placeholderOf([])).toBe("a gene id, symbol or accession");
   });
 
-  it("state what their answers' fields say, each with its meaning: walked backward, across assemblies, through a bridge, another gene, a tie", () => {
-    const texts = (name: string) => answerFacts(load(name)).map((f) => f.text);
-    expect(texts("convert_showcase_merge")).toEqual([
-      "walked backward",
-      "across two assemblies",
-      "through a bridge",
-      "another gene",
-    ]);
-    expect(texts("convert_showcase_split")).toEqual(["walked backward", "across two assemblies", "another gene"]);
-    expect(texts("convert_showcase_tie")).toEqual(["walked backward", "across three assemblies", "a tie of 3 genes"]);
-    // The bridge's meaning names the identifier the path crosses through, as the path names it.
+  it("say what each path holds in one claim, counted from the answer's own steps, with what a reader should know", () => {
+    const claims = Object.fromEntries(
+      ["convert_showcase_merge", "convert_showcase_split", "convert_showcase_tie"].map((n) => [
+        n,
+        exampleClaim(load(n)),
+      ]),
+    );
+    expect(claims).toEqual(CLAIMS);
+    // Counted by the answer's steps (journeySteps): each split and merge, split, merge and replacement once.
     const merge = load("convert_showcase_merge");
-    const through = journeySteps(merge).find((s) => s.kind === "bridge_near")?.target;
-    expect(through).toBeTruthy();
-    expect(answerFacts(merge).find((f) => f.text === "through a bridge")?.meaning).toContain(`(${through ?? ""})`);
+    const events = journeySteps(merge).filter((s) =>
+      ["split_and_merge", "split", "merge", "replaced"].includes(s.reason),
+    ).length;
+    const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+    const said = [
+      ...exampleClaim(merge).matchAll(
+        /\b(one|two|three|four|five|six|seven|eight|nine|ten) (split|merge|replacement)/g,
+      ),
+    ]
+      .map((m) => words.indexOf(m[1] ?? ""))
+      .reduce((a, b) => a + b, 0);
+    expect(said).toBe(events);
+    for (const claim of Object.values(claims)) {
+      expect(claim.split(/\s+/).length).toBeLessThanOrEqual(20);
+      expect(claim).not.toMatch(/\d/);
+    }
+    for (const e of examplesOf(showcase(), "homo_sapiens")) expect(e.claim).toBe(exampleClaim(e.result));
   });
 
-  it("say what each path holds in one plain clause, counted from its steps, with no term of the method", () => {
-    const merge = load("convert_showcase_merge");
-    const sketch = lineageOf(merge);
-    const steps = journeySteps(merge).filter((s) => s.kind === "history");
-    const splits = steps.filter((s) => s.splits > 0).length;
-    const merges = steps.filter((s) => s.merges > 0).length;
-    const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-    const clause = plainClause(merge);
-    expect(clause.toLowerCase()).toContain(`${words[sketch?.lanes.length ?? 0] ?? ""} gene ids`);
-    expect(clause).toContain(`${words[splits] ?? ""} split`);
-    expect(clause).toContain(`${words[merges] ?? ""} merge`);
-    expect(clause).not.toMatch(/bridge|walked|\d/);
-    for (const e of examplesOf(showcase(), "homo_sapiens")) expect(e.clause).toBe(plainClause(e.result));
+  it("say where the entry gene lies off the reference sequence, read from the path's own places", () => {
+    for (const name of ["convert_showcase_merge", "convert_showcase_split", "convert_showcase_tie"]) {
+      const result = load(name);
+      const entry = result.candidates.find((c) => c.best)?.entry_gene;
+      const node = result.path?.nodes.find((n) => n.id === entry);
+      const read = result.from_release ?? -1;
+      const off = node?.places.find((p) => !p.reference && p.releases.some(([a, b]) => a <= read && read <= b));
+      expect(entryOffReference(result)).toEqual(off ? { assembly: off.assembly, region: off.region } : null);
+    }
+    // The served showcase's first example enters on a patch of GRCh37: the card names it, read from the path's places.
+    const served = JSON.parse(fixture("homo_sapiens", "showcase").raw) as ShowcaseResponse;
+    const [first] = examplesOf(served, "homo_sapiens");
+    expect(first?.claim).toBe("Four gene ids: two splits and merges and one replacement, across an assembly change");
+    expect(first?.offReference).toEqual({ assembly: 37, region: "HG1287_PATCH" });
+    // Six of the twelve cases enter off the reference sequence (patches and a haplotype), the others on it.
+    const off = served.cases.filter((c) => c.result && entryOffReference(c.result));
+    expect(off.length).toBe(6);
   });
 });
 

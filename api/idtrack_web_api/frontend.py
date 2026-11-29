@@ -63,10 +63,11 @@ from urllib.parse import quote, quote_plus, unquote_to_bytes
 
 from starlette.responses import FileResponse, Response
 
+from idtrack_web_api.adapter import release_dates
 from idtrack_web_api.guard import page_policy
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
 
     from starlette.datastructures import Headers
 
@@ -108,7 +109,8 @@ PRELOAD_ID = "idtrack-preload"
 FRAMES_FILE = "frames.json"
 _ROOT = b'<div id="root"></div>'
 #: The frame of each page's path (``web/src/lib/routes.ts``; the Convert page's is "answer" when the address holds an
-#: identifier); any other path gets the frame "none" (the masthead alone).
+#: identifier, Names' "names-answer" when it holds a name or a gene: :py:func:`frame_of`); any other path gets the frame
+#: "none" (the masthead alone).
 _FRAME_OF_PATH = {
     "": "home",
     "convert": "convert",
@@ -154,6 +156,11 @@ def _form_encoded(value: str) -> str:
     return quote_plus(value, safe="*").replace("~", "%7E")
 
 
+def _dated_years() -> frozenset[int]:
+    """Return the years in which IDTrack's table dates a release of Ensembl (``GET /api/v1/releases``)."""
+    return frozenset(int(date["year"]) for date in release_dates() if date.get("year") is not None)
+
+
 def conversion_preload(organism: str, params: Mapping[str, str], repeated: frozenset[str] = frozenset()) -> str | None:
     """Return the API's address of the conversion an answer's address asks for, exactly as the page will ask it.
 
@@ -161,7 +168,9 @@ def conversion_preload(organism: str, params: Mapping[str, str], repeated: froze
     query ``conversionQuery`` makes, written by its client (``queryString``: values left out where empty); the server
     sends that address with the page as a preload (``Link``), so that the conversion starts with the document and the
     page's own request is answered by it. ``None`` where the page asks nothing (no identifier, a release that is no
-    whole number) or reads the address otherwise (a parameter given twice).
+    whole number or is a year of IDTrack's table of dates, which the page answers with the year's releases, a switch
+    that is neither ``true`` nor ``false``) or reads the address otherwise (a parameter given twice). No graph holds a
+    release numbered as a year, so a year is told by the table alone.
 
     Args:
         organism: The graph's production name (as the page resolves the address's organism).
@@ -173,12 +182,16 @@ def conversion_preload(organism: str, params: Mapping[str, str], repeated: froze
     """
     if repeated & set(_ADDRESS_KEYS) or not params.get("id"):
         return None
+    if any(params.get(key) not in (None, "true", "false") for key in ("bridges", "explain")):
+        return None  # the page says the switch's value is none and asks nothing
     releases: dict[str, int | None] = {}
     for key, name in (("from", "from_release"), ("to", "to_release")):
         text = (params.get(key) or "").strip()
         if not text:
             releases[name] = None
         elif text.isdigit() and int(text) <= _RELEASE_MAX:
+            if int(text) in _dated_years():
+                return None  # a year: the page offers its releases and asks nothing
             releases[name] = int(text)
         else:
             return None  # the page says the release is none and asks nothing
@@ -216,12 +229,16 @@ def quoted_address(raw_path: bytes, query: bytes) -> str:
         return sent
 
 
-def frame_of(path: str, *, has_identifier: bool) -> str:
+def frame_of(path: str, *, asked: Collection[str] = ()) -> str:
     """Return the name of the frame of a page's address.
+
+    An address that asks a question is drawn in its answer's frame, whose head is the answer's: Convert with an
+    identifier (``id``) and Names with a name or a gene (``name``, ``gene``), so that nothing of the head moves when the
+    answer is drawn.
 
     Args:
         path: The request's path.
-        has_identifier: Whether its query names an identifier (``id``).
+        asked: The names of the parameters its query holds.
 
     Returns:
         str: The frame's name in :py:data:`FRAMES_FILE`.
@@ -230,7 +247,11 @@ def frame_of(path: str, *, has_identifier: bool) -> str:
     if trimmed.startswith("organisms/") and "/" not in trimmed.removeprefix("organisms/"):
         return "organism"
     name = _FRAME_OF_PATH.get(trimmed, "none")
-    return "answer" if name == "convert" and has_identifier else name
+    if name == "convert" and "id" in asked:
+        return "answer"
+    if name == "names" and ("name" in asked or "gene" in asked):
+        return "names-answer"
+    return name
 
 
 #: Media types of the build's files that Python's table does not know (a source map is JSON).

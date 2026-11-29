@@ -26,3 +26,12 @@
 .reload-notice {
   margin-top: var(--space-4);
 }
+
+/* After a change of organism, what of the question the new graph could not take: one quiet line above the page, on the
+   page's column, taking none of its rhythm. */
+.page.carried-note {
+  margin-bottom: calc(var(--space-4) - var(--rhythm-title));
+  padding-block: var(--space-4) 0;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}

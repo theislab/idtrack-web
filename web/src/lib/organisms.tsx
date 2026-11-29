@@ -5,21 +5,16 @@
 // When the graphs' digests change (the server was given other graphs), every answer held of the earlier ones is
 // forgotten and every view's read is asked again (api/client.ts, a new generation): the version, vocabulary and limits
 // too, and /organisms only once.
-import { createContext, use, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { API_BASE, api, forgetAnswers, type AnyRequestError } from "../api/client";
 import type { GraphDescription, VersionResponse } from "../api/types";
-import { commonName } from "./organismNames";
+import { carried, graphNamed } from "./organismChoice";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary } from "./vocabulary";
 import { LimitsContext, VocabularyContext } from "./vocabularyContext";
 import { href, navigate, useLocation } from "./router";
 import { routeOf } from "./routes";
 import { setDocsRoot } from "./links";
 import { useRequest } from "./useRequest";
-
-/** Parameters of the address kept when the organism changes: what was typed (an identifier, a name) and the view of
- *  the page in hand (its tab, Method's stage and sections, a list's view); a release, a database or a gene belong to
- *  one graph and are not carried to another. */
-const KEPT = ["id", "name", "fold_case", "tab", "stage", "about", "accuracy", "view"];
 
 const PREFERRED = ["homo_sapiens", "mus_musculus", "sus_scrofa"];
 
@@ -54,6 +49,8 @@ interface OrganismsValue {
   current: GraphDescription | null;
   /** The address asked for an organism the server does not hold. */
   unknownRequested: string | null;
+  /** After a change of organism, on the page it opened: what of the question was not carried to the new graph. */
+  notCarried: { organism: string; dropped: string[] } | null;
   choose: (organism: string) => void;
 }
 
@@ -118,12 +115,13 @@ export function OrganismsProvider({ children }: { children: ReactNode }) {
   const route = routeOf(location.path);
   const requested = named ?? (route.page === "organism" ? route.organism : null);
 
+  // What the last change of organism did not carry, for the address it opened (gone with the next question).
+  const [dropped, setDropped] = useState<{ organism: string; address: string; dropped: string[] } | null>(null);
+  const address = `${location.path}?${location.search.toString()}`;
+  const names = organisms.state === "done" ? organisms.answer.data.names : undefined;
   const value = useMemo<OrganismsValue>(() => {
     const list = organisms.state === "done" ? organisms.answer.data.organisms : [];
-    const byName = (name: string | null) =>
-      name === null
-        ? undefined
-        : list.find((o) => o.organism === name || commonName(o.organism) === name.toLowerCase());
+    const byName = (name: string | null) => graphNamed(name, list, names);
     const fallback = byName(remembered()) ?? PREFERRED.map((p) => byName(p)).find(Boolean) ?? list[0] ?? null;
     const asked = byName(requested);
     const status = organisms.state === "failed" ? "failed" : organisms.state === "done" ? "done" : "loading";
@@ -146,6 +144,7 @@ export function OrganismsProvider({ children }: { children: ReactNode }) {
       current: asked ?? fallback,
       // A graph's own page says itself when it names no graph of the server.
       unknownRequested: named !== null && list.length > 0 && !asked ? named : null,
+      notCarried: dropped?.address === address ? { organism: dropped.organism, dropped: dropped.dropped } : null,
       choose: (organism: string) => {
         remember(organism);
         // On a graph's page, another graph is its page (the same tab); elsewhere the same page of the other graph; on
@@ -157,15 +156,30 @@ export function OrganismsProvider({ children }: { children: ReactNode }) {
           );
           return;
         }
-        const kept = Object.fromEntries([...location.search.entries()].filter(([key]) => KEPT.includes(key)));
-        navigate(href(location.path, { ...kept, organism }) + window.location.hash);
+        const graph = list.find((o) => o.organism === organism);
+        const { kept, dropped: lost } = graph ? carried(location.search, graph) : { kept: {}, dropped: [] };
+        const next = href(location.path, { ...kept, organism });
+        setDropped(lost.length ? { organism, address: next, dropped: lost } : null);
+        navigate(next + window.location.hash);
       },
     };
-  }, [organisms, version, vocabulary, limits, requested, named, route.page, location.path, location.search]);
+  }, [
+    organisms,
+    version,
+    vocabulary,
+    limits,
+    requested,
+    named,
+    route.page,
+    location.path,
+    location.search,
+    dropped,
+    address,
+    names,
+  ]);
   // What the address names is the organism in view from now on, also where a later address names none.
   const inView = value.current?.organism ?? null;
-  const fromAddress =
-    inView !== null && requested !== null && (inView === requested || commonName(inView) === requested.toLowerCase());
+  const fromAddress = inView !== null && graphNamed(requested, value.organisms, names)?.organism === inView;
   useEffect(() => {
     if (fromAddress && inView) remember(inView);
   }, [fromAddress, inView]);

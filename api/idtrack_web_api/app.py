@@ -1946,7 +1946,7 @@ def _serve_frontend(
                 else:
                     canonical = f"/organisms/{name}"  # its production name, whatever name the address used
                     card = cards.get(name)
-            frame = frame_of(f"/{path}", has_identifier="id" in request.query_params) if page else "none"
+            frame = frame_of(f"/{path}", asked=frozenset(request.query_params)) if page else "none"
             # An answer's conversion goes with the document (its address as the page will ask it).
             asked = resolve(request.query_params.get("organism") or "") if frame == "answer" else None
             params = request.query_params

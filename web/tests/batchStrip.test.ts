@@ -10,7 +10,8 @@ import { addThreads, DENSE, inkOf, pitchOf, stillAt, threadsHeight, threadsOf } 
 import { batchRows, listReading, readAt, readingDiffers, type BatchRow } from "../src/lib/batchTable";
 import { namePieces, settingPieces, type SettingFacts } from "../src/lib/settingWords";
 import { readVocabulary } from "../src/lib/vocabulary";
-import { conversions, fixture, vocabularyResponse } from "./fixtures";
+import { datesOf, NO_DATES } from "../src/lib/releaseDates";
+import { conversions, fixture, releasesResponse, vocabularyResponse } from "./fixtures";
 
 /** The settings line as plain text, as the pages draw its pieces (one piece after another, " · " between). */
 const plainSetting = (facts: SettingFacts, brief = false) =>
@@ -173,6 +174,7 @@ describe("the settings line of a list", () => {
     to: null,
     snapshot: 115,
     releases: Array.from({ length: 68 }, (_, i) => 48 + i),
+    dates: datesOf(releasesResponse()),
     finalDatabase: null,
     fromDatabase: null,
     allowBridges: true,
@@ -189,21 +191,29 @@ describe("the settings line of a list", () => {
     expect(plainSetting({ ...base, fromDatabase: "RefSeq_mRNA" }, true)).toContain("read in RefSeq");
     expect(plainSetting({ ...base, allowBridges: false }, true)).toContain("no bridges");
     expect(plainSetting({ ...base, paths: "none" }, true)).toContain("without the paths");
-    // A text that is no release of the graph (a year typed, which its field answers with that year's releases) is
-    // never written as a release.
+    // A year (IDTrack's table dates it; the graph holds no such release) asks for a release, a piece of its own; any
+    // other text that is no release of the graph is written as typed and said to be none. Neither is written as a
+    // release.
     expect(plainSetting({ ...base, from: "2012" }, true)).toBe(
-      "from 2012, not a release, to release 115 · Ensembl gene",
+      "from 2012: choose a release · to release 115 · Ensembl gene",
     );
-    expect(plainSetting({ ...base, to: "2012" }, true)).toBe("to 2012, not a release · Ensembl gene");
-    expect(plainSetting({ ...base, from: "2012", many: false })).toContain("from 2012, not a release, to 115");
-    expect(namePieces("2012", false, base.releases).map((p) => p.map((t) => t.text).join(""))).toEqual([
-      "at 2012, not a release",
+    expect(plainSetting({ ...base, to: "2012" }, true)).toBe("to 2012: choose a release · Ensembl gene");
+    expect(plainSetting({ ...base, from: "2012", many: false })).toContain("from 2012: choose a release · to 115");
+    expect(plainSetting({ ...base, from: "300" }, true)).toBe(
+      "from 300, not a release · to release 115 · Ensembl gene",
+    );
+    expect(plainSetting({ ...base, from: "2012", dates: NO_DATES }, true)).toBe(
+      "from 2012, not a release · to release 115 · Ensembl gene",
+    );
+    expect(namePieces("2012", false, base).map((p) => p.map((t) => t.text).join(""))).toEqual([
+      "at 2012: choose a release",
     ]);
-    expect(namePieces("98", true, base.releases).map((p) => p.map((t) => t.text).join(""))).toEqual([
+    expect(namePieces("abc", false, base).map((p) => p.map((t) => t.text).join(""))).toEqual(["at abc, not a release"]);
+    expect(namePieces("98", true, base).map((p) => p.map((t) => t.text).join(""))).toEqual([
       "at release 98",
       "any letter case",
     ]);
-    expect(namePieces("", false, base.releases).map((p) => p.map((t) => t.text).join(""))).toEqual(["every release"]);
+    expect(namePieces("", false, base).map((p) => p.map((t) => t.text).join(""))).toEqual(["every release"]);
     // The whole line stays the whole setting.
     expect(plainSetting(base)).toBe(
       "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed · with every path",

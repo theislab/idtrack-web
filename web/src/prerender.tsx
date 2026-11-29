@@ -70,6 +70,17 @@ export const FRAMES: Record<string, Frame> = {
       </div>
     ),
   },
+  // An address that names a name or a gene: the head of an answer (its title alone), as the page draws it.
+  "names-answer": {
+    address: "/names?name=_",
+    modules: ["src/pages/NamesPage.tsx"],
+    meta: "/names",
+    body: () => (
+      <div className="page page--names page--answered">
+        <NamesHead folded />
+      </div>
+    ),
+  },
   organisms: {
     address: "/organisms",
     modules: ["src/pages/OrganismPage.tsx"],

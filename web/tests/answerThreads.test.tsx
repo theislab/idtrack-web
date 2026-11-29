@@ -13,6 +13,7 @@ import { ResultView } from "../src/components/ResultView";
 import { answerDatabaseLabel, cautionsWords, statusGlyph } from "../src/lib/answerWords";
 import { databaseLabel } from "../src/lib/databases";
 import { briefPieces, settingPieces, type SettingFacts } from "../src/lib/settingWords";
+import { NO_DATES } from "../src/lib/releaseDates";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { resetAddress } from "./disclose";
@@ -49,6 +50,7 @@ describe("the verdict's words", () => {
       to: null,
       snapshot: 115,
       releases: Array.from({ length: 68 }, (_, i) => 48 + i),
+      dates: NO_DATES,
       finalDatabase: null,
       fromDatabase: null,
       allowBridges: true,

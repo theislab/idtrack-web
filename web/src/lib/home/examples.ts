@@ -3,62 +3,13 @@
 // what its answer shows, with a sketch of its path, one plain clause of what the path holds and the facts its answer's
 // fields state (each with what it means). Nothing is typed here per organism: the cases are the api's data
 // (api/idtrack_web_api/showcase_data/), each with the kind its answer shows, and the rules below pick among them.
-import type { ConversionResult, ShowcaseResponse } from "../../api/types";
+import type { ConversionResult, PathStep, ShowcaseResponse } from "../../api/types";
 import { stableId } from "../pathReading";
 import { lineageOf } from "../path/lineage";
 import { convolution, journeySteps } from "../path/steps";
 import { isCaseKind, type CaseKind } from "./caseKinds";
 import { KIND_TEXT, type CaseQuery } from "./cases";
 import { caseQueryOf } from "./links";
-
-/** A fact an answer's fields state, in a few words, and what it means for a reader who does not know the term. */
-export interface AnswerFact {
-  text: string;
-  meaning: string;
-}
-
-/** The identifiers a best path crosses its bridges through (the shared identifier of each bridge, as the path names
- *  it), in the order of the walk. */
-function bridgeIds(result: ConversionResult): string[] {
-  return journeySteps(result).flatMap((s) => (s.kind === "bridge_near" ? [s.target] : []));
-}
-
-/** What an answer's own fields say a reader should know before reading it as a plain line, each with its meaning:
- *  walked backward (an earlier release asked than read), across assemblies (its steps lie on more than one genome
- *  assembly), through a bridge (IDTrack's inference, no record of Ensembl),
- *  another gene (the best answer is another stable id than the one read), a tie of genes. */
-export function answerFacts(result: ConversionResult): AnswerFact[] {
-  const facts: AnswerFact[] = [];
-  const best = result.candidates.find((c) => c.best);
-  if (result.from_release !== null && result.to_release < result.from_release)
-    facts.push({
-      text: "walked backward",
-      meaning: "an earlier release is asked than the one it is read at, so Ensembl's history is followed back in time",
-    });
-  const assemblies = assembliesOf(result);
-  if (assemblies.length > 1)
-    facts.push({
-      text: `across ${counted(assemblies.length, "assembly", "assemblies")}`,
-      meaning: "its path crosses a change of genome assembly, where Ensembl's history carries each gene to the new one",
-    });
-  if (best && best.bridges > 0) {
-    const through = bridgeIds(result);
-    facts.push({
-      text: best.bridges === 1 ? "through a bridge" : `through ${String(best.bridges)} bridges`,
-      meaning: `where Ensembl's history gives a gene no successor, IDTrack crosses to another gene through an identifier both share${through.length ? ` (${through.join(", ")})` : ""}: that is IDTrack's inference, and the answer marks it`,
-    });
-  }
-  const read = stableId(best?.entry_gene ?? result.graph_id);
-  const genes = new Set(result.candidates.filter((c) => c.best).map((c) => stableId(c.gene)));
-  if (best && result.tie && genes.size > 1)
-    facts.push({
-      text: `a tie of ${String(genes.size)} genes`,
-      meaning: "equally good answers in different genes, every one of them given",
-    });
-  else if (best && read !== null && !genes.has(read))
-    facts.push({ text: "another gene", meaning: "the answer is another stable gene id than the one read" });
-  return facts;
-}
 
 const COUNT_WORDS = [
   "no",
@@ -90,21 +41,64 @@ function assembliesOf(result: ConversionResult): number[] {
   return seen;
 }
 
-/** One plain clause of what an answer's best path holds, from its fields: the stable gene ids it passes through (the
- *  sketch's lanes) and Ensembl's splits and merges among its steps ("Six gene ids, three splits, two merges"). Counts
- *  are words; the releases stand at the sketch's ends, the way it runs in time and the rest in its card. */
-export function plainClause(result: ConversionResult): string {
-  const steps = journeySteps(result).filter((s) => s.kind === "history");
+/** Ensembl's splits and merges among a path's steps (a step of either or both kinds, by the reason the api gives it),
+ *  in words: "one split", "two merges", "four splits and merges" where the kinds are mixed. */
+function forkWords(steps: readonly PathStep[]): string | null {
+  const reasons = steps.map((s) => s.reason).filter((r) => r === "split" || r === "merge" || r === "split_and_merge");
+  if (!reasons.length) return null;
+  const kinds = new Set(reasons);
+  if (kinds.size === 1 && kinds.has("split")) return counted(reasons.length, "split");
+  if (kinds.size === 1 && kinds.has("merge")) return counted(reasons.length, "merge");
+  return counted(reasons.length, "split and merge", "splits and merges");
+}
+
+/** An example's one claim, counted from its best path's steps (`journeySteps`, the count of the answer it opens): the
+ *  stable gene ids it passes (the sketch's lanes), Ensembl's splits, merges and replacements among its steps, and what
+ *  its fields say a reader should know: walked back in time, across an assembly change, through a bridge (IDTrack's
+ *  inference), a tie of genes ("Four gene ids: two splits and merges and one replacement, across an assembly
+ *  change"). Counts are words; the releases stand on the drawing and in the row's gutter. */
+export function exampleClaim(result: ConversionResult): string {
+  const steps = journeySteps(result);
   const ids = lineageOf(result)?.lanes.length ?? 0;
-  const splits = steps.filter((s) => s.splits > 0).length;
-  const merges = steps.filter((s) => s.merges > 0).length;
-  const parts = [
-    ids > 0 ? counted(ids, "gene id") : null,
-    splits ? counted(splits, "split") : null,
-    merges ? counted(merges, "merge") : null,
-  ].filter((p): p is string => p !== null);
-  const clause = parts.join(", ");
-  return clause.charAt(0).toUpperCase() + clause.slice(1);
+  const replaced = steps.filter((s) => s.reason === "replaced").length;
+  const events = [forkWords(steps), replaced ? counted(replaced, "replacement") : null].filter(
+    (w): w is string => w !== null,
+  );
+  const best = result.candidates.find((c) => c.best);
+  const changes = assembliesOf(result).length - 1;
+  const genes = new Set(result.candidates.filter((c) => c.best).map((c) => stableId(c.gene)));
+  const extras = [
+    result.from_release !== null && result.to_release < result.from_release ? "back in time" : null,
+    changes > 0
+      ? changes === 1
+        ? "across an assembly change"
+        : `across ${counted(changes, "assembly change")}`
+      : null,
+    best && best.bridges > 0
+      ? best.bridges === 1
+        ? "through a bridge"
+        : `through ${counted(best.bridges, "bridge")}`
+      : null,
+    result.tie && genes.size > 1 ? `a tie of ${counted(genes.size, "gene")}` : null,
+  ].filter((w): w is string => w !== null);
+  const head = `${counted(Math.max(1, ids), "gene id")}${events.length ? `: ${listed(events)}` : ""}`;
+  const claim = [head, ...extras].join(", ");
+  return claim.charAt(0).toUpperCase() + claim.slice(1);
+}
+
+/** Words in a list: "a, b and c". */
+const listed = (words: readonly string[]) =>
+  words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1] ?? ""}`;
+
+/** Where an answer's entry gene lies at the release it is read, where that is off the reference sequence (a patch or
+ *  a haplotype of an assembly), read from the path's own places of that gene: its assembly and region; else null. */
+export function entryOffReference(result: ConversionResult): { assembly: number; region: string } | null {
+  const entry = result.candidates.find((c) => c.best)?.entry_gene;
+  const read = result.from_release;
+  if (!entry || read === null) return null;
+  const node = result.path?.nodes.find((n) => n.id === entry);
+  const place = node?.places.find((p) => !p.reference && p.releases.some(([a, b]) => a <= read && read <= b));
+  return place ? { assembly: place.assembly, region: place.region } : null;
 }
 
 export interface Example {
@@ -117,10 +111,10 @@ export interface Example {
   to: number;
   /** How convoluted its answer is (lib/path/steps.ts `convolution`, the one measure of every page). */
   turns: number;
-  /** The facts its answer's fields state (`answerFacts`). */
-  facts: AnswerFact[];
-  /** What its best path holds, in one plain clause (`plainClause`). */
-  clause: string;
+  /** What its path holds, in one claim (`exampleClaim`). */
+  claim: string;
+  /** Where its entry gene lies off the reference sequence at the release read (`entryOffReference`), or null. */
+  offReference: { assembly: number; region: string } | null;
   /** The answer, for its sketch. */
   result: ConversionResult;
 }
@@ -144,8 +138,8 @@ export function examplesOf(showcase: ShowcaseResponse | null, organism: string, 
       from,
       to: result.to_release,
       turns: convolution(result).total,
-      facts: answerFacts(result),
-      clause: plainClause(result),
+      claim: exampleClaim(result),
+      offReference: entryOffReference(result),
       result,
     });
   }

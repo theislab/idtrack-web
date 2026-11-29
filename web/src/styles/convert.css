@@ -82,11 +82,13 @@
   font-weight: var(--weight-strong);
 }
 
-/* ---- The examples (components/ConvertExamples.tsx): one plate under the form, on one release rule --------------- */
+/* ---- The examples (components/ConvertExamples.tsx): one plate under the form, rows on one elastic rule ------------ */
 
-/* The plate takes the column's width under the form: each example one whole-row button, its name in a gutter of
-   200 px (the identifier, its kind under it), its lanes over the plot right of it, 16 px between groups. */
+/* The plate takes the column's width under the form: each example one whole-row link, its drawing the plate's width
+   (the path drawing's rule starts at the gutter's edge), its identifier (underlined: it opens its answer) and its kind
+   over the drawing in the gutter, 16 px between rows. */
 .convert-examples {
+  min-width: 0;
   margin-top: var(--rhythm-block);
 }
 
@@ -103,8 +105,7 @@
   gap: var(--space-4);
 }
 
-.convert-examples__list > li,
-.convert-examples__list .convert-example-card {
+.convert-examples__list > li {
   display: flex;
   min-width: 0;
 }
@@ -115,17 +116,13 @@
   display: grid;
   grid-template-columns: var(--plate-gutter) minmax(0, 1fr);
   align-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
   color: var(--ink-1);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  text-decoration: none;
 }
 
 .convert-example__name {
+  grid-area: 1 / 1;
+  z-index: 1;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -136,6 +133,9 @@
   font-size: var(--text-sm);
   color: var(--ink-1);
   overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .convert-example__kind {
@@ -144,55 +144,16 @@
 }
 
 .convert-example__figure {
+  grid-area: 1 / 1 / 2 / 3;
   display: block;
   min-width: 0;
 }
 
-.convert-example__figure .sketch {
+.convert-example__figure svg {
   display: block;
-  overflow: visible;
 }
 
-/* Pointing at an example or focusing it brings it to full ink; the others stand at 40 %. */
-.convert-examples__list.has-active > li:not(.is-active) .convert-example {
-  opacity: 0.4;
-}
-
-.convert-examples__list > li .convert-example {
-  transition: opacity var(--dur-1) var(--ease-out);
-}
-
-.convert-plate__rule {
-  display: block;
-  overflow: visible;
-}
-
-/* The card of an example: its releases, its path's clause, the facts of its answer and the marks of its thread (the
-   row names the identifier). Wide and low, so that it opens under its row (the hover card's rule: below where it
-   fits) and never over the form above the plate. */
-.convert-example-card .hovercard__card {
-  display: grid;
-  gap: var(--space-1);
-  max-width: min(46rem, calc(100vw - 32px));
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-}
-
-.convert-example-card .fig-legend {
-  margin-top: var(--space-2);
-  max-width: none;
-}
-
-.convert-example__card-fact strong {
-  color: var(--ink-1);
-  font-weight: var(--weight-medium);
-}
-
-.convert-example__card-run {
-  color: var(--ink-1);
-}
-
-/* On a phone the name stands over its lanes, the column's width, each group 44 px tall. */
+/* On a phone (no gutter) the name stands over its drawing, the column's width. */
 @media (max-width: 640px) {
   .convert-examples {
     margin-top: var(--rhythm-first);
@@ -208,27 +169,44 @@
   }
 
   .convert-example__name {
-    grid-auto-flow: column;
-    justify-content: start;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-2);
+    gap: 2px var(--space-2);
+  }
+
+  .convert-example__figure {
+    grid-area: 2 / 1;
   }
 }
 
 /* ---- The form in the hero ----------------------------------------------------------------------------------- */
 
+/* The form and its plate follow the column when the window narrows (a resize, a turned tablet): every part may shrink
+   below its drawn width, and the plate redraws at the new width. */
 .convert-form.convert-form--hero {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding: 0;
   border: 0;
   background: none;
 }
 
-/* In the hero the field is the page's one focal element: 56 px tall, its text in the monospaced face at 17 px; the
-   form takes seven of the grid's twelve columns, the plate under it all twelve. */
-.convert-form--hero .convert-form__main {
-  max-width: 760px;
+/* In the hero the field is the page's one focal element: 56 px tall, its text in the monospaced face at 17 px. The
+   one form row of the Convert section's three forms (Convert, A list, Names: tables.css "Names" and "Batch: the
+   form"): the field on the grid's columns 1 to 10, the ink button (56 px, 15 px) on columns 11 and 12, the settings
+   line under them; the plate under it on all twelve. On a phone the field and its button share the row. */
+@media (min-width: 720px) {
+  .convert-form--hero .convert-form__main {
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+    grid-template-areas:
+      "id id id id id id id id id id go go"
+      "toggle toggle toggle toggle toggle toggle toggle toggle toggle toggle toggle toggle"
+      "set set set set set set set set set set set set";
+    column-gap: var(--grid-gap);
+    align-items: end;
+  }
 }
 
 .convert-form--hero .input--large,

@@ -14,6 +14,7 @@ import {
   readingOf,
 } from "../src/lib/batchInference";
 import { settingPieces, type SettingFacts } from "../src/lib/settingWords";
+import { NO_DATES } from "../src/lib/releaseDates";
 import { batchProvenance, methodsSentence } from "../src/lib/batchExport";
 import { batchRows, decidedByScoreAmongGenes, renamedRows } from "../src/lib/batchTable";
 import { readVocabulary } from "../src/lib/vocabulary";
@@ -263,6 +264,7 @@ describe("the settings in one line", () => {
       to: "",
       snapshot: 115,
       releases: Array.from({ length: 68 }, (_, i) => 48 + i),
+      dates: NO_DATES,
       finalDatabase: null,
       fromDatabase: null,
       allowBridges: true,

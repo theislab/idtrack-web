@@ -157,19 +157,33 @@
     var(--surface);
 }
 
-/* Under the list: its count against the server's bound (a thin gauge), and the way to upload a file. */
+/* Under the list: its count and the way to upload a file on one line, and under them the count against the server's
+   bound as a 1 px rule across the whole column. */
 .batch-form__under {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "count file"
+    "gauge gauge";
   align-items: center;
-  gap: var(--space-4);
+  gap: 6px var(--space-4);
   margin-top: -2px;
 }
 
 .batch-form__meter {
-  flex: 1;
-  display: grid;
-  gap: 6px;
-  min-width: 0;
+  display: contents;
+}
+
+.batch-form__under .batch-form__count {
+  grid-area: count;
+}
+
+.batch-form__under .batch-form__gauge {
+  grid-area: gauge;
+}
+
+.batch-form__under .batch-form__file {
+  grid-area: file;
 }
 
 .batch-form__count {
@@ -186,12 +200,12 @@
   color: var(--state-danger);
 }
 
+/* The count against the bound: a 1 px rule, the share counted in ink over the hairline. */
 .batch-form__gauge {
   position: relative;
-  height: 3px;
-  border-radius: 2px;
+  height: 1px;
   overflow: hidden;
-  background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat;
+  background: var(--line);
 }
 
 .batch-form__gauge-fill {
@@ -1234,23 +1248,46 @@ th[aria-sort] .sort-state {
   max-width: var(--measure);
 }
 
-/* The form is one field and its button, at the Convert page's height of field and button, and under them its settings
-   folded in one line of words (as the Convert page folds its own), a press from their fields. */
+/* The form is the Convert section's one form row (convert.css, "The form in the hero"): the field on the grid's
+   columns 1 to 10, the ink button (56 px, 15 px) on 11 and 12, and under them its settings folded in one line of words
+   (as the Convert page folds its own), a press from their fields. On a phone the field and its button share the row. */
 .names-form {
-  --names-control-h: 52px;
+  --names-control-h: 56px;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-3) var(--space-4);
+}
+
+@media (min-width: 720px) {
+  .names-form {
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+    column-gap: var(--grid-gap);
+  }
+
+  .names-form > .names-form__field {
+    grid-column: 1 / 11;
+  }
+
+  .names-form > .names-form__submit {
+    grid-column: 11 / -1;
+  }
+
+  .names-form__submit .button {
+    width: 100%;
+  }
 }
 
 .names-form .input {
   min-height: var(--names-control-h);
+  font-size: var(--text-lg);
 }
 
 .names-form__submit .button {
   min-height: var(--names-control-h);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
 }
 
 /* The settings line (components/SettingsLine.tsx, the one of Convert and A list) under the field and its button. */
@@ -1296,50 +1333,9 @@ th[aria-sort] .sort-state {
   color: var(--ink-1);
 }
 
-.button.names-folded__change {
-  padding: 0;
-  border: 0;
-  min-height: 32px;
-  color: var(--ink-1);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-/* The examples behind one control (Try a name), and a gene's versions in one menu: a popover of quiet rows. */
+/* The examples behind one menu (Try a name ▾), and a gene's versions in one menu (7 versions ▾): lists of quiet rows. */
 .names-try {
   justify-self: start;
-}
-
-.names-try__button,
-.names-versions-menu__button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-1);
-  font: inherit;
-  font-size: var(--text-sm);
-  text-decoration: underline dotted var(--line-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.names-versions-menu__button {
-  font-size: inherit;
-}
-
-.names-try__mark {
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid currentcolor;
-  border-bottom: 1.5px solid currentcolor;
-  transform: translateY(-2px) rotate(45deg);
 }
 
 .names-try__menu .hovercard__card {
@@ -1396,25 +1392,11 @@ th[aria-sort] .sort-state {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* The lanes' key, in the caption's Key card. */
-.names-legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.names-legend__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 /* The lanes (components/NameMatches.tsx): a plate without frame or header band. Each gene its head (its id, its
-   count of versions, its name today, Convert), a hairline between genes; each lane a row of the gutter's database and
-   its thread over the releases: --thread-3 in ink, dashed for a synonym, a history tick and its label where the
-   version changes, the release asked a dashed hairline. Under 720 px the database stands over its lane. */
+   count of versions, its name today, Convert), then its own thread (the path drawing's thread, a tick and its label
+   once where the version changes), then one row per database: its name in the gutter on one line (cut where it is
+   longer, so every row has the one pitch) and its 1 px tag line, dashed for a synonym; the release asked a dashed
+   hairline; a hairline between genes. Under 720 px the database stands over its line. */
 .names-plate {
   min-width: 0;
 }
@@ -1457,15 +1439,16 @@ th[aria-sort] .sort-state {
 .names-lane__name {
   min-width: 0;
   padding-right: var(--space-3);
+  overflow: hidden;
   text-align: left;
   font-size: var(--text-sm);
   font-weight: var(--weight-regular);
   color: var(--ink-1);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .names-lane__name .sub {
-  display: block;
   font-size: var(--text-sm);
   color: var(--ink-2);
 }
@@ -1480,14 +1463,15 @@ th[aria-sort] .sort-state {
   overflow: visible;
 }
 
-.names-thread {
+/* A database's tag line under the gene's thread: a 1 px line in ink, dashed for a synonym. */
+.names-tag {
+  fill: none;
   stroke: var(--ink-1);
-  stroke-width: var(--thread-3);
-  stroke-linecap: butt;
+  stroke-width: var(--thread-1);
 }
 
-.names-thread--synonym {
-  stroke-dasharray: 6 4;
+.names-tag--synonym {
+  stroke-dasharray: 4 3;
 }
 
 .names-mark {
@@ -2476,7 +2460,7 @@ th[aria-sort] .sort-state {
     fill: CanvasText;
   }
 
-  .names-thread,
+  .names-tag,
   .names-mark {
     stroke: CanvasText;
   }
@@ -2918,6 +2902,12 @@ th[aria-sort] .sort-state {
 
 .file__more {
   color: var(--ink-3);
+}
+
+/* The genes of a name before they are drawn: their plate's rule and signature line hold their place unseen. */
+.names-figure--waiting .plate__rule,
+.names-figure--waiting .plate__sign {
+  visibility: hidden;
 }
 
 /* While a name's answer comes, its place is held at the height of a short answer (the count line, the verdict, the

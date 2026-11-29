@@ -19,11 +19,14 @@ import {
 import { api, ApiError } from "../api/client";
 import type { BatchRequest, ConversionResult, GraphDescription } from "../api/types";
 import { BatchInference } from "../components/BatchInference";
-import { ReleaseHint, YearOffer } from "../components/ReleaseField";
+import { ReleaseHint, ReleaseInput } from "../components/ReleaseField";
+import { stopAtYear } from "../lib/stopAtYear";
+import type { ReleaseDates } from "../lib/releaseDates";
+import { useReleaseDates } from "../lib/releaseDatesContext";
 import { BatchResults, type BatchAnswer } from "../components/BatchResults";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { SettingsLine } from "../components/SettingsLine";
-import { Button, Field, Link, Mono, Select, Skeleton, Switch, TextInput } from "../components/ui";
+import { Button, Field, Link, Mono, Select, Skeleton, Switch } from "../components/ui";
 import { announce } from "../lib/announce";
 import {
   BATCH_CONVERT_DRAFT,
@@ -58,6 +61,7 @@ import { batchSentence } from "../lib/outcomes";
 import { organismName } from "../lib/organismNames";
 import { useOrganisms } from "../lib/organisms";
 import { settingPieces, type SettingFacts } from "../lib/settingWords";
+import { refusedArguments } from "../lib/refusals";
 import { useRequest } from "../lib/useRequest";
 import { useLimits } from "../lib/vocabularyContext";
 import { href, navigate, useLocation } from "../lib/router";
@@ -280,16 +284,66 @@ const ListText = memo(function ListText({
 });
 
 /** The setting in the words of the folded line. */
-const factsOf = (settings: Settings, description: GraphDescription): SettingFacts => ({
+const factsOf = (settings: Settings, description: GraphDescription, dates: ReleaseDates): SettingFacts => ({
   from: settings.fromRelease,
   to: settings.toRelease,
   snapshot: description.snapshot_release,
   releases: description.releases,
+  dates,
   finalDatabase: settings.finalDatabase || null,
   fromDatabase: settings.fromDatabase || null,
   allowBridges: settings.allowBridges,
   many: true,
 });
+
+/** A value of the setting the api refused, and its words: a way on is the conversion without it. */
+interface Way {
+  field: keyof Omit<Settings, "allowBridges">;
+  label: string;
+}
+
+/** The values of the setting the api is asked; a refused one can be left out (a way on after a refusal). */
+const SETTING_OF_ARGUMENT: Record<string, Way> = {
+  from_release: { field: "fromRelease", label: "the from release" },
+  to_release: { field: "toRelease", label: "the to release" },
+  final_database: { field: "finalDatabase", label: "the target database" },
+  from_database: { field: "fromDatabase", label: "the source database" },
+};
+
+/** A release field's text that is no whole number (an empty one is none asked), and what the form says of it. */
+const notWhole = (value: string) => value.trim() !== "" && !/^\d+$/.test(value.trim());
+const NOT_WHOLE = "A release is a whole number.";
+
+/** The ways on from a failed batch: each value of the setting its refusal names that the setting holds. */
+function waysOf(run: ReturnType<typeof useBatchRun>["run"], settings: Settings): Way[] {
+  if (run.state !== "failed") return [];
+  return refusedArguments(run.error).flatMap((argument) => {
+    const way = SETTING_OF_ARGUMENT[argument];
+    return way && settings[way.field] !== "" ? [way] : [];
+  });
+}
+
+/** The problem the form says and whether its setting is open, from the setting it arrives with: a release that is no
+ *  whole number is said at once (the address can name one), its field open; a year opens its field too, where its line
+ *  offers the year's releases. The setting folds under one line that says it; it opens where one of its values is
+ *  refused. */
+function useArrivalSetting(settings: Settings) {
+  const releases = [settings.fromRelease, settings.toRelease];
+  const [problem, setProblem] = useState<string | null>(() => (releases.some(notWhole) ? NOT_WHOLE : null));
+  const [settingOpen, setSettingOpen] = useState(() => releases.some((v) => notWhole(v) || /^\d{4}$/.test(v.trim())));
+  const openSetting = () => {
+    setSettingOpen(true);
+  };
+  return { problem, setProblem, settingOpen, setSettingOpen, openSetting };
+}
+
+/** The answer drawn: the run's, else the last one, kept: a failure never takes it away (it stays under the error box;
+ *  its own head says the setting it was asked with). */
+function useKeptAnswer(answer: BatchAnswer | null, id: number): { id: number; answer: BatchAnswer } | null {
+  const [kept, setKept] = useState<{ id: number; answer: BatchAnswer } | null>(null);
+  if (answer && kept?.answer !== answer) setKept({ id, answer });
+  return answer ? { id, answer } : kept;
+}
 
 /** What the form refuses before anything is sent, in words, and whether the refusal is the setting's (it opens). */
 function refusalOf(
@@ -318,8 +372,7 @@ function refusalOf(
       if (planned.tooLarge) return { problem: groupWords(planned.tooLarge, limits.batch_max), setting: false };
     }
   }
-  if (releases.some((value) => value.trim() !== "" && !/^\d+$/.test(value.trim())))
-    return { problem: "A release is a whole number.", setting: true };
+  if (releases.some(notWhole)) return { problem: NOT_WHOLE, setting: true };
   return null;
 }
 
@@ -386,13 +439,11 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
   const [choice, setChoice] = useState<TableChoice>(() => readDraft("batch.table", isChoice) ?? {});
   const [fileNote, setFileNote] = useState<string | null>(null);
   const { settings, change, setting } = useSettings(organism);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { problem, setProblem, settingOpen, setSettingOpen, openSetting } = useArrivalSetting(settings);
   // The release read at as IDTrack's source inference of the list gave it, while the form holds that release.
   const [inferred, setInferred] = useState<InferredRelease | null>(null);
   // The answers before the list was read at its inferred release (the line under the answer says what changed).
   const [before, setBefore] = useState<ConversionResult[] | null>(null);
-  // The setting folds under one line that says it; it opens where one of its values is refused.
-  const [settingOpen, setSettingOpen] = useState(false);
   // Once a list is converted, the form folds to one line (its answer is the screen's subject); a press opens it.
   const [formOpen, setFormOpen] = useState(false);
   const area = useRef<HTMLElement>(null);
@@ -403,7 +454,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
   };
   const clearProblem = useCallback(() => {
     setProblem(null);
-  }, []);
+  }, [setProblem]);
   const choose = (next: TableChoice) => {
     setChoice(next);
     writeDraft("batch.table", next);
@@ -425,17 +476,21 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
   const followedRef = useFollowedRun(organism, batch, area, folded);
   const runOptions = bound === null ? {} : { bound };
 
-  const convert = () => {
+  const { dates } = useReleaseDates();
+  /** Convert the list as typed now with the setting (`given`: a setting changed by the same press, not yet drawn). */
+  const convert = (given: Settings = settings) => {
     if (run.state === "loading") return;
     // The list as typed now (the reading may be a render behind).
     const now = parseTable(list.current?.value() ?? typed, choice);
-    const refused = refusalOf(now, limits, [settings.fromRelease, settings.toRelease]);
+    const refused = refusalOf(now, limits, [given.fromRelease, given.toRelease]);
     if (refused) {
       setProblem(refused.problem);
-      if (refused.setting) setSettingOpen(true);
+      if (refused.setting) openSetting();
       else list.current?.focus();
       return;
     }
+    // A year in a release field is never sent: the field says the year's releases (components/ReleaseField.tsx).
+    if (stopAtYear(document.getElementById("batch-form"), openSetting)) return;
     setProblem(null);
     list.current?.keep();
     // Over the bound: each different identifier once (in parts where they are more than one request takes), its answer
@@ -443,7 +498,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
     const different = [...new Set(now.identifiers)];
     const sendOnce = bound !== null && now.identifiers.length > bound;
     const place = new Map(different.map((id, i) => [id, i]));
-    const { fromRelease, toRelease: to, finalDatabase, fromDatabase, allowBridges } = settings;
+    const { fromRelease, toRelease: to, finalDatabase, fromDatabase, allowBridges } = given;
     const body: Required<BatchRequest> = {
       identifiers: sendOnce ? different : now.identifiers,
       from_release: fromRelease.trim() ? Number(fromRelease.trim()) : null,
@@ -506,6 +561,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
         : null,
     [run, batch.source, batch.pathsRefused, batch.parts],
   );
+  const drawn = useKeptAnswer(answer, batch.id);
   // A list handed over by the Convert page's paste offer (or another graph's answer) is converted on arrival, once.
   const arrival = useRef(readDraft(BATCH_CONVERT_DRAFT, isText) === "now");
   useEffect(() => {
@@ -558,7 +614,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
   const changeSetting = useCallback(() => {
     setSettingOpen(true);
     openForm();
-  }, []);
+  }, [setSettingOpen]);
   const folds = run.state !== "idle" && run.state !== "cancelled" && !formOpen;
 
   return (
@@ -614,7 +670,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
         </div>
         <div className="batch-form__setting">
           <SettingsLine
-            pieces={settingPieces(factsOf(settings, description), true)}
+            pieces={settingPieces(factsOf(settings, description, dates), true)}
             expanded={settingOpen}
             controls="batch-setting"
             onPress={() => {
@@ -673,13 +729,19 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
             onAgain={() => {
               followedRef.current = batch.id + 1;
             }}
+            ways={waysOf(run, settings)}
+            onWithout={(field) => {
+              const next = { ...settings, [field]: "" };
+              change(next);
+              convert(next);
+            }}
           />
         ) : null}
-        {run.state === "done" && answer ? (
+        {(run.state === "done" || run.state === "failed") && drawn ? (
           <BatchResults
-            key={batch.id}
+            key={drawn.id}
             description={description}
-            answer={answer}
+            answer={drawn.answer}
             list={listActions}
             onChangeSetting={changeSetting}
           />
@@ -1173,26 +1235,15 @@ function SettingFields({
           }
         >
           {({ id, describedBy }) => (
-            <>
-              <TextInput
-                id={id}
-                inputMode="numeric"
-                className="input--mono"
-                value={fromRelease}
-                placeholder="each at its own release"
-                aria-describedby={describedBy}
-                onChange={(e) => {
-                  setting("fromRelease")(e.target.value);
-                }}
-              />
-              <YearOffer
-                value={fromRelease}
-                releases={description.releases}
-                onChoose={(r) => {
-                  setting("fromRelease")(String(r));
-                }}
-              />
-            </>
+            <ReleaseInput
+              id={id}
+              className="input--mono"
+              value={fromRelease}
+              releases={description.releases}
+              placeholder="each at its own release"
+              describedBy={describedBy}
+              onChange={setting("fromRelease")}
+            />
           )}
         </Field>
         <Field
@@ -1204,27 +1255,16 @@ function SettingFields({
           }
         >
           {({ id, describedBy }) => (
-            <>
-              <TextInput
-                id={id}
-                data-release="to"
-                inputMode="numeric"
-                className="input--mono"
-                value={to}
-                placeholder={String(description.snapshot_release)}
-                aria-describedby={describedBy}
-                onChange={(e) => {
-                  setting("toRelease")(e.target.value);
-                }}
-              />
-              <YearOffer
-                value={to}
-                releases={description.releases}
-                onChoose={(r) => {
-                  setting("toRelease")(String(r));
-                }}
-              />
-            </>
+            <ReleaseInput
+              id={id}
+              data-release="to"
+              className="input--mono"
+              value={to}
+              releases={description.releases}
+              placeholder={String(description.snapshot_release)}
+              describedBy={describedBy}
+              onChange={setting("toRelease")}
+            />
           )}
         </Field>
       </div>
@@ -1384,11 +1424,16 @@ function Failed({
   batch,
   bound,
   onAgain,
+  ways,
+  onWithout,
 }: {
   organism: string;
   batch: ReturnType<typeof useBatchRun>;
   bound: number | null;
   onAgain: () => void;
+  /** The values of the setting the api refused, each a way on: the conversion without it. */
+  ways: Way[];
+  onWithout: (field: Way["field"]) => void;
 }) {
   const run = batch.run;
   if (run.state !== "failed") return null;
@@ -1404,16 +1449,28 @@ function Failed({
           retryBatch(organism, false, bound ?? undefined);
         }}
         actions={
-          timeRefusal && batch.retry?.state !== "waiting" ? (
-            <Button
-              onClick={() => {
-                onAgain();
-                retryBatch(organism, true);
-              }}
-            >
-              Ask without the paths
-            </Button>
-          ) : null
+          <>
+            {ways.map((w) => (
+              <Button
+                key={w.field}
+                onClick={() => {
+                  onWithout(w.field);
+                }}
+              >
+                Convert without {w.label}
+              </Button>
+            ))}
+            {timeRefusal && batch.retry?.state !== "waiting" ? (
+              <Button
+                onClick={() => {
+                  onAgain();
+                  retryBatch(organism, true);
+                }}
+              >
+                Ask without the paths
+              </Button>
+            ) : null}
+          </>
         }
       />
       {run.progress ? (

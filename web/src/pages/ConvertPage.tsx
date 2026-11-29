@@ -28,6 +28,7 @@ import { settingPieces } from "../lib/settingWords";
 import { Button, Field, Select, Switch, TextInput } from "../components/ui";
 import {
   conversionQuery,
+  badSwitch,
   convertHref,
   plainConversion,
   readParameters,
@@ -50,9 +51,12 @@ import { href, navigate, useLocation } from "../lib/router";
 import { setTitleDetail } from "../lib/title";
 import { useRequest, type RequestState } from "../lib/useRequest";
 import { useLimits } from "../lib/vocabularyContext";
-import { examplesOf, placeholderOf } from "../lib/home/examples";
+import { examplesOf, placeholderOf, type Example } from "../lib/home/examples";
 import { useShowcase } from "../lib/showcase";
-import { ReleaseHint, ReleaseOptions, YearOffer } from "../components/ReleaseField";
+import { ReleaseHint, ReleaseInput } from "../components/ReleaseField";
+import { stopAtYear } from "../lib/stopAtYear";
+import { typedYear } from "../lib/releaseDates";
+import { useReleaseDates } from "../lib/releaseDatesContext";
 import "../styles/convert.css";
 
 const isRelease = (text: string) => text.trim() === "" || /^\d+$/.test(text.trim());
@@ -72,7 +76,6 @@ function ReleaseField({
   description: GraphDescription;
   placeholder: string;
 }) {
-  const listId = useId();
   const invalid = !isRelease(value);
   return (
     <Field
@@ -85,29 +88,16 @@ function ReleaseField({
       error={invalid ? "A release is a whole number." : null}
     >
       {({ id, describedBy }) => (
-        <>
-          <TextInput
-            id={id}
-            inputMode="numeric"
-            className="input--mono input--release"
-            value={value}
-            placeholder={placeholder}
-            list={listId}
-            aria-describedby={describedBy}
-            aria-invalid={invalid}
-            onChange={(e) => {
-              onChange(e.target.value);
-            }}
-          />
-          <ReleaseOptions id={listId} releases={description.releases} />
-          <YearOffer
-            value={value}
-            releases={description.releases}
-            onChoose={(release) => {
-              onChange(String(release));
-            }}
-          />
-        </>
+        <ReleaseInput
+          id={id}
+          className="input--mono input--release"
+          value={value}
+          releases={description.releases}
+          placeholder={placeholder}
+          describedBy={describedBy}
+          aria-invalid={invalid}
+          onChange={onChange}
+        />
       )}
     </Field>
   );
@@ -131,6 +121,7 @@ export function ConvertPage() {
           description={current}
           parameters={parameters}
           linkedGraph={location.search.get("graph")}
+          wrongSwitch={badSwitch(location.search)}
         />
       ) : null}
     </div>
@@ -155,13 +146,20 @@ function ConvertForOrganism({
   description,
   parameters,
   linkedGraph,
+  wrongSwitch,
 }: {
   description: GraphDescription;
   parameters: ConvertParameters;
   /** The graph's short digest a copied link carries (`graph=`), or null. */
   linkedGraph: string | null;
+  /** A switch of the address that is neither true nor false (said, and nothing asked), or null. */
+  wrongSwitch: ReturnType<typeof badSwitch>;
 }) {
   const organism = description.organism;
+  // A release in the address that is a year (IDTrack's table dates it, the graph holds no such release) is never sent:
+  // the form stands open with the year's releases under its field (components/ReleaseField.tsx), and while the table
+  // is read, a four-digit number that is no release of the graph waits for it.
+  const yearAsked = useYearInAddress(description, [parameters.fromRelease, parameters.toRelease]);
   // A release in the address that is no whole number is said at once, in the graph's terms, and nothing is asked.
   const notRelease =
     typeof parameters.fromRelease === "string"
@@ -169,7 +167,7 @@ function ConvertForOrganism({
       : typeof parameters.toRelease === "string"
         ? ({ field: "toRelease", value: parameters.toRelease, label: "the to release" } as const)
         : null;
-  const query = notRelease ? null : conversionQuery(parameters);
+  const query = notRelease || yearAsked || wrongSwitch ? null : conversionQuery(parameters);
   const key = query ? `${organism}|${JSON.stringify(query)}` : null;
   // A conversion the person cancelled while it was on its way: asked no more until Convert is pressed again.
   const [cancelled, setCancelled] = useState<string | null>(null);
@@ -241,7 +239,7 @@ function ConvertForOrganism({
       Boolean(w.field && parameters[w.field.field] !== null),
     );
 
-  const reveal = notRelease !== null || refused.some((a) => FIELD_OF_ARGUMENT[a] !== undefined);
+  const reveal = notRelease !== null || yearAsked || refused.some((a) => FIELD_OF_ARGUMENT[a] !== undefined);
   // The form stands open where there is no verdict to fold it into (a refusal, a cancelled conversion), and while edited.
   const answered = result.state === "done" || result.state === "loading";
   const folds = answered && !reveal && !isCancelled;
@@ -290,7 +288,7 @@ function ConvertForOrganism({
   useHeldHeight(area, shown.stale);
   // Before a conversion, the hero with the form in it; then the form in one row over the answer (also over a refusal of
   // the address or a cancelled conversion, which send nothing).
-  if (result.state === "idle" && !notRelease && !isCancelled)
+  if (result.state === "idle" && !notRelease && !yearAsked && !wrongSwitch && !isCancelled)
     return (
       <ConvertEmpty
         form={<ConvertForm description={description} parameters={parameters} onSubmit={go} variant="hero" />}
@@ -341,6 +339,26 @@ function ConvertForOrganism({
                 }}
               >
                 Convert without {notRelease.label}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+        {wrongSwitch && !notRelease ? (
+          <div className="notice notice--danger" role="alert">
+            <h2 className="notice__title">
+              Not a value of {wrongSwitch.name}: {wrongSwitch.value}
+            </h2>
+            <p>
+              <span className="mono">{wrongSwitch.name}</span> takes <span className="mono">true</span> or{" "}
+              <span className="mono">false</span>. Nothing was asked of the API.
+            </p>
+            <div className="notice__actions">
+              <Button
+                onClick={() => {
+                  go(parameters);
+                }}
+              >
+                Convert with {wrongSwitch.fallback}
               </Button>
             </div>
           </div>
@@ -416,6 +434,17 @@ function ConvertForOrganism({
       </section>
     </EditContext>
   );
+}
+
+/** Whether a release of the address is a year (IDTrack's table dates it and the graph holds no such release), or may be
+ *  one while the table is read (four digits the graph holds no release of): such a value is not sent. */
+function useYearInAddress(description: GraphDescription, values: readonly (number | string | null)[]): boolean {
+  const { state, dates } = useReleaseDates();
+  return values.some((value) => {
+    if (typeof value !== "number") return false;
+    if (state === "loading") return value >= 1000 && value <= 9999 && !description.releases.includes(value);
+    return typedYear(dates, description.releases, String(value)) !== null;
+  });
 }
 
 /** How long the answer's place keeps the last case's height once the next case is drawn (its path drawn in stages). */
@@ -782,6 +811,7 @@ function ConvertForm({
   const hero = variant === "hero";
   const { organisms, choose } = useOrganisms();
   const limits = useLimits();
+  const { dates } = useReleaseDates();
   // What the address says, and what was typed over it and not sent: the identifier is kept across organisms (the
   // address keeps it too), the other fields belong to one graph (lib/drafts.ts).
   const addressKey = JSON.stringify(parameters);
@@ -869,6 +899,12 @@ function ConvertForm({
     setMissing(false);
     setPasted(null);
     if (!isRelease(fromRelease) || !isRelease(toRelease)) return;
+    if (
+      stopAtYear(formRef.current, () => {
+        setSettingsOpen(true);
+      })
+    )
+      return;
     keepDraftOver("convert.identifier", identifier.trim(), identifier.trim());
     writeDraft(fieldsKey, undefined);
     onSubmit({
@@ -882,6 +918,13 @@ function ConvertForm({
     });
   };
 
+  // An example keeps the target the settings name (a link to a database's conversions carries it).
+  const exampleTarget = (e: Example): ConvertParameters => ({
+    ...plainConversion(e.query.identifier),
+    fromRelease: e.query.from ?? null,
+    toRelease: toRelease.trim() ? releaseOf(toRelease) : (e.query.to ?? null),
+    finalDatabase: finalDatabase || (e.query.db ?? null),
+  });
   // The hero's examples: conversions of the graph's showcase that travel, each labelled by what its answer shows.
   const showcase = useShowcase(hero ? organism : null);
   const examples = examplesOf(showcase.state === "done" ? showcase.answer.data : null, organism);
@@ -1047,6 +1090,7 @@ function ConvertForm({
               to: toRelease,
               snapshot: description.snapshot_release,
               releases: description.releases,
+              dates,
               finalDatabase: finalDatabase || null,
               fromDatabase: fromDatabase || null,
               allowBridges,
@@ -1071,17 +1115,16 @@ function ConvertForm({
           waiting={showcase.state === "loading" || showcase.state === "idle"}
           runWith={keptSetting(toRelease, finalDatabase)}
           description={description}
+          hrefOf={(e) => convertHref(organism, exampleTarget(e))}
           onPick={(e) => {
-            // An example keeps the target the settings name (a link to a database's conversions carries it).
-            onSubmit(
-              {
-                ...plainConversion(e.query.identifier),
-                fromRelease: e.query.from ?? null,
-                toRelease: toRelease.trim() ? releaseOf(toRelease) : (e.query.to ?? null),
-                finalDatabase: finalDatabase || (e.query.db ?? null),
-              },
-              { transition: true },
-            );
+            // A year in the target is no target (it is never sent).
+            if (
+              stopAtYear(formRef.current, () => {
+                setSettingsOpen(true);
+              })
+            )
+              return;
+            onSubmit(exampleTarget(e), { transition: true });
           }}
         />
       ) : null}

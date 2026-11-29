@@ -833,14 +833,21 @@ describe("the organism in view", () => {
     expect(url.pathname).toBe("/method");
     expect(Object.fromEntries(url.searchParams)).toEqual({ stage: "walk", accuracy: "all", organism: "homo_sapiens" });
     expect(url.hash).toBe("#cite");
-    // An identifier is asked of the other graph; its releases and database are this graph's.
+    // An identifier is asked of the other graph, with Ensembl's releases the other graph holds; a database it lacks
+    // is not carried.
     at("/convert?organism=sus_scrofa&id=TP53&from=60&to=70&db=uniprot&tab=path");
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     fireEvent.click(view.getByRole("button"));
     url = new URL(window.location.href);
-    expect(Object.fromEntries(url.searchParams)).toEqual({ id: "TP53", tab: "path", organism: "homo_sapiens" });
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      id: "TP53",
+      from: "60",
+      to: "70",
+      tab: "path",
+      organism: "homo_sapiens",
+    });
     // On a graph's own page, the other graph's page, on the same tab and at the same place.
     at("/organisms/sus_scrofa?tab=history#history");
     await act(async () => {

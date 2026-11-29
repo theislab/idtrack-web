@@ -9,7 +9,8 @@ import { useEffect, useId, useRef, useState, type RefObject, type SyntheticEvent
 import { api, ApiError, genesNamedQuery, namesOfQuery, queryString } from "../api/client";
 import type { ConversionResult, GraphDescription, NamesResponse } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
-import { ReleaseHint, YearOffer } from "../components/ReleaseField";
+import { ReleaseHint, ReleaseInput } from "../components/ReleaseField";
+import { stopAtYear } from "../lib/stopAtYear";
 import { SettingsLine } from "../components/SettingsLine";
 import { NameMatches as Matches } from "../components/NameMatches";
 import { Button, Field, Mono, Skeleton, Switch, TextInput } from "../components/ui";
@@ -29,6 +30,8 @@ import { href, navigate, useLocation } from "../lib/router";
 import { usePhone } from "../lib/usePhone";
 import { useRequest, type RequestState } from "../lib/useRequest";
 import { namePieces, type SettingPiece } from "../lib/settingWords";
+import { typedYear } from "../lib/releaseDates";
+import { useReleaseDates } from "../lib/releaseDatesContext";
 import "../styles/tables.css";
 import { Menu } from "../components/v2/Menu";
 
@@ -71,42 +74,20 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
     gene: location.search.get("gene") ?? "",
     release: location.search.get("release") ?? "",
   };
-  // A release of the address that is no whole number is refused here, as Convert refuses it: nothing is asked.
+  // A release of the address that is no whole number is refused here, as Convert refuses it: nothing is asked. One
+  // that is a year (components/ReleaseField.tsx) is not sent either: the form stands open with the year's releases.
   const notRelease = asked.release.trim() !== "" && !/^\d+$/.test(asked.release.trim());
+  const yearAsked = useYearAsked(asked.release, description.releases);
   const releaseValue = asked.release.trim() === "" || notRelease ? null : Number(asked.release.trim());
+  const sendable = !notRelease && !yearAsked;
   const named = useRequest(
-    asked.name && !notRelease ? `${organism}|${asked.name}|${asked.foldCase}|${asked.release}` : null,
+    asked.name && sendable ? `${organism}|${asked.name}|${asked.foldCase}|${asked.release}` : null,
     (signal, fresh) => api.genesNamed(organism, asked.name, asked.foldCase, releaseValue, { signal, fresh }),
   );
-  const names = useRequest(
-    asked.gene && !notRelease ? `${organism}|${asked.gene}|${asked.release}` : null,
-    (signal, fresh) => api.namesOf(organism, asked.gene, releaseValue, { signal, fresh }),
-  );
-  // A gene id the api refuses for want of its version names its versions (`allowed`); at a release, IDTrack's convert
-  // reads the id there, and the version it answers is asked instead.
-  const versions = names.state === "failed" ? versionsOf(names.error, asked.gene) : null;
-  const versionAt = useRequest(
-    versions && releaseValue !== null ? `${organism}|version|${asked.gene}|${String(releaseValue)}` : null,
-    (signal, fresh) =>
-      api.convert(
-        organism,
-        { identifier: asked.gene, from_release: releaseValue, to_release: releaseValue },
-        {
-          signal,
-          fresh,
-        },
-      ),
-  );
-  const resolved =
-    versionAt.state === "done"
-      ? (() => {
-          const bests = [...new Set(versionAt.answer.data.candidates.filter((c) => c.best).map((c) => c.target))];
-          return bests.length === 1 && versions?.includes(bests[0] ?? "") ? (bests[0] ?? null) : null;
-        })()
-      : null;
-  const namesAt = useRequest(
-    resolved && releaseValue !== null ? `${organism}|${resolved}|${String(releaseValue)}` : null,
-    (signal, fresh) => api.namesOf(organism, resolved ?? "", releaseValue, { signal, fresh }),
+  const { readFirst, names, versions, versionAt, resolved, namesAt } = useGeneNames(
+    organism,
+    sendable ? asked.gene : "",
+    releaseValue,
   );
   const namedArea = useRef<HTMLDivElement>(null);
   const namesArea = useRef<HTMLDivElement>(null);
@@ -116,19 +97,20 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
     namedArea,
     (count) =>
       `${groupedInteger(count)} attachment${count === 1 ? "" : "s"} of the name ${asked.name} to genes${asked.release ? ` at release ${asked.release}` : ""}.`,
+    `Finding the genes named ${asked.name}…`,
   );
   useFollow(
     asked.gene ? `${asked.gene}|${asked.release}` : null,
-    names,
+    readFirst ? namesAt : names,
     namesArea,
     (count) =>
       `${groupedInteger(count)} name${count === 1 ? "" : "s"} attached to ${asked.gene}${asked.release ? ` at release ${asked.release}` : ""}.`,
+    `Finding the names of ${asked.gene}…`,
   );
 
   const go = (parameters: Record<string, string | boolean | null>) => {
     navigate(href("/names", { organism, ...Object.fromEntries(location.search.entries()), ...parameters }));
   };
-  const address = Object.fromEntries(location.search.entries());
   const showcase = useShowcase(organism);
   const examples = nameExamples(showcase.state === "done" ? showcase.answer.data : null);
   const question = questionOf(location.search);
@@ -142,7 +124,7 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
   // Once a question is asked its form folds to one line that says it, as Convert and A list fold theirs; Change opens
   // it, and the next question folds it again.
   const [formOpen, setFormOpen] = useState(false);
-  const opened = formOpen || !answered;
+  const opened = formOpen || !answered || yearAsked;
   const phone = usePhone();
   const examplesOf = question === "genes" ? examples.names : examples.genes;
   const tryThem = answered ? null : (
@@ -165,22 +147,20 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
         <h2 id="names-question" className="visually-hidden">
           {question === "genes" ? "Genes a name names" : "Names of a gene"}
         </h2>
-        {/* Once a question is answered, the choice of the two folds with the form (Change opens both). */}
-        {opened ? (
-          <Segmented<Question>
-            className="names-choice"
-            label="The question"
-            value={question}
-            onChange={(next) => {
-              setFormOpen(false);
-              choose(next);
-            }}
-            options={[
-              { value: "genes", label: "A name → its genes" },
-              { value: "names", label: "A gene → its names" },
-            ]}
-          />
-        ) : null}
+        {/* The question stands on the page in every state (a switch of two views); what Change opens is flat. */}
+        <Segmented<Question>
+          className="names-choice"
+          label="The question"
+          value={question}
+          onChange={(next) => {
+            setFormOpen(false);
+            choose(next);
+          }}
+          options={[
+            { value: "genes", label: "A name → its genes" },
+            { value: "names", label: "A gene → its names" },
+          ]}
+        />
         {opened ? null : (
           <NamesFolded
             question={question}
@@ -196,24 +176,27 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
           <div className="names-view" key="genes">
             {opened ? (
               <>
-                <Expandable className="names-about" summary="What this answers">
-                  <p className="names-panel__intro">
-                    Every gene of the reference sequence to which a database attaches the name, at which releases, and
-                    whether as the name or as a synonym; for each gene, what the same databases call it at the
-                    graph&rsquo;s last release. The name is a symbol or an id of an external database
-                    {description.synonym_databases.length
-                      ? ` (${sortDatabases(description.synonym_databases).slice(0, 3).map(databaseLabel).join(", ")}, accessions…)`
-                      : ""}
-                    .
-                  </p>
-                  {phone ? tryThem : null}
-                </Expandable>
+                {formOpen ? null : (
+                  <Expandable className="names-about" summary="What this answers">
+                    <p className="names-panel__intro">
+                      Every gene of the reference sequence to which a database attaches the name, at which releases, and
+                      whether as the name or as a synonym; for each gene, what the same databases call it at the
+                      graph&rsquo;s last release. The name is a symbol or an id of an external database
+                      {description.synonym_databases.length
+                        ? ` (${sortDatabases(description.synonym_databases).slice(0, 3).map(databaseLabel).join(", ")}, accessions…)`
+                        : ""}
+                      .
+                    </p>
+                    {phone ? tryThem : null}
+                  </Expandable>
+                )}
                 <NameForm
                   placeholder={examples.names[0] ?? ""}
                   name={asked.name}
                   foldCase={asked.foldCase}
                   release={asked.release}
                   focus={formOpen}
+                  flat={formOpen}
                   onSubmit={(name, foldCase, release) => {
                     setFormOpen(false);
                     go({
@@ -245,7 +228,6 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
                 <Matches
                   matches={named.answer.data.matches}
                   description={description}
-                  address={address}
                   empty={
                     <>
                       No external database attaches the name <Mono>{asked.name}</Mono>
@@ -265,22 +247,25 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
           <div className="names-view" key="names">
             {opened ? (
               <>
-                <Expandable className="names-about" summary="What this answers">
-                  <p className="names-panel__intro">
-                    Every name a database attaches to the gene itself (symbols, their synonyms, gene numbers such as
-                    NCBI&rsquo;s), grouped as IDTrack lists them, at which releases. The accessions of its transcripts
-                    and proteins (RefSeq, UniProt and others) are not names of the gene: convert the gene to their
-                    database to get them. The gene is written as Ensembl writes it at a release: its id, a dot and its
-                    version; without its version, give a release (the version active there is asked), or pick one of its
-                    versions.
-                  </p>
-                  {phone ? tryThem : null}
-                </Expandable>
+                {formOpen ? null : (
+                  <Expandable className="names-about" summary="What this answers">
+                    <p className="names-panel__intro">
+                      Every name a database attaches to the gene itself (symbols, their synonyms, gene numbers such as
+                      NCBI&rsquo;s), grouped as IDTrack lists them, at which releases. The accessions of its transcripts
+                      and proteins (RefSeq, UniProt and others) are not names of the gene: convert the gene to their
+                      database to get them. The gene is written as Ensembl writes it at a release: its id, a dot and its
+                      version; without its version, give a release (the version active there is asked), or pick one of
+                      its versions.
+                    </p>
+                    {phone ? tryThem : null}
+                  </Expandable>
+                )}
                 <GeneForm
                   genePlaceholder={examples.genes[0] ?? ""}
                   gene={asked.gene}
                   release={asked.release}
                   focus={formOpen}
+                  flat={formOpen}
                   onSubmit={(gene, release) => {
                     setFormOpen(false);
                     go({ gene: gene || null, release: release || null, ask: "names" });
@@ -300,18 +285,20 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
                 />
               ) : null}
               {names.state === "loading" ? <TableSkeleton /> : null}
-              {versions ? (
+              {versions || readFirst ? (
                 <UnversionedGene
                   description={description}
-                  address={address}
                   gene={asked.gene}
-                  versions={versions}
+                  versions={versions ?? []}
                   release={releaseValue}
                   versionAt={versionAt}
                   resolved={resolved}
                   namesAt={namesAt}
                   pick={(version) => {
                     go({ gene: version, ask: "names" });
+                  }}
+                  everyRelease={() => {
+                    go({ release: null });
                   }}
                 />
               ) : null}
@@ -338,7 +325,6 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
                 <Matches
                   matches={names.answer.data.matches}
                   description={description}
-                  address={address}
                   empty={
                     <>
                       No external database attaches a name to <Mono>{asked.gene}</Mono> on the reference sequence.
@@ -362,7 +348,6 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
  *  of the version read. */
 function UnversionedGene({
   description,
-  address,
   gene,
   versions,
   release,
@@ -370,9 +355,9 @@ function UnversionedGene({
   resolved,
   namesAt,
   pick,
+  everyRelease,
 }: {
   description: GraphDescription;
-  address: Record<string, string>;
   gene: string;
   versions: string[];
   release: number | null;
@@ -380,11 +365,14 @@ function UnversionedGene({
   resolved: string | null;
   namesAt: RequestState<NamesResponse> & { retry: () => void };
   pick: (version: string) => void;
+  everyRelease: () => void;
 }) {
   const organism = description.organism;
   return (
     <>
+      {release !== null && versionAt.state === "loading" ? <TableSkeleton /> : null}
       <VersionChoice
+        everyRelease={everyRelease}
         organism={organism}
         first={description.releases[0] ?? description.snapshot_release}
         last={description.snapshot_release}
@@ -403,13 +391,13 @@ function UnversionedGene({
         <Matches
           matches={namesAt.answer.data.matches}
           description={description}
-          address={address}
           empty={
             <>
               No external database attaches a name to <Mono>{resolved}</Mono> on the reference sequence.
             </>
           }
           asked={resolved}
+          readAs={gene}
           first="name"
           release={release}
           endpoint={`GET /api/v1/organisms/${organism}/names-of${queryString(namesOfQuery(resolved, release))}`}
@@ -436,13 +424,14 @@ function NamesFolded({
   onChange: () => void;
 }) {
   const releases = useOrganisms().current?.releases ?? [];
+  const { dates } = useReleaseDates();
   return (
     <p className="names-folded">
       <span>
         {question === "genes" ? "The name: " : "The gene: "}
-        <Mono>{asked}</Mono> · {lineText(namePieces(release, question === "genes" && foldCase, releases))}.
+        <Mono>{asked}</Mono> · {lineText(namePieces(release, question === "genes" && foldCase, { releases, dates }))}.
       </span>{" "}
-      <Button className="names-folded__change" aria-expanded="false" onClick={onChange}>
+      <Button aria-expanded="false" onClick={onChange}>
         Change
       </Button>
     </p>
@@ -460,6 +449,7 @@ function NameForm({
   onSubmit,
   placeholder,
   focus,
+  flat,
 }: {
   placeholder: string;
   name: string;
@@ -467,6 +457,8 @@ function NameForm({
   release: string;
   /** Put the focus in the field when the form appears (opened by Change). */
   focus: boolean;
+  /** Opened by Change: its settings stand open, with no fold of their own (what a press opened holds no fold). */
+  flat: boolean;
   onSubmit: (name: string, foldCase: boolean, release: string) => void;
 }) {
   // The form follows the address (a link, Back) without being made anew, so that a submit keeps its focus; a name
@@ -478,7 +470,7 @@ function NameForm({
   const [release, setRelease] = useState(addressRelease);
   // The settings open by themselves where the address set one (a release, any letter case).
   const settingsId = useId();
-  const [settingsOpen, setSettingsOpen] = useState(() => addressFoldCase || addressRelease.trim() !== "");
+  const [settingsOpen, setSettingsOpen] = useState(() => focus || addressFoldCase || addressRelease.trim() !== "");
   if (synced !== addressKey) {
     setSynced(addressKey);
     setNameState(draftOver("names.name", addressName));
@@ -489,13 +481,20 @@ function NameForm({
     setNameState(text);
     keepDraftOver("names.name", addressName, text);
   };
+  const form = useFocusOnOpen(focus);
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
+    if (
+      stopAtYear(form.current, () => {
+        setSettingsOpen(true);
+      })
+    )
+      return;
     keepDraftOver("names.name", name.trim(), name.trim());
     onSubmit(name.trim(), foldCase, release.trim());
   };
-  const form = useFocusOnOpen(focus);
   const releases = useOrganisms().current?.releases ?? [];
+  const { dates } = useReleaseDates();
   return (
     <form ref={form} onSubmit={submit} noValidate className="names-form" aria-label="Genes a name names">
       <Field label="Name" className="names-form__field">
@@ -521,17 +520,25 @@ function NameForm({
           Find genes
         </Button>
       </div>
-      <SettingsLine
-        className="names-form__line"
-        pieces={namePieces(release, foldCase, releases)}
-        expanded={settingsOpen}
-        controls={settingsId}
-        onPress={() => {
-          setSettingsOpen((o) => !o);
-        }}
-      />
-      <div id={settingsId} className="names-form__settings" role="group" aria-label="Settings" hidden={!settingsOpen}>
-        <ReleaseInput
+      {flat ? null : (
+        <SettingsLine
+          className="names-form__line"
+          pieces={namePieces(release, foldCase, { releases, dates })}
+          expanded={settingsOpen}
+          controls={settingsId}
+          onPress={() => {
+            setSettingsOpen((o) => !o);
+          }}
+        />
+      )}
+      <div
+        id={settingsId}
+        className="names-form__settings"
+        role="group"
+        aria-label="Settings"
+        hidden={!flat && !settingsOpen}
+      >
+        <AtRelease
           value={release}
           onChange={setRelease}
           hint="Only the genes it names at this release. Empty: every release."
@@ -555,12 +562,15 @@ function GeneForm({
   onSubmit,
   genePlaceholder,
   focus,
+  flat,
 }: {
   genePlaceholder: string;
   gene: string;
   release: string;
   /** Put the focus in the field when the form appears (opened by Change). */
   focus: boolean;
+  /** Opened by Change: its settings stand open, with no fold of their own (what a press opened holds no fold). */
+  flat: boolean;
   onSubmit: (gene: string, release: string) => void;
 }) {
   const addressKey = `${addressGene}|${addressRelease}`;
@@ -568,18 +578,25 @@ function GeneForm({
   const [gene, setGene] = useState(addressGene);
   const [release, setRelease] = useState(addressRelease);
   const settingsId = useId();
-  const [settingsOpen, setSettingsOpen] = useState(() => addressRelease.trim() !== "");
+  const [settingsOpen, setSettingsOpen] = useState(() => focus || addressRelease.trim() !== "");
   if (synced !== addressKey) {
     setSynced(addressKey);
     setGene(addressGene);
     setRelease(addressRelease);
   }
+  const form = useFocusOnOpen(focus);
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
+    if (
+      stopAtYear(form.current, () => {
+        setSettingsOpen(true);
+      })
+    )
+      return;
     onSubmit(gene.trim(), release.trim());
   };
-  const form = useFocusOnOpen(focus);
   const releases = useOrganisms().current?.releases ?? [];
+  const { dates } = useReleaseDates();
   return (
     <form ref={form} onSubmit={submit} noValidate className="names-form names-form--gene" aria-label="Names of a gene">
       <Field label="Ensembl gene" className="names-form__field">
@@ -605,17 +622,25 @@ function GeneForm({
           List names
         </Button>
       </div>
-      <SettingsLine
-        className="names-form__line"
-        pieces={namePieces(release, false, releases)}
-        expanded={settingsOpen}
-        controls={settingsId}
-        onPress={() => {
-          setSettingsOpen((o) => !o);
-        }}
-      />
-      <div id={settingsId} className="names-form__settings" role="group" aria-label="Settings" hidden={!settingsOpen}>
-        <ReleaseInput
+      {flat ? null : (
+        <SettingsLine
+          className="names-form__line"
+          pieces={namePieces(release, false, { releases, dates })}
+          expanded={settingsOpen}
+          controls={settingsId}
+          onPress={() => {
+            setSettingsOpen((o) => !o);
+          }}
+        />
+      )}
+      <div
+        id={settingsId}
+        className="names-form__settings"
+        role="group"
+        aria-label="Settings"
+        hidden={!flat && !settingsOpen}
+      >
+        <AtRelease
           value={release}
           onChange={setRelease}
           hint="Only the names that hold at this release. Empty: every release."
@@ -635,7 +660,7 @@ function useFocusOnOpen(focus: boolean) {
 }
 
 /** The field of the release a question is asked at (empty: every release). */
-function ReleaseInput({ value, onChange, hint }: { value: string; onChange: (value: string) => void; hint: string }) {
+function AtRelease({ value, onChange, hint }: { value: string; onChange: (value: string) => void; hint: string }) {
   const releases = useOrganisms().current?.releases ?? [];
   return (
     <Field
@@ -648,29 +673,27 @@ function ReleaseInput({ value, onChange, hint }: { value: string; onChange: (val
       className="names-form__release"
     >
       {({ id, describedBy }) => (
-        <>
-          <TextInput
-            id={id}
-            inputMode="numeric"
-            className="input--mono input--release"
-            value={value}
-            placeholder="all"
-            aria-describedby={describedBy}
-            onChange={(e) => {
-              onChange(e.target.value);
-            }}
-          />
-          <YearOffer
-            value={value}
-            releases={releases}
-            onChoose={(r) => {
-              onChange(String(r));
-            }}
-          />
-        </>
+        <ReleaseInput
+          id={id}
+          className="input--mono input--release"
+          value={value}
+          releases={releases}
+          placeholder="all"
+          describedBy={describedBy}
+          onChange={onChange}
+        />
       )}
     </Field>
   );
+}
+
+/** Whether the address's release is a year (components/ReleaseField.tsx), or may be one while the table of dates is
+ *  read: it is not sent. */
+function useYearAsked(release: string, releases: readonly number[]): boolean {
+  const { state, dates } = useReleaseDates();
+  const text = release.trim();
+  if (state === "loading") return /^\d{4}$/.test(text) && !releases.includes(Number(text));
+  return typedYear(dates, releases, text) !== null;
 }
 
 /** A release of the address that is no whole number, refused on the page (nothing is asked), with the graph's
@@ -699,6 +722,45 @@ function NotRelease({
   );
 }
 
+/** The requests of the names of a gene (`gene`: empty where none is asked). A gene id written without its version,
+ *  asked at a release, is read there by IDTrack's convert first (which version is active there), and that version's
+ *  names are asked: names-of takes a gene with its version. Without a release, names-of's refusal names the versions
+ *  the graph holds (`allowed`), and they are offered. */
+function useGeneNames(organism: string, gene: string, releaseValue: number | null) {
+  const bare = gene.trim() !== "" && !/\.\d+$/.test(gene.trim());
+  const readFirst = bare && releaseValue !== null;
+  const names = useRequest(gene && !readFirst ? `${organism}|${gene}|${String(releaseValue)}` : null, (signal, fresh) =>
+    api.namesOf(organism, gene, releaseValue, { signal, fresh }),
+  );
+  const versions = names.state === "failed" ? versionsOf(names.error, gene) : null;
+  const versionAt = useRequest(
+    readFirst ? `${organism}|version|${gene}|${String(releaseValue)}` : null,
+    (signal, fresh) =>
+      api.convert(
+        organism,
+        { identifier: gene, from_release: releaseValue, to_release: releaseValue },
+        {
+          signal,
+          fresh,
+        },
+      ),
+  );
+  const resolved = versionAt.state === "done" ? versionRead(versionAt.answer.data, gene) : null;
+  const namesAt = useRequest(
+    resolved && releaseValue !== null ? `${organism}|${resolved}|${String(releaseValue)}` : null,
+    (signal, fresh) => api.namesOf(organism, resolved ?? "", releaseValue, { signal, fresh }),
+  );
+  return { readFirst, names, versions, versionAt, resolved, namesAt };
+}
+
+/** The version IDTrack's convert reads a gene id written without its version as at a release: the one best answer of
+ *  the conversion read and answered there, where it is that id with a version; else null (none, or more than one). */
+function versionRead(answer: ConversionResult, gene: string): string | null {
+  const bests = [...new Set(answer.candidates.filter((c) => c.best).map((c) => c.target))];
+  const [only] = bests;
+  return bests.length === 1 && only?.startsWith(`${gene.trim()}.`) ? only : null;
+}
+
 /** The versions the api names for a gene id refused for want of its version (`invalid_argument` on `gene`, each
  *  allowed value that id with a version), or null for any other refusal. */
 function versionsOf(error: unknown, gene: string): string[] | null {
@@ -712,6 +774,7 @@ function versionsOf(error: unknown, gene: string): string[] | null {
  *  one, every version the graph holds in one menu, each with the releases its path gives (one batch of the versions,
  *  each with its path), a press asking its names. */
 function VersionChoice({
+  everyRelease,
   organism,
   first,
   last,
@@ -732,6 +795,8 @@ function VersionChoice({
   versionAt: RequestState<ConversionResult> & { retry: () => void };
   resolved: string | null;
   pick: (version: string) => void;
+  /** Ask the gene at every release (its versions offered). */
+  everyRelease: () => void;
 }) {
   // Each version's releases as IDTrack's paths give them (the `active` of its node): the versions followed to the
   // graph's last release and back to its first, so that a version retired before the last release, or born after the
@@ -765,28 +830,20 @@ function VersionChoice({
           );
     return { ...backward, data: active };
   });
+  // At a release, the version read is said by the answer's own sentence ("… is version .17 there, …"); while it is
+  // read, the page holds the answer's place.
   if (release !== null) {
     if (versionAt.state === "failed")
       return <ErrorPanel error={versionAt.error} onRetry={versionAt.retry} context="The version" level={3} />;
-    if (versionAt.state !== "done")
-      return (
-        <p className="names-version-line muted">
-          Reading {gene} at release {release}…
-        </p>
-      );
+    if (versionAt.state !== "done" || resolved) return null;
     return (
-      <p className="names-version-line">
-        {resolved ? (
-          <>
-            IDTrack reads <Mono>{gene}</Mono> as <Mono strong>{resolved}</Mono>.
-          </>
-        ) : (
-          <>
-            IDTrack&rsquo;s convert reads no one version of <Mono>{gene}</Mono> at release <Mono>{release}</Mono>: pick
-            one.
-          </>
-        )}
-      </p>
+      <div className="names-version-line">
+        <p>
+          IDTrack&rsquo;s convert reads no one version of <Mono>{gene}</Mono> there; at every release its versions are
+          offered.
+        </p>
+        <Button onClick={everyRelease}>Ask at every release</Button>
+      </div>
     );
   }
   const active = lives.state === "done" ? lives.answer.data : null;
@@ -794,17 +851,7 @@ function VersionChoice({
   return (
     <p className="names-version-line names-version-choice">
       <Mono>{gene}</Mono> is written without its version: pick one of its{" "}
-      <Menu
-        className="names-try__menu"
-        triggerClassName="names-versions-menu__button"
-        label={`${count} of ${gene}: pick one`}
-        trigger={
-          <>
-            {count}
-            <span className="names-try__mark" aria-hidden="true" />
-          </>
-        }
-      >
+      <Menu className="names-try__menu" label={`${count} of ${gene}: pick one`} trigger={count}>
         {(close) => (
           <ul className="names-try__list names-versions-menu" aria-label={`The versions of ${gene}`}>
             {versions.map((version) => {
@@ -840,13 +887,18 @@ function VersionChoice({
   );
 }
 
-/** A search the person asked after the page opened: brought into view when it starts, said in one sentence and its
- *  result focused when it ends (the search of the address the page opened with is left where it is). */
+/** How long a search waits before its wait is said (a quicker answer is said alone). */
+const WAIT_SAID_MS = 150;
+
+/** A search the person asked after the page opened: brought into view when it starts, its wait said once where it
+ *  passes 150 ms ("Finding the genes named INS…"), said in one sentence and its result focused when it ends (the
+ *  search of the address the page opened with is left where it is). */
 function useFollow(
   key: string | null,
   state: RequestState<{ matches: unknown[] }>,
   area: RefObject<HTMLDivElement | null>,
   sentence: (count: number) => string,
+  waiting: string,
 ): void {
   const first = useRef(key);
   const follow = useRef(false);
@@ -856,6 +908,13 @@ function useFollow(
     first.current = null;
     follow.current = true;
     revealArea(area.current);
+    const timer = window.setTimeout(() => {
+      if (follow.current) announce(waiting);
+    }, WAIT_SAID_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new search counts, not its sentence's identity
   }, [key, area]);
   const settled = state.state === "done" || state.state === "failed";
   useEffect(() => {
@@ -872,16 +931,7 @@ function useFollow(
 function TryExamples({ label, values, onPick }: { label: string; values: string[]; onPick: (value: string) => void }) {
   return (
     <div className="names-try">
-      <Menu
-        className="names-try__menu"
-        triggerClassName="names-try__button"
-        trigger={
-          <>
-            {label}
-            <span className="names-try__mark" aria-hidden="true" />
-          </>
-        }
-      >
+      <Menu className="names-try__menu" trigger={label}>
         {(close) =>
           values.length ? (
             <ul className="names-try__list" aria-label={label}>

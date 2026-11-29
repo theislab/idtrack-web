@@ -1,90 +1,75 @@
 // The examples of the Convert page (lib/home/examples.ts), the showcase's most convoluted answers, as one plate under
-// the form (components/figure/Plate.tsx): one release rule spans the column, and over it each example is a group of
-// lanes in the answer's grammar (the thread in miniature, components/figure/PathSketch.tsx: one lane per stable id at
-// a 6 px pitch, at most 56 px a group), drawn at its true releases on the plate's one scale, so that the three journeys
-// are compared on one axis of time. At its left, in a gutter of 200 px, its identifier and its kind. No release is
-// written on the drawing: the rule shows them, the example's card says them. Each example is one whole-row button: a
-// press converts it, and its sketch carries the view transition's `path` into the answer's drawing; pointing at it or
-// focusing it brings it to full ink (the others to 40 %) and runs the pen along it once.
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+// the form (components/figure/Plate.tsx). Each example is a row of the path drawing (components/path/PathDrawing.tsx,
+// at `row`): its lanes, steps, splits and merges with their loose ends, bridges and the answer, all on the plate's ONE
+// elastic rule made from the union of the rows' marks (`plateRule`), drawn once under them (`PathRule`), so the three
+// journeys are compared on one axis of time, their quiet runs folded behind the rule's break marks. In the plate's
+// gutter, its identifier (underlined: the row is a link to its answer) and its kind. Its releases, its one claim and
+// where its entry gene lies off the reference sequence are the link's name and description; the marks are the plate's
+// Key. Pointing at a row or focusing it lights it (the others recede to 45 %) and opens nothing; a press opens
+// its answer, its drawing carrying the view transition's `path` into the answer's. The rows are uncovered along time
+// once on arrival.
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import type { GraphDescription } from "../api/types";
-import { organismName } from "../lib/organismNames";
-import { CONVOLUTION_WORDS } from "../lib/path/steps";
-import { lineageOf } from "../lib/path/lineage";
-import { pathKeyOf } from "./path/key";
+import { useDrawAlong } from "../lib/drawAlong";
 import type { Example } from "../lib/home/examples";
+import { lineageOf } from "../lib/path/lineage";
+import { plateRule } from "../lib/path/layout";
+import { CONVOLUTION_WORDS } from "../lib/path/steps";
 import { nameView } from "../lib/router";
 import { usePhone } from "../lib/usePhone";
-import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
-import { ReleaseTicks } from "./figure/axis";
-import type { LegendEntry } from "./figure/legendEntries";
-import { PathSketch } from "./figure/PathSketch";
-import { Plate } from "./figure/Plate";
-import { releaseScale } from "./figure/releases";
-import type { PenControl } from "./figure/usePen";
 import { ruleSpan } from "./figure/gutter";
+import { Plate } from "./figure/Plate";
+import { assemblyBands } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
+import { pathKeyOf } from "./path/key";
+import { PathDrawing, PathRule } from "./path/PathDrawing";
 
-/** The pitch of an example's lanes, the most height of a group, and a phone's height of a group, px. */
-const LANE_PITCH = 6;
-const GROUP_MAX = 56;
-const GROUP_PHONE = 44;
-/** The room kept round a group's marks, px (the sketch's own). */
-const GROUP_PAD = 5;
+/** The examples a phone shows (the most convoluted first). */
+const PHONE_EXAMPLES = 2;
 
-/** A group's height: its lanes at their pitch with the room round them, at most GROUP_MAX. */
-function groupHeight(example: Example, phone: boolean): number {
-  if (phone) return GROUP_PHONE;
-  const lanes = lineageOf(example.result)?.lanes.length ?? 1;
-  return Math.min(GROUP_MAX, Math.max(24, (lanes - 1) * LANE_PITCH + 2 * GROUP_PAD + 8));
-}
-
-/** The plate's Key: the marks the examples' sketches draw, the path drawing's own Key of its miniatures. */
-function keyOf(examples: readonly Example[]): LegendEntry[] {
-  return pathKeyOf(
-    examples.map((e) => e.result),
-    "mini",
-  );
+/** Where an example's entry gene lies off the reference sequence, in words ("Read on GRCh37 HG1287_PATCH, outside the
+ *  reference sequence."), the assembly named as the graph names it; null where it lies on the reference. */
+function offReferenceWords(example: Example, description: GraphDescription): string | null {
+  const off = example.offReference;
+  if (!off) return null;
+  const assembly =
+    description.assemblies.find((a) => a.assembly === off.assembly)?.name ?? `assembly ${String(off.assembly)}`;
+  return `Read on ${assembly} ${off.region}, outside the reference sequence.`;
 }
 
 /** The examples' plate. Its room is held while the showcase is on its way (nothing moves when they come); where the
- *  server gives none, none stand. `runWith` says the setting of the form a press keeps (a target release or database
- *  it carries), or null. */
+ *  server gives none, none stand. `hrefOf` gives an example's answer's address (with the target the settings name),
+ *  `onPick` opens it; `runWith` says the setting of the form a press keeps, or null. */
 export function ConvertExamples({
-  examples,
+  examples: all,
   waiting,
   runWith,
   description,
+  hrefOf,
   onPick,
 }: {
   examples: Example[];
   waiting: boolean;
   runWith: string | null;
   description: GraphDescription;
+  hrefOf: (example: Example) => string;
   onPick: (example: Example) => void;
 }) {
   const id = useId();
+  // On a phone the two most convoluted, so that the first screen holds its six controls with the plate's Key.
   const phone = usePhone();
+  const examples = useMemo(() => (phone ? all.slice(0, PHONE_EXAMPLES) : all), [all, phone]);
   const { ref, width: measured } = useWidth<HTMLDivElement>(1232);
   const width = Math.max(240, measured);
-  // The one scale of the plate: every release of the graph, the rule's and every group's, on the plates' one rule
-  // (`ruleSpan`: right of the gutter that holds the examples' names; a phone's plot is the column's width).
-  const plotX = phone ? 0 : ruleSpan(width).x0;
-  const plotW = Math.max(96, width - plotX);
-  const scale = releaseScale(description.releases, 0, plotW);
-  const years = useYearRow(description.releases, plotW);
-  const ruleHeight = 26 + YEAR_ROW;
-  // Each sketch's pen and svg, by its example's identifier: pointing at an example or focusing it draws its path once
-  // more; a press names its svg for the view transition.
-  const pens = useRef(new Map<string, PenControl>());
+  const span = ruleSpan(width);
+  const bands = useMemo(() => assemblyBands(description), [description]);
+  const results = useMemo(() => examples.map((e) => e.result), [examples]);
+  const lineages = useMemo(() => results.flatMap((r) => lineageOf(r) ?? []), [results]);
+  // The plate's one rule: the union of the rows' marks, over the rule's place of every plate.
+  const rule = useMemo(() => plateRule(lineages, "row", span.x0, span.x1, bands), [lineages, span.x0, span.x1, bands]);
+  const legend = useMemo(() => pathKeyOf(results, "row", bands), [results, bands]);
+  // Each row's svg, by its example's identifier: a press names it for the view transition.
   const svgs = useRef(new Map<string, SVGSVGElement>());
-  const penOf = useCallback(
-    (identifier: string) => (pen: PenControl | null) => {
-      if (pen) pens.current.set(identifier, pen);
-      else pens.current.delete(identifier);
-    },
-    [],
-  );
   const svgOf = useCallback(
     (identifier: string) => (svg: SVGSVGElement | null) => {
       if (svg) svgs.current.set(identifier, svg);
@@ -94,14 +79,91 @@ export function ConvertExamples({
   );
   const [active, setActive] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  useActiveRow(list, setActive, examples.length);
+  useDrawAlong(list, rule ? `examples|${description.organism}` : null, 900);
+  if (!examples.length && !waiting) return null;
+  const organism = description.organism;
+  const open = (event: MouseEvent, e: Example) => {
+    // A link opened in another tab or window is the browser's; here the page opens it in place.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    nameView(svgs.current.get(e.query.identifier) ?? null, "path");
+    onPick(e);
+  };
+  return (
+    <div
+      ref={ref}
+      className={`convert-examples${examples.length ? "" : " convert-examples--waiting"}`}
+      role="group"
+      aria-label="Examples from this graph's showcase"
+      aria-describedby={`${id}-order`}
+    >
+      {/* The group is named in a few words; the order of its examples is its description. */}
+      <span id={`${id}-order`} hidden>
+        {`The most convoluted first: ${CONVOLUTION_WORDS}`}
+      </span>
+      {examples.length ? (
+        <Plate
+          className="convert-plate"
+          legend={legend}
+          claim={<>The most convoluted answers of this graph</>}
+          request={`GET /api/v1/organisms/${organism}/showcase`}
+          rule={rule ? <PathRule rule={rule} width={width} /> : null}
+        >
+          <ul className="convert-examples__list" ref={list}>
+            {examples.map((e, k) => (
+              <li key={`${e.kind}-${e.query.identifier}`} data-example={e.query.identifier}>
+                <a
+                  className="convert-example"
+                  href={hrefOf(e)}
+                  aria-describedby={`${id}-${String(k)}`}
+                  onClick={(event) => {
+                    open(event, e);
+                  }}
+                >
+                  <span className="convert-example__name">
+                    <span className="convert-example__id mono">
+                      <bdi>{e.query.identifier}</bdi>
+                    </span>
+                    <span className="convert-example__kind">{e.title}</span>
+                  </span>
+                  <span className="convert-example__figure" aria-hidden="true">
+                    <PathDrawing
+                      result={e.result}
+                      scale="row"
+                      width={width}
+                      gutter
+                      {...(rule ? { shared: rule } : {})}
+                      bands={bands}
+                      dimmed={active !== null && active !== e.query.identifier}
+                      svgRef={svgOf(e.query.identifier)}
+                    />
+                  </span>
+                  <span className="visually-hidden">{`: read at release ${String(e.from)}, answered at release ${String(e.to)}`}</span>
+                </a>
+                <span id={`${id}-${String(k)}`} hidden>
+                  {[`${e.claim}.`, offReferenceWords(e, description), runWith].filter(Boolean).join(" ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Plate>
+      ) : null}
+    </div>
+  );
+}
+
+/** The row pointed at or in focus (its identifier), or null: it is lit, the others recede; nothing opens. */
+function useActiveRow(
+  list: RefObject<HTMLUListElement | null>,
+  setActive: (identifier: string | null) => void,
+  rows: number,
+): void {
   useEffect(() => {
     const element = list.current;
     if (!element) return;
     const enter = (event: Event) => {
-      const identifier = (event.target as Element).closest("[data-example]")?.getAttribute("data-example") ?? null;
-      setActive(identifier);
-      const pen = pens.current.get(identifier ?? "");
-      if (pen && pen.state !== "drawing") pen.play();
+      setActive((event.target as Element).closest("[data-example]")?.getAttribute("data-example") ?? null);
     };
     const leave = (event: Event) => {
       const next = (event as FocusEvent | PointerEvent).relatedTarget;
@@ -118,95 +180,5 @@ export function ConvertExamples({
       element.removeEventListener("pointerleave", leave);
       element.removeEventListener("focusout", leave);
     };
-  }, [examples.length]);
-  if (!examples.length && !waiting) return null;
-  const organism = description.organism;
-  return (
-    <div
-      ref={ref}
-      className={`convert-examples${examples.length ? "" : " convert-examples--waiting"}`}
-      role="group"
-      aria-label="Examples from this graph's showcase"
-      aria-describedby={`${id}-order`}
-    >
-      {/* The group is named in a few words; the order of its examples is its description. */}
-      <span id={`${id}-order`} hidden>
-        {`The most convoluted first: ${CONVOLUTION_WORDS}`}
-      </span>
-      {examples.length ? (
-        <Plate
-          className="convert-plate"
-          legend={keyOf(examples)}
-          claim={
-            <>
-              {examples.length === 3 ? "Three" : examples.length === 2 ? "Two" : "One"} of the most convoluted answers
-              of the <em>{organismName(organism)}</em> graph
-            </>
-          }
-          request={`GET /api/v1/organisms/${organism}/showcase`}
-          rule={
-            <svg
-              className="convert-plate__rule"
-              width={width}
-              height={ruleHeight}
-              viewBox={`0 0 ${String(width)} ${String(ruleHeight)}`}
-              aria-hidden="true"
-              focusable="false"
-            >
-              <g transform={`translate(${String(plotX)},0)`}>
-                <ReleaseTicks scale={scale} y={0.5} releases={description.releases} bounds={[0, plotW]} years={years} />
-              </g>
-            </svg>
-          }
-        >
-          <ul className={`convert-examples__list${active ? " has-active" : ""}`} ref={list}>
-            {examples.map((e, k) => (
-              <li
-                key={`${e.kind}-${e.query.identifier}`}
-                data-example={e.query.identifier}
-                className={active === e.query.identifier ? "is-active" : undefined}
-              >
-                <button
-                  type="button"
-                  className="convert-example"
-                  aria-describedby={`${id}-${String(k)}`}
-                  onClick={() => {
-                    // The example's thread becomes the answer's drawing (the view transition's `path`).
-                    nameView(svgs.current.get(e.query.identifier) ?? null, "path");
-                    onPick(e);
-                  }}
-                >
-                  {
-                    <>
-                      <span className="convert-example__name">
-                        <span className="convert-example__id mono">
-                          <bdi>{e.query.identifier}</bdi>
-                        </span>
-                        <span className="convert-example__kind">{e.title}</span>
-                      </span>
-                      <span className="convert-example__figure" aria-hidden="true">
-                        <PathSketch
-                          result={e.result}
-                          width={plotW}
-                          height={groupHeight(e, phone)}
-                          pen="now"
-                          penKey={`example|${e.query.identifier}`}
-                          onPen={penOf(e.query.identifier)}
-                          svgRef={svgOf(e.query.identifier)}
-                        />
-                      </span>
-                      <span className="visually-hidden">{`: ${e.clause}; read at release ${String(e.from)}, answered at release ${String(e.to)}`}</span>
-                    </>
-                  }
-                </button>
-                <span id={`${id}-${String(k)}`} hidden>
-                  {[...e.facts.map((f) => `${f.text}: ${f.meaning}`), runWith ?? ""].filter(Boolean).join(". ")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Plate>
-      ) : null}
-    </div>
-  );
+  }, [list, setActive, rows]);
 }

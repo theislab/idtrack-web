@@ -69,7 +69,7 @@ function sitePage(page: string): ReactNode {
 
 function Page() {
   const location = useLocation();
-  const { status, error, retry, unknownRequested, organisms } = useOrganisms();
+  const { status, error, retry, unknownRequested, organisms, current, notCarried } = useOrganisms();
   const path = location.path;
   const route = routeOf(path);
   const pageName = pageNameOf(path);
@@ -80,6 +80,29 @@ function Page() {
   useEffect(() => {
     if (redirectTo !== null) navigate(redirectTo + window.location.search, { replace: true });
   }, [redirectTo]);
+  // Text from an address never speaks in the site's voice: it is quoted only when it reads as an organism's name.
+  const unknown = unknownRequested ? (
+    <div className="notice notice--danger page" role="alert">
+      <p className="notice__title">An organism this server does not hold</p>
+      <p>
+        {organismLike(unknownRequested) ? (
+          <>
+            The organism named in the address, “<Mono>{unknownRequested}</Mono>”, is not loaded here
+          </>
+        ) : (
+          "The organism named in the address is not one this server holds"
+        )}
+        ; the page shows {current ? organismName(current.organism) : "another"} instead. Choose one in the header.
+      </p>
+    </div>
+  ) : null;
+  // After a change of organism: what of the question the new graph could not take (a release it does not hold, a
+  // database it lacks, a gene of the other graph), in one quiet line.
+  const lost = notCarried ? (
+    <p className="page carried-note" role="status">
+      Not carried to <em>{organismName(notCarried.organism)}</em>: {notCarried.dropped.join(", ")}.
+    </p>
+  ) : null;
   if (route.page === "none")
     return (
       <Part path={path}>
@@ -89,15 +112,23 @@ function Page() {
   if (route.page === "redirect") return <PageLoading />;
   if (route.page === "method")
     return (
-      <Part path={path}>
-        <MethodPage />
-      </Part>
+      <>
+        {unknown}
+        {lost}
+        <Part path={path}>
+          <MethodPage />
+        </Part>
+      </>
     );
   if (route.page === "developers")
     return (
-      <Part path={path}>
-        <ApiPage />
-      </Part>
+      <>
+        {unknown}
+        {lost}
+        <Part path={path}>
+          <ApiPage />
+        </Part>
+      </>
     );
   if (route.page === "home") {
     // The home paints its words at once; its picture comes when the organisms (and then its data) arrive. Where the
@@ -157,23 +188,6 @@ function Page() {
       </div>
     );
   }
-  // Text from an address never speaks in the site's voice: it is quoted only when it reads as an organism's name.
-  const unknown = unknownRequested ? (
-    <div className="notice notice--danger page" role="alert">
-      <p className="notice__title">An organism this server does not hold</p>
-      <p>
-        {organismLike(unknownRequested) ? (
-          <>
-            The organism named in the address, “<Mono>{unknownRequested}</Mono>”, is not loaded here
-          </>
-        ) : (
-          "The organism named in the address is not one this server holds"
-        )}
-        ; the page shows {organisms[0] ? organismName(organisms[0].organism) : "another"} instead. Choose one in the
-        header.
-      </p>
-    </div>
-  ) : null;
   let page;
   if (route.page === "convert")
     page = (
@@ -208,6 +222,7 @@ function Page() {
   return (
     <>
       {unknown}
+      {lost}
       {page}
     </>
   );

@@ -77,20 +77,40 @@ export function withDate(dates: ReleaseDates, release: number): string {
   return date ? `${String(release)} · ${monthYear(date)}` : String(release);
 }
 
-/** A number typed in a release field read as a year: the releases of the graph Ensembl published in it, where the
- *  number is no release of the graph and names a year with some (else none). Nothing is chosen from it: a page offers
- *  them, each a press. */
-export function typedYear(
-  dates: ReleaseDates,
-  releases: readonly number[],
-  typed: string,
-): { year: number; releases: number[] } | null {
+/** A year in a release field (typed, or sent in an address): what IDTrack's table says of it. */
+export interface TypedYear {
+  year: number;
+  /** Every release Ensembl published in the year, ascending (the table's, of every graph). */
+  published: number[];
+  /** Those of them the graph holds, ascending (none where the year lies outside the graph or in a gap of it). */
+  held: number[];
+  /** The graph's first release. */
+  first: number;
+}
+
+/** A value of a release field read as a year: four digits that are no release of the graph and name a year in which
+ *  Ensembl published releases, by IDTrack's table (else null, also while the table is not read). Such a value is never
+ *  sent: the field offers the year's releases the graph holds, each a press, and chooses none. */
+export function typedYear(dates: ReleaseDates, releases: readonly number[], typed: string): TypedYear | null {
   const text = typed.trim();
-  if (!/^\d{4}$/.test(text)) return null;
+  if (!/^\d{4}$/.test(text) || releases.length === 0) return null;
   const year = Number(text);
   if (releases.includes(year)) return null;
-  const found = releasesOfYear(dates, releases, year);
-  return found.length ? { year, releases: found } : null;
+  const published = [...dates.values()]
+    .filter((date) => date.year === year)
+    .map((date) => date.release)
+    .sort((a, b) => a - b);
+  if (!published.length) return null;
+  return { year, published, held: releasesOfYear(dates, releases, year), first: Math.min(...releases) };
+}
+
+/** Releases in words, a run of consecutive numbers as its ends: `53 to 56`; others `66, 69`; one alone. */
+export function releaseRun(releases: readonly number[]): string {
+  const [first] = releases;
+  const last = releases[releases.length - 1];
+  if (first === undefined || last === undefined) return "";
+  if (releases.length > 2 && releases.every((r, i) => r === first + i)) return `${String(first)} to ${String(last)}`;
+  return releases.map(String).join(", ");
 }
 
 /** The width under which an axis is a phone's, in pixels. */

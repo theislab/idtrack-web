@@ -35,24 +35,32 @@
   }
 }
 
-/* A typed year's releases under a release field, each a press that sets the field. */
+/* A year in a release field: one quiet sentence under it, and a menu of the year's releases the graph holds. */
 .release-year {
-  margin: 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
-.release-year__release {
+.release-year__list {
+  list-style: none;
+  margin: 0;
   padding: 0;
+  display: grid;
+}
+
+.release-year__release {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-2);
   border: 0;
   background: none;
   font: inherit;
   font-family: var(--font-mono);
   color: var(--ink-1);
+  text-align: left;
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  min-block-size: 24px;
 }
 
 /* The chosen release's date in its field's hint card: a line of its own. */
