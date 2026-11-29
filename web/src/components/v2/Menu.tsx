@@ -19,6 +19,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { PAGE_TURN } from "../../lib/router";
 import { EDGE, placeCard, roomOf } from "./placeCard";
 import { useExit } from "./useExit";
 
@@ -92,8 +93,14 @@ export function Menu({
     openNow = () => {
       setOpen(false);
     };
+    // A page that turns closes the list before the old page is pictured (lib/router.ts).
+    const turn = () => {
+      setOpen(false);
+    };
+    window.addEventListener(PAGE_TURN, turn);
     return () => {
       openNow = null;
+      window.removeEventListener(PAGE_TURN, turn);
     };
   }, [open, setOpen]);
   const inside = (target: EventTarget | null) =>

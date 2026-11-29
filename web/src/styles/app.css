@@ -1384,7 +1384,7 @@ code {
   animation-timing-function: var(--ease-in-out);
 }
 
-:root.page-turning :is(.hovercard__card, .toggletip__card) {
+:root.page-turning :is(.hovercard__card, .hint-note) {
   visibility: hidden;
 }
 

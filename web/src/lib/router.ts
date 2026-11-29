@@ -16,7 +16,7 @@ import { flushSync } from "react-dom";
 import { reducedMotion } from "./motion";
 
 /** The event a page turn sends first, before the old page is pictured: the identifier lit goes out (lib/lit.ts) and
- *  the cards over the page close at once (components/v2/HoverCard.tsx, Toggletip.tsx). */
+ *  the notes and menus over the page close at once (components/v2/HoverCard.tsx, Menu.tsx). */
 export const PAGE_TURN = "idtrack:page-turn";
 
 /** The names a view transition carries from one page to the next. */

@@ -97,6 +97,7 @@ export function SiteFooter() {
           <button
             type="button"
             className="foot__fold"
+            aria-label={`IDTrack ${shown}`}
             aria-expanded={open}
             aria-controls={aboutId}
             onClick={() => {
@@ -104,7 +105,7 @@ export function SiteFooter() {
             }}
           >
             <FoldChevron />
-            IDTrack <Mono>{shown}</Mono>
+            <span className="foot__word">IDTrack</span> <Mono>{shown}</Mono>
           </button>
         </p>
         <nav className="foot__links" aria-label="IDTrack elsewhere">

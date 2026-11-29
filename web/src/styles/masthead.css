@@ -703,8 +703,13 @@
   }
 }
 
-/* The narrowest phones: the version and the ways out still on one line. */
+/* The narrowest phones: the version and the ways out still on one line (the mark beside the version names IDTrack; the
+   word is in the fold's name). */
 @media (max-width: 360px) {
+  .foot__word {
+    display: none;
+  }
+
   .foot__brand,
   .foot__fold {
     gap: var(--space-1);
