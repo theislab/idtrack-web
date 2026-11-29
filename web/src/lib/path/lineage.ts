@@ -6,7 +6,7 @@
 // merge are counted at their knot (`splits`, `merges`: the api's), the other candidates and a tie's other answers are
 // read with the knot at which each parts from the best path. Nothing of the answer is dropped here: a drawing that
 // leaves something out counts it where it would stand.
-import type { ConversionResult, PathNode, PathStep } from "../../api/types";
+import type { ConversionResult, LineagesResponse, PathNode, PathStep } from "../../api/types";
 import { isEnsembl } from "../databases";
 import { crossesAssembly } from "./assembly";
 import { ensemblSteps, journeySteps, stableId } from "./steps";
@@ -435,6 +435,22 @@ export function lineageOf(result: ConversionResult): Lineage | null {
 export interface GeneLife {
   id: string;
   active: readonly (readonly [number, number | null])[];
+}
+
+/** The life of one gene read from its family (`GET …/lineages?id=`): its runs of active releases there, a run that
+ *  reaches the graph's last release left open (as an answer's node gives it); null where the family does not hold it. */
+export function lifeInFamily(family: LineagesResponse, gene: string): GeneLife | null {
+  const id = stableId(gene);
+  const index = family.ids.indexOf(id);
+  const runs = index < 0 ? undefined : family.active[index];
+  if (!runs?.length) return null;
+  const last = family.releases[family.releases.length - 1];
+  const active = runs.map((run): [number, number | null] => {
+    const first = run[0] ?? 0;
+    const end = run[run.length - 1] ?? first;
+    return [first, end === last ? null : end];
+  });
+  return { id, active };
 }
 
 /** The life of the gene an answer without a path names, where the answer holds it (the node of the identifier read,

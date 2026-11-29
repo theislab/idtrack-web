@@ -6,8 +6,9 @@
 // releases, each opening Convert with that release in its field; the journey the home followed in this visit, then the
 // showcase's cases of the organism in view (from `GET /organisms/{organism}/showcase/queries`), each with its thread at
 // the right of its row (its best path in miniature, from the showcase's answer, asked once the palette is drawn so that
-// it opens as fast without it; a typed identifier whose plain conversion is a case, and a recent conversion that is
-// one, show its thread too). The pages are named as the masthead names them, their titles beside. Found word by word, each
+// it opens as fast without it; a case without a path, a retired gene's, draws its gene's life, asked of
+// `GET …/lineages?id=` where the answer does not hold it; a typed identifier whose plain conversion is a case, and a
+// recent conversion that is one, show its thread too). The pages are named as the masthead names them, their titles beside. Found word by word, each
 // word typed the start of a word of an entry's name or of the words it is known by (lib/palette.ts, which orders
 // them); a page or view is offered in another organism when a word typed names it ("accuracy mouse"). The entries are
 // indexed once per set, and the list follows the field a frame behind while it is drawn, so a keystroke shows at once;
@@ -42,7 +43,9 @@ import { fromShowcase, useShowcaseQueries } from "../../lib/showcase";
 import { LANGUAGES } from "../../lib/apiExamples";
 import { PathSketch } from "../figure/PathSketch";
 import { layoutPath } from "../../lib/path/layout";
-import { lineageOf } from "../../lib/path/lineage";
+import { lifeInFamily, lifeOf, lineageOf, type GeneLife, type Lineage } from "../../lib/path/lineage";
+import { stableId } from "../../lib/path/steps";
+import { useRequest } from "../../lib/useRequest";
 import { requestTheme } from "../../lib/theme";
 import { EXIT_MS, exitMoves } from "./useExit";
 
@@ -504,11 +507,22 @@ function visitCommand(organism: string | null, showcase: ShowcaseResponse | null
 
 /** The miniature's box: 96 by 20 px, or 160 px wide where 96 is too narrow for the walk's marks to stand apart (the
  *  path grammar's rule for a longer walk); `null` where neither holds them. */
-function threadWidth(result: ConversionResult): number | null {
-  const lineage = lineageOf(result);
-  if (!lineage) return null;
+function threadWidth(lineage: Lineage): number | null {
   for (const width of [96, 160]) if (!layoutPath(lineage, { scale: "mini", width, height: 20 }).tight) return width;
   return null;
+}
+
+/** The life of the gene of an answer without a path (a retired gene's case), as every miniature draws one: from the
+ *  answer where it holds it (`lifeOf`), else from the gene's family, asked once (`GET …/lineages?id=`, shared with the
+ *  answer's page); null while it comes, or where neither gives it. */
+function useLife(result: ConversionResult | null, lineage: Lineage | null, organism: string | null): GeneLife | null {
+  const held = result && !lineage ? lifeOf(result) : null;
+  const gene = result && !lineage && !held && result.graph_id !== null ? stableId(result.graph_id) : null;
+  const family = useRequest(organism && gene ? `lineage:${organism}:${gene}` : null, (signal, fresh) =>
+    api.lineageOf(organism ?? "", gene ?? "", { signal, fresh }),
+  );
+  if (held) return held;
+  return gene && family.state === "done" ? lifeInFamily(family.answer.data, gene) : null;
 }
 
 /** An entry's thread at the right of its row: the answer's best path in miniature, drawn by the path engine as every
@@ -516,11 +530,15 @@ function threadWidth(result: ConversionResult): number | null {
  *  the showcase's answers come, so that nothing moves when they arrive; a shorter walk stands at its right.
  *  Its words are the row's: the sketch is hidden from a screen reader. Not on a phone, where the row's words take its
  *  width (palette's stylesheet). */
-function Thread({ result }: { result: ConversionResult | null }) {
-  const width = result ? threadWidth(result) : null;
+function Thread({ result, organism }: { result: ConversionResult | null; organism: string | null }) {
+  const lineage = result ? lineageOf(result) : null;
+  const life = useLife(result, lineage, organism);
+  const width = lineage ? threadWidth(lineage) : life ? 96 : null;
   return (
     <span className="palette__thread">
-      {result && width !== null ? <PathSketch result={result} width={width} height={20} /> : null}
+      {result && width !== null ? (
+        <PathSketch result={result} width={width} height={20} {...(life ? { life } : {})} />
+      ) : null}
     </span>
   );
 }
@@ -734,7 +752,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 >
                   <span className="palette__label">{c.label}</span>
                   {c.detail ? <span className="palette__detail">{c.detail}</span> : null}
-                  {c.thread !== undefined ? <Thread result={c.thread} /> : null}
+                  {c.thread !== undefined ? <Thread result={c.thread} organism={current?.organism ?? null} /> : null}
                 </div>
               </div>
             );

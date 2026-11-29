@@ -1122,19 +1122,21 @@ test.describe("the palette's threads", () => {
     await expect(rows).toHaveCount(showcase.cases.length);
     await expect(rows.locator("svg.sketch").first()).toBeVisible();
     // Each thread is its own case's: its lanes are stable ids of its answer's path, 96 (or, for a longer walk, 160) by
-    // 20 px.
+    // 20 px; a case without a path (a retired gene) draws its gene's life, 96 by 20 px: the ring read (where it is read
+    // at a release) and the empty square asked.
     for (const [i, c] of showcase.cases.entries()) {
       const row = rows.nth(i);
       await expect(row.locator(".palette__detail")).toHaveText(c.query.identifier);
       const sketch = row.locator("svg.sketch");
-      // No case with a path leaves its place empty: a walk too long for 96 px has 160.
-      await expect(sketch).toHaveCount(c.result.path ? 1 : 0);
-      if (!(await sketch.count())) continue;
-      expect(["96,20", "160,20"]).toContain(
+      // No case leaves its place empty: a walk too long for 96 px has 160.
+      await expect(sketch).toHaveCount(1);
+      const result = c.result as unknown as ConversionResult;
+      const lineage = lineageOf(result);
+      expect(lineage ? ["96,20", "160,20"] : ["96,20"]).toContain(
         await sketch.evaluate((s) => `${s.getAttribute("width") ?? ""},${s.getAttribute("height") ?? ""}`),
       );
       await expect(sketch.locator(".pd-knot")).toHaveCount(
-        lineageOf(c.result as unknown as ConversionResult)?.knots.length ?? 0,
+        lineage ? lineage.knots.length : result.from_release === null ? 1 : 2,
       );
     }
     // A case's identifier typed: its row and its thread.
@@ -1143,7 +1145,7 @@ test.describe("the palette's threads", () => {
       await page.getByRole("combobox", { name: /^Search/ }).fill(first.query.identifier);
       await expect(
         page.locator(".palette__option", { hasText: first.query.identifier }).locator(".palette__thread svg.sketch"),
-      ).toHaveCount(first.result.path ? 1 : 0);
+      ).toHaveCount(1);
     }
     await expectAccessible(page);
   });

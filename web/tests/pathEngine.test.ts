@@ -4,10 +4,10 @@
 // the same order, a walk back is the walk forward's drawing, and no label touches a label, a line or a mark, no two
 // marks touch, nothing leaves its drawing, at every width of the site.
 import { describe, expect, it } from "vitest";
-import type { ConversionResult } from "../src/api/types";
+import type { ConversionResult, LineagesResponse } from "../src/api/types";
 import { ruleSpan } from "../src/components/figure/gutter";
 import { assemblyBands } from "../src/components/figure/releases";
-import { lifeOf, lineageOf } from "../src/lib/path/lineage";
+import { lifeInFamily, lifeOf, lineageOf } from "../src/lib/path/lineage";
 import {
   CANDIDATE_CAP,
   layoutDown,
@@ -17,7 +17,7 @@ import {
   type LayoutOptions,
 } from "../src/lib/path/layout";
 import { journeySteps } from "../src/lib/path/steps";
-import { conversions, description, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
+import { conversions, description, fixture, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
 import { faultsOf } from "./pathLayout";
 
 interface Answer {
@@ -336,6 +336,42 @@ describe("a gene that answers nothing, in miniature", () => {
     // Two runs, a gap between them, the cap after 70.
     expect(layout.pieces.filter((p) => !p.cap)).toHaveLength(2);
     expect(layout.pieces.filter((p) => p.cap)).toHaveLength(1);
+    expect(faultsOf(layout)).toEqual([]);
+  });
+
+  it("reads the life a page asks of the gene's family (`lifeInFamily`): its runs, open at the graph's last release", () => {
+    const family = JSON.parse(fixture("homo_sapiens", "lineage_of_showcase_merge").raw) as LineagesResponse;
+    const last = family.releases.at(-1);
+    for (const [index, id] of family.ids.entries()) {
+      const runs = family.active[index] ?? [];
+      const life = lifeInFamily(family, `${id}.3`);
+      expect(life?.id, id).toBe(id);
+      expect(life?.active, id).toEqual(runs.map((r) => [r[0], r.at(-1) === last ? null : r.at(-1)]));
+    }
+    // One run ends inside the graph (a cap), one reaches its last release (open: no cap).
+    expect(lifeInFamily(family, "ENSG00000221871")?.active).toEqual([[51, 60]]);
+    expect(lifeInFamily(family, "ENSG00000259571")?.active).toEqual([[65, null]]);
+    expect(lifeInFamily(family, "ENSG00000000001")).toBeNull();
+  });
+
+  it("draws the retired case of the showcase from its family, as the command palette does", () => {
+    const retired = showcaseOf("homo_sapiens").cases.find((c) => c.kind === "retired")?.result;
+    expect(retired).toBeDefined();
+    if (!retired?.graph_id) return;
+    // The answer holds no life of its gene: the page asks the gene's family.
+    expect(lineageOf(retired)).toBeNull();
+    expect(lifeOf(retired)).toBeNull();
+    const family = {
+      ...(JSON.parse(fixture("homo_sapiens", "lineage_of_tp53").raw) as LineagesResponse),
+      ids: [retired.graph_id.replace(/\.\d+$/, "")],
+      active: [[[48, 90]]],
+    };
+    const life = lifeInFamily(family, retired.graph_id);
+    expect(life).not.toBeNull();
+    if (!life) return;
+    const layout = layoutLife(life, retired.from_release, retired.to_release, { width: 96, height: 20, dpr: 2 });
+    expect(layout.tight).toBe(false);
+    expect(layout.pieces.some((p) => p.cap)).toBe(true);
     expect(faultsOf(layout)).toEqual([]);
   });
 });
