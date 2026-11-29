@@ -138,6 +138,26 @@ describe("the lineage of an answer", () => {
     }
   });
 
+  it("holds each lane over exactly the releases its knots stand at", () => {
+    for (const { name, result } of DRAWN) {
+      const lineage = lineageOf(result);
+      if (!lineage) continue;
+      const held = lineage.lanes.map(() => [] as number[]);
+      for (const k of lineage.knots) {
+        if (k.place.at === 0.5) {
+          held[k.lane]?.push(k.place.r);
+          held[k.to]?.push(k.place.r + 1);
+        } else held[k.lane]?.push(k.place.r);
+      }
+      lineage.lanes.forEach((lane, i) => {
+        expect([lane.from, lane.to], `${name} ${lane.id}`).toEqual([
+          Math.min(...(held[i] ?? [])),
+          Math.max(...(held[i] ?? [])),
+        ]);
+      });
+    }
+  });
+
   it("orders its lanes by time, the same for a walk forward and back", () => {
     for (const { name, result } of DRAWN) {
       const lanes = lineageOf(result)?.lanes ?? [];

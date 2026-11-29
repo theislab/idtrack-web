@@ -244,7 +244,8 @@ class Walk {
     k.merges = step.merges;
     if (kind === "version") k.version = /\.\d+$/.exec(later)?.[0] ?? null;
     // The identifier is the gene itself: the release read is the walk's first gene at that release.
-    this.readAt(this.hold(d?.backward ? later : earlier, this.result.from_release), this.labelOf(step.source));
+    if (!this.read)
+      this.readAt(this.hold(d?.backward ? later : earlier, this.result.from_release), this.labelOf(step.source));
     this.drafts.push(k);
     this.lastLane = (d?.backward ? a : b) ?? this.lastLane;
   }
