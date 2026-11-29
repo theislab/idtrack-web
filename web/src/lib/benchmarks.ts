@@ -537,6 +537,20 @@ export function taskClaim(c: ReturnType<typeof taskComparison>): string {
   return `In ${of}, the tool disagrees with the truth more often than IDTrack${rest.length ? ` (${rest.join(", ")})` : ""}.`;
 }
 
+/** One sentence over every task: of all comparisons of a tool with IDTrack on the same lines (every task and
+ *  organism), how many find the tool disagreeing with the truth more often; those not compared said apart. */
+export function toolsHeadline(): string {
+  const all = Object.keys(data.tools.tasks).map((code) => taskComparison(code));
+  const sum = (f: (c: (typeof all)[number]) => number) => all.reduce((t, c) => t + f(c), 0);
+  const [more, compared, apart] = [sum((c) => c.more), sum((c) => c.compared), sum((c) => c.apart)];
+  const lead =
+    more === compared
+      ? `In all ${groupedInteger(compared)} comparisons made`
+      : `In ${groupedInteger(more)} of ${groupedInteger(compared)} comparisons`;
+  const rest = apart ? `; ${apart === 1 ? "one pair" : `${groupedInteger(apart)} pairs`} could not be compared` : "";
+  return `${lead}, the tool disagrees with the truth more often than IDTrack${rest}.`;
+}
+
 /** A dot of the plate: a family's row of one organism. */
 export interface RateDot {
   family: Family;

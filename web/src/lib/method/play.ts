@@ -1,6 +1,6 @@
 // Method's play: one real answer of the showcase of the graph in view, played through IDTrack's five stages as five
-// acts on one plate (components/method/StagePlay.tsx). Which answer is played is one stated rule (`PLAY_RULE`,
-// `playable`): of the showcase's answers whose best path takes a bridge, passes a split or merge and was ranked among
+// acts on one plate (components/method/StagePlate.tsx). Which answer is played is one stated rule (`PLAY_RULE`,
+// the first of `playOrder`): of the showcase's answers whose best path takes a bridge, passes a split or merge and was ranked among
 // two or more candidates, the most convoluted by the site's one measure (`byConvolution`, lib/path/steps.ts). Each act
 // is a stretch of that answer's best path in the order walked (`actsOf`): Read, the steps that read the string as a
 // gene; Walk, Ensembl's history from that gene until the history reaches no gene further; Bridge, from the first
@@ -55,12 +55,6 @@ export function lacking(result: ConversionResult): Stage[] {
   ];
 }
 
-/** Whether an answer can be played through all five acts: its best path takes a bridge and passes a split or merge,
- *  and two or more candidates were ranked. */
-export function playsEveryAct(result: ConversionResult): boolean {
-  return lacking(result).length === 0;
-}
-
 /** What a journey that lacks acts lacks, in one short sentence ("This journey takes no bridge."). */
 export function lackingLine(acts: readonly Stage[]): string | null {
   const words: Partial<Record<Stage, string>> = {
@@ -100,11 +94,6 @@ export function playOrder(showcase: ShowcaseResponse): Played[] {
       (p) => p.result,
     ),
   ).flat();
-}
-
-/** Every answer of the showcase that can be played through all five acts, most convoluted first: the first is played. */
-export function playable(showcase: ShowcaseResponse): Played[] {
-  return playOrder(showcase).filter((p) => !p.lacks.length);
 }
 
 /** The steps of each act on the best path, as indices of `path.steps`, in the order walked. */
@@ -177,8 +166,7 @@ function readLine(result: ConversionResult, acts: Acts, vocabulary: Vocabulary):
 
 function walkLine(result: ConversionResult, acts: Acts): Piece[] {
   const walked = ensemblSteps(result).filter((e) => acts.walk.includes(result.path?.steps.indexOf(e.step) ?? -1));
-  if (!walked.length)
-    return [t(`No step of Ensembl's history${acts.bridge.length ? " before the bridge" : ""}.`)];
+  if (!walked.length) return [t(`No step of Ensembl's history${acts.bridge.length ? " before the bridge" : ""}.`)];
   const pieces: Piece[] = [v(walked.length), t(` ${noun(walked.length, "step")} of Ensembl's history: `)];
   // Each step by its kind, releases and score while the line holds them (three); beyond, their count.
   walked.slice(0, 3).forEach((e, i) => {

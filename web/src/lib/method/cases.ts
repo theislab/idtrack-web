@@ -77,8 +77,7 @@ function eligible(stage: Stage, result: ConversionResult): boolean {
 export const CASE_RULES: Record<Stage, string> = {
   read: "of the showcase's answers read past an exact match, the one read through the most steps of a match and prefixes",
   walk: "of the showcase's answers whose best path walks through a split and takes no bridge (the next stage's), the most convoluted",
-  bridge:
-    "the showcase's case of a bridge, else the most convoluted of its answers whose best path takes one",
+  bridge: "the showcase's case of a bridge, else the most convoluted of its answers whose best path takes one",
   rank: "of the showcase's answers decided between candidates, the one decided at the latest of IDTrack's criteria",
   answer:
     "of the showcase's answers in a database other than Ensembl's genes, the one with the most targets (then the most steps from its gene to them)",

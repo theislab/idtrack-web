@@ -151,6 +151,7 @@
 
 /* Under the plate, on the grid: at the left the acts' thread with the transport under it, at the right the act in
    hand (its title, claim and line), so the play and what it says are seen together; one column below 900 px. */
+
 /* Under the plate, on the grid: the acts' thread across columns 1 to 4 and the transport beside it in one row (columns
    5 and 6), the act's text from column 7 (x 732 at 1440). */
 .play__under {

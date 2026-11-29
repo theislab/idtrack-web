@@ -536,8 +536,8 @@ export function AccuracyPanel() {
             The number is the rate of right answers among those judged right or wrong (linked by the family&apos;s name
             to its document), with its Wilson 95 % interval; the dot is the other share, wrong / judged, on a
             logarithmic axis with a line at every decade, its whisker the same interval from the counts; its counts are
-            in the family&apos;s fold. Undetermined answers (where the truth cannot decide) are apart and never counted. The
-            interval is per line: one identifier gives many lines, which are not independent (in the methods&apos;
+            in the family&apos;s fold. Undetermined answers (where the truth cannot decide) are apart and never counted.
+            The interval is per line: one identifier gives many lines, which are not independent (in the methods&apos;
             words, &ldquo;
             <Prose text={intervals.wilson} />
             &rdquo;), and a line scored under two views counts twice. In the fold, the family&apos;s surely weakest part
@@ -545,12 +545,12 @@ export function AccuracyPanel() {
             bootstrap, <Prose text={intervals.cluster} /> A part in which no line can be judged right in any organism is
             said as a count, never as the weakest rate. Families B and E score the same answers under two judges; the
             rate shown is the one the family&apos;s document says to read for this code where it says so, else the
-            document&apos;s first, and the other judge&apos;s is in the fold. Rates as idtrack-reproducibility publishes them (5 decimals here, 4 in the parts and
-            in g); a rate it rounds to 1 while some answer is wrong is written &quot;&gt; 0.99999&quot;; every count is
-            exact. Every total was checked, when the page was built, against the result files it sums (
-            <span className="mono">results/index.tsv</span>, B&apos;s <span className="mono">report_b.tsv</span>,
-            E&apos;s <span className="mono">e_summary.tsv</span>). &quot;No such set&quot;: the family has no set for
-            the organism.
+            document&apos;s first, and the other judge&apos;s is in the fold. Rates as idtrack-reproducibility publishes
+            them (5 decimals here, 4 in the parts and in g); a rate it rounds to 1 while some answer is wrong is written
+            &quot;&gt; 0.99999&quot;; every count is exact. Every total was checked, when the page was built, against
+            the result files it sums (<span className="mono">results/index.tsv</span>, B&apos;s{" "}
+            <span className="mono">report_b.tsv</span>, E&apos;s <span className="mono">e_summary.tsv</span>). &quot;No
+            such set&quot;: the family has no set for the organism.
           </CaptionMore>{" "}
           <FigureKey what="reading panel f">
             <ul className="fig-legend" aria-label="The marks of panel f">

@@ -16,9 +16,7 @@ import {
   lacking,
   lackingLine,
   lineText,
-  playable,
   playOrder,
-  playsEveryAct,
 } from "../src/lib/method/play";
 import { firstSentence, readerText } from "../src/lib/method/readerText";
 import { PLATE_CANDIDATES, plateGeometry } from "../src/lib/method/stagePlate";
@@ -28,6 +26,9 @@ import { pythonFloat } from "../src/lib/numbers";
 import { convolution, journeySteps } from "../src/lib/path/steps";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { conversions, description, SHOWCASE_ORGANISMS, showcaseOf, vocabularyResponse } from "./fixtures";
+
+/** The answers of a showcase that pass every act: those a play plays first (`playOrder`). */
+const playable = (showcase: Parameters<typeof playOrder>[0]) => playOrder(showcase).filter((p) => !p.lacks.length);
 
 const v = readVocabulary(vocabularyResponse());
 
@@ -64,7 +65,7 @@ describe("the answer played", () => {
           steps.some((s) => s.kind === "bridge_near") &&
           steps.some((s) => s.kind === "history" && ["split", "merge", "split_and_merge"].includes(s.reason)) &&
           r.candidates.length >= 2;
-        expect(playsEveryAct(r), `${organism} ${r.query_id}`).toBe(holds);
+        expect(lacking(r).length === 0, `${organism} ${r.query_id}`).toBe(holds);
         expect(fits.some((p) => p.result.query_id === r.query_id)).toBe(holds);
       }
       // The order is the site's one measure: no answer that fits is more convoluted than the one played.
@@ -118,7 +119,8 @@ describe("a play on a graph without one answer that passes every act", () => {
         expect(own.result.from_release, act).not.toBe(own.result.to_release);
         expect(holdsStage(act, own.result), act).toBe(own.holds);
         // An act whose case lacks it says so in its own line.
-        if (act === "bridge" && !own.holds) expect(lineText(actLine("bridge", own.result, v))).toBe("No bridge on the best path.");
+        if (act === "bridge" && !own.holds)
+          expect(lineText(actLine("bridge", own.result, v))).toBe("No bridge on the best path.");
       }
     });
   }
@@ -140,7 +142,9 @@ describe("Play another journey", () => {
       expect(order[i]?.lacks.length ?? 0).toBeGreaterThanOrEqual(order[i - 1]?.lacks.length ?? 0);
     const second = order[1];
     expect(second?.lacks.length).toBeGreaterThan(0);
-    expect(lackingLine(second?.lacks ?? [])).toMatch(/^This journey (takes no bridge|passes no split or merge|has one candidate)/);
+    expect(lackingLine(second?.lacks ?? [])).toMatch(
+      /^This journey (takes no bridge|passes no split or merge|has one candidate)/,
+    );
     expect(lackingLine(["walk", "bridge", "rank"])).toBe(
       "This journey passes no split or merge, takes no bridge and has one candidate.",
     );

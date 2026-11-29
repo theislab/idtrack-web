@@ -9,10 +9,13 @@ import { expect, test, type Page } from "@playwright/test";
 import type { GraphDescription, ShowcaseResponse, VocabularyResponse } from "../src/api/types";
 import { BENCHMARKS, familyRows, judged, wrongPosition } from "../src/lib/benchmarks";
 import { showcaseCase } from "../src/lib/method/cases";
-import { ACT_GAP_MS, ACTS, playable, playOrder } from "../src/lib/method/play";
+import { ACT_GAP_MS, ACTS, playOrder } from "../src/lib/method/play";
 import { organismName } from "../src/lib/organismNames";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { data, expectAccessible } from "./helpers";
+
+/** The answers of a showcase that pass every act: those a play plays first (`playOrder`). */
+const playable = (showcase: Parameters<typeof playOrder>[0]) => playOrder(showcase).filter((p) => !p.lacks.length);
 
 const VIEWS = [
   "/method",
@@ -173,7 +176,9 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
   }
 });
 
-test("Continue after a step draws the act chosen and plays on; a hidden tab pauses the play", async ({ page }, info) => {
+test("Continue after a step draws the act chosen and plays on; a hidden tab pauses the play", async ({
+  page,
+}, info) => {
   test.skip(!info.project.name.startsWith("desktop-light"), "the play's state is the same at every size");
   test.setTimeout(90_000);
   const graphs = await graphsOf(page);
@@ -350,14 +355,15 @@ test("each family's dot of every organism stands at its wrong share; the organis
         expect(Math.abs((measured ?? 0) - at), `${family.title}, ${o}`).toBeLessThan(0.02);
       }
       // No dot whose share is not none stands at the axis's floor without its arrow.
-      const bare = await row.evaluate((tr) =>
-        [...tr.querySelectorAll<HTMLElement>(".rates__dot")].filter(
-          (d) =>
-            d.style.getPropertyValue("--at") === "0" &&
-            !d.classList.contains("rates__dot--none") &&
-            !d.classList.contains("rates__dot--below") &&
-            !/ 0 wrong of /.test(d.getAttribute("aria-label") ?? ""),
-        ).length,
+      const bare = await row.evaluate(
+        (tr) =>
+          [...tr.querySelectorAll<HTMLElement>(".rates__dot")].filter(
+            (d) =>
+              d.style.getPropertyValue("--at") === "0" &&
+              !d.classList.contains("rates__dot--none") &&
+              !d.classList.contains("rates__dot--below") &&
+              !(d.getAttribute("aria-label") ?? "").includes(" 0 wrong of "),
+          ).length,
       );
       expect(bare, `${family.title}: a dot at the floor without its arrow`).toBe(0);
       // The organism in view is the dot in ink.

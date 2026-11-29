@@ -13,17 +13,6 @@ export function caseHref(query: CaseQuery): string {
   });
 }
 
-/** The api's query of a case, with the path (explain), as the Convert page asks it. */
-export function apiQuery(query: CaseQuery) {
-  return {
-    identifier: query.identifier,
-    from_release: query.from ?? null,
-    to_release: query.to ?? null,
-    final_database: query.db ?? null,
-    explain: true,
-  };
-}
-
 /** The address of the api's answer to a case, as a person can request it. */
 export function apiAddress(query: CaseQuery): string {
   const parameters = new URLSearchParams({ identifier: query.identifier });

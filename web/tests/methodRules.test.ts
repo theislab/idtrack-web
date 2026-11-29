@@ -11,6 +11,7 @@ import {
   rateDots,
   readsIdtrackTables,
   sameAnswersAs,
+  toolsHeadline,
   truthLine,
   judgedText,
   rateRange,
@@ -23,7 +24,6 @@ import {
 } from "../src/lib/benchmarks";
 import { holdsStage, showcaseCase, travels, type Stage } from "../src/lib/method/cases";
 import { convolution, journeySteps } from "../src/lib/path/steps";
-import { toolsHeadline } from "../src/components/method/Tools";
 import { limitationsNaming } from "../src/lib/method/limitations";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary } from "../src/lib/vocabulary";
 import { conversions, vocabularyResponse } from "./fixtures";

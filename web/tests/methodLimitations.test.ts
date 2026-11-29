@@ -22,12 +22,16 @@ describe("a limitation's row", () => {
       expect(item.paragraphs.length).toBeGreaterThan(0);
       expect(limitationBody(item)[0]?.startsWith(item.lead.replace(/[.?!]$/, ""))).toBe(false);
     }
-    expect(limitationBody({ lead: "A rule (or two) holds.", paragraphs: ["A rule (or two) holds: of it. More."] })).toEqual([
-      "… of it. More.",
-    ]);
+    expect(
+      limitationBody({ lead: "A rule (or two) holds.", paragraphs: ["A rule (or two) holds: of it. More."] }),
+    ).toEqual(["… of it. More."]);
     // Rows 1 and 9 keep their condition on the surface; the rest of their sentence opens with them.
-    expect(items[0]?.lead).toBe("Without a release, a string is what it means today (or at the target release), by design.");
-    expect(items[8]?.lead).toMatch(/can answer another gene where Ensembl displays the name for both genes, or for neither, and more databases give the other gene the name\.$/);
+    expect(items[0]?.lead).toBe(
+      "Without a release, a string is what it means today (or at the target release), by design.",
+    );
+    expect(items[8]?.lead).toMatch(
+      /can answer another gene where Ensembl displays the name for both genes, or for neither, and more databases give the other gene the name\.$/,
+    );
     expect(body(1)).toMatch(/^… what it meant only at other releases/);
     expect(limitationBody({ lead: "A rule holds.", paragraphs: ["A rule holds.", "Second."] })).toEqual(["Second."]);
   });

@@ -62,6 +62,19 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* The one table style: the first text at the column's edge, the last column to the right edge. */
+.bench :is(th, td):first-child,
+.tools :is(th, td):first-child,
+.accuracy__table :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.bench :is(th, td):last-child,
+.tools :is(th, td):last-child,
+.accuracy__table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
 .bench thead th,
 .tools thead th {
   font-size: var(--text-2xs);
@@ -150,40 +163,8 @@
   color: var(--ink-1);
 }
 
-/* What the number is, said in the cell where no header stands over it (the cards below 1000 px). */
-.bench__what {
-  display: none;
-  font-size: var(--text-2xs);
-  color: var(--ink-3);
-}
-
-.bench__second th,
-.bench__second td {
-  border-top: 1px dotted var(--line-strong);
-}
-
-.bench__second .bench__rate {
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-}
-
 .bench__judge-read {
   color: var(--ink-1);
-}
-
-/* The dot's own value: its key (the dot's red) before the counts it is drawn from. */
-.bench__counts--dot {
-  color: var(--ink-2);
-}
-
-.bench__dot-key {
-  display: inline-block;
-  inline-size: 6px;
-  block-size: 6px;
-  margin-inline-end: var(--space-1);
-  border-radius: 50%;
-  background: var(--state-danger);
-  vertical-align: 1px;
 }
 
 .bench__apart {
@@ -254,7 +235,6 @@
   margin-top: var(--space-2);
 }
 
-.bench__interval,
 .bench__counts,
 .bench__hard {
   display: block;
@@ -763,10 +743,6 @@
     margin: 0 0 var(--space-2);
   }
 
-  .bench__what {
-    display: inline;
-  }
-
   .bench-strata {
     min-width: 0;
   }
@@ -876,7 +852,6 @@
   .wrong-mark__dot,
   .wrong-mark__whisker,
   .tools__idtrack,
-  .bench__und > span,
   .wrong-axis__tick,
   .history-mark--all .history-mark__dot {
     background: CanvasText;
@@ -1079,17 +1054,8 @@
   font-weight: var(--weight-strong);
 }
 
-.accuracy__card-link {
-  justify-self: start;
-}
-
 .accuracy__card-lead {
   color: var(--ink-1);
-}
-
-.accuracy__in-full .expandable__body {
-  display: grid;
-  gap: var(--space-2);
 }
 
 /* A quotation of the benchmarks' or the documentation's words: quiet, in its own marks. */
@@ -1118,8 +1084,7 @@
 
 /* Every target at least 24 px tall (WCAG 2.5.8), the rate's above the share's with 4 px between them. */
 .accuracy__judged-button,
-.accuracy__rate--rounded,
-.accuracy__apart-button {
+.accuracy__rate--rounded {
   min-block-size: 24px;
 }
 
@@ -1129,23 +1094,11 @@
   white-space: nowrap;
 }
 
-.accuracy__apart-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
-  text-decoration: underline dotted color-mix(in srgb, currentcolor 55%, transparent);
-  text-underline-offset: 3px;
-}
-
 .accuracy__judged-line {
   display: block;
 }
 
-.accuracy__judged-line + .accuracy__judged-line,
-.accuracy__judged-card .accuracy__card-link {
+.accuracy__judged-line + .accuracy__judged-line {
   display: block;
   margin-top: var(--space-2);
 }
@@ -1310,13 +1263,6 @@
   .accuracy__tabs .tabs__list,
   .method-using__tabs .tabs__list {
     mask-image: linear-gradient(to right, #000000 calc(100% - 24px), transparent);
-  }
-}
-
-@media (forced-colors: active) {
-  .bench__dot-key {
-    background: CanvasText;
-    forced-color-adjust: none;
   }
 }
 

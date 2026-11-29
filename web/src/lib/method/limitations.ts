@@ -24,9 +24,6 @@ function limitationsOn(test: RegExp): { n: number; anchor: string; href: string 
   );
 }
 
-/** The limitations whose section opens on bridges: those that size what a bridge's answer risks. */
-export const bridgeLimitations = () => limitationsOn(/\bbridge/i);
-
 /** The limitations whose lead names both of two things (each phrase as written, in any letter case): for a truth that
  *  is the tables IDTrack reads and a file kept beside it, those that size where the two differ. */
 export function limitationsNaming(a: string, b: string): { n: number; anchor: string; href: string }[] {
