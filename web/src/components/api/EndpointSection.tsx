@@ -146,8 +146,9 @@ function Description({ text }: { text: string }) {
 }
 
 /** A schema's description, whole, a paragraph each: it stands inside a part a press opened, so nothing of it is
- *  folded further (no disclosure inside a disclosure). */
-function SchemaAbout({ text }: { text: string }) {
+ *  folded further (no disclosure inside a disclosure).
+ *  @internal */
+export function SchemaAbout({ text }: { text: string }) {
   return (
     <div className="schema__about">
       {text.split("\n\n").map((paragraph, i) => (

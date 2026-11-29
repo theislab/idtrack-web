@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EndpointSection } from "../src/components/api/EndpointSection";
+import { EndpointSection, SchemaAbout } from "../src/components/api/EndpointSection";
 import { exampleRequest, recordedRequest } from "../src/lib/apiExamples";
 import {
   endpoints,
@@ -41,10 +41,10 @@ function draw(endpoint: Endpoint, tab: EndpointTab, inView: string | null = null
   );
 }
 
-/** Open every folded part of the tab (each schema they hold is made on its first opening), to the depth drawn. */
+/** Open every folded schema of the tab (each is made on its first opening), to the depth drawn. */
 function openAll(root: HTMLElement) {
   for (let round = 0; round < 8; round++) {
-    const closed = [...root.querySelectorAll<HTMLDetailsElement>("details:not([open])")];
+    const closed = [...root.querySelectorAll<HTMLDetailsElement>("details.schema__nested:not([open])")];
     if (!closed.length) return;
     for (const details of closed)
       act(() => {
@@ -72,29 +72,29 @@ describe("a schema's description", () => {
     (name) => schemaDescription(DOCUMENT, name).split("\n\n").length > 1,
   );
 
-  it("stands whole where its part is opened, every paragraph, for every schema of more than one", () => {
+  it("stands whole, every paragraph, with no fold of its own, for every schema of more than one", () => {
     expect(many.length).toBeGreaterThanOrEqual(7);
-    const found = new Set<string>();
-    for (const endpoint of LIST) {
-      for (const tab of ["about", "response"] as const) {
-        const { container, unmount } = draw(endpoint, tab);
-        openAll(container);
-        for (const name of many) {
-          const paragraphs = schemaDescription(DOCUMENT, name).split("\n\n");
-          const about = [...container.querySelectorAll<HTMLElement>(".schema__about")].find((a) =>
-            plain(a.textContent).includes(plain(paragraphs[0] ?? "")),
-          );
-          if (!about) continue;
-          // Its last sentence is there, and nothing in it is folded or asks a press.
-          expect(plain(about.textContent), name).toContain(plain(lastSentence(paragraphs.join(" "))));
-          expect(about.querySelectorAll("p")).toHaveLength(paragraphs.length);
-          expect(about.querySelector("button, details"), name).toBeNull();
-          found.add(name);
-        }
-        unmount();
-      }
+    for (const name of many) {
+      const whole = schemaDescription(DOCUMENT, name);
+      const { container, unmount } = render(<SchemaAbout text={whole} />);
+      const about = container.querySelector<HTMLElement>(".schema__about");
+      expect(about?.querySelectorAll("p"), name).toHaveLength(whole.split("\n\n").length);
+      expect(plain(about?.textContent ?? ""), name).toContain(plain(lastSentence(whole)));
+      expect(about?.querySelector("button, details"), name).toBeNull();
+      unmount();
     }
-    expect([...found].sort()).toEqual([...many].sort());
+  });
+
+  it("is the one an answer's fields show: the releases' Response holds its schema's whole description", () => {
+    const releases = LIST.find((e) => e.operationId === "list_releases");
+    if (!releases) throw new Error("no releases endpoint");
+    const { container } = draw(releases, "response");
+    openAll(container);
+    const whole = schemaDescription(DOCUMENT, "ReleasesResponse");
+    expect(whole.split("\n\n").length).toBeGreaterThan(1);
+    expect(plain(container.textContent)).toContain(plain(lastSentence(whole)));
+    // The schema it holds (ReleaseDate), opened, is whole too.
+    expect(plain(container.textContent)).toContain(plain(lastSentence(schemaDescription(DOCUMENT, "ReleaseDate"))));
   });
 });
 
