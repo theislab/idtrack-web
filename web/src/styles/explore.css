@@ -1676,3 +1676,11 @@
     stroke: CanvasText;
   }
 }
+
+/* A band pressed: a copy of its pixels over it carries it into its graph's strip (the view transition). */
+.gfield__lent {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}

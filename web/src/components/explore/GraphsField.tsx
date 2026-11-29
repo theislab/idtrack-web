@@ -10,13 +10,15 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { GraphDescription } from "../../api/types";
 import { erasOf } from "../../lib/explore/useLineageLayout";
-import { graphsGeometry } from "../../lib/explore/graphsField";
+import { graphsGeometry, type GraphBand } from "../../lib/explore/graphsField";
+import { FIG_TEXT, placeLabels, type PlacedLabel } from "../figure/labels";
+import { shortNames } from "../figure/releases";
 import { keyMove, linePath, lineWords, type Picked } from "../../lib/explore/lineageView";
 import { loadLineageLayout } from "../../lib/hero/lineageLoad";
 import type { LineageLayout } from "../../lib/hero/lineageLayout";
 import { groupedInteger } from "../../lib/numbers";
 import { commonName, organismName } from "../../lib/organismNames";
-import { href, navigate } from "../../lib/router";
+import { href, nameView, navigate } from "../../lib/router";
 import { useRequest } from "../../lib/useRequest";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { exposeClock, readInks, reducedMotion, STEPPED, watchTheme, watchVisible } from "../hero/canvas";
@@ -51,6 +53,56 @@ function useBandLayouts(graphs: readonly GraphDescription[]) {
 /** The words of a line picked, for its note and the screen reader. */
 function pickWords(layout: LineageLayout, graph: GraphDescription | undefined, p: Picked): string {
   return `${layout.ids[p.id] ?? ""}, ${graph ? organismName(graph.organism) : ""}, release ${String(layout.releases[p.k] ?? "")}: ${lineWords(layout, p.id)}`;
+}
+
+/** The names of a band's assembly changes over it, by the figure grammar's placer: each its whole name after its
+ *  hairline (or ending there where it has no room after it), else its short name, never over another nor out of the
+ *  figure; a name with no room is left to the band's note and the graph's page. */
+function changeNames(band: GraphBand, width: number): Map<string, PlacedLabel> {
+  const short = shortNames(band.changes.map((c) => c.name));
+  const placed = placeLabels(
+    band.changes.map((c) => ({
+      key: String(c.release),
+      anchor: c.x + 3,
+      forms: [c.name, short.get(c.name) ?? c.name].filter((f, i, all) => all.indexOf(f) === i),
+      align: "start" as const,
+      flip: true,
+      rows: ["names"],
+      size: FIG_TEXT,
+      face: "mono" as const,
+    })),
+    { bounds: [2, width - 2] },
+  );
+  return placed;
+}
+
+/** A copy of one band's pixels in a canvas of its own over the band, named `field` for the change of page (where the
+ *  renderer's canvas cannot be read, the copy is blank and the strip comes in by the page's own fade). */
+function lendBand(
+  host: HTMLElement | null,
+  source: HTMLCanvasElement | null,
+  band: { top: number; bottom: number } | undefined,
+): void {
+  if (!host || !source || !band || !source.width) return;
+  const scale = source.width / Math.max(1, host.clientWidth);
+  const top = Math.max(0, band.top - 4);
+  const height = band.bottom - band.top + 8;
+  const copy = document.createElement("canvas");
+  copy.className = "gfield__lent";
+  copy.setAttribute("aria-hidden", "true");
+  copy.width = source.width;
+  copy.height = Math.round(height * scale);
+  try {
+    copy
+      .getContext("2d")
+      ?.drawImage(source, 0, Math.round(top * scale), source.width, copy.height, 0, 0, copy.width, copy.height);
+  } catch {
+    return;
+  }
+  copy.style.setProperty("top", `${String(top)}px`);
+  copy.style.setProperty("height", `${String(height)}px`);
+  host.appendChild(copy);
+  nameView(copy, "field");
 }
 
 export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] }) {
@@ -174,6 +226,8 @@ function BandsView({
     [width, graphs],
   );
   const sizeRef = useRef({ width, height: geometry.height, place });
+  // Whether the renderer has been placed and inked (it is inked only once placed).
+  const inked = useRef(false);
   const [picked, setPicked] = useState<BandPick | null>(null);
   const [focused, setFocused] = useState(false);
 
@@ -194,13 +248,16 @@ function BandsView({
     });
     picture.current = made;
     // Placed before it is inked: the still draws on the first ink it is given, in the place it then has.
-    if (sizeRef.current.width > 0) made.resize(sizeRef.current.width, sizeRef.current.height, sizeRef.current.place);
-    made.setColours(readInks(element));
+    inked.current = sizeRef.current.width > 0;
+    if (inked.current) {
+      made.resize(sizeRef.current.width, sizeRef.current.height, sizeRef.current.place);
+      made.setColours(readInks(element));
+    }
     const stopVisible = watchVisible(element, (on) => {
       made.setRunning(on);
     });
     const stopTheme = watchTheme(() => {
-      made.setColours(readInks(element));
+      if (inked.current) made.setColours(readInks(element));
     });
     const stopClock = exposeClock(
       (seconds) => {
@@ -220,7 +277,12 @@ function BandsView({
 
   useEffect(() => {
     sizeRef.current = { width, height: geometry.height, place };
-    if (width > 0) picture.current?.resize(width, geometry.height, place);
+    if (width <= 0) return;
+    picture.current?.resize(width, geometry.height, place);
+    if (!inked.current && box.current) {
+      picture.current?.setColours(readInks(box.current));
+      inked.current = true;
+    }
   }, [width, geometry.height, place]);
 
   // The line picked is lifted (its family in full ink).
@@ -251,9 +313,13 @@ function BandsView({
     return { band: hit.band, id: hit.id, k: Math.max(0, Math.min(n - 1, Math.round(at.x * (n - 1)))) };
   };
   const bandUnder = (y: number) => geometry.bands.findIndex((b) => y >= b.top - 2 && y <= b.bottom + 2);
+  // A press opens the band's graph, the band carried into that page's strip (the view transition's `field`): a copy of
+  // the band's pixels, over the band, takes the name for the change of page.
   const open = (band: number) => {
     const graph = graphs[band];
-    if (graph) navigate(href(`/organisms/${graph.organism}`));
+    if (!graph) return;
+    lendBand(box.current, picture.current?.element ?? null, geometry.bands[band]);
+    navigate(href(`/organisms/${graph.organism}`));
   };
 
   // The keyboard: a line's releases and its neighbours by the field's own moves; past a band's edge, the next band.
@@ -330,18 +396,22 @@ function BandsView({
           setPicked(null);
         }}
       >
-        {geometry.bands.map((b) =>
-          b.changes.map((c) => (
-            <g key={`${b.organism}-${String(c.release)}`} className="gfield__change">
-              <line x1={c.x} x2={c.x} y1={b.top} y2={b.bottom} className="gfield__hairline" />
-              {geometry.narrow && c.x < 140 ? null : (
-                <text x={c.x + 3} y={b.top - 4} className="fig-text gfield__assembly">
-                  {c.name}
-                </text>
-              )}
-            </g>
-          )),
-        )}
+        {geometry.bands.map((b) => {
+          const names = changeNames(b, width);
+          return b.changes.map((c) => {
+            const label = names.get(String(c.release));
+            return (
+              <g key={`${b.organism}-${String(c.release)}`} className="gfield__change">
+                <line x1={c.x} x2={c.x} y1={b.top} y2={b.bottom} className="gfield__hairline" />
+                {label ? (
+                  <text x={label.x} y={b.top - 4} textAnchor={label.anchor} className="fig-text gfield__assembly">
+                    {label.text}
+                  </text>
+                ) : null}
+              </g>
+            );
+          });
+        })}
         {line && focused ? (
           <g className="gfield__picked" aria-hidden="true">
             <path d={line.d} className="gfield__line" />

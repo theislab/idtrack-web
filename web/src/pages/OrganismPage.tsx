@@ -278,9 +278,9 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
   }, []);
   const maxima = sharedMaxima(Object.values(read));
   const { ref, width } = useWidth<HTMLDivElement>(900);
+  const years = useYearRow(releases, width);
   if (!organisms.length) return null;
   const scale = releaseScale(releases, 4, width - 8);
-  const years = useYearRow(releases, width);
   return (
     <section className="explore-panel" aria-labelledby="graphs-history">
       <PanelHead id="graphs-history" title="Ensembl's id history, release by release" />

@@ -14,7 +14,7 @@ export const BANDS = { HEIGHT: 72, GAP: 16, GUTTER: 200, HEAD: 16, NAME: 22, PAD
 /** Below this width the names stand over their bands, not in a gutter. */
 const NARROW = 640;
 
-interface GraphBand {
+export interface GraphBand {
   organism: string;
   releases: number[];
   /** The band's lines, top to bottom (px of the figure). */

@@ -133,7 +133,11 @@ function FieldView({
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [view, setView] = useState<[number, number]>([0, 1]);
   const viewNow = useRef(view);
-  viewNow.current = view;
+  // Whether the renderer has been placed and inked (it is inked only once placed).
+  const placed = useRef(false);
+  useEffect(() => {
+    viewNow.current = view;
+  }, [view]);
   // The id the address names, lifted at once where it is drawn.
   const askedIndex = asked === null ? -1 : idIndex(layout, asked);
   const [picked, setPicked] = useState<Picked | null>(() =>
@@ -179,11 +183,14 @@ function FieldView({
     f.element.setAttribute("aria-hidden", "true");
     field.current = f;
     setMode(f.mode);
-    // Placed before it is inked: the still draws on the first ink it is given, in the place it then has.
+    // Inked once it is placed (the still draws on the first ink it is given, in the place it then has): at once where
+    // its box has a size, else when the box first has one (a field made while its tab is hidden).
     const room = element.getBoundingClientRect();
-    if (room.width > 0 && room.height > 0)
+    if (room.width > 0 && room.height > 0) {
       f.resize(room.width, room.height, viewFrame(room.width, room.height, viewNow.current));
-    f.setColours(inks(element));
+      f.setColours(inks(element));
+      placed.current = true;
+    } else placed.current = false;
     const measure = () => {
       const { width, height } = element.getBoundingClientRect();
       setSize((s) => (s?.width === width && s.height === height ? s : { width, height }));
@@ -196,7 +203,7 @@ function FieldView({
       f.setRunning(on);
     });
     const stopTheme = watchTheme(() => {
-      f.setColours(inks(element));
+      if (placed.current) f.setColours(inks(element));
     });
     return () => {
       stopTheme();
@@ -210,7 +217,12 @@ function FieldView({
 
   // The frame follows the box and the view.
   useEffect(() => {
-    if (size && frame) field.current?.resize(size.width, size.height, frame);
+    if (!size || !frame || size.width <= 0 || size.height <= 0) return;
+    field.current?.resize(size.width, size.height, frame);
+    if (!placed.current && box.current) {
+      field.current?.setColours(inks(box.current));
+      placed.current = true;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the frame is a function of the size and the view
   }, [size, view]);
 
