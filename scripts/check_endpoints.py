@@ -446,7 +446,7 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
             None,
             {"identifiers": ["A"], "other": 1},
             400,
-            "invalid_request",
+            "unknown_parameter",
             None,
         ),
         ("POST", f"{org}/convert/batch", batch_path, None, ["A"], 400, "invalid_request", None),
