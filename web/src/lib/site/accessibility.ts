@@ -2,7 +2,8 @@
 // criterion of WCAG 2.2 it fails and where, in both languages from one entry: measured on the site as it is, and
 // removed in the same change that repairs it (the statement names nothing that is not true of the site it is part of).
 // How far the statement says the site meets the standard follows from that list alone (`standing`): "in part" only
-// where it names what falls short, and otherwise that the site's own tests and reviews know of no criterion it fails.
+// where it names what falls short, each with its criterion, page and state; otherwise that no criterion is known to
+// fail at the statement's date.
 
 export interface Shortfall {
   /** The criterion of WCAG 2.2 (its number and name). */
@@ -32,9 +33,9 @@ export function standing(shortfalls: readonly Shortfall[], lang: "en" | "de"): S
         }
       : {
           summary:
-            "Die Web-App von IDTrack zielt auf WCAG 2.2, Stufe AA; ihre Tests und Reviews kennen kein Kriterium, das sie verfehlt, und keine externe Stelle hat sie geprüft.",
+            "Die Web-App von IDTrack zielt auf WCAG 2.2, Stufe AA; zum Stand dieser Erklärung ist kein Kriterium bekannt, das sie verfehlt.",
           status:
-            "Die Website zielt auf WCAG 2.2, Stufe AA, in beiden Designs ab 320 px Breite (das deckt EN 301 549 V3.2.1 ab). Ihre Tests und Reviews (unten) kennen kein Kriterium, das sie verfehlt; keine externe Stelle hat sie geprüft, daher erklärt sie nicht, die Norm vollständig zu erfüllen.",
+            "Die Website zielt auf WCAG 2.2, Stufe AA, in beiden Designs ab 320 px Breite (das deckt EN 301 549 V3.2.1 ab); zum Stand dieser Erklärung ist kein Kriterium bekannt, das sie verfehlt. Keine externe Stelle hat sie geprüft, daher erklärt sie nicht, die Norm vollständig zu erfüllen.",
         };
   return some
     ? {
@@ -45,8 +46,8 @@ export function standing(shortfalls: readonly Shortfall[], lang: "en" | "de"): S
       }
     : {
         summary:
-          "IDTrack's web app aims at WCAG 2.2, level AA; its tests and reviews know of no criterion it fails, and no outside body has audited it.",
+          "IDTrack's web app aims at WCAG 2.2, level AA; no criterion is known to fail at the date of this statement.",
         status:
-          "The site aims at WCAG 2.2, level AA, in both themes from 320 px wide (this covers EN 301 549 V3.2.1). Its tests and reviews (below) know of no criterion it fails; no outside body has audited it, so it does not claim to meet the standard in full.",
+          "The site aims at WCAG 2.2, level AA, in both themes from 320 px wide (this covers EN 301 549 V3.2.1); no criterion is known to fail at the date of this statement. No outside body has audited it, so it does not claim to meet the standard in full.",
       };
 }

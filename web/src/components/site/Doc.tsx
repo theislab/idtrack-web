@@ -1,5 +1,5 @@
 // The site's own pages (the legal notice, privacy, licences, accessibility) as one kind of document: a cover (a calm head:
-// the title, one sentence, the date the page was last read against its sources and the page in its other language;
+// the title, one sentence, the date the page's text last changed and the page in its other language;
 // then the document's summary, a few true sentences under a rule of ink) that fills the first screen and ends on a
 // hairline at its foot, then the whole text one scroll below it, in sections in one column of good measure, with a
 // short list of them beside the cover and the text on a wide screen (staying in view) and folded into one line at the
@@ -26,7 +26,7 @@ export function DocHead({
 }: {
   title: string;
   lede: ReactNode;
-  /** The day the page was last read against its sources (ISO). */
+  /** The day the page's text last changed (ISO, lib/site/dates.ts `UPDATED`). */
   updated: string;
   lang?: "en" | "de";
   /** The same page in the other language. */

@@ -1,13 +1,19 @@
 // The thread that ends on the page of an address that leads nowhere (components/NotFound.tsx): a real gene id of the
-// graph in view whose history stops before the graph's last release. Read from the lineages the server holds ready
-// (`GET /organisms/{organism}/lineages?limit=1500`): the first id in the answer's own order (the families of the
-// showcase's journeys first, then the others, as the lineage fields are given them) whose last active release is before
-// the graph's last; drawn with the threads round it in the layout (lib/explore/lineageLayout.ts), those nearest it in
-// its column at its last release.
+// graph in view whose history truly ends. Read from the lineages the server holds ready
+// (`GET /organisms/{organism}/lineages?limit=1500`): an id ends where its last active release is before the graph's
+// last and it is the source of no history edge at or after that release (Ensembl retired it and recorded no other id
+// as its successor; a family is given whole, so every such edge is in the answer). The page draws one of them by the
+// visit's draw (lib/hero/visit.ts), so each load shows another, and names it only once IDTrack's own answer from its
+// last release agrees that nothing continues it (`no_conversion`). It is drawn with the threads round it in the
+// layout (lib/explore/lineageLayout.ts), those nearest it in the answer's order.
 import type { LineagesResponse } from "../../api/types";
+import { visitIndex } from "../hero/visit";
 
 /** The size of the lineages the 404 asks for: one of the sizes the server holds ready. */
 export const ENDED_LIMIT = 1500;
+
+/** How many ids that end the page asks IDTrack about, in the draw's order, before it names none. */
+export const ENDED_CHECKS = 8;
 
 /** How many threads stand round the one that ends. */
 const ROUND = 40;
@@ -21,21 +27,40 @@ export interface EndedThread {
   last: number;
 }
 
-/** The first id of the answer, in its order, whose last active release is before the graph's last; null where every
- *  id lives to the last release (or the answer holds none). */
-export function endedThread(body: Pick<LineagesResponse, "ids" | "active" | "releases">): EndedThread | null {
+/** Every id of the answer, in its order, whose history ends: its last active release is before the graph's last, and
+ *  no history edge leaves it at or after that release (none of its successors runs on). */
+export function endedThreads(body: Pick<LineagesResponse, "ids" | "active" | "releases" | "edges">): EndedThread[] {
   const final = body.releases[body.releases.length - 1];
-  if (final === undefined) return null;
-  for (let index = 0; index < body.ids.length; index++) {
+  if (final === undefined) return [];
+  // The latest release at which a history edge leaves each id.
+  const leaves = new Map<number, number>();
+  for (const edge of body.edges) {
+    const from = Number(edge[0]);
+    const at = Number(edge[2]);
+    if (Number.isFinite(from) && Number.isFinite(at)) leaves.set(from, Math.max(leaves.get(from) ?? at, at));
+  }
+  const ended: EndedThread[] = [];
+  body.ids.forEach((id, index) => {
     const runs = body.active[index] ?? [];
     const ends = runs.map((r) => r[1] ?? Number.NaN).filter((r) => Number.isFinite(r));
     const starts = runs.map((r) => r[0] ?? Number.NaN).filter((r) => Number.isFinite(r));
-    if (!ends.length || !starts.length) continue;
+    if (!ends.length || !starts.length) return;
     const last = Math.max(...ends);
-    const id = body.ids[index];
-    if (last < final && id !== undefined) return { index, id, first: Math.min(...starts), last };
-  }
-  return null;
+    const leaving = leaves.get(index);
+    if (last < final && (leaving === undefined || leaving < last))
+      ended.push({ index, id, first: Math.min(...starts), last });
+  });
+  return ended;
+}
+
+/** The ids that end, in the order the page asks about them for a visit's draw: from the draw's own place among them
+ *  onwards, round to the start, at most `count`. */
+export function drawOrder<T>(ended: readonly T[], visit: number, count = ENDED_CHECKS): T[] {
+  const n = ended.length;
+  const start = visitIndex(visit, n);
+  return Array.from({ length: Math.min(count, n) }, (_, k) => ended[(start + k) % n]).filter(
+    (t): t is T => t !== undefined,
+  );
 }
 
 /** The thread that ends and the `count` threads round it, as one answer of the same form (laid out by the home's own

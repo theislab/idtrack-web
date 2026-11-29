@@ -5,7 +5,8 @@
 // and on which terms the answers are given (after the disclaimer of Helmholtz Munich's own notice).
 import { Address, Doc, DocHead, Facts, Section, type DocSection } from "../../components/site/Doc";
 import { Link } from "../../components/ui";
-import { CONTACT, LEGAL_READ, MAKER, PROVIDER, REPRESENTATIVES, RESPONSIBLE, SOURCES } from "../../lib/site/facts";
+import { CONTACT, MAKER, PROVIDER, REPRESENTATIVES, RESPONSIBLE, SOURCES } from "../../lib/site/facts";
+import { UPDATED } from "../../lib/site/dates";
 
 const PROVIDER_LINES = [PROVIDER.name, PROVIDER.form, PROVIDER.street, PROVIDER.city];
 
@@ -28,7 +29,7 @@ function English() {
         <DocHead
           title="Legal notice"
           lede="Who provides IDTrack's web app, and who is responsible for what it says."
-          updated={LEGAL_READ}
+          updated={UPDATED.legal}
           other={{ to: "/legal/de", lang: "de" }}
         />
       }
@@ -152,7 +153,7 @@ function German() {
         <DocHead
           title="Impressum"
           lede="Wer die Web-App von IDTrack anbietet und wer für ihren Inhalt verantwortlich ist."
-          updated={LEGAL_READ}
+          updated={UPDATED.legal}
           lang="de"
           other={{ to: "/legal", lang: "en" }}
         />

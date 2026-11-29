@@ -59,7 +59,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.parse import quote, quote_plus
+from urllib.parse import quote, quote_plus, unquote_to_bytes
 
 from starlette.responses import FileResponse, Response
 
@@ -131,10 +131,13 @@ _FRAME_OF_PATH = {
 FRAME_VARIANT = "{frame}@{route}@{counting}"
 #: The stand-in for a measurement id's stream (the id without ``G-``) in a counting frame, which the server replaces.
 STREAM_SLOT = "IDTRACKSTREAM"
-#: The places in a frame's ``meta`` the server fills: the site's address and the page's canonical path (which it also
-#: writes where a frame's markup quotes it: the page of an address that is no page).
+#: The places in a frame's ``meta`` the server fills: the site's address and the page's canonical path; the second is
+#: also where a frame's markup quotes the address asked for (the page of an address that is no page:
+#: :py:func:`quoted_address`).
 ORIGIN_SLOT = "%ORIGIN%"
 PATH_SLOT = "%PATH%"
+#: A percent sign that starts no escape: an address holding one is quoted as it was sent, as the page quotes it.
+_BARE_PERCENT = re.compile(r"%(?![0-9A-Fa-f]{2})")
 #: How long a client may keep ``/robots.txt`` and ``/sitemap.xml`` before it asks again (they change with a new build
 #: or another set of graphs).
 SITE_TEXT_CACHE = "public, max-age=3600"
@@ -188,6 +191,29 @@ def conversion_preload(organism: str, params: Mapping[str, str], repeated: froze
     query.append(("allow_bridges", "false" if params.get("bridges") == "false" else "true"))
     written = "&".join(f"{_form_encoded(k)}={_form_encoded(v)}" for k, v in query)
     return f"/api/v1/organisms/{quote(organism, safe='')}/convert?{written}"
+
+
+def quoted_address(raw_path: bytes, query: bytes) -> str:
+    """Return the address asked for as the page of an address that is no page quotes it (``NotFound.tsx``).
+
+    Its path and its query, never its fragment (no browser sends one), with their escapes read back where the whole
+    reads as UTF-8 (``/gr%C3%B6%C3%9Fe`` is ``/größe``), else as it was sent: what the page's script quotes from the
+    browser's address (``decodeURIComponent``), so the frame and the page say the same.
+
+    Args:
+        raw_path: The path as it was sent (the ASGI scope's ``raw_path``).
+        query: The query as it was sent, without its ``?``.
+
+    Returns:
+        str: The address quoted.
+    """
+    sent = (raw_path + (b"?" + query if query else b"")).decode("latin-1")
+    if _BARE_PERCENT.search(sent):
+        return sent
+    try:
+        return unquote_to_bytes(sent).decode("utf-8")
+    except UnicodeDecodeError:
+        return sent
 
 
 def frame_of(path: str, *, has_identifier: bool) -> str:
@@ -436,8 +462,9 @@ class Frontend:
         site: str = "",
         canonical: str = "/",
         card: tuple[str, str] | None = None,
+        quoted: str | None = None,
     ) -> Response:
-        sent, packed, digest = self.page(frame, site, canonical, card)
+        sent, packed, digest = self.page(frame, site, canonical, card, quoted)
         coding = "gzip" if accepts_gzip(headers.get("accept-encoding")) else None
         etag = f'"{digest}{"-gzip" if coding else ""}"'
         common = {"Cache-Control": REVALIDATE, "ETag": etag, "Vary": "Accept-Encoding"}
@@ -455,7 +482,12 @@ class Frontend:
         return Response(content=sent, status_code=status, media_type="text/html", headers=common)
 
     def page(
-        self, frame: str | None = None, site: str = "", canonical: str = "/", card: tuple[str, str] | None = None
+        self,
+        frame: str | None = None,
+        site: str = "",
+        canonical: str = "/",
+        card: tuple[str, str] | None = None,
+        quoted: str | None = None,
     ) -> tuple[bytes, bytes, str]:
         """Return ``index.html`` as it is sent: with the answers and the frame written in, compressed, and its tag.
 
@@ -468,18 +500,19 @@ class Frontend:
             site: The site's address for absolute links (``https://host``; empty: links relative to the site).
             canonical: The page's canonical path.
             card: The page's own title and description in place of the frame's (a graph's page), or ``None``.
+            quoted: The address the frame's markup quotes (:py:func:`quoted_address`); ``None``: the canonical path.
 
         Returns:
             tuple[bytes, bytes, str]: The page, its gzip form, and its ``ETag`` digest.
         """
         file = self._page()
         parts = self._frame(frame) if frame is not None else b""
-        key = f"{frame or ''} {site} {canonical}"
+        key = f"{frame or ''} {site} {canonical} {quoted or ''}"
         held = self._pages_sent.get(key)
         if held is None or held[0] != file or held[1] != parts:
             links, markup, meta = json.loads(parts) if parts else ("", "", "")
             markup = markup.replace(BUILD_DOCS_URL, html.escape(self.docs_url))
-            markup = markup.replace(PATH_SLOT, html.escape(canonical))
+            markup = markup.replace(PATH_SLOT, html.escape(canonical if quoted is None else quoted))
             if self.analytics_id:
                 markup = markup.replace(STREAM_SLOT, html.escape(self.analytics_id.removeprefix("G-")))
             sent = file
@@ -514,6 +547,7 @@ class Frontend:
         canonical: str = "/",
         card: tuple[str, str] | None = None,
         preload: str | None = None,
+        quoted: str | None = None,
     ) -> Response:
         """Return the answer for a file of the build.
 
@@ -527,6 +561,8 @@ class Frontend:
             card: For a graph's page: its own title and description.
             preload: For an answer's page: the API's address of its conversion (:py:func:`conversion_preload`), sent as
                 a ``Link`` to fetch it with the document.
+            quoted: For the page of an address that is no page: the address as its frame quotes it
+                (:py:func:`quoted_address`); ``None``: the canonical path.
 
         Returns:
             Response: The file, compressed when the client accepts it, with ``Cache-Control``, ``ETag`` and
@@ -535,7 +571,7 @@ class Frontend:
         relative = target.relative_to(self.root)
         cache = IMMUTABLE if relative.parts[0] == HASHED_FOLDER and len(relative.parts) > 1 else REVALIDATE
         if target == self.index and target.is_file():
-            answered = self._answer_page(headers, status, frame, site, canonical, card)
+            answered = self._answer_page(headers, status, frame, site, canonical, card, quoted)
             if preload is not None and answered.status_code == 200:
                 answered.headers["Link"] = f"<{preload}>; rel=preload; as=fetch; crossorigin"
             return answered

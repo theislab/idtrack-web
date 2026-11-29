@@ -3,13 +3,12 @@
 // IDTrack's graphs hold (its documentation's sources, each with its terms as it states them) may be reused; and how
 // to cite IDTrack (its documentation's citation).
 import { Doc, DocHead, Section, Wide, type DocSection } from "../../components/site/Doc";
-import { writtenDate } from "../../lib/site/dates";
-import { CopyButton, Link, Mono, Prose } from "../../components/ui";
+import { UPDATED, writtenDate } from "../../lib/site/dates";
+import { CopyButton, Disclosure, Link, Mono, Prose } from "../../components/ui";
 import docs from "../../generated/idtrack_docs.json" with { type: "json" };
 import licences from "../../generated/licences.json" with { type: "json" };
 import { IDTRACK_PACKAGE, IDTRACK_SOURCE, SITE_SOURCE } from "../../lib/links";
 import { DATA_TERMS, TERMS_READ } from "../../lib/site/dataTerms";
-import { LEGAL_READ } from "../../lib/site/facts";
 
 const SECTIONS = {
   code: { id: "code", title: "This site's code" },
@@ -38,7 +37,7 @@ export function LicencesPage() {
         <DocHead
           title="Licences"
           lede="On which terms you may reuse what this site holds and sends."
-          updated={LEGAL_READ}
+          updated={UPDATED.licences}
         />
       }
       summary={
@@ -108,35 +107,43 @@ export function LicencesPage() {
           whenever it is built (nothing in it is kept by hand); each licence text is published beside the site&apos;s
           files.
         </p>
-        <Wide label="The packages in the code your browser receives">
-          <table className="doc__table doc__table--pairs">
-            <caption>The packages in the code your browser receives</caption>
-            <thead>
-              <tr>
-                <th scope="col">Package</th>
-                <th scope="col">Version</th>
-                <th scope="col">Licence</th>
-                <th scope="col">Copyright</th>
-              </tr>
-            </thead>
-            <tbody>
-              {software.map((p) => (
-                <tr key={p.name}>
-                  <th scope="row">
-                    <a href={p.url}>{p.name}</a>
-                  </th>
-                  <td>
-                    <Mono>{p.version}</Mono>
-                  </td>
-                  <td>
-                    <a href={p.text}>{p.license}</a>
-                  </td>
-                  <td>{p.copyright.replace(/^Copyright\s*(\(c\)|©)?\s*/i, "") || "In its licence text"}</td>
+        <Disclosure summary={`The ${String(software.length)} packages your browser receives`}>
+          <Wide label="The packages in the code your browser receives">
+            <table className="table doc__table doc__table--pairs">
+              <caption>The packages in the code your browser receives</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Package</th>
+                  <th scope="col">Version</th>
+                  <th scope="col">Licence</th>
+                  <th scope="col">Copyright</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </Wide>
+              </thead>
+              <tbody>
+                {software.map((p) => (
+                  <tr key={p.name}>
+                    <th scope="row">
+                      <a href={p.url}>{p.name}</a>
+                    </th>
+                    <td>
+                      <Mono>{p.version}</Mono>
+                    </td>
+                    <td>
+                      <a href={p.text}>{p.license}</a>
+                    </td>
+                    <td>
+                      {p.copyright
+                        .split("\n")
+                        .map((line) => line.replace(/^Copyright\s*(\(c\)|©)?\s*/i, ""))
+                        .filter(Boolean)
+                        .join("; ") || "In its licence text"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Wide>
+        </Disclosure>
       </Section>
 
       <Section section={SECTIONS.data}>
@@ -147,7 +154,7 @@ export function LicencesPage() {
           (read on {writtenDate(TERMS_READ, "en")}):
         </p>
         <Wide label="The sources of the graphs' data and their terms">
-          <table className="doc__table">
+          <table className="table doc__table">
             <caption>The sources of the graphs&apos; data and their terms</caption>
             <thead>
               <tr>

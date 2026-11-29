@@ -271,6 +271,8 @@ interface Held {
   waiting: number;
   settled: boolean;
   bytes: number;
+  /** An answer the server wrote into the page: its data, readable at once (`preloaded`). */
+  preloaded?: unknown;
 }
 
 const held = new Map<string, Held>();
@@ -323,10 +325,19 @@ export function holdPreloaded(
       waiting: 0,
       settled: true,
       bytes: raw.length,
+      preloaded: data,
     });
     count += 1;
   }
   return count;
+}
+
+/** The data of an answer the server wrote into the page (`path` under the api, `/version`), at once and without a
+ *  request: so that a view's first render already says what the server said (the privacy page's sections, which
+ *  depend on the server's settings); null where the page holds none. */
+export function preloaded<T>(path: string): T | null {
+  const entry = held.get(API_BASE + path);
+  return entry?.preloaded === undefined ? null : (entry.preloaded as T);
 }
 
 holdPreloaded();

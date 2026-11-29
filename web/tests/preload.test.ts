@@ -1,7 +1,7 @@
 // The answers the server writes into the page it sends are held from the start: the views that ask them first are
 // answered without a request of the api, with the text as the api sent it.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, forgetAnswers, holdPreloaded, PRELOAD_ID } from "../src/api/client";
+import { api, forgetAnswers, holdPreloaded, PRELOAD_ID, preloaded } from "../src/api/client";
 
 const limits = JSON.stringify({ batch_max: 1000 });
 
@@ -24,6 +24,14 @@ describe("answers written into the page", () => {
     const answer = await api.organisms();
     expect(answer.raw).toBe(organisms);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("are read at once, before any answer has settled, by the views that need them in their first render", () => {
+    const organisms = JSON.stringify({ organisms: [], names: [] });
+    expect(preloaded("/organisms")).toBeNull();
+    holdPreloaded(page({ "/api/v1/organisms": organisms }));
+    expect(preloaded("/organisms")).toEqual({ organisms: [], names: [] });
+    expect(preloaded("/version")).toBeNull();
   });
 
   it("leave an answer of another form, or another address, to be asked", () => {

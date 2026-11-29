@@ -3,7 +3,7 @@
 // privacy page, the supervisory authority's address from the authority's own site. The English and the German pages
 // both read them from here, so the two never differ.
 
-/** The day every fact below was read from its source (and the legal pages' "Updated"). */
+/** The day every fact below was read from its source (each page's own date, its "Updated", is lib/site/dates.ts). */
 export const LEGAL_READ = "2026-11-28";
 
 export const SOURCES = {

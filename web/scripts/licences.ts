@@ -28,7 +28,7 @@ export interface Licensed {
   description: string;
   /** The package's home page or repository. */
   url: string;
-  /** The first copyright line of its licence text, as written there (empty where the text names none). */
+  /** Every copyright line of its licence text, as written there, one a line (empty where the text names none). */
   copyright: string;
   /** Where the site serves its licence text. */
   text: string;
@@ -52,13 +52,14 @@ export function textFile(name: string): string {
   return `${name.replace(/^@/, "").replace("/", "-")}.txt`;
 }
 
-/** The first line of a licence text that states a copyright ("Copyright" then a sign or a year, or a sign then a
- *  year; never the licence's own words about copyright notices). */
+/** Every line of a licence text that states a copyright ("Copyright" then a sign or a year, or a sign then a year;
+ *  never the licence's own words about copyright notices), each once and in its order, one a line. */
 export function copyrightOf(text: string): string {
-  const line = text
+  const lines = text
     .split(/\r?\n/)
-    .find((l) => /^\s*copyright\s+(\(c\)|©|\d{4})/i.test(l) || /^\s*(\(c\)|©)\s*\d{4}/i.test(l));
-  return line ? line.trim().replace(/\s+/g, " ") : "";
+    .filter((l) => /^\s*copyright\s+(\(c\)|©|\d{4})/i.test(l) || /^\s*(\(c\)|©)\s*\d{4}/i.test(l))
+    .map((l) => l.trim().replace(/\s+/g, " "));
+  return [...new Set(lines)].join("\n");
 }
 
 function url(manifest: { homepage?: string; repository?: string | { url?: string } }, name: string): string {

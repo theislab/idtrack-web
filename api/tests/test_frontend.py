@@ -23,6 +23,7 @@ from idtrack_web_api.frontend import (
     accepts_gzip,
     conversion_preload,
     frame_of,
+    quoted_address,
 )
 
 if TYPE_CHECKING:
@@ -530,3 +531,17 @@ def test_the_frame_of_an_address_that_is_no_page_quotes_it(make_client: Callable
     assert PATH_SLOT not in missing.text
     escaped = web.get("/a%3Cb%3E")
     assert "<p>The address /a&lt;b&gt; ends here.</p>" in escaped.text and "<b>" not in escaped.text
+    # Its query too, as the visitor reads it; the page of a route is quoted nowhere.
+    asked = web.get("/a%20b/?x=1&name=gr%C3%B6%C3%9Fe")
+    assert asked.status_code == 404 and "<p>The address /a b/?x=1&amp;name=größe ends here.</p>" in asked.text
+
+
+def test_an_address_is_quoted_as_the_page_quotes_it() -> None:
+    """Path and query with their escapes read back where the whole reads as UTF-8, else as sent (the page's
+    ``decodeURIComponent``)."""
+    assert quoted_address(b"/gr%C3%B6%C3%9Fe", b"") == "/größe"
+    assert quoted_address(b"/a", b"x=1&y=%3Cz%3E") == "/a?x=1&y=<z>"
+    assert quoted_address(b"/a+b", b"q=a+b") == "/a+b?q=a+b"
+    # An escape that is no UTF-8, or a bare percent sign: the address as it was sent.
+    assert quoted_address(b"/%FF", b"") == "/%FF"
+    assert quoted_address(b"/50%", b"a=%20") == "/50%?a=%20"

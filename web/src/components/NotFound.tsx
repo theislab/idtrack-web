@@ -1,31 +1,37 @@
 // The page of an address that is not a page of IDTrack (served with 404), and the figure every "no such" state shares
 // (an address, a graph the server does not hold). Once the graph in view's lineages are read (`GET .../lineages`, a
-// size the server holds ready), the page shows a real thread that ends: the first id of the answer whose history stops
-// before the graph's last release (lib/site/endedThread.ts), drawn with the threads round it, and the sentence names
-// it ("Like ENSG…, last seen in Ensembl 59, …") with a way to its history. Without script, while the lineages are read
-// or where they cannot be, the site's one figure of an ended line (lib/site/motif.ts) and its sentence stand instead:
-// no id is named that the server did not send. Where the address's last part reads as an identifier, one line offers
-// to convert it; then the way back: the site's four sections as the masthead names them (A list and Names are Convert's
+// size the server holds ready), the page shows a real thread that ends: an id whose history ends before the graph's
+// last release with no successor (lib/site/endedThread.ts), drawn by the visit's draw among all such ids of the
+// answer and named only once IDTrack's answer from its last release agrees (`no_conversion`), with the threads round
+// it on the plates' one rule: its id and the way to its history stand in the plate's gutter, and the sentence likens
+// the address to it ("Like ENSG…, last seen in Ensembl 59, …"). Without script, while the lineages are read or where
+// they cannot be, the site's one figure of an ended line (lib/site/motif.ts) and its sentence stand instead: no id is
+// named that the server did not send. Where the address's last part reads as an identifier, one line offers to
+// convert it; then the way back: the site's four sections as the masthead names them (A list and Names are Convert's
 // own tabs), each link carrying the organism in view as every link of the shell does. Before any script has run the
 // server sends this page as its frame (src/prerender.tsx), the address written in by the server: the title, the
 // sentence, the figure of an ended line and the way back.
 import "../styles/notfound.css";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import { layoutLineages, type LineageLayout } from "../lib/explore/lineageLayout";
+import { nextVisit } from "../lib/hero/visit";
 import { reducedMotion } from "../lib/motion";
 import { useOrganisms } from "../lib/organisms";
 import { organismName } from "../lib/organismNames";
-import { href } from "../lib/router";
-import { endedThread, ENDED_LIMIT, roundThread, type EndedThread } from "../lib/site/endedThread";
+import { href, useLocation } from "../lib/router";
+import { drawOrder, endedThreads, ENDED_LIMIT, roundThread, type EndedThread } from "../lib/site/endedThread";
 import { MOTIF_ENDED as E, MOTIF_LINES, MOTIF_VIEW } from "../lib/site/motif";
 import { useRequest } from "../lib/useRequest";
+import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { ReleaseTicks } from "./figure/axis";
+import { ruleSpan } from "./figure/gutter";
+import type { LegendEntry } from "./figure/Legend";
 import { Plate } from "./figure/Plate";
 import { releaseScale } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
 import { readInks, watchTheme } from "./figure/canvas";
-import { createStrip, flatFrame, placer } from "./explore/field";
+import { createStrip, flatFrame, placer, type Strip } from "./explore/field";
 import { Link, Mono } from "./ui";
 
 const SECTIONS: [string, string][] = [
@@ -62,21 +68,32 @@ function identifierIn(path: string): string | null {
   return last.length >= 3 && /\p{L}/u.test(last) && /\p{N}/u.test(last) && !/\s/.test(last) ? last : null;
 }
 
-/** The address as the visitor typed it: its escapes read back (`/gr%C3%B6%C3%9Fe` is `/größe`), where they read. */
-function asTyped(path: string): string {
+/** The address as the visitor reads it: its escapes read back (`/gr%C3%B6%C3%9Fe` is `/größe`), where they read. */
+function asTyped(address: string): string {
   try {
-    return decodeURIComponent(path);
+    return decodeURIComponent(address);
   } catch {
-    return path;
+    return address;
   }
+}
+
+/** The address quoted: its path and its query as the visitor reads them, never its fragment (the server writes the
+ *  same into the frame it sends, frontend.py). */
+function useQuoted(path: string): string {
+  // Read the location here too, so that the quote follows a change of the address's query.
+  useLocation();
+  const query = typeof window === "undefined" || path !== window.location.pathname ? "" : window.location.search;
+  return asTyped(path + query);
 }
 
 /** The strip's height and its room round the threads, px (a phone's: `PHONE_H`). */
 const STRIP_H = 128;
 const PHONE_H = 88;
 const PAD = 8;
-/** The release rule's room under the strip, px. */
+/** The release rule's room under the strip, px, without its row of years. */
 const RULE_H = 26;
+/** The reveal of the strip from the left, once (ms). */
+const REVEAL_MS = 900;
 
 interface Ended {
   organism: string;
@@ -86,96 +103,223 @@ interface Ended {
   index: number;
 }
 
-/** The thread that ends, of the graph in view, read from its lineages (shared with every page that asks the same
- *  answer): null while they are read, where they cannot be, or where no id of them ends before the last release. */
+/** The thread that ends, of the graph in view: the ids of its lineages whose history ends (shared with every page
+ *  that asks the same answer), taken in the visit's draw's order, the first that IDTrack also answers with no
+ *  conversion from its last release; null while they are read and asked, where they cannot be, or where none of the
+ *  ids asked ends in IDTrack's answer too. */
 function useEndedThread(): Ended | null {
   const { current } = useOrganisms();
   const organism = current?.organism ?? null;
+  const [visit] = useState(nextVisit);
   const lineages = useRequest(
     organism === null ? null : `lineages|${organism}|${String(ENDED_LIMIT)}`,
     (signal, fresh) => api.lineages(organism ?? "", ENDED_LIMIT, { signal, fresh }),
   );
-  const body = lineages.state === "done" ? lineages.answer.data : null;
+  const body = lineages.state === "done" && lineages.answer.data.organism === organism ? lineages.answer.data : null;
+  const order = useMemo(() => (body ? drawOrder(endedThreads(body), visit) : []), [body, visit]);
+  const checked = useRequest(
+    body && order.length ? `ended|${body.organism}|${body.content_digest}|${String(visit)}` : null,
+    async (signal, fresh) => {
+      for (const thread of order) {
+        const answer = await api.convert(
+          body?.organism ?? "",
+          { identifier: thread.id, from_release: thread.last },
+          { signal, fresh },
+        );
+        if (answer.data.status === "no_conversion") return { ...answer, data: thread };
+      }
+      throw new Error("No id asked ends in IDTrack's answer too.");
+    },
+  );
+  const thread = checked.state === "done" ? checked.answer.data : null;
   return useMemo(() => {
-    if (!body || organism === null || body.organism !== organism) return null;
-    const thread = endedThread(body);
-    if (!thread) return null;
+    if (!body || !thread) return null;
     const round = roundThread(body, thread);
-    return { organism, thread, layout: layoutLineages(round.body), index: round.index };
-  }, [body, organism]);
+    return { organism: body.organism, thread, layout: layoutLineages(round.body), index: round.index };
+  }, [body, thread]);
 }
 
-/** The thread that ends among those round it: the strip of the field (components/explore/field.ts, a 2D canvas, shown
- *  from the left once), the thread in `--thread-3` and the others in the context's ink, a cap at its last release, the
- *  release rule under them; set in a plate that signs its request. */
+/** The Key's two marks, as the strip draws them: the thread that ends (3 px of ink, its cap at its last release) and a
+ *  thread round it (a hairline of the context's ink). */
+const KEY: LegendEntry[] = [
+  {
+    key: "ended",
+    swatch: (
+      <svg className="fig-swatch" width={30} height={16} viewBox="0 0 30 16" aria-hidden="true" focusable="false">
+        <line className="notfound__key-ended" x1={2} x2={22} y1={8} y2={8} />
+        <line className="notfound__end" x1={22} x2={22} y1={2} y2={14} />
+      </svg>
+    ),
+    text: "The id that ends, through its active releases to its last, with no successor",
+  },
+  {
+    key: "context",
+    swatch: (
+      <svg className="fig-swatch" width={30} height={16} viewBox="0 0 30 16" aria-hidden="true" focusable="false">
+        <line className="notfound__key-context" x1={2} x2={28} y1={8} y2={8} />
+      </svg>
+    ),
+    text: "Another gene id of the graph, beside it in the lineages",
+  },
+];
+
+/** The thread that ends among those round it, on the plates' one rule (`ruleSpan`): the strip of the field
+ *  (components/explore/field.ts, a 2D canvas the size of its box at every pixel density), the thread in `--thread-3` and
+ *  the others in the context's ink, a cap at its last release; in the gutter at the thread's height its id and the way
+ *  to its history (above the strip on a phone); the release rule with its row of years under them; set in a plate
+ *  that signs its request. The canvas is made once for the thread and resized in place, and the strip is shown from
+ *  the left once, 900 ms, when it is first painted. */
 function EndedFigure({ ended }: { ended: Ended }) {
-  const { ref: measure, width } = useWidth<HTMLDivElement>(960);
+  const { ref: measure, width: measured } = useWidth<HTMLDivElement>(960);
+  const width = Math.max(240, measured);
   const host = useRef<HTMLDivElement>(null);
   const cap = useRef<SVGLineElement>(null);
-  const phone = width < 640;
+  const strip = useRef<Strip | null>(null);
+  const { gutter, x0: plotX } = ruleSpan(width);
+  const phone = gutter === 0;
+  const plotW = width - plotX;
   const h = phone ? PHONE_H : STRIP_H;
   const { layout, index, thread, organism } = ended;
-  const frame = flatFrame(PAD, Math.max(PAD + 1, width - PAD), PAD, h - PAD);
   const n = layout.releases.length;
-  const k = layout.releases.indexOf(thread.last);
-  const share = n > 1 ? k / (n - 1) : 0;
-  const end = placer(frame)(share, layout.y[index * n + k] ?? 0);
-  // The rule's releases at the strip's places (the strip spaces its releases evenly, end to end).
-  const step = (frame.near.x - frame.far.x) / Math.max(1, n - 1);
-  const scale = releaseScale(layout.releases, frame.far.x - step / 2, frame.far.x - step / 2 + n * step);
+  const step = plotW / Math.max(1, n);
+  const frame = useMemo(
+    () => flatFrame(plotX + step / 2, plotX + plotW - step / 2, PAD, h - PAD),
+    [plotX, plotW, step, h],
+  );
+  const place = placer(frame);
+  const at = (release: number) => {
+    const k = Math.max(0, layout.releases.indexOf(release));
+    return place(n > 1 ? k / (n - 1) : 0, layout.y[index * n + k] ?? 0);
+  };
+  const end = at(thread.last);
+  const start = at(thread.first);
+  const scale = releaseScale(layout.releases, 0, plotW);
+  const years = useYearRow(layout.releases, plotW);
+  // What the strip's effect reads when it runs (the size it is first painted at, where its reveal reaches the cap).
+  const reached = Math.min(1, Math.max(0, end.x / width));
+  const size = useRef({ width, h, frame, reached });
+  useLayoutEffect(() => {
+    size.current = { width, h, frame, reached };
+  });
+  // The canvas and its strip, once for the thread: painted at once, then shown from the left once (and the cap with
+  // the reveal when it reaches it).
   useLayoutEffect(() => {
     const element = host.current;
-    if (!element || width < 2) return;
+    if (!element) return;
     const canvas = document.createElement("canvas");
     canvas.className = "notfound__canvas";
     canvas.setAttribute("aria-hidden", "true");
     element.prepend(canvas);
     const reduced = reducedMotion();
-    const strip = createStrip(canvas, layout, { reduced, strong: [index], tone: "context" });
-    strip.setColours(readInks(element));
-    strip.resize(width, h, flatFrame(PAD, Math.max(PAD + 1, width - PAD), PAD, h - PAD));
-    // The cap stands when the strip's reveal from the left reaches it (the reveal's 900 ms), once.
-    const capAnimation =
-      reduced || typeof cap.current?.animate !== "function"
-        ? null
-        : cap.current.animate([{ opacity: 0 }, { opacity: 1 }], {
-            delay: 900 * share,
+    const animations: Animation[] = [];
+    const reveal = () => {
+      if (reduced || typeof canvas.animate !== "function") return;
+      const { reached } = size.current;
+      animations.push(
+        canvas.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], {
+          duration: REVEAL_MS,
+          easing: "linear",
+          fill: "backwards",
+        }),
+      );
+      const line = cap.current;
+      if (line && typeof line.animate === "function")
+        animations.push(
+          line.animate([{ opacity: 0 }, { opacity: 1 }], {
+            delay: REVEAL_MS * reached,
             duration: 160,
             fill: "backwards",
-          });
+          }),
+        );
+    };
+    let first = true;
+    const made = createStrip(canvas, layout, {
+      reduced: true,
+      strong: [index],
+      tone: "context",
+      painted: () => {
+        if (!first) return;
+        first = false;
+        reveal();
+      },
+    });
+    strip.current = made;
+    made.setColours(readInks(element));
+    made.resize(size.current.width, size.current.h, size.current.frame);
     const stopTheme = watchTheme(() => {
-      strip.setColours(readInks(element));
+      made.setColours(readInks(element));
     });
     return () => {
       stopTheme();
-      capAnimation?.cancel();
-      strip.destroy();
+      for (const a of animations) a.cancel();
+      made.destroy();
+      strip.current = null;
       canvas.remove();
     };
-  }, [layout, index, width, h, share]);
+  }, [layout, index]);
+  // A change of width or height resizes the strip in place: painted again at once, never shown again.
+  useLayoutEffect(() => {
+    strip.current?.resize(width, h, frame);
+  }, [width, h, frame]);
   const others = layout.ids.length - 1;
+  const history = (
+    <Link
+      to={href("/convert", { organism, id: thread.id, from: String(thread.last) })}
+      className="notfound__history"
+      label={`Its history: ${thread.id}`}
+    >
+      Its history
+    </Link>
+  );
+  // The gutter's label stands at the thread's height at its first release, inside the strip.
+  const labelTop = Math.min(Math.max(0, start.y - 8), h - 40);
   return (
     <Plate
       className="notfound__plate"
       claim={
         <>
-          <Mono>{thread.id}</Mono> among {String(others)} gene ids of the <em>{organismName(organism)}</em> graph
+          An ended id among {String(others)} <em>{organismName(organism)}</em> gene ids
         </>
       }
       request={`GET /api/v1/organisms/${organism}/lineages?limit=${String(ENDED_LIMIT)}`}
-      summary={`${thread.id}, active from release ${String(thread.first)} to ${String(thread.last)}, drawn among the ${String(others)} gene ids beside it in the graph's lineages; the graph runs to release ${String(layout.releases[n - 1] ?? thread.last)}.`}
+      legend={KEY}
+      summary={`${thread.id}, active from release ${String(thread.first)} to ${String(thread.last)}, with no successor, drawn among the ${String(others)} gene ids beside it in the graph's lineages; the graph runs to release ${String(layout.releases[n - 1] ?? thread.last)}.`}
       rule={
-        // The rule carries no row of years: on this first screen the dates would add numbers (they never do).
-        <svg className="notfound__rule" width={width} height={RULE_H} aria-hidden="true" focusable="false">
-          <ReleaseTicks scale={scale} y={2} releases={layout.releases} bounds={[0, width]} />
+        <svg
+          className="notfound__rule"
+          width={width}
+          height={RULE_H + YEAR_ROW}
+          viewBox={`0 0 ${String(width)} ${String(RULE_H + YEAR_ROW)}`}
+          aria-hidden="true"
+          focusable="false"
+        >
+          <g transform={`translate(${String(plotX)},0)`}>
+            <ReleaseTicks scale={scale} y={2} releases={layout.releases} bounds={[0, plotW]} years={years} />
+          </g>
         </svg>
       }
     >
       <div ref={measure} className="notfound__drawing">
+        {phone ? (
+          <p className="notfound__lane">
+            <span className="mono notfound__lane-id" aria-hidden="true">
+              {thread.id}
+            </span>
+            {history}
+          </p>
+        ) : null}
         <div ref={host} className={`notfound__strip${phone ? " notfound__strip--small" : ""}`}>
           <svg className="notfound__marks" width={width} height={h} aria-hidden="true" focusable="false">
             <line ref={cap} className="notfound__end" x1={end.x} x2={end.x} y1={end.y - 6} y2={end.y + 6} />
           </svg>
+          {phone ? null : (
+            <p className="notfound__lane notfound__lane--gutter" style={{ top: labelTop, width: gutter - 24 }}>
+              <span className="mono notfound__lane-id" aria-hidden="true">
+                {thread.id}
+              </span>
+              {history}
+            </p>
+          )}
         </div>
       </div>
     </Plate>
@@ -183,27 +327,25 @@ function EndedFigure({ ended }: { ended: Ended }) {
 }
 
 /** The sentence of the page: with a thread that ends, it is named; else the address is likened to one. */
-function Sentence({ path, ended }: { path: string; ended: Ended | null }) {
+function Sentence({ address, ended }: { address: string; ended: Ended | null }) {
   if (!ended)
     return (
       <p className="lede">
-        The address <Mono>{asTyped(path)}</Mono> leads to no page of IDTrack. Like an identifier at its last release, it
-        ends here.
+        The address <Mono>{address}</Mono> leads to no page of IDTrack. Like an identifier at its last release, it ends
+        here.
       </p>
     );
-  const { thread, organism } = ended;
+  const { thread } = ended;
   return (
     <p className="lede notfound__sentence">
-      Like <Mono>{thread.id}</Mono>, last seen in Ensembl <Mono>{thread.last}</Mono>, the address{" "}
-      <Mono>{asTyped(path)}</Mono> ends here.{" "}
-      <Link to={href("/convert", { organism, id: thread.id, from: String(thread.last) })} className="notfound__history">
-        Its history
-      </Link>
+      Like <Mono>{thread.id}</Mono>, last seen in Ensembl <Mono>{thread.last}</Mono>, the address <Mono>{address}</Mono>{" "}
+      ends here.
     </p>
   );
 }
 
 export function NotFound({ path }: { path: string }) {
+  const address = useQuoted(path);
   const identifier = identifierIn(path);
   const ended = useEndedThread();
   const { current } = useOrganisms();
@@ -212,7 +354,7 @@ export function NotFound({ path }: { path: string }) {
     <div className="page notfound">
       <header className="page-head notfound__head">
         <h1>No such page</h1>
-        <Sentence path={path} ended={ended} />
+        <Sentence address={address} ended={ended} />
         {identifier ? (
           <p className="notfound__offer">
             <Link to={href("/convert", { ...keep, id: identifier })}>

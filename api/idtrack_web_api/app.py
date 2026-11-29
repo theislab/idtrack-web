@@ -55,6 +55,7 @@ from idtrack_web_api.frontend import (
     conversion_preload,
     frame_of,
     prefers_html,
+    quoted_address,
     robots_txt,
     sitemap_xml,
 )
@@ -1829,6 +1830,19 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
     return app
 
 
+def _sent_path(request: Request) -> bytes:
+    """Return the path as the client sent it (its escapes kept), for the page that quotes it.
+
+    Args:
+        request: The request.
+
+    Returns:
+        bytes: The ASGI scope's ``raw_path``, else the decoded path encoded.
+    """
+    raw = request.scope.get("raw_path")
+    return raw if isinstance(raw, bytes) and raw else request.url.path.encode()
+
+
 def _serve_frontend(
     app: FastAPI,
     root: Path,
@@ -1946,6 +1960,7 @@ def _serve_frontend(
                 canonical=canonical,
                 card=card,
                 preload=None if asked is None else conversion_preload(asked, params, repeated),
+                quoted=None if page else quoted_address(_sent_path(request), request.scope.get("query_string", b"")),
             )
         msg = "not_found"
         raise ApiError(msg, f"There is no file /{path}.")

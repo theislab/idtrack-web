@@ -1,15 +1,16 @@
 // The accessibility statement, in English (/accessibility) and German (/accessibility/de): on its cover the standard
 // aimed at, how far the site meets it (lib/site/accessibility.ts `standing`, from the list of shortfalls alone) and
-// that a barrier is to be reported; then the same in full, what is known not to meet it (lib/site/accessibility.ts, each with its criterion, and what the
-// site does not offer), how it is tested (what the end-to-end suite checks, nothing more: one line that opens to the
-// four ways), how to report a barrier, and the arbitration board.
+// that a barrier is to be reported; then the same in full, what is known not to meet it (lib/site/accessibility.ts,
+// each with its criterion, and what the site does not offer), how it is tested (what the end-to-end suite checks and
+// the reviews: one line that opens to the four ways), how to report a barrier, and the arbitration board.
 import { Doc, DocHead, Section, type DocSection } from "../../components/site/Doc";
 import { Disclosure, Link } from "../../components/ui";
 import { SHORTFALLS, standing } from "../../lib/site/accessibility";
-import { CONTACT, LEGAL_READ, PROVIDER } from "../../lib/site/facts";
+import { CONTACT, PROVIDER } from "../../lib/site/facts";
+import { UPDATED } from "../../lib/site/dates";
 
-/** The day of the last review of the site's accessibility by people (the lenses of the site's reviews). */
-const REVIEWED = { en: "28 November 2026", de: "28. November 2026" } as const;
+/** The day of the last review of every page, accessibility among its lenses. */
+const REVIEWED = { en: "29 November 2026", de: "29. November 2026" } as const;
 
 const EN = {
   status: { id: "status", title: "How far the site meets the standard" },
@@ -27,7 +28,7 @@ function English() {
         <DocHead
           title="Accessibility"
           lede="How IDTrack's web app meets accessibility, and how to report a barrier."
-          updated={LEGAL_READ}
+          updated={UPDATED.accessibility}
           other={{ to: "/accessibility/de", lang: "de" }}
         />
       }
@@ -53,7 +54,8 @@ function English() {
             </li>
           ))}
           <li>
-            The figures are drawings: each fact they show is also in words or a table beside them, not their shape.
+            The home page&apos;s picture names a release&apos;s counts to a mouse only; the same counts are on each
+            organism&apos;s History tab. Every other figure&apos;s facts are also given in words or a table beside it.
           </li>
           <li>The pages are in English; the legal notice, the privacy page and this statement are also in German.</li>
           <li>There is no explanation of the site in Easy Language (Leichte Sprache) or German Sign Language.</li>
@@ -62,7 +64,7 @@ function English() {
       </Section>
 
       <Section section={EN.tested}>
-        <Disclosure summary="Automatically, by keyboard, at every size, and by people">
+        <Disclosure summary="Automatically, by keyboard, at every size, and in reviews">
           <p>
             <strong>Automatically, at every change.</strong> The end-to-end tests run every page and every state they
             reach (an answer, a list, a refusal, a page that does not exist, these pages, the notice that asks about
@@ -82,12 +84,12 @@ function English() {
             1024 px, and of 200 % on one 1440 by 900 px), and at 768, 1024 and 2560 px wide. The notice about counting
             visits is checked at seven sizes from 320 by 568 to 1440 by 900 px to cover none of the home page&apos;s
             words, its two links and its caption. A focused control of the header keeps its outline in forced colours.
-            Under reduced motion every motion takes no time and the home page&apos;s pictures are still; that is seen in
+            Under reduced motion every motion takes no time and the home page&apos;s picture is still; that is seen in
             reviews, not checked by a test.
           </p>
           <p>
-            <strong>By people.</strong> Reviews of every page under several lenses, accessibility among them, the last
-            on {REVIEWED.en}; what they found is repaired or listed below.
+            <strong>In reviews.</strong> Every page is reviewed under several lenses, accessibility among them, the last
+            on {REVIEWED.en}; what they find is repaired or listed above.
           </p>
         </Disclosure>
       </Section>
@@ -130,7 +132,7 @@ function German() {
         <DocHead
           title="Barrierefreiheit"
           lede="Wie barrierefrei die Web-App von IDTrack ist, und wie Sie eine Barriere melden."
-          updated={LEGAL_READ}
+          updated={UPDATED.accessibility}
           lang="de"
           other={{ to: "/accessibility", lang: "en" }}
         />
@@ -157,8 +159,9 @@ function German() {
             </li>
           ))}
           <li>
-            Die Abbildungen sind Zeichnungen: Jede ihrer Tatsachen steht auch in Worten oder einer Tabelle, nicht ihre
-            Gestalt.
+            Das Bild der Startseite nennt die Zahlen eines Releases nur einer Maus; dieselben Zahlen stehen im Reiter
+            History jedes Organismus. Die Tatsachen jeder anderen Abbildung stehen auch in Worten oder einer Tabelle
+            neben ihr.
           </li>
           <li>
             Die Seiten sind auf Englisch; Impressum, Datenschutzerklärung und diese Erklärung gibt es auch auf Deutsch.
@@ -169,7 +172,7 @@ function German() {
       </Section>
 
       <Section section={DE.tested}>
-        <Disclosure summary="Automatisch, mit der Tastatur, bei jeder Größe und durch Menschen">
+        <Disclosure summary="Automatisch, mit der Tastatur, bei jeder Größe und in Reviews">
           <p>
             <strong>Automatisch, bei jeder Änderung.</strong> Die End-to-End-Tests rufen jede Seite und jeden Zustand
             auf, den sie erreichen (eine Antwort, eine Liste, eine Ablehnung, eine Seite, die es nicht gibt, diese
@@ -192,12 +195,12 @@ function German() {
             Breite. Der Hinweis zum Zählen von Besuchen wird bei sieben Größen von 320 × 568 bis 1440 × 900 px darauf
             geprüft, dass er nichts von den Worten der Startseite, ihren zwei Links und ihrer Bildunterschrift verdeckt.
             Ein fokussiertes Bedienelement der Kopfzeile behält seinen Rahmen in erzwungenen Farben. Bei reduzierter
-            Bewegung dauert jede Bewegung keine Zeit, und die Bilder der Startseite stehen still; das wird in Reviews
+            Bewegung dauert jede Bewegung keine Zeit, und das Bild der Startseite steht still; das wird in Reviews
             gesehen, nicht von einem Test geprüft.
           </p>
           <p>
-            <strong>Durch Menschen.</strong> Reviews jeder Seite unter mehreren Blickwinkeln, darunter Barrierefreiheit,
-            zuletzt am {REVIEWED.de}; was sie fanden, ist behoben oder unten genannt.
+            <strong>In Reviews.</strong> Jede Seite wird unter mehreren Blickwinkeln geprüft, darunter Barrierefreiheit,
+            zuletzt am {REVIEWED.de}; was sie finden, wird behoben oder oben genannt.
           </p>
         </Disclosure>
       </Section>

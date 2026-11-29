@@ -101,18 +101,17 @@
   }
 }
 
-/* From 1180 px the document is two columns: the cover and the text at the left, the list of sections at the right of
-   both, from the cover's top, staying in view. */
+/* From 1180 px the document stands on the page's twelve columns: the cover and the text from the first (at the text's
+   measure), the list of sections in columns 10 to 12, from the cover's top, staying in view. */
 @media (min-width: 1180px) {
   .doc {
     display: grid;
-    grid-template-columns: minmax(0, 44rem) 15rem;
-    justify-content: space-between;
-    column-gap: var(--space-8);
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+    column-gap: var(--grid-gap);
   }
 
   .doc__cover {
-    grid-column: 1;
+    grid-column: 1 / span 8;
     grid-row: 1;
   }
 
@@ -121,7 +120,7 @@
   }
 
   .doc__contents {
-    grid-column: 2;
+    grid-column: 10 / span 3;
     grid-row: 1 / span 2;
     position: sticky;
     top: calc(var(--masthead-height) + var(--space-5));
@@ -136,7 +135,7 @@
   }
 
   .doc__text {
-    grid-column: 1;
+    grid-column: 1 / span 8;
     grid-row: 2;
   }
 }
@@ -174,12 +173,12 @@
   gap: var(--space-2);
 }
 
-/* The document's summary on its cover: what matters most, in a few lines at the text's measure (its rule in ink: a
-   hue would claim a meaning it does not carry). */
+/* The document's summary on its cover: what matters most, in a few lines at the text's measure, its text at the
+   column's edge under a rule (no indent; the rule neutral: a hue would claim a meaning it does not carry). */
 .doc__summary {
   max-width: 44rem;
-  border-left: 3px solid var(--ink-1);
-  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  border-top: 1px solid var(--line-strong);
+  padding-top: var(--space-4);
   display: grid;
   gap: var(--space-2);
 }
@@ -228,53 +227,32 @@
   display: grid;
 }
 
-/* A table of the document (the browser's storage, the data's terms, the software received). */
-.doc__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-}
-
+/* A table of the document (the browser's storage, the data's terms, the software received): the site's one table
+   style (app.css, "Tables"), its caption at the column's edge, a row's head in the voice of a label. */
 .doc__table caption {
-  text-align: left;
-  color: var(--ink-3);
-  padding-bottom: var(--space-2);
+  padding: 0 0 var(--space-2);
 }
 
-.doc__table th,
-.doc__table td {
-  text-align: left;
-  vertical-align: top;
-  padding: var(--space-2) var(--space-3) var(--space-2) 0;
-  border-top: 1px solid var(--line);
+.doc__table td,
+.doc__table th {
   line-height: var(--leading-caption);
 }
 
-/* A row's head (the key, the package, the source) in the voice of a label, not the browser's bold. */
 .doc__table tbody th {
   font-weight: var(--weight-medium);
 }
 
 /* A key of the browser's storage breaks only after its hyphens and colons (where the page marks it), never inside a
    word; from a tablet's width up it stays on one line. */
-.doc__key .mono {
+.doc__table .doc__key .mono {
   overflow-wrap: normal;
+  white-space: normal;
 }
 
 @media (min-width: 640px) {
   .doc__key {
     white-space: nowrap;
   }
-}
-
-.doc__table thead th {
-  color: var(--ink-3);
-  font-weight: var(--weight-medium);
-  border-top: 0;
-}
-
-.doc__table tbody tr:last-child > * {
-  border-bottom: 1px solid var(--line);
 }
 
 .doc__scroll {
@@ -318,15 +296,39 @@
   }
 
   .doc__table tbody th,
-  .doc__table tbody td,
-  .doc__table tbody tr:last-child > * {
+  .doc__table tbody td {
     padding: 0;
     border: 0;
   }
+}
 
-  .doc__table tbody tr:last-child {
-    border-bottom: 1px solid var(--line);
-  }
+/* A document's folds (its sections' list on a phone, the accessibility statement's tests, the licences' software)
+   begin with the site's chevron, pointing down while open, as every fold of the site does, never with the browser's
+   own marker. */
+.doc summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.doc summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-right: 1.5px solid var(--ink-3);
+  border-bottom: 1.5px solid var(--ink-3);
+  transform: rotate(-45deg);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.doc details[open] > summary::before {
+  transform: rotate(45deg);
 }
 
 /* A fold of a document (the accessibility statement's tests): one line under a hairline, its text below it. */

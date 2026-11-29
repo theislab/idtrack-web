@@ -8,15 +8,18 @@
 // the frame the server sends before any script has run is drawn for the server's own settings (`facts`, given by the
 // build for each: src/prerender.tsx), so a reader without script reads the same.
 import { createContext, use, type ReactNode } from "react";
+import { preloaded } from "../../api/client";
 import type { VersionResponse } from "../../api/types";
 import { Address, Doc, DocHead, Section, Wide, type DocSection } from "../../components/site/Doc";
 import { Link, Mono } from "../../components/ui";
 import { useOrganisms } from "../../lib/organisms";
-import { AUTHORITY, DATA_PROTECTION_OFFICER, LEGAL_READ, PROVIDER, SOURCES } from "../../lib/site/facts";
+import { AUTHORITY, DATA_PROTECTION_OFFICER, PROVIDER, SOURCES } from "../../lib/site/facts";
+import { UPDATED } from "../../lib/site/dates";
 import { storedHere } from "../../lib/site/storage";
 
 /** What this server says of itself that the page states: the measurement id it counts visits with (`null`: none) and
- *  how visitors reach it over https (`null`: not stated); `undefined` while the server has not said. */
+ *  how visitors reach it over https (`null`: not stated); `undefined` where the server has not said (the page holds
+ *  no answer of its `/version`). */
 export interface ServerFacts {
   analytics: string | null | undefined;
   route: VersionResponse["https_route"] | undefined;
@@ -27,7 +30,9 @@ const GivenFactsContext = createContext<ServerFacts | null>(null);
 
 function useServer(): ServerFacts {
   const given = use(GivenFactsContext);
-  const { version } = useOrganisms();
+  // The server's word as it wrote it into the page, until the shell has read it: the first render already draws the
+  // page the server drew, so nothing changes when the script takes over.
+  const version = useOrganisms().version ?? preloaded<VersionResponse>("/version");
   if (given) return given;
   return version
     ? { analytics: version.analytics_id ?? null, route: version.https_route ?? null }
@@ -54,12 +59,8 @@ function StorageTable({ lang }: { lang: "en" | "de" }) {
   const kept = storedHere(analytics);
   return (
     <Wide label={de ? "Tabelle der im Browser gespeicherten Schlüssel" : "The table of the keys kept in your browser"}>
-      <table className="doc__table doc__table--pairs">
-        <caption>
-          {de
-            ? "Was die Website in Ihrem Browser speichert (nichts davon wird gesendet)"
-            : "What the site keeps in your browser (none of it is sent anywhere)"}
-        </caption>
+      <table className="table doc__table doc__table--pairs">
+        <caption>{de ? "Was die Website in Ihrem Browser speichert" : "What the site keeps in your browser"}</caption>
         <thead>
           <tr>
             <th scope="col">{de ? "Schlüssel" : "Key"}</th>
@@ -253,21 +254,22 @@ function Summary({ lang }: { lang: "en" | "de" }) {
 }
 
 /** Where a visitor's address is kept besides the API, by the server's own word: Caddy's log, and the institute's
- *  reverse proxy where one stands in front. */
+ *  reverse proxy where one stands in front; where the server does not say (or has not yet said) how it is reached,
+ *  both, as the certificate's sentence says. */
 function ProxyToo({ lang }: { lang: "en" | "de" }) {
   const { route } = useServer();
   if (lang === "de")
     return route === "behind_proxy" ? (
       <>Gespeichert wird sie in Caddys Protokoll oben und vom Reverse Proxy von Helmholtz Munich nach dessen Regeln.</>
-    ) : route === undefined ? (
+    ) : route == null ? (
       <>Gespeichert wird sie in Caddys Protokoll oben und, wo einer vor Caddy steht, vom Reverse Proxy des Instituts.</>
     ) : (
       <>Caddys Protokoll oben ist der einzige Ort, an dem sie gespeichert wird.</>
     );
   return route === "behind_proxy" ? (
-    <>It is kept in Caddy&apos;s log above and by Helmholtz Munich&apos;s reverse proxy, by the proxy&apos;s rules.</>
-  ) : route === undefined ? (
-    <>It is kept in Caddy&apos;s log above and, where one stands in front of Caddy, by the institute&apos;s proxy.</>
+    <>it is kept in Caddy&apos;s log above and by Helmholtz Munich&apos;s reverse proxy, by the proxy&apos;s rules.</>
+  ) : route == null ? (
+    <>it is kept in Caddy&apos;s log above and, where one stands in front of Caddy, by the institute&apos;s proxy.</>
   ) : (
     <>Caddy&apos;s log above is the one place it is kept.</>
   );
@@ -418,7 +420,7 @@ function English() {
         <DocHead
           title="Privacy"
           lede="What IDTrack's web app processes, why, for how long, and whom to ask."
-          updated={LEGAL_READ}
+          updated={UPDATED.privacy}
           other={{ to: "/privacy/de", lang: "de" }}
         />
       }
@@ -464,7 +466,8 @@ function English() {
         <Certificate lang="en" />
         <p>
           The legal basis is Art. 6(1)(f) GDPR: Helmholtz Munich&apos;s legitimate interest in delivering the site
-          securely and reliably.
+          securely and reliably. You are not obliged to provide these data, but without them the site cannot be
+          delivered to you. No decision about you is made by automated means, profiling included (Art. 22 GDPR).
         </p>
       </Section>
 
@@ -492,8 +495,9 @@ function English() {
 
       <Section section={EN.browser}>
         <p>
-          The site itself sets no cookie. It keeps a few choices and drafts in your browser&apos;s storage, and never
-          sends them anywhere:
+          The site itself sets no cookie. It keeps a few choices and drafts in your browser&apos;s storage, where the
+          pages read them; of them only the organism kept is sent again, to this server alone, as part of the addresses
+          a page asks (it names the graph shown):
         </p>
         <StorageTable lang="en" />
         <p>
@@ -516,10 +520,17 @@ function English() {
       <Section section={EN.rights}>
         <p>
           You have the right of access to the data about you (Art. 15 GDPR), to rectification (Art. 16), to erasure
-          (Art. 17), to restriction of processing (Art. 18), to data portability (Art. 20), to object to processing
-          based on a legitimate interest (Art. 21) and to withdraw a consent at any time (Art. 7(3)). To exercise them,
-          write to the data protection officer named above. Note that the site cannot tell which lines of its logs are
-          yours unless you tell it your IP address and the time of your visit.
+          (Art. 17), to restriction of processing (Art. 18), to data portability (Art. 20) and to withdraw a consent at
+          any time (Art. 7(3)). To exercise them, write to the data protection officer named above. Note that the site
+          cannot tell which lines of its logs are yours unless you tell it your IP address and the time of your visit.
+        </p>
+        <h3>Your right to object</h3>
+        <p>
+          Where the site processes data about you for a legitimate interest (Art. 6(1)(f) GDPR: the logs of the server
+          and of the API, above), you may object to it at any time, on grounds relating to your particular situation
+          (Art. 21 GDPR), by writing to the data protection officer. The processing then stops, unless Helmholtz Munich
+          shows compelling legitimate grounds that override your interests, rights and freedoms, or it serves the
+          establishment, exercise or defence of legal claims.
         </p>
         <p>
           You also have the right to lodge a complaint with a supervisory authority (Art. 77 GDPR). The authority
@@ -559,7 +570,7 @@ function German(): ReactNode {
         <DocHead
           title="Datenschutz"
           lede="Was die Web-App von IDTrack verarbeitet, warum, wie lange, und wen Sie fragen können."
-          updated={LEGAL_READ}
+          updated={UPDATED.privacy}
           lang="de"
           other={{ to: "/privacy", lang: "en" }}
         />
@@ -607,7 +618,9 @@ function German(): ReactNode {
         <Certificate lang="de" />
         <p>
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO: das berechtigte Interesse von Helmholtz Munich, die Website
-          sicher und zuverlässig bereitzustellen.
+          sicher und zuverlässig bereitzustellen. Sie sind nicht verpflichtet, diese Daten bereitzustellen; ohne sie
+          kann die Website Ihnen aber nicht ausgeliefert werden. Über Sie wird nicht automatisiert entschieden, auch
+          nicht durch Profiling (Art. 22 DSGVO).
         </p>
       </Section>
 
@@ -637,8 +650,9 @@ function German(): ReactNode {
 
       <Section section={DE.browser}>
         <p>
-          Die Website selbst setzt kein Cookie. Sie hält einige Einstellungen und Entwürfe im Speicher Ihres Browsers
-          und sendet sie nie irgendwohin:
+          Die Website selbst setzt kein Cookie. Sie hält einige Einstellungen und Entwürfe im Speicher Ihres Browsers,
+          wo die Seiten sie lesen; davon wird nur der gespeicherte Organismus erneut gesendet, allein an diesen Server,
+          als Teil der Adressen, die eine Seite anfragt (er nennt den gezeigten Graphen):
         </p>
         <StorageTable lang="de" />
         <p>
@@ -661,11 +675,19 @@ function German(): ReactNode {
       <Section section={DE.rights}>
         <p>
           Sie haben das Recht auf Auskunft über die Sie betreffenden Daten (Art. 15 DSGVO), auf Berichtigung (Art. 16),
-          auf Löschung (Art. 17), auf Einschränkung der Verarbeitung (Art. 18), auf Datenübertragbarkeit (Art. 20), auf
-          Widerspruch gegen eine auf ein berechtigtes Interesse gestützte Verarbeitung (Art. 21) und auf jederzeitigen
-          Widerruf einer Einwilligung (Art. 7 Abs. 3). Wenden Sie sich dazu an den oben genannten
+          auf Löschung (Art. 17), auf Einschränkung der Verarbeitung (Art. 18), auf Datenübertragbarkeit (Art. 20) und
+          auf jederzeitigen Widerruf einer Einwilligung (Art. 7 Abs. 3). Wenden Sie sich dazu an den oben genannten
           Datenschutzbeauftragten. Die Website kann nicht erkennen, welche Zeilen ihrer Protokolle Ihre sind, wenn Sie
           ihr nicht Ihre IP-Adresse und die Zeit Ihres Besuchs nennen.
+        </p>
+        <h3>Ihr Widerspruchsrecht</h3>
+        <p>
+          Soweit die Website Daten über Sie auf Grund eines berechtigten Interesses verarbeitet (Art. 6 Abs. 1 lit. f
+          DSGVO: die Protokolle des Servers und der API, oben), können Sie dem aus Gründen, die sich aus Ihrer
+          besonderen Situation ergeben, jederzeit widersprechen (Art. 21 DSGVO); schreiben Sie dazu an den
+          Datenschutzbeauftragten. Die Verarbeitung endet dann, es sei denn, Helmholtz Munich weist zwingende
+          schutzwürdige Gründe nach, die Ihre Interessen, Rechte und Freiheiten überwiegen, oder sie dient der
+          Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen.
         </p>
         <p>
           Sie haben außerdem das Recht auf Beschwerde bei einer Aufsichtsbehörde (Art. 77 DSGVO). Zuständig für

@@ -15,7 +15,7 @@ import { PAGE_PATHS, routeOf } from "../src/lib/routes";
 import pagePaths from "./fixtures/page_paths.json";
 import { standing } from "../src/lib/site/accessibility";
 import { DATA_TERMS } from "../src/lib/site/dataTerms";
-import { endedThread, roundThread } from "../src/lib/site/endedThread";
+import { drawOrder, endedThreads, roundThread } from "../src/lib/site/endedThread";
 import { STORED } from "../src/lib/site/storage";
 import { documentTitle } from "../src/lib/title";
 
@@ -55,17 +55,18 @@ describe("the privacy page's list of what the browser keeps", () => {
 });
 
 describe("the thread that ends on the page of an address that leads nowhere", () => {
-  // A graph of releases 10 to 15: the first id lives to the last release, the second (of the first family) ends at 12,
-  // the third comes back after a gap and lives to the last, the fourth ends at 14.
+  // A graph of releases 10 to 15: A lives to the last release; B (of the first family) ends at 12 with a history edge
+  // to A at 12, so A continues it; C comes back after a gap and lives to the last; D ends at 14 with no edge out; E
+  // ends at 13, its only edge out (to C) at 11, before its end; F ends at 12 and lives on in nobody.
   const body = {
     organism: "x",
     content_digest: "d",
     releases: [10, 11, 12, 13, 14, 15],
-    genes: 4,
+    genes: 6,
     families: 3,
     focus_families: 1,
-    ids: ["A", "B", "C", "D"],
-    family_starts: [0, 2, 3],
+    ids: ["A", "B", "C", "D", "E", "F"],
+    family_starts: [0, 2, 5],
     active: [
       [[10, 15]],
       [[10, 12]],
@@ -74,50 +75,60 @@ describe("the thread that ends on the page of an address that leads nowhere", ()
         [13, 15],
       ],
       [[11, 14]],
+      [[10, 13]],
+      [[10, 12]],
     ],
-    versions: [[12], [], [13], [11]],
+    versions: [[12], [], [13], [11], [], []],
     edges: [
-      [0, 1, 12, 13],
+      [1, 0, 12, 13],
       [2, 3, 11, 12],
+      [4, 2, 11, 12],
     ],
   };
 
-  it("is the first id of the answer, in its order, whose last active release is before the graph's last", () => {
-    expect(endedThread(body)).toEqual({ index: 1, id: "B", first: 10, last: 12 });
+  it("is every id whose last active release is before the graph's last and that no history edge leaves at or after it", () => {
+    // B ends at 12, but its edge to A at 12 continues it: it is not an end. D, E and F end.
+    expect(endedThreads(body)).toEqual([
+      { index: 3, id: "D", first: 11, last: 14 },
+      { index: 4, id: "E", first: 10, last: 13 },
+      { index: 5, id: "F", first: 10, last: 12 },
+    ]);
+    // An edge that leaves at its last release continues an id too (D, here).
+    expect(endedThreads({ ...body, edges: [[3, 0, 14, 15]] }).map((t) => t.id)).toEqual(["B", "E", "F"]);
     // An id that comes back after a gap and lives to the last release has not ended.
-    expect(
-      endedThread({
-        ...body,
-        active: [
-          [[10, 15]],
-          [[10, 15]],
-          [
-            [10, 11],
-            [13, 15],
-          ],
-          [[11, 14]],
-        ],
-      })?.id,
-    ).toBe("D");
-    expect(endedThread({ ...body, active: body.active.map(() => [[10, 15]]) })).toBeNull();
-    expect(endedThread({ ...body, ids: [], active: [] })).toBeNull();
+    expect(endedThreads({ ...body, active: body.active.map(() => [[10, 15]]) })).toEqual([]);
+    expect(endedThreads({ ...body, ids: [], active: [] })).toEqual([]);
+  });
+
+  it("is asked about in the visit's draw's order: from the draw's place onwards, round to the start", () => {
+    const ended = ["a", "b", "c", "d", "e"];
+    expect(drawOrder(ended, 0, 3)).toEqual(["a", "b", "c"]);
+    expect(drawOrder(ended, 3, 3)).toEqual(["d", "e", "a"]);
+    // Each draw starts at another id: two loads with different draws name different ids.
+    expect(drawOrder(ended, 7, 1)).toEqual(["c"]);
+    expect(drawOrder(ended, 8, 1)).toEqual(["d"]);
+    expect(drawOrder(ended, 2, 9)).toEqual(["c", "d", "e", "a", "b"]);
+    expect(drawOrder([], 4)).toEqual([]);
   });
 
   it("is drawn with the ids round it in the answer's order, their families and edges kept", () => {
-    const thread = endedThread(body);
+    const thread = endedThreads(body)[0];
     if (!thread) throw new Error("no thread");
     const all = roundThread(body, thread, 40);
-    expect(all.body.ids).toEqual(["A", "B", "C", "D"]);
-    expect(all.index).toBe(1);
-    expect(all.body.family_starts).toEqual([0, 2, 3]);
+    expect(all.body.ids).toEqual(body.ids);
+    expect(all.index).toBe(3);
+    expect(all.body.family_starts).toEqual([0, 2, 5]);
     expect(all.body.edges).toEqual(body.edges);
     const two = roundThread(body, thread, 2);
-    expect(two.body.ids).toEqual(["A", "B", "C"]);
-    expect(two.body.active).toEqual([body.active[0], body.active[1], body.active[2]]);
-    expect(two.body.versions).toEqual([[12], [], [13]]);
-    // Only the edges between ids kept.
-    expect(two.body.edges).toEqual([[0, 1, 12, 13]]);
-    expect(two.body.family_starts).toEqual([0, 2]);
+    expect(two.body.ids).toEqual(["C", "D", "E"]);
+    expect(two.body.active).toEqual([body.active[2], body.active[3], body.active[4]]);
+    expect(two.body.versions).toEqual([[13], [11], []]);
+    // Only the edges between ids kept, renumbered.
+    expect(two.body.edges).toEqual([
+      [0, 1, 11, 12],
+      [2, 0, 11, 12],
+    ]);
+    expect(two.body.family_starts).toEqual([0]);
   });
 });
 
@@ -128,7 +139,10 @@ describe("the accessibility statement's standing", () => {
     for (const lang of ["en", "de"] as const) {
       const none = standing([], lang);
       expect(`${none.summary} ${none.status}`).not.toMatch(/in part|teilweise|listed below|steht unten/);
-      expect(none.status).toMatch(lang === "en" ? /know of no criterion it fails/ : /kennen kein Kriterium/);
+      expect(none.summary).toMatch(
+        lang === "en" ? /no criterion is known to fail at the date/ : /ist kein Kriterium bekannt, das sie verfehlt/,
+      );
+      expect(none.status).toMatch(lang === "en" ? /no criterion is known to fail/ : /kein Kriterium bekannt/);
       const some = standing(one, lang);
       expect(some.summary).toMatch(lang === "en" ? /meets it in part/ : /teilweise vereinbar/);
       expect(some.status).toMatch(lang === "en" ? /each with its criterion/ : /jeweils mit seinem Kriterium/);
@@ -168,6 +182,13 @@ describe("the licences page", () => {
     expect(textFile("@fontsource-variable/inter")).toBe("fontsource-variable-inter.txt");
     expect(copyrightOf("MIT License\n\nCopyright (c) Meta Platforms, Inc. and affiliates.\n")).toBe(
       "Copyright (c) Meta Platforms, Inc. and affiliates.",
+    );
+    // Every copyright line of a text, each once: d3-ease's names Mike Bostock and Robert Penner.
+    expect(copyrightOf("Copyright 2010 A\n\nterms\nCopyright 2001 B\nCopyright 2010 A\n")).toBe(
+      "Copyright 2010 A\nCopyright 2001 B",
+    );
+    expect(licences.packages.find((p) => p.name === "d3-ease")?.copyright).toMatch(
+      /Bostock\nCopyright 2001 Robert Penner/,
     );
     // A font's notice is the one its own file states, before the licence's own first sentence.
     const serif = readFileSync(

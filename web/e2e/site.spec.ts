@@ -212,6 +212,10 @@ test("the privacy page says what this server does: it counts no visits, and stat
   await expect(page.locator(".doc__summary")).toContainText("this server counts no visits");
   await expect(page.locator(".doc__summary")).not.toContainText("unless");
   await expect(page.locator(".doc__key", { hasText: "idtrack-consent" })).toHaveCount(0);
+  // The line shown without script is true under a page drawn whole: these pages and the API need none.
+  await expect(
+    page.getByText(/^Most pages of IDTrack need JavaScript; the pages about this site and the API do not/),
+  ).toBeVisible();
   await expect(page.getByText("this server does not state which")).toBeVisible();
   await page.goto("/privacy/de");
   const statistik = page.getByRole("region", { name: "Besucherstatistik", exact: true });
@@ -407,7 +411,9 @@ test("on a phone a document's sections are one folded line, and a table is read 
 test("the accessibility statement's tests are one line, opening to what each way checks", async ({ page }) => {
   await page.goto("/accessibility");
   const fold = page.locator("#tested").locator("xpath=..").locator("details");
-  await expect(fold.locator("summary")).toHaveText("Automatically, by keyboard, at every size, and by people");
+  await expect(fold.locator("summary")).toHaveText("Automatically, by keyboard, at every size, and in reviews");
+  // The method stated as it is: no claim of who reviewed.
+  await expect(page.locator("#tested").locator("xpath=..")).not.toContainText(/people/);
   await expect(page.getByText(/axe-core/)).toBeHidden();
   await fold.locator("summary").click();
   await expect(page.getByText(/axe-core/)).toBeVisible();
@@ -436,6 +442,10 @@ test("without script every page reaches the site's own pages, and the privacy pa
   await expect(page.getByRole("heading", { level: 2, name: "Visitor statistics", exact: true })).toBeVisible();
   await expect(page.getByText("this server does not state which")).toBeVisible();
   await expect(page.locator(".doc__key", { hasText: "idtrack-consent" })).toHaveCount(0);
+  // The line shown without script is true under a page drawn whole: these pages and the API need none.
+  await expect(
+    page.getByText(/^Most pages of IDTrack need JavaScript; the pages about this site and the API do not/),
+  ).toBeVisible();
   // The masthead's monitor says nothing it cannot know.
   await page.goto("/");
   await expect(page.locator(".load-monitor__word").first()).toBeHidden();
@@ -470,7 +480,7 @@ test("the accessibility statement says it meets the standard in part only where 
   const listed = await page.locator("#limits ~ ul li", { hasText: "(WCAG " }).count();
   const summary = page.locator(".doc__summary");
   if (listed === 0) {
-    await expect(summary).toContainText("know of no criterion it fails");
+    await expect(summary).toContainText("no criterion is known to fail at the date of this statement");
     await expect(page.getByText("in part")).toHaveCount(0);
   } else await expect(summary).toContainText("meets it in part");
 });
@@ -499,6 +509,8 @@ test("the maintenance page: no script, accessible, in the site's look", async ({
   page.on("request", (r) => asked.push(r.url()));
   await page.goto("/maintenance");
   await expect(page.getByRole("heading", { level: 1, name: "Back in a moment" })).toBeVisible();
+  // It is shown for every failure of the API's checks, so it says what is most often the cause, never that it is.
+  await expect(page.getByText(/not answering just now, most often for a restart of about three minutes/)).toBeVisible();
   expect(asked.filter((u) => !u.endsWith("/maintenance"))).toEqual([]);
   // In the site's own faces, written into the page, and its one figure of an ended line, here coming back: four faint
   // lineages, the line in ink, its two caps, its dotted gap and its return.
