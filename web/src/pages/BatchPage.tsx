@@ -333,7 +333,11 @@ function useArrivalSetting(settings: Settings) {
   const openSetting = () => {
     setSettingOpen(true);
   };
-  return { problem, setProblem, settingOpen, setSettingOpen, openSetting };
+  // Stable, so that the list's field (memo) is not drawn again for it.
+  const clearProblem = useCallback(() => {
+    setProblem(null);
+  }, []);
+  return { problem, setProblem, clearProblem, settingOpen, setSettingOpen, openSetting };
 }
 
 /** The answer drawn: the run's, else the last one, kept: a failure never takes it away (it stays under the error box;
@@ -440,7 +444,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
   // The text a file gave, while the field holds it: its reading is said with the choice of a header, one column too.
   const [fileText, setFileText] = useState<string | null>(null);
   const { settings, change, setting } = useSettings(organism);
-  const { problem, setProblem, settingOpen, setSettingOpen, openSetting } = useArrivalSetting(settings);
+  const { problem, setProblem, clearProblem, settingOpen, setSettingOpen, openSetting } = useArrivalSetting(settings);
   // The release read at as IDTrack's source inference of the list gave it, while the form holds that release.
   const [inferred, setInferred] = useState<InferredRelease | null>(null);
   // The answers before the list was read at its inferred release (the line under the answer says what changed).
@@ -453,9 +457,6 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
     list.current?.set(value);
     setTyped(value);
   };
-  const clearProblem = useCallback(() => {
-    setProblem(null);
-  }, [setProblem]);
   const choose = (next: TableChoice) => {
     setChoice(next);
     writeDraft("batch.table", next);
