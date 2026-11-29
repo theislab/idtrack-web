@@ -307,7 +307,7 @@ const VIEWS: [string, string, string][] = [
     "truth benchmarks families accuracy sources judged against",
   ],
   ["/method?accuracy=tools", "Accuracy against other tools", "benchmarks comparison"],
-  ["/method?about=limitations", "What IDTrack does not do yet", "limitations known"],
+  ["/method?about=limitations", "IDTrack's limitations", "limitations known what it does not do"],
   ["/method?about=data", "The data of this server", "graphs releases"],
   ["/method?about=limits", "The limits of this server", "bounds rate"],
   ["/method#cite", "Cite IDTrack", "citation reference bibtex"],

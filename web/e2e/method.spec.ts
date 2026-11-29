@@ -369,9 +369,14 @@ test("each family's dot of every organism stands at its wrong share; the organis
       // The organism in view is the dot in ink.
       if (first.rows.has(organism)) await expect(row.locator(".rates__dot--own")).toHaveCount(1);
     }
-    // The sentence of a truth read from Ensembl's history stands on the surface, without a gesture.
+    // What a truth read from Ensembl's history tests stands on the surface, without a gesture, with C's truth and the
+    // limitation that sizes it; the benchmarks' whole sentence is the hint of "the history".
     await expect(page.locator(".rates__history")).toBeVisible();
-    await expect(page.locator(".rates__history")).toContainText("stable_id_event");
+    await expect(page.locator(".rates__history")).toContainText(
+      "It tests IDTrack's use of the history, not the history.",
+    );
+    await expect(page.locator(".rates__history")).toContainText("C's truth is Ensembl's cross-references");
+    await expect(page.locator(".rates__history a")).toHaveText(/^limitation \d+$/);
   }
   await page.getByRole("tab", { name: "Each family whole" }).click();
   await expect(page.locator(".rates__history")).toBeVisible();
@@ -438,7 +443,7 @@ test("other tools: the caution first, then panel g; the comparison's limits as I
   const limits = page.getByRole("region", { name: "How it is read, and its limits" });
   for (const head of ["The limits of this comparison", "When another tool is the better choice"])
     await expect(limits.getByRole("heading", { name: head })).toBeVisible();
-  await expect(limits.getByRole("table", { name: /causes/ })).toBeVisible();
+  await expect(limits.locator("table.tools-limits__table")).toBeVisible();
   await expect(limits.locator(".expandable__summary, summary")).toHaveCount(0);
   // The tasks are five rows that open; under a tool's name, what the reading found truly wrong; one gesture from it,
   // IDTrack's own wrong lines on the same row.

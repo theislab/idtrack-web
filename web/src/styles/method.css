@@ -1189,7 +1189,7 @@
   }
 }
 
-/* What IDTrack does not do yet: each limitation a row by its lead sentence; opened, its whole section of the
+/* IDTrack's limitations: each limitation a row by its lead sentence; opened, its whole section of the
    documentation (every paragraph, code as code) and the link to it. One column, so that an opened section reads at the
    measure and moves no other row sideways. */
 .limitations-list {

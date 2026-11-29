@@ -428,7 +428,7 @@ function ActPanel({ act, drawn, panelId }: { act: Stage; drawn: Drawn; panelId: 
   );
 }
 
-/** The transport: the site's one replay control, and "Play another answer" at the end of a play. */
+/** The transport: the site's one replay control, and "Play another journey" at the end of a play. */
 function Transport({
   play,
   act,
@@ -525,7 +525,7 @@ export function MethodStages() {
     : null;
   const play = usePlay(act, choose, svgRef, key, !drawn.waiting);
   const panelId = `${useId().replace(/:/g, "")}-act`;
-  // "Play another answer" plays the next answer that fits the rule at once (it is a press).
+  // "Play another journey" plays the next answer of the order at once (it is a press).
   const asked = useRef(pick);
   useEffect(() => {
     if (asked.current === pick) return;
