@@ -57,8 +57,6 @@ export function SettingsLine({
   onPress: () => void;
   className?: string;
   ref?: Ref<HTMLButtonElement>;
-  /** The target and what differs from a default only (the rest in the fields the line opens). */
-  brief?: boolean;
 }) {
   return (
     <button

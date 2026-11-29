@@ -173,11 +173,11 @@ describe("the settings line of a list", () => {
     paths: "every",
   };
   it("says the target and nothing else at the defaults", () => {
-    expect(settingText(base, true)).toBe("to 115 · Ensembl gene");
+    expect(settingText(base, true)).toBe("to release 115 · Ensembl gene");
   });
   it("says every setting that is not a default, each changed in turn", () => {
-    expect(settingText({ ...base, from: 67 }, true)).toBe("from 67 to 115 · Ensembl gene");
-    expect(settingText({ ...base, to: 98 }, true)).toBe("to 98 · Ensembl gene");
+    expect(settingText({ ...base, from: 67 }, true)).toBe("from 67 to release 115 · Ensembl gene");
+    expect(settingText({ ...base, to: 98 }, true)).toBe("to release 98 · Ensembl gene");
     expect(settingText({ ...base, finalDatabase: "HGNC Symbol" }, true)).toContain("HGNC Symbol");
     expect(settingText({ ...base, fromDatabase: "RefSeq_mRNA" }, true)).toContain("read in RefSeq");
     expect(settingText({ ...base, allowBridges: false }, true)).toContain("no bridges");
