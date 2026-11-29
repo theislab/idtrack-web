@@ -517,9 +517,12 @@ test("Explore: a gallery card's (i) holds its kind's concept, short and whole, a
   }
   // An open caution's card lies above everything of its own card: brought to the window's foot, it opens upward over
   // the card's (i), which then lies under it.
-  const caution = page.locator("li.case .case__evidence--cautions .toggletip__term").first();
+  const owner = page
+    .locator("li.case")
+    .filter({ has: page.locator(".case__evidence--cautions .toggletip__term") })
+    .first();
+  const caution = owner.locator(".case__evidence--cautions .toggletip__term").first();
   if (await caution.count()) {
-    const owner = page.locator("li.case").filter({ has: caution });
     const height = page.viewportSize()?.height ?? 900;
     await caution.evaluate((el, h) => {
       window.scrollBy(0, el.getBoundingClientRect().top - (h - 60));
