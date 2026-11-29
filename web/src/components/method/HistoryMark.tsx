@@ -59,7 +59,7 @@ export function HistoryKey({ some = true }: { some?: boolean }) {
           <span className="history-mark history-mark--some" aria-hidden="true">
             <span className="history-mark__dot" />
           </span>{" "}
-          in some of its parts
+          in part
         </>
       ) : null}
     </span>

@@ -1,7 +1,7 @@
 // How IDTrack answers (a stepper of its five stages, each drawn on a real answer of this server), how often it is right
-// (the benchmarks' published results, one organism at a time, the rest behind tabs), and using its answers: what it
-// does not do yet, the data this server answers from and the bounds it enforces (tabs), and how to cite IDTrack (its
-// own citation, and a sentence for a methods section from this server's versions) in a drawer.
+// (the benchmarks' published results, one organism at a time, the rest behind tabs), and using its answers: its
+// limitations, the data this server answers from and the bounds it enforces (tabs), and how to cite IDTrack (its own
+// citation, and a sentence for a methods section from this server's versions) in a drawer.
 import { docsPage } from "../lib/links";
 import { useState } from "react";
 import { Absent, Button, CopyButton, Link, Mono, Prose, TableFrame } from "../components/ui";
@@ -22,7 +22,7 @@ import docs from "../generated/idtrack_docs.json";
 import { Accuracy } from "../components/method/Accuracy";
 import { limitationBody } from "../lib/method/limitations";
 import { MethodStages } from "../components/method/MethodFigure";
-import { BENCHMARKS, benchmarkFile, measuredGraph } from "../lib/benchmarks";
+import { benchmarkFile, measuredGraph } from "../lib/benchmarks";
 import "../styles/method.css";
 import { Menu } from "../components/v2/Menu";
 
@@ -48,8 +48,9 @@ function limitRows(l: LimitsResponse): [string, string, string | undefined][] {
   ];
 }
 
-/** How many limitations stand as rows at once; the rest are one press away (a list is bounded by design). */
-const LIMITATIONS_SHOWN = 8;
+/** How many limitations stand as rows that open at once; the rest are one fold away, each its lead and the link to its
+ *  section (a list is bounded by design, and nothing a fold reveals opens further). */
+const LIMITATIONS_SHOWN = 5;
 
 type LimitationSection = (typeof docs.limitations.items)[number];
 
@@ -84,9 +85,11 @@ function LimitationItem({ item, n }: { item: LimitationSection; n: number }) {
   );
 }
 
-/** IDTrack's limitations, each a row by its lead sentence: the first few, then the rest on request. */
+/** IDTrack's limitations: the first few each a row that opens to its whole section; the rest in one fold, each its
+ *  lead sentence and the link to its section of the documentation. */
 function Limitations() {
   const items = docs.limitations.items;
+  const page = docs.limitations.source.replace(/#.*$/, "");
   return (
     <>
       <ol className="limitations-list">
@@ -95,10 +98,18 @@ function Limitations() {
         ))}
       </ol>
       {items.length > LIMITATIONS_SHOWN ? (
-        <Expandable summary={`And ${items.length - LIMITATIONS_SHOWN} more`} className="limitations-more">
-          <ol className="limitations-list" start={LIMITATIONS_SHOWN + 1}>
+        <Expandable summary={`And ${String(items.length - LIMITATIONS_SHOWN)} more`} className="limitations-more">
+          <ol className="limitations-list limitations-list--flat" start={LIMITATIONS_SHOWN + 1}>
             {items.slice(LIMITATIONS_SHOWN).map((item, i) => (
-              <LimitationItem key={item.anchor} item={item} n={LIMITATIONS_SHOWN + i + 1} />
+              <li key={item.anchor}>
+                <span className="limitations-list__n mono" aria-hidden="true">
+                  {LIMITATIONS_SHOWN + i + 1}
+                </span>
+                <Prose text={item.lead} />{" "}
+                <a href={`${page}#${item.anchor}`} className="limitations-list__link">
+                  Its section
+                </a>
+              </li>
             ))}
           </ol>
         </Expandable>
@@ -113,7 +124,10 @@ export function MethodHead() {
   return (
     <header className="page-head method-head">
       <h1>How IDTrack answers, and how often it is right</h1>
-      <p className="lede">Five stages, played here on a real answer of this server.</p>
+      <p className="lede">Five acts, played here on a real answer of this server.</p>
+      <p className="method-head__to">
+        <a href="#accuracy">How often it is right ↓</a>
+      </p>
     </header>
   );
 }
@@ -178,7 +192,7 @@ function Cite({ open, onClose }: { open: boolean; onClose: () => void }) {
             </div>
             <p className="muted small">
               Written from this server&apos;s versions (<span className="mono">GET /api/v1/version</span>) and
-              today&apos;s date; the digests name the graphs exactly (the full digests: Data of this server, on this
+              today&apos;s date; the digests name the graphs exactly (the full digests: This server&apos;s data, on this
               page).
             </p>
           </>
@@ -280,6 +294,7 @@ function KnownLimitations() {
       </p>
       <Limitations />
       <p className="method-using__sources small">
+<<<<<<< HEAD
         <Menu className="method-sources" triggerClassName="method-sources__button" trigger={<>Sources</>}>
           <span className="method-sources__card">
             Each limitation of <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> by its lead, read at{" "}
@@ -292,6 +307,11 @@ function KnownLimitations() {
             (at <Mono>{BENCHMARKS.commit.slice(0, 12)}</Mono>).
           </span>
         </Menu>
+=======
+        From <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> at{" "}
+        <Mono>{docs.docsCommit.slice(0, 12)}</Mono>; what the benchmarks measure IDTrack answers wrongly:{" "}
+        <a href={benchmarkFile("results/limitations/limitations.tsv")}>their known limitations</a>.
+>>>>>>> 32c524f (Update)
       </p>
     </>
   );
@@ -348,7 +368,7 @@ export function MethodPage() {
         <div className="method-section__head method-section__head--row">
           <div>
             <h2 id="method-using-title">Using its answers</h2>
-            <p className="method-section__lede">What it does not do yet, the data of this server, and its bounds.</p>
+            <p className="method-section__lede">Its limitations, the data of this server, and its bounds.</p>
           </div>
           <Button
             variant="secondary"
@@ -368,11 +388,11 @@ export function MethodPage() {
           items={[
             {
               id: "limitations",
-              label: "What it does not do yet",
+              label: "Limitations",
               count: { n: docs.limitations.items.length },
               panel: () => <KnownLimitations />,
             },
-            { id: "data", label: "Data of this server", panel: () => <ServerData /> },
+            { id: "data", label: "This server's data", panel: () => <ServerData /> },
             { id: "limits", label: "Limits", panel: () => <ServerLimits /> },
           ]}
         />

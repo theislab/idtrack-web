@@ -12,6 +12,8 @@
 //   paragraph that defines the **mapping score**, and the table of events of "History travel and Ensembl's scores");
 // - the limitations (docs/limitations.rst, "Limitations": each subsection's title, anchor, lead and every paragraph,
 //   code kept as code);
+// - the answers that change with each version (docs/changes.rst: each version's title and the words after its
+//   "**Answers that change:**");
 // - the comparison with other tools (docs/comparison.rst: when another tool is the better choice, where IDTrack was
 //   wrong on the same lines with the table of causes, and the limits of the comparison);
 // - the counts of a graph's build and what idtrack's code says of each (idtrack/build/builder.py's `counts`, with the
@@ -110,6 +112,20 @@ function paragraphs(lines: string[]): string[] {
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter((p) => p && !p.startsWith(".. "));
+}
+
+/** The answers that change with each version, as the changes page states them: each version's number (its title
+ *  without a note such as "(in preparation)") and the words of its paragraph "**Answers that change:**". */
+export function versionChangesOf(rst: string): { version: string; answers: string }[] {
+  const lines = rst.split("\n");
+  const heads = lines.flatMap((l, i) => (/^\d+\.\d+\.\d+\b/.test(l) && /^-{3,}$/.test(lines[i + 1] ?? "") ? [i] : []));
+  if (!heads.length) throw new Error("the changes page names no version");
+  return heads.flatMap((head, k) => {
+    const body = paragraphs(lines.slice(head + 2, heads[k + 1] ?? lines.length));
+    const said = body.find((p) => p.startsWith("**Answers that change:**"));
+    const version = /^\d+\.\d+\.\d+/.exec(lines[head] ?? "")?.[0] ?? "";
+    return said ? [{ version, answers: plain(said.replace("**Answers that change:**", "")) }] : [];
+  });
 }
 
 /** The citation: the BibTeX entry of "Citing IDTrack", dedented, its year, and the sentence that follows it. */
@@ -560,6 +576,7 @@ async function main() {
   const concepts = await read("docs/concepts.rst");
   const limitations = await read("docs/limitations.rst");
   const comparison = await read("docs/comparison.rst");
+  const changes = await read("docs/changes.rst");
   // The titles cross-references show, from every page read and the page of reading (whose sections they name).
   for (const page of [authors, databases, concepts, limitations, comparison, await read("docs/reading.rst")])
     learnRefTitles(page);
@@ -585,6 +602,7 @@ async function main() {
     },
     events: { source: blob("docs/concepts.rst", "history-travel-and-ensembl-s-scores"), items: eventsOf(concepts) },
     limitations: { source: blob("docs/limitations.rst", "limitations"), items: limitationSectionsOf(limitations) },
+    changes: { source: blob("docs/changes.rst", "changes"), items: versionChangesOf(changes) },
     comparison: {
       ...comparisonOf(comparison),
       betterSource: blob("docs/comparison.rst", "when-another-tool-is-the-better-choice"),

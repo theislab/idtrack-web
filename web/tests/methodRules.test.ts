@@ -5,6 +5,13 @@ import { describe, expect, it } from "vitest";
 import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
 import {
   BENCHMARKS,
+  belowFloor,
+  besideItems,
+  powerText,
+  rateDots,
+  readsIdtrackTables,
+  sameAnswersAs,
+  truthLine,
   judgedText,
   rateRange,
   taskComparison,
@@ -16,6 +23,8 @@ import {
 } from "../src/lib/benchmarks";
 import { holdsStage, showcaseCase, travels, type Stage } from "../src/lib/method/cases";
 import { convolution, journeySteps } from "../src/lib/path/steps";
+import { toolsHeadline } from "../src/components/method/Tools";
+import { limitationsNaming } from "../src/lib/method/limitations";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary } from "../src/lib/vocabulary";
 import { conversions, vocabularyResponse } from "./fixtures";
 
@@ -183,5 +192,64 @@ describe("the vocabulary's state", () => {
       expect(held?.retry).toBe(e.retry);
       expect(held?.retry).toBeTruthy();
     }
+  });
+});
+
+describe("the accuracy's marks and words say no more than the data", () => {
+  const order = ["sus_scrofa", "mus_musculus", "homo_sapiens", "macaca_mulatta", "macaca_fascicularis"];
+  const dots = rateDots(order).flatMap((f) => f.dots);
+
+  it("draws a share below the axis's floor as an arrow, and never a dot at the floor for a share that is not none", () => {
+    for (const d of dots) {
+      const share = d.row.wrong / (d.row.right + d.row.wrong);
+      if (d.at === 0) expect(d.below || share === 1e-6, `${d.family.key} ${d.organism}`).toBe(true);
+      expect(d.below).toBe(share > 0 && share < 1e-6);
+    }
+    // The crab-eating macaque's C: 1 wrong of 34 350 319.
+    const c = dots.find((d) => d.family.key === "c" && d.organism === "macaca_fascicularis");
+    expect(c?.below).toBe(true);
+    expect(powerText(1 / 34350319)).toBe("2.9 × 10⁻⁸");
+    expect(belowFloor(0)).toBe(false);
+    expect(belowFloor(1e-5)).toBe(false);
+  });
+
+  it("gives every organism its own mark: marks at one place stand apart, one after another", () => {
+    for (const { dots: own } of rateDots(order)) {
+      const atEnd = own.filter((d) => d.at === null || d.below).map((d) => d.stack);
+      expect(atEnd).toEqual(atEnd.map((_, i) => i));
+    }
+    const a = rateDots(order).find((f) => f.family.key === "a");
+    expect(a?.dots.filter((d) => d.at === null).map((d) => d.stack)).toEqual([0, 1]);
+  });
+
+  it("names no authority where a truth reads none, and says what is kept beside the truth", () => {
+    for (const key of ["a", "astar"]) {
+      const f = BENCHMARKS.families.find((x) => x.key === key);
+      if (!f) throw new Error(key);
+      expect(truthLine(f)).not.toMatch(/authorit/i);
+      expect(besideItems(f)).toEqual([]);
+    }
+    const c = BENCHMARKS.families.find((x) => x.key === "c");
+    if (!c) throw new Error("c");
+    expect(truthLine(c)).toContain("Ensembl's cross-references of every release, the tables IDTrack reads");
+    expect(readsIdtrackTables(c).length).toBe(1);
+    expect(besideItems(c).map((b) => b.qualifier)).toEqual(["beside the truth, never the judge"]);
+    // The limitation that sizes where the two differ is found by its lead naming both.
+    const [table] = (readsIdtrackTables(c)[0]?.lead ?? "").split(" of ");
+    const sized = limitationsNaming(table ?? "", (besideItems(c)[0]?.lead ?? "").replace(/^(each|the) /i, ""));
+    expect(sized.map((l) => l.anchor)).toEqual(["ensembl-s-cross-references-against-the-databases-own-files"]);
+  });
+
+  it("says the server's development version gives the same answers only where the changes page records it", () => {
+    expect(sameAnswersAs("0.1.3.dev0")).toEqual({ source: expect.stringContaining("docs/changes.rst") as string });
+    expect(sameAnswersAs("0.1.2")).toBeNull();
+    // A version the changes page does not record is not vouched for.
+    expect(sameAnswersAs("0.2.0")).toBe(false);
+  });
+
+  it("names the measure of the other tools a disagreement, over every task in one sentence without a parenthesis", () => {
+    const line = toolsHeadline();
+    expect(line).toMatch(/^In (all \d+ comparisons made|\d+ of \d+ comparisons), the tool disagrees with the truth/);
+    expect(line).not.toMatch(/[()]/);
   });
 });

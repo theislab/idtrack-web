@@ -1,4 +1,4 @@
-// What Method's "What it does not do yet" shows of each limitation of IDTrack's documentation: the row is its lead
+// What Method's "Limitations" shows of each limitation of IDTrack's documentation: the row is its lead
 // sentence, and opened, its whole section, so that the counts and the examples that size it are one press away.
 import { describe, expect, it } from "vitest";
 import docs from "../src/generated/idtrack_docs.json";

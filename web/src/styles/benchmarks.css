@@ -427,6 +427,20 @@
   background: var(--state-danger);
 }
 
+.wrong-mark__dot--below {
+  border-radius: 0;
+  background: none;
+  color: var(--state-danger);
+}
+
+.wrong-mark__arrow {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  stroke: currentcolor;
+}
+
 .wrong-mark__dot--none {
   inset-inline-start: 0;
   background: transparent;
@@ -468,7 +482,8 @@
   }
 }
 
-/* g: the claim of the task chosen, under its chips; its numbers one row away. */
+/* g: one sentence over every task; then each task a row that opens to its claim, its numbers and its table. */
+.tools__headline,
 .tools__claim {
   margin: 0;
   max-width: var(--measure);
@@ -477,6 +492,7 @@
 
 .tools__task-words {
   max-width: var(--measure);
+  color: var(--ink-2);
 }
 
 /* The comparison's limits, as IDTrack's documentation states them: three rows under panel g. */
@@ -499,33 +515,6 @@
   font-size: var(--text-sm);
 }
 
-/* The undetermined share of all lines: a quiet linear bar. */
-.bench__und {
-  display: block;
-  block-size: 4px;
-  margin: var(--space-2) 0 2px;
-  inline-size: 100%;
-  max-inline-size: 10rem;
-  background: var(--surface-sunk);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.bench__und > span {
-  display: block;
-  block-size: 100%;
-  background: var(--ink-3);
-  opacity: 0.55;
-}
-
-.bench__und--legend {
-  display: inline-block;
-  inline-size: 40px;
-  margin: 0;
-  vertical-align: middle;
-}
-
 .bench__cell--none,
 .tools__cell--none {
   color: var(--ink-3);
@@ -537,8 +526,32 @@
   padding-bottom: var(--space-4);
 }
 
-.bench__strata .disclosure {
+/* Under each family, two folds side by side: its counts and weakest parts, and its truth; each opens across the row. */
+.bench__folds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
   font-size: var(--text-sm);
+}
+
+.bench__fold.expandable--open {
+  flex-basis: 100%;
+}
+
+.bench__counts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-3) var(--grid-gap);
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.bench__counts-of p {
+  margin: 0 0 var(--space-1);
+}
+
+.bench__counts-head {
+  font-weight: var(--weight-medium);
+  color: var(--ink-1);
 }
 
 .bench-strata {
@@ -553,16 +566,30 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* g: the tools. */
+/* g: the tasks, five rows that open. */
 .tool-tasks {
-  max-width: 100%;
-  margin: 0 0 var(--space-4);
-  overflow-x: auto;
-  scrollbar-width: none;
+  margin: var(--space-3) 0 var(--space-4);
+  padding: 0;
+  list-style: none;
 }
 
-.tool-tasks .segmented__option {
-  white-space: nowrap;
+.tool-tasks__code {
+  margin-inline-end: var(--space-1);
+  color: var(--ink-3);
+}
+
+.tool-tasks__body {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-2) var(--space-4);
+}
+
+/* Under a tool's name, what the family's reading found truly wrong of its disagreements: one quiet line. */
+.tools__truly {
+  display: block;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
 }
 
 .tools th[scope="row"] {
@@ -854,6 +881,11 @@
   .history-mark--all .history-mark__dot {
     background: CanvasText;
     forced-color-adjust: none;
+  }
+
+  .wrong-mark__dot--below {
+    background: none;
+    color: CanvasText;
   }
 
   .history-mark__dot {
@@ -1311,9 +1343,10 @@
   border-top: var(--thread-1) solid var(--line-strong);
 }
 
+/* Marks at one place (none wrong, or below the axis's floor) stand 4 px apart, each organism its own (`--stack`). */
 .rates__dot {
   position: absolute;
-  inset-block-start: calc(50% - 3.5px);
+  inset-block-start: calc(50% - 3.5px + var(--stack, 0) * 4px);
   inset-inline-start: calc(var(--at) * (100% - 9px) + 1px);
   inline-size: 7px;
   block-size: 7px;
@@ -1322,7 +1355,7 @@
 }
 
 .rates__dot--own {
-  inset-block-start: calc(50% - 4.5px);
+  inset-block-start: calc(50% - 4.5px + var(--stack, 0) * 4px);
   inset-inline-start: calc(var(--at) * (100% - 9px));
   inline-size: 9px;
   block-size: 9px;
@@ -1337,6 +1370,34 @@
 
 .rates__dot--own.rates__dot--none {
   border: var(--thread-2) solid var(--ink-1);
+}
+
+/* A share below the axis's floor: an open arrowhead at the floor, pointing past it (the organism in view's in ink). */
+.rates__dot--below,
+.rates__dot--own.rates__dot--below {
+  background: none;
+  box-shadow: none;
+  color: var(--thread-context);
+}
+
+.rates__dot--own.rates__dot--below {
+  color: var(--ink-1);
+}
+
+.rates__arrow {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  stroke: currentcolor;
+}
+
+/* A family measured in fewer organisms than the plate's says how many, under its name. */
+.rates__count {
+  display: block;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
 }
 
 .rates__dot:focus-visible {
@@ -1409,6 +1470,12 @@
   .rates__dot {
     background: GrayText;
     forced-color-adjust: none;
+  }
+
+  .rates__dot--below,
+  .rates__dot--own.rates__dot--below {
+    background: none;
+    color: CanvasText;
   }
 
   .rates__track::before {

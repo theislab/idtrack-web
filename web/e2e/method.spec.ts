@@ -173,6 +173,36 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
   }
 });
 
+test("Continue after a step draws the act chosen and plays on; a hidden tab pauses the play", async ({ page }, info) => {
+  test.skip(!info.project.name.startsWith("desktop-light"), "the play's state is the same at every size");
+  test.setTimeout(90_000);
+  const graphs = await graphsOf(page);
+  let organism: string | null = null;
+  for (const g of graphs) if (playable(await showcaseOf(page, g.organism)).length) organism ??= g.organism;
+  test.skip(organism === null, "no graph of this server plays one answer");
+  await page.goto(`/method?organism=${organism ?? ""}`);
+  await drawsAnAnswer(page);
+  const transport = page.getByRole("group", { name: "Play the answer" });
+  await transport.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page).toHaveURL(/stage=walk/, { timeout: 10_000 });
+  await transport.getByRole("button", { name: "Pause" }).click();
+  await transport.getByRole("button", { name: "Previous act" }).click();
+  await expect(page).not.toHaveURL(/stage=/);
+  await transport.getByRole("button", { name: "Continue" }).click();
+  // Read is drawn again by the pen, then the play goes on.
+  await expect.poll(async () => (await plateAnimations(page)).count, { timeout: 5000 }).toBeGreaterThan(0);
+  await expect(page).toHaveURL(/stage=walk/, { timeout: 10_000 });
+  // The tab hidden: the play pauses where it stands, and the button offers to go on.
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const at = new URL(page.url()).searchParams.get("stage");
+  await page.waitForTimeout(4000);
+  expect(new URL(page.url()).searchParams.get("stage")).toBe(at);
+  await expect(transport.getByRole("button", { name: /^(Continue|Play)$/ })).toHaveAttribute("aria-pressed", "false");
+});
+
 test("Play runs only on a press, act after act, within 14 s by its own timing; a press pauses", async ({
   page,
 }, info) => {
@@ -319,6 +349,17 @@ test("each family's dot of every organism stands at its wrong share; the organis
         expect(measured, `${family.title}, ${o}`).not.toBeNull();
         expect(Math.abs((measured ?? 0) - at), `${family.title}, ${o}`).toBeLessThan(0.02);
       }
+      // No dot whose share is not none stands at the axis's floor without its arrow.
+      const bare = await row.evaluate((tr) =>
+        [...tr.querySelectorAll<HTMLElement>(".rates__dot")].filter(
+          (d) =>
+            d.style.getPropertyValue("--at") === "0" &&
+            !d.classList.contains("rates__dot--none") &&
+            !d.classList.contains("rates__dot--below") &&
+            !/ 0 wrong of /.test(d.getAttribute("aria-label") ?? ""),
+        ).length,
+      );
+      expect(bare, `${family.title}: a dot at the floor without its arrow`).toBe(0);
       // The organism in view is the dot in ink.
       if (first.rows.has(organism)) await expect(row.locator(".rates__dot--own")).toHaveCount(1);
     }
@@ -367,6 +408,11 @@ test("the weakest part is named by what its own lines ask: pig's handoff 66 to 6
   page,
 }) => {
   await page.goto("/method?accuracy=family");
+  // A cell holds one rate and its dot; the counts and the weakest part are one fold a family, nothing opening inside.
+  await expect(page.locator(".bench__cell .bench__hard")).toHaveCount(0);
+  await page.getByRole("button", { name: "Counts and the weakest parts" }).first().click();
+  const fold = page.getByRole("region", { name: "Counts and the weakest parts" }).first();
+  await expect(fold.locator(".expandable__summary, summary")).toHaveCount(0);
   await expect(page.locator(".bench__hard").first()).toContainText(
     "the handoff 66 to 67 (Sscrofa9 to Sscrofa10.2), ids born at 67",
   );
@@ -389,8 +435,13 @@ test("other tools: the caution first, then panel g; the comparison's limits as I
     await expect(page.getByRole("button", { name: new RegExp(`^${row}`) })).toBeVisible();
   await page.getByRole("button", { name: /^Where IDTrack was wrong on these lines/ }).click();
   await expect(page.getByRole("table", { name: /causes/ }).or(page.getByText("1,015").first())).toBeVisible();
-  // Beside each tool's reading of its wrong lines stands IDTrack's on the same row, one gesture from the tool's name.
-  await page.getByRole("button", { name: "Its lines, read" }).first().click();
+  // The tasks are five rows that open; under a tool's name, what the reading found truly wrong; one gesture from it,
+  // IDTrack's own wrong lines on the same row.
+  await expect(page.locator(".tool-tasks > li")).toHaveCount(5);
+  await page.getByRole("button", { name: /^c a symbol or name/ }).click();
+  await expect(page.locator(".tools__truly").first()).toContainText(/^of these, \d+\s% truly wrong$/);
+  await expect(page.locator(".accuracy__axis-name").filter({ hasText: "Disagrees / judged" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Its lines, read" }).first().focus();
   await expect(page.locator(".tools__reading--idtrack").first()).toContainText("IDTrack on these lines");
 });
 

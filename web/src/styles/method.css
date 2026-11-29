@@ -151,29 +151,64 @@
 
 /* Under the plate, on the grid: at the left the acts' thread with the transport under it, at the right the act in
    hand (its title, claim and line), so the play and what it says are seen together; one column below 900 px. */
+/* Under the plate, on the grid: the acts' thread across columns 1 to 4 and the transport beside it in one row (columns
+   5 and 6), the act's text from column 7 (x 732 at 1440). */
 .play__under {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--space-5) var(--grid-gap);
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
 }
 
 .play__controls {
   display: grid;
+  grid-column: 1 / 7;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-content: start;
-  justify-items: start;
-  gap: var(--space-4);
+  align-items: start;
+  gap: var(--space-4) var(--grid-gap);
+}
+
+.play__controls .acts {
+  grid-column: 1 / 5;
+}
+
+.play__controls .play__transport {
+  grid-column: 5 / 7;
+}
+
+.play__controls .play__own {
+  grid-column: 1 / -1;
+}
+
+.play__under > .act {
+  grid-column: 7 / 13;
 }
 
 @media (max-width: 900px) {
   .play__under {
     grid-template-columns: minmax(0, 1fr);
-    margin-top: var(--space-5);
+    margin-top: var(--space-4);
+  }
+
+  .play__controls,
+  .play__under > .act {
+    grid-column: 1 / -1;
+  }
+
+  .play__controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .play__controls .acts,
+  .play__controls .play__transport {
+    grid-column: 1 / -1;
   }
 }
 
 .play__transport {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -329,14 +364,9 @@
     min-width: 44px;
   }
 
-  /* On a phone the act in hand alone is named under its knot (each keeps its name for assistive technology). */
-  .acts__knot:not(.acts__knot--now) .acts__name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  /* On a phone every knot keeps its name, at the drawing's step. */
+  .acts__name {
+    font-size: var(--text-2xs);
   }
 }
 
@@ -1202,22 +1232,16 @@
   margin-top: var(--space-4);
 }
 
-.method-sources__button {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  min-height: 24px;
-  color: var(--ink-2);
-  cursor: pointer;
-  text-decoration: underline dotted var(--line-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+/* The limitations beyond the first five: each its lead and the link to its section, flat. */
+.limitations-list--flat li {
+  margin: 0 0 var(--space-2);
+  max-width: var(--measure);
 }
 
-.method-sources__card {
-  display: block;
-  max-width: 36rem;
+/* One quiet link under the page's lede, to the section the title's second half names. */
+.method-head__to {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
 }
 
 /* A stage figure's key: the two marks the stage is about, inline, and the Key that holds every mark. */

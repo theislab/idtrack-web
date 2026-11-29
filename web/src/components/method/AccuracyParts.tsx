@@ -4,7 +4,7 @@
 // (src/generated/benchmarks.json).
 import {
   BENCHMARKS,
-  benchmarkFile,
+  besideItems,
   familyRows,
   historyOf,
   judged,
@@ -18,11 +18,9 @@ import {
   type Family,
   type FamilyRow,
 } from "../../lib/benchmarks";
-import { bridgeLimitations } from "../../lib/method/limitations";
 import { firstSentence } from "../../lib/method/readerText";
 import { groupedInteger } from "../../lib/numbers";
 import { Prose } from "../ui";
-import { Expandable } from "../v2/Expandable";
 import { HoverCard } from "../v2/HoverCard";
 import { HistoryGlyph } from "./HistoryMark";
 import { WrongMark } from "./WrongAxis";
@@ -30,7 +28,7 @@ import { InfoMark } from "../v2/InfoMark";
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** The longest clause of a truth's words that a value's card holds, in characters (about five lines of the card). */
+/** The longest clause of a truth's words that its fold quotes, in characters (about five lines). */
 const CARD_CLAUSE = 300;
 
 /** The terms another family's truth defines (an item's lead, "the strict walk with living ids") that a text uses, each
@@ -45,37 +43,26 @@ function termsIn(text: string, own: Family): { term: string; meaning: string }[]
   return [...terms].map(([term, meaning]) => ({ term, meaning }));
 }
 
-/** The rest of a family's truth, one row away in its card: its document's words (marked as a quotation), the terms
- *  they use defined, the benchmarks' sentence on the shared table where the truth walks the history, the parts read
- *  from a checkout of IDTrack's code, and the link to its truth in full. */
-function TruthInFull({ family }: { family: Family }) {
+/** The rest of a family's truth, flat in its fold ("Its truth", Benchmarks.tsx): the terms its document's words use,
+ *  defined; the benchmarks' sentence on the shared table where the truth walks the history; the parts read from a
+ *  checkout of IDTrack's code; what it leaves undetermined, in its truth's words. */
+export function TruthInFull({ family }: { family: Family }) {
   const t = family.truth;
   const h = historyOf(family);
   const quoted = [t.opening, ...t.items.map((i) => `${i.lead}: ${i.text}`)].join(" ");
+  const clauses = t.undetermined.filter((c) => c.length <= CARD_CLAUSE).map(capitalised);
   return (
-    <Expandable summary="Its truth, in full" className="accuracy__in-full">
-      <span className="accuracy__card-line">
-        In the benchmarks&apos; words:{" "}
-        <q>
-          <Prose text={t.opening} />
-          {t.items.length ? (
-            <>
-              {" "}
-              Its parts: <Prose text={t.items.map((i) => i.lead).join("; ")} />.
-            </>
-          ) : null}
-        </q>
-      </span>
+    <>
       {termsIn(quoted, family).map((d) => (
-        <span key={d.term} className="accuracy__card-line">
+        <p key={d.term} className="bench__truth bench__quote">
           <strong>
             <Prose text={capitalised(d.term)} />
           </strong>
           : <Prose text={d.meaning} />
-        </span>
+        </p>
       ))}
       {h.reads ? (
-        <span className="accuracy__card-line">
+        <p className="bench__truth">
           <strong>
             Its truth walks Ensembl&apos;s history{h.reads === "some" ? ` in ${h.history.join(" and ")}` : ""}.
           </strong>{" "}
@@ -83,27 +70,43 @@ function TruthInFull({ family }: { family: Family }) {
           <q>
             <Prose text={BENCHMARKS.historyCaveat} />
           </q>
-        </span>
+        </p>
       ) : null}
       {truthFromIdtrack(family).map((item) => (
-        <span key={item.lead} className="accuracy__card-line">
+        <p key={item.lead} className="bench__truth">
           <strong>
             <Prose text={capitalised(item.lead)} />:
           </strong>{" "}
           <Prose text={firstSentence(item.text)} />
-        </span>
+        </p>
       ))}
-      <a className="accuracy__card-link" href={benchmarkFile(t.source)}>
-        The section &ldquo;Truth&rdquo; of its document
-      </a>
-    </Expandable>
+      {clauses.length ? (
+        <p className="bench__truth bench__quote">
+          Not judged, in its truth&apos;s words:{" "}
+          {clauses.map((c, i) => (
+            <q key={i} className="accuracy__judged-clause">
+              <Prose text={c} />
+            </q>
+          ))}
+        </p>
+      ) : null}
+    </>
   );
 }
 
-/** A family's name with its history mark, and on its (i) (focus, pointing or a press) against which truth it is
- *  judged, in one sentence first, then what it asks, then the rest one row further. */
-export function FamilyName({ family }: { family: Family }) {
-  const [first] = familyRows(family);
+/** A family's name with its history mark, and on its (i) (a hint: pointing or focus) against which truth it is
+ *  judged, in one sentence, with what its document keeps beside the truth and, for a family scored under two judges,
+ *  its rate in the organism in view by each. The rest of its truth is in its fold on "Each family whole". */
+export function FamilyName({ family, organism }: { family: Family; organism?: string }) {
+  const groups = familyRows(family);
+  const [first] = groups;
+  const byJudge =
+    organism && groups.length > 1
+      ? groups.flatMap((g) => {
+          const row = g.rows.get(organism);
+          return row && g.judge ? [{ judge: g.judge, row }] : [];
+        })
+      : [];
   return (
     <span className="accuracy__family">
       <span className="accuracy__family-name">{family.title}</span>
@@ -117,55 +120,41 @@ export function FamilyName({ family }: { family: Family }) {
         <span className="accuracy__measures">
           <span className="accuracy__card-line accuracy__card-lead">
             <strong>Truth:</strong> <Prose text={truthLine(family)} />, read by code written apart from IDTrack&apos;s.
+            {besideItems(family).map((b) => (
+              <span key={b.lead}>
+                {" "}
+                <Prose text={b.lead} />: {b.qualifier}.
+              </span>
+            ))}
           </span>
-          <span className="accuracy__card-line">
-            <strong>What it asks:</strong> <Prose text={family.measures} />
-            {first?.judge ? `; judged ${judgeWords(first.judge).split(":")[0] ?? ""}` : ""}.
-          </span>
-          <TruthInFull family={family} />
+          {byJudge.length ? (
+            <span className="accuracy__card-line">
+              {byJudge.map((j, i) => (
+                <span key={j.judge}>
+                  {i ? "; " : ""}
+                  <span className="mono">{rateText(j.row.rate, j.row).text}</span> {judgeWords(j.judge).split(":")[0]}
+                </span>
+              ))}
+              .
+            </span>
+          ) : first?.judge ? (
+            <span className="accuracy__card-line">Judged {judgeWords(first.judge).split(":")[0]}.</span>
+          ) : null}
         </span>
       </HoverCard>
     </span>
   );
 }
 
-/** What the lines a family does not judge are: its truth's words for the answers it leaves undetermined (each clause
- *  a card can hold; the others one link away, in its truth in full); where an
- *  answer at the old gene's place is among them, that a bridge's answer there is never counted right, with the
- *  limitations of IDTrack that size bridges. */
+/** How a family's rate treats a bridge's answers, where its truth leaves an answer at the old gene's place
+ *  undetermined (the limitations that size bridges are on the Limitations tab). */
 function NotJudged({ family }: { family: Family }) {
-  // The clauses a card can hold (a sentence of up to three lines of the card); a longer one is in its truth in full.
-  const clauses = family.truth.undetermined.filter((c) => c.length <= CARD_CLAUSE).map(capitalised);
-  const bridges = placeUndetermined(family) ? bridgeLimitations() : [];
+  if (!placeUndetermined(family)) return null;
   return (
-    <>
-      {clauses.length ? (
-        <span className="accuracy__judged-line">
-          Not judged, in its truth&apos;s words:{" "}
-          {clauses.map((c, i) => (
-            <q key={i} className="accuracy__judged-clause">
-              <Prose text={c} />
-            </q>
-          ))}
-        </span>
-      ) : null}
-      {bridges.length ? (
-        <span className="accuracy__judged-line">
-          So an answer that a bridge reaches at the old gene&apos;s place is never counted right: this rate does not
-          measure bridges. Their measured size is in IDTrack&apos;s limitations{" "}
-          {bridges.map((b, i) => (
-            <span key={b.anchor}>
-              {i ? (i === bridges.length - 1 ? " and " : ", ") : ""}
-              <a href={b.href}>{b.n}</a>
-            </span>
-          ))}
-          .
-        </span>
-      ) : null}
-      <a className="accuracy__card-link" href={benchmarkFile(family.truth.source)}>
-        Its truth, in full
-      </a>
-    </>
+    <span className="accuracy__judged-line">
+      An answer a bridge reaches at the old gene&apos;s place is undetermined, never counted right; one elsewhere is
+      counted wrong. So the rate does not credit bridges.
+    </span>
   );
 }
 
@@ -180,10 +169,10 @@ export function Judged({ row, family }: { row: FamilyRow; family: Family }) {
     >
       <span className="accuracy__judged-card">
         <span className="accuracy__judged-line">
-          <span className="mono">{groupedInteger(row.right + row.wrong)}</span> of{" "}
-          <span className="mono">{groupedInteger(row.n)}</span> lines judged right or wrong;{" "}
-          <span className="mono">{groupedInteger(row.undetermined)}</span> undetermined (the truth cannot decide), not
-          counted. Wrong: <span className="mono">{groupedInteger(row.wrong)}</span>.
+          <span className="mono">{groupedInteger(row.undetermined)}</span> of{" "}
+          <span className="mono">{groupedInteger(row.n)}</span> lines are not judged: the truth cannot decide them, so
+          they are not counted. Of the <span className="mono">{groupedInteger(row.right + row.wrong)}</span> judged,{" "}
+          <span className="mono">{groupedInteger(row.wrong)}</span> are wrong.
         </span>
         <NotJudged family={family} />
       </span>

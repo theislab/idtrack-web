@@ -15,13 +15,24 @@ export function limitationBody(item: { lead: string; paragraphs: string[] }): st
   return [...(after ? [ended ? after : `… ${after}`] : []), ...rest];
 }
 
-/** The limitations whose section opens on bridges (its first paragraph names one): those that size what a bridge's
- *  answer risks, each with its number in the documentation's list and the address of its section. */
-export function bridgeLimitations(): { n: number; anchor: string; href: string }[] {
+/** The limitations whose section opens on what `test` says (its first paragraph), each with its number in the
+ *  documentation's list and the address of its section. */
+function limitationsOn(test: RegExp): { n: number; anchor: string; href: string }[] {
   const page = docs.limitations.source.replace(/#.*$/, "");
   return docs.limitations.items.flatMap((item, i) =>
-    /\bbridge/i.test(item.paragraphs[0] ?? "")
-      ? [{ n: i + 1, anchor: item.anchor, href: `${page}#${item.anchor}` }]
-      : [],
+    test.test(item.paragraphs[0] ?? "") ? [{ n: i + 1, anchor: item.anchor, href: `${page}#${item.anchor}` }] : [],
   );
+}
+
+/** The limitations whose section opens on bridges: those that size what a bridge's answer risks. */
+export const bridgeLimitations = () => limitationsOn(/\bbridge/i);
+
+/** The limitations whose lead names both of two things (each phrase as written, in any letter case): for a truth that
+ *  is the tables IDTrack reads and a file kept beside it, those that size where the two differ. */
+export function limitationsNaming(a: string, b: string): { n: number; anchor: string; href: string }[] {
+  const leads = new Map(docs.limitations.items.map((item) => [item.anchor, item.lead.toLowerCase()]));
+  return limitationsOn(/./).filter((l) => {
+    const lead = leads.get(l.anchor) ?? "";
+    return lead.includes(a.toLowerCase()) && lead.includes(b.toLowerCase());
+  });
 }

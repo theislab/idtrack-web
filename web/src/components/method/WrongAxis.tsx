@@ -3,7 +3,7 @@
 // (the share), never a length from the axis's left end: a logarithmic axis has no zero, so no stem or bar is drawn
 // from its floor.
 import type { CSSProperties } from "react";
-import { powerParts, WRONG_GRID, WRONG_TICKS, wrongPosition } from "../../lib/benchmarks";
+import { belowFloor, powerParts, WRONG_GRID, WRONG_TICKS, wrongPosition } from "../../lib/benchmarks";
 
 /** A tick's label: "10" with its exponent raised (11 px), or "1". */
 function AxisLabel({ exponent }: { exponent: number }) {
@@ -45,7 +45,7 @@ export function WrongAxis({ labels = false, grid = false }: { labels?: boolean; 
 
 /** A wrong share on the axis: a dot at the share, a whisker over its interval (each end held inside the axis: an end
  *  below one in a million stands at the axis's left end), the decades' gridlines behind; a ring at the left end where
- *  no answer is wrong. */
+ *  no answer is wrong; an open arrow at the left end, pointing past it, where the share is below one in a million. */
 export function WrongMark({
   share,
   interval,
@@ -68,7 +68,15 @@ export function WrongMark({
           {lo !== null && hi !== null ? (
             <span className="wrong-mark__whisker" style={{ "--lo": lo, "--hi": hi } as CSSProperties} />
           ) : null}
-          <span className="wrong-mark__dot" style={{ "--at": at } as CSSProperties} />
+          {belowFloor(share) ? (
+            <span className="wrong-mark__dot wrong-mark__dot--below" style={{ "--at": 0 } as CSSProperties}>
+              <svg className="wrong-mark__arrow" viewBox="0 0 8 8" aria-hidden="true" focusable="false">
+                <path d="M6.5 1 L2 4 L6.5 7" fill="none" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+              </svg>
+            </span>
+          ) : (
+            <span className="wrong-mark__dot" style={{ "--at": at } as CSSProperties} />
+          )}
         </>
       )}
     </span>

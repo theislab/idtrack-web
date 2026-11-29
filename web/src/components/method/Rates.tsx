@@ -1,23 +1,31 @@
 // How often IDTrack is right, family by family, as one plate: each family a hairline track across the column on one
 // logarithmic axis of the wrong share (10⁻⁶ to 1), the five organisms each a dot on it, the organism in view (the
 // masthead's chip) in ink with its 95 % interval as a whisker and the others in the context's ink; the organism in
-// view's exact rate and judged share in the columns. No mark is a length from the axis's end (a logarithmic axis has no
-// zero); a dot appears at its true place by opacity, the rows 40 ms apart, and none moves. The plate is one tab stop:
-// the arrow keys move along the dots (up and down between families), each dot's note names its organism and its
-// counts. Under it, every family in every organism, one press away.
+// view's exact rate and judged share in the columns (their heads name it). No mark is a length from the axis's end (a
+// logarithmic axis has no zero); a share below the axis's floor is an open arrow at the floor pointing past it, with
+// its value in its note; marks at one place (none wrong, or below the floor) stand 4 px apart, so that each organism
+// keeps its own; a dot appears at its true place by opacity, the rows 40 ms apart, and none moves. The plate is one
+// tab stop: the arrow keys move along the dots (up and down between families), each dot's note names its organism and
+// its counts. Its signature names the results, the tree and the release measured; its Key names each family's judge,
+// what the whisker leaves out and the two ends of the lede. Under it, every family in every organism, one press away.
 import { useCallback, useRef, type CSSProperties } from "react";
 import {
   BENCHMARK_ORGANISMS,
   BENCHMARKS,
   familyRows,
+  judged,
+  judgeWords,
   organismWord,
+  powerText,
   rateDots,
+  rateRange,
   rateText,
+  sameAnswersAs,
   wrongInterval,
   wrongPosition,
   type RateDot,
 } from "../../lib/benchmarks";
-import { groupedInteger } from "../../lib/numbers";
+import { groupedInteger, plural } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
 import { useSiteOrder } from "../../lib/siteOrder";
@@ -115,6 +123,11 @@ function DotNote({ dot }: { dot: RateDot }) {
       <p className="mono">
         {groupedInteger(row.wrong)} wrong of {groupedInteger(row.right + row.wrong)} judged
       </p>
+      {dot.below ? (
+        <p className="fig-note__quiet">
+          Wrong share <span className="mono">{powerText(judged(row).wrongShare)}</span>, below the axis&apos;s 10⁻⁶
+        </p>
+      ) : null}
       {row.wrong ? (
         <p className="fig-note__quiet">
           95 % interval of the wrong share <span className="mono">{lo.toPrecision(3)}</span> to{" "}
@@ -155,10 +168,12 @@ function Track({
       {ordered.map((d) => (
         <span
           key={d.organism}
-          className={`rates__dot${d.organism === inView ? " rates__dot--own" : ""}${d.at === null ? " rates__dot--none" : ""}`}
-          style={{ "--at": d.at ?? 0 } as CSSProperties}
+          className={`rates__dot${d.organism === inView ? " rates__dot--own" : ""}${d.at === null ? " rates__dot--none" : ""}${d.below ? " rates__dot--below" : ""}`}
+          style={{ "--at": d.at ?? 0, "--stack": d.stack } as CSSProperties}
           {...bind(d)}
-        />
+        >
+          {d.below ? <FloorArrow /> : null}
+        </span>
       ))}
       {note ? (
         // The note stands under the track at the dot's place, inside the column: nothing to measure.
@@ -172,6 +187,15 @@ function Track({
         </span>
       ) : null}
     </span>
+  );
+}
+
+/** A share below the axis's floor: an open arrowhead at the floor, pointing left, past it. */
+function FloorArrow() {
+  return (
+    <svg className="rates__arrow" viewBox="0 0 8 8" aria-hidden="true" focusable="false">
+      <path d="M6.5 1 L2 4 L6.5 7" fill="none" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 
@@ -194,8 +218,23 @@ function ColumnsNote() {
   );
 }
 
-/** The plate's key: its marks. */
+const TREE = BENCHMARKS.tree;
+
+/** The plate's key: its marks, what the whisker leaves out, by which judge each family with two is read, and the two
+ *  ends of the section's lede with their families and organisms. */
 function RatesKey() {
+  const range = rateRange();
+  const { version } = useOrganisms();
+  const server = version?.idtrack_version ?? "";
+  const same = server ? sameAnswersAs(server) : null;
+  const at = (x: NonNullable<typeof range>["low"]) =>
+    `${x.family.title.split(",")[0] ?? x.family.title}, ${organismWord(x.organism)}`;
+  const judgedBy = BENCHMARKS.families.flatMap((f) => {
+    const [first, ...others] = familyRows(f);
+    return first?.judge && others.length
+      ? [`${f.title.split(",")[0] ?? f.title} ${judgeWords(first.judge).split(":")[0] ?? ""}`]
+      : [];
+  });
   return (
     <ul className="fig-legend" aria-label="The marks of the rates">
       <li>
@@ -214,6 +253,34 @@ function RatesKey() {
         <WrongMark share={0} interval={null} className="wrong-mark--legend" />
         No answer wrong
       </li>
+      <li>
+        <span className="rates__swatch" aria-hidden="true">
+          <span className="rates__dot rates__dot--below" style={{ "--at": 0 } as CSSProperties}>
+            <FloorArrow />
+          </span>
+        </span>
+        A wrong share below 10⁻⁶, its value in its note
+      </li>
+      <li>
+        The whisker: Wilson&apos;s 95 % interval, which{" "}
+        {BENCHMARKS.intervals.wilson.replace(/^It /, "").replace(/\.$/, "")};{" "}
+        {BENCHMARKS.intervals.cluster.split(":")[0]} it understates the uncertainty, and the repository gives the
+        cluster bootstrap per stratum
+      </li>
+      {judgedBy.length ? <li>{judgedBy.join("; ")}: the judge its document says to read</li> : null}
+      {same ? (
+        <li>
+          Measured on IDTrack {TREE.answers.release}; this server&apos;s {server} gives the same answers, as{" "}
+          <a href={same.source}>IDTrack&apos;s changes page</a> records
+        </li>
+      ) : null}
+      {range ? (
+        <li>
+          The lede&apos;s ends: <span className="mono">{rateText(range.low.row.rate, range.low.row).text}</span>{" "}
+          {at(range.low)}; <span className="mono">{rateText(range.high.row.rate, range.high.row).text}</span>{" "}
+          {at(range.high)}
+        </li>
+      ) : null}
     </ul>
   );
 }
@@ -249,8 +316,8 @@ export function Rates() {
   return (
     <div className="rates-section">
       <Plate
-        claim={`Each family's wrong share in five organisms, the ${word} in ink${apart}`}
-        request={`idtrack-reproducibility ${BENCHMARKS.commit.slice(0, 7)}: results/index.tsv`}
+        claim={`Each family's wrong share in the organisms measured, the ${word} in ink${apart}`}
+        request={`idtrack-reproducibility ${BENCHMARKS.commit.slice(0, 7)}: results/index.tsv, tree ${TREE.name} · IDTrack ${TREE.answers.release}`}
         keyExtra={<RatesKey />}
         summary={`Each family's wrong share of the lines judged, on one logarithmic axis, in the ${String(order.length)} organisms the benchmarks asked; the ${word}'s (${organismName(inView)}) rate and judged share in the columns.`}
         className={`rates${seen ? " rates--shown" : ""}`}
@@ -261,10 +328,10 @@ export function Rates() {
               <tr>
                 <th scope="col">Family</th>
                 <th scope="col" className="num accuracy__rate-head">
-                  Right of judged
+                  Right of judged, {word}
                 </th>
                 <th scope="col" className="accuracy__judged-head">
-                  Judged
+                  Judged, {word}
                 </th>
                 <th scope="col" className="accuracy__axis-col">
                   <span className="accuracy__axis-head">
@@ -282,7 +349,10 @@ export function Rates() {
                 return (
                   <tr key={family.key} style={{ "--row": i } as CSSProperties}>
                     <th scope="row">
-                      <FamilyName family={family} />
+                      <FamilyName family={family} organism={inView} />
+                      {own.length < order.length ? (
+                        <span className="rates__count">{plural(own.length, "organism")}</span>
+                      ) : null}
                     </th>
                     {row ? (
                       <>

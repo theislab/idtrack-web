@@ -11,7 +11,16 @@
 // finished; a play pauses when the tab is hidden. At the end "Play another journey" plays the next answer of one
 // stated order (lib/method/play.ts, `playOrder`), with a line of what it lacks. A graph whose showcase holds no answer
 // that passes every stage draws each act on that act's own case of the same graph and says so in one line.
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from "react";
 import type { ConversionResult, GraphDescription } from "../../api/types";
 import type { CaseQuery } from "../../lib/home/cases";
 import { caseHref, caseQueryOf } from "../../lib/home/links";
@@ -47,9 +56,25 @@ import { ActRows } from "./ActRows";
 import { StageDrawing, StageRule } from "./StagePlate";
 import "../../styles/evidence.css";
 
-/** The plate's drawing's height: the column's width by 380 px (a phone's, 300). */
+/** The plate's drawing's height: the column's width by 380 px; 300 on a phone and in a window under 820 px tall, so
+ *  that the plate, the transport and the act's title stand on a laptop's first screen. */
 const HEIGHT = 380;
-const HEIGHT_PHONE = 300;
+const HEIGHT_SHORT = 300;
+const SHORT_WINDOW = "(max-height: 819px)";
+
+/** Whether the window is under 820 px tall (false where it cannot be read: the build's frames of the pages). */
+function useShortWindow(): boolean {
+  const matchMedia = (window as { matchMedia?: Window["matchMedia"] }).matchMedia;
+  const media = typeof matchMedia === "function" ? matchMedia.call(window, SHORT_WINDOW) : null;
+  return useSyncExternalStore(
+    (listener) => {
+      media?.addEventListener("change", listener);
+      return () => media?.removeEventListener("change", listener);
+    },
+    () => media?.matches ?? false,
+    () => false,
+  );
+}
 
 interface ActInfo {
   /** The act's title (the serif, 28 px). */
@@ -70,7 +95,7 @@ const ACT_INFO: Record<Stage, ActInfo> = {
   },
   bridge: {
     heading: "Bridge through a shared id",
-    claim: "Where the history reaches no gene, an id two genes carried leads on, where a rule allows.",
+    claim: "Where history reaches no gene, an id two genes carried leads on, if a rule allows.",
   },
   rank: {
     heading: "Rank the candidates",
@@ -292,7 +317,8 @@ function StagePlateView({
   svgRef: RefObject<SVGSVGElement | null>;
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(1232);
-  const height = width < 640 ? HEIGHT_PHONE : HEIGHT;
+  const short = useShortWindow();
+  const height = width < 640 || short ? HEIGHT_SHORT : HEIGHT;
   const { result, graph } = drawn;
   const geometry = useMemo(
     () => (result && graph ? plateGeometry(result, graph, width, height) : null),
@@ -317,9 +343,7 @@ function StagePlateView({
       &ldquo;Play another journey&rdquo; plays {ANOTHER_RULE}.
     </>
   ) : (
-    <>
-      Each act&apos;s case is, {drawn.lacks ? LACKING_RULE : CASE_RULES[act]}.
-    </>
+    <>Each act&apos;s case is, {drawn.lacks ? LACKING_RULE : CASE_RULES[act]}.</>
   );
   return (
     <Plate

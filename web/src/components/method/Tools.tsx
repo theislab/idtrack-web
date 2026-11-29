@@ -1,11 +1,14 @@
 // The other tools asked the same lines (family G of the benchmarks, src/generated/benchmarks.json), the tab "Other
-// tools" of How often it is right: first, in the caution's tone, that it is not a ranking; then panel g, each tool
-// beside IDTrack on the logarithmic axis of panel f, by the task of the line, with the task's claim under the chips and
-// its numbers one row away; under each tool what the reading of a sample of its wrong lines found, and IDTrack's own
-// wrong lines on the same row read the same way; then the comparison's limits, when another tool is the better choice
-// and where IDTrack was wrong on these lines, as IDTrack's documentation states them (src/generated/idtrack_docs.json).
-// Every rate is the repository's, to four decimals; a cell leads with the two rates, their ratio second.
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+// tools" of How often it is right: first, in the caution's tone, that it is not a ranking and why; then panel g, one
+// sentence over every task, and the tasks a to e as five rows that open, each to its claim, its numbers and its table:
+// each tool beside IDTrack on the logarithmic axis of panel f. What is measured is a disagreement with the truth, for
+// IDTrack as for the tools ("disagreement share"), since the family's reading finds many of a tool's disagreements
+// right under another reading; under each tool's name what that reading found truly wrong, and one gesture away its
+// lines and IDTrack's own wrong lines on the same row read the same way; then the comparison's limits, when another
+// tool is the better choice and where IDTrack was wrong on these lines, as IDTrack's documentation states them
+// (src/generated/idtrack_docs.json). Every rate is the repository's, to four decimals; a cell leads with the two
+// rates, their ratio second.
+import { useId, type CSSProperties, type ReactNode } from "react";
 import {
   BENCHMARKS,
   benchmarkFile,
@@ -32,8 +35,6 @@ import { PanelHead } from "./Benchmarks";
 import { FigureKey } from "./FigureKey";
 import { HistoryKey, TaskHistoryGlyph } from "./HistoryMark";
 import { WrongAxis } from "./WrongAxis";
-import { Segmented } from "../v2/Segmented";
-import { Menu } from "../v2/Menu";
 
 const TASKS = Object.entries(BENCHMARKS.tools.tasks);
 
@@ -135,11 +136,11 @@ function ToolValues({ cell }: { cell: ToolCell }): ReactNode {
       <span className="tools__ratio">
         {ours.share === 0
           ? ours.bounded
-            ? "IDTrack's wrong share under 1 in 10 000"
-            : "IDTrack: none wrong"
+            ? "IDTrack's disagreement share under 1 in 10 000"
+            : "IDTrack: no disagreement"
           : ratio
-            ? `wrong share ${ratio} IDTrack's`
-            : "the tool: none wrong"}
+            ? `disagreement share ${ratio} IDTrack's`
+            : "the tool: no disagreement"}
       </span>
     </>
   );
@@ -165,7 +166,7 @@ function ToolLines({ tool }: { tool: Tool }) {
   const r = tool.reading;
   const pc = (n: number) => `${String(n)}\u00a0%`;
   return (
-    <Menu className="tools__read" triggerClassName="tools__read-button" trigger={<>Its lines, read</>}>
+    <HoverCard className="tools__read" triggerClassName="tools__read-button" trigger={<>Its lines, read</>}>
       <span className="accuracy__judged-card">
         <span className="tools__reading">
           Lines kept of those posed, coverage (kept lines with an answer) and lines the service did not answer:
@@ -183,8 +184,7 @@ function ToolLines({ tool }: { tool: Tool }) {
               {r.idtrackRead ? (
                 <>
                   <span className="mono">{groupedInteger(r.idtrackRead)}</span> wrong lines read,{" "}
-                  {r.idtrackKnown === null ? "none" : pc(r.idtrackKnown)} a stated{" "}
-                  <a href={docs.comparison.wrongSource}>known limitation</a>.
+                  {r.idtrackKnown === null ? "none" : pc(r.idtrackKnown)} a stated known limitation.
                 </>
               ) : (
                 "no wrong line."
@@ -193,7 +193,7 @@ function ToolLines({ tool }: { tool: Tool }) {
           </>
         ) : null}
       </span>
-    </Menu>
+    </HoverCard>
   );
 }
 
@@ -201,33 +201,34 @@ function ToolLines({ tool }: { tool: Tool }) {
 export function NotRanking() {
   return (
     <p className="bench-caveat bench-caveat--first" role="note">
-      <strong>Not a ranking of the tools.</strong> The lines ask what IDTrack answers, a string as its own release named
-      it; most tools read today&apos;s tables, so many of their disagreements are questions they do not claim to answer,
-      how many said under each tool (<a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>the reading</a>).
+      <strong>Not a ranking of the tools.</strong> They were asked ids without versions and mostly answer for today; a
+      tool built on NCBI, HGNC or UniProt counts as disagreeing where its authority differs from Ensembl&apos;s records.
     </p>
   );
 }
 
-/** The tasks, one form of the figure each (the site's segmented switch), each with the mark of a truth that walks
- *  Ensembl's history. */
-function TaskChips({ task, onChange }: { task: string; onChange: (task: string) => void }) {
+/** A task's name as its row writes it: its letter, its words and the mark of a truth that walks Ensembl's history. */
+function TaskName({ code, words }: { code: string; words: string }) {
   return (
-    <Segmented
-      className="tool-tasks"
-      label="The task of the lines"
-      value={task}
-      onChange={onChange}
-      options={TASKS.map(([code, words]) => ({
-        value: code,
-        label: (
-          <>
-            <span className="mono">{code}</span> {words}
-            <TaskHistoryGlyph task={code} />
-          </>
-        ),
-      }))}
-    />
+    <>
+      <span className="mono tool-tasks__code">{code}</span> {words}
+      <TaskHistoryGlyph task={code} />
+    </>
   );
+}
+
+/** One sentence over every task: of all comparisons of a tool with IDTrack on the same lines (every task and
+ *  organism), how many find the tool disagreeing with the truth more often; those not compared said apart. */
+export function toolsHeadline(): string {
+  const all = TASKS.map(([code]) => taskComparison(code));
+  const sum = (f: (c: (typeof all)[number]) => number) => all.reduce((t, c) => t + f(c), 0);
+  const [more, compared, apart] = [sum((c) => c.more), sum((c) => c.compared), sum((c) => c.apart)];
+  const lead =
+    more === compared
+      ? `In all ${groupedInteger(compared)} comparisons made`
+      : `In ${groupedInteger(more)} of ${groupedInteger(compared)} comparisons`;
+  const rest = apart ? `; ${apart === 1 ? "one pair" : `${groupedInteger(apart)} pairs`} could not be compared` : "";
+  return `${lead}, the tool disagrees with the truth more often than IDTrack${rest}.`;
 }
 
 /** The table of the tools of one task: per tool its reading under its name, per organism its cell. */
@@ -248,7 +249,7 @@ function ToolsTable({ task, captionId }: { task: string; captionId: string }) {
           </tr>
           <tr className="bench__axis-row">
             <td>
-              <span className="accuracy__axis-name">Wrong / judged, log scale</span>
+              <span className="accuracy__axis-name">Disagrees / judged, log scale</span>
             </td>
             {tools.organisms.map((o) => (
               <td key={o}>
@@ -264,6 +265,9 @@ function ToolsTable({ task, captionId }: { task: string; captionId: string }) {
                 <span className="tools__tool-name">
                   <Prose text={r.tool} />
                 </span>
+                {r.reading ? (
+                  <span className="tools__truly">of these, {String(r.reading.truly)}&nbsp;% truly wrong</span>
+                ) : null}
                 <ToolLines tool={r} />
               </th>
               {r.cells.map((c, i) =>
@@ -299,7 +303,7 @@ function ToolsCaption({ id }: { id: string }) {
           lead={
             <>
               <strong>g</strong> The rate of right answers of each tool and IDTrack&apos;s on the same kept lines, and
-              their wrong shares on the axis of panel f.
+              their disagreement shares on the axis of panel f.
             </>
           }
         >
@@ -310,13 +314,14 @@ function ToolsCaption({ id }: { id: string }) {
             <span className="mono">{tools.source}</span>
           </a>{" "}
           as the family&apos;s document shows it, every rate to 4 decimals as published; drawn as the wrong share (one
-          minus the rate), the tool&apos;s from its counts, IDTrack&apos;s from its published rate. Their ratio is the
-          range that half a unit of IDTrack&apos;s last decimal leaves, or one value (&quot;about&quot;) where that
-          range is narrow. Coverage, in the document&apos;s words: <Prose text={tools.coverage} />; a right line may
-          hold no answer where the truth is nothing, so a tool whose kept lines hold no answer is not compared. The
-          lines kept of those posed, the coverage and the lines the service did not answer are under each tool's name.
-          The lines a service did not answer on the dates asked are never scored. &quot;Not posed&quot;: the tool cannot
-          pose the task for the organism. In the repository&apos;s words: <Prose text={tools.reading} />
+          minus the rate: the disagreement share), the tool&apos;s from its counts, IDTrack&apos;s from its published
+          rate. Their ratio is the range that half a unit of IDTrack&apos;s last decimal leaves, or one value
+          (&quot;about&quot;) where that range is narrow. Coverage, in the document&apos;s words:{" "}
+          <Prose text={tools.coverage} />; a right line may hold no answer where the truth is nothing, so a tool whose
+          kept lines hold no answer is not compared. The lines kept of those posed, the coverage and the lines the
+          service did not answer are under each tool's name. The lines a service did not answer on the dates asked are
+          never scored. &quot;Not posed&quot;: the tool cannot pose the task for the organism. In the repository&apos;s
+          words: <Prose text={tools.reading} />
         </CaptionMore>{" "}
         <FigureKey what="reading panel g">
           <ul className="fig-legend" aria-label="The marks of panel g">
@@ -326,7 +331,7 @@ function ToolsCaption({ id }: { id: string }) {
                 <WrongAxis />
                 <span className="tools__tool" style={{ "--at": 0.5 } as CSSProperties} />
               </span>
-              The tool&apos;s wrong share (an open circle)
+              The tool&apos;s disagreement share (an open circle)
             </li>
             <li>
               <span className="bench__track bench__track--legend" aria-hidden="true">
@@ -340,8 +345,11 @@ function ToolsCaption({ id }: { id: string }) {
                 <WrongAxis />
                 <span className="tools__idtrack tools__idtrack--none" style={{ "--at": 0 } as CSSProperties} />
               </span>
-              IDTrack with no wrong answer (a ring at the left end); where a published 1 only bounds it, the ring stands
+              IDTrack with no disagreement (a ring at the left end); where a published 1 only bounds it, the ring stands
               at that bound
+            </li>
+            <li>
+              Under a tool&apos;s name: of its disagreements read, the share the family&apos;s reading finds truly wrong
             </li>
             <li>
               <HistoryKey /> (after a task: of the families its lines are drawn from)
@@ -353,11 +361,21 @@ function ToolsCaption({ id }: { id: string }) {
   );
 }
 
+/** One task's row, opened: its claim, its numbers in words and its table. */
+function TaskBody({ task, captionId }: { task: string; captionId: string }) {
+  const c = taskComparison(task);
+  return (
+    <div className="tool-tasks__body">
+      <p className="tools__claim">{taskClaim(c)}</p>
+      <p className="tools__task-words small">{taskWords(c)}</p>
+      <ToolsTable task={task} captionId={captionId} />
+    </div>
+  );
+}
+
 export function ToolsPanel() {
-  const [task, setTask] = useState(TASKS.find(([t]) => t === "c")?.[0] ?? TASKS[0]?.[0] ?? "a");
   const captionId = useId();
   const tools = BENCHMARKS.tools;
-  const c = taskComparison(task);
   return (
     <section className="method-panel" aria-labelledby="method-tools">
       <PanelHead
@@ -366,19 +384,16 @@ export function ToolsPanel() {
         title="The same lines asked of other tools"
         href={benchmarkFile(tools.table)}
       />
-      <TaskChips task={task} onChange={setTask} />
-      <p className="tools__claim" aria-live="polite">
-        {taskClaim(c)}
-      </p>
-      <Expandable summary="The numbers" className="tools__numbers">
-        <p className="tools__task-words">{taskWords(c)}</p>
-        <p className="small">
-          Family G asks the tools people use the same questions on the same lines, judged by the same truth and the same
-          scorer as IDTrack, from their responses as fetched and stored; each tool&apos;s wrong share is drawn beside
-          IDTrack&apos;s on the lines the tool could be asked and the rule of equal truth kept.
-        </p>
-      </Expandable>
-      <ToolsTable task={task} captionId={captionId} />
+      <p className="tools__headline">{toolsHeadline()}</p>
+      <ul className="tool-tasks" aria-label="The tasks of the lines">
+        {TASKS.map(([code, words]) => (
+          <li key={code}>
+            <Expandable summary={<TaskName code={code} words={words} />} className="tool-tasks__row">
+              <TaskBody task={code} captionId={captionId} />
+            </Expandable>
+          </li>
+        ))}
+      </ul>
       <ToolsCaption id={captionId} />
     </section>
   );

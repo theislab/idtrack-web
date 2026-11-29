@@ -1,6 +1,7 @@
 // The benchmarks' published results (src/generated/benchmarks.json, made by scripts/benchmarks.ts from the files of
 // idtrack-reproducibility at the commit it names): what the Method page and the organism pages read of them.
 import data from "../generated/benchmarks.json" with { type: "json" };
+import docs from "../generated/idtrack_docs.json" with { type: "json" };
 import { groupedInteger, plural } from "./numbers";
 import { commonName, organismName } from "./organismNames";
 
@@ -56,10 +57,27 @@ export function wrongInterval(row: Pick<FamilyRow, "right" | "wrong">): [number,
   return wilsonInterval(row.wrong, row.right + row.wrong);
 }
 
-/** The place of a wrong share on the logarithmic axis from one in a million (0) to one (1); none at 0. */
+/** The place of a wrong share on the logarithmic axis from one in a million (0) to one (1); none at 0. A share
+ *  below the axis's floor stands at the floor, and is drawn there as an arrow pointing past it (`belowFloor`). */
 export function wrongPosition(share: number): number | null {
   if (share <= 0) return null;
   return Math.min(1, Math.max(0, (Math.log10(share) + WRONG_DECADES) / WRONG_DECADES));
+}
+
+/** Whether a wrong share lies below the axis's floor (one in a million) without being none: its mark is an open arrow
+ *  at the floor that points past it, never a dot at a value it does not have. */
+export function belowFloor(share: number): boolean {
+  return share > 0 && Math.log10(share) < -WRONG_DECADES;
+}
+
+/** A share as a power of ten, for a note: "2.9 × 10⁻⁸". */
+export function powerText(share: number): string {
+  const exponent = Math.floor(Math.log10(share));
+  const base = share / 10 ** exponent;
+  const sup = String(exponent)
+    .replace("-", "⁻")
+    .replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(d)] ?? d);
+  return `${base.toPrecision(2)} × 10${sup}`;
 }
 
 /** A rate as published, written so that it never says more than its counts: a rate the source rounded to 1 while
@@ -191,18 +209,38 @@ export function historyOf(family: Family): {
   return { reads: parts.length && other.length ? "some" : "all", history, other };
 }
 
+/** Whether an item of a truth is kept beside the truth and never judges (its document's qualifier says so). */
+const beside = (item: { qualifier: string | null }) => /\bbeside the truth\b/.test(item.qualifier ?? "");
+
+/** The items of a family's truth that are the tables IDTrack itself reads (its document's qualifier says so): a truth
+ *  that tests IDTrack's use of those tables, not the tables, as the history's does. */
+export function readsIdtrackTables(family: Family): { lead: string; qualifier: string }[] {
+  return family.truth.items.flatMap((i) =>
+    i.qualifier !== null && /\bIDTrack reads\b/.test(i.qualifier) ? [{ lead: i.lead, qualifier: i.qualifier }] : [],
+  );
+}
+
 /** A family's truth in one sentence, built from what its document flags: by Ensembl's history where it walks it, by
- *  the kind of truth each other part names ("by place (D1)"), else Ensembl's files and the authorities; always read by
- *  code of the benchmarks, written apart from IDTrack's. */
+ *  the kind of truth each other part names ("by place (D1)"), with each item its document says IDTrack reads in its
+ *  own words ("Ensembl's cross-references of every release, the tables IDTrack reads") and otherwise Ensembl's files.
+ *  No authority is named: what is kept beside the truth is said apart (`besideItems`). Always read by code of the
+ *  benchmarks, written apart from IDTrack's. */
 export function truthLine(family: Family): string {
   const h = historyOf(family);
   const byHistory = "Ensembl's history (its `stable_id_event` table)";
-  if (h.reads === "all") return `${byHistory}, with Ensembl's files and the authorities`;
+  const own = readsIdtrackTables(family).map((i) => `${i.lead}, ${i.qualifier}`);
+  const read = own.length ? own.join(" and ") : "Ensembl's files";
   if (h.reads === "some") {
     const kinds = h.other.filter((o) => o.kind).map((o) => `by ${(o.kind ?? "").replace(/^the /, "")} (${o.part})`);
     return [...kinds, `by ${byHistory} (${h.history.join(", ")})`].join("; ");
   }
-  return "Ensembl's files and the authorities";
+  return h.reads === "all" ? `${byHistory} and ${read}` : read;
+}
+
+/** The items a family's document keeps beside its truth ("Each database's own file", "beside the truth, never the
+ *  judge"): what is read to measure where it differs, never to judge an answer. */
+export function besideItems(family: Family): { lead: string; qualifier: string }[] {
+  return family.truth.items.filter(beside).map((i) => ({ lead: i.lead, qualifier: i.qualifier ?? "" }));
 }
 
 /** Whether a task of family G is judged by a truth that walks Ensembl's history: "all" where every family and part its
@@ -402,6 +440,27 @@ export function powerParts(exponent: number): { base: string; exponent: string }
   return { base: "10", exponent: String(exponent).replace("-", "−") };
 }
 
+const versionParts = (v: string): number[] => (/^(\d+)\.(\d+)\.(\d+)/.exec(v) ?? []).slice(1, 4).map(Number);
+const versionOrder = (a: number[], b: number[]) =>
+  (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0) || (a[2] ?? 0) - (b[2] ?? 0);
+
+/** Whether the IDTrack this server runs gives the answers of the release the benchmarks measured, by IDTrack's own
+ *  changes page: true only where the page records, for every version after the one measured up to the server's (a
+ *  development version belongs to the version it prepares), that no answer changes; null where the two are one
+ *  version. The page is the only source: nothing is assumed where it says nothing. */
+export function sameAnswersAs(server: string): { source: string } | false | null {
+  const measured = versionParts(data.tree.answers.release);
+  const running = versionParts(server);
+  if (measured.length < 3 || running.length < 3) return false;
+  if (!versionOrder(measured, running) && !/dev|rc|a\d|b\d/.test(server)) return null;
+  const after = docs.changes.items.filter((c) => {
+    const v = versionParts(c.version);
+    return versionOrder(v, measured) > 0 && versionOrder(v, running) <= 0;
+  });
+  const recorded = after.some((c) => !versionOrder(versionParts(c.version), running));
+  return recorded && after.every((c) => /^none\b/i.test(c.answers)) ? { source: docs.changes.source } : false;
+}
+
 /** What a judge measures, by its role (the commit and the repository's own words are in the provenance). */
 export function judgeWords(judge: string): string {
   if (judge === "decided")
@@ -485,6 +544,11 @@ export interface RateDot {
   row: FamilyRow;
   /** Its place on the axis, 0 to 1 (null: no answer wrong, a ring at the axis's left end). */
   at: number | null;
+  /** Its share lies below the axis's floor: an arrow at the floor (`belowFloor`). */
+  below: boolean;
+  /** Its place among the marks of its family that stand at the same place (0 for the first): each stands 4 px under
+   *  the one before, so that every organism keeps a mark of its own. */
+  stack: number;
 }
 
 /** The dots of each family, in the site's order of the organisms (a family without a set of an organism has none). */
@@ -492,9 +556,18 @@ export function rateDots(order: readonly string[]): { family: Family; dots: Rate
   return BENCHMARKS.families.flatMap((family) => {
     const [first] = familyRows(family);
     if (!first) return [];
+    const taken = new Map<string, number>();
     const dots = order.flatMap((organism) => {
       const row = first.rows.get(organism);
-      return row ? [{ family, organism, row, at: wrongPosition(judged(row).wrongShare) }] : [];
+      if (!row) return [];
+      const share = judged(row).wrongShare;
+      const at = wrongPosition(share);
+      const below = belowFloor(share);
+      // The axis's left end holds every share that is none or below the floor: those marks coincide.
+      const place = at === null || below ? "end" : String(at);
+      const stack = taken.get(place) ?? 0;
+      taken.set(place, stack + 1);
+      return [{ family, organism, row, at, below, stack }];
     });
     return [{ family, dots }];
   });

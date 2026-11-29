@@ -1,12 +1,13 @@
 // The evidence of how often the method agrees with its truth, as the benchmark repository publishes it
 // (src/generated/benchmarks.json, made from idtrack-reproducibility's files at one commit): panel f, each family's rate
-// of right answers per organism on the code of the release, with its counts, its undetermined lines, its interval (per
-// line) and its surely weakest part (with the interval clustered by the unit that made the lines), and what each family
-// is judged against, one row away. The other tools on the same lines are panel g (Tools.tsx). Every number is the
-// generated file's, which is the repository's; nothing is rounded here but in a drawing's place and in an interval
-// computed from the counts where the published one has no width (said so), and a rate the source rounded to 1 while
-// some answer is wrong is never written as 1.
-import { useId, useState, type ReactNode } from "react";
+// of right answers per organism on the code of the release, one rate and its dot a cell; under each family two folds,
+// side by side: its counts (the interval per line, the wrong and undetermined lines, the other judge's rate, its
+// surely weakest part and its five surely weakest parts, with the interval clustered by the unit that made the lines)
+// and what it is judged against. Nothing that a fold reveals opens further. The other tools on the same lines are
+// panel g (Tools.tsx). Every number is the generated file's, which is the repository's; nothing is rounded here but in
+// a drawing's place and in an interval computed from the counts where the published one has no width (said so), and a
+// rate the source rounded to 1 while some answer is wrong is never written as 1.
+import { useId } from "react";
 import {
   BENCHMARK_ORGANISMS,
   BENCHMARKS,
@@ -23,6 +24,7 @@ import {
   shownInterval,
   strataByRate,
   stratumMeaning,
+  besideItems,
   truthLine,
   wrongInterval,
   wrongOnly,
@@ -33,12 +35,12 @@ import {
 } from "../../lib/benchmarks";
 import { groupedInteger } from "../../lib/numbers";
 import { useOrganisms } from "../../lib/organisms";
-import { Disclosure, Mono, Prose, TableFrame } from "../ui";
+import { Mono, Prose, TableFrame } from "../ui";
 import { CaptionMore } from "../v2/CaptionMore";
 import { Expandable } from "../v2/Expandable";
-import { FoldChevron } from "../v2/fold";
 import { HoverCard } from "../v2/HoverCard";
 import { FigureKey } from "./FigureKey";
+import { TruthInFull } from "./AccuracyParts";
 import { HistoryGlyph, HistoryKey } from "./HistoryMark";
 import { WrongAxis, WrongMark } from "./WrongAxis";
 import "../../styles/benchmarks.css";
@@ -97,26 +99,24 @@ function Provenance() {
         <dt>Results</dt>
         <dd>
           published by <a href={`${BENCHMARKS.repository}/tree/${BENCHMARKS.commit}`}>idtrack-reproducibility</a>, the
-          totals each family&apos;s document states for the code of the release{" "}
-          <Disclosure summary="The exact commits and the repository's words">
-            <ul className="bench-commits small">
-              <li>
-                Results: idtrack-reproducibility at <Mono>{BENCHMARKS.commit}</Mono>
-              </li>
-              <li>
-                The code measured: the tree <Mono>{TREE.name}</Mono>, IDTrack <Mono>{TREE.commit}</Mono>; in the
-                repository&apos;s words, <Prose text={TREE.what} />
-              </li>
-              <li>
-                The release whose answers it has: {ANSWERS.release}, IDTrack <Mono>{ANSWERS.commit}</Mono>
-              </li>
-              <li>
-                The two judges of B and E, in the repository&apos;s words: <Mono>now</Mono>,{" "}
-                <Prose text={BENCHMARKS.judges.now} />; <Mono>decided</Mono>, <Prose text={BENCHMARKS.judges.decided} />{" "}
-                (where <Prose text={BENCHMARKS.judges.when} />)
-              </li>
-            </ul>
-          </Disclosure>
+          totals each family&apos;s document states for the code of the release:
+          <ul className="bench-commits small">
+            <li>
+              Results: idtrack-reproducibility at <Mono>{BENCHMARKS.commit}</Mono>
+            </li>
+            <li>
+              The code measured: the tree <Mono>{TREE.name}</Mono>, IDTrack <Mono>{TREE.commit}</Mono>; in the
+              repository&apos;s words, <Prose text={TREE.what} />
+            </li>
+            <li>
+              The release whose answers it has: {ANSWERS.release}, IDTrack <Mono>{ANSWERS.commit}</Mono>
+            </li>
+            <li>
+              The two judges of B and E, in the repository&apos;s words: <Mono>now</Mono>,{" "}
+              <Prose text={BENCHMARKS.judges.now} />; <Mono>decided</Mono>, <Prose text={BENCHMARKS.judges.decided} />{" "}
+              (where <Prose text={BENCHMARKS.judges.when} />)
+            </li>
+          </ul>
         </dd>
       </div>
     </dl>
@@ -203,87 +203,93 @@ function StratumInterval({ stratum }: { stratum: Stratum }) {
   );
 }
 
-function RateCell({
-  family,
-  row,
-  label,
-  headline,
-  organism,
-}: {
-  family: Family;
-  row: FamilyRow | undefined;
-  label: string;
-  /** The family's headline judge: its weakest part and its lines that can only be judged wrong are said. */
-  headline: boolean;
-  organism: string;
-}) {
+/** A family's cell: its rate and its wrong share's dot, nothing more (its counts are in the family's fold). */
+function RateCell({ row, label }: { row: FamilyRow | undefined; label: string }) {
   if (!row)
     return (
       <td className="bench__cell bench__cell--none" data-label={label}>
         <span className="muted">no such set</span>
       </td>
     );
-  const { judged: n, wrongShare } = judged(row);
-  const weakest = headline ? hardest(family, organism) : null;
-  const apart = headline ? wrongOnlyCounts(family, organism) : null;
+  const { wrongShare } = judged(row);
   return (
     <td className="bench__cell" data-label={label}>
       <span className="bench__headline">
         <Rate published={row.rate} counts={row} className="bench__rate" />
-        <span className="bench__what">right / judged</span>
-      </span>
-      <span className="bench__interval">
-        <RowInterval row={row} />
       </span>
       <WrongMark share={wrongShare} interval={row.wrong ? wrongInterval(row) : null} className="bench__mark" />
       <span className="bench__axis-phone" aria-hidden="true">
         <WrongAxis labels />
       </span>
-      <span className="bench__counts bench__counts--dot">
-        {row.wrong ? <span className="bench__dot-key" aria-hidden="true" /> : null}
+    </td>
+  );
+}
+
+/** A family's counts in one organism, flat in its fold: the interval per line, the wrong of the judged, the
+ *  undetermined of the lines, the other judge's rate, the surely weakest part and the lines that cannot be rated. */
+function Counts({ family, organism }: { family: Family; organism: string }) {
+  const groups = familyRows(family);
+  const [first, ...others] = groups;
+  const row = first?.rows.get(organism);
+  if (!row) return null;
+  const weakest = hardest(family, organism);
+  const apart = wrongOnlyCounts(family, organism);
+  return (
+    <div className="bench__counts-of">
+      <p className="bench__counts-head">{organismWord(organism)}</p>
+      <p className="bench__counts">
+        <RowInterval row={row} />
+      </p>
+      <p className="bench__counts">
         wrong <span className="mono">{groupedInteger(row.wrong)}</span> of{" "}
-        <span className="mono">{groupedInteger(n)}</span> judged
-      </span>
-      {headline ? (
-        <>
-          <span className="bench__und" aria-hidden="true">
-            <span style={{ inlineSize: `${(row.undetermined / Math.max(1, row.n)) * 100}%` }} />
-          </span>
-          <span className="bench__counts">
-            undetermined <span className="mono">{groupedInteger(row.undetermined)}</span> of{" "}
-            <span className="mono">{groupedInteger(row.n)}</span> lines, not counted
-          </span>
-        </>
-      ) : null}
+        <span className="mono">{groupedInteger(judged(row).judged)}</span> judged; undetermined{" "}
+        <span className="mono">{groupedInteger(row.undetermined)}</span> of{" "}
+        <span className="mono">{groupedInteger(row.n)}</span> lines, not counted
+      </p>
+      {others.map((g) => {
+        const other = g.rows.get(organism);
+        return other && g.judge ? (
+          <p key={g.judge} className="bench__counts">
+            <Rate published={other.rate} counts={other} className="" /> judged {judgeWords(g.judge).split(":")[0]}
+          </p>
+        ) : null;
+      })}
       {weakest ? (
-        <span className="bench__hard">
-          <span className="bench__hard-lead">Weakest part:</span> <StratumName family={family} stratum={weakest} />
+        <p className="bench__hard">
+          <span className="bench__hard-lead">Weakest part:</span> <StratumName family={family} stratum={weakest} />{" "}
           <span className="bench__hard-value">
             <Rate published={weakest.rate} counts={weakest} className="bench__hard-rate" />{" "}
             <StratumInterval stratum={weakest} />, wrong <span className="mono">{groupedInteger(weakest.wrong)}</span>{" "}
             of <span className="mono">{groupedInteger(weakest.right + weakest.wrong)}</span> judged
           </span>
-        </span>
+        </p>
       ) : null}
-      {apart?.strata ? (
-        <span className="bench__apart">
+      {apart.strata ? (
+        <p className="bench__apart">
           <span className="bench__hard-lead">Not rated:</span>{" "}
           <span className="mono">{groupedInteger(apart.wrong)}</span> of{" "}
           <span className="mono">{groupedInteger(apart.n)}</span> lines answered wrong in{" "}
           {apart.strata === 1 ? "a part" : `${apart.strata} parts`} where no answer can be judged right
-        </span>
+        </p>
       ) : null}
-    </td>
+    </div>
   );
 }
 
-/** What a family is judged against: its truth in one sentence, then its document's words. */
+/** What a family is judged against, flat in its fold: its truth in one sentence, what is kept beside it, its
+ *  document's words (each item with what its document says of it), the rest of its truth and the link to it. */
 function Truth({ family }: { family: Family }) {
   const t = family.truth;
   return (
-    <Disclosure summary="Its truth">
+    <>
       <p className="bench__truth">
         <strong>Truth:</strong> <Prose text={truthLine(family)} />, read by code written apart from IDTrack&apos;s.
+        {besideItems(family).map((b) => (
+          <span key={b.lead}>
+            {" "}
+            <Prose text={b.lead} />: {b.qualifier}.
+          </span>
+        ))}
       </p>
       <p className="bench__truth bench__quote">
         In the benchmarks&apos; words:{" "}
@@ -298,41 +304,22 @@ function Truth({ family }: { family: Family }) {
               <strong>
                 <Prose text={item.lead} />
               </strong>
-              : <Prose text={item.text} />
+              {item.qualifier ? ` (${item.qualifier})` : ""}: <Prose text={item.text} />
             </li>
           ))}
         </ul>
       ) : null}
+      <TruthInFull family={family} />
       <p className="small">
         <a href={benchmarkFile(t.source)} className="bench__link">
-          Its truth, in full
+          Its truth, in its document
         </a>
       </p>
-    </Disclosure>
+    </>
   );
 }
 
 const SHOWN_STRATA = 5;
-
-/** A disclosure whose body is made only once it is first opened (and kept after), so that the page's first layout
- *  does not pay for the tables folded in it; the same markup and behaviour as the shared `Disclosure`. */
-function FoldedOnce({ summary, children }: { summary: ReactNode; children: () => ReactNode }) {
-  const [opened, setOpened] = useState(false);
-  return (
-    <details
-      className="disclosure"
-      onToggle={(event) => {
-        if (event.currentTarget.open) setOpened(true);
-      }}
-    >
-      <summary className="disclosure__summary">
-        <FoldChevron />
-        {summary}
-      </summary>
-      <div className="disclosure__body">{opened ? children() : null}</div>
-    </details>
-  );
-}
 
 function StrataTable({ family, rows }: { family: Family; rows: Stratum[] }) {
   return (
@@ -383,8 +370,9 @@ function StrataTable({ family, rows }: { family: Family; rows: Stratum[] }) {
   );
 }
 
-/** Every part (stratum) of a family with a wrong answer: those surely the weakest first, five at once, the rest on
- *  request; then the parts where no answer can be judged right, as counts. */
+/** A family's parts (strata) with a wrong answer, flat in its fold: the five surely weakest of every organism, by a
+ *  stated rule, with the link to the whole list in its document; the parts where no answer can be judged right, as
+ *  counts; the parts without a wrong answer, counted. */
 function Strata({ family }: { family: Family }) {
   const all = strataByRate(family);
   const rated = all.filter((s) => !wrongOnly(family, s.stratum));
@@ -393,40 +381,35 @@ function Strata({ family }: { family: Family }) {
   if (!all.length) return null;
   const judge = family.strata.judge;
   return (
-    <FoldedOnce summary={`Its ${rated.length} parts with a wrong answer, the surely weakest first`}>
-      {() => (
+    <>
+      <p className="small bench__note">
+        The {Math.min(SHOWN_STRATA, rated.length)} surely weakest of its {rated.length} parts with a wrong answer (the
+        lowest upper end of the interval first);{" "}
+        <a href={benchmarkFile(family.strata.source)}>every part, in its document</a>.
+      </p>
+      <StrataTable family={family} rows={rated.slice(0, SHOWN_STRATA)} />
+      {apart.length ? (
         <>
-          <StrataTable family={family} rows={rated.slice(0, SHOWN_STRATA)} />
-          {rated.length > SHOWN_STRATA ? (
-            <FoldedOnce summary={`and ${rated.length - SHOWN_STRATA} more`}>
-              {() => <StrataTable family={family} rows={rated.slice(SHOWN_STRATA)} />}
-            </FoldedOnce>
-          ) : null}
-          {apart.length ? (
-            <>
-              <p className="small bench__note">
-                Parts where no line is judged right in any organism, said as counts and never as a rate
-                {family.truth.openWithin ? (
-                  <>
-                    {" "}
-                    (their lines are open: in the family&apos;s words, <Prose text={family.truth.openWithin} />)
-                  </>
-                ) : null}
-                :
-              </p>
-              <StrataTable family={family} rows={apart} />
-            </>
-          ) : null}
-          <p className="small muted bench__note">
-            Parts without a wrong answer: {clean.map(([o, k]) => `${organismWord(o)} ${k}`).join(", ")}.
-            {judge ? ` Judged ${judgeWords(judge)}.` : ""} Intervals clustered by the unit that made the lines; where
-            the published interval has no width, the interval from the counts (exact where every judged line is right or
-            every one wrong, else Wilson). Each part&apos;s words are its family&apos;s document&apos;s (
-            <a href={benchmarkFile(family.strata.source)}>its sets</a>), its code on focus.
+          <p className="small bench__note">
+            Parts where no line is judged right in any organism, said as counts and never as a rate
+            {family.truth.openWithin ? (
+              <>
+                {" "}
+                (their lines are open: in the family&apos;s words, <Prose text={family.truth.openWithin} />)
+              </>
+            ) : null}
+            :
           </p>
+          <StrataTable family={family} rows={apart} />
         </>
-      )}
-    </FoldedOnce>
+      ) : null}
+      <p className="small muted bench__note">
+        Parts without a wrong answer: {clean.map(([o, k]) => `${organismWord(o)} ${k}`).join(", ")}.
+        {judge ? ` Judged ${judgeWords(judge)}.` : ""} Intervals clustered by the unit that made the lines; where the
+        published interval has no width, the interval from the counts (exact where every judged line is right or every
+        one wrong, else Wilson).
+      </p>
+    </>
   );
 }
 
@@ -447,7 +430,7 @@ export function AccuracyPanel() {
       <PanelHead
         letter="f"
         id="method-evidence"
-        title="How often IDTrack agrees with Ensembl's records and the authorities"
+        title="How often IDTrack agrees with Ensembl's records"
         href={BENCHMARKS.repository}
       />
       <Expandable summary="What it is judged against" className="bench-against">
@@ -492,53 +475,49 @@ export function AccuracyPanel() {
             </tr>
           </thead>
           {BENCHMARKS.families.map((family) => {
-            const groups = familyRows(family);
+            const [first] = familyRows(family);
             const parts = familyParts(family);
             return (
               <tbody key={family.key} className="bench__family">
-                {groups.map(({ judge, rows }, gi) => (
-                  <tr key={judge ?? "all"} className={gi ? "bench__second" : undefined}>
-                    <th scope="row" className="bench__name">
-                      {gi === 0 ? (
-                        <>
-                          <span className="bench__title-line">
-                            <a href={benchmarkFile(family.source)} className="bench__title">
-                              {family.title}
-                            </a>
-                            <HistoryGlyph family={family} />
-                          </span>
-                          <span className="bench__measures">
-                            <Prose text={family.measures} />
-                          </span>
-                          <Truth family={family} />
-                        </>
-                      ) : null}
-                      {judge ? <JudgeLabel judge={judge} read={gi === 0 && family.readJudge === judge} /> : null}
-                      {gi === groups.length - 1 && parts.length ? (
-                        <span className="bench__parts">
-                          {parts.length === 1 ? "One part" : `${parts.length} parts`} measured apart: in its document
-                        </span>
-                      ) : null}
-                    </th>
-                    {BENCHMARK_ORGANISMS.map((o) => (
-                      <RateCell
-                        key={o}
-                        family={family}
-                        row={rows.get(o)}
-                        label={organismWord(o)}
-                        headline={gi === 0}
-                        organism={o}
-                      />
-                    ))}
-                  </tr>
-                ))}
-                {family.strata.rows.length ? (
-                  <tr className="bench__strata">
-                    <td colSpan={BENCHMARK_ORGANISMS.length + 1}>
-                      <Strata family={family} />
-                    </td>
-                  </tr>
-                ) : null}
+                <tr>
+                  <th scope="row" className="bench__name">
+                    <span className="bench__title-line">
+                      <a href={benchmarkFile(family.source)} className="bench__title">
+                        {family.title}
+                      </a>
+                      <HistoryGlyph family={family} />
+                    </span>
+                    <span className="bench__measures">
+                      <Prose text={family.measures} />
+                    </span>
+                    {first?.judge ? <JudgeLabel judge={first.judge} read={family.readJudge === first.judge} /> : null}
+                    {parts.length ? (
+                      <span className="bench__parts">
+                        {parts.length === 1 ? "One part" : `${parts.length} parts`} measured apart: in its document
+                      </span>
+                    ) : null}
+                  </th>
+                  {BENCHMARK_ORGANISMS.map((o) => (
+                    <RateCell key={o} row={first?.rows.get(o)} label={organismWord(o)} />
+                  ))}
+                </tr>
+                <tr className="bench__strata">
+                  <td colSpan={BENCHMARK_ORGANISMS.length + 1}>
+                    <div className="bench__folds">
+                      <Expandable summary="Counts and the weakest parts" className="bench__fold">
+                        <div className="bench__counts-grid">
+                          {BENCHMARK_ORGANISMS.map((o) => (
+                            <Counts key={o} family={family} organism={o} />
+                          ))}
+                        </div>
+                        <Strata family={family} />
+                      </Expandable>
+                      <Expandable summary="Its truth" className="bench__fold">
+                        <Truth family={family} />
+                      </Expandable>
+                    </div>
+                  </td>
+                </tr>
               </tbody>
             );
           })}
@@ -556,17 +535,17 @@ export function AccuracyPanel() {
           >
             The number is the rate of right answers among those judged right or wrong (linked by the family&apos;s name
             to its document), with its Wilson 95 % interval; the dot is the other share, wrong / judged, on a
-            logarithmic axis with a line at every decade, its whisker the same interval from the counts, and its counts
-            are written beside it. Undetermined answers (where the truth cannot decide) are apart and never counted. The
+            logarithmic axis with a line at every decade, its whisker the same interval from the counts; its counts are
+            in the family&apos;s fold. Undetermined answers (where the truth cannot decide) are apart and never counted. The
             interval is per line: one identifier gives many lines, which are not independent (in the methods&apos;
             words, &ldquo;
             <Prose text={intervals.wilson} />
-            &rdquo;), and a line scored under two views counts twice. Under it, the family&apos;s surely weakest part
+            &rdquo;), and a line scored under two views counts twice. In the fold, the family&apos;s surely weakest part
             (the lowest upper end of its interval), named by what its own lines ask, with the interval of the cluster
             bootstrap, <Prose text={intervals.cluster} /> A part in which no line can be judged right in any organism is
             said as a count, never as the weakest rate. Families B and E score the same answers under two judges; the
-            first row is the one the family&apos;s document says to read for this code where it says so, else the
-            document&apos;s first. Rates as idtrack-reproducibility publishes them (5 decimals here, 4 in the parts and
+            rate shown is the one the family&apos;s document says to read for this code where it says so, else the
+            document&apos;s first, and the other judge&apos;s is in the fold. Rates as idtrack-reproducibility publishes them (5 decimals here, 4 in the parts and
             in g); a rate it rounds to 1 while some answer is wrong is written &quot;&gt; 0.99999&quot;; every count is
             exact. Every total was checked, when the page was built, against the result files it sums (
             <span className="mono">results/index.tsv</span>, B&apos;s <span className="mono">report_b.tsv</span>,
@@ -586,10 +565,8 @@ export function AccuracyPanel() {
                 No wrong answer
               </li>
               <li>
-                <span className="bench__und bench__und--legend" aria-hidden="true">
-                  <span style={{ inlineSize: "40%" }} />
-                </span>
-                The share of the lines that are undetermined (linear, of all lines)
+                <WrongMark share={1e-8} interval={null} className="wrong-mark--legend" />A wrong share below one in a
+                million: an arrow at the axis&apos;s left end
               </li>
               <li>
                 <HistoryKey />

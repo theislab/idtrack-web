@@ -466,6 +466,13 @@
       }
     ]
   },
+  "changes": {
+    "source": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/changes.rst#changes",
+    "items": [
+      { "version": "0.1.3", "answers": "none." },
+      { "version": "0.1.2", "answers": "none." }
+    ]
+  },
   "comparison": {
     "better": {
       "items": [
