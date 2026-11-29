@@ -20,7 +20,8 @@ export interface Sample {
 export function AnswerSample({ origin, sample }: { origin: string; sample: Sample }) {
   const { spec } = sample;
   const held = sample.answer && sameRequest(sample.answer.spec, spec) ? sample.answer.exchange : null;
-  const [own, setOwn] = useState<Exchange | "asking" | "failed" | null>(null);
+  // This tab's own answer of the request, by its address (none: being asked).
+  const [own, setOwn] = useState<{ url: string; answer: Exchange | "failed" } | null>(null);
   const [view, setView] = useState<"json" | "drawn">("json");
   const [asked, setAsked] = useState(0);
   const id = useId();
@@ -31,15 +32,14 @@ export function AnswerSample({ origin, sample }: { origin: string; sample: Sampl
     if (held) return;
     const controller = new AbortController();
     const done = beginWait();
-    setOwn("asking");
     send("GET", url, null, controller.signal).then(
       (exchange) => {
         done();
-        setOwn(exchange);
+        setOwn({ url, answer: exchange });
       },
       () => {
         done();
-        if (!controller.signal.aborted) setOwn("failed");
+        if (!controller.signal.aborted) setOwn({ url, answer: "failed" });
       },
     );
     return () => {
@@ -47,7 +47,8 @@ export function AnswerSample({ origin, sample }: { origin: string; sample: Sampl
       controller.abort();
     };
   }, [held, url, asked]);
-  const exchange = held ?? (typeof own === "object" ? own : null);
+  const mine = own?.url === url ? own.answer : null;
+  const exchange = held ?? (typeof mine === "object" ? mine : null);
   const result = exchange ? conversionOf(exchange.raw) : null;
   return (
     <section className="answer-sample" aria-labelledby={`${id}-title`}>
@@ -57,12 +58,13 @@ export function AnswerSample({ origin, sample }: { origin: string; sample: Sampl
       <p className="answer-sample__request">
         <Mono>{`GET ${address}`}</Mono>
       </p>
-      {own === "failed" && !held ? (
+      {mine === "failed" && !held ? (
         <p className="answer-sample__failed" role="status">
           No answer came from the server.{" "}
           <Button
             variant="quiet"
             onClick={() => {
+              setOwn(null);
               setAsked((n) => n + 1);
             }}
           >

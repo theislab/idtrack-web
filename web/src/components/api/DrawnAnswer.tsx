@@ -19,8 +19,8 @@ import { Mono } from "../ui";
 import { answerText, type AnswerLine } from "./answerLines";
 
 /** The sketch's box, px (the verdict's miniature at the size of a reference's figure). */
-export const SKETCH_W = 280;
-export const SKETCH_H = 72;
+const SKETCH_W = 280;
+const SKETCH_H = 72;
 /** The most room between two lanes, px. */
 const LANE_PITCH = 16;
 /** Pointing away clears the mark this long after, so the pointer can go from a knot to its lines. */
@@ -61,7 +61,7 @@ const Line = memo(function Line({ line, index, marked }: { line: AnswerLine; ind
     <span
       className="drawn__line"
       data-line={index}
-      data-knot={line.knot === null ? undefined : line.knot}
+      data-knot={line.knot ?? undefined}
       data-marked={marked ? "" : undefined}
     >
       {line.tokens.map((t, i) =>
@@ -219,6 +219,10 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
   if (!model || (model.last === model.first && model.lanes.length < 2)) return <div className="drawn drawn--text">{pair}</div>;
   const count = steps.length;
   const step = marked === null ? null : steps[marked];
+  const noteText =
+    step && range && marked !== null
+      ? `Step ${String(marked + 1)} of ${String(count)}: ${step.kind}, ${step.reason}; lines ${String(range.first + 1)} to ${String(range.last + 1)}`
+      : `No step marked; ${plural(count, "step")}`;
   const onKey = (event: KeyboardEvent) => {
     const last = count - 1;
     const now = marked ?? -1;
@@ -252,9 +256,13 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
           <div
             ref={sketch}
             className="drawn__sketch"
-            role="group"
+            role="slider"
             tabIndex={0}
-            aria-label={`The best path, ${plural(count, "step")}: the arrow keys mark each step's lines in the JSON`}
+            aria-label={`The best path, ${plural(count, "step")}: the step whose lines are marked in the JSON`}
+            aria-valuemin={1}
+            aria-valuemax={count}
+            aria-valuenow={(marked ?? 0) + 1}
+            aria-valuetext={noteText}
             onPointerMove={pointAt}
             onPointerDown={pointAt}
             onPointerLeave={unmarkSoon}
@@ -293,7 +301,7 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
               <span>{model.last}</span>
             </span>
           </div>
-          <p className="drawn__note" aria-live="polite">
+          <p className="drawn__note" aria-hidden="true">
             {step && range ? (
               <>
                 Step {marked === null ? "" : String(marked + 1)} of {count}: <Mono>{step.kind}</Mono>,{" "}

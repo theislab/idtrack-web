@@ -18,7 +18,7 @@ const scrolled: number[] = [];
 beforeAll(() => {
   Element.prototype.scrollTo = function scrollTo(options?: ScrollToOptions | number) {
     if (typeof options === "object") scrolled.push(options.top ?? 0);
-  } as Element["scrollTo"];
+  };
 });
 
 /** Every recorded answer of convert that holds its path, as the API sent it, and each answer of the showcase. */

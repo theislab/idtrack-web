@@ -83,12 +83,12 @@ describe("the thread that ends on the page of an address that leads nowhere", ()
   it("is drawn with the ids round it in the answer's order, their families and edges kept", () => {
     const thread = endedThread(body);
     if (!thread) throw new Error("no thread");
-    const all = roundThread(body as never, thread, 40);
+    const all = roundThread(body, thread, 40);
     expect(all.body.ids).toEqual(["A", "B", "C", "D"]);
     expect(all.index).toBe(1);
     expect(all.body.family_starts).toEqual([0, 2, 3]);
     expect(all.body.edges).toEqual(body.edges);
-    const two = roundThread(body as never, thread, 2);
+    const two = roundThread(body, thread, 2);
     expect(two.body.ids).toEqual(["A", "B", "C"]);
     expect(two.body.active).toEqual([body.active[0], body.active[1], body.active[2]]);
     expect(two.body.versions).toEqual([[12], [], [13]]);

@@ -266,12 +266,13 @@ test("an address that leads nowhere: a real thread that ends, named, with its hi
   const ended = endedOf(body);
   // The strip is drawn on a 2D canvas: no WebGL context is asked for on the page.
   await page.addInitScript(() => {
-    const ask = HTMLCanvasElement.prototype.getContext;
+    const proto = HTMLCanvasElement.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
+    const ask = proto["getContext"];
     (window as unknown as { webgl: number }).webgl = 0;
-    HTMLCanvasElement.prototype.getContext = function getContext(this: HTMLCanvasElement, kind: string, ...rest) {
-      if (kind.startsWith("webgl")) (window as unknown as { webgl: number }).webgl++;
-      return ask.call(this, kind as "2d", ...(rest as []));
-    } as typeof ask;
+    proto["getContext"] = function getContext(this: HTMLCanvasElement, ...args: unknown[]) {
+      if (String(args[0]).startsWith("webgl")) (window as unknown as { webgl: number }).webgl++;
+      return ask?.apply(this, args);
+    };
   });
   const response = await page.goto("/nothing-here");
   expect(response?.status()).toBe(404);

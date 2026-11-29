@@ -16,7 +16,7 @@ export interface AnswerLine {
 }
 
 /** The lines of one knot's step: the first and the last (0-based, inclusive). */
-export interface KnotLines {
+interface KnotLines {
   knot: number;
   first: number;
   last: number;
@@ -78,11 +78,15 @@ export function answerText(raw: string, result: ConversionResult): AnswerText | 
     }
     return null;
   };
-  const line = () => lines[lines.length - 1] as AnswerLine;
+  const line = (): AnswerLine => {
+    const last = lines[lines.length - 1];
+    if (!last) throw new Error("no line");
+    return last;
+  };
   const put = (token: Token) => {
     const l = line();
     l.tokens.push(token);
-    if (l.knot === null) l.knot = current();
+    l.knot ??= current();
   };
   /** The step's place in `path.steps` where the value about to open is one of its items. */
   const stepIndex = (): number | null => {

@@ -623,8 +623,7 @@ function FirstSentence({ spec }: { spec: RequestSpec }) {
           at release <Mono>{value("to_release")}</Mono>
         </>
       ) : null}{" "}
-      in the <Mono>{value("organism")}</Mono> graph{value("explain") === "true" ? ", with its path" : ""}: one{" "}
-      <Mono>GET</Mono>, JSON back.
+      in the <Mono>{value("organism")}</Mono> graph{value("explain") === "true" ? ", with its path" : ""}.
     </p>
   );
 }
@@ -1556,32 +1555,16 @@ export function ApiPage() {
   const complete = doc !== null;
   const openapi = doc?.openapi ?? null;
 
-  // The first request: a conversion of the graph in view with its path, the first case of its showcase, asked with
-  // the convert endpoint's parameters (the document's); without a case (a graph whose showcase holds none, or whose
-  // showcase cannot be read), the convert endpoint's example (the document's recorded request where this server can
-  // answer it) with its path; without the document, the page's own example of the organism, so the first request does
-  // not wait on it.
   const convert = list.find((e) => e.key === `GET ${API_BASE}/organisms/{organism}/convert`);
   const convertExample = convert ? (examples.get(convert.anchor)?.example ?? null) : null;
-  const inView = current && held.includes(current.organism) ? current.organism : null;
-  const queries = useShowcaseQueries(inView);
-  const firstCase =
-    queries.state === "done" ? (queries.answer.data.cases.find((c) => isCaseKind(c.kind))?.query ?? null) : null;
-  const caseSettled = inView === null || queries.state === "done" || queries.state === "failed";
-  const asked: RequestSpec | null = convertExample
-    ? convertExample
-    : document.state === "failed" && example
-      ? fallbackFirst(organism, example)
-      : null;
-  // Asked only of an organism this server holds, with an identifier to ask.
-  const firstSpec: RequestSpec | null =
-    organismsStatus !== "done" || !asked || !caseSettled
-      ? null
-      : firstCase
-        ? firstRequest(asked, inView, firstCase)
-        : held.includes(asked.values["organism"] ?? "") && asked.values["identifier"]
-          ? firstRequest(asked, null, null)
-          : null;
+  const first = useFirstRequest({
+    convertExample,
+    fallback: document.state === "failed" && example ? fallbackFirst(organism, example) : null,
+    held,
+    ready: organismsStatus === "done",
+    inView: current?.organism ?? null,
+  });
+  const firstSpec = first.spec;
   const [firstAnswer, setFirstAnswer] = useState<{ spec: RequestSpec; exchange: Exchange } | null>(null);
 
   const anchors = useMemo(() => new Set(list.map((e) => e.anchor)), [list]);
@@ -1640,8 +1623,8 @@ export function ApiPage() {
                 status: organismsStatus,
                 held: held.length,
                 retry: retryOrganisms,
-                organism: inView ?? organism,
-                reading: document.state === "loading" ? "document" : caseSettled ? null : "showcase",
+                organism: first.organism ?? organism,
+                reading: document.state === "loading" ? "document" : first.settled ? null : "showcase",
               }}
               onAnswer={setFirstAnswer}
               onOther={
@@ -1815,6 +1798,37 @@ export function ApiPage() {
       </div>
     </LanguageProvider>
   );
+}
+
+/** The first request (DESIGN.md, "The API page"): a conversion of the graph in view with its path, the first case
+ *  of its showcase, asked with the convert endpoint's parameters (the document's); without a case (a graph whose
+ *  showcase holds none, or whose showcase cannot be read), the convert endpoint's example (the document's recorded
+ *  request where this server can answer it) with its path; without the document, the page's own example of the
+ *  organism (`fallback`), so the first request does not wait on it. Asked only of an organism this server holds, with
+ *  an identifier to ask; null until all of it is read. */
+function useFirstRequest({
+  convertExample,
+  fallback,
+  held,
+  ready,
+  inView,
+}: {
+  convertExample: RequestSpec | null;
+  fallback: RequestSpec | null;
+  held: readonly string[];
+  ready: boolean;
+  inView: string | null;
+}): { spec: RequestSpec | null; organism: string | null; settled: boolean } {
+  const organism = inView && held.includes(inView) ? inView : null;
+  const queries = useShowcaseQueries(organism);
+  const firstCase =
+    queries.state === "done" ? (queries.answer.data.cases.find((c) => isCaseKind(c.kind))?.query ?? null) : null;
+  const settled = organism === null || queries.state === "done" || queries.state === "failed";
+  const asked = convertExample ?? fallback;
+  if (!ready || !asked || !settled) return { spec: null, organism, settled };
+  if (firstCase) return { spec: firstRequest(asked, organism, firstCase), organism, settled };
+  const answers = held.includes(asked.values["organism"] ?? "") && asked.values["identifier"];
+  return { spec: answers ? firstRequest(asked, null, null) : null, organism, settled };
 }
 
 /** The first request without the document: convert the page's example identifier of the organism, at the graph's

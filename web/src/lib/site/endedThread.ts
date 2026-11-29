@@ -10,7 +10,7 @@ import type { LineagesResponse } from "../../api/types";
 export const ENDED_LIMIT = 1500;
 
 /** How many threads stand round the one that ends. */
-export const ROUND = 40;
+const ROUND = 40;
 
 export interface EndedThread {
   /** The id's place in the answer (and in its layout). */
@@ -82,7 +82,7 @@ export function roundThread(
       family_starts: familyStarts,
       families: familyStarts.length,
       focus_families: 0,
-      edges: edges as LineagesResponse["edges"],
+      edges,
     },
     index: place.get(thread.index) ?? 0,
   };
