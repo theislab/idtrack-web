@@ -1,8 +1,22 @@
 // What a picture of the home marks for the journey a visit follows is the path its words count: the steps of the best
 // answer (`journeySteps`, lib/path/steps.ts), the same steps "n steps" counts in the caption and in the sentence for
 // screen readers. Every candidate's other steps are not the journey's.
-import type { ConversionResult, PathStep } from "../../api/types";
-import { journeySteps } from "../path/steps";
+import type { ConversionResult, PathStep, ShowcaseResponse } from "../../api/types";
+import { byConvolution, journeySteps } from "../path/steps";
+
+/** The most journeys a visit chooses among: the showcase's most convoluted. */
+export const JOURNEYS = 18;
+
+/** The answers of a showcase whose paths are the most convoluted (lib/path/steps.ts, `convolution`: the one measure
+ *  of every page), at most `most`, each once. */
+export function convolutedAnswers(showcase: ShowcaseResponse, most: number): ConversionResult[] {
+  const unique = new Map<string, ConversionResult>();
+  for (const item of [...showcase.cases, ...showcase.journeys]) {
+    const r = item.result;
+    if (r?.path?.steps.length && !unique.has(r.query_id)) unique.set(r.query_id, r);
+  }
+  return byConvolution([...unique.values()], (r) => r).slice(0, most);
+}
 
 /** The release a step is taken at: its new release, else its own, else its old. */
 const stepRelease = (s: PathStep): number | null => s.new_release ?? s.release ?? s.old_release;

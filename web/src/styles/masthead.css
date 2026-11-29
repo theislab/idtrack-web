@@ -418,8 +418,7 @@
 
 @media (hover: hover) {
   .mast__palette:hover,
-  .theme-button:hover,
-  .hero-menu__button:hover {
+  .theme-button:hover {
     color: var(--ink-1);
     border-color: var(--line-strong);
     background: color-mix(in srgb, var(--ink-1) 5%, var(--surface));
@@ -427,8 +426,7 @@
 }
 
 .mast__palette,
-.theme-button,
-.hero-menu__button {
+.theme-button {
   transition:
     background var(--dur-1),
     border-color var(--dur-1),
@@ -529,75 +527,6 @@
   .mast__menu {
     width: 36px;
     height: 36px;
-  }
-}
-
-@media (max-width: 359px) {
-  .mast__tools > .hero-menu {
-    display: none;
-  }
-}
-
-/* The home's picture in the drawer of the sections (below 360 px only: wider, its button stands in the masthead):
-   one row of the menu's sketches under the links, each named by its picture, the picture shown pressed. */
-.mast__pictures {
-  display: none;
-  margin: var(--space-3) 0 0;
-  padding: var(--space-3) 0 0;
-  border-top: 1px solid var(--line);
-}
-
-@media (max-width: 359px) {
-  .mast__pictures {
-    display: block;
-  }
-}
-
-.mast__pictures-title {
-  margin: 0;
-  padding: 0 var(--space-3) var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
-}
-
-.mast__picture-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.mast__picture {
-  display: grid;
-  min-height: 48px;
-  padding: var(--space-1);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--ink-2);
-  cursor: pointer;
-}
-
-.mast__picture .hero-menu__sketch {
-  width: 100%;
-  height: auto;
-}
-
-.mast__picture[aria-pressed="true"] {
-  border-color: var(--line-strong);
-  color: var(--ink-1);
-}
-
-.mast__picture[aria-pressed="true"] .hero-menu__sketch {
-  border-color: var(--accent);
-  color: var(--ink-1);
-}
-
-/* Forced colours: the picture shown keeps its mark. */
-@media (forced-colors: active) {
-  .mast__picture[aria-pressed="true"] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
   }
 }
 
@@ -774,115 +703,6 @@
 
 .theme-button:active {
   transform: rotate(-20deg);
-}
-
-/* The home's picture menu: a round button; a menu of the three pictures on the raised surface (opaque: a blur nested
-   in the masthead's glass would blur the masthead alone, and the hero's words would read through it). */
-.hero-menu {
-  position: relative;
-}
-
-.hero-menu__button {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--ink-1);
-  cursor: pointer;
-}
-
-.hero-menu__list {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 8px);
-  right: 0;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  box-shadow: var(--elev-2);
-  animation: v2-pop var(--dur-2) var(--ease-out);
-}
-
-/* On a phone the menu is placed against the masthead's row, inside the page's 16 px edges, not against its button
-   (which stands left of the other tools, too near the window's left edge for a menu of the sketches). */
-@media (max-width: 640px) {
-  .hero-menu {
-    position: static;
-  }
-
-  .hero-menu__list {
-    top: calc(100% + var(--space-1));
-    left: var(--space-4);
-    right: var(--space-4);
-    width: auto;
-    max-width: none;
-  }
-
-  .hero-menu__item {
-    white-space: normal;
-  }
-}
-
-.hero-menu__list--closing {
-  pointer-events: none;
-  animation: v2-out var(--dur-exit) var(--ease-in-out) forwards;
-}
-
-.hero-menu__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  white-space: nowrap;
-  min-height: 40px;
-  padding: 0 var(--space-3) 0 var(--space-2);
-  border-radius: var(--radius-lg);
-  font-size: var(--text-sm);
-  color: var(--ink-1);
-  cursor: pointer;
-  outline: none;
-}
-
-@media (pointer: coarse) {
-  .hero-menu__item {
-    min-height: 48px;
-  }
-}
-
-.hero-menu__item:focus-visible {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 2px var(--focus-color);
-}
-
-@media (hover: hover) {
-  .hero-menu__item:hover {
-    background: color-mix(in srgb, var(--ink-1) 6%, transparent);
-  }
-}
-
-.hero-menu__sketch {
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--paper);
-  color: var(--ink-2);
-}
-
-.hero-menu__item[aria-checked="true"] .hero-menu__sketch {
-  border-color: var(--line-strong);
-  color: var(--ink-1);
-}
-
-.hero-menu__check {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  color: var(--accent);
 }
 
 .foot__origin {

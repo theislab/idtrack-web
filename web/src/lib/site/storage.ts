@@ -25,18 +25,6 @@ export const STORED: Stored[] = [
     },
   },
   {
-    key: "idtrack-hero",
-    where: "local",
-    en: {
-      holds: "The picture you chose for the home page (the default is not kept).",
-      when: "Once you choose a picture; until you choose the default again.",
-    },
-    de: {
-      holds: "Das gewählte Bild der Startseite (die Voreinstellung wird nicht gespeichert).",
-      when: "Sobald Sie ein Bild wählen; bis Sie wieder die Voreinstellung wählen.",
-    },
-  },
-  {
     key: "idtrack-organism",
     where: "local",
     en: {
@@ -55,12 +43,12 @@ export const STORED: Stored[] = [
     where: "local",
     en: {
       holds:
-        "The last five conversions you opened (the organism, the identifier, the releases and the database), offered under “Recent” in the search; the home page's picture draws the identifiers of the graph in view among its lineages, asking this server for the lineage of any it does not draw already.",
+        "The last five conversions you opened (the organism, the identifier, the releases and the database), offered under “Recent” in the search.",
       when: "From your first conversion; until you choose “Clear recent” in the search.",
     },
     de: {
       holds:
-        "Die letzten fünf geöffneten Umwandlungen (Organismus, Kennung, Releases und Datenbank), in der Suche unter „Recent“ angeboten; das Bild der Startseite zeichnet die Kennungen des angezeigten Graphen unter seinen Linien und fragt diesen Server nach der Linie jeder Kennung, die es nicht schon zeichnet.",
+        "Die letzten fünf geöffneten Umwandlungen (Organismus, Kennung, Releases und Datenbank), in der Suche unter „Recent“ angeboten.",
       when: "Ab Ihrer ersten Umwandlung; bis Sie in der Suche „Clear recent“ wählen.",
     },
   },

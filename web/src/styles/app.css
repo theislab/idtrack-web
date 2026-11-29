@@ -624,8 +624,7 @@ code {
   .answer__no-caution,
   .consent__link,
   .mast__palette,
-  .theme-button,
-  .hero-menu__button {
+  .theme-button {
     position: relative;
   }
 
@@ -633,8 +632,7 @@ code {
   .answer__no-caution::after,
   .consent__link::after,
   .mast__palette::after,
-  .theme-button::after,
-  .hero-menu__button::after {
+  .theme-button::after {
     content: "";
     position: absolute;
     top: 50%;

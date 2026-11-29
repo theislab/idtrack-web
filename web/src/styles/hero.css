@@ -159,87 +159,7 @@
   }
 }
 
-/* The release axis under the lineages: a release on its line, the names on one or two rows under it (placed by
-   HeroField.tsx, Axis), the assembly changes as faint rules through the field. Where the field moves, each tick and
-   rule appears as its reveal along time passes it (field.ts sets their opacity on the field's own clock); where it
-   holds still, all at once. */
-.hero2__axis {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 48px;
-  pointer-events: none;
-}
-
-.hero2__tick {
-  position: absolute;
-  transform: translateX(-50%);
-  font-size: var(--text-2xs);
-  line-height: 14px;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.hero2__tick--first {
-  transform: none;
-}
-
-.hero2__tick--last {
-  transform: translateX(-100%);
-}
-
-.hero2__tick-release {
-  display: block;
-}
-
-.hero2__tick-name {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  letter-spacing: 0.02em;
-}
-
-.hero2__tick--first .hero2__tick-name {
-  left: 0;
-  transform: none;
-}
-
-.hero2__tick--last .hero2__tick-name {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-
-/* An assembly change: a hairline through the field at its first release, fading upward; the release of the most new
-   ids, a hairline of the quiet ink. */
-.hero2__change {
-  position: absolute;
-  width: 1px;
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--hue-handoff) 55%, transparent),
-    color-mix(in srgb, var(--hue-handoff) 18%, transparent) 70%,
-    transparent
-  );
-  pointer-events: none;
-}
-
-.hero2__axis--timed .hero2__tick,
-.hero2__change--timed {
-  opacity: 0;
-}
-
-.hero2__change--late {
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--ink-3) 70%, transparent),
-    color-mix(in srgb, var(--ink-3) 20%, transparent) 70%,
-    transparent
-  );
-}
-
-/* The words beside the pointer: an opaque card (no glass in the hero), beside the point; over the cords, at the place
-   the picture chose for it, clear of every label and word. */
+/* The words beside the pointer: an opaque card (no glass in the hero), beside the point. */
 .hero2__lift {
   position: absolute;
   z-index: 3;
@@ -260,10 +180,6 @@
 
 .hero2__lift--left {
   transform: translate(calc(-100% - 16px), -120%);
-}
-
-.hero2__lift--at {
-  transform: none;
 }
 
 .hero2__lift-id {
@@ -309,35 +225,6 @@
 
 .hero2__ring-name {
   letter-spacing: 0.02em;
-}
-
-/* The cords' scale: the first and the last release at its ends and each change of assembly named where its hairline
-   meets it, right-aligned left of the scale's line (cords.ts places them; they appear with the scale). */
-.hero2__scale {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.hero2__scale-end,
-.hero2__scale-change {
-  position: absolute;
-  top: 0;
-  left: 0;
-  font-size: var(--text-2xs);
-  line-height: 1.2;
-  white-space: nowrap;
-  text-shadow: var(--hero-halo);
-  will-change: transform, opacity;
-  opacity: 0;
-}
-
-.hero2__scale-end {
-  color: var(--ink-1);
-}
-
-.hero2__scale-change {
-  color: var(--ink-2);
 }
 
 /* The caption: what is drawn, its key and where it comes from, in one quiet line at the foot; before it, in words,
@@ -388,41 +275,6 @@
   align-items: center;
   gap: 6px;
   color: var(--ink-3);
-}
-
-.hero2__key-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--hue-history);
-}
-
-.hero2__key-curve {
-  width: 16px;
-  height: 8px;
-  border: 1.5px solid var(--hue-history);
-  border-color: var(--hue-history) transparent transparent;
-  border-radius: 50% 50% 0 0;
-  transform: translateY(2px);
-}
-
-.hero2__key-curve--event {
-  border-color: var(--hue-event) transparent transparent;
-}
-
-.hero2__key-knot {
-  width: 6px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--hue-event);
-}
-
-/* A length of the external hue on a cord: a short band across a hairline. */
-.hero2__key-sleeve {
-  width: 5px;
-  height: 10px;
-  border-radius: 1px;
-  background: var(--hue-external);
 }
 
 /* Keys of 2 px: at 1.5 px a screen of one device pixel to the CSS pixel draws them 1 px wide, too thin for their hue. */
@@ -485,41 +337,20 @@
   white-space: nowrap;
 }
 
+/* The journey of the visit on the rings: a grain of the history hue. */
 .hero2__key-journey {
   flex: none;
-  width: 16px;
-  height: 0;
-  border-top: 2px solid var(--hue-history);
-}
-
-.hero2__key-journey--rings {
   width: 5px;
   height: 5px;
-  border: 0;
   border-radius: 50%;
   background: var(--hue-history);
-}
-
-/* A thread this browser followed: the ink at full strength, `--thread-2`. */
-.hero2__key-followed {
-  flex: none;
-  width: 16px;
-  height: 0;
-  border-top: var(--thread-2) solid var(--ink-1);
-}
-
-.hero2__key-journey--cords {
-  border-color: var(--ink-1);
 }
 
 /* Forced colours remove backgrounds: the key's swatches drawn as backgrounds take the system's text colour, as the
    pictures' marks do (components/hero/canvas.ts, readInks); their shapes tell the kinds apart. */
 @media (forced-colors: active) {
-  .hero2__key-dot,
-  .hero2__key-knot,
-  .hero2__key-sleeve,
   .hero2__key-tick,
-  .hero2__key-journey--rings {
+  .hero2__key-journey {
     forced-color-adjust: none;
     background: CanvasText;
   }
@@ -629,10 +460,6 @@
      readers. */
   .hero2__source,
   .hero2__wide {
-    display: none;
-  }
-
-  .hero2__tick-name {
     display: none;
   }
 }

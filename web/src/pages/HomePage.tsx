@@ -1,13 +1,12 @@
 // The home: one screen, a display piece. The headline, one sentence and two calls to action (Convert, the
 // documentation) come first; then the picture of the graph in view (components/hero/HeroField.tsx, its own chunk,
-// asked for once the page is idle), one of three, drawn in the room the words leave, with its caption at the foot.
+// asked for once the page is idle): the releases as rings, drawn in the room the words leave, with its caption at the foot.
 // Nothing in the picture can be focused or pressed; it answers the pointer only as light. The words paint first and
 // never wait for the picture. Whatever keeps the picture away (the server unreachable, no graph, an organism the
 // server does not hold) is said in the caption's line, on the one screen.
 import { Suspense, useEffect, useId, useState } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Link } from "../components/ui";
-import { HERO_CHOICES, useHeroChoice } from "../lib/hero/choice";
 import { failureWords } from "../lib/hero/failure";
 import { nextVisit } from "../lib/hero/visit";
 import { lazyPart } from "../lib/lazyPart";
@@ -56,11 +55,9 @@ function HomeStatement({ words }: { words: string | null }) {
 export function HomePage() {
   const id = useId();
   const { current, status, error, organisms, unknownRequested } = useOrganisms();
-  const choice = useHeroChoice();
   const idle = useIdle();
   // Each time the home is drawn its picture follows another of the showcase's journeys (lib/hero/visit.ts).
   const [visit] = useState(nextVisit);
-  const label = HERO_CHOICES.find((c) => c.value === choice)?.label ?? "";
   const note =
     unknownRequested && current
       ? `No graph named “${unknownRequested}” is held here; the picture shows the ${organismName(current.organism)} graph.`
@@ -77,19 +74,13 @@ export function HomePage() {
   else if (current && idle)
     picture = (
       <ErrorBoundary
-        part={`The picture “${label}”`}
-        resetKey={`${current.organism}|${choice}`}
+        part="The picture of the releases as rings"
+        resetKey={current.organism}
         size="inline"
         control={false}
       >
         <Suspense fallback={<HomeStatement words={null} />}>
-          <HeroField
-            key={`${current.organism}|${choice}`}
-            description={current}
-            choice={choice}
-            note={note}
-            visit={visit}
-          />
+          <HeroField key={current.organism} description={current} note={note} visit={visit} />
         </Suspense>
       </ErrorBoundary>
     );

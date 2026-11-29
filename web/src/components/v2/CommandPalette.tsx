@@ -30,7 +30,6 @@ import { docsPage } from "../../lib/links";
 import { anchorOf } from "../../lib/openapi";
 import { commonName, organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
-import { chooseHero, HERO_CHOICES } from "../../lib/hero/choice";
 import { ensemblSpecies, indexed, namedIn, organismWords, ranked } from "../../lib/palette";
 import { clearRecent, readRecent, type Recent } from "../../lib/recent";
 import { href, navigate } from "../../lib/router";
@@ -302,17 +301,6 @@ function viewCommands(organism: string | null, withSettings = true): Command[] {
   if (!withSettings) return views;
   return [
     ...views,
-    // The home's three pictures: a choice shows its picture on the home.
-    ...HERO_CHOICES.map((c) => ({
-      id: `picture-${c.value}`,
-      group: "Views",
-      label: `Home page picture: ${c.label}`,
-      words: `picture image hero home ${c.value}`,
-      run: () => {
-        chooseHero(c.value);
-        go(withOrganism("/", organism))();
-      },
-    })),
     ...(["light", "dark", "system"] as const).map((theme) => ({
       id: `theme-${theme}`,
       group: "Views",

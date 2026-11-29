@@ -64,18 +64,8 @@ import {
   MAX_OPEN,
   SEGMENT_FLOATS,
   simplified,
-  withFamilies,
 } from "../src/lib/hero/lineageLayout";
-import {
-  followedOf,
-  grownWords,
-  journeyKind,
-  lateStep,
-  liftedOf,
-  ringLifted,
-  sampledWords,
-  visitWords,
-} from "../src/lib/hero/words";
+import { grownWords, journeyKind, ringLifted, sampledWords, visitWords } from "../src/lib/hero/words";
 import { journeyStepsText } from "../src/lib/path/steps";
 import { groupedInteger } from "../src/lib/numbers";
 import { conversions } from "./fixtures";
@@ -699,30 +689,6 @@ describe("the rings", () => {
   });
 });
 
-describe("the lineages' words", () => {
-  const layout = layoutLineages(lineages);
-  it("say 'on a showcase journey' only of an id a journey's path passes; of its family's other ids, 'in the family'", () => {
-    const on = new Set(["A"]);
-    expect(liftedOf(layout, 0, { x: 0, y: 0 }, on).line).toMatch(/on a showcase journey$/);
-    expect(liftedOf(layout, 1, { x: 0, y: 0 }, on).line).toMatch(/in the family of a showcase journey$/);
-    expect(liftedOf(layout, 2, { x: 0, y: 0 }, on).line).not.toMatch(/showcase/);
-    expect(liftedOf(layout, 2, { x: 0, y: 0 }, on).line).toBe("active 10–13 · 2 new versions");
-  });
-
-  it("name on the axis the release after the first at which the most gene ids were new, unless an assembly begins there", () => {
-    const history = {
-      releases: [
-        { release: 48, genes_active: 30_000, versions_active: 30_000, created: 30_000 },
-        { release: 55, genes_active: 40_000, versions_active: 40_000, created: 15_000 },
-        { release: 113, genes_active: 87_000, versions_active: 87_000, created: 16_878 },
-      ],
-    } as HistoryResponse;
-    expect(lateStep(history, [55])).toEqual({ release: 113, created: 16_878 });
-    expect(lateStep(history, [55, 113])).toBeNull();
-    expect(lateStep(null, [])).toBeNull();
-  });
-});
-
 describe("the caption's words of a failure", () => {
   const busy = new ApiError(
     503,
@@ -1250,29 +1216,6 @@ describe("the lineages in the light theme: an engraving in black ink whose light
 });
 
 describe("what makes a visitor return", () => {
-  it("adds a followed id's family the sample lacks after it, whole, and never an id twice", () => {
-    const family: LineagesResponse = {
-      ...lineages,
-      ids: ["E", "F"],
-      family_starts: [0],
-      active: [[[10, 12]], [[13, 13]]],
-      versions: [[], []],
-      edges: [[0, 1, 12, 13, 1]],
-    };
-    const merged = withFamilies(lineages, [family, { ...family, ids: ["A.3", "Z"] }]);
-    expect(merged.ids).toEqual(["A", "B", "C", "D", "E", "F"]);
-    expect(merged.family_starts).toEqual([0, 2, 3, 4]);
-    expect(merged.edges.at(-1)).toEqual([4, 5, 12, 13, 1]);
-    const layout = layoutLineages(merged);
-    const followed = followedOf(layout, ["e.2", "B"]);
-    expect([...followed.ids].map((i) => layout.ids[i])).toEqual(["B", "E"]);
-    expect([...followed.family].map((i) => layout.ids[i]).sort()).toEqual(["A", "B", "E", "F"]);
-    const p = { x: 0, y: 0 };
-    expect(liftedOf(layout, 4, p, new Set(), followed).line).toContain("you followed this one");
-    expect(liftedOf(layout, 5, p, new Set(), followed).line).toContain("in the family of one you followed");
-    expect(liftedOf(layout, 2, p, new Set(), followed).line).not.toContain("followed");
-  });
-
   it("says once what is new since the graph was last seen, from /history, and nothing on a first visit", async () => {
     vi.resetModules();
     const seen = await import("../src/lib/hero/seen");

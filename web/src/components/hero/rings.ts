@@ -737,25 +737,6 @@ export function createRings(
 
 type Labels = ReturnType<typeof createLabels>;
 
-/** The rings' still alone, on a 2D canvas of `size` (CSS px), without labels (the picture menu's thumbnail); `done` is
- *  called when it is whole. Returns what stops it. */
-export function ringsStill(
-  canvas: HTMLCanvasElement,
-  model: RingsModel,
-  place: RingsPlace,
-  inks: Inks,
-  size: { width: number; height: number },
-  done: () => void,
-): () => void {
-  const none: Labels = { set: () => undefined, show: () => undefined, remove: () => undefined };
-  const still = createStill(canvas, model, new Set(), none, undefined, done);
-  still.setColours(inks);
-  still.resize(size.width, size.height, { place, labels: [] });
-  return () => {
-    still.destroy();
-  };
-}
-
 function createWebgl(
   gl: WebGL2RenderingContext,
   program: WebGLProgram,
@@ -958,7 +939,6 @@ function createStill(
   journey: ReadonlySet<number>,
   labels: Labels,
   told?: () => void,
-  finished?: () => void,
 ): RingsView {
   const n = model.releases.length;
   const { churn } = paceOf(model);
@@ -1070,10 +1050,7 @@ function createStill(
         told?.();
       }
       if (k < n) job = requestAnimationFrame(step);
-      else {
-        painted++;
-        finished?.();
-      }
+      else painted++;
     };
     job = requestAnimationFrame(step);
   };

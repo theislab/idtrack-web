@@ -1,5 +1,5 @@
-// The home: one picture of the graph in view, a headline, a sentence and two calls to action, nothing else to press;
-// its picture menu. The Convert page before a conversion: its title, the form with examples from the showcase (the
+// The home: one picture of the graph in view (its releases as rings), a headline, a sentence and two calls to action,
+// nothing else to press. The Convert page before a conversion: its title, the form with examples from the showcase (the
 // journeys of the graph are Explore's, e2e/journeys.spec.ts). An example converts a journey of the showcase that
 // travels; a conversion turns the page into the answer under the form in one row, the answer on the first screen; the
 // strip above an answer that is a case steps through the cases.
@@ -7,7 +7,6 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
-import { convolutedAnswers } from "../src/lib/hero/cordsModel";
 import { convertUrl, data, expectAccessible, shot, waitForResult } from "./helpers";
 
 async function showcaseOf(page: Page, organism: string): Promise<ShowcaseResponse> {
@@ -76,7 +75,7 @@ test("the home is one picture: a headline, a sentence, two calls to action, noth
   await expect(hero.getByRole("link", { name: /Read the documentation/ })).toBeVisible();
   // The picture is hidden from assistive technology; its caption names what is drawn and the endpoint it comes from.
   await expect(hero.locator(".hero2__field")).toHaveAttribute("aria-hidden", "true");
-  await expect(hero.locator(".hero2__caption")).toContainText(`GET /api/v1/organisms/${data.organism}/lineages`, {
+  await expect(hero.locator(".hero2__caption")).toContainText(`GET /api/v1/organisms/${data.organism}/history`, {
     timeout: 30_000,
   });
   const fit = await page.evaluate(() => {
@@ -126,7 +125,7 @@ test("the home's caption keeps its request: where its one line would wrap, the j
   });
   expect(visit).not.toBeNull();
   await expect(caption.locator(".hero2__source")).toBeVisible();
-  await expect(caption.locator(".hero2__source")).toHaveText(`GET /api/v1/organisms/${data.organism}/lineages`);
+  await expect(caption.locator(".hero2__source")).toHaveText(`GET /api/v1/organisms/${data.organism}/history`);
   if (visit) {
     // With the journey's entry let go, the line is one line again.
     await expect(caption).toHaveAttribute("data-fit", "visit");
@@ -137,146 +136,56 @@ test("the home's caption keeps its request: where its one line would wrap, the j
   }
 });
 
-test("in forced colours of a dark scheme the pictures take the system's colours, not the dark theme's own", async ({
+test("in forced colours of a dark scheme the rings take the system's colours, not the dark theme's own", async ({
   page,
 }, info) => {
   test.skip(!info.project.name.startsWith("desktop-light"), "the scheme is set here");
   await page.emulateMedia({ forcedColors: "active", colorScheme: "dark", reducedMotion: "reduce" });
-  for (const picture of ["lineages", "rings"] as const) {
-    await page.goto("/privacy");
-    await page.evaluate((p) => {
-      if (p === "lineages") window.localStorage.removeItem("idtrack-hero");
-      else window.localStorage.setItem("idtrack-hero", p);
-    }, picture);
-    await page.goto(`/?organism=${data.organism}`);
-    const field = page.locator(".hero2__field");
-    await expect(field).toHaveAttribute("data-picture", picture);
-    await expect.poll(async () => field.getAttribute("data-frames"), { timeout: 60_000 }).toMatch(/^[1-9]/);
-    test.skip((await field.getAttribute("data-mode")) !== "canvas2d", "the pixels are read from a 2D still");
-    // Every inked pixel is a mix of the system's colours (its text colour laid on its ground; its grey text, a thread
-    // of the context and the rings' retirements, on either): none of the dark theme's indigo ramp or silver.
-    const seen = await field.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
-      const system = (name: string) => {
-        const probe = document.body.appendChild(document.createElement("span"));
-        probe.style.color = name;
-        const rgb = (getComputedStyle(probe).color.match(/\d+/g) ?? []).slice(0, 3).map(Number);
-        probe.remove();
-        return rgb;
-      };
-      const [text, ground, grey] = ["CanvasText", "Canvas", "GrayText"].map(system);
-      // The distance of a colour from the mixes of two colours (the segment between them).
-      const off = (p: number[], a: number[], b: number[]) => {
-        const d = a.map((v, k) => (b[k] ?? 0) - v);
-        const t = Math.max(
-          0,
-          Math.min(
-            1,
-            d.reduce((s, v, k) => s + v * ((p[k] ?? 0) - (a[k] ?? 0)), 0) / (d.reduce((s, v) => s + v * v, 0) || 1),
-          ),
-        );
-        return Math.hypot(...p.map((v, k) => v - ((a[k] ?? 0) + t * (d[k] ?? 0))));
-      };
-      const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
-      let inked = 0;
-      let coloured = 0;
-      let greyText = 0;
-      for (let i = 0; i < data.length; i += 16) {
-        if ((data[i + 3] ?? 0) < 30) continue;
-        inked++;
-        const p = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
-        if (text && ground && grey) {
-          if (Math.hypot(...p.map((v, k) => v - (grey[k] ?? 0))) < 24) greyText++;
-          if (Math.min(off(p, ground, text), off(p, ground, grey), off(p, text, grey)) > 24) coloured++;
-        }
-      }
-      return { inked, coloured, greyText };
-    });
-    expect(seen.inked, picture).toBeGreaterThan(1000);
-    expect(seen.coloured / seen.inked, `${picture}: pixels of a colour of the site`).toBeLessThan(0.01);
-    if (picture === "rings") expect(seen.greyText, "the rings' retirements in the grey text").toBeGreaterThan(0);
-  }
-});
-
-test("the home's picture menu offers three pictures and keeps the choice", async ({ page }) => {
-  // The home of the graph under test (a server of several graphs shows the first by default).
-  await page.goto(`/?organism=${data.organism}`);
-  const button = page.getByRole("button", { name: /^Home page picture: / });
-  await button.click();
-  const menu = page.getByRole("menu", { name: "Home page picture" });
-  await expect(menu.getByRole("menuitemradio")).toHaveCount(3);
-  await expect(menu.getByRole("menuitemradio", { checked: true })).toHaveText("Lineages through the releases");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
-  await expect(menu).toBeHidden();
-  await expect(button).toBeFocused();
-  await expect(page.locator(".hero2__field")).toHaveAttribute("data-picture", "rings");
-  await expect(page.locator(".hero2__caption")).toContainText(`GET /api/v1/organisms/${data.organism}/history`, {
-    timeout: 30_000,
-  });
-  await page.reload();
-  await expect(page.locator(".hero2__field")).toHaveAttribute("data-picture", "rings");
-  await page.goto("/method");
-  await expect(page.getByRole("button", { name: /^Home page picture: / })).toHaveCount(0);
-});
-
-test("the convoluted journeys: the showcase's answers as knotted cords, inside the column and clear of every word", async ({
-  page,
-}, info) => {
-  await page.addInitScript(() => {
-    window.localStorage.setItem("idtrack-hero", "cords");
-  });
   await page.goto(`/?organism=${data.organism}`);
   const field = page.locator(".hero2__field");
-  await expect(field).toHaveAttribute("data-picture", "cords");
-  await expect(page.locator(".hero2__caption")).toContainText(`GET /api/v1/organisms/${data.organism}/showcase`, {
-    timeout: 30_000,
-  });
-  // A showcase with no answer to draw (the small test graph: its journeys, found on the whole graph, reach nothing in
-  // it) is said in the caption and on the field; every other is drawn.
-  const answers = convolutedAnswers(await showcaseOf(page, data.organism), 18);
-  if (answers.length === 0) {
-    await expect(field).toHaveAttribute("data-mode", "none");
-    await expect(page.locator(".hero2__caption")).toContainText("holds no answer with a path to draw.");
-    await expect(field.locator("canvas")).toHaveCount(0);
-    await expectAccessible(page);
-    return;
-  }
-  await expect(field).toHaveAttribute("data-mode", /^(webgl2|canvas2d)$/);
-  // The text alternative counts what is drawn in at most 120 words and names the journey this visit follows, one of
-  // the showcase's most convoluted answers.
-  const words = (await page.locator(".hero2__figure > p.visually-hidden").textContent()) ?? "";
-  expect(words.trim().split(/\s+/).length).toBeLessThanOrEqual(120);
-  expect(answers.some((r) => words.includes(`journey this visit follows is ${r.query_id} `))).toBe(true);
-  // The scale's words stand inside the content column and clear of the headline, the sentence and the two actions.
-  await page.waitForTimeout(500);
-  const clashes = await page.evaluate(() => {
-    const words = document.querySelector(".hero2__words");
-    const style = words ? getComputedStyle(words) : null;
-    const box = words?.getBoundingClientRect();
-    const left = (box?.left ?? 0) + parseFloat(style?.paddingLeft ?? "0");
-    const right = (box?.right ?? window.innerWidth) - parseFloat(style?.paddingRight ?? "0");
-    const boxes = [...document.querySelectorAll(".hero2__words > *")].map((w) => {
-      const range = document.createRange();
-      range.selectNodeContents(w);
-      return range.getBoundingClientRect();
-    });
-    const labels = [...document.querySelectorAll<HTMLElement>(".hero2__scale-end, .hero2__scale-change")].filter(
-      (l) => Number(getComputedStyle(l).opacity) > 0,
-    );
-    const out: string[] = [];
-    if (!labels.length) out.push("no scale drawn");
-    for (const l of labels) {
-      const r = l.getBoundingClientRect();
-      if (r.left < left - 0.5 || r.right > right + 0.5) out.push(`${l.textContent} outside the column`);
-      for (const b of boxes)
-        if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)
-          out.push(`${l.textContent} over the words`);
+  await expect.poll(async () => field.getAttribute("data-frames"), { timeout: 60_000 }).toMatch(/^[1-9]/);
+  test.skip((await field.getAttribute("data-mode")) !== "canvas2d", "the pixels are read from a 2D still");
+  // Every inked pixel is a mix of the system's colours (its text colour laid on its ground; its grey text, a thread
+  // of the context and the rings' retirements, on either): none of the dark theme's indigo ramp or silver.
+  const seen = await field.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+    const system = (name: string) => {
+      const probe = document.body.appendChild(document.createElement("span"));
+      probe.style.color = name;
+      const rgb = (getComputedStyle(probe).color.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+      probe.remove();
+      return rgb;
+    };
+    const [text, ground, grey] = ["CanvasText", "Canvas", "GrayText"].map(system);
+    // The distance of a colour from the mixes of two colours (the segment between them).
+    const off = (p: number[], a: number[], b: number[]) => {
+      const d = a.map((v, k) => (b[k] ?? 0) - v);
+      const t = Math.max(
+        0,
+        Math.min(
+          1,
+          d.reduce((s, v, k) => s + v * ((p[k] ?? 0) - (a[k] ?? 0)), 0) / (d.reduce((s, v) => s + v * v, 0) || 1),
+        ),
+      );
+      return Math.hypot(...p.map((v, k) => v - ((a[k] ?? 0) + t * (d[k] ?? 0))));
+    };
+    const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+    let inked = 0;
+    let coloured = 0;
+    let greyText = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      if ((data[i + 3] ?? 0) < 30) continue;
+      inked++;
+      const p = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
+      if (text && ground && grey) {
+        if (Math.hypot(...p.map((v, k) => v - (grey[k] ?? 0))) < 24) greyText++;
+        if (Math.min(off(p, ground, text), off(p, ground, grey), off(p, text, grey)) > 24) coloured++;
+      }
     }
-    return out;
+    return { inked, coloured, greyText };
   });
-  expect(clashes).toEqual([]);
-  await expectAccessible(page);
-  await shot(page, info, "01-home-cords");
+  expect(seen.inked).toBeGreaterThan(1000);
+  expect(seen.coloured / seen.inked, "pixels of a colour of the site").toBeLessThan(0.01);
+  expect(seen.greyText, "the rings' retirements in the grey text").toBeGreaterThan(0);
 });
 
 test("the Convert page: its title and the form", async ({ page }, info) => {

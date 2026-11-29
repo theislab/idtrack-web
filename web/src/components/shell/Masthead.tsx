@@ -1,18 +1,13 @@
 // The masthead (DESIGN.md, "Focus, the masthead and the page's edges"): the mark and IDTrack; four sections and the
-// documentation; at the right one cluster of tools, in one order on every page: the home's picture (on the home only,
-// first, so that what follows keeps its place between pages), the organism in view (its common name and a chevron,
+// documentation; at the right one cluster of tools, in one order on every page: the organism in view (its common name and a chevron,
 // opening the organisms, whole from 641 px; on every page that works in one graph), the server's state (a dot, with
 // its readings at rest on a wide screen and its word whenever it is not ok; the load panel on a press), the command
 // palette (⌘K / Ctrl K) and the theme. Glass over the page. Its lower hairline is where the site answers a press: while
 // the page waits (lib/pending.ts) the pen travels it across the content column. Where the row cannot hold the sections
-// beside the whole tools, and on a phone, a menu button opens the sections in a drawer (with the home's pictures as a
-// row of its thumbnails below 360 px); on a phone the organisms open as a sheet from the bottom, and the masthead slides back
+// beside the whole tools, and on a phone, a menu button opens the sections in a drawer; on a phone the organisms open as a sheet from the bottom, and the masthead slides back
 // in when the page is scrolled up. Every link carries the organism in view.
-import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { announce } from "../../lib/announce";
-import type { GraphDescription } from "../../api/types";
-import { chooseHero, HERO_CHOICES, useHeroChoice } from "../../lib/hero/choice";
-import { useThumbnails } from "../../lib/hero/thumbnails";
 import { whenIdle } from "../../lib/idle";
 import { lazyPart } from "../../lib/lazyPart";
 import { PEN_PACE, WET_PX } from "../../lib/motion";
@@ -35,7 +30,6 @@ import { PaletteFailure } from "../v2/PaletteFailure";
 import { HoverCard } from "../v2/HoverCard";
 import { EXIT_MS } from "../v2/useExit";
 import { IN_ONE_GRAPH } from "./graphPages";
-import { HeroMenu, Sketch } from "./HeroMenu";
 import "../../styles/masthead.css";
 
 const CommandPalette = lazyPart(() => import("../v2/CommandPalette").then((m) => ({ default: m.CommandPalette })));
@@ -148,54 +142,6 @@ function OrganismChip() {
         />
       )}
     </HoverCard>
-  );
-}
-
-/** How long the drawer stays open after a picture is chosen in it, so that the press is seen before the picture. */
-const PICTURE_CLOSE_MS = 200;
-
-/** The home's picture in the phone's drawer (below 360 px, where the masthead has no room for its button): one row of
- *  the menu's thumbnails, each a button named by its picture and pressed for the picture shown; a press shows its
- *  picture and closes the drawer soon after, so that the new picture is seen drawing. */
-function PictureChoice({
-  onChosen,
-  description,
-  open,
-}: {
-  onChosen: () => void;
-  description: GraphDescription | null;
-  open: boolean;
-}) {
-  const choice = useHeroChoice();
-  // The stills of the graph in view, as the menu's, drawn once the drawer is first opened.
-  const stills = useThumbnails(description, open);
-  const id = useId();
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  return (
-    <div className="mast__pictures" role="group" aria-labelledby={`${id}-title`}>
-      <p className="mast__pictures-title" id={`${id}-title`}>
-        Home page picture
-      </p>
-      <div className="mast__picture-row">
-        {HERO_CHOICES.map((c) => (
-          <button
-            key={c.value}
-            type="button"
-            className="mast__picture"
-            aria-pressed={c.value === choice}
-            onClick={() => {
-              chooseHero(c.value);
-              window.clearTimeout(timer.current);
-              timer.current = window.setTimeout(onChosen, PICTURE_CLOSE_MS);
-            }}
-          >
-            <Sketch picture={c.value} still={stills[c.value]} />
-            <span className="visually-hidden">{c.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -378,7 +324,6 @@ export function Masthead() {
           {links}
         </nav>
         <div className="mast__tools">
-          {page === "home" ? <HeroMenu description={current} /> : null}
           {IN_ONE_GRAPH.has(page) ? <OrganismChip /> : null}
           <ErrorBoundary part="The load monitor" size="inline">
             <LoadMonitor />
@@ -432,15 +377,6 @@ export function Masthead() {
         <nav className="mast__drawer-nav" aria-label="Sections">
           {links}
         </nav>
-        {page === "home" ? (
-          <PictureChoice
-            description={current}
-            open={menu}
-            onChosen={() => {
-              setMenu(false);
-            }}
-          />
-        ) : null}
       </Drawer>
       {palette ? (
         <ErrorBoundary

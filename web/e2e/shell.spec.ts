@@ -421,28 +421,6 @@ test("the first visit of each page whose code comes on demand moves the focus to
 });
 
 test.describe("the masthead's tools", () => {
-  test("on a phone the picture menu opens whole inside the page's 16 px edges, the picture shown checked", async ({
-    browser,
-  }, info) => {
-    test.skip(!info.project.name.endsWith("light"), "the widths are set here; once per engine");
-    for (const width of [360, 375, 390, 414]) {
-      const context = await browser.newContext({ viewport: { width, height: 760 }, hasTouch: true });
-      const page = await context.newPage();
-      await page.goto(`/?organism=${data.organism}`);
-      await page.getByRole("button", { name: /^Home page picture/ }).click();
-      const menu = page.getByRole("menu", { name: "Home page picture" });
-      await expect(menu).toBeVisible();
-      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-      const box = await menu.boundingBox();
-      expect(box?.x ?? 0, `${width} px: the menu's left edge`).toBeGreaterThanOrEqual(15.5);
-      expect((box?.x ?? 0) + (box?.width ?? 0), `${width} px: the menu's right edge`).toBeLessThanOrEqual(width - 15.5);
-      const check = await menu.locator('[aria-checked="true"] .hero-menu__check svg').boundingBox();
-      expect(check?.x ?? -1, `${width} px: the check on the picture shown`).toBeGreaterThanOrEqual(15.5);
-      await expect(menu.locator('[aria-checked="true"] .hero-menu__check svg')).toBeInViewport({ ratio: 1 });
-      await context.close();
-    }
-  });
-
   test("one cluster of tools in one place on every page, the organism named whole, the server's subject said", async ({
     page,
   }, info) => {
@@ -484,7 +462,7 @@ test.describe("the masthead's tools", () => {
       ]) {
         await page.goto(`${path}?organism=${data.organism}`);
         await page.locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting)").waitFor();
-        // The home's picture stands first: the chip, the monitor, search and the theme keep their places.
+        // The chip, the monitor, search and the theme keep their places on every page.
         const at = [];
         for (const sel of [".org-chip__button", ".load-monitor__trigger", ".mast__palette", ".theme-button"])
           at.push(await places(sel));
@@ -494,10 +472,6 @@ test.describe("the masthead's tools", () => {
           seen[sel] ??= `${String(x)} on ${path}`;
           if (!seen[sel].startsWith(`${String(x)} `))
             wrong.push(`${width} px: the ${sel} at ${x} on ${path}, ${seen[sel]}`);
-        }
-        if (path === "/") {
-          const picture = await places(".hero-menu__button");
-          if (picture === null || (at[0] ?? 0) < picture) wrong.push(`${width} px: the picture's button is not first`);
         }
       }
     }
@@ -662,9 +636,7 @@ test.describe("the masthead's tools", () => {
       await expect(value).toHaveCSS("color", quiet);
   });
 
-  test("the palette finds by every word, offers the pictures and the missing tasks, and says how many match", async ({
-    page,
-  }, info) => {
+  test("the palette finds by every word, offers the missing tasks, and says how many match", async ({ page }, info) => {
     test.skip(isPhone(info), "a keyboard's shortcut");
     await page.goto(`/convert?organism=${data.organism}`);
     await page.waitForLoadState("networkidle");
@@ -674,7 +646,6 @@ test.describe("the masthead's tools", () => {
     const found: [string, RegExp][] = [
       ["truth", /^What each family is judged against/],
       ["download", /^Download a list's table/],
-      ["picture", /^Home page picture: /],
       ["examples", /^Convert an identifier/],
       ["accuracy pig", /^Accuracy: each benchmark family whole.*in Sus scrofa/],
     ];
@@ -687,11 +658,6 @@ test.describe("the masthead's tools", () => {
     await expect(status).toHaveText(/^\d+ results?$/);
     await field.fill("zzzzqqq");
     await expect(status).toHaveText(/^\d+ results?$|^Nothing matches\.$/);
-    // A picture chosen from anywhere is shown on the home.
-    await field.fill("picture rings");
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL((url) => url.pathname === "/");
-    await expect(page.locator(".hero2__field")).toHaveAttribute("data-picture", "rings");
   });
 
   test("the scrims are plain, the theme crossfades where motion is allowed, and /favicon.ico is an icon", async ({

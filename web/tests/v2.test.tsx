@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-// v2's disclosure components behave as DIRECTION.md says (keyboard, screen readers, the address), the theme button
-// goes round its three themes, and the home's picture menu is a menu of radio items (the pictures themselves:
-// tests/hero.test.ts).
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+// v2's disclosure components behave as DIRECTION.md says (keyboard, screen readers, the address), and the theme button
+// goes round its three themes.
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { HeroMenu } from "../src/components/shell/HeroMenu";
 import { ThemeSwitch } from "../src/components/ThemeSwitch";
 import { listen } from "../src/lib/announce";
 import { nextTheme, themeLabel } from "../src/lib/theme";
@@ -254,39 +252,5 @@ describe("the theme", () => {
     fireEvent.click(screen.getByRole("button", { name: /^System mode/ }));
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     expect(window.localStorage.getItem("idtrack-theme")).toBeNull();
-  });
-});
-
-describe("the home's picture menu", () => {
-  it("is a menu of radio items, the one shown checked; the keys move, Enter chooses, Escape returns", () => {
-    render(<HeroMenu />);
-    // The button says which picture is shown.
-    const button = screen.getByRole("button", {
-      name: "Home page picture: lineages through the releases; choose another",
-    });
-    expect(button.getAttribute("aria-haspopup")).toBe("menu");
-    fireEvent.click(button);
-    const menu = screen.getByRole("menu", { name: "Home page picture" });
-    const choices = screen.getAllByRole("menuitemradio");
-    expect(choices.map((c) => c.textContent)).toEqual([
-      "Lineages through the releases",
-      "The releases as rings",
-      "Journeys as knotted cords",
-    ]);
-    expect(choices[0]?.getAttribute("aria-checked")).toBe("true");
-    expect(document.activeElement).toBe(choices[0]);
-    fireEvent.keyDown(menu, { key: "End" });
-    expect(document.activeElement).toBe(choices[2]);
-    const last = choices[2];
-    if (!last) throw new Error("no third picture");
-    fireEvent.keyDown(last, { key: "Enter" });
-    expect(window.localStorage.getItem("idtrack-hero")).toBe("cords");
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(button);
-    fireEvent.click(button);
-    expect(screen.getAllByRole("menuitemradio")[2]?.getAttribute("aria-checked")).toBe("true");
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
-    act(() => undefined);
   });
 });
