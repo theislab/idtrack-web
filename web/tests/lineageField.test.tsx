@@ -25,7 +25,19 @@ const lineages: LineagesResponse = {
   edges: [[0, 1, 11, 12, 0.9]],
 };
 
-const made = vi.hoisted(() => ({ fields: 0, layouts: 0 }));
+const made = vi.hoisted(() => ({ fields: 0, layouts: 0, figures: 0, pointed: 0 }));
+
+// The figure's own render, counted by a call it makes once a render (the search's suggestions).
+vi.mock("../src/lib/explore/lineageView", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/lib/explore/lineageView")>();
+  return {
+    ...actual,
+    idsStarting: (...args: Parameters<typeof actual.idsStarting>) => {
+      made.figures += 1;
+      return actual.idsStarting(...args);
+    },
+  };
+});
 
 vi.mock("../src/lib/hero/lineageLoad", () => ({
   loadLineageLayout: () => {
@@ -46,7 +58,9 @@ vi.mock("../src/components/hero/field", async (importOriginal) => {
         setColours: () => undefined,
         setRunning: () => undefined,
         resize: () => undefined,
-        setPointer: () => undefined,
+        setPointer: () => {
+          made.pointed += 1;
+        },
         destroy: () => undefined,
       };
     },
@@ -89,6 +103,27 @@ describe("an organism's lineage field", () => {
       });
     expect(made.layouts).toBe(1);
     expect(made.fields).toBe(1);
+  });
+});
+
+describe("the id lifted", () => {
+  it("moves the canvas's lift and the readout, never the whole figure", async () => {
+    render(<LineageField description={description("sus_scrofa")} />);
+    const field = await screen.findByRole("application");
+    act(() => {
+      field.focus();
+    });
+    const figures = made.figures;
+    const pointed = made.pointed;
+    const readout = () => document.querySelector(".lineage-field__readout")?.textContent ?? "";
+    const before = readout();
+    for (const key of ["ArrowDown", "ArrowRight", "ArrowUp"])
+      act(() => {
+        field.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    expect(readout()).not.toBe(before);
+    expect(made.pointed).toBeGreaterThan(pointed);
+    expect(made.figures).toBe(figures);
   });
 });
 

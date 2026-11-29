@@ -8,7 +8,17 @@
 // releases (the buttons, earlier and later by half a view; a drag; the + and − keys). An SVG over the canvas holds the
 // keyboard's focus: the arrow keys move along a line's releases (← →) and between the lines of a release (↑ ↓), Home
 // and End to the line's first and last release, and its words are read out under the figure. Every value is the api's.
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import type { GraphDescription } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
 import { idAt, layoutLineages, runsOf, stableName, type LineageLayout } from "../../lib/hero/lineageLayout";
@@ -111,6 +121,106 @@ function pickAt(layout: LineageLayout, id: number, release: number | null): Pick
   return { id, k: Math.max(0, last === undefined ? n - 1 : layout.releases.indexOf(last)) };
 }
 
+/** The id lifted, held outside the figure's state: the pointer's every move changes it, and only what shows it (the
+ *  canvas, the picked line over it, the readout) is drawn again, never the whole figure. */
+interface PickedStore {
+  get(): Picked | null;
+  set(next: Picked | null): void;
+  subscribe(listener: () => void): () => void;
+}
+
+function pickedStore(initial: Picked | null): PickedStore {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    set(next) {
+      if (next?.id === current?.id && next?.k === current?.k) return;
+      current = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+/** The id lifted, read where it is shown. */
+function usePicked(store: PickedStore): Picked | null {
+  return useSyncExternalStore(store.subscribe, store.get);
+}
+
+/** The picked line and its family, over the canvas for the keyboard's focus and the pointer. */
+function PickedMarks({
+  store,
+  layout,
+  frame,
+  width,
+}: {
+  store: PickedStore;
+  layout: LineageLayout;
+  frame: FieldFrame;
+  width: number;
+}) {
+  const picked = usePicked(store);
+  if (!picked) return null;
+  const overlay = linePath(layout, picked, frame);
+  return (
+    <>
+      <FamilyLit layout={layout} id={picked.id} frame={frame} width={width} />
+      {overlay ? (
+        <>
+          <path d={overlay.d} className="lineage-field__halo" />
+          <path d={overlay.d} className="lineage-field__line" />
+          <circle cx={overlay.at.x} cy={overlay.at.y} r={4.5} className="lineage-field__at" />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** The readout under the field: the id lifted with its words and the way to convert it, else `otherwise`. */
+function PickedReadout({
+  store,
+  layout,
+  organism,
+  id,
+  otherwise,
+}: {
+  store: PickedStore;
+  layout: LineageLayout;
+  organism: string;
+  id: string;
+  otherwise: ReactNode;
+}) {
+  const picked = usePicked(store);
+  const pickedId = picked ? (layout.ids[picked.id] ?? "") : "";
+  return (
+    <p className="lineage-field__readout" id={id} aria-live="polite">
+      {picked ? (
+        <>
+          <Mono strong>{pickedId}</Mono> <span className="lineage-field__words">{lineWords(layout, picked.id)}</span>{" "}
+          <Link
+            to={convertHref(organism, {
+              ...plainConversion(pickedId),
+              fromRelease: releaseFor(layout, picked.id, picked.k),
+            })}
+            className="lineage-field__open"
+          >
+            Convert it from release {releaseFor(layout, picked.id, picked.k)}
+          </Link>
+          <span className="visually-hidden">; at release {layout.releases[picked.k] ?? 0}</span>
+        </>
+      ) : (
+        otherwise
+      )}
+    </p>
+  );
+}
+
 function FieldView({
   description,
   layout,
@@ -139,9 +249,8 @@ function FieldView({
   }, [view]);
   // The id the address names, lifted at once where it is drawn.
   const askedIndex = asked === null ? -1 : idIndex(layout, asked);
-  const [picked, setPicked] = useState<Picked | null>(() =>
-    askedIndex >= 0 ? pickAt(layout, askedIndex, askedRelease) : null,
-  );
+  const [store] = useState(() => pickedStore(askedIndex >= 0 ? pickAt(layout, askedIndex, askedRelease) : null));
+  const setPicked = store.set;
   const [found, setFound] = useState<{ name: string; drawn: boolean } | null>(() =>
     asked === null ? null : { name: asked, drawn: askedIndex >= 0 },
   );
@@ -152,12 +261,13 @@ function FieldView({
   const drag = useRef<{ x: number; view: [number, number]; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
   const n = layout.releases.length;
-  const frame = size ? viewFrame(size.width, size.height, view) : null;
+  const frame = useMemo(() => (size ? viewFrame(size.width, size.height, view) : null), [size, view]);
   const organism = description.organism;
   // The gaps whose fans' inner curves the field samples at this size (field.ts, `fanSampling`).
-  const sampled = frame
-    ? sampledGaps(layout, fanSampling(layout, frame, Math.min(2, window.devicePixelRatio || 1)))
-    : [];
+  const sampled = useMemo(
+    () => (frame ? sampledGaps(layout, fanSampling(layout, frame, Math.min(2, window.devicePixelRatio || 1))) : []),
+    [layout, frame],
+  );
   // An id searched (or named by the address) that the field does not draw: its family, asked of the API, drawn above.
   const family = useAbsentFamily(organism, found && !found.drawn ? found.name : null, description);
 
@@ -225,17 +335,21 @@ function FieldView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the frame is a function of the size and the view
   }, [size, view]);
 
-  // The family lifted is the one picked (by the pointer or the keyboard).
+  // The family lifted is the one picked (by the pointer or the keyboard), told to the canvas as it changes.
   useEffect(() => {
-    if (!frame || !picked) {
-      field.current?.setPointer(null, -1);
-      return;
-    }
-    const y = layout.y[picked.id * n + picked.k];
-    const point = placeOf(frame, n > 1 ? picked.k / (n - 1) : 0.5, Number.isNaN(y) || y === undefined ? 0 : y);
-    field.current?.setPointer(point, picked.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the frame is a function of the size and the view
-  }, [picked, size, view, layout, n]);
+    const tell = () => {
+      const picked = store.get();
+      if (!frame || !picked) {
+        field.current?.setPointer(null, -1);
+        return;
+      }
+      const y = layout.y[picked.id * n + picked.k];
+      const point = placeOf(frame, n > 1 ? picked.k / (n - 1) : 0.5, Number.isNaN(y) || y === undefined ? 0 : y);
+      field.current?.setPointer(point, picked.id);
+    };
+    tell();
+    return store.subscribe(tell);
+  }, [store, frame, layout, n]);
 
   const pick = (x: number, y: number): Picked | null => {
     if (!frame) return null;
@@ -307,7 +421,7 @@ function FieldView({
     const hit = pick(p.x, p.y);
     if (!hit) return;
     // A touch picks first and opens on a second press of the same line; a mouse opens at once.
-    if (event.pointerType === "touch" && picked?.id !== hit.id) setPicked(hit);
+    if (event.pointerType === "touch" && store.get()?.id !== hit.id) setPicked(hit);
     else open(hit);
   };
 
@@ -320,7 +434,7 @@ function FieldView({
     return middle === undefined ? null : { id: middle, k };
   };
   const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
-    const current = picked ?? firstPick();
+    const current = store.get() ?? firstPick();
     if (!current) return;
     const at = n > 1 ? current.k / (n - 1) : 0.5;
     if (event.key === "+" || event.key === "=" || event.key === "-" || event.key === "_") {
@@ -343,10 +457,6 @@ function FieldView({
     if (x < view[0] || x > view[1]) setView((v) => moveView(v, { delta: x < v[0] ? x - v[0] : x - v[1] }));
   };
 
-  const pickedId = picked ? (layout.ids[picked.id] ?? "") : "";
-  const pickedRelease = picked ? (layout.releases[picked.k] ?? 0) : 0;
-  // The picked line, drawn over the canvas for the keyboard's focus (its path over the releases it is active at).
-  const overlay = picked && frame ? linePath(layout, picked, frame) : null;
   const shownFrom = layout.releases[Math.round(view[0] * (n - 1))] ?? 0;
   const shownTo = layout.releases[Math.round(view[1] * (n - 1))] ?? 0;
   const whole = view[0] <= 0 && view[1] >= 1;
@@ -473,58 +583,41 @@ function FieldView({
           onKeyDown={onKeyDown}
           onFocus={() => {
             setFocused(true);
-            if (!picked) setPicked(firstPick());
+            if (!store.get()) setPicked(firstPick());
           }}
           onBlur={() => {
             setFocused(false);
           }}
         >
-          {picked && frame && size ? (
-            <FamilyLit layout={layout} id={picked.id} frame={frame} width={size.width} />
-          ) : null}
-          {overlay ? (
-            <>
-              <path d={overlay.d} className="lineage-field__halo" />
-              <path d={overlay.d} className="lineage-field__line" />
-              <circle cx={overlay.at.x} cy={overlay.at.y} r={4.5} className="lineage-field__at" />
-            </>
-          ) : null}
+          {frame && size ? <PickedMarks store={store} layout={layout} frame={frame} width={size.width} /> : null}
         </svg>
       </div>
-      <p className="lineage-field__readout" id={`${id}-readout`} aria-live="polite">
-        {picked ? (
-          <>
-            <Mono strong>{pickedId}</Mono> <span className="lineage-field__words">{lineWords(layout, picked.id)}</span>{" "}
-            <Link
-              to={convertHref(organism, {
-                ...plainConversion(pickedId),
-                fromRelease: releaseFor(layout, picked.id, picked.k),
-              })}
-              className="lineage-field__open"
-            >
-              Convert it from release {releaseFor(layout, picked.id, picked.k)}
-            </Link>
-            <span className="visually-hidden">; at release {pickedRelease}</span>
-          </>
-        ) : found && !found.drawn && family ? (
-          <FamilyWords family={family} name={found.name} organism={organism} shown={layout.shown} />
-        ) : found && !found.drawn ? (
-          <span className="muted">
-            <Mono>{found.name}</Mono> is not among the <Mono>{groupedInteger(layout.shown)}</Mono> ids drawn (whole
-            families, those of the showcase first);{" "}
-            <Link to={convertHref(organism, plainConversion(found.name))}>convert it</Link> to see its path.
-          </span>
-        ) : touch ? (
-          <span className="muted">
-            Tap a line to name it, again to open it in Convert; the buttons move along the releases.
-          </span>
-        ) : (
-          <span className="muted">
-            Point at a line, or focus the field and use the arrow keys; a press opens its id in Convert. Drag or use the
-            buttons to move along the releases.
-          </span>
-        )}
-      </p>
+      <PickedReadout
+        store={store}
+        layout={layout}
+        organism={organism}
+        id={`${id}-readout`}
+        otherwise={
+          found && !found.drawn && family ? (
+            <FamilyWords family={family} name={found.name} organism={organism} shown={layout.shown} />
+          ) : found && !found.drawn ? (
+            <span className="muted">
+              <Mono>{found.name}</Mono> is not among the <Mono>{groupedInteger(layout.shown)}</Mono> ids drawn (whole
+              families, those of the showcase first);{" "}
+              <Link to={convertHref(organism, plainConversion(found.name))}>convert it</Link> to see its path.
+            </span>
+          ) : touch ? (
+            <span className="muted">
+              Tap a line to name it, again to open it in Convert; the buttons move along the releases.
+            </span>
+          ) : (
+            <span className="muted">
+              Point at a line, or focus the field and use the arrow keys; a press opens its id in Convert. Drag or use
+              the buttons to move along the releases.
+            </span>
+          )
+        }
+      />
       <figcaption id={`${id}-caption`} className="fig-caption">
         <CaptionMore
           lead={
