@@ -376,7 +376,7 @@ test("each family's dot of every organism stands at its wrong share; the organis
       "It tests IDTrack's use of the history, not the history.",
     );
     await expect(page.locator(".rates__history")).toContainText("C's truth is Ensembl's cross-references");
-    await expect(page.locator(".rates__history a")).toHaveText(/^limitation \d+$/);
+    await expect(page.locator(".rates__history a")).toHaveText(/^limitation \d+\s*↗$/);
   }
   await page.getByRole("tab", { name: "Each family whole" }).click();
   await expect(page.locator(".rates__history")).toBeVisible();
@@ -413,6 +413,7 @@ test("a family's card says first against which truth, and fits inside itself", a
     await expect(card).toContainText(/^Truth: /);
     expect(await card.evaluate((c) => c.scrollWidth <= c.clientWidth + 1)).toBe(true);
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
   }
 });
 
