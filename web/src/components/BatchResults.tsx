@@ -89,7 +89,7 @@ import { readDraft, writeDraft, isText } from "../lib/drafts";
 import { authorityOf } from "../lib/symbols";
 import { citationOf } from "../lib/answerProvenance";
 import { limitationAt, LIMITATION_OF } from "../lib/evidence";
-import { BatchThreads, ThreadsRule } from "./BatchThreads";
+import { BatchThreads, stemFamilies, ThreadsRule } from "./BatchThreads";
 import { DENSE, fieldWords, kindsOf, marksDrawn, oneBundle, stillAt, threadsOf } from "../lib/batchThreads";
 import { markGlyph } from "../lib/path/hue";
 import type { KnotKind } from "../lib/path/lineage";
@@ -3015,7 +3015,15 @@ const THREAD_KEY: Record<KnotKind, string> = {
 };
 
 /** A Key's swatch: the threads' own mark on a stretch of thread, at the miniature's size. */
-function ThreadSwatch({ kind, line = "pd-thread" }: { kind: KnotKind | null; line?: string }) {
+function ThreadSwatch({
+  kind,
+  line = "pd-thread",
+  framed = false,
+}: {
+  kind: KnotKind | null;
+  line?: string;
+  framed?: boolean;
+}) {
   return (
     <svg
       className="fig-swatch pd pd--mini"
@@ -3026,7 +3034,7 @@ function ThreadSwatch({ kind, line = "pd-thread" }: { kind: KnotKind | null; lin
       focusable="false"
     >
       <path className={line} d={line === "threads__stem-line" ? "M15.5,15V3" : "M2,8H28"} />
-      {kind ? <Mark kind={kind} x={15} y={8} scale="mini" loopHalf={3} /> : null}
+      {kind ? <Mark kind={kind} x={15} y={8} scale="mini" loopHalf={3} framed={framed} /> : null}
     </svg>
   );
 }
@@ -3104,6 +3112,16 @@ function Releases({
                     swatch: <ThreadSwatch kind={null} line="threads__stem-line" />,
                     text: "Under the threads: the identifiers that stepped there, the step's marks on its cap",
                   },
+                  // The marks on the stems' caps that the threads do not draw (a step across an assembly change is
+                  // its framed mark).
+                  ...stemFamilies(summary)
+                    .filter((f) => f.framed || !kinds.includes(f.mark))
+                    .map((f) => ({
+                      key: `stem-${f.framed ? "handoff" : f.mark}`,
+                      swatch: <ThreadSwatch kind={f.mark} framed={f.framed} />,
+                      lights: f.framed ? ("handoff" as const) : markGlyph(f.mark),
+                      text: f.framed ? "A step across an assembly change" : THREAD_KEY[f.mark],
+                    })),
                 ]
               : []),
           ]}

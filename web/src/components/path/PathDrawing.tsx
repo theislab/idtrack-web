@@ -283,8 +283,13 @@ function useHighlight(highlight: Highlight | undefined): { step: number | null; 
 /** How long a hint stays after the pointer leaves the drawing, so that it can reach the hint. */
 const HINT_LEAVE_MS = 160;
 
-/** The knot in focus and the knot pointed at, the keyboard along the walk, and the hint they show. */
-function useKnots(count: number, tell: (i: number | null, how: PathStepEvent["how"]) => void) {
+/** The knot in focus and the knot pointed at, the keyboard along the walk, and the hint they show. A knot the keyboard
+ *  moves to is brought into the window (a phone's drawing runs down past it), so that it and its hint are seen. */
+function useKnots(
+  count: number,
+  tell: (i: number | null, how: PathStepEvent["how"]) => void,
+  knotAt: (i: number) => Element | null,
+) {
   const [focusAt, setFocus] = useState<number | null>(null);
   const [pointed, setPointed] = useState<number | null>(null);
   const [hidden, setHidden] = useState(false);
@@ -309,6 +314,7 @@ function useKnots(count: number, tell: (i: number | null, how: PathStepEvent["ho
     setFocus(next);
     setHidden(false);
     tell(next, "focus");
+    knotAt(next)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   // Leaving the drawing clears its hint a moment later, so that the pointer can move onto the hint (WCAG 1.4.13).
   const timer = useRef<number | null>(null);
@@ -391,13 +397,13 @@ export function PathDrawing(props: PathDrawingProps) {
         : null,
     );
   };
-  const focus = useKnots(knots.length, tell);
+  const id = `pd-${result.query_id.replace(/[^A-Za-z0-9_-]/g, "_")}-${scale}`;
+  const focus = useKnots(knots.length, tell, (i) => document.getElementById(`${id}-k${String(i)}`));
   // A miniature whose box is too small for its marks to stand apart is not drawn.
   if (!layout || (scale === "mini" && layout.tight)) return null;
   const drawn = lineage ?? NO_LINEAGE;
   const ringed = ringedKnots(knots, [focus.focus, focus.pointed], lit.step, apiSteps);
   const strong = strongCandidate ?? lit.candidate;
-  const id = `pd-${result.query_id.replace(/[^A-Za-z0-9_-]/g, "_")}-${scale}`;
   const hint = focus.hinted === null || !interactive ? undefined : knots[focus.hinted];
   const drawing = (
     <svg
