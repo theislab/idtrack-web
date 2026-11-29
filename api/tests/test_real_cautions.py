@@ -60,7 +60,7 @@ def pig(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
     yield from client_of("sus_scrofa", tmp_path_factory)
 
 
-def marks(client: TestClient, organism: str, **params: object) -> dict[str, dict[str, object]]:
+def marks(client: TestClient, organism: str, **params: str | int) -> dict[str, dict[str, object]]:
     data = client.get(f"{P}/organisms/{organism}/convert", params=params).json()
     return {c["code"]: c for c in data["cautions"]}
 

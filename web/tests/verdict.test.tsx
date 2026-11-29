@@ -133,9 +133,7 @@ describe("the cautions and notes of the verdict", () => {
     // Another gene first, then the other cautions.
     expect(lines[0]?.textContent).toMatch(/^Another gene may be the one meant: /);
     const bridge = lines.find((l) => l.textContent.startsWith("Through 1 bridge"));
-    expect(bridge?.textContent).toMatch(
-      /^Through 1 bridge: that is IDTrack's inference, not Ensembl's record\./,
-    );
+    expect(bridge?.textContent).toMatch(/^Through 1 bridge: that is IDTrack's inference, not Ensembl's record\./);
     // Each line ends in a sentence and carries a visible (i) that opens what it rests on.
     for (const line of lines) {
       const why = line.querySelector<HTMLButtonElement>(".answer__caution-why");

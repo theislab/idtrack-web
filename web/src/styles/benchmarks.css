@@ -205,8 +205,8 @@
   color: var(--ink-2);
 }
 
-/* The tab of the other tools opens on this, before any comparison: in the caution's tone, at body size. */
-/* Wider than the measure, so that the caution stays a short block above the figure it qualifies. */
+/* The tab of the other tools opens on this, before any comparison: in the caution's tone, at body size. Wider than
+   the measure, so that the caution stays a short block above the figure it qualifies. */
 .bench-caveat--first {
   max-width: 96ch;
   border-inline-start-color: var(--state-warn);

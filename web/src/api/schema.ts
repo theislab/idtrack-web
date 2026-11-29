@@ -8270,7 +8270,7 @@ export interface operations {
            *                 "code": "split_ranked",
            *                 "tone": "note",
            *                 "label": "a split: its successors ranked by score, not by place",
-           *                 "text": "The path of the best answer passes Ensembl's split and merge at releases 69 → 70 (`ENSG00000263949.1` → `ENSG00000267973.1`), and 7 other genes were reached. IDTrack ranks the successors of a split by Ensembl's scores and the candidates' evidence, not by which of them lies where the old gene lay.",
+           *                 "text": "At Ensembl's split and merge at releases 71 → 72 (`ENSG00000267973.1` → `ENSG00000270834.1`) the runner-up leaves the best answer's path, and 7 other genes were reached: the successors are ranked by the genes' annotation, not by which lies where the old gene lay.",
            *                 "limitation": "https://github.com/theislab/idtrack/blob/8ebaaa18491eed6fe1ac101808b852e5025802ec/docs/limitations.rst#among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",
            *                 "alert": false,
            *                 "ask": null,
@@ -8336,7 +8336,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8345,7 +8348,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8354,7 +8361,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8363,7 +8373,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8372,7 +8385,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8381,7 +8397,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8390,7 +8410,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8399,7 +8423,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8408,7 +8435,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8417,7 +8447,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": "HGNC Symbol",
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8426,7 +8459,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8435,7 +8472,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8444,7 +8485,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8453,7 +8498,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8462,7 +8511,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8471,7 +8524,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8480,7 +8536,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8489,7 +8549,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8498,7 +8561,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8507,7 +8574,10 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8516,7 +8586,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8525,7 +8599,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8534,7 +8612,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8543,7 +8625,11 @@ export interface operations {
            *             "to_release": null,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8552,7 +8638,10 @@ export interface operations {
            *             "to_release": 48,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8561,7 +8650,11 @@ export interface operations {
            *             "to_release": 48,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8570,7 +8663,10 @@ export interface operations {
            *             "to_release": 48,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8579,7 +8675,10 @@ export interface operations {
            *             "to_release": 48,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8588,7 +8687,11 @@ export interface operations {
            *             "to_release": 48,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8597,7 +8700,11 @@ export interface operations {
            *             "to_release": 48,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8606,7 +8713,11 @@ export interface operations {
            *             "to_release": 48,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8615,7 +8726,11 @@ export interface operations {
            *             "to_release": 48,
            *             "final_database": null,
            *             "explain": true
-           *           }
+           *           },
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         }
            *       ],
            *       "cases": [
@@ -8627,7 +8742,10 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "split"
+           *           "kind": "split",
+           *           "cautions": [
+           *             "split_ranked"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8637,7 +8755,8 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "replaced"
+           *           "kind": "replaced",
+           *           "cautions": []
            *         },
            *         {
            *           "query": {
@@ -8647,7 +8766,11 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "handoff"
+           *           "kind": "handoff",
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8657,7 +8780,11 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "bridge"
+           *           "kind": "bridge",
+           *           "cautions": [
+           *             "bridge",
+           *             "places_unknown"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8667,7 +8794,11 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "merge"
+           *           "kind": "merge",
+           *           "cautions": [
+           *             "bridge",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8677,7 +8808,11 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "new_version"
+           *           "kind": "new_version",
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8687,7 +8822,13 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "lineage"
+           *           "kind": "lineage",
+           *           "cautions": [
+           *             "bridge",
+           *             "history_places_unknown",
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8697,7 +8838,11 @@ export interface operations {
            *             "final_database": "HGNC Symbol",
            *             "explain": true
            *           },
-           *           "kind": "renamed"
+           *           "kind": "renamed",
+           *           "cautions": [
+           *             "split_ranked",
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8707,7 +8852,10 @@ export interface operations {
            *             "final_database": "HGNC Symbol",
            *             "explain": true
            *           },
-           *           "kind": "final"
+           *           "kind": "final",
+           *           "cautions": [
+           *             "lowest_score"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8717,7 +8865,8 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "tie"
+           *           "kind": "tie",
+           *           "cautions": []
            *         },
            *         {
            *           "query": {
@@ -8727,7 +8876,11 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "other_release"
+           *           "kind": "other_release",
+           *           "cautions": [
+           *             "match_synonym",
+           *             "other_release_same_gene"
+           *           ]
            *         },
            *         {
            *           "query": {
@@ -8737,7 +8890,8 @@ export interface operations {
            *             "final_database": null,
            *             "explain": true
            *           },
-           *           "kind": "retired"
+           *           "kind": "retired",
+           *           "cautions": []
            *         }
            *       ]
            *     }
