@@ -6,7 +6,7 @@
 // itself; releases that tie at the most are said as a run, and the first of them is offered as a press, never filled
 // in by itself; a list every release finds alike is said not to date itself. The assemblies' releases are stated
 // beside, from the graph, for a list whose release is known by its genome build.
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { GraphDescription } from "../api/types";
 import {
@@ -26,6 +26,7 @@ import { axisOf, bandsOf } from "./figure/releases";
 import { ErrorPanel } from "./ErrorPanel";
 import { BandBackdrop, ReleaseScale } from "./ReleaseScale";
 import { Button, Mono } from "./ui";
+import { Plate } from "./figure/Plate";
 
 export function BatchInference({
   description,
@@ -140,8 +141,8 @@ function InferenceFigure({
     </>
   );
   return (
-    <figure className="infer__figure" aria-labelledby="infer-words">
-      <p className="infer__words" id="infer-words">
+    <div className="infer__figure">
+      <p className="infer__words">
         {flat ? (
           <>
             Every release finds {most === found ? share : `the same ${share}`}: the list does not date itself, so{" "}
@@ -190,43 +191,64 @@ function InferenceFigure({
           </>
         ) : null}
         {!flat && inference.band.length > 1 ? "Where you know the release of its annotation, give that one. " : null}
-        {fromFirst !== null ? (
-          <>
-            Read from the first <Mono>{groupedInteger(fromFirst)}</Mono> distinct identifiers (the server&rsquo;s
-            bound).
-          </>
-        ) : null}
       </p>
-      <InferenceColumns
-        axis={axis}
-        bands={bands}
-        counts={inference.counts}
-        band={new Set(inference.band)}
-        best={flat ? new Set() : new Set(maxima)}
-      />
-      <ReleaseScale
-        position="below"
-        axis={axis}
-        bands={bands}
-        marks={
-          !flat && maxima.length === 1 && maxima[0] !== undefined
-            ? [{ release: maxima[0], label: `best ${String(maxima[0])}`, kind: "target" }]
-            : []
+      <Plate
+        className="infer__plate"
+        claim={
+          <>
+            Distinct identifiers found at each release, the tallest <Mono>{groupedInteger(most)}</Mono>
+          </>
         }
-      />
-      <figcaption className="fig-caption">
-        Distinct identifiers found at each release (the tallest column <Mono>{groupedInteger(most)}</Mono>); in ink, the
-        releases the list cannot tell apart.{" "}
-        <span className="muted">
-          <Mono>POST …/source-inference</Mono>
-          {requestId ? (
-            <>
-              , request <Mono>{requestId}</Mono>
-            </>
-          ) : null}
-          .
-        </span>
-      </figcaption>
+        request={`POST /api/v1/organisms/${description.organism}/source-inference`}
+        summary={`Distinct identifiers found at each release: ${[...inference.counts.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([release, count]) => `${String(release)}: ${groupedInteger(count)}`)
+          .join(", ")}.`}
+        legend={[
+          {
+            key: "column",
+            swatch: <ColumnSwatch kind="" />,
+            text: "A release: as tall as the distinct identifiers found there",
+          },
+          {
+            key: "band",
+            swatch: <ColumnSwatch kind="is-band" />,
+            text: "The band: the releases the list cannot tell apart",
+          },
+          ...(!flat && maxima.length
+            ? [
+                {
+                  key: "best",
+                  swatch: <ColumnSwatch kind="is-best" />,
+                  text: "The release, or releases, that find the most",
+                },
+              ]
+            : []),
+        ]}
+        more={
+          requestId || fromFirst !== null ? <InferenceMore requestId={requestId} fromFirst={fromFirst} /> : undefined
+        }
+        rule={
+          <ReleaseScale
+            position="below"
+            axis={axis}
+            bands={bands}
+            marks={
+              !flat && maxima.length === 1 && maxima[0] !== undefined
+                ? [{ release: maxima[0], label: `best ${String(maxima[0])}`, kind: "target" }]
+                : []
+            }
+          />
+        }
+      >
+        <InferenceColumns
+          axis={axis}
+          bands={bands}
+          counts={inference.counts}
+          band={new Set(inference.band)}
+          best={flat ? new Set() : new Set(maxima)}
+        />
+      </Plate>
       {reading ? (
         <div className="infer__use" role="status">
           {current.trim() === String(reading.release) ? (
@@ -247,7 +269,35 @@ function InferenceFigure({
           )}
         </div>
       ) : null}
-    </figure>
+    </div>
+  );
+}
+
+/** The plate's More: how much of the list was read, and the request. */
+function InferenceMore({ requestId, fromFirst }: { requestId: string | null; fromFirst: number | null }) {
+  return (
+    <p className="infer__words">
+      {fromFirst !== null ? (
+        <>
+          Read from the first <Mono>{groupedInteger(fromFirst)}</Mono> distinct identifiers (the server&rsquo;s
+          bound).{" "}
+        </>
+      ) : null}
+      {requestId ? (
+        <>
+          Request <Mono>{requestId}</Mono>.
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+/** A column of the Key, as the figure draws it. */
+function ColumnSwatch({ kind }: { kind: string }) {
+  return (
+    <span className="infer__swatch" aria-hidden="true">
+      <span className={`infer__column ${kind}`} />
+    </span>
   );
 }
 
@@ -268,9 +318,23 @@ function InferenceColumns({
 }) {
   const n = axis.releases.length;
   const max = Math.max(1, ...counts.values());
+  // Pointing names a column (a hint of the figure's marks: the release and what it finds); the plate's summary says
+  // every column in words.
+  const [pointed, setPointed] = useState<number | null>(null);
+  const at = pointed === null ? undefined : axis.releases[pointed];
   return (
-    <div className="infer__plot" aria-hidden="true">
-      <span className="infer__bands">
+    <div
+      className="infer__plot"
+      onPointerMove={(e) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        const i = Math.floor(((e.clientX - box.left) / Math.max(1, box.width)) * n);
+        setPointed(i >= 0 && i < n ? i : null);
+      }}
+      onPointerLeave={() => {
+        setPointed(null);
+      }}
+    >
+      <span className="infer__bands" aria-hidden="true">
         <BandBackdrop bands={bands} />
       </span>
       {axis.releases.map((release, i) => {
@@ -279,16 +343,33 @@ function InferenceColumns({
         return (
           <span
             key={release}
-            className={`infer__column ${band.has(release) ? "is-band" : ""} ${best.has(release) ? "is-best" : ""}`}
+            aria-hidden="true"
+            className={`infer__column ${band.has(release) ? "is-band" : ""} ${best.has(release) ? "is-best" : ""} ${
+              i === pointed ? "is-pointed" : ""
+            }`}
             style={{
               left: `${((i / n) * 100).toFixed(4)}%`,
               width: `${(100 / n).toFixed(4)}%`,
               height: `${((count / max) * 100).toFixed(2)}%`,
             }}
-            title={`Release ${String(release)}: ${groupedInteger(count)}`}
           />
         );
       })}
+      {at !== undefined && pointed !== null ? (
+        <span
+          className="fig-note infer__note"
+          aria-hidden="true"
+          style={{ left: `${Math.min(80, Math.max(0, ((pointed + 0.5) / n) * 100 - 10)).toFixed(2)}%` }}
+        >
+          <span className="fig-note__title">
+            Release <Mono>{at}</Mono>
+            {best.has(at) ? ", the most" : band.has(at) ? ", in the band" : ""}
+          </span>
+          <span>
+            <Mono>{groupedInteger(counts.get(at) ?? 0)}</Mono> distinct identifiers found
+          </span>
+        </span>
+      ) : null}
     </div>
   );
 }

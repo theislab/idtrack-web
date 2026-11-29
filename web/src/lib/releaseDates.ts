@@ -32,6 +32,29 @@ export function monthYear(date: Pick<ReleaseDate, "year" | "month">): string {
   return month === undefined ? `${String(date.year)}-${String(date.month)}` : `${month} ${String(date.year)}`;
 }
 
+const LONG_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/** A release in a sentence for a paper's methods: `74 (December 2013)`, the month in full; the number alone where the
+ *  api dates no such release. */
+export function releaseInMethods(dates: ReleaseDates, release: number): string {
+  const date = dates.get(release);
+  const month = date ? LONG_MONTHS[date.month - 1] : undefined;
+  return date && month ? `${String(release)} (${month} ${String(date.year)})` : String(release);
+}
+
 /** The releases of a graph (`releases`, any order) that Ensembl published in a calendar year, ascending. */
 export function releasesOfYear(dates: ReleaseDates, releases: readonly number[], year: number): number[] {
   return releases.filter((release) => dates.get(release)?.year === year).sort((a, b) => a - b);

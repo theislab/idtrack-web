@@ -30,6 +30,7 @@ import { releaseRanges } from "../src/lib/numbers";
 import { groupByGene, nameCounts } from "../src/lib/nameGroups";
 import { axisOf, bandsOf, releaseScale, runsOf, tickLabels } from "../src/components/figure/releases";
 import { readVocabulary } from "../src/lib/vocabulary";
+import { OrganismsProvider } from "../src/lib/organisms";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { ORGANISMS, conversions, description, fixture, vocabularyResponse } from "./fixtures";
 
@@ -240,16 +241,41 @@ describe("the table a batch saves", () => {
     const table = rowTable(rows, provenance, null, null).split("\n");
     const head = table.find((l) => l.startsWith("index\t"))?.split("\t") ?? [];
     const line = table.find((l) => l.split("\t")[head.indexOf("identifier")] === "1-Mar")?.split("\t") ?? [];
-    expect(line[head.indexOf("evidence")]).toContain("spreadsheet_date");
-    expect(line[head.indexOf("evidence_words")]).toContain("looks like a spreadsheet date");
-    expect(tableNotes(rows, provenance, null, null).some((n) => n.startsWith("  spreadsheet_date "))).toBe(true);
+    expect(line[head.indexOf("notes")]).toContain("spreadsheet_date");
+    expect(line[head.indexOf("notes_words")]).toContain("looks like a spreadsheet date");
+    expect(tableNotes(rows, provenance, null, null).some((n) => n.startsWith("  spreadsheet_date (note"))).toBe(true);
+  });
+
+  it("writes cautions and notes apart, each code with its tone, and needs_care for the page's rows with a caution", () => {
+    const table = rowTable(rows, provenance, null, null).split("\n");
+    const at = table.findIndex((l) => l.startsWith("index\t"));
+    const head = table[at]?.split("\t") ?? [];
+    const body = table
+      .slice(at + 1)
+      .filter(Boolean)
+      .map((l) => l.split("\t"));
+    // needs_care is true exactly on the rows the page counts "with a caution".
+    const needs = body.map((cells) => cells[head.indexOf("needs_care")]);
+    expect(needs).toEqual(rows.map((r) => (r.care ? "true" : "false")));
+    expect(needs.filter((v) => v === "true")).toHaveLength(rows.filter((r) => r.care).length);
+    // A code of tone note never stands among the cautions, nor a caution among the notes.
+    rows.forEach((row, i) => {
+      const cautions = (body[i]?.[head.indexOf("cautions")] ?? "").split(";").filter(Boolean);
+      const notes = (body[i]?.[head.indexOf("notes")] ?? "").split(";").filter(Boolean);
+      for (const m of row.evidence) expect(m.tone === "caution" ? cautions : notes).toContain(m.kind);
+    });
+    const notes = tableNotes(rows, provenance, null, null);
+    expect(notes.join("\n")).toContain("cautions and notes of the result");
+    expect(notes.join("\n")).not.toContain("evidence holds");
+    for (const kind of new Set(rows.flatMap((r) => r.evidence.map((m) => `${m.kind} (${m.tone})`))))
+      expect(notes.some((n) => n.startsWith(`  ${kind}:`))).toBe(true);
   });
 
   it("names the filter of the rows it holds, in its notes and in the methods sentence", () => {
     const shown = rows.slice(0, 2);
-    const subset = { of: rows.length, words: "answers that need care" };
+    const subset = { of: rows.length, words: "answers with a caution" };
     expect(tableNotes(shown, provenance, null, null, subset)).toContain(
-      `rows: 2 of the ${String(rows.length)} rows of the batch, those the page showed under its filter: answers that need care`,
+      `rows: 2 of the ${String(rows.length)} rows of the batch, those the page showed under its filter: answers with a caution`,
     );
     const sentence = methodsSentence({
       provenance,
@@ -260,7 +286,7 @@ describe("the table a batch saves", () => {
       subset: { ...subset, rows: 2 },
     });
     expect(sentence).toContain("were converted, each read at the release IDTrack inferred for it, to Ensembl release");
-    expect(sentence).toContain(`The table holds 2 of the ${String(rows.length)} rows: answers that need care.`);
+    expect(sentence).toContain(`The table holds 2 of the ${String(rows.length)} rows: answers with a caution.`);
   });
 });
 
@@ -308,9 +334,11 @@ describe("the batch's figure", () => {
     it(`${organism}: one row per result, filtered by a status, opened to every candidate`, () => {
       const results = batch(organism);
       render(
-        <VocabularyContext.Provider value={vocabulary}>
-          <BatchResults description={description(organism)} answer={answerOf(results, null)} />
-        </VocabularyContext.Provider>,
+        <OrganismsProvider>
+          <VocabularyContext.Provider value={vocabulary}>
+            <BatchResults description={description(organism)} answer={answerOf(results, null)} />
+          </VocabularyContext.Provider>
+        </OrganismsProvider>,
       );
       const region = screen.getByRole("region", { name: /^Results: / });
       const rows = () => within(region).getAllByRole("row").slice(1);
@@ -339,7 +367,7 @@ describe("the batch's figure", () => {
       expect(spelling?.[0]).toBeUndefined();
       // The opened row holds the way to its path; a score is written by the score component, never as a raw float.
       if (results[withCandidates]?.graph_id)
-        expect(within(detail ?? document.body).getByRole("link", { name: /^Path/ })).toBeTruthy();
+        expect(within(detail ?? document.body).getByRole("link", { name: /^Its whole answer/ })).toBeTruthy();
       expect(detail?.textContent ?? "").not.toMatch(/\d\.\d{8,}/);
     });
   }
@@ -347,21 +375,24 @@ describe("the batch's figure", () => {
   it("has one filter: a count's Show lights its chip in Filter and sort, and the head shows the sort without buttons", () => {
     const results = batch("homo_sapiens");
     render(
-      <VocabularyContext.Provider value={vocabulary}>
-        <BatchResults description={description("homo_sapiens")} answer={answerOf(results, null)} />
-      </VocabularyContext.Provider>,
+      <OrganismsProvider>
+        <VocabularyContext.Provider value={vocabulary}>
+          <BatchResults description={description("homo_sapiens")} answer={answerOf(results, null)} />
+        </VocabularyContext.Provider>
+      </OrganismsProvider>,
     );
     // The tabs come before the tools in the reading order.
     const tablist = screen.getByRole("tablist", { name: "The results" });
     const toggle = screen.getByRole("button", { name: /^Filter and sort/ });
     expect(tablist.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const region = screen.getByRole("region", { name: /^Results: / });
+    // The head sorts nothing: a head's only control is the hint of what its column holds.
     expect(
       within(region)
         .queryAllByRole("columnheader")
-        .some((h) => h.querySelector("button")),
+        .some((h) => [...h.querySelectorAll("button")].some((b) => !b.classList.contains("toggletip__term"))),
     ).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: /^How the batch was answered/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^How the list was answered/ }));
     const show = screen.getAllByRole("button", { name: /^Show only these rows: / })[0];
     if (!show) throw new Error("no count to show");
     const label = /^Show only these rows: (.+), \d+$/.exec(show.getAttribute("aria-label") ?? "")?.[1] ?? "";
@@ -384,16 +415,20 @@ describe("the batch's figure", () => {
   it("states the server's time from its header", () => {
     const results = batch("sus_scrofa");
     render(
-      <VocabularyContext.Provider value={vocabulary}>
-        <BatchResults
-          description={description("sus_scrofa")}
-          answer={answerOf(results, "app;dur=12.5, queue;dur=0.1, search;dur=11.9")}
-        />
-      </VocabularyContext.Provider>,
+      <OrganismsProvider>
+        <VocabularyContext.Provider value={vocabulary}>
+          <BatchResults
+            description={description("sus_scrofa")}
+            answer={answerOf(results, "app;dur=12.5, queue;dur=0.1, search;dur=11.9")}
+          />
+        </VocabularyContext.Provider>
+      </OrganismsProvider>,
     );
-    // The server's times are with the files for programs and the provenance, in the drawer "Download and cite".
-    fireEvent.click(screen.getByRole("button", { name: "Download and cite" }));
-    fireEvent.click(screen.getByRole("button", { name: /^For programs and provenance/ }));
+    // The server's times are with the files for programs and the provenance, in the drawer "Download and cite" (the
+    // list's menu opens it), flat under their heading.
+    fireEvent.click(screen.getByRole("button", { name: /^The list/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Download and cite/ }));
+    expect(screen.getByRole("heading", { name: "For programs and provenance" })).toBeTruthy();
     const time = screen.getByRole("img", { name: /^answered in 12\.5 ms on the server/ });
     expect(time.textContent).toBe("12.5\u00a0ms");
     fireEvent.focus(time);

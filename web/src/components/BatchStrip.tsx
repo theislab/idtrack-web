@@ -1,10 +1,11 @@
 // The list's strip (DESIGN.md, "The batch and the names"; lib/batchStrip.ts): one cell for each identifier, in the
-// order of the list, the table's map. Quiet ink for an answer, the warning ink raised for an answer with a caution, an
-// outline for a tie, an open dot in the danger ink where there is no answer: the eye goes only to what needs care.
-// Pointing at a cell names its identifier, status and answer; a press brings its row into view and opens it. One tab
-// stop: the arrow keys move along the cells, Enter opens the row, Escape hides the note. The row under the pointer in
-// the table lights its cell (lib/lit.ts). The cells are uncovered from left to right once, as the answer arrives.
-import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+// order of the list, the table's map, drawn as one thread: a 1 px line of ink through the answered cells, a tick
+// rising from it in the warning ink for an answer with a caution (open for a tie), and where there is no answer the
+// thread breaks at a stem in the danger ink under an open ring: the eye goes only to what needs care.
+// Pointing at a cell names its identifier, status and answer in a note (a hint: a press does nothing more; a row is
+// opened from the table; a touch shows the note). One tab stop: the arrow keys move along the cells, Escape hides the
+// note. The row under the pointer in the table lights its cell (lib/lit.ts). The cells are uncovered from left to right once, as the answer arrives.
+import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import {
   answerWords,
   cellAt,
@@ -12,18 +13,25 @@ import {
   stripKind,
   cellText,
   stripLayout,
-  stripRuns,
+  stripMarks,
   STRIP_ROW,
+  TICK_RISE,
+  TICK_WIDTH,
   type CellKind,
 } from "../lib/batchStrip";
 import type { BatchRow } from "../lib/batchTable";
 import { useDrawAlong } from "../lib/drawAlong";
+import { usePhone } from "../lib/usePhone";
 import { light, litKey, unlight, useLitKey } from "../lib/lit";
 import { statusTitle } from "../lib/vocabulary";
 import { FigureNote } from "./figure/FigureNote";
 import { useDismiss, useHover } from "./figure/roving";
 import { useWidth } from "./figure/useWidth";
 import { Mono } from "./ui";
+
+/** The drawing's padding over the strip (tables.css `.strip__drawing`): a 44 px target on a phone. */
+const PAD = 2;
+const PHONE_PAD = 16;
 
 /** A key for each answer of a list, held by its first result (the run keeps the results for the session), so that its
  *  cells are uncovered once in the page session however often the result is drawn again. */
@@ -40,38 +48,70 @@ function answerKey(first: object | undefined): string | null {
   return key;
 }
 
-function Mark({ kind, x, width, y }: { kind: CellKind; x: number; width: number; y: number }) {
+/** The ring of no answer: 9 px across (its stroke included), over its stem. */
+const RING_R = (TICK_RISE - 1) / 2;
+
+/** A tick of the strip at `x` (`width` wide) on the row whose top is `y`: a caution's rising tick, a tie's open tick,
+ *  or no answer's stem under its ring (`ring`: the ring's centre, over a run of such cells). */
+function Tick({
+  kind,
+  x,
+  width,
+  y,
+  ring,
+}: {
+  kind: Exclude<CellKind, "answer">;
+  x: number;
+  width: number;
+  y: number;
+  ring?: number | undefined;
+}) {
   const base = y + STRIP_ROW;
-  if (kind === "answer")
-    return <line className="strip__answer" x1={x} x2={x + width} y1={base - 1.5} y2={base - 1.5} />;
-  if (kind === "care") return <rect className="strip__care" x={x} y={base - 9} width={width} height={9} />;
+  if (kind === "care")
+    return <rect className="strip__care" x={x} y={base - TICK_RISE} width={width} height={TICK_RISE} />;
   if (kind === "tie")
-    return <rect className="strip__tie" x={x + 0.5} y={base - 8.5} width={Math.max(0.5, width - 1)} height={8} />;
-  return <circle className="strip__none" cx={x + width / 2} cy={base - 1.5} r={1.5} />;
+    return (
+      <rect
+        className="strip__tie"
+        x={x + 0.5}
+        y={base - TICK_RISE + 0.5}
+        width={Math.max(0.5, width - 1)}
+        height={TICK_RISE - 1}
+      />
+    );
+  return (
+    <>
+      <rect className="strip__stem" x={x} y={y + TICK_RISE - 1} width={width} height={STRIP_ROW - TICK_RISE + 1} />
+      {ring === undefined ? null : <circle className="strip__none" cx={ring} cy={y + RING_R + 0.5} r={RING_R} />}
+    </>
+  );
 }
 
-/** The marks of the cells: neighbours of one kind as one mark where the cells stand without a gap; an open dot for
- *  each identifier without an answer. */
-function Cells({ kinds, layout }: { kinds: readonly CellKind[]; layout: ReturnType<typeof stripLayout> }) {
-  const runs = useMemo(() => stripRuns(kinds, layout), [kinds, layout]);
+/** The strip's marks: the one thread through the answered cells, and the ticks that rise from it or break it. */
+function Cells({
+  kinds,
+  layout,
+  dpr,
+}: {
+  kinds: readonly CellKind[];
+  layout: ReturnType<typeof stripLayout>;
+  dpr: number;
+}) {
+  const marks = useMemo(() => stripMarks(kinds, layout, dpr), [kinds, layout, dpr]);
   return (
     <g className="strip__cells">
-      {runs.map((run) => {
-        const y = run.row * (STRIP_ROW + 4);
-        if (run.kind !== "none")
-          return (
-            <g key={run.from} data-from={run.from} data-to={run.to} data-kind={run.kind}>
-              <Mark kind={run.kind} x={run.x} width={run.width} y={y} />
-            </g>
-          );
-        const dots: ReactNode[] = [];
-        for (let i = run.from; i <= run.to; i++) {
-          const box = cellBox(layout, i);
-          dots.push(<Mark key={i} kind="none" x={box.x} width={box.width} y={box.y} />);
-        }
+      {marks.thread ? <path className="strip__thread" d={marks.thread} /> : null}
+      {marks.ticks.map((tick) => {
+        const y = tick.row * (STRIP_ROW + 4);
         return (
-          <g key={run.from} data-from={run.from} data-to={run.to} data-kind="none">
-            {dots}
+          <g key={tick.from} data-from={tick.from} data-to={tick.to} data-kind={tick.kind}>
+            <Tick
+              kind={tick.kind}
+              x={tick.x}
+              width={tick.width}
+              y={y}
+              ring={tick.kind === "none" ? tick.x + tick.width / 2 : undefined}
+            />
           </g>
         );
       })}
@@ -105,18 +145,16 @@ function Ring({
 export function BatchStrip({
   rows,
   symbolOf,
-  onOpen,
   label,
 }: {
   rows: readonly BatchRow[];
   /** The name beside a gene (its symbol), where the names have come. */
   symbolOf: (gene: string) => string | undefined;
-  /** Bring the row into view and open it. */
-  onOpen: (index: number) => void;
   /** The strip's accessible name. */
   label: string;
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(960);
+  const phone = usePhone();
   const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
   const layout = useMemo(() => stripLayout(rows.length, width, dpr), [rows.length, width, dpr]);
   const kinds = useMemo(() => rows.map(stripKind), [rows]);
@@ -132,9 +170,14 @@ export function BatchStrip({
   const dismiss = useDismiss(shown !== null);
   const drawing = useRef<HTMLDivElement>(null);
   useDrawAlong(drawing, answerKey(rows[0]?.result), 320);
-  const at = (event: MouseEvent<SVGSVGElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return cellAt(layout, rows.length, event.clientX - box.left, event.clientY - box.top);
+  // The pointer is read on the whole drawing, its padding included (a 44 px target on a phone), as a place on the
+  // svg: above or below the strip it names the cell of the nearest row.
+  const svg = useRef<SVGSVGElement>(null);
+  const at = (event: MouseEvent<HTMLDivElement>) => {
+    const box = svg.current?.getBoundingClientRect();
+    if (!box) return null;
+    const y = Math.min(Math.max(event.clientY - box.top, 0), Math.max(0, layout.height - 1));
+    return cellAt(layout, rows.length, event.clientX - box.left, y);
   };
   const point = (index: number | null) => {
     if (index === null) return;
@@ -174,12 +217,6 @@ export function BatchStrip({
       End: () => {
         move(rows.length - 1);
       },
-      Enter: () => {
-        onOpen(active);
-      },
-      " ": () => {
-        onOpen(active);
-      },
     };
     const action = keys[event.key];
     if (action) {
@@ -212,37 +249,29 @@ export function BatchStrip({
           if (id) unlight(id);
         }}
         onKeyDown={onKey}
+        onPointerMove={(event) => {
+          point(at(event));
+        }}
+        onPointerLeave={() => {
+          const id = pointer.hover === null ? null : rows[pointer.hover]?.result.query_id;
+          pointer.leave();
+          if (id) unlight(id);
+        }}
+        onClick={(event) => {
+          // A touch shows the cell's note, as pointing does; a press opens nothing.
+          point(at(event));
+        }}
       >
         <svg
+          ref={svg}
           className="strip__svg"
           width={width}
           height={layout.height}
           viewBox={`0 0 ${String(width)} ${String(layout.height)}`}
           aria-hidden="true"
           focusable="false"
-          onPointerMove={(event) => {
-            point(at(event));
-          }}
-          onPointerLeave={() => {
-            const id = pointer.hover === null ? null : rows[pointer.hover]?.result.query_id;
-            pointer.leave();
-            if (id) unlight(id);
-          }}
-          onClick={(event) => {
-            const index = at(event);
-            if (index === null) return;
-            // A first tap on a touch screen shows the cell; a second opens its row.
-            if (event.nativeEvent instanceof globalThis.PointerEvent && event.nativeEvent.pointerType === "touch") {
-              if (pointer.hover !== index) {
-                point(index);
-                return;
-              }
-            }
-            setActive(index);
-            onOpen(index);
-          }}
         >
-          <Cells kinds={kinds} layout={layout} />
+          <Cells kinds={kinds} layout={layout} dpr={dpr} />
           {litCells.slice(0, 40).map((i) => (
             <Ring key={`lit-${String(i)}`} layout={layout} index={i} className="strip__lit" />
           ))}
@@ -250,7 +279,12 @@ export function BatchStrip({
         </svg>
       </div>
       {note && noteBox ? (
-        <FigureNote x={noteBox.x + noteBox.width / 2} y={layout.height + 8} width={width} pointer={pointer.note}>
+        <FigureNote
+          x={noteBox.x + noteBox.width / 2}
+          y={(phone ? PHONE_PAD : PAD) + layout.height + 8}
+          width={width}
+          pointer={pointer.note}
+        >
           <CellNote row={note} symbolOf={symbolOf} />
         </FigureNote>
       ) : null}
@@ -285,17 +319,28 @@ function CellNote({ row, symbolOf }: { row: BatchRow; symbolOf: (gene: string) =
   );
 }
 
-/** A cell's mark for the Key (the strip's own mark). */
+/** A cell's mark for the Key and the counts (the strip's own mark on a short stretch of its thread). */
 export function CellSwatch({ kind }: { kind: CellKind }) {
+  const width = 14;
+  const centre = width / 2;
   return (
     <svg
       className="strip__swatch"
-      width={18}
+      width={width}
       height={STRIP_ROW}
-      viewBox={`0 0 18 ${String(STRIP_ROW)}`}
+      viewBox={`0 0 ${String(width)} ${String(STRIP_ROW)}`}
       aria-hidden="true"
     >
-      <Mark kind={kind} x={kind === "none" ? 6 : 2} width={kind === "none" ? 6 : 14} y={0} />
+      {kind === "none" ? null : <path className="strip__thread" d={`M0 ${String(STRIP_ROW - 0.5)}H${String(width)}`} />}
+      {kind === "answer" ? null : (
+        <Tick
+          kind={kind}
+          x={centre - (kind === "none" ? 0.5 : kind === "tie" ? 1.5 : TICK_WIDTH / 2)}
+          width={kind === "none" ? 1 : kind === "tie" ? 3 : TICK_WIDTH}
+          y={0}
+          ring={centre}
+        />
+      )}
     </svg>
   );
 }

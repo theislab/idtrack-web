@@ -33,11 +33,12 @@ test("a batch: results in order with each status, exported as the api returned t
   for (const [i, result] of parsed.results.entries()) {
     await expect(rows.nth(i)).toContainText(statusTitle(result.status));
   }
-  // The files are in the drawer "Download and cite": the table first, the api's own files and the provenance one press
-  // further, under "For programs and provenance".
-  await page.getByRole("button", { name: "Download and cite" }).click();
+  // The files are in the drawer "Download and cite" (the list's menu opens it): the table first, the api's own files and
+  // the provenance under it, flat under "For programs and provenance".
+  await page.getByRole("button", { name: /^The list/ }).click();
+  await page.getByRole("button", { name: /^Download and cite/ }).click();
   await expect(page.getByRole("dialog", { name: "Download and cite" })).toBeVisible();
-  await page.getByRole("button", { name: /^For programs and provenance/ }).click();
+  await expect(page.getByRole("heading", { name: "For programs and provenance" })).toBeVisible();
   const downloadJson = page.waitForEvent("download");
   await page.getByRole("button", { name: /API.s JSON$/ }).click();
   const savedJson = readFileSync(await (await downloadJson).path(), "utf8");
@@ -126,13 +127,13 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   // kept beside the number.
   const timing = /app;dur=([^,;]+)/.exec(response.headers()["server-timing"] ?? "");
   expect(timing, "the batch's answer carries Server-Timing").not.toBeNull();
-  await page.getByRole("button", { name: "Download and cite" }).click();
-  await page.getByRole("button", { name: /^For programs and provenance/ }).click();
+  await page.getByRole("button", { name: /^The list/ }).click();
+  await page.getByRole("button", { name: /^Download and cite/ }).click();
   await expect(page.locator(".batch-figure-head__time")).toContainText(`answered in ${timing?.[1] ?? "-"}\u00a0ms`);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Download and cite" })).toBeHidden();
-  // How the batch was answered: one press away, under the statuses.
-  await page.getByRole("button", { name: /^How the batch was answered/ }).click();
+  // How the list was answered: one press away, under the table.
+  await page.getByRole("button", { name: /^How the list was answered/ }).click();
   // The counts: one numeral face, words for people (no field names), each count of rows from the answer.
   // Read at a release only where the graph matched the identifier (graph_id).
   const inferred = parsed.results.filter(
@@ -148,7 +149,7 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
     .evaluateAll((els) => [...new Set(els.map((e) => getComputedStyle(e).fontFamily))]);
   expect(countFaces.length).toBeLessThanOrEqual(1);
   // A count's button keeps its name when pressed (its state is aria-pressed), and shows only its rows.
-  const care = page.getByRole("button", { name: /^Show only these rows: Answers that need care/ });
+  const care = page.getByRole("button", { name: /^Show only these rows: Answers with a caution/ });
   if ((await care.count()) > 0) {
     const name = await care.getAttribute("aria-label");
     await care.click();
@@ -201,7 +202,7 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   const detail = page.locator(`#batch-detail-${index}`);
   await expect(detail).toBeVisible();
   for (const candidate of result?.candidates ?? []) await expect(detail).toContainText(candidate.target);
-  const link = detail.getByRole("link", { name: `Path of ${result?.query_id ?? ""}` });
+  const link = detail.getByRole("link", { name: `Its whole answer of ${result?.query_id ?? ""}` });
   await expect(link).toHaveAttribute("href", new RegExp(`id=${encodeURIComponent(result?.query_id ?? "")}`));
   await expectAccessible(page);
   await shot(page, info, "25-batch-opened");
@@ -239,8 +240,10 @@ test("a batch of 1000 results draws the rows in view and reaches every row", asy
   const rows = table.locator("tbody:not(.batch-spacer) > tr");
   await expect(rows.first()).toBeVisible();
   expect(await rows.count()).toBeLessThan(200);
-  // Every row is counted on its tab; the rows shown are said only where a filter or a sort changes them.
-  await expect(page.getByRole("tab", { name: /^Table/ })).toContainText("1 000");
+  // Every row is counted in the head (the tabs are words alone); the rows shown are said only where a filter or a
+  // sort changes them.
+  await expect(page.getByRole("tab", { name: /^Table/ })).toHaveText("Table");
+  await expect(page.locator(".batch-figure-head__line")).toContainText("1 000");
   await expect(page.locator(".batch-tools__shown")).toHaveText("");
   const last = await page.evaluate(async () => {
     const wrap = document.querySelector<HTMLElement>(".table--batch")?.closest<HTMLElement>(".table-wrap");
@@ -294,6 +297,22 @@ test("a batch from a file", async ({ page }) => {
   );
 });
 
+test("a file of one column offers its first line as a header, named before Convert (UTF-16 too)", async ({ page }) => {
+  await page.goto(`/batch?organism=${data.organism}`);
+  const lines = ["identifier", ...data.batch.slice(0, 3)];
+  // UTF-16LE with its byte order mark, as a spreadsheet saves "Unicode text".
+  const body = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(lines.join("\n"), "utf16le")]);
+  await page.locator("#batch-file").setInputFiles({ name: "ids.txt", mimeType: "text/plain", buffer: body });
+  const note = page.locator(".batch-form__table-note");
+  await expect(note).toContainText("One identifier per line");
+  await expect(note).toContainText("First line: identifier.");
+  await expect(page.locator(".batch-form__count .mono").first()).toHaveText("4");
+  await page.getByRole("switch", { name: "First line is a header" }).check();
+  await expect(page.locator(".batch-form__count .mono").first()).toHaveText("3");
+  await expect(note).toContainText("its first line (identifier) is taken as the header");
+  await expectAccessible(page);
+});
+
 test("a pasted table: its header found by the form of its cells, its column read, its columns kept", async ({
   page,
 }, info) => {
@@ -308,7 +327,8 @@ test("a pasted table: its header found by the form of its cells, its column read
   await page.getByRole("button", { name: /^Convert/ }).click();
   const rows = page.getByRole("region", { name: /^Results: / }).locator("tbody:not(.batch-spacer) > tr");
   await expect(rows).toHaveCount(data.batch.length);
-  await page.getByRole("button", { name: "Download and cite" }).click();
+  await page.getByRole("button", { name: /^The list/ }).click();
+  await page.getByRole("button", { name: /^Download and cite/ }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save the table as TSV" }).click();
   const lines = readFileSync(await (await download).path(), "utf8")
@@ -323,7 +343,8 @@ test("a pasted table: its header found by the form of its cells, its column read
   await page.keyboard.press("Escape");
   // The person can say otherwise: with the header switched off, its line is an identifier too (the form, folded under
   // the answer, opens with a press).
-  await page.getByRole("button", { name: "Change the list or the setting" }).click();
+  await page.getByRole("button", { name: /^The list/ }).click();
+  await page.getByRole("button", { name: /^Change the list or the setting/ }).click();
   await page.getByRole("switch", { name: "First line is a header" }).uncheck();
   await expect(page.locator(".batch-form__count .mono").first()).toHaveText(String(data.batch.length + 1));
   await expectAccessible(page);

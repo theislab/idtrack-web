@@ -12,6 +12,7 @@ import { fromListWords } from "./batchInference";
 import type { PartAnswer, PathsRefused } from "./batchRun";
 import { eventsWords, releaseHow, spreadsheetDate, type BatchRow } from "./batchTable";
 import { pythonFloat } from "./numbers";
+import { NO_DATES, releaseInMethods, type ReleaseDates } from "./releaseDates";
 
 /** Where the identifiers of a batch came from: the column read of the list or table given, with the person's cells,
  *  and the release the list was found to come from where the person had it inferred. */
@@ -278,8 +279,11 @@ export function rowTable(
     "history_events",
     "last_release",
     "name_at_read_release",
-    "evidence",
-    "evidence_words",
+    "needs_care",
+    "cautions",
+    "cautions_words",
+    "notes",
+    "notes_words",
     "shared_with",
     "reasons",
   ];
@@ -297,6 +301,10 @@ export function rowTable(
     const life = lives?.get(row.index) ?? null;
     const lifeGene = life?.genes[0];
     const dated = spreadsheetDate(row);
+    // A caution changes how far the answer can be trusted (the page's "with a caution", needs_care); a note is an
+    // exact fact that is no fault. Each in a column of its own, as the API's tone says.
+    const cautions = row.evidence.filter((m) => m.tone === "caution");
+    const notes = row.evidence.filter((m) => m.tone !== "caution");
     return [
       row.index + 1,
       lineOf(row.index),
@@ -320,8 +328,11 @@ export function rowTable(
       eventsWords(row.crossed),
       lifeGene?.last ?? "",
       life?.names?.join(",") ?? "",
-      [...new Set(row.evidence.map((m) => m.kind)), ...(dated ? [DATE_CODE] : [])].join(";"),
-      [...row.evidence.map((m) => plain(m.label)), ...(dated ? [DATE_WORDS] : [])].join("; "),
+      row.care ? "true" : "false",
+      [...new Set(cautions.map((m) => m.kind))].join(";"),
+      cautions.map((m) => plain(m.label)).join("; "),
+      [...new Set(notes.map((m) => m.kind)), ...(dated ? [DATE_CODE] : [])].join(";"),
+      [...notes.map((m) => plain(m.label)), ...(dated ? [DATE_WORDS] : [])].join("; "),
       row.shared.map((j) => String(j + 1)).join(";"),
       r.reasons.join(";"),
     ].map((value) => cellOf(value, format));
@@ -349,8 +360,11 @@ export function tableNotes(
   const request = provenance.request.body;
   const target = provenance.request.resolved.to_release;
   const namesColumn = names ? `names_${slug(names.database)}` : null;
-  // Each class of evidence the file writes, with the api's text of it (`GET /api/v1/vocabulary`, `cautions`).
-  const kinds = new Map(rows.flatMap((row) => row.evidence.map((m) => [m.kind, m.meaning] as const)));
+  // Each class of evidence the file writes, with its tone and the api's text of it (`GET /api/v1/vocabulary`,
+  // `cautions`).
+  const kinds = new Map(
+    rows.flatMap((row) => row.evidence.map((m) => [m.kind, { tone: m.tone, meaning: m.meaning }] as const)),
+  );
   const dated = rows.some(spreadsheetDate);
   return [
     provenance.about,
@@ -381,11 +395,13 @@ export function tableNotes(
       : []),
     `other_genes: the genes of the candidates below the best answer (the identifier leads to them too); history_events: the steps of Ensembl's history on the best answer's path, in Ensembl's direction (old release->new release)${request.explain ? "" : ", empty: the batch was answered without its paths"}`,
     "last_release and name_at_read_release: for an identifier that converts to nothing, the last release of the gene it was at its release, and the name the organism's name authority gave it there",
-    `status, match, from_release_how, decided_by, reasons and evidence are the API's codes (GET /api/v1/vocabulary)${dated ? `, but for ${DATE_CODE}` : ""}; evidence holds the API's cautions of the result (what the answer rests on beyond Ensembl's history of the identifier as written), evidence_words each in words with its values:`,
-    ...[...kinds].map(([k, meaning]) => `  ${k}: ${meaning ?? "(the API gives no text for this code)"}`),
+    `status, match, from_release_how, decided_by, reasons, cautions and notes are the API's codes (GET /api/v1/vocabulary)${dated ? `, but for ${DATE_CODE}` : ""}; cautions and notes of the result, as the API's tone of each code says: cautions (tone caution) are what the answer rests on beyond Ensembl's history that changes how far it can be trusted, and make needs_care true (the page's rows with a caution); notes (tone note) are exact facts that are no fault; cautions_words and notes_words give each in words with its values:`,
+    ...[...kinds].map(
+      ([k, { tone, meaning }]) => `  ${k} (${tone}): ${meaning ?? "(the API gives no text for this code)"}`,
+    ),
     ...(dated
       ? [
-          `  ${DATE_CODE} (${DATE_WORDS}): the page's own judgement, not the API's: an identifier not found whose text has the form of a date a spreadsheet makes of a cell (1-Mar, Sep-2, 2023-09-02), as a symbol such as MARCH1 or SEPT2 becomes once opened in a spreadsheet; the form alone is judged and no symbol is guessed back: convert the column as its source wrote it`,
+          `  ${DATE_CODE} (note; ${DATE_WORDS}): the page's own judgement, not the API's: an identifier not found whose text has the form of a date a spreadsheet makes of a cell (1-Mar, Sep-2, 2023-09-02), as a symbol such as MARCH1 or SEPT2 becomes once opened in a spreadsheet; the form alone is judged and no symbol is guessed back: convert the column as its source wrote it`,
         ]
       : []),
     `a cell that begins with = + - @ and is no number is written after an apostrophe, so that a spreadsheet shows it as text`,
@@ -402,6 +418,7 @@ export function methodsSentence({
   statusWords,
   databaseWords,
   subset = null,
+  dates = NO_DATES,
 }: {
   provenance: BatchProvenance;
   organismName: string;
@@ -410,6 +427,8 @@ export function methodsSentence({
   databaseWords: string;
   /** The part of the batch a table saved with it holds, where it is one (the rows the page showed under a filter). */
   subset?: (TableSubset & { rows: number }) | null;
+  /** The dates of the releases (GET /api/v1/releases): each release is written with its month. */
+  dates?: ReleaseDates;
 }): string {
   const body = provenance.request.body;
   const n = body.identifiers.length;
@@ -417,12 +436,18 @@ export function methodsSentence({
   const from =
     body.from_release === null
       ? ", each read at the release IDTrack inferred for it,"
-      : ` from Ensembl release ${String(body.from_release)}${inferred?.release === body.from_release ? ` (${fromListWords(inferred)})` : ""}`;
+      : ` from Ensembl release ${withNote(releaseInMethods(dates, body.from_release), inferred?.release === body.from_release ? fromListWords(inferred) : null)}`;
   const requests = provenance.answer.parts ? ` in ${String(provenance.answer.parts.length)} requests` : "";
   const date = (provenance.answer.answered_at ?? provenance.exported_at).slice(0, 10);
   const digest = provenance.graph.content_digest ? provenance.graph.content_digest.slice(0, 12) : "unknown";
   const outcome = counts.map(([status, count]) => statusWords(status, count)).join(", ");
-  return `${String(n)} gene identifier${n === 1 ? "" : "s"} of ${organismName} were converted${from} to Ensembl release ${String(provenance.request.resolved.to_release)} (${databaseWords}) with IDTrack ${provenance.idtrack_version ?? "(version unknown)"} through its web server${requests} (API ${provenance.api_version ?? "unknown"}; graph content digest ${digest}; bridges ${body.allow_bridges ? "allowed" : "not allowed"}) on ${date}, with these statuses: ${outcome}.${subset ? ` The table holds ${String(subset.rows)} of the ${String(subset.of)} rows: ${subset.words}.` : ""}`;
+  return `${String(n)} gene identifier${n === 1 ? "" : "s"} of ${organismName} were converted${from} to Ensembl release ${releaseInMethods(dates, provenance.request.resolved.to_release)} (${databaseWords}) with IDTrack ${provenance.idtrack_version ?? "(version unknown)"} through its web server${requests} (API ${provenance.api_version ?? "unknown"}; graph content digest ${digest}; bridges ${body.allow_bridges ? "allowed" : "not allowed"}) on ${date}, with these statuses: ${outcome}.${subset ? ` The table holds ${String(subset.rows)} of the ${String(subset.of)} rows: ${subset.words}.` : ""}`;
+}
+
+/** A release in words with a note after it, in one parenthesis: `74 (December 2013; inferred …)`. */
+function withNote(release: string, note: string | null): string {
+  if (note === null) return release;
+  return release.endsWith(")") ? `${release.slice(0, -1)}; ${note})` : `${release} (${note})`;
 }
 
 /** A database's name as a part of a column's name: letters and digits, the rest as `_`. */

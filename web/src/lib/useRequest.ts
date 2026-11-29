@@ -3,7 +3,8 @@
 // One recovery rule for every read, where waiting is the remedy. A read that found no server (nothing answered, or a
 // gateway answered in the api's place) and a refusal that names its wait (`Retry-After` of a rate limit or a busy
 // server) are asked again by themselves while the tab is shown and the browser online: after the wait the answer names
-// (`Retry-After`, up to AUTO_RETRY_MAX_SECONDS), else on a backoff of 5, 10, 20 and 40 s, then every 60 s. A read that
+// (`Retry-After`, up to AUTO_RETRY_MAX_SECONDS), else on a backoff of 5, 10, 20 and 40 s, then every 60 s. A refusal is
+// waited out once: refused again right after, the read waits for the person. A read that
 // found no server is also asked again at once when the server answers again (the load monitor's next answer of
 // `/status`), when the browser is back online and when the tab is shown again. The plan of each failure is kept with it
 // (`nextAskOf`), so that what a page says will happen next is what happens. Every other failure (a refusal of the
@@ -58,7 +59,8 @@ export function planOf(error: AnyRequestError, failures: number): NextAsk {
     const step = BACKOFF_SECONDS[Math.min(Math.max(failures, 1), BACKOFF_SECONDS.length) - 1] ?? 60;
     return { by: "wait", seconds: step };
   }
-  if (waitsToRetry(error) && (error.retryAfter ?? 0) <= AUTO_RETRY_MAX_SECONDS)
+  // A refusal is waited out once: refused again, the person decides (a busy server is not asked again and again).
+  if (failures <= 1 && waitsToRetry(error) && (error.retryAfter ?? 0) <= AUTO_RETRY_MAX_SECONDS)
     return { by: "wait", seconds: error.retryAfter ?? 0 };
   return null;
 }
@@ -156,9 +158,14 @@ export function useRequest<T>(
       controller.abort();
     };
   }, [key, attempt, latest]);
-  const retry = useCallback(() => {
+  const again = useCallback(() => {
     setTries((t) => ({ key, n: (t.key === key ? t.n : 0) + 1 }));
   }, [key]);
+  // Asked again by the person: its failures are counted again from the first (a refusal is waited out once more).
+  const retry = useCallback(() => {
+    streak.current = { key, failures: 0 };
+    again();
+  }, [key, again]);
   const current = key !== null && settled?.key === key && settled.attempt === attempt ? settled.state : null;
   const phase = key === null ? "idle" : current ? null : "loading";
   const state = useMemo<RequestState<T>>(
@@ -166,7 +173,7 @@ export function useRequest<T>(
     [current, phase],
   );
   const failure = state.state === "failed" ? state.error : null;
-  useRecovery(failure, retry);
+  useRecovery(failure, again);
   return useMemo(() => ({ ...state, retry }), [state, retry]);
 }
 

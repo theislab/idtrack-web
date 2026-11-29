@@ -64,6 +64,7 @@ import { RetiredLife } from "./ResultLife";
 import { Button, CopyButton, Link, Mono, Prose } from "./ui";
 import { InfoMark } from "./v2/InfoMark";
 import { Menu } from "./v2/Menu";
+import { useReleaseDates } from "../lib/releaseDatesContext";
 
 /** The targets of one gene shown at once in the answer, before "and N more" (the rest on request). */
 export const TARGETS_SHOWN = 6;
@@ -714,6 +715,7 @@ function CiteBlock({
 }) {
   const version = useRequest("version", (signal, fresh) => api.version({ signal, fresh }));
   const known = version.state === "done" ? version.answer.data : null;
+  const { dates } = useReleaseDates();
   // idtrack's citation is read from its documentation's generated file only when asked for (a chunk of its own).
   const [citation, setCitation] = useState<{ bibtex: string; source: string } | null>(null);
   useEffect(() => {
@@ -735,6 +737,7 @@ function CiteBlock({
         database,
         bridges,
         date: new Date().toISOString().slice(0, 10),
+        dates,
       })
     : null;
   return (

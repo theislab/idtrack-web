@@ -35,6 +35,7 @@ import type { BatchSource } from "./batchExport";
 import { halves, mergeParts, planParts } from "./batchParts";
 import { isRecord, readDraft, writeDraft } from "./drafts";
 import { keepPlan, waitsToRetry } from "./useRequest";
+import { whenIdle } from "./idle";
 
 /** The longest wait of `Retry-After` after which a batch is asked again by itself (longer: the person decides). */
 const AUTO_RETRY_MAX_SECONDS = 120;
@@ -334,13 +335,19 @@ function progressOf(plan: PartsPlan, waitUntil: number | null): PartsProgress {
 const isCurrent = (context: RunContext) =>
   runs.get(context.organism)?.id === context.id && !context.controller.signal.aborted;
 
-/** Keep a run's answer for the session once, as it came (a full storage keeps it in memory only); written after the
- *  answer is drawn, so that writing a large answer never holds its first frame. */
+/** Keep a run's answer for the session once, as it came (a full storage keeps it in memory only): written once the
+ *  answer has been drawn (a second after it came) and the browser is idle, so that writing a large answer holds
+ *  neither its first frames nor a press. */
 function keep(context: RunContext, kept: KeptBatch): void {
   window.setTimeout(() => {
-    if (runs.get(context.organism)?.id === context.id) writeDraft(keyOf(context.organism), kept);
-  }, 250);
+    whenIdle(() => {
+      if (runs.get(context.organism)?.id === context.id) writeDraft(keyOf(context.organism), kept);
+    });
+  }, KEEP_AFTER_MS);
 }
+
+/** How long after an answer came it is kept for the session, at the browser's next idle moment. */
+const KEEP_AFTER_MS = 1000;
 
 /** A batch in one request, with every path, and once more without them where the server refuses the paths. */
 async function askWhole(context: RunContext): Promise<void> {

@@ -1,11 +1,8 @@
 // The small release figures of the batch pages: a scale of the graph's releases with the assemblies that serve them,
-// and bars of counts per release. Each release is one cell of equal width (src/lib/releaseAxis.ts); labels are placed
+// read by the list's inference. Each release is one cell of equal width (src/lib/releaseAxis.ts); labels are placed
 // by the room measured, never cut.
-import { groupedInteger } from "../lib/numbers";
-import { placeLabels as place, placeYears, textWidth, type PlacedLabel } from "./figure/labels";
+import { placeLabels as place, placeYears, textWidth } from "./figure/labels";
 import { bandRange, shortNames, tickLabels, type Axis, type AxisBand as Band, type Run } from "./figure/releases";
-import type { Glyph } from "./figure/glyph";
-import { StepGlyph } from "./figure/glyphs";
 import { useWidth } from "./figure/useWidth";
 import { spanOf } from "../lib/releaseDates";
 import { useReleaseDates } from "../lib/releaseDatesContext";
@@ -210,112 +207,3 @@ export function BandBackdrop({ bands }: { bands: Band[] }) {
     </>
   );
 }
-
-/** The steps of Ensembl's history on a batch's best paths, release by release: a column in ink at each release where a
- *  path took a step, as tall as the number of identifiers that stepped there, and on its cap the knot of each family
- *  of step taken there (an assembly change, a split or merge, a step of the id history: DESIGN.md, the figure grammar;
- *  hue lives at the knots). The tallest columns carry the number of identifiers that stepped there, where they have
- *  room. */
-export function EventStrip({
-  axis,
-  bands,
-  events,
-  rows,
-  label,
-}: {
-  axis: Axis;
-  bands: Band[];
-  events: Map<number, Map<string, number>>;
-  /** The identifiers that stepped at each release (each once), written on the tallest columns. */
-  rows: Map<number, number>;
-  label: string;
-}) {
-  const { ref, width } = useWidth<HTMLDivElement>(0);
-  const n = axis.releases.length;
-  const height = 96;
-  const top = 16;
-  const base = height - 2;
-  const columns = [...events.entries()].filter(([release]) => axis.index.has(release));
-  // A column is as tall as the identifiers that stepped at its release, each once (the number written on it); an
-  // identifier whose step is of several kinds shares its height among their hues, so height and number agree.
-  const totals = columns.map(([release, kinds]) => [release, rows.get(release) ?? sumOf(kinds)] as const);
-  const max = Math.max(1, ...totals.map(([, t]) => t));
-  const cell = width / Math.max(1, n);
-  const barWidth = Math.max(2, Math.min(10, cell - 1));
-  const scale = (count: number) => ((base - top) * count) / max;
-  const x = (release: number) => (((axis.index.get(release) ?? 0) + 0.5) / n) * width;
-  // The families of step, from the cap up, each drawn as its knot: the kinds of each family.
-  const families: [Glyph, readonly string[]][] = [
-    ["handoff", ["handoff"]],
-    ["event", ["split", "merge"]],
-    ["version", ["replaced", "version", "remap"]],
-  ];
-  const tallest = [...totals].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 6);
-  const named = (release: number) => groupedInteger(rows.get(release) ?? 0);
-  const placed = width
-    ? place(
-        tallest.map(([release]) => ({
-          key: String(release),
-          anchor: x(release),
-          forms: [named(release)],
-          align: "center" as const,
-          rows: ["top"],
-        })),
-        { bounds: [0, width], gap: 6 },
-      )
-    : new Map<string, PlacedLabel>();
-  return (
-    <div className="events" ref={ref} role="img" aria-label={label}>
-      {width ? (
-        <svg className="events__plot" width={width} height={height} aria-hidden="true">
-          {bands.map((band, i) =>
-            i ? (
-              <line
-                key={band.first}
-                className="travel__edge"
-                x1={band.left * width}
-                x2={band.left * width}
-                y1={0}
-                y2={base}
-              />
-            ) : null,
-          )}
-          {columns.map(([release, kinds]) => {
-            const cx = x(release);
-            const stepped = rows.get(release) ?? sumOf(kinds);
-            const h = Math.max(1.5, scale(stepped));
-            const taken = families.filter(([, of]) => of.some((kind) => (kinds.get(kind) ?? 0) > 0));
-            return (
-              <g key={release}>
-                <rect className="events__bar" x={cx - barWidth / 2} y={base - h} width={barWidth} height={h} />
-                {taken.map(([glyph], i) => (
-                  <StepGlyph key={glyph} glyph={glyph} x={cx} y={base - h - 6 - i * 10} size="thin" />
-                ))}
-              </g>
-            );
-          })}
-          <line className="travel__axis" x1={0} x2={width} y1={base + 0.5} y2={base + 0.5} />
-        </svg>
-      ) : null}
-      {tallest.map(([release, total]) => {
-        const p = placed.get(String(release));
-        if (!p) return null;
-        return (
-          <span
-            key={release}
-            className="travel__count"
-            style={{
-              left: `${(p.t0 - 1).toFixed(2)}px`,
-              top: `${Math.max(0, base - scale(total) - 15).toFixed(2)}px`,
-            }}
-            aria-hidden="true"
-          >
-            {named(release)}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-const sumOf = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);

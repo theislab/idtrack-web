@@ -1,8 +1,9 @@
 // The list's strip (DESIGN.md, "The batch and the names"): the table's map, one cell for each identifier in the order
-// of the list. A cell says only what a reader needs to look for: an answer is a quiet line of ink on the baseline, an
-// answer with a caution rises in the warning ink, a tie is that rise as an outline, an identifier with no answer at the
-// target is an open dot in the danger ink. A cell is the strip's width over the count, never under one device pixel:
-// a list longer than the strip's device pixels wraps onto more rows, so that every identifier keeps a cell of its own.
+// of the list, drawn as one thread with marks. The answered cells are one continuous 1 px line of ink on the baseline;
+// an answer with a caution is a 2 px tick rising 9 px at its cell's centre in the warning ink, a tie that tick open;
+// an identifier with no answer at the target breaks the thread with a 1 px tick of the cell's full height in the danger
+// ink under an open ring 9 px across. A cell is the strip's width over the count, never under one device pixel: a list
+// longer than the strip's device pixels wraps onto more rows, so that every identifier keeps a cell of its own.
 import type { BatchRow } from "./batchTable";
 import { groupedInteger } from "./numbers";
 import { statusTitle } from "./vocabulary";
@@ -21,14 +22,10 @@ export function stripKind(row: Pick<BatchRow, "answers" | "care" | "result">): C
 /** The strip's rows: each 12 px tall, 4 px apart. */
 export const STRIP_ROW = 12;
 const STRIP_ROW_GAP = 4;
-/** Cells this wide or wider stand 1 px apart. */
-const GAP_FROM = 4;
 
 export interface StripLayout {
-  /** The width of one cell, in css px (never under one device pixel). */
+  /** The width of one cell, in css px (never under one device pixel); cells stand without a gap. */
   cell: number;
-  /** The space between two cells (1 px from 4 px wide, else none). */
-  gap: number;
   /** Cells on a row. */
   perRow: number;
   rows: number;
@@ -46,40 +43,69 @@ export function stripLayout(count: number, width: number, dpr = 1): StripLayout 
   const rows = Math.ceil(n / perRow);
   return {
     cell,
-    gap: cell >= GAP_FROM ? 1 : 0,
     perRow,
     rows,
     height: rows * STRIP_ROW + (rows - 1) * STRIP_ROW_GAP,
   };
 }
 
-/** A run of cells of one kind on one row, drawn as one mark where the cells stand without a gap. */
-export interface StripRun {
-  kind: CellKind;
-  /** The first and last index of the list it holds. */
-  from: number;
-  to: number;
-  row: number;
-  x: number;
-  width: number;
+/** The width of a caution's tick, and of a tie's open tick (css px). */
+export const TICK_WIDTH = 2;
+const TIE_WIDTH = 3;
+/** The rise of a caution's tick and the ring of no answer (css px). */
+export const TICK_RISE = 9;
+
+/** The marks of the strip: the thread (a path through every answered cell, on each row of cells), the ticks of the
+ *  cells that rise from it or break it, each a run of neighbours whose ticks would touch drawn as one mark (the same
+ *  pixels), and a ring over each run of cells with no answer. Every index of the list is in the thread or one tick. */
+export interface StripMarks {
+  /** The thread's path (`M x y H x`), on whole device pixels. */
+  thread: string;
+  ticks: { kind: Exclude<CellKind, "answer">; from: number; to: number; x: number; width: number; row: number }[];
 }
 
-/** The cells as runs: neighbours of one kind on one row are one run where cells have no gap between them (the same
- *  pixels as the cells one by one), each cell its own run where they do. Every index of the list is in one run. */
-export function stripRuns(kinds: readonly CellKind[], layout: StripLayout): StripRun[] {
-  const runs: StripRun[] = [];
+/** `value` on the device-pixel grid. */
+const snap = (value: number, dpr: number) => Math.round(value * dpr) / dpr;
+
+export function stripMarks(kinds: readonly CellKind[], layout: StripLayout, dpr = 1): StripMarks {
+  const d: string[] = [];
+  const ticks: StripMarks["ticks"] = [];
+  const device = 1 / Math.max(1, dpr);
+  let open: { row: number; x0: number; x1: number } | null = null;
+  const close = () => {
+    if (!open) return;
+    // The 1 px thread stands on the row's last device-pixel row: its centre half a device pixel above the baseline.
+    const y = open.row * (STRIP_ROW + STRIP_ROW_GAP) + STRIP_ROW - device / 2;
+    d.push(`M${String(open.x0)} ${String(y)}H${String(open.x1)}`);
+    open = null;
+  };
   kinds.forEach((kind, i) => {
     const row = Math.floor(i / layout.perRow);
     const col = i % layout.perRow;
-    const last = runs[runs.length - 1];
-    if (layout.gap === 0 && last?.kind === kind && last.row === row && last.to === i - 1) {
+    const left = col * layout.cell;
+    const right = left + layout.cell;
+    if (open && open.row !== row) close();
+    if (kind !== "none") {
+      // Every answered cell (with or without a caution, a tie) carries the thread; neighbours join it without a gap.
+      if (open && open.x1 >= snap(left, dpr) - 1e-9) open.x1 = snap(right, dpr);
+      else {
+        close();
+        open = { row, x0: snap(left, dpr), x1: snap(right, dpr) };
+      }
+    } else close();
+    if (kind === "answer") return;
+    const width = kind === "none" ? device : kind === "tie" ? TIE_WIDTH : TICK_WIDTH;
+    const x = snap(left + layout.cell / 2 - width / 2, dpr);
+    const last = ticks[ticks.length - 1];
+    if (last?.kind === kind && last.row === row && last.to === i - 1 && x <= last.x + last.width + 1e-9) {
       last.to = i;
-      last.width += layout.cell;
+      last.width = Math.max(last.width, x + width - last.x);
       return;
     }
-    runs.push({ kind, from: i, to: i, row, x: col * layout.cell, width: layout.cell - layout.gap });
+    ticks.push({ kind, from: i, to: i, x, width, row });
   });
-  return runs;
+  close();
+  return { thread: d.join(""), ticks };
 }
 
 /** The index of the cell at (x, y) of the strip, or null outside it. */
@@ -99,7 +125,7 @@ export function cellBox(layout: StripLayout, index: number): { x: number; y: num
   return {
     x: (index % layout.perRow) * layout.cell,
     y: row * (STRIP_ROW + STRIP_ROW_GAP),
-    width: Math.max(layout.cell - layout.gap, 1 / 4),
+    width: layout.cell,
   };
 }
 

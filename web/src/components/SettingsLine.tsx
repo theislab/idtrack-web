@@ -8,7 +8,8 @@ import type { SettingPiece } from "../lib/settingWords";
 import { FoldChevron } from "./v2/fold";
 import "../styles/settings-line.css";
 
-function SettingWords({ pieces }: { pieces: readonly SettingPiece[] }) {
+/** A setting in words, as the line writes it (also on its own, where no press goes with it). */
+export function SettingWords({ pieces }: { pieces: readonly SettingPiece[] }) {
   return (
     <>
       {pieces.map((piece, i) => (

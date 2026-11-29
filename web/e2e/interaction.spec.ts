@@ -13,6 +13,24 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
   ["convert", `/convert?organism=${data.organism}`, () => Promise.resolve()],
   ["answer", convertUrl(data.long), waitForResult],
   ["batch", `/batch?organism=${data.organism}`, () => Promise.resolve()],
+  [
+    "batch result",
+    `/batch?organism=${data.organism}`,
+    async (page) => {
+      await page.getByLabel("Identifiers", { exact: true }).fill(data.batch.join("\n"));
+      await page.getByRole("button", { name: /^Convert/ }).click();
+      await page.locator(".strip__svg").waitFor();
+    },
+  ],
+  [
+    "batch threads",
+    `/batch?organism=${data.organism}&view=releases`,
+    async (page) => {
+      await page.getByLabel("Identifiers", { exact: true }).fill(data.batch.join("\n"));
+      await page.getByRole("button", { name: /^Convert/ }).click();
+      await page.locator(".threads__svg").waitFor();
+    },
+  ],
   ["names", `/names?organism=${data.organism}&name=${data.name}`, () => Promise.resolve()],
   ["explore", `/organisms?organism=${data.organism}`, () => Promise.resolve()],
   ["explore, the graphs", `/organisms?organism=${data.organism}&tab=graphs`, () => Promise.resolve()],

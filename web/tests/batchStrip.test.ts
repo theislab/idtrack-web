@@ -5,8 +5,17 @@
 // not a default.
 import { describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
-import { cellAt, cellBox, stripKind, stripLayout, stripRuns, type CellKind } from "../src/lib/batchStrip";
-import { addThreads, DENSE, inkOf, pitchOf, stillAt, threadsHeight, threadsOf } from "../src/lib/batchThreads";
+import { cellAt, cellBox, stripKind, stripLayout, stripMarks, TICK_RISE, type CellKind } from "../src/lib/batchStrip";
+import {
+  addThreads,
+  DENSE,
+  inkOf,
+  marksDrawn,
+  pitchOf,
+  stillAt,
+  threadsHeight,
+  threadsOf,
+} from "../src/lib/batchThreads";
 import { batchRows, listReading, readAt, readingDiffers, type BatchRow } from "../src/lib/batchTable";
 import { namePieces, settingPieces, type SettingFacts } from "../src/lib/settingWords";
 import { readVocabulary } from "../src/lib/vocabulary";
@@ -60,16 +69,22 @@ describe("the list's strip", () => {
         expect(layout.cell * dpr).toBeGreaterThanOrEqual(1 - 1e-9);
         expect(layout.perRow * layout.cell).toBeLessThanOrEqual(width + 1e-6);
         expect(layout.rows * layout.perRow).toBeGreaterThanOrEqual(rows.length);
-        // Every index in exactly one run, of its own kind; runs merge only where no gap stands between cells.
-        const runs = stripRuns(kinds, layout);
+        // One thread with marks: every answered index on the thread, every other in one tick of its own kind; ticks
+        // merge only where their marks would touch (the same pixels).
+        const marks = stripMarks(kinds, layout, dpr);
         const seen = new Array<number>(rows.length).fill(0);
-        for (const run of runs)
-          for (let i = run.from; i <= run.to; i++) {
+        for (const tick of marks.ticks)
+          for (let i = tick.from; i <= tick.to; i++) {
             seen[i] = (seen[i] ?? 0) + 1;
-            expect(kinds[i]).toBe(run.kind);
+            expect(kinds[i]).toBe(tick.kind);
           }
-        expect(seen.every((n) => n === 1)).toBe(true);
-        if (layout.gap) expect(runs).toHaveLength(rows.length);
+        kinds.forEach((k, i) => {
+          expect(seen[i], `cell ${String(i)}`).toBe(k === "answer" ? 0 : 1);
+        });
+        // The thread is one path, its segments on whole device pixels (a 1 px line, never two half-dark rows).
+        const ys = [...marks.thread.matchAll(/M[\d.]+ ([\d.]+)H/g)].map((m) => Number(m[1]));
+        expect(ys.length).toBeGreaterThan(0);
+        for (const y of ys) expect(Math.abs(((y * dpr) % 1) - 0.5)).toBeLessThan(1e-6);
         // A point in a cell names that cell.
         for (const i of [0, Math.floor(rows.length / 2), rows.length - 1]) {
           const box = cellBox(layout, i);
@@ -79,13 +94,28 @@ describe("the list's strip", () => {
     });
   }
 
-  it("draws 1 px between cells from 4 px wide, and wraps a list longer than the strip's device pixels", () => {
-    expect(stripLayout(8, 1232).gap).toBe(1);
-    expect(stripLayout(1000, 1232).gap).toBe(0);
+  it("is one thread: no gap between cells; a list longer than the strip's device pixels wraps", () => {
     const wrapped = stripLayout(3000, 1232, 1);
     expect(wrapped.rows).toBe(3);
     expect(wrapped.cell).toBe(1);
     expect(stripLayout(3000, 1232, 3).rows).toBe(1);
+    // Answered neighbours, a caution among them included, are one stretch of thread; no answer breaks it.
+    const kinds: CellKind[] = ["answer", "care", "answer", "none", "answer", "tie"];
+    const layout = stripLayout(kinds.length, 600);
+    const marks = stripMarks(kinds, layout);
+    expect(marks.thread).toBe("M0 11.5H300M400 11.5H600");
+    // A caution is a 2 px tick at its cell's centre, rising 9 px; a tie its open tick; no answer a 1 px stem.
+    const tick = (kind: CellKind) => marks.ticks.find((t) => t.kind === kind);
+    expect(tick("care")).toMatchObject({ from: 1, to: 1, x: 149, width: 2 });
+    expect(tick("tie")).toMatchObject({ from: 5, to: 5, width: 3 });
+    expect(tick("none")).toMatchObject({ from: 3, to: 3, width: 1 });
+    expect(TICK_RISE).toBe(9);
+    // A wall of cautions in narrow cells stays a comb where the ticks do not touch, one mark where they do.
+    const comb = stripMarks(["care", "care", "care"], stripLayout(3, 12));
+    expect(comb.ticks).toHaveLength(3);
+    const dense = stripMarks(["care", "care", "care"], stripLayout(3, 3));
+    expect(dense.ticks).toHaveLength(1);
+    expect(dense.ticks[0]).toMatchObject({ from: 0, to: 2 });
   });
 });
 
@@ -94,7 +124,7 @@ const withPath = (rows: readonly BatchRow[]) =>
   rows.filter((r) => readAt(r.result) !== null && r.result.candidates.some((c) => c.best));
 
 describe("the threads through the releases", () => {
-  it("are the rows with a path, in the list's order, each from its read release to its target", () => {
+  it("are the rows with a path, in the list's order, each from its read release to its target, its marks inside it", () => {
     const rows = batchRows(thousand, vocabulary);
     const threads = threadsOf(rows);
     const expectedRows = withPath(rows);
@@ -106,46 +136,63 @@ describe("the threads through the releases", () => {
       expect(t.to).toBe(r.to_release);
       expect(t.lo).toBeLessThanOrEqual(Math.min(t.from, t.to));
       expect(t.hi).toBeGreaterThanOrEqual(Math.max(t.from, t.to));
-      for (const k2 of t.knots) {
-        expect(k2.release).toBeGreaterThanOrEqual(t.lo);
-        expect(k2.release).toBeLessThanOrEqual(t.hi);
+      // The lineage folded flat: the release read first, the answer last, every mark between the thread's ends.
+      expect(t.marks.length).toBeGreaterThanOrEqual(2);
+      expect(["read", "read-external"]).toContain(t.marks[0]?.kind);
+      expect(["answer", "answer-external", "no-answer"]).toContain(t.marks[t.marks.length - 1]?.kind);
+      for (const m of t.marks) {
+        expect(m.r + m.at).toBeGreaterThanOrEqual(t.lo);
+        expect(m.r + m.at).toBeLessThanOrEqual(t.hi);
       }
-      expect(t.grain).toBe(t.lo === t.hi);
     });
     expect(threads.length).toBeGreaterThan(DENSE);
     expect(threadsHeight(threads.length)).toBe(280);
   });
 
-  it("stack at 280 px over their count, between 2 and 10 px", () => {
-    expect(pitchOf(8)).toBe(10);
-    expect(pitchOf(40)).toBe(7);
+  it("carry their marks from a pitch of 10 px (a list of up to 40 rows takes it), else lines alone", () => {
+    expect(pitchOf(8)).toBe(12);
+    expect(pitchOf(28)).toBe(10);
+    expect(pitchOf(40)).toBe(10);
+    expect(marksDrawn(40)).toBe(true);
+    expect(marksDrawn(41)).toBe(false);
     expect(pitchOf(140)).toBe(2);
-    expect(threadsHeight(40)).toBe(280);
-    expect(threadsHeight(8)).toBe(80);
+    expect(threadsHeight(40)).toBe(400);
+    expect(threadsHeight(8)).toBe(96);
+    expect(threadsHeight(500, true)).toBe(24);
   });
 
   it("say when the list did not travel", () => {
     const rows = batchRows(eight, vocabulary);
     const threads = threadsOf(rows);
     const at = threads[0]?.from ?? null;
-    expect(stillAt(threads)).toBe(threads.every((t) => t.grain && t.from === at) ? at : null);
+    const still = threads.every((t) => t.from === at && t.to === at && t.marks.every((m) => m.r === at));
+    expect(stillAt(threads)).toBe(still ? at : null);
   });
 
-  it("add up to the density of the field: each thread one on every cell of its row", () => {
+  it("add up to the density of the field: each thread spread over its own row, no row rounded onto another", () => {
     const rows = batchRows(thousand, vocabulary);
     const threads = threadsOf(rows);
     const width = 68;
     const height = 280;
     const density = new Float32Array(width * height);
-    const x = (release: number, edge: -1 | 1) => release - 48 + (edge === 1 ? 1 : 0);
+    const x = (place: number) => place - 48;
     for (let from = 0; from < threads.length; from += 250)
-      addThreads({ density, width, height, x, thickness: 1 }, threads, from, from + 250);
+      addThreads({ density, width, height, x }, threads, from, from + 250);
+    // Each thread adds the ink of one thread over its span, whatever the rows' pitch against whole cells.
+    const band = height / threads.length;
+    const covered = threads.reduce((n, t) => {
+      const a = Math.max(0, Math.min(width - 1, Math.floor(x(t.lo))));
+      const b = Math.max(a + 1, Math.min(width, Math.ceil(x(t.hi))));
+      return n + (b - a) * (band / Math.min(1, band));
+    }, 0);
     const total = density.reduce((a, b) => a + b, 0);
-    const covered = threads.reduce(
-      (n, t) => n + (t.grain ? 2 : Math.min(width, Math.ceil(x(t.hi, 1))) - Math.max(0, Math.floor(x(t.lo, -1)))),
-      0,
-    );
-    expect(total).toBe(covered);
+    expect(total).toBeCloseTo(covered, 1);
+    // Threads that all span the same releases make every row of the field alike: no moiré.
+    const same = threads.map((t) => ({ ...t, lo: 60, hi: 115 }));
+    const flat = new Float32Array(width * height);
+    addThreads({ density: flat, width, height, x }, same, 0, same.length);
+    const column = Array.from({ length: height }, (_, y) => flat[y * width + 30] ?? 0);
+    expect(Math.max(...column) - Math.min(...column)).toBeLessThan(1e-3);
     expect(inkOf(0)).toBe(0);
     expect(inkOf(1)).toBeCloseTo(1 - Math.exp(-0.4), 9);
   });

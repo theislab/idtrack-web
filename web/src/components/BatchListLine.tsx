@@ -30,11 +30,10 @@ import { groupedInteger } from "../lib/numbers";
 import { commonName, organismName } from "../lib/organismNames";
 import { useOrganisms } from "../lib/organisms";
 import { href, navigate } from "../lib/router";
-import { useRequest, waitsToRetry } from "../lib/useRequest";
+import { heldSummary, refusalWords, useHeldReads } from "../lib/heldReads";
 import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { Button, Mono } from "./ui";
 import { ReleaseDate } from "./ReleaseDate";
-import { Fold } from "./v2/fold";
 import { HoverCard } from "./v2/HoverCard";
 
 export function ListLine({
@@ -55,42 +54,41 @@ export function ListLine({
   if (mode === "trace" && source?.inferred)
     return <TraceLine inferred={source.inferred} results={results} actions={actions} />;
   if (mode === "elsewhere") return <ElsewhereLine description={description} request={request} results={results} />;
-  return <InferenceLine description={description} request={request} results={results} actions={actions} />;
-}
-
-/** The releases the rows were read at, as a run ("67 to 115"), from the answer. */
-function readRange(results: readonly ConversionResult[]): string | null {
-  const read = results.flatMap((r) => (r.graph_id !== null && r.from_release !== null ? [r.from_release] : []));
-  if (!read.length) return null;
-  const low = Math.min(...read);
-  const high = Math.max(...read);
-  return low === high ? String(low) : `${String(low)} to ${String(high)}`;
+  return <InferenceLine description={description} request={request} actions={actions} />;
 }
 
 /** A list converted without a release: what the source inference of the list gives. */
 function InferenceLine({
   description,
   request,
-  results,
   actions,
 }: {
   description: GraphDescription;
   request: Required<BatchRequest>;
-  results: readonly ConversionResult[];
   actions: ListLineActions;
 }) {
   const organism = description.organism;
   const limits = useLimits();
   const bound = limits?.batch_max ?? request.identifiers.length;
   const sent = useMemo(() => [...new Set(request.identifiers)].slice(0, bound), [request.identifiers, bound]);
-  const answer = useRequest(`${organism}|source-inference|${sent.join("\n")}`, (signal) =>
-    afterWait(() => api.sourceInference(organism, { identifiers: sent, mode: "release" }, signal), signal),
+  // A held read (lib/heldReads.ts), in turn with the list's other reads: a refusal is waited out once, then stated.
+  const reads = useMemo(
+    () => [
+      {
+        key: `${organism}|source-inference|${sent.join("\n")}`,
+        ask: (signal: AbortSignal) => api.sourceInference(organism, { identifiers: sent, mode: "release" }, signal),
+      },
+    ],
+    [organism, sent],
   );
-  if (answer.state === "failed")
+  const held = useHeldReads(reads);
+  const answer = held.states[0] ?? { state: "queued" };
+  if (answer.state === "refused" || answer.state === "stopped")
     return (
       <p className="list-release list-release--inference">
-        IDTrack&rsquo;s source inference of the list could not be asked.{" "}
-        <Button className="list-release__press" onClick={answer.retry}>
+        IDTrack&rsquo;s source inference of the list was not asked
+        {answer.state === "refused" ? `: ${refusalWords(answer.error)}` : ""}.{" "}
+        <Button className="list-release__button" onClick={held.retry}>
           Ask again
         </Button>
       </p>
@@ -104,11 +102,9 @@ function InferenceLine({
   const inference = readInference(answer.answer.data);
   if (!inference?.band.length) return <p className="list-release list-release--inference" />;
   const reading = readingOf(inference);
-  const range = readRange(results);
   const explanation = (
     <InferenceCard
       inference={inference}
-      range={range}
       reading={reading}
       requestId={answer.answer.requestId}
       partial={sent.length < new Set(request.identifiers).size ? sent.length : null}
@@ -127,13 +123,24 @@ function InferenceLine({
   const maxima = maximaOf(inference);
   return (
     <p className="list-release list-release--inference">
+      {/* The words that say what the inference found are its hint (pointing and focus); the press is a button of
+          its own beside them: nothing both explains on pointing and acts on a press. How each row was read is the
+          lead over the table, by IDTrack's rule, once. */}
+      Your list{" "}
+      <HoverCard
+        trigger={reading.tied ? "fits" : "looks like"}
+        triggerClassName="list-release__term"
+        className="list-release__card"
+      >
+        {explanation}
+      </HoverCard>{" "}
       {reading.tied ? (
         <>
-          Your list fits <Mono>{bandWords(maxima)}</Mono> alike.{" "}
+          <Mono>{bandWords(maxima)}</Mono> alike.{" "}
         </>
       ) : (
         <>
-          Your list looks like release{" "}
+          release{" "}
           <Mono>
             <ReleaseDate release={reading.release} variant="quiet" />
           </Mono>
@@ -141,30 +148,27 @@ function InferenceLine({
         </>
       )}
       <Button
-        className="list-release__press"
+        className="list-release__button"
         onClick={() => {
           actions.onReadAt(inferredOf(inference, reading.release, answer.answer.requestId));
         }}
       >
-        {`Read it at ${String(reading.release)}`}
-      </Button>{" "}
-      <Fold summary="Why" name="Why the list is read there">
-        {explanation}
-      </Fold>
+        Read all at {reading.release}
+      </Button>
     </p>
   );
 }
 
-/** Why the list is read where it is, and what reading it at the inferred release changes. */
+/** What IDTrack's source inference found (the releases that find the most, the band, the margin) and what the press
+ *  changes, in at most 30 words: the rule each row was read by stands over the table, and its limitation in the
+ *  hint of From release. */
 function InferenceCard({
   inference,
-  range,
   reading,
   requestId,
   partial,
 }: {
   inference: ReleaseInference;
-  range: string | null;
   reading: { release: number; tied: boolean } | null;
   requestId: string | null;
   partial: number | null;
@@ -174,72 +178,35 @@ function InferenceCard({
   return (
     <span className="list-release__card-text">
       <span>
-        Without a release, each row is read at the latest release where its identifier exists
-        {range ? (
+        IDTrack&rsquo;s source inference finds <Mono>{groupedInteger(most)}</Mono> of{" "}
+        {partial !== null ? (
           <>
-            {" "}
-            (here <Mono>{range}</Mono>)
-          </>
-        ) : null}
-        : a string is what it means then (IDTrack&rsquo;s limitation &ldquo;Without a release, a string is what it means
-        today&rdquo;).
-      </span>{" "}
-      <span>
-        IDTrack&rsquo;s source inference finds <Mono>{groupedInteger(most)}</Mono> of the list&rsquo;s{" "}
-        <Mono>{groupedInteger(inference.identifiers)}</Mono> known identifiers at{" "}
-        {maxima.length > 1 ? (
-          <>
-            each of releases <Mono>{bandWords(maxima)}</Mono>
+            the first <Mono>{groupedInteger(partial)}</Mono> ids at{" "}
           </>
         ) : (
           <>
-            release <Mono>{maxima[0]}</Mono>
+            <Mono>{groupedInteger(inference.identifiers)}</Mono> known ids at{" "}
           </>
         )}
-        {inference.band.length > 1 ? (
-          <>
-            ; it cannot tell releases <Mono>{bandWords(inference.band)}</Mono> apart
-          </>
-        ) : null}
-        {inference.margin !== null ? (
-          <>
-            , and the best release outside them finds <Mono>{groupedInteger(inference.margin)}</Mono> fewer
-          </>
-        ) : (
-          <>, and no release outside them finds any of it</>
-        )}
-        {inference.notFound ? (
-          <>
-            {" "}
-            (<Mono>{groupedInteger(inference.notFound)}</Mono> not found)
-          </>
-        ) : null}
-        .
+        <Mono>{maxima.length > 1 ? bandWords(maxima) : maxima[0]}</Mono>; band <Mono>{bandWords(inference.band)}</Mono>,
+        margin <Mono>{inference.margin === null ? "none" : groupedInteger(inference.margin)}</Mono>.
       </span>{" "}
       {reading ? (
         <span>
-          A press reads the list at <Mono>{reading.release}</Mono>
-          {reading.tied ? ", the first of the releases that find the most" : ""}: old symbols are read as they were
-          named then. Where you know the release of the list&rsquo;s annotation, give that one in the setting.
+          Read all at{" "}
+          <Mono>
+            <ReleaseDate release={reading.release} variant="quiet" />
+          </Mono>{" "}
+          reads old symbols as named then.
         </span>
       ) : (
-        <span>
-          No release is likelier than another, so none is offered and each row is read at its own release. Where you
-          know the release of the list&rsquo;s annotation, give it in the setting.
-        </span>
+        <span>No release is likelier than another, so none is offered.</span>
       )}{" "}
-      <span className="muted">
-        {partial !== null ? (
-          <>Read from the first {groupedInteger(partial)} distinct identifiers (the server&rsquo;s bound). </>
-        ) : null}
-        <Mono>POST …/source-inference</Mono>
-        {requestId ? (
-          <>
-            , request <Mono>{requestId}</Mono>
-          </>
-        ) : null}
-        .
-      </span>
+      {requestId ? (
+        <span className="muted">
+          Request <Mono>{requestId}</Mono>
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -275,16 +242,16 @@ function TraceLine({
     change === null
       ? null
       : change.after === change.before
-        ? "as many answers need care as before"
-        : `${groupedInteger(Math.abs(change.before - change.after))} ${change.after < change.before ? "fewer" : "more"} answer${Math.abs(change.before - change.after) === 1 ? "" : "s"} ${Math.abs(change.before - change.after) === 1 ? "needs" : "need"} care`;
+        ? "as many answers with a caution as before"
+        : `${groupedInteger(Math.abs(change.before - change.after))} ${change.after < change.before ? "fewer" : "more"} answer${Math.abs(change.before - change.after) === 1 ? "" : "s"} with a caution`;
   return (
     <p className="list-release list-release--trace">
-      Read at <Mono>{inferred.release}</Mono>, the release the list looks like
-      {changeWords ? <>: {changeWords}</> : null}.{" "}
-      <Button className="list-release__press" onClick={actions.onReadEach}>
-        Read each at its own release
-      </Button>{" "}
-      <Fold summary="Why" name="Why each row is read where it is">
+      Read at{" "}
+      <HoverCard
+        trigger={String(inferred.release)}
+        triggerClassName="list-release__term"
+        className="list-release__card"
+      >
         <span className="list-release__card-text">
           <span>
             Every row is read at <Mono>{inferred.release}</Mono>, the release IDTrack&rsquo;s source inference gave the
@@ -295,12 +262,6 @@ function TraceLine({
                 (it cannot tell <Mono>{bandWords(inferred.band)}</Mono> apart)
               </>
             ) : null}
-            {inferred.request_id ? (
-              <>
-                {" "}
-                (request <Mono>{inferred.request_id}</Mono>)
-              </>
-            ) : null}
             {elsewhere.length ? (
               <>
                 , but for {groupedInteger(elsewhere.length)} identifier{elsewhere.length === 1 ? "" : "s"} the graph
@@ -309,30 +270,21 @@ function TraceLine({
               </>
             ) : null}
             .
-          </span>{" "}
-          <span>A press reads each identifier at its own release again, the latest where it exists.</span>
+          </span>
+          {inferred.request_id ? (
+            <span className="muted">
+              Request <Mono>{inferred.request_id}</Mono>
+            </span>
+          ) : null}
         </span>
-      </Fold>
+      </HoverCard>
+      , the release the list looks like
+      {changeWords ? <>: {changeWords}</> : null}.{" "}
+      <Button className="list-release__button" onClick={actions.onReadEach}>
+        Read each at its own release
+      </Button>
     </p>
   );
-}
-
-/** Ask, and once more after the wait a refusal names (a server's allowance of searches at once is small, and the
- *  answer's own requests share it). */
-async function afterWait<T>(ask: () => Promise<T>, signal: AbortSignal): Promise<T> {
-  try {
-    return await ask();
-  } catch (error) {
-    if (!(error instanceof ApiError) || !waitsToRetry(error) || (error.retryAfter ?? 0) > 120) throw error;
-    await new Promise<void>((resolve, reject) => {
-      const timer = window.setTimeout(resolve, (error.retryAfter ?? 0) * 1000);
-      signal.addEventListener("abort", () => {
-        window.clearTimeout(timer);
-        reject(new DOMException("Cancelled.", "AbortError"));
-      });
-    });
-    return ask();
-  }
 }
 
 /** A list mostly not found here: whether another graph this server holds finds most of what was not found. */
@@ -353,39 +305,60 @@ function ElsewhereLine({
     () => [...new Set(results.filter((r) => r.status === "not_found").map((r) => r.query_id))].slice(0, bound),
     [results, bound],
   );
-  const others = organisms.filter((o) => o.organism !== organism);
+  const others = useMemo(() => organisms.filter((o) => o.organism !== organism), [organisms, organism]);
   const key = others.length
     ? `${organism}|elsewhere|${others.map((o) => o.organism).join(",")}|${missing.join("\n")}`
     : null;
-  // One graph after another (a server allows a client few searches at once); a graph that could not be asked leaves the
-  // answer unknown, never "not found there".
-  const answer = useRequest(key, async (signal) => {
-    const found: { organism: string; found: number }[] = [];
-    for (const other of others) {
-      try {
-        const reply = await afterWait(
-          () => api.sourceInference(other.organism, { identifiers: missing, mode: "release" }, signal),
-          signal,
-        );
-        found.push({ organism: other.organism, found: reply.data.inference.identifiers });
-      } catch (error) {
-        // A graph that holds none of them refuses the inference: it finds none.
-        if (!(error instanceof ApiError && error.body.code === "unknown_identifier")) throw error;
-        found.push({ organism: other.organism, found: 0 });
-      }
-    }
-    return { data: found, raw: "", requestId: null, serverTiming: null };
-  });
+  // One graph after another, each a held read (lib/heldReads.ts, in turn with the list's other reads); a graph that
+  // could not be asked leaves the answer unknown, never "not found there".
+  const reads = useMemo(
+    () =>
+      key === null
+        ? []
+        : others.map((other) => ({
+            key: `${other.organism}|source-inference|${missing.join("\n")}`,
+            ask: async (signal: AbortSignal) => {
+              try {
+                const reply = await api.sourceInference(
+                  other.organism,
+                  { identifiers: missing, mode: "release" },
+                  signal,
+                );
+                return { ...reply, data: reply.data.inference.identifiers };
+              } catch (error) {
+                // A graph that holds none of them refuses the inference: it finds none.
+                if (!(error instanceof ApiError && error.body.code === "unknown_identifier")) throw error;
+                return { data: 0, raw: "", requestId: null, serverTiming: null };
+              }
+            },
+          })),
+    [key, others, missing],
+  );
+  const held = useHeldReads(reads);
   if (key === null) return null;
-  if (answer.state === "failed")
+  const summary = heldSummary(held.states);
+  if (summary.state === "refused")
     return (
       <p className="list-release list-release--elsewhere">
-        The server&rsquo;s other graphs could not be asked about the identifiers not found here.{" "}
-        <Button className="list-release__press" onClick={answer.retry}>
+        The server&rsquo;s other graphs were not asked about the identifiers not found here
+        {summary.error ? `: ${refusalWords(summary.error)}` : ""}.{" "}
+        <Button className="list-release__button" onClick={held.retry}>
           Ask again
         </Button>
       </p>
     );
+  const answer =
+    summary.state === "done"
+      ? {
+          state: "done" as const,
+          answer: {
+            data: others.map((other, k) => {
+              const state = held.states[k];
+              return { organism: other.organism, found: state?.state === "done" ? state.answer.data : 0 };
+            }),
+          },
+        }
+      : { state: "pending" as const };
   if (answer.state !== "done")
     return (
       <p className="list-release list-release--elsewhere list-release--waiting" aria-busy="true">

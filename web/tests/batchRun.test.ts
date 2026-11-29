@@ -72,9 +72,16 @@ describe("a batch's run", () => {
     expect(asked[0]?.explain).toBe(true);
     const run = batchRun("sus_scrofa");
     expect(run.run.state).toBe("done");
-    await new Promise((resolve) => setTimeout(resolve, 300));
     const writes = () => setItem.mock.calls.filter(([key]) => key.includes("batch.result.sus_scrofa")).length;
-    expect(writes()).toBe(1);
+    // Not while the answer is drawn: a second after it came, at the browser's next idle moment.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(writes()).toBe(0);
+    await vi.waitFor(
+      () => {
+        expect(writes()).toBe(1);
+      },
+      { timeout: 6000 },
+    );
     // Reading the run again (any later render) writes nothing more.
     for (let i = 0; i < 5; i++) batchRun("sus_scrofa");
     expect(writes()).toBe(1);
@@ -416,7 +423,12 @@ describe("a list over one request's bound", () => {
     setBatchAsker((_organism, request) => Promise.resolve(partAnswer(request.identifiers, "r")));
     startBatch("sus_scrofa", body(["A", "B", "A-1"]), null, { bound: 2 });
     for (let i = 0; i < 6; i++) await settle();
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await vi.waitFor(
+      () => {
+        expect(window.sessionStorage.length).toBeGreaterThan(0);
+      },
+      { timeout: 6000 },
+    );
     resetBatchRuns();
     const restored = batchRun("sus_scrofa");
     expect(restored.parts).toHaveLength(2);

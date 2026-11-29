@@ -355,5 +355,31 @@ describe("the files of a batch", () => {
       "from Ensembl release 67 (inferred from the list by IDTrack's source inference; releases 64–67 cannot be told apart)",
     );
     expect(inParts).toContain("through its web server in 2 requests");
+    // For a paper's methods each release is written with its month from the API's table (GET /releases); a release
+    // the table does not date is its number alone.
+    const dates = new Map([
+      [67, { release: 67, year: 2012, month: 5, sources: [] }],
+      [115, { release: 115, year: 2025, month: 9, sources: [] }],
+    ]);
+    const dated = methodsSentence({
+      provenance: made,
+      organismName: "Homo sapiens",
+      counts: [["converted", 3]],
+      statusWords: (status, n) => `${status} ${String(n)}`,
+      databaseWords: "as Ensembl genes",
+      dates,
+    });
+    expect(dated).toContain(
+      "from Ensembl release 67 (May 2012; inferred from the list by IDTrack's source inference; releases 64–67 cannot be told apart) to Ensembl release 115 (September 2025)",
+    );
+    const undated = methodsSentence({
+      provenance: made,
+      organismName: "Homo sapiens",
+      counts: [["converted", 3]],
+      statusWords: (status, n) => `${status} ${String(n)}`,
+      databaseWords: "as Ensembl genes",
+      dates: new Map([[115, { release: 115, year: 2025, month: 9, sources: [] }]]),
+    });
+    expect(undated).toContain("from Ensembl release 67 (inferred from the list");
   });
 });

@@ -1,162 +1,169 @@
-// "Through the releases" as threads (DESIGN.md, "The batch and the names"): each identifier of the list with a path
-// is one level thread from the release it is read at to its target, stacked in the order of the list; the knots of
-// its best path where they step (in the figure grammar's glyphs, at the release of the step's later id, in Ensembl's
-// direction); an identifier read and answered at one release is a grain there. Above `DENSE` threads the threads are
-// added up on a canvas and their density mapped as the lineage fields map it (1 − e^−d), so that a thousand parallel
-// threads are a field, not a tangle. Every mark is read from the batch's answer.
-import { glyphOf, type Glyph } from "../components/figure/glyph";
-import type { PathStep } from "../api/types";
+// "Through the releases" as threads (DESIGN.md, "The batch and the names"; the path grammar, a figure of lives): each
+// identifier of the list with an answer is one level thread on the plain linear rule over the graph's releases, from
+// the release it is read at to its target (wider where its best path steps beyond them), stacked in the order of the
+// list. Where the rows have room (`KNOTS_FROM` px), the thread carries its lineage folded flat: the marks of
+// `lineageOf` (the release read, each step at the boundary it stands at, a bridge's ends, the answer), each the
+// engine's `Mark` at the miniature's size; under that pitch the threads are lines alone. Above `DENSE` threads they are
+// added up on a canvas, each thread spread over its own row, and their density mapped as the lineage fields map it
+// (1 − e^−d): a thousand identifiers are a field, and a field of threads that all share their two ends is one bundle.
+// Every mark is read from the batch's answer.
+import { lineageOf, type KnotKind } from "./path/lineage";
 import { readAt, type BatchRow } from "./batchTable";
+import { groupedInteger } from "./numbers";
 
-/** A knot on a thread: a step of its best path. */
-export interface ThreadKnot {
-  release: number;
-  glyph: Glyph;
-  /** A handoff that is also a split or a merge (its diamond carries the dot). */
-  event: boolean;
+/** A mark on a thread: its kind, and its place along time (release `r`, at `at` of its column: 0 the centre, 0.5 the
+ *  boundary with the next release). */
+export interface ThreadMark {
+  kind: KnotKind;
+  r: number;
+  at: number;
 }
 
 export interface Thread {
   /** The row's place in the list. */
   index: number;
-  /** The release the identifier is read at. */
+  /** The release the identifier is read at, and its target. */
   from: number;
-  /** Its target release. */
   to: number;
-  /** Read and answered at one release: a grain. */
-  grain: boolean;
-  knots: ThreadKnot[];
-  /** The releases the thread spans: from the release read to the target, and wider where its best path steps
-   *  beyond them (a walk back before it goes on). */
+  /** In the order of the walk: the release read first, the answer last. */
+  marks: ThreadMark[];
+  /** The thread's two ends along time, in releases (a mark's place: `r + at`). */
   lo: number;
   hi: number;
 }
 
 /** Above this many threads, the figure is a field of density on a canvas. */
 export const DENSE = 140;
-/** The threads' pitch: 280 px over their count, between 2 and 10 px; a knot is drawn from a pitch of 6 px. */
-export const PITCH = { span: 280, min: 2, max: 10, knots: 6 } as const;
+/** The threads' pitch: 280 px over their count, between 2 and 12 px; from `KNOTS_FROM` px a row has room for the
+ *  marks of the miniature (its tallest, a re-mapping's arc, stays inside its row), and a list of up to `ROOMY` rows
+ *  takes that pitch whatever its height. */
+export const PITCH = { span: 280, min: 2, max: 12 } as const;
+export const KNOTS_FROM = 10;
+const ROOMY = 40;
 
 export function pitchOf(count: number): number {
-  return Math.max(PITCH.min, Math.min(PITCH.max, PITCH.span / Math.max(1, count)));
+  const n = Math.max(1, count);
+  if (n <= ROOMY) return Math.max(KNOTS_FROM, Math.min(PITCH.max, PITCH.span / n));
+  return Math.max(PITCH.min, Math.min(PITCH.max, PITCH.span / n));
 }
 
-/** The height of the drawing of `count` threads: their pitch times their count, or the span for a field. */
-export function threadsHeight(count: number): number {
-  return count > DENSE ? PITCH.span : Math.ceil(pitchOf(count) * count);
+/** Whether the threads carry their marks (their pitch leaves the room), or are lines alone. */
+export function marksDrawn(count: number): boolean {
+  return count <= DENSE && pitchOf(count) >= KNOTS_FROM;
 }
 
-/** The steps of a result's best paths: every best candidate's path, then its final path, each step once. */
-function bestSteps(row: BatchRow): PathStep[] {
+/** The height of the drawing of `count` threads: their pitch times their count, or the span for a field (a bundle's
+ *  `BUNDLE` px where every thread shares its two ends). */
+export const BUNDLE = 24;
+export function threadsHeight(count: number, bundle = false): number {
+  if (count > DENSE) return bundle ? BUNDLE : PITCH.span;
+  return Math.ceil(pitchOf(count) * count);
+}
+
+/** The marks of a row: its lineage folded flat where it has a path; else its two ends, the release read (an open
+ *  ring, or an open square where it was read through another database) and the answer (a filled square, or one in the
+ *  external hue for an answer in another database). */
+export function marksOf(row: BatchRow, from: number): ThreadMark[] {
+  const lineage = row.result.path ? lineageOf(row.result) : null;
+  if (lineage) return lineage.knots.map((k) => ({ kind: k.kind, r: k.place.r, at: k.place.at }));
   const r = row.result;
-  const steps = r.path?.steps;
-  if (!steps) return [];
-  const taken = new Set<number>();
-  const out: PathStep[] = [];
-  for (const candidate of r.candidates)
-    if (candidate.best)
-      for (const index of [...candidate.path, ...candidate.final_path]) {
-        const step = steps[index];
-        if (!step || taken.has(index)) continue;
-        taken.add(index);
-        out.push(step);
-      }
-  return out;
-}
-
-/** The release a step stands at on a thread: a history step at its later release, any other where it is taken. */
-const stepRelease = (step: PathStep) =>
-  step.kind === "history" || step.kind === "self_loop" ? (step.new_release ?? step.release) : step.release;
-
-/** The knots of a result's best paths (every best candidate's path, then its final path, each step once): a step of
- *  Ensembl's history or a re-mapping at its later release, a bridge at the release it is taken, a reading through an
- *  external database at the release read. */
-export function knotsOf(row: BatchRow, from: number): ThreadKnot[] {
-  const r = row.result;
-  if (!r.path) return [];
-  const nodes = new Map(r.path.nodes.map((n) => [n.id, n]));
-  const seen = new Set<string>();
-  const out: ThreadKnot[] = [];
-  const add = (release: number | null, glyph: Glyph, event = false) => {
-    if (release === null) return;
-    const key = `${String(release)}|${glyph}|${String(event)}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ release, glyph, event });
-  };
-  for (const step of bestSteps(row)) {
-    const source = step.source === null ? undefined : nodes.get(step.source);
-    const glyph = glyphOf(step, source?.kind);
-    if (step.kind === "history" || step.kind === "self_loop")
-      add(stepRelease(step), glyph, glyph === "handoff" && /split|merge/.test(step.reason));
-    else if (glyph === "bridge") add(step.release, glyph);
-    else if (glyph === "read") add(from, glyph);
-  }
-  return out.sort((a, b) => a.release - b.release);
+  const external = r.final_database !== null && r.final_database !== "ensembl_gene";
+  const read: KnotKind = r.from_databases.length ? "read-external" : "read";
+  const answer: KnotKind = external ? "answer-external" : "answer";
+  // Read and answered at one release: the two marks share the column, as the lineage places them.
+  if (from === r.to_release)
+    return [
+      { kind: read, r: from, at: -0.25 },
+      { kind: answer, r: from, at: 0.25 },
+    ];
+  return [
+    { kind: read, r: from, at: 0 },
+    { kind: answer, r: r.to_release, at: 0 },
+  ];
 }
 
 /** The threads of a list: every row read at a release whose best answer reaches the target (it has candidates), in the
- *  order of the list. A row without one (not found, or no gene at the target) has no thread. Their knots are read
- *  only where they are drawn (`knots`: a pitch of 6 px or more); a field's threads have none, and a thread pointed at
- *  reads its own (`knotsOf`). */
-export function threadsOf(rows: readonly BatchRow[], knots = true): Thread[] {
+ *  order of the list. A row without one (not found, or no gene at the target) has no thread. */
+export function threadsOf(rows: readonly BatchRow[]): Thread[] {
   const out: Thread[] = [];
   for (const row of rows) {
     const from = readAt(row.result);
     if (from === null || !row.result.candidates.some((c) => c.best)) continue;
     const to = row.result.to_release;
+    const marks = marksOf(row, from);
     let lo = Math.min(from, to);
     let hi = Math.max(from, to);
-    for (const step of bestSteps(row)) {
-      const at = stepRelease(step);
-      if (at === null) continue;
-      if (at < lo) lo = at;
-      if (at > hi) hi = at;
+    for (const m of marks) {
+      lo = Math.min(lo, m.r + m.at);
+      hi = Math.max(hi, m.r + m.at);
     }
-    out.push({ index: row.index, from, to, grain: lo === hi, knots: knots ? knotsOf(row, from) : [], lo, hi });
+    out.push({ index: row.index, from, to, marks, lo, hi });
   }
   return out;
 }
 
-/** How many threads have room for their knots (a pitch of 6 px or more). */
-export function knotsDrawn(count: number): boolean {
-  return count <= DENSE && pitchOf(count) >= PITCH.knots;
+/** The kinds of mark the threads hold (the Key's entries), in the order a path is read. */
+const ORDER: KnotKind[] = [
+  "read",
+  "read-external",
+  "version",
+  "replacement",
+  "event",
+  "loop",
+  "bridge",
+  "answer",
+  "answer-external",
+  "no-answer",
+];
+export function kindsOf(threads: readonly Thread[]): KnotKind[] {
+  const held = new Set(threads.flatMap((t) => t.marks.map((m) => m.kind)));
+  return ORDER.filter((k) => held.has(k));
 }
 
 /** The release every thread is read and answered at, where they all are one (a list that did not travel). */
 export function stillAt(threads: readonly Thread[]): number | null {
   const first = threads[0];
   if (!first) return null;
-  return threads.every((t) => t.grain && t.from === first.from) ? first.from : null;
+  const r = first.from;
+  return threads.every((t) => t.from === r && t.to === r && t.marks.every((m) => m.r === r)) ? r : null;
 }
 
-/** The density of the threads on a grid of cells (device pixels): each thread adds one to every cell it covers on its
- *  row (a grain two cells wide at its release). Done in slices of threads by the caller (`from`, `to`). */
+/** Every thread shares its two ends: the field is one bundle. */
+export function oneBundle(threads: readonly Thread[]): boolean {
+  const first = threads[0];
+  return first !== undefined && threads.every((t) => t.lo === first.lo && t.hi === first.hi);
+}
+
+/** The density of the threads on a grid of cells (device pixels). Each thread is spread over its own row of the field
+ *  (`height / n` cells tall), adding to each cell the part of the cell its row covers: a field of threads that all
+ *  span the same releases is the same in every row (no rounding of rows onto cells, no moiré), and a cell's density is
+ *  the number of threads over it. Done in slices of threads by the caller (`from`, `to`). */
 export interface Grid {
   density: Float32Array;
   width: number;
   height: number;
-  /** A release's left (-1) or right (1) edge, in cells. */
-  x: (release: number, edge: -1 | 1) => number;
-  /** A thread's height, in cells. */
-  thickness: number;
+  /** A place along time (a release, fractional at a boundary), in cells. */
+  x: (place: number) => number;
 }
 
 export function addThreads(grid: Grid, threads: readonly Thread[], from: number, to: number): void {
-  const { density, width, height, x, thickness } = grid;
+  const { density, width, height, x } = grid;
   const n = threads.length;
+  const band = height / Math.max(1, n);
   for (let i = from; i < Math.min(to, n); i++) {
     const t = threads[i];
     if (!t) continue;
-    const y0 = Math.min(height - thickness, Math.max(0, Math.floor(((i + 0.5) / n) * height - thickness / 2)));
-    const { lo, hi } = t;
-    let a = Math.max(0, Math.floor(t.grain ? x(lo, -1) + (x(lo, 1) - x(lo, -1)) / 2 - 1 : x(lo, -1)));
-    let b = Math.min(width, Math.ceil(t.grain ? a + 2 : x(hi, 1)));
-    if (b <= a) b = Math.min(width, a + 1);
-    if (a >= width) a = width - 1;
-    for (let y = y0; y < y0 + thickness; y++) {
+    const a = Math.max(0, Math.min(width - 1, Math.floor(x(t.lo))));
+    const b = Math.max(a + 1, Math.min(width, Math.ceil(x(t.hi))));
+    const top = i * band;
+    const bottom = top + band;
+    for (let y = Math.floor(top); y < Math.min(height, Math.ceil(bottom)); y++) {
+      const cover = Math.min(bottom, y + 1) - Math.max(top, y);
+      if (cover <= 0) continue;
+      // A thread covers its row at the weight of one thread over a cell: a row of `band` cells holds one thread.
+      const add = cover / Math.min(1, band);
       const row = y * width;
-      for (let c = a; c < b; c++) density[row + c] = (density[row + c] ?? 0) + 1;
+      for (let c = a; c < b; c++) density[row + c] = (density[row + c] ?? 0) + add;
     }
   }
 }
@@ -169,9 +176,9 @@ export function inkOf(density: number, gain = GAIN): number {
   return 1 - Math.exp(-density * gain);
 }
 
-/** The ink of each whole density, as a byte (a field's densities are whole counts of threads). */
-export function inkTable(max: number): Uint8Array {
-  const out = new Uint8Array(max + 1);
-  for (let d = 0; d <= max; d++) out[d] = Math.round(255 * inkOf(d));
-  return out;
+/** How the field is drawn, in words (the plate's More). */
+export function fieldWords(count: number, bundle: boolean): string {
+  return bundle
+    ? `The ${groupedInteger(count)} threads share their two ends: one bundle ${String(BUNDLE)} px tall.`
+    : `Above ${String(DENSE)} identifiers the threads are added up, each over its own row of the field (${String(PITCH.span)} px): the ink is as dark as the threads over it are many (1 − e^−${String(GAIN)}d for d threads).`;
 }

@@ -5,7 +5,6 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
-  useId,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -55,7 +54,6 @@ import { databaseLabel, sortDatabases } from "../lib/databases";
 import { limitationAt, LIMITATION_OF } from "../lib/evidence";
 import { isRecord, isText, readDraft, writeDraft } from "../lib/drafts";
 import { revealArea, useFocusMove } from "../lib/focus";
-import { useForeignAuthority } from "../lib/foreignAuthority";
 import { groupedInteger } from "../lib/numbers";
 import { batchSentence } from "../lib/outcomes";
 import { organismName } from "../lib/organismNames";
@@ -67,6 +65,7 @@ import { useLimits } from "../lib/vocabularyContext";
 import { href, navigate, useLocation } from "../lib/router";
 import "../styles/tables.css";
 import { Menu } from "../components/v2/Menu";
+import { ForeignAuthorityNote } from "../components/ForeignAuthorityNote";
 
 /** A list longer than this many characters is read only once typing pauses (a few hundred ms), and kept for the
  *  session then too: reading a list of tens of thousands of lines at every key would hold the page. */
@@ -438,6 +437,8 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
   const [typed, setTyped] = useState(() => readDraft(BATCH_TEXT_DRAFT, isText) ?? "");
   const [choice, setChoice] = useState<TableChoice>(() => readDraft("batch.table", isChoice) ?? {});
   const [fileNote, setFileNote] = useState<string | null>(null);
+  // The text a file gave, while the field holds it: its reading is said with the choice of a header, one column too.
+  const [fileText, setFileText] = useState<string | null>(null);
   const { settings, change, setting } = useSettings(organism);
   const { problem, setProblem, settingOpen, setSettingOpen, openSetting } = useArrivalSetting(settings);
   // The release read at as IDTrack's source inference of the list gave it, while the form holds that release.
@@ -620,18 +621,6 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
   return (
     <div className="page page--batch">
       <BatchHead />
-      {/* While the list is converted the form is one line; once answered, the answer's head says it (the count and the
-          setting, with Change), never twice. */}
-      {folds && run.state !== "done" ? (
-        <FoldedList
-          ref={folded}
-          count={run.request.identifiers.length}
-          lines={batch.source?.places?.length ?? null}
-          onOpen={() => {
-            openForm();
-          }}
-        />
-      ) : null}
       <form
         id="batch-form"
         className="batch-form"
@@ -656,8 +645,10 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
             onSettled={setTyped}
             fileNote={fileNote}
             onFileNote={setFileNote}
+            fromFile={fileText !== null && fileText === typed}
             onFileText={(content) => {
               setText(content);
+              setFileText(content);
               choose({});
             }}
           />
@@ -702,6 +693,19 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
       {others.length ? <OtherRuns others={others} /> : null}
 
       <section className="result-area" aria-busy={run.state === "loading"} aria-label="The results" ref={area}>
+        {/* While the list is converted the form is one line, at the top of the results' place; once answered, the
+            answer's head stands there and says it (the count and the setting, with Change), never twice: nothing
+            above the answer moves when it comes. */}
+        {folds && run.state !== "done" ? (
+          <FoldedList
+            ref={folded}
+            count={run.request.identifiers.length}
+            lines={batch.source?.places?.length ?? null}
+            onOpen={() => {
+              openForm();
+            }}
+          />
+        ) : null}
         {run.state === "idle" ? <EmptyBatch /> : null}
         {run.state === "loading" ? (
           <Converting
@@ -824,6 +828,7 @@ function ListField({
   fileNote,
   onFileNote,
   onFileText,
+  fromFile,
 }: {
   list: RefObject<ListHandle | null>;
   table: ReturnType<typeof parseTable>;
@@ -837,6 +842,8 @@ function ListField({
   fileNote: string | null;
   onFileNote: (note: string | null) => void;
   onFileText: (content: string) => void;
+  /** The field holds the text of a file as it was read. */
+  fromFile: boolean;
 }) {
   const limits = useLimits();
   const identifiers = table.identifiers;
@@ -850,14 +857,11 @@ function ListField({
         error={problem}
         hint={
           <>
-            One per line, or a table pasted from a spreadsheet (tab, comma or semicolon between its cells); a text, TSV
-            or CSV file is read the same way.{" "}
+            One per line, or a table pasted from a spreadsheet; a text, TSV or CSV file is read the same way.{" "}
             {limits ? (
               <>
-                This server takes at most {groupedInteger(limits.batch_max)} per request, each of at most{" "}
-                {groupedInteger(limits.identifier_max_length)} characters; a longer list (up to{" "}
-                {groupedInteger(LIST_MAX)} lines) is asked in requests of {groupedInteger(limits.batch_max)}, one after
-                another.
+                This server takes {groupedInteger(limits.batch_max)} a request; a longer list, up to{" "}
+                {groupedInteger(LIST_MAX)} lines, is asked in requests of {groupedInteger(limits.batch_max)}.
               </>
             ) : null}
           </>
@@ -905,7 +909,7 @@ function ListField({
           place of the list where it stands (the API answers a repeated identifier alike at each place).
         </p>
       ) : null}
-      <TableChoiceNote table={table} choice={choice} choose={choose} />
+      <TableChoiceNote table={table} choice={choice} choose={choose} fromFile={fromFile} />
     </>
   );
 }
@@ -1017,17 +1021,21 @@ function FileButton({ onNote, onText }: { onNote: (note: string) => void; onText
   );
 }
 
-/** How a pasted table is read: its separator, the column read and why its first line is a header, and the choices. */
+/** How a pasted table or a file is read (a file of one column too): its separator, the column read, its first line
+ *  (taken as the header, and why, or named, so that a header is seen before Convert), and the choices. */
 function TableChoiceNote({
   table,
   choice,
   choose,
+  fromFile,
 }: {
   table: ReturnType<typeof parseTable>;
   choice: TableChoice;
   choose: (next: TableChoice) => void;
+  fromFile: boolean;
 }) {
-  if (table.separator === null && !table.header) return null;
+  if (table.separator === null && !table.header && !fromFile) return null;
+  const firstCell = table.header ? null : (table.rows[0]?.cells[table.column] ?? null);
   return (
     <div className="batch-form__table" role="group" aria-label="How the table is read">
       <p className="batch-form__table-note">
@@ -1048,7 +1056,14 @@ function TableChoiceNote({
         )}
         {table.header ? (
           <>
-            ; its first line is taken as the header
+            ; its first line
+            {table.separator === null && table.header[table.column] ? (
+              <>
+                {" "}
+                (<Mono>{table.header[table.column]}</Mono>)
+              </>
+            ) : null}{" "}
+            is taken as the header
             {choice.header === undefined || choice.header === null
               ? table.detected?.kind === "space"
                 ? " (its cell holds a space, which no other line's does)"
@@ -1056,7 +1071,14 @@ function TableChoiceNote({
               : ""}
           </>
         ) : null}
-        . The table of one row per identifier keeps every column.
+        .
+        {firstCell !== null ? (
+          <>
+            {" "}
+            First line: <Mono>{firstCell}</Mono>.
+          </>
+        ) : null}
+        {table.separator !== null ? " The table of one row per identifier keeps every column." : null}
         {table.skipped.length ? (
           <>
             {" "}
@@ -1110,8 +1132,6 @@ function ExampleSets({
   snapshot: number;
   onTake: (set: ExampleSet) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const menuId = useId();
   if (!examples.length && !waiting) return null;
   return (
     <div className="batch-examples">
@@ -1122,16 +1142,15 @@ function ExampleSets({
         <ul className="batch-examples__list">
           {examples.map((set, k) => (
             <li key={set.identifiers.join("|")}>
-              <button
-                type="button"
-                className="example batch-examples__set"
+              <Button
+                className="batch-examples__set"
                 aria-describedby={`batch-example-${String(k)}`}
                 onClick={() => {
                   onTake(set);
                 }}
               >
                 {exampleKind(set)}
-              </button>
+              </Button>
               <span id={`batch-example-${String(k)}`} hidden>
                 {`${set.identifiers.slice(0, 3).join(", ")}${set.identifiers.length > 3 ? ", …" : ""}; ${exampleWords(set, snapshot)}`}
               </span>
@@ -1140,43 +1159,39 @@ function ExampleSets({
         </ul>
       </div>
       <div className="batch-examples__menu">
-        <Button
-          className="batch-examples__open"
-          aria-expanded={open}
-          aria-controls={menuId}
-          onClick={() => {
-            setOpen((o) => !o);
-          }}
+        <Menu
+          className="batch-examples__sets"
+          trigger="Try an example"
+          label="Try an example: a set of the graph's own"
         >
-          Try an example
-        </Button>
-        <div id={menuId} className="batch-examples__sets" hidden={!open}>
-          {examples.length ? (
-            <ul className="batch-examples__options">
-              {examples.map((set) => (
-                <li key={set.identifiers.join("|")}>
-                  <button
-                    type="button"
-                    className="batch-examples__option"
-                    onClick={() => {
-                      onTake(set);
-                      setOpen(false);
-                    }}
-                  >
-                    <span className="batch-examples__kind">{exampleKind(set)}</span>
-                    <span className="batch-examples__first mono">
-                      {set.identifiers.slice(0, 3).join(", ")}
-                      {set.identifiers.length > 3 ? ", …" : ""}
-                    </span>
-                    <span className="batch-examples__words-of">{exampleWords(set, snapshot)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="batch-examples__waiting">The examples are on their way…</p>
-          )}
-        </div>
+          {(close) =>
+            examples.length ? (
+              <ul className="batch-examples__options">
+                {examples.map((set) => (
+                  <li key={set.identifiers.join("|")}>
+                    <button
+                      type="button"
+                      className="batch-examples__option"
+                      onClick={() => {
+                        onTake(set);
+                        close();
+                      }}
+                    >
+                      <span className="batch-examples__kind">{exampleKind(set)}</span>
+                      <span className="batch-examples__first mono">
+                        {set.identifiers.slice(0, 3).join(", ")}
+                        {set.identifiers.length > 3 ? ", …" : ""}
+                      </span>
+                      <span className="batch-examples__words-of">{exampleWords(set, snapshot)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="batch-examples__waiting">The examples are on their way…</p>
+            )
+          }
+        </Menu>
       </div>
     </div>
   );
@@ -1216,34 +1231,30 @@ function SettingFields({
           label="From release"
           hint={
             <ReleaseHint value={fromRelease} releases={description.releases}>
-              For a dataset, the Ensembl release of its annotation (the release of its GTF, for instance). Empty: each
-              identifier is read at the release IDTrack infers for it alone, a symbol with its meaning there
-              {otherRelease ? (
-                <>
-                  {" "}
-                  (
-                  <a href={otherRelease.href} target="_blank" rel="noreferrer">
-                    {otherRelease.title}
-                    <span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
-                    <span aria-hidden="true"> ↗</span>
-                  </a>
-                  )
-                </>
-              ) : null}
-              .
+              For a dataset, the Ensembl release of its annotation (of its GTF, for instance). Empty: each identifier is
+              read at the release IDTrack infers for it, a symbol with its meaning there.
             </ReleaseHint>
           }
         >
           {({ id, describedBy }) => (
-            <ReleaseInput
-              id={id}
-              className="input--mono"
-              value={fromRelease}
-              releases={description.releases}
-              placeholder="each at its own release"
-              describedBy={describedBy}
-              onChange={setting("fromRelease")}
-            />
+            <>
+              <ReleaseInput
+                id={id}
+                className="input--mono"
+                value={fromRelease}
+                releases={description.releases}
+                placeholder="each at its own release"
+                describedBy={describedBy}
+                onChange={setting("fromRelease")}
+              />
+              {otherRelease ? (
+                <a className="batch-form__limit" href={otherRelease.href} target="_blank" rel="noreferrer">
+                  {otherRelease.title}
+                  <span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
+                  <span aria-hidden="true"> ↗</span>
+                </a>
+              ) : null}
+            </>
           )}
         </Field>
         <Field
@@ -1323,34 +1334,6 @@ function SettingFields({
         hint="Where Ensembl's history of a gene ends, continue to another gene through an id both carried: IDTrack's inference, not a record of Ensembl, marked in the results."
       />
     </>
-  );
-}
-
-/** Under a target database that is another organism's name authority: one short line, the rest in its card
- *  (lib/foreignAuthority.ts). */
-function ForeignAuthorityNote({ organism, database }: { organism: string; database: string | null }) {
-  const foreign = useForeignAuthority(organism, database);
-  if (!foreign || !database) return null;
-  const names = foreign.of.map(organismName);
-  return (
-    <p className="batch-form__foreign">
-      Another organism&rsquo;s names:{" "}
-      <Menu trigger="no orthology" triggerClassName="batch-form__foreign-term" className="batch-form__foreign-card">
-        <span className="batch-form__foreign-text">
-          {databaseLabel(database)} is the name authority of{" "}
-          {names.map((name, i) => (
-            <span key={name}>
-              {i ? ", " : ""}
-              <i>{name}</i>
-            </span>
-          ))}
-          {foreign.own.length ? `, not of this organism (${foreign.own.map(databaseLabel).join(", ")})` : ""}. Ensembl
-          writes it on some genes here, so most genes have no id in it. IDTrack converts within one organism and
-          computes no orthology (
-          <Link to={`${href("/method", { about: "limitations" })}#method-using`}>Within one organism</Link>).
-        </span>
-      </Menu>
-    </p>
   );
 }
 

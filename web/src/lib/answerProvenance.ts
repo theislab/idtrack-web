@@ -2,6 +2,7 @@
 // and the request that asked for it, so that a file kept as evidence for one doubtful identifier says where it came
 // from as the batch's exports do (`lib/batchExport.ts`). The answer itself is saved byte for byte, apart from this.
 import type { ConversionResult, GraphDescription, VersionResponse } from "../api/types";
+import { NO_DATES, releaseInMethods, type ReleaseDates } from "./releaseDates";
 
 export interface AnswerProvenance {
   about: string;
@@ -161,6 +162,7 @@ export function methodsSentence({
   database,
   bridges,
   date,
+  dates = NO_DATES,
 }: {
   result: ConversionResult;
   description: GraphDescription;
@@ -171,13 +173,15 @@ export function methodsSentence({
   bridges: boolean;
   /** The day, as YYYY-MM-DD. */
   date: string;
+  /** The dates of the releases (GET /api/v1/releases): each release is written with its month. */
+  dates?: ReleaseDates;
 }): string {
   const name = description.organism.replace(/_/g, " ");
   const species = name.charAt(0).toUpperCase() + name.slice(1);
   const read =
     result.from_release === null
       ? "not read at any release"
-      : `read at Ensembl release ${result.from_release}${
+      : `read at Ensembl release ${releaseInMethods(dates, result.from_release)}${
           result.from_release_fallback
             ? ` (release ${result.from_release_given ?? ""} was given, where the graph does not hold it)`
             : result.from_release_inferred
@@ -190,7 +194,7 @@ export function methodsSentence({
   return (
     `The identifier ${result.query_id} (${species}) was converted with IDTrack ${version.idtrack_version}` +
     `${version.idtrack_commit ? ` (commit ${version.idtrack_commit.slice(0, 7)})` : ""} through its web server` +
-    ` (API ${version.api_version}) on ${date}: ${read}, converted to release ${result.to_release} in ${database}` +
+    ` (API ${version.api_version}) on ${date}: ${read}, converted to release ${releaseInMethods(dates, result.to_release)} in ${database}` +
     `, ${bridges ? "bridges allowed" : "Ensembl's history alone (no bridges)"}, on the graph of Ensembl releases` +
     ` ${first ?? ""}–${last ?? ""}${digest}; ${outcomeWords(result, database)}.`
   );

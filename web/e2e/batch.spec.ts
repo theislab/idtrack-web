@@ -69,7 +69,12 @@ test("the answer is kept for the session once: typing in the list does not write
   await page.getByLabel("Identifiers", { exact: true }).fill(list());
   await page.getByRole("button", { name: /^Convert/ }).click();
   await expect(page.getByRole("region", { name: /^Results: / })).toBeVisible();
-  await page.waitForTimeout(600);
+  // Kept a second after it came, at the browser's next idle moment.
+  await expect
+    .poll(() => page.evaluate(() => Object.keys(sessionStorage).some((k) => k.includes("batch.result"))), {
+      timeout: 15_000,
+    })
+    .toBe(true);
   await page.evaluate(() => {
     const w = window as unknown as { __writes: number };
     w.__writes = 0;
@@ -205,7 +210,7 @@ test("a refusal for time is waited out with the paths, and asked without them on
   await page.waitForTimeout(2000);
   expect(explains).toEqual([true, true, false]);
   await expect(page.locator(".batch-figure-head__setting")).toContainText("without the paths");
-  await expect(page.locator(".batch-figure-head__refused")).toContainText("(why?)");
+  await expect(page.locator(".batch-figure-head__refused")).toContainText("Asked again without the paths");
 });
 
 test("an item read as another item's copy opens the path of that item, whose answer is the row's", async ({ page }) => {
@@ -224,11 +229,11 @@ test("an item read as another item's copy opens the path of that item, whose ans
   )?.[1];
   // The path is in the opened row.
   await row.locator(".batch-toggle").click();
-  const path = row.getByRole("link", { name: /^Path/ });
+  const path = row.getByRole("link", { name: /^Its whole answer/ });
   const href = await path.getAttribute("href");
   expect(new URL(href ?? "", "http://x").searchParams.get("id")).toBe(name);
   await path.click();
-  await expect(page.locator("main .status").first()).toContainText(word ?? "?");
+  await expect(page.locator("main")).toContainText(word ?? "?");
 });
 
 test("the summary draws only the counts that hold rows; the others are one quiet line", async ({ page }) => {
@@ -239,15 +244,17 @@ test("the summary draws only the counts that hold rows; the others are one quiet
   const head = page.locator("#batch-summary");
   await expect(head).toBeFocused();
   expect(await head.evaluate((e) => getComputedStyle(e).fontFamily)).toContain("Source Serif");
-  // The counts are one press away, under the statuses; the results are tabs (the table first).
+  // The counts are one press away, under the table; the results are tabs (the table first).
   await expect(page.locator(".counts")).toHaveCount(0);
-  await page.getByRole("button", { name: /^How the batch was answered/ }).click();
+  await page.getByRole("button", { name: /^How the list was answered/ }).click();
   await expect(page.locator(".counts")).toBeVisible();
   for (const value of await page.locator(".count__value .mono").allInnerTexts())
     expect(value === "…" || Number(value.replace(/\s/g, "")) > 0, `a drawn count is no zero: ${value}`).toBe(true);
   await expect(page.getByRole("tab", { name: /^Table/ })).toHaveAttribute("aria-selected", "true");
+  // What the best paths crossed is in the plate's More, each kind that holds rows with its count and Show.
   await page.getByRole("tab", { name: "Through the releases" }).click();
-  await expect(page.getByRole("tabpanel")).toContainText("What the best paths crossed");
+  await page.locator(".batch-threads").getByRole("button", { name: /^More/ }).click();
+  await expect(page.locator(".batch-threads .plate__more")).toContainText("read at");
 });
 
 /** A result as the strip must draw it, from the api's fields alone: no answer at the target, a tie, an answer with a
@@ -286,17 +293,18 @@ async function convertList(page: Page, lines: readonly string[]): Promise<Answer
   return ((await (await answer).json()) as { results: Answered[] }).results;
 }
 
-/** Each cell of the strip, by its index in the list: the kind its mark draws. */
-async function stripCells(page: Page): Promise<string[]> {
-  return page.locator(".strip__cells > g").evaluateAll((runs) => {
-    const out: string[] = [];
+/** Each cell of the strip, by its index in the list: the kind its mark draws (a cell on the thread with no tick of its
+ *  own is an answer). */
+async function stripCells(page: Page, count: number): Promise<string[]> {
+  return page.locator(".strip__cells > g").evaluateAll((runs, n) => {
+    const out: string[] = Array.from({ length: n }, () => "answer");
     for (const g of runs) {
       const from = Number(g.getAttribute("data-from"));
       const to = Number(g.getAttribute("data-to"));
       for (let i = from; i <= to; i++) out[i] = g.getAttribute("data-kind") ?? "";
     }
     return out;
-  });
+  }, count);
 }
 
 test("the list's strip: one cell per identifier in the list's order, each its row's status and cautions", async ({
@@ -304,26 +312,34 @@ test("the list's strip: one cell per identifier in the list's order, each its ro
 }) => {
   const results = await convertList(page, data.batch);
   await expect(page.locator(".strip__svg")).toBeVisible();
-  expect(await stripCells(page)).toEqual(results.map(kindOf));
-  // A press on a cell brings its row into view, opens it and focuses it.
+  expect(await stripCells(page, results.length)).toEqual(results.map(kindOf));
+  // Pointing at a cell names it in a note (a hint): a press opens nothing.
   const last = results.length - 1;
   const svg = page.locator(".strip__svg");
   const width = Number(await svg.getAttribute("width"));
+  await svg.hover({ position: { x: ((last + 0.5) / results.length) * width, y: 9 } });
+  await expect(page.locator(".strip .fig-note")).toContainText(results[last]?.query_id ?? "?");
   await svg.click({ position: { x: ((last + 0.5) / results.length) * width, y: 9 } });
   await expect(page.locator(`tbody[data-row="${String(last)}"] .batch-toggle`)).toHaveAttribute(
     "aria-expanded",
-    "true",
+    "false",
   );
-  await expect(page.locator(`tbody[data-row="${String(last)}"] .batch-toggle`)).toBeFocused();
-  // One tab stop: the arrow keys move along the cells, Enter opens the row, a screen reader hears each cell.
+  // Escape hides the note.
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".strip .fig-note")).toHaveCount(0);
+  // One tab stop: the arrow keys move along the cells, a screen reader hears each cell.
   const strip = page.getByRole("slider", { name: /^The list's/ });
   await strip.focus();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
   await expect(strip).toHaveAttribute("aria-valuenow", "2");
   await expect(strip).toHaveAttribute("aria-valuetext", new RegExp(`^#2 ${results[1]?.query_id ?? "?"}`));
-  await page.keyboard.press("Enter");
-  await expect(page.locator('tbody[data-row="1"] .batch-toggle')).toHaveAttribute("aria-expanded", "true");
+  // The strip's Key, first on its line: only the kinds of cell this list holds, each the strip's own mark.
+  await page.keyboard.press("Escape");
+  const plate = page.locator("figure.batch-strip-line");
+  await plate.getByRole("button", { name: /^Key/ }).click();
+  const kinds = new Set(results.map(kindOf));
+  await expect(plate.locator(".plate__legend li")).toHaveCount(kinds.size);
   // Colour only for meaning: no green on the page but the server's dot.
   const green = await page.evaluate(() => {
     const probe = document.createElement("span");
@@ -348,7 +364,7 @@ test("the strip is exactly as wide as its column at a thousand identifiers, and 
   const lines = Array.from({ length: 1000 }, (_, i) => data.batch[i % data.batch.length] ?? "");
   const results = await convertList(page, lines);
   await expect(page.locator(".strip__svg")).toBeVisible();
-  expect(await stripCells(page)).toEqual(results.map(kindOf));
+  expect(await stripCells(page, results.length)).toEqual(results.map(kindOf));
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await expect
@@ -370,16 +386,14 @@ test("the strip is exactly as wide as its column at a thousand identifiers, and 
   }
 });
 
-test("the table says once what holds for every row: the status's word for a screen reader, no empty column", async ({
-  page,
-}) => {
+test("the table says once what holds for every row: each status's mark and word, no empty column", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const results = await convertList(page, data.batch);
   const table = page.getByRole("region", { name: /^Results: / });
   await expect(table).toBeVisible();
   for (const [i, r] of results.entries()) {
     const status = page.locator(`tbody[data-row="${String(i)}"] td.b-status`);
-    // A converted answer is its glyph; every other status is written; a screen reader hears the word either way.
+    // Every status is its mark and its word, written ("● Converted"), so that no status is a guess.
     await expect(status).toContainText(statusTitle(r.status));
     const seen = await status.evaluate((e) => {
       const visible = (n: Node): string =>
@@ -390,12 +404,12 @@ test("the table says once what holds for every row: the status's word for a scre
             : [...n.childNodes].map(visible).join("");
       return visible(e).trim();
     });
-    // A converted answer is its glyph, and where its reading differs from the list's (said once over the table), that
-    // reading after it (lib/batchTable.ts, readingDiffers).
+    // A converted answer is its mark and word, and where its reading differs from the list's (said once over the
+    // table), that reading after it (lib/batchTable.ts, readingDiffers).
     const read = (await status.locator(".b-status__read").count())
       ? ((await status.locator(".b-status__read").textContent()) ?? "")
       : "";
-    if (r.status === "converted") expect(seen).toBe(`●${read}`);
+    if (r.status === "converted") expect(seen).toBe(`●${statusTitle(r.status)}${read}`);
     else expect(seen).toContain(statusTitle(r.status));
     // A row with a caution shows it.
     if (r.cautions.some((c) => c.tone !== "note"))
@@ -447,19 +461,31 @@ test("through the releases: one thread for each row with a path, from its read r
   expect(await threads.evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-row"))))).toEqual(
     withPath.map(({ i }) => i),
   );
-  // A press on a thread opens its row in the table.
+  // Where the releases have the room (not on a phone, where the threads are lines alone), each thread carries its
+  // lineage folded flat in the engine's marks: the release read first, the answer last.
+  if (!test.info().project.name.startsWith("phone")) {
+    await expect(threads.first().locator(".pd-glyph").first()).toHaveAttribute("data-glyph", /form|read/);
+    await expect(threads.first().locator(".pd-glyph").last()).toHaveAttribute("data-glyph", "final");
+  } else await expect(page.locator(".threads__svg .pd-glyph")).toHaveCount(0);
+  // Pointing at a thread names its row in a note (a hint); a press opens nothing and stays on the tab.
   const first = withPath[0];
   if (first) {
     const svg = page.locator(".threads__svg");
     const height = Number(await svg.getAttribute("height"));
     const width = Number(await svg.getAttribute("width"));
+    await svg.hover({ position: { x: width - 4, y: height / withPath.length / 2 } });
+    await expect(page.locator(".threads .fig-note")).toContainText(first.r.query_id);
     await svg.click({ position: { x: width - 4, y: height / withPath.length / 2 } });
-    await expect(page.getByRole("tab", { name: /^Table/ })).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator(`tbody[data-row="${String(first.i)}"] .batch-toggle`)).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    await expect(page.getByRole("tab", { name: "Through the releases" })).toHaveAttribute("aria-selected", "true");
   }
+  // The plate's Key, first on its line: the thread and exactly the kinds of mark the threads draw.
+  const plate = page.locator("figure.batch-threads");
+  await plate.getByRole("button", { name: /^Key/ }).click();
+  const drawn = await plate
+    .locator(".threads__svg .pd-glyph")
+    .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute("data-glyph")))]);
+  for (const glyph of drawn)
+    await expect(plate.locator(`.plate__legend [data-glyph="${glyph ?? ""}"]`).first()).toBeAttached();
 });
 
 test("a list converted without a release is asked where it comes from, and read at that release in one press", async ({
@@ -490,19 +516,33 @@ test("a list converted without a release is asked where it comes from, and read 
   await page.getByRole("button", { name: /^Convert/ }).click();
   const line = page.locator(".list-release");
   await expect(line).toContainText(String(best));
-  // The press explains itself in its card.
-  const press = line.getByRole("button", { name: new RegExp(`^Read it at ${String(best)}`) });
-  await press.hover();
-  await expect(page.locator(".list-release__card .hovercard__card")).toContainText("Without a release");
+  // The line offers to read all at the list's release, and the lead over the table says, once, how each row was read
+  // (IDTrack's rule for each identifier): no sentence on the screen says the list was already read at that release.
+  await expect(page.locator(".batch-lead").first()).toContainText("where it exists, else at its latest release");
+  await expect(page.locator(".batch-lead").first()).not.toContainText(`at ${String(best)}, inferred`);
+  // What the inference found is the hint of "looks like", in at most 30 words: the band, the margin and what reading
+  // all at the release changes; the press is a button of its own.
+  const press = line.getByRole("button", { name: `Read all at ${String(best)}` });
+  await line.locator(".list-release__term").first().hover();
+  const card = page.locator(".list-release__card .hovercard__card");
+  await expect(card).toContainText("band");
+  // The release with its month (on a phone the month is said here alone, not in the line).
+  await expect(card).toContainText(
+    new RegExp(`Read all at ${String(best)} \\([A-Z][a-z]+ \\d{4}\\) reads old symbols as named then`),
+  );
+  const words = ((await card.innerText()).match(/\S+/g) ?? []).length;
+  expect(words, "the card's words").toBeLessThanOrEqual(30);
   await expectAccessible(page);
   await press.click();
   await expect(page.locator(".batch-figure-head__setting")).toContainText(`from ${String(best)} to`);
   expect(asked).toEqual([null, best]);
-  // After the press one quiet line says where the release came from, with the way back.
+  // After the press one quiet line says where the release came from, with the way back; the lead says it once.
   await expect(page.locator(".list-release")).toContainText(`Read at ${String(best)}, the release the list looks like`);
+  await expect(page.locator(".batch-lead").first()).toContainText(`Read as written at ${String(best)}, from the list`);
   await expect(page.getByRole("button", { name: "Read each at its own release" })).toBeVisible();
   // The setting's words in the head open the form with the setting unfolded, To release focused.
-  await page.locator(".batch-figure-head__change").click();
+  await page.getByRole("button", { name: /^The list/ }).click();
+  await page.getByRole("button", { name: /^Change the list or the setting/ }).click();
   await expect(page.getByLabel("Identifiers", { exact: true })).toBeFocused();
   await expect(page.getByLabel("To release", { exact: true })).toBeVisible();
   await expect(page.getByLabel("From release", { exact: true })).toHaveValue(String(best));
@@ -527,6 +567,12 @@ test("Infer it from the list fills From release only where one release finds the
   await expect(from).toHaveValue("");
   await expect(from).toHaveAttribute("placeholder", "each at its own release");
   await page.getByRole("button", { name: "Infer it from the list" }).click();
+  // Pointing at a column names it: its release and what it finds (the plate's summary says every column).
+  await page.locator(".infer__column.is-band").first().hover();
+  await expect(page.locator(".infer__note")).toContainText(/Release \d+/);
+  await expect(page.locator(".infer__note")).toContainText("distinct identifiers found");
+  await page.mouse.move(0, 0);
+  await expect(page.locator(".infer__note")).toHaveCount(0);
   if (maxima.length === 1) {
     // One release finds the most: it fills From release, and the line says so.
     await expect(page.locator(".infer__use")).toContainText("holds");
@@ -569,11 +615,17 @@ test("one result, one count on every tab: an identifier the graph did not match 
   await expect(page.getByRole("group", { name: "Show the rows by read" })).toContainText(`not read ${String(none)}`);
   await page.getByRole("tab", { name: "Through the releases" }).click();
   await expect(page).toHaveURL(/view=releases/);
-  // The releases read at, with their counts, are in the plate's Key.
-  await page.locator(".batch-threads").getByRole("button", { name: "Key of the figure" }).click();
+  // The releases read at, with their counts, are in the plate's More.
+  await page.locator(".batch-threads").getByRole("button", { name: /^More/ }).click();
   const line = page.locator(".batch-readat__data").first();
   await expect(line).toContainText(`${String(none)} read at no release`);
   for (const [release, n] of byRelease) await expect(line).toContainText(`${String(release)} (${String(n)})`);
+  // Kept for the session a second after it came, at the browser's next idle moment; then a reload shows it again.
+  await expect
+    .poll(() => page.evaluate(() => Object.keys(sessionStorage).some((k) => k.includes("batch.result"))), {
+      timeout: 15_000,
+    })
+    .toBe(true);
   await page.reload();
   await expect(page.getByRole("tab", { name: "Through the releases" })).toHaveAttribute("aria-selected", "true");
 });
@@ -588,13 +640,14 @@ test("after Convert the form folds into the answer's head, and the first row of 
   await page.getByRole("button", { name: /^Convert/ }).click();
   await expect(page.locator("#batch-summary")).toBeFocused();
   await expect(page.getByLabel("Identifiers", { exact: true })).toBeHidden();
-  // The answer's head says the list once (the count and the setting, with Change); the folded line has left.
+  // The answer's head says the list once (the count and the setting; its menu changes it); the folded line has left.
   await expect(page.locator("#batch-summary")).toContainText(`${String(data.batch.length)} identifiers`);
   await expect(page.locator(".batch-folded")).toHaveCount(0);
   const firstRow = page.locator("table.table--batch tbody tr").first();
   await expect(firstRow).toBeVisible();
   await expect.poll(async () => (await firstRow.boundingBox())?.y ?? 9999).toBeLessThan(900 - 40);
-  await page.getByRole("button", { name: "Change the list or the setting" }).click();
+  await page.getByRole("button", { name: /^The list/ }).click();
+  await page.getByRole("button", { name: /^Change the list or the setting/ }).click();
   await expect(page.getByLabel("Identifiers", { exact: true })).toBeFocused();
 });
 
@@ -647,7 +700,7 @@ test("one filter: a count's Show lights its chip, and the download offers the ro
   await page.getByRole("button", { name: /^Convert/ }).click();
   const rows = page.getByRole("region", { name: /^Results: / }).locator("tbody:not(.batch-spacer) > tr");
   await expect(rows).toHaveCount(data.batch.length);
-  await page.getByRole("button", { name: /^How the batch was answered/ }).click();
+  await page.getByRole("button", { name: /^How the list was answered/ }).click();
   const show = page.getByRole("button", { name: /^Show only these rows: / }).first();
   const n = Number(/, (\d+)$/.exec((await show.getAttribute("aria-label")) ?? "")?.[1] ?? "0");
   test.skip(n === 0 || n === data.batch.length, "no count narrows this list");
@@ -660,25 +713,29 @@ test("one filter: a count's Show lights its chip, and the download offers the ro
     page.getByRole("group", { name: "Show the rows by counted" }).locator('button[aria-pressed="true"]'),
   ).toHaveCount(1);
   // The drawer offers the rows shown (the default) or all, and names the filter in the file and the sentence.
-  await page.getByRole("button", { name: "Download and cite" }).click();
+  await page.getByRole("button", { name: /^The list/ }).click();
+  await page.getByRole("button", { name: /^Download and cite/ }).click();
   await expect(page.getByRole("radio", { name: `The ${String(n)} rows shown` })).toBeChecked();
   await expect(page.locator(".cite__sentence")).toContainText(
     `The table holds ${String(n)} of the ${String(data.batch.length)} rows`,
   );
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save the table as CSV" }).click();
+  await page.getByRole("button", { name: "Save the table as CSV with notes" }).click();
   const lines = readFileSync(await (await download).path(), "utf8")
     .trimEnd()
     .split("\n");
   expect(lines.filter((l) => !l.startsWith("#"))).toHaveLength(n + 1);
   expect(lines.some((l) => l.startsWith(`# rows: ${String(n)} of the ${String(data.batch.length)} rows`))).toBe(true);
-  // For a spreadsheet: the header on line 1, the notes a text file of their own.
+  // The drawer's first download is the one for a spreadsheet: the header on line 1, the notes a text file of their own.
+  await expect(page.locator(".batch-downloads-drawer .file__actions button").first()).toHaveAccessibleName(
+    /^Download for a spreadsheet/,
+  );
   const sheet = page.waitForEvent("download");
-  await page.getByRole("button", { name: /^Save the table for a spreadsheet/ }).click();
+  await page.getByRole("button", { name: /^Download for a spreadsheet/ }).click();
   const first = readFileSync(await (await sheet).path(), "utf8").split("\n")[0] ?? "";
   expect(first.startsWith("index,line,identifier")).toBe(true);
   const notes = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save the table's notes (.txt)" }).click();
+  await page.getByRole("button", { name: /^Notes \(\.txt\)/ }).click();
   expect((await notes).suggestedFilename()).toMatch(/_notes\.txt$/);
   await page.getByRole("radio", { name: `All ${String(data.batch.length)} rows` }).click();
   await expect(page.locator(".cite__sentence")).not.toContainText("The table holds");
@@ -863,4 +920,48 @@ test("an address whose release is no whole number is said on A list's arrival, i
   await page.goto(`/batch?organism=${data.organism}&to=abc`);
   await expect(page.getByText("A release is a whole number.")).toBeVisible();
   await expect(page.getByLabel("To release", { exact: true })).toBeVisible();
+});
+
+test("a list's reads after its answer end on a server that refuses: one wait, then stated, then the person's Try again", async ({
+  page,
+}) => {
+  const { identifier, to } = data.noConversion;
+  // What an identifier that converts to nothing was: read and answered at the release it was read at.
+  let refused = 0;
+  const lives = (body: { from_release?: number | null; to_release?: number | null } | null) =>
+    body !== null && body.from_release !== null && body.from_release === body.to_release;
+  await page.route("**/convert/batch?format=json", (route) => {
+    const body = route.request().postDataJSON() as { from_release?: number | null; to_release?: number | null };
+    if (!lives(body)) return route.continue();
+    refused += 1;
+    return route.fulfill({
+      status: 429,
+      headers: { "Retry-After": "1", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        error: {
+          code: "rate_limited",
+          message: "Too many requests.",
+          argument: null,
+          allowed: null,
+          details: null,
+          request_id: "e2e",
+        },
+      }),
+    });
+  });
+  await page.goto(`/batch?organism=${data.organism}${to === undefined ? "" : `&to=${String(to)}`}`);
+  await page.getByLabel("Identifiers", { exact: true }).fill(identifier);
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  const row = page.locator("tbody[data-row='0']");
+  await expect(row).toContainText("not asked: the server refused it (429)");
+  // Asked once, and once more after the wait the refusal named; then nothing more is sent.
+  expect(refused).toBe(2);
+  await page.waitForTimeout(3000);
+  expect(refused).toBe(2);
+  await expectAccessible(page);
+  // The person asks again: the server answers, and the row says what the identifier was.
+  await page.unroute("**/convert/batch?format=json");
+  await row.getByRole("button", { name: "Try again" }).click();
+  await expect(row).not.toContainText("not asked");
+  await expect(row).not.toContainText("asking what it was");
 });

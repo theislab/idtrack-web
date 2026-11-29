@@ -409,7 +409,7 @@ describe("a read that failed", () => {
     expect(load).toHaveBeenLastCalledWith(expect.anything(), true);
   });
 
-  it("is asked again after each wait a refusal names, never sooner", async () => {
+  it("waits out the wait a refusal names once, never sooner; refused again, it waits for the person", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const limited = () =>
       new ApiError(
@@ -431,10 +431,11 @@ describe("a read that failed", () => {
       await vi.advanceTimersByTimeAsync(300);
     });
     expect(load).toHaveBeenCalledTimes(2);
+    // Refused again: not asked again and again of a busy server.
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2100);
+      await vi.advanceTimersByTimeAsync(30_000);
     });
-    expect(load).toHaveBeenCalledTimes(3);
+    expect(load).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
   });
 
