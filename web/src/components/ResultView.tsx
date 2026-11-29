@@ -19,6 +19,7 @@ import { useVocabulary } from "../lib/vocabularyContext";
 import { BridgesConsidered, RefusedSteps } from "./PathChecks";
 import { FigureCaption } from "./figure/Legend";
 import { PathView } from "./PathView";
+import { GeneThread } from "./ResultLife";
 import { AnswerPanel, AnswerRecord } from "./ResultAnswer";
 import { DecisionPanelBody } from "./ResultDecision";
 import { FigurePanel } from "./ResultParts";
@@ -314,6 +315,39 @@ export const ResultView = memo(function ResultView({
       />
     </div>
   );
+  // A reading at one release, drawn as the databases crossed (an answer whose gene's thread cannot be drawn).
+  const crossing =
+    oneRelease !== null ? (
+      <figure className="pv-figure">
+        <CrossingView model={model} release={oneRelease} context={context} />
+        <FigureCaption wide>
+          <CaptionMore
+            lead={
+              <strong className="fig-caption__lead">
+                The reading of{" "}
+                <span className="mono">
+                  <bdi>{result.query_id}</bdi>
+                </span>{" "}
+                at release <span className="mono">{oneRelease}</span>.
+              </strong>
+            }
+          >
+            Every step holds at this release, so the drawing shows the databases crossed rather than a time axis: an
+            open square is an id of another database, an open circle a form of the identifier (a transcript, a protein),
+            a bar the Ensembl gene it is read as, a filled square the answer.
+            <span className="fig-caption__how">
+              Every id opens a menu of where to go from it; “In words” says every step.
+            </span>
+          </CaptionMore>
+        </FigureCaption>
+      </figure>
+    ) : null;
+  // An answer read and answered at one release whose answer is one Ensembl gene: that gene's own thread is drawn.
+  const bestGenes = [...new Set(result.candidates.filter((c) => c.best).map((c) => c.gene))];
+  const threadGene =
+    oneRelease !== null && bestGenes.length === 1 && ENSEMBL_GENE.test(bestGenes[0] ?? "")
+      ? (bestGenes[0] ?? null)
+      : null;
   const items: TabItem[] = [];
   if (hasPath)
     items.push({
@@ -325,36 +359,23 @@ export const ResultView = memo(function ResultView({
           id={id("path")}
           className="result__path"
         >
-          <SameReleaseLead model={model} description={description} requestedDatabase={requestedDatabase} />
           {/* The switch to the words stands first on the drawing's toolbar, and alone on its row over the words or a
               reading at one release (the same place). */}
           {view === "words" || oneRelease !== null ? <div className="result__view-bar">{viewChoice}</div> : null}
           {view === "words" ? (
             <ReadingPanel model={model} names={names} id={readingId} highlight={highlight} context={context} />
+          ) : oneRelease !== null && threadGene ? (
+            <GeneThread
+              result={result}
+              description={description}
+              gene={threadGene}
+              read={result.from_databases.filter((d) => !d.startsWith("ensembl"))}
+              fallback={crossing}
+            >
+              <SameReleaseLead model={model} description={description} requestedDatabase={requestedDatabase} />
+            </GeneThread>
           ) : oneRelease !== null ? (
-            <figure className="pv-figure">
-              <CrossingView model={model} release={oneRelease} context={context} />
-              <FigureCaption wide>
-                <CaptionMore
-                  lead={
-                    <strong className="fig-caption__lead">
-                      The reading of{" "}
-                      <span className="mono">
-                        <bdi>{result.query_id}</bdi>
-                      </span>{" "}
-                      at release <span className="mono">{oneRelease}</span>.
-                    </strong>
-                  }
-                >
-                  Every step holds at this release, so the drawing shows the databases crossed rather than a time axis:
-                  an open square is an id of another database, an open circle a form of the identifier (a transcript, a
-                  protein), a bar the Ensembl gene it is read as, a filled square the answer.
-                  <span className="fig-caption__how">
-                    Every id opens a menu of where to go from it; “In words” says every step.
-                  </span>
-                </CaptionMore>
-              </FigureCaption>
-            </figure>
+            crossing
           ) : (
             <PathView
               model={model}

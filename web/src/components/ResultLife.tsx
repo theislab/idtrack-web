@@ -15,6 +15,8 @@ import { FigureCaption } from "./figure/Legend";
 import { CaptionMore } from "./v2/CaptionMore";
 import { assemblyBands, releaseScale } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
+import { Plate } from "./figure/Plate";
+import { usePhone } from "../lib/usePhone";
 import { Mono } from "./ui";
 
 /** The genes of a life drawn at most (an identifier that named more is said by count). */
@@ -190,5 +192,139 @@ export function RetiredLife({ result, description }: { result: ConversionResult;
         </CaptionMore>
       </FigureCaption>
     </figure>
+  );
+}
+
+/** The room of the thread of one gene: its gutter (the name) and the height of its drawing, px. */
+const THREAD_GUTTER = 200;
+const THREAD_HEIGHT = 58;
+const THREAD_Y = 42;
+
+/**
+ * An answer read and answered at one release, whose answer is an Ensembl gene, has no walk to draw; its gene still has
+ * a history. The gene's own thread over every release a version of it is active at (`GET …/lineages?id=`: its runs
+ * and the releases at which it changed version, a tick each), the release read at marked by the open ring, and the
+ * identifier read hanging over it as the open square of another database, where it was read in one. No pen: nothing
+ * was walked; the thread fades in. Where the family cannot be read, the reading at one release is drawn instead
+ * (`fallback`).
+ */
+export function GeneThread({
+  result,
+  description,
+  gene,
+  read,
+  fallback,
+  children,
+}: {
+  result: ConversionResult;
+  description: GraphDescription;
+  /** The answer's gene, with or without its version. */
+  gene: string;
+  /** The databases the identifier was read through (none: it is an Ensembl id itself). */
+  read: readonly string[];
+  fallback: React.ReactNode;
+  /** What stands under the plate (the line that no history was walked, and the way to walk it). */
+  children?: React.ReactNode;
+}) {
+  const organism = description.organism;
+  const stable = gene.replace(/\.\d+$/, "");
+  const lineage = useRequest(`lineage:${organism}:${stable}`, (signal, fresh) =>
+    api.lineageOf(organism, stable, { signal, fresh }),
+  );
+  const phone = usePhone();
+  const { ref, width: measured } = useWidth<HTMLDivElement>(1232);
+  if (lineage.state === "failed") return <>{fallback}</>;
+  if (lineage.state !== "done") return <div className="gene-thread gene-thread--waiting" ref={ref} />;
+  const family = lineage.answer.data;
+  const index = family.ids.indexOf(stable);
+  if (index < 0) return <>{fallback}</>;
+  const runs = (family.active[index] ?? []).map((run): [number, number] => [run[0] ?? 0, run[run.length - 1] ?? 0]);
+  const versions = family.versions[index] ?? [];
+  const width = Math.max(240, measured);
+  const left = phone ? 0 : THREAD_GUTTER;
+  const plotW = Math.max(96, width - left);
+  const scale = releaseScale(description.releases, 6, plotW - 6);
+  const half = scale.step / 2;
+  const at = result.from_release ?? result.to_release;
+  const external = read.length > 0;
+  const summary = `${stable} is active at releases ${runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ")}, with ${versions.length} new version${versions.length === 1 ? "" : "s"}; ${result.query_id} was read and answered at release ${at}.`;
+  return (
+    <div className="gene-thread" ref={ref}>
+      <Plate
+        className="gene-thread__plate"
+        claim={
+          <>
+            <span className="mono">{stable}</span> over the releases a version of it is active at
+          </>
+        }
+        request={`GET /api/v1/organisms/${organism}/lineages?id=${stable}`}
+        summary={summary}
+        legend={[
+          { key: "thread", glyph: "gene-thin", text: "The gene over the releases a version of it is active at" },
+          { key: "version", glyph: "version", text: "A new version of it" },
+          { key: "form", glyph: "form", text: "The release the identifier is read and answered at" },
+          ...(external
+            ? [{ key: "read", glyph: "read" as const, text: "The identifier, an id of another database" }]
+            : []),
+        ]}
+        rule={
+          <svg className="gene-thread__rule" width={width} height={26} aria-hidden="true" focusable="false">
+            <g transform={`translate(${String(left)},0)`}>
+              <ReleaseTicks scale={scale} y={0.5} releases={description.releases} bounds={[0, plotW]} />
+            </g>
+          </svg>
+        }
+      >
+        <div className="gene-thread__row">
+          <p className="gene-thread__name">
+            <span className="mono">{stable}</span>
+            <span className="gene-thread__kind">Ensembl gene</span>
+          </p>
+          <svg
+            className="gene-thread__svg"
+            width={plotW}
+            height={THREAD_HEIGHT}
+            viewBox={`0 0 ${String(plotW)} ${String(THREAD_HEIGHT)}`}
+            aria-hidden="true"
+            focusable="false"
+          >
+            {runs.map(([a, b]) => (
+              <line
+                key={`${a}-${b}`}
+                className="gene-thread__line"
+                data-run={`${a}-${b}`}
+                x1={scale.x(a) - half}
+                x2={scale.x(b) + half}
+                y1={THREAD_Y}
+                y2={THREAD_Y}
+              />
+            ))}
+            {versions.map((r) => (
+              <g key={r} className="gene-thread__version" data-release={r}>
+                <StepGlyph glyph="version" x={scale.x(r) - half} y={THREAD_Y} size="thin" />
+              </g>
+            ))}
+            {external ? (
+              <g className="gene-thread__read">
+                <line className="gene-thread__crossing" x1={scale.x(at)} x2={scale.x(at)} y1={14} y2={THREAD_Y - 5} />
+                <StepGlyph glyph="read" x={scale.x(at)} y={12} size="thin" />
+                <text
+                  className="fig-text gene-thread__label"
+                  x={scale.x(at) + (scale.x(at) > plotW - 120 ? -9 : 9)}
+                  y={15.5}
+                  textAnchor={scale.x(at) > plotW - 120 ? "end" : "start"}
+                >
+                  {result.query_id}
+                </text>
+              </g>
+            ) : null}
+            <g className="gene-thread__at">
+              <StepGlyph glyph="form" x={scale.x(at)} y={THREAD_Y} size="thin" />
+            </g>
+          </svg>
+        </div>
+      </Plate>
+      {children}
+    </div>
   );
 }
