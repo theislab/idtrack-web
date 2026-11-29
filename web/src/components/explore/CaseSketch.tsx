@@ -1,16 +1,16 @@
-// A case's answer as a small figure, in the figure grammar (components/figure/). A case lies on a short stretch of the
-// graph's releases: the sketch draws that stretch, zoomed, under an overview strip of the whole axis (the graph's first
-// and last release, its assembly changes) on which the stretch is marked and from which two hairlines open to the
-// zoomed view, so every card says where on one shared scale it sits. In the view, as the answer holds it: the assembly
-// bands; the best answer's path as a thin bar with its steps' glyphs, from the release read at (open circle) to the
-// release asked (square); the genes that also descend from the identifier (a split's other descendants), or that tie
-// with the best, on rows of their own from where their path leaves the best one's, and how many more there are; a
-// refused step as a short line that stops; a bridge's crossing dashed; a reading at one release as the crossing it is,
-// in one column; a name with another meaning as two lanes, each named with its releases (the gene it names at the
+// A case's answer as a small figure, in the figure grammar (components/figure/): the stretch of the graph's releases
+// the case spans, zoomed. In the view, as the answer holds it: the assembly bands; the best answer's path on one lane
+// per stable id it passes through, stepped down at each change of id (the answer's path view's grammar), with its
+// steps' glyphs, a short faint stub for each other id of a split or merge, from the release read at (open circle) to
+// the release asked (square); the genes that also descend from the identifier (a split's other descendants), or that
+// tie with the best, on rows of their own from where their path leaves the best one's, and how many more there are;
+// a refused step as a short line that stops; a bridge's crossing dashed; a reading at one release as the crossing it
+// is, in one column; a name with another meaning as two lanes, each named with its releases (the gene it names at the
 // release read, and, pale, the gene it meant at others); a gene that answers nothing as its life ending in a bar at
-// its last release, a dotted wait to the release asked and an empty square there. The sketch is as tall as what it
-// draws (lib/explore/sketch.ts, `sketchLayout`). Nothing is drawn that the answer does not hold. The drawing is an
-// image: its accessible name says what it shows, and the card's words say it again.
+// its last release, a dotted wait to the release asked and an empty square there. Every sketch of the gallery stands
+// in one room, its release axis on that room's foot (lib/explore/sketch.ts, `sketchLayout`). Nothing is drawn that
+// the answer does not hold. The drawing is an image: its accessible name says what it shows, and the card's words
+// say it again.
 import { useEffect, useState } from "react";
 import type { ConversionResult, GraphDescription } from "../../api/types";
 import { candidateSteps } from "../../lib/home/caseKinds";
