@@ -132,3 +132,9 @@ export const STORED: Stored[] = [
     },
   },
 ];
+
+/** What the site keeps in the browser on a server that counts visits with `analytics` (`null`: it counts none, so it
+ *  never asks and keeps no answer; `undefined` while the server has not said: every key it may keep). */
+export function storedHere(analytics: string | null | undefined): Stored[] {
+  return STORED.filter((s) => !s.counting || analytics !== null);
+}

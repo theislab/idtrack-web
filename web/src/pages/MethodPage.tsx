@@ -17,6 +17,7 @@ import { organismName } from "../lib/organismNames";
 import { useOrganisms } from "../lib/organisms";
 import { href } from "../lib/router";
 import { useLimits } from "../lib/vocabularyContext";
+import { storedHere } from "../lib/site/storage";
 import docs from "../generated/idtrack_docs.json";
 import { Accuracy } from "../components/method/Accuracy";
 import { limitationBody } from "../lib/method/limitations";
@@ -295,6 +296,19 @@ function KnownLimitations() {
   );
 }
 
+/** What the site keeps in the visitor's browser, counted from the privacy page's own list (lib/site/storage.ts). */
+export function BrowserKept() {
+  const { version } = useOrganisms();
+  if (!version) return null;
+  const kept = storedHere(version.analytics_id ?? null).length;
+  return (
+    <p className="muted">
+      The site itself sets no cookie; it keeps {kept} things in your browser and sends none of them:{" "}
+      <Link to={href("/privacy#browser")}>each is listed on the privacy page</Link>.
+    </p>
+  );
+}
+
 /** The bounds this server enforces, as it reports them. */
 function ServerLimits() {
   const limits = useLimits();
@@ -316,7 +330,7 @@ function ServerLimits() {
           </div>
         ))}
       </dl>
-      <p className="muted">This page keeps only your choice of theme in your browser; it sets no cookie.</p>
+      <BrowserKept />
     </>
   );
 }

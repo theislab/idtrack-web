@@ -13,7 +13,7 @@ import { Address, Doc, DocHead, Section, Wide, type DocSection } from "../../com
 import { Link, Mono } from "../../components/ui";
 import { useOrganisms } from "../../lib/organisms";
 import { AUTHORITY, DATA_PROTECTION_OFFICER, LEGAL_READ, PROVIDER, SOURCES } from "../../lib/site/facts";
-import { STORED } from "../../lib/site/storage";
+import { storedHere } from "../../lib/site/storage";
 
 /** What this server says of itself that the page states: the measurement id it counts visits with (`null`: none) and
  *  how visitors reach it over https (`null`: not stated); `undefined` while the server has not said. */
@@ -51,8 +51,7 @@ const GA = {
 function StorageTable({ lang }: { lang: "en" | "de" }) {
   const de = lang === "de";
   const { analytics } = useServer();
-  // A server that counts no visits never asks, so it keeps no answer.
-  const kept = STORED.filter((s) => !s.counting || analytics !== null);
+  const kept = storedHere(analytics);
   return (
     <Wide label={de ? "Tabelle der im Browser gespeicherten Schlüssel" : "The table of the keys kept in your browser"}>
       <table className="doc__table doc__table--pairs">
