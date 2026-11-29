@@ -552,7 +552,7 @@ export const api = {
     }),
   /** The lineage of one gene id: its whole family, as `lineages` gives families (an id the graph does not hold is
    *  refused). */
-  lineageOf: (organism: string, id: string, options?: Share) =>
+  lineageOf: (organism: string, id: string, options?: ShareOptions) =>
     get<LineagesResponse>(`${organismPath(organism)}/lineages`, "GET /organisms/{organism}/lineages", share(options), {
       query: { id },
       shape: "object",

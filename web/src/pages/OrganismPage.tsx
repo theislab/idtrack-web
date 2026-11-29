@@ -1228,7 +1228,7 @@ const BUILD_CHECKS: {
   {
     title: "Check a graph file of yours",
     shown: () => true,
-    meta: () => <span className="mono">idtrack verify</span>,
+    meta: () => <Mono>idtrack verify</Mono>,
     body: () => (
       <>
         <span className="cli">

@@ -223,5 +223,13 @@
     "name": "convert_journey_first_id",
     "identifier": "ENSG00000240318.1",
     "arguments": {}
+  },
+  {
+    "kind": "get",
+    "name": "lineage_of_split_id",
+    "path": "/organisms/{organism}/lineages",
+    "query": {
+      "id": "ENSG00000263949"
+    }
   }
 ]

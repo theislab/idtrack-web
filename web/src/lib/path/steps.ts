@@ -86,7 +86,7 @@ export function ensemblSteps(result: ConversionResult): EnsemblStep[] {
 }
 
 /** Whether the conversion walks back in time (to an earlier release than the one read). */
-export function walksBack(result: ConversionResult): boolean {
+function walksBack(result: ConversionResult): boolean {
   return result.from_release !== null && result.to_release < result.from_release;
 }
 
