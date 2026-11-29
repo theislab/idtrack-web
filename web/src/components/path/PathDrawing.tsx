@@ -712,8 +712,7 @@ const NO_RELEASES: readonly number[] = [];
 const noSubscribe = () => () => undefined;
 
 /** The rule of a plate of rows (lib/path/layout.ts, `plateRule`), drawn once under them: the same rule as a full
- *  drawing's, the releases read and answered of no one row marked. Its height is `PATH_RULE_HEIGHT`.
- *  @public */
+ *  drawing's, the releases read and answered of no one row marked. Its height is `PATH_RULE_HEIGHT`. */
 export function PathRule({ rule: el, width }: { rule: Elastic; width: number }) {
   const dpr = useDevicePixelRatio();
   const rule = useMemo(() => ruleLayout(null, el, 0.5, true, dpr), [el, dpr]);

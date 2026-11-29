@@ -356,8 +356,7 @@ function ruleOf(lineage: Lineage, scale: "row" | "full", x0: number, x1: number,
 
 /** The one rule of a plate of rows (Convert's examples, Explore's journeys): the union of their marks, laid out once in
  *  the plate's frame (`ruleSpan`), passed to each row (`PathDrawing`'s `shared`) and drawn once under them
- *  (`PathRule`).
- *  @public */
+ *  (`PathRule`). */
 export function plateRule(
   lineages: readonly Lineage[],
   scale: "row" | "full",

@@ -893,12 +893,6 @@ svg [data-lit] {
   stroke-width: var(--thread-2);
 }
 
-/* The route the pen follows where a figure gives one (`data-pen="track"`): not drawn. */
-.pen-track {
-  fill: none;
-  stroke: none;
-}
-
 /* A knot ties from its own centre. */
 [data-pen="knot"] {
   transform-box: fill-box;
