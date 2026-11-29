@@ -48,7 +48,7 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   );
   // The page stays light: a bounded number of elements, with the tab of the drawing open.
   expect(await page.evaluate(() => document.getElementsByTagName("*").length)).toBeLessThan(6000);
-  await page.getByRole("switch", { name: "In words" }).check();
+  await page.getByRole("radio", { name: "In words" }).click();
   const best = answer.candidates[0];
   const steps = (best?.path.length ?? 0) + (best?.final_path.length ?? 0);
   await expect(page.locator(".reading .steps__row")).toHaveCount(isPhone(info) ? Math.min(6, steps) : steps);
@@ -65,7 +65,7 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   await expect(page.locator(".answer__list-ids li")).toHaveCount(answer.candidates.length);
   await shot(page, info, "31-large-answer");
   await page.getByRole("tab", { name: /^Path/ }).click();
-  await page.getByRole("switch", { name: "In words" }).uncheck();
+  await page.getByRole("radio", { name: "Drawn" }).click();
   if (isPhone(info)) return;
   await page.getByRole("button", { name: `Draw all ${String(others)}` }).click();
   await expect(page.locator(".pv__more")).toContainText(`All ${String(others)} other candidates are drawn`);

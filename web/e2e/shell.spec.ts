@@ -6,7 +6,7 @@
 // crossfade, plain scrims and the favicon. The masthead's wait, the organism chosen in the masthead alone, the
 // footer's two rows, the palette's threads and the load drawer's traces.
 import { expect, test, type Page } from "@playwright/test";
-import { convertUrl, data, expectAccessible, isPhone, shot, waitForResult, withoutPreload } from "./helpers";
+import { convertUrl, data, expectAccessible, isPhone, pressEdit, shot, waitForResult, withoutPreload } from "./helpers";
 import type { ConversionResult } from "../src/api/types";
 import { lineageOf } from "../src/lib/path/lineage";
 
@@ -147,7 +147,7 @@ test.describe("focus and one sentence per outcome", () => {
     await expect(page.locator(".answer__facts")).toContainText(`${app ?? "-"} ms`);
     // The form is folded into the verdict's query; Edit unfolds it, its field holding what was sent.
     await expect(page.locator(".answer__query-id")).toHaveText(data.symbol.identifier);
-    await page.getByRole("button", { name: "Edit the conversion" }).click();
+    await pressEdit(page);
     await expect(field).toHaveValue(data.symbol.identifier);
     await expect(field).toBeFocused();
     await expect(page.locator(".result-area")).not.toHaveAttribute("aria-live", /.+/);
@@ -184,7 +184,7 @@ test.describe("focus and one sentence per outcome", () => {
     await convert.click();
     await expect(page.locator(".result-area")).toHaveAttribute("aria-busy", "true");
     // While it is on its way the form is folded into the waiting verdict's query: unfolded, Convert asks nothing more.
-    await page.getByRole("button", { name: "Edit the conversion" }).click();
+    await pressEdit(page);
     await convert.click();
     await convert.click();
     release();

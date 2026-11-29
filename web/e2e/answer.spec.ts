@@ -5,7 +5,7 @@
 // of a candidate on a phone sets each value beside its column's name, the places' drawing sets no text on a bar, and
 // the answer comes before its actions on a phone.
 import { expect, test, type Page } from "@playwright/test";
-import { convertUrl, data, expectAccessible, isPhone, waitForResult } from "./helpers";
+import { convertUrl, data, expectAccessible, isPhone, pressEdit, waitForResult } from "./helpers";
 import type { ShowcaseQuery } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
@@ -39,12 +39,12 @@ test("a branch that outranks the id's own continuation is said beside the status
   const alert = cautions.locator(".answer__caution--alert");
   await expect(alert).toContainText("Another gene may be the one meant");
   await expect(alert).toContainText("the id's own continuation ranks below a branch");
-  // The limitation it falls under is on the card of what it rests on, a press on its (i) away; the card is drawn over
-  // the page, named by its trigger.
-  await alert.getByRole("button", { name: /^What .* rests on$/ }).click();
+  // The line is its sentence and its way on (no card on it); the limitation it falls under is on the Evidence tab.
+  await expect(alert.getByRole("button")).toHaveCount(0);
+  await page.getByRole("tab", { name: /^Evidence/ }).click();
   await expect(
     page
-      .getByRole("region", { name: /^What .* rests on$/ })
+      .getByRole("list", { name: "Evidence to weigh" })
       .getByRole("link", { name: /A branch can outrank the gene's own continuation/ }),
   ).toBeVisible();
   await expectAccessible(page);
@@ -97,7 +97,7 @@ test("an identifier not found is told what its form is, and where another graph 
   await expectAccessible(page);
 });
 
-test("on a phone each card sets its values beside their column's names, and the answer comes before its actions", async ({
+test("on a phone each card sets its values beside their column's names; the verdict's one menu leaves the answer its line", async ({
   page,
 }, info) => {
   test.skip(!isPhone(info), "the cards of a phone");
@@ -115,10 +115,19 @@ test("on a phone each card sets its values beside their column's names, and the 
       .map((td) => td.getAttribute("data-label")),
   );
   expect(crossed).toEqual([]);
-  // The answer, then its actions.
-  const answer = await page.locator(".answer__flow").boundingBox();
-  const actions = await page.locator(".answer__actions").boundingBox();
-  expect(answer && actions ? answer.y < actions.y : false).toBe(true);
+  // Edit, Copy and Cite are one menu, "⋯", at the right end of the query's row; the answer below has the line's width.
+  const actions = page.locator(".answer__actions");
+  await expect(actions.getByRole("button")).toHaveCount(1);
+  await expect(actions.getByRole("button", { name: /^This answer: edit/ })).toBeVisible();
+  const [menu, panel, to] = await Promise.all([
+    actions.boundingBox(),
+    page.locator(".answer-panel").first().boundingBox(),
+    page.locator(".answer__to").first().boundingBox(),
+  ]);
+  if (!menu || !panel || !to) throw new Error("the verdict is not drawn");
+  expect(Math.abs(menu.x + menu.width - (panel.x + panel.width)), "at the column's right edge").toBeLessThan(2);
+  expect(to.y, "the answer under the menu").toBeGreaterThan(menu.y + menu.height - 1);
+  expect(to.width, "the answer's line is the column's").toBeGreaterThan(panel.width - 2);
 });
 
 test("the places' drawing sets no text on a bar", async ({ page }) => {
@@ -181,27 +190,27 @@ test.describe("the path view's drawing", () => {
 });
 
 test.describe("the answer's panels say each fact once", () => {
-  test("Decision: the deciding criterion is the one claim; the rest folds, a press away", async ({ page }) => {
+  test("Decision: the deciding criterion and its two values are the one claim; the comparison is one flat fold", async ({
+    page,
+  }) => {
     test.skip(!human, "the human graph's split of ENSG00000239975");
     await open(page, "id=ENSG00000239975&from=115&to=48&tab=decision");
     const panel = page.locator(".decision");
-    // One criterion's row is shown, the one that decides; the criteria before it and after it are a row each.
-    await expect(panel.locator("tr.compare__row")).toHaveCount(1);
-    await expect(panel.locator("tr.compare__row--decides")).toContainText("score");
-    const folds = panel.locator(".compare__fold-button");
-    await expect(folds).toHaveText(["Criteria 1 to 6: equal", "Criteria 8 and 9: not compared"]);
-    // The values compared stand once: cut in the row, not repeated in the sentence; the whole value is read out.
-    await expect(page.locator(".decision__sentence")).not.toContainText("0.702957");
-    await expect(panel.locator("tr.compare__row--decides")).toContainText("0.702957…");
-    await expect(panel.locator("tr.compare__row--decides .visually-hidden").first()).toContainText("0.7029578942");
-    // Opening a run shows its criteria in IDTrack's order.
-    await folds.first().click();
+    // No table on the surface: the sentence says the criterion and the two values it compared, the whole value read out.
+    await expect(panel.locator("tr.compare__row")).toHaveCount(0);
+    await expect(page.locator(".decision__sentence")).toContainText("decided by score");
+    await expect(page.locator(".decision__sentence")).toContainText("0.702957…");
+    await expect(page.locator(".decision__sentence .visually-hidden").first()).toContainText("0.7029578942");
+    // One fold opens every criterion in IDTrack's order, flat, with what the comparison is: nothing opens again in it.
+    await page.getByRole("button", { name: /^Criterion by criterion/ }).click();
+    await expect(panel.locator("tr.compare__row")).toHaveCount(9);
     await expect(panel.locator("tr.compare__row--equal")).toHaveCount(6);
+    await expect(panel.locator("tr.compare__row--decides")).toContainText("score");
     await expect(panel.locator("tr.compare__row--equal th").first()).toContainText("own version");
-    // What the comparison is, said once, behind its press.
-    await expect(page.locator(".decision__meanings")).toHaveCount(0);
-    await page.getByRole("button", { name: "Show what each criterion means" }).click();
     await expect(page.locator(".decision__meanings")).toContainText("The runner-up is the first candidate");
+    await expect(
+      panel.locator(".decision__compare-fold .expandable__frame .expandable, .decision__compare-fold details"),
+    ).toHaveCount(0);
     // Every candidate is one row a press away; a row's control opens its ranking, named apart from the Record tab.
     await page.getByRole("button", { name: /^Every candidate, ranked/ }).click();
     await expect(page.getByRole("button", { name: /^Show the ranking of candidate 1,/ })).toBeVisible();
@@ -239,10 +248,10 @@ test.describe("the answer's panels say each fact once", () => {
     const tops = await labels.evaluateAll((dts) => dts.map((dt) => Math.round(dt.getBoundingClientRect().top)));
     // One row of four (two columns on a phone).
     expect(new Set(tops).size).toBe(isPhone(info) ? 2 : 1);
-    // The Walked stage's strip opens its kinds of step and the bridges considered.
-    await page.getByRole("button", { name: /^The kinds of the \d+ steps/ }).click();
-    await expect(page.locator(".anatomy__card")).toContainText("bridges considered");
-    await page.keyboard.press("Escape");
+    // The Walked stage says its kinds of step and the bridges considered, each a line: nothing in it opens.
+    const walked = page.locator(".anatomy__stage", { hasText: "Walked" });
+    await expect(walked).toContainText("bridges considered");
+    await expect(walked.locator("button, [aria-expanded]")).toHaveCount(0);
     await expectAccessible(page);
   });
 });
@@ -292,7 +301,7 @@ test.describe("the verdict's line, its tour and Edit", () => {
           requestAnimationFrame(step);
         }),
     );
-    await page.getByRole("button", { name: "Edit the conversion" }).click();
+    await pressEdit(page);
     const grown = await heights;
     const whole = Math.max(...grown);
     expect(whole).toBeGreaterThan(40);
@@ -301,13 +310,25 @@ test.describe("the verdict's line, its tour and Edit", () => {
       "a height between none and whole",
     ).toBe(true);
     for (let k = 1; k < grown.length; k++) expect(grown[k]).toBeGreaterThanOrEqual((grown[k - 1] ?? 0) - 0.5);
-    await expect(page.getByRole("button", { name: "Close the conversion" })).toBeVisible();
     expect(await answerX(), "the answer's column does not move").toBe(before);
-    await page.getByRole("button", { name: "Close the conversion" }).click();
+    // While the form is open its rule is the one boundary over the verdict: the verdict's upper hairline is not drawn.
+    expect(
+      await page
+        .locator(".answer-panel")
+        .first()
+        .evaluate((e) => getComputedStyle(e).borderTopColor),
+    ).toBe("rgba(0, 0, 0, 0)");
+    await pressEdit(page, "Close");
     await expect(page.locator(".convert-edit")).toHaveCount(0);
     expect(await answerX()).toBe(before);
-    // Edit's target is at least 32 px each way.
-    const edit = await page.getByRole("button", { name: "Edit the conversion" }).boundingBox();
+    expect(
+      await page
+        .locator(".answer-panel")
+        .first()
+        .evaluate((e) => getComputedStyle(e).borderTopColor),
+    ).not.toBe("rgba(0, 0, 0, 0)");
+    // Edit's target (on a phone the verdict's one menu) is at least 32 px each way.
+    const edit = await page.locator(".answer__actions > *").first().boundingBox();
     expect(Math.min(edit?.width ?? 0, edit?.height ?? 0)).toBeGreaterThanOrEqual(32);
     // "/" with nothing focused opens Edit with the identifier selected.
     await page.evaluate(() => {
@@ -323,7 +344,7 @@ test.describe("the verdict's line, its tour and Edit", () => {
     await expectAccessible(page);
   });
 
-  test("the case tour is one row: previous, the case, next; the arrow keys step through the cases", async ({
+  test("the case tour is one row: the case and one arrow to the next; the arrow keys step through the cases", async ({
     page,
   }, info) => {
     const queries = (await (await page.request.get(`/api/v1/organisms/${data.organism}/showcase/queries`)).json()) as {
@@ -339,20 +360,20 @@ test.describe("the verdict's line, its tour and Edit", () => {
     await page.goto(href(1));
     await waitForResult(page);
     const tour = page.getByRole("navigation", { name: "The cases of this graph" });
-    const prev = tour.getByRole("link", { name: /^Previous case: / });
     const here = tour.locator(".case-tour__here");
     const next = tour.getByRole("link", { name: /^Next case: / });
     await expect(here).toBeVisible();
     await expect(here).toContainText(`Case 2 of ${cases.length}`);
-    const boxes = await Promise.all([prev, here, next].map((l) => l.boundingBox()));
-    const [p, h, n] = boxes;
-    if (!p || !h || !n) throw new Error("the tour's parts are not drawn");
-    // One row, in reading order, each arrow a 44 px target.
-    expect(Math.abs(p.y + p.height / 2 - (h.y + h.height / 2))).toBeLessThan(4);
+    // One arrow: the tour's one control (the previous case is the left arrow key, and Back).
+    await expect(tour.getByRole("link")).toHaveCount(1);
+    const [h, n] = await Promise.all([here, next].map((l) => l.boundingBox()));
+    if (!h || !n) throw new Error("the tour's parts are not drawn");
+    // One row, in reading order, the arrow a 44 px target; the words begin at the verdict's edge.
     expect(Math.abs(n.y + n.height / 2 - (h.y + h.height / 2))).toBeLessThan(4);
-    expect(p.x + p.width).toBeLessThanOrEqual(h.x + 1);
     expect(h.x + h.width).toBeLessThanOrEqual(n.x + 1);
-    for (const b of [p, n]) expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+    expect(Math.min(n.width, n.height)).toBeGreaterThanOrEqual(44);
+    const edge = await page.locator(".answer-panel").first().boundingBox();
+    expect(Math.abs(h.x - (edge?.x ?? 0))).toBeLessThan(1);
     // Every tab's name is in the window.
     for (const tab of await page.getByRole("tablist", { name: "The answer in detail" }).getByRole("tab").all()) {
       const box = await tab.boundingBox();
@@ -386,9 +407,9 @@ test.describe("the verdict's line, its tour and Edit", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto(convertUrl(data.long));
     await waitForResult(page);
-    await page.getByRole("button", { name: /^Copy: / }).click();
+    await page.getByRole("button", { name: /^This answer: / }).click();
     const items = page.locator(".answer__more-item");
-    const at = (await items.allTextContents()).findIndex((t) => t.startsWith("Copy a link"));
+    const at = (await items.allTextContents()).findIndex((t) => t.startsWith("A link"));
     const item = items.nth(at);
     await item.click();
     await expect(page.locator(".answer__more .copied-check")).toBeVisible();
@@ -397,9 +418,10 @@ test.describe("the verdict's line, its tour and Edit", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("/convert?");
   });
 
-  test("an answer read and answered at one release leads to its gene's history in one press", async ({ page }) => {
+  test("an answer read and answered at one release leads to its gene's history from its one menu", async ({ page }) => {
     test.skip(!human, "TP53 of the human graph");
     await open(page, "id=TP53");
+    await page.getByRole("button", { name: /^This answer: / }).click();
     const follow = page.getByRole("link", { name: /^Follow it from release \d+/ });
     await expect(follow).toBeVisible();
     await follow.click();
@@ -435,20 +457,33 @@ interface LineageAnswer {
   active: number[][][];
   versions: number[][];
 }
+/** A step of a path, as the api sends it (the fields a split's or merge's other ids are read by). */
+interface Step {
+  kind: string;
+  source: string | null;
+  target: string;
+  splits: number;
+  merges: number;
+  old_release: number | null;
+  new_release: number | null;
+}
 interface PathAnswer {
   path: { steps: { kind: string; splits: number; merges: number; old_release: number | null }[] } | null;
 }
 
 test.describe("the answer on the paper", () => {
-  test("the verdict has no card: no background, no frame, no shadow; its status names it; axe clean", async ({
+  test("the verdict has no card: no background, no frame, no shadow but its boxed buttons; its id plain; axe clean", async ({
     page,
   }) => {
     await page.goto(convertUrl(data.long));
     await waitForResult(page);
     const verdict = page.getByRole("region", { name: /^The answer: / });
     await expect(verdict).toBeVisible();
-    const marks = await verdict.evaluate((root) => {
+    const { marks, boxed } = await verdict.evaluate((root) => {
       const found: string[] = [];
+      // The interaction rule's boxed buttons (Edit, the verdict's menu, the miniature's Key) are the one hairline box it
+      // may hold.
+      const boxedButtons: string[] = [];
       const transparent = (c: string) => c === "transparent" || /rgba\(.*,\s*0\)$/.test(c);
       for (const element of [root, ...root.querySelectorAll<HTMLElement>("*")]) {
         if (element.closest("svg, .hovercard__card")) continue;
@@ -462,14 +497,26 @@ test.describe("the answer on the paper", () => {
             s.getPropertyValue(`border-${k}-style`) !== "none",
         ).length;
         const parent = getComputedStyle(element.parentElement ?? element).backgroundColor;
-        if (sides >= 3) found.push(`${element.getAttribute("class") ?? ""} border`);
+        const control = element.matches("button.button, button.plate__key");
+        if (sides >= 3) (control ? boxedButtons : found).push(`${element.getAttribute("class") ?? ""} border`);
         if (!transparent(s.backgroundColor) && s.backgroundColor !== parent)
           found.push(`${element.getAttribute("class") ?? ""} fill`);
         if (s.boxShadow !== "none") found.push(`${element.getAttribute("class") ?? ""} shadow`);
       }
-      return found;
+      return { marks: found, boxed: boxedButtons };
     });
     expect(marks).toEqual([]);
+    // The boxes it holds are its actions and the miniature's Key alone, each a button.
+    expect(boxed.length).toBeLessThanOrEqual(3);
+    for (const b of boxed) expect(b).toMatch(/answer__(edit|action|thread-key)/);
+    // The answer's identifier is plain text: no control, no box, no underline.
+    const target = verdict.locator(".answer__target").first();
+    await expect(target.locator("button, a, [tabindex]")).toHaveCount(0);
+    const idStyle = await target.evaluate((t) => {
+      const s = getComputedStyle(t);
+      return { line: s.textDecorationLine, border: s.borderBottomStyle };
+    });
+    expect(idStyle).toEqual({ line: "none", border: "none" });
     // Its text begins at the column's left edge, as the tabs under it do.
     const [text, tabs] = await Promise.all([
       verdict.locator(".answer__label").first().boundingBox(),
@@ -510,9 +557,18 @@ test.describe("the answer on the paper", () => {
       };
     });
     expect(sizes.answer).toBeGreaterThan(sizes.largest);
-    // 40 px from 1280 px wide, 28 px where an answer is several ids, 21 px on a phone.
+    // 40 px from 1280 px wide, 28 px where an answer is several ids and on a phone, where its line holds it (a longer
+    // id's type shrinks to its line).
     const several = (await page.locator(".answer__targets--many").count()) > 0;
-    expect(sizes.answer).toBe(isPhone(info) ? 21 : several ? 28 : 40);
+    if (isPhone(info)) expect(sizes.answer).toBeLessThanOrEqual(28);
+    else expect(sizes.answer).toBe(several ? 28 : 40);
+    const fits = await page
+      .locator(".answer__target .mono")
+      .first()
+      .evaluate(
+        (e) => e.getBoundingClientRect().right <= (e.closest(".answer")?.getBoundingClientRect().right ?? 0) + 0.5,
+      );
+    expect(fits, "the identifier stays in its line").toBe(true);
   });
 
   test("a split's or merge's other ids are loose ends at their knot, as many as the API counts, the rest counted", async ({
@@ -553,6 +609,72 @@ test.describe("the answer on the paper", () => {
     await expectAccessible(page);
   });
 
+  test("every other id of every split and merge of the showcase's first case is named in words, at its release", async ({
+    page,
+  }) => {
+    test.skip(!human && !pig, "the showcase's first case of the human or the pig graph");
+    test.setTimeout(180_000);
+    const queries = (await (await page.request.get(`/api/v1/organisms/${data.organism}/showcase/queries`)).json()) as {
+      cases: { kind: string; query: ShowcaseQuery }[];
+    };
+    const first = queries.cases[0];
+    test.skip(!first, "no case");
+    if (!first) return;
+    const q = first.query;
+    const params = new URLSearchParams({ identifier: q.identifier, explain: "true" });
+    if (q.from_release !== null) params.set("from_release", String(q.from_release));
+    if (q.to_release !== null) params.set("to_release", String(q.to_release));
+    if (q.final_database !== null) params.set("final_database", q.final_database);
+    const answer = (await (await page.request.get(`/api/v1/organisms/${data.organism}/convert?${params}`)).json()) as {
+      from_release: number;
+      to_release: number;
+      path: { steps: Step[] } | null;
+      candidates: { best: boolean; path: number[]; final_path: number[] }[];
+    };
+    const best = answer.candidates.find((c) => c.best);
+    const steps = (best ? [...best.path, ...best.final_path] : [])
+      .map((i) => answer.path?.steps[i])
+      .filter((st): st is Step => st?.kind === "history" && st.splits + st.merges > 0);
+    expect(steps.length, "the case holds a split or a merge").toBeGreaterThan(0);
+    // The other ids, from the graph's lineages (not the page's own way of asking): a split's are the ids the earlier
+    // id passed to at the step's old release, a merge's those that passed to the later id at its new release.
+    const back = answer.to_release < answer.from_release;
+    const stable = (id: string) => id.replace(/\.\d+$/, "");
+    const expected: { release: number; ids: string[] }[] = [];
+    for (const st of steps) {
+      const [earlier, later] = (back ? [st.target, st.source] : [st.source, st.target]).map((id) => stable(id ?? ""));
+      const family = (await (
+        await page.request.get(`/api/v1/organisms/${data.organism}/lineages?id=${earlier ?? ""}`)
+      ).json()) as LineageAnswer & { edges: (number | null)[][] };
+      const e = family.ids.indexOf(earlier ?? "");
+      const l = family.ids.indexOf(later ?? "");
+      const splits = family.edges.filter((x) => x[0] === e && x[2] === st.old_release && x[1] !== l);
+      const merges = family.edges.filter((x) => x[1] === l && x[3] === st.new_release && x[0] !== e);
+      expect(splits).toHaveLength(st.splits);
+      expect(merges).toHaveLength(st.merges);
+      if (st.splits)
+        expected.push({ release: st.new_release ?? 0, ids: splits.map((x) => family.ids[x[1] ?? -1] ?? "") });
+      if (st.merges)
+        expected.push({ release: st.old_release ?? 0, ids: merges.map((x) => family.ids[x[0] ?? -1] ?? "") });
+    }
+    await page.goto(caseHref(caseQueryOf(data.organism, q)));
+    await waitForResult(page);
+    // The knot's hint says where they are named.
+    const drawing = page.getByRole("group", { name: /^The path of/ });
+    await expect(drawing.locator(".pd-knot[aria-label*='Each is named in']").first()).toBeAttached();
+    await page.getByRole("radio", { name: "In words" }).click();
+    const words = page.locator(".reading");
+    // A path of more splits and merges names each on a press of its one fold.
+    const closed = words.getByRole("button", { name: "Name them", expanded: false });
+    while ((await closed.count()) > 0) await closed.first().click();
+    await expect(words.locator(".steps__peers", { hasText: "asking…" })).toHaveCount(0, { timeout: 60_000 });
+    const lists = await words.locator(".steps__peers").allTextContents();
+    for (const { release, ids } of expected) {
+      const list = lists.find((t) => t.includes(`release ${String(release)}: `) && ids.every((id) => t.includes(id)));
+      expect(list, `the ${String(ids.length)} other ids at release ${String(release)}: ${ids.join(", ")}`).toBeTruthy();
+    }
+  });
+
   test("an answer read and answered at one release draws its gene's own thread: its runs and its versions", async ({
     page,
   }) => {
@@ -577,7 +699,8 @@ test.describe("the answer on the paper", () => {
     expect(ticks).toEqual(family.versions[index]);
     // No pen runs over it: nothing was walked.
     await expect(plate.locator(".pen")).toHaveCount(0);
-    // One press on the link under it shows the walked path.
+    // The answer's menu walks it.
+    await page.getByRole("button", { name: /^This answer: / }).click();
     await page.getByRole("link", { name: /^Follow it from release 48/ }).click();
     await waitForResult(page);
     await expect(page.getByRole("group", { name: /^The path of ENSG00000141510/ })).toBeVisible();
@@ -588,10 +711,10 @@ test.describe("the answer on the paper", () => {
   }, info) => {
     await page.goto(convertUrl(data.long));
     await waitForResult(page);
-    // The defaults are not under the query; Edit opens every setting.
+    // The defaults are not under the query; Edit shows every setting, open.
     await expect(page.locator(".answer__asked-words")).toHaveCount(0);
-    await page.getByRole("button", { name: "Edit the conversion" }).click();
-    await page.locator(".convert-form__settings-toggle").click();
+    await pressEdit(page);
+    await expect(page.locator(".convert-form__settings-toggle")).toHaveCount(0);
     await expect(page.getByRole("switch", { name: "Allow bridges" })).toBeChecked();
     // A lane is named by its id alone; a knot's reading is its hint.
     test.skip(isPhone(info), "the phone's drawing is read by the keyboard alike");
@@ -627,29 +750,70 @@ test("while an answer is on its way, Edit stands where the answer's Edit stands"
     await route.continue();
   });
   await page.goto(convertUrl(data.long));
-  const edit = page.getByRole("button", { name: /^Edit/ });
   await expect(page.locator(".result--loading")).toBeVisible();
-  // At the right end of the verdict's line, as far under its hairline (on a phone: in the row under the verdict, at
-  // the column's left edge, under the query).
+  // At the right end of the verdict's line, as far under its hairline (on a phone the answer's Edit is in its one
+  // menu, "⋯", which ends where the waiting Edit ends).
   const place = async () => {
-    const [box, panel, query] = await Promise.all([
-      edit.boundingBox(),
+    const [box, panel] = await Promise.all([
+      page.locator(".answer__actions").first().boundingBox(),
       page.locator(".answer-panel").first().boundingBox(),
-      page.locator(".answer__query-id").first().boundingBox(),
     ]);
-    return {
-      x: box?.x ?? -1,
-      dy: (box?.y ?? 0) - (panel?.y ?? 0),
-      under: (box?.y ?? 0) - ((query?.y ?? 0) + (query?.height ?? 0)),
-    };
+    return { right: (box?.x ?? 0) + (box?.width ?? 0), dy: (box?.y ?? 0) - (panel?.y ?? 0) };
   };
+  const waitingEdit = await page.getByRole("button", { name: "Edit the conversion" }).boundingBox();
   const waiting = await place();
   release();
   await waitForResult(page);
   const answered = await place();
-  expect(Math.abs(waiting.x - answered.x), "the same place across the line").toBeLessThan(2);
-  if (isPhone(test.info())) {
-    expect(waiting.under, "under the query").toBeGreaterThan(0);
-    expect(answered.under, "under the query").toBeGreaterThan(0);
-  } else expect(Math.abs(waiting.dy - answered.dy), "the same place under the verdict's hairline").toBeLessThan(2);
+  if (isPhone(test.info())) expect(Math.abs(waiting.right - answered.right), "one right edge").toBeLessThan(2);
+  else {
+    const answeredEdit = await page.getByRole("button", { name: "Edit the conversion" }).boundingBox();
+    expect(Math.abs((waitingEdit?.x ?? -1) - (answeredEdit?.x ?? -2)), "the same place across the line").toBeLessThan(
+      2,
+    );
+    expect(Math.abs(waiting.dy - answered.dy), "the same place under the verdict's hairline").toBeLessThan(2);
+  }
+});
+
+test("a long wait is one quiet line in the verdict's status row: it counts nothing and moves nothing", async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/v1/organisms/*/convert?*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(convertUrl(data.long));
+  const query = page.locator(".answer__query-id").first();
+  await expect(query).toHaveText(data.long.identifier);
+  const at1 = await query.boundingBox();
+  expect(at1).not.toBeNull();
+  const line = page.locator(".answer__waiting-line");
+  await expect(line).toBeVisible({ timeout: 5000 });
+  await expect(line).toHaveText(`Converting ${data.long.identifier} takes longer than usual. Cancel`);
+  const at3 = await query.boundingBox();
+  expect(at3?.y, "the query's line does not move when the wait is said").toBe(at1?.y);
+  // No number counts up: the line is the same a second later.
+  await page.waitForTimeout(1200);
+  await expect(line).toHaveText(`Converting ${data.long.identifier} takes longer than usual. Cancel`);
+  await expect(page.locator(".convert-waiting")).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator(".result-area .notice").getByText("was cancelled", { exact: false })).toBeVisible();
+  release();
+});
+
+test("on a phone an address of a lower tab shows the tab with the answer it is about", async ({ page }, info) => {
+  test.skip(!isPhone(info), "a phone's window");
+  await page.goto(`${convertUrl(data.long)}&tab=record`);
+  await waitForResult(page);
+  const tabs = page.getByRole("tablist", { name: "The answer in detail" });
+  await expect(tabs).toBeInViewport();
+  const answer = await page.locator(".answer__to").first().boundingBox();
+  const height = page.viewportSize()?.height ?? 0;
+  expect(answer?.y ?? -1, "the answer's identifier line in the window").toBeGreaterThanOrEqual(0);
+  expect((answer?.y ?? height) + 24, "the answer's identifier line in the window").toBeLessThan(height);
 });

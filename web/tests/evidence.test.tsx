@@ -97,10 +97,10 @@ describe("Evidence", () => {
     expect(button.getAttribute("aria-label")).toMatch(/^Caution: /);
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
-    // The card says what the result says, and, for programs, the class's meaning and its code a press further.
+    // The card says what the result says, then, flat, the field of the API's answer it is read from.
     const mark = evidenceOf(result, vocabulary)[0];
     expect(document.body.textContent).toContain((mark?.detail ?? "-").replace(/`/g, ""));
-    expect(document.body.textContent).toContain("For programs");
+    expect(document.body.textContent).toContain("Read from the API's answer");
     fireEvent.keyDown(button, { key: "Escape" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
@@ -120,16 +120,17 @@ describe("Evidence", () => {
       );
       const card = document.querySelector(".evidence__card");
       const shown = [...(card?.childNodes ?? [])]
-        .filter((n) => !(n instanceof HTMLElement && n.matches("details")))
+        .filter((n) => !(n instanceof HTMLElement && n.matches(".evidence__card-code, .evidence__card-meaning")))
         .map((n) => n.textContent)
         .join(" ");
       // The claim is written out only where the verdict's line does not state it on screen.
       expect(shown.includes(words(claim))).toBe(!said);
-      // One line names the limitation; the class's meaning and the field it is read from are folded for programs.
+      // One line names the limitation; the field it is read from stands flat in its own quiet line (nothing folds in a
+      // card: it may stand in something a press opened).
       expect(shown.match(/Known limitation/g)).toHaveLength(1);
       expect(shown).not.toContain("cautions[].code");
-      expect(card?.querySelector("details > summary")?.textContent).toBe("For programs");
-      expect(card?.querySelector("details")?.textContent).toContain(claimed.code);
+      expect(card?.querySelector("details, .expandable, [aria-expanded]")).toBeNull();
+      expect(card?.querySelector(".evidence__card-code")?.textContent).toContain(claimed.code);
       cleanup();
     }
   });

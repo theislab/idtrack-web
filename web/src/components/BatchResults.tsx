@@ -68,7 +68,6 @@ import {
   spreadsheetDate,
   statusCounts,
   summaryOf,
-  tieWords,
   type BatchRow,
   type BatchSummary,
   type Crossing,
@@ -2509,40 +2508,18 @@ const DECIDED_WORDS: Record<string, string> = {
   [DECIDED_NO_ANSWER]: "no answer",
 };
 
-const listWords = (items: readonly string[]) =>
-  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1] ?? ""}`;
-
-/** Why a row is a tie, in a cell: what the best answers are equal in, and (of different entry genes) that the criteria
- *  of one entry gene's successors do not rank them. */
-/** Why a row is a tie, whole: the Decision tab's sentence of the answer. */
+/** Why a row is a tie, in one sentence about the answer (the criteria stand on the answer's Decision tab). */
 function TieLong({ result }: { result: ConversionResult }) {
-  const tie = tieWords(result, useVocabulary());
-  if (tie.entries < 2)
-    return (
-      <>
-        The {groupedInteger(tie.bests)} best answers are equal in every criterion: each is part of the best answer, in
-        ascending order of gene id and target id.
-      </>
-    );
-  return (
+  const bests = result.candidates.filter((c) => c.best);
+  const genes = new Set(bests.map((c) => c.gene)).size;
+  const all = (n: number) => (n === 2 ? "both" : "all");
+  return genes > 1 ? (
     <>
-      The {groupedInteger(tie.bests)} best answers are equal in the {tie.lineage.length} criteria of lineage (
-      {tie.lineage.map(spaced).join(", ")}). They descend from {groupedInteger(tie.entries)} different entry genes, and{" "}
-      {listWords(tie.successor.map(spaced))}, which compare only successors of one entry gene, do not rank them
-      {tie.scores.length ? (
-        <>
-          {" "}
-          (their scores differ:{" "}
-          {tie.scores.map((score, i) => (
-            <span key={score}>
-              {i ? ", " : ""}
-              <ScoreValue score={score} />
-            </span>
-          ))}
-          )
-        </>
-      ) : null}
-      : each is part of the best answer, in ascending order of gene id and target id.
+      {groupedInteger(genes)} genes tie; {all(genes)} are the best answer.
+    </>
+  ) : (
+    <>
+      {groupedInteger(bests.length)} ids of one gene tie; {all(bests.length)} are the best answer.
     </>
   );
 }

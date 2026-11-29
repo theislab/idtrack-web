@@ -46,8 +46,8 @@ test("an answer writes the api's dates of its two releases once, in its anatomy;
   // The record's anatomy: each release with its date after it, once.
   await page.getByRole("tab", { name: "Record" }).click();
   const anatomy = page.locator(".anatomy");
-  await expect(anatomy).toContainText(`${String(result.from_release)} (${words(result.from_release)})`);
-  await expect(anatomy).toContainText(`${String(result.to_release)} (${words(result.to_release)})`);
+  await expect(anatomy).toContainText(`${String(result.from_release)}, ${words(result.from_release)}`);
+  await expect(anatomy).toContainText(`${String(result.to_release)}, ${words(result.to_release)}`);
   await expectAccessible(page);
   await shot(page, info, "dates-answer");
 });

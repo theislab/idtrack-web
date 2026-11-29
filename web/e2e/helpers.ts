@@ -197,6 +197,14 @@ export async function waitForResult(page: Page): Promise<void> {
 
 export const isPhone = (info: TestInfo) => info.project.name.startsWith("phone");
 
+/** Press the verdict's Edit: on a wide screen it stands among the verdict's actions (also while the answer is on its
+ *  way); on a phone an answer's Edit is the first item of its one menu, "⋯". */
+export async function pressEdit(page: Page, word: "Edit" | "Close" = "Edit"): Promise<void> {
+  const edit = page.getByRole("button", { name: `${word} the conversion` });
+  if (!(await edit.isVisible())) await page.getByRole("button", { name: /^This answer: edit/ }).click();
+  await edit.click();
+}
+
 /** Serve the page without the answers the server writes into it (`#idtrack-preload`), as a server or proxy that
  *  sends the built page as it is would: so that a test can see how the page asks those answers, and states their
  *  failures. */

@@ -95,12 +95,11 @@ describe("panel a", () => {
     expect(screen.getByRole("link", { name: new RegExp(`Convert ${base ?? ""} without its version`) })).toBeTruthy();
   });
 
-  it("opens a menu of ways on from an identifier", () => {
+  it("offers the ways on from the answer once, in the menu of its actions row; its identifier is plain text", () => {
     show("homo_sapiens", "convert_tp53");
+    expect(document.querySelector(".answer__id")?.closest("button, a")).toBeNull();
     // A menu: a box that ends in ▾, opened by a press.
-    const term = document.querySelector<HTMLButtonElement>(".answer__id.menu__trigger, .answer__id .menu__trigger");
-    expect(term).toBeTruthy();
-    if (!term) return;
+    const term = screen.getByRole("button", { name: /^This answer: / });
     expect(term.textContent).toContain("▾");
     fireEvent.click(term);
     // The answer is not offered converted again where it is (it would give itself).

@@ -256,15 +256,18 @@ export function CopyButton({
 /** A place held for what is on its way, still (a hairline at its foot, app.css). It holds no wait of its own: the
  *  masthead's wait is the request's (lib/pending.ts), so a place held for a request that failed never waits on. */
 export function Skeleton({
-  width = "100%",
-  height = 14,
+  width,
+  height,
   className = "",
 }: {
+  /** Its size where its class gives none (the class's, else the line's width and 14 px); a skeleton drawn in a page's
+   *  frame is sized by its class alone (a frame holds no inline style). */
   width?: string | number;
   height?: number;
   className?: string;
 }) {
-  return <span className={`skeleton ${className}`} style={{ width, height }} aria-hidden="true" />;
+  const style = width === undefined && height === undefined ? undefined : { width, height };
+  return <span className={`skeleton ${className}`} style={style} aria-hidden="true" />;
 }
 
 const STATUS_GLYPH: Record<string, string> = {

@@ -61,9 +61,51 @@ export function MarkTitle({ mark }: { mark: EvidenceMark }) {
   );
 }
 
+/** A mark's ways on, each once: the identifier read at the release another reading holds, and the conversion that
+ *  answers what the mark doubts. One function for the verdict's line and the Evidence tab, so each says them alike;
+ *  `className` sets each on a line of its own (the card), else each follows the sentence. */
+export function WayOn({
+  mark,
+  readAtHref,
+  askHref,
+  className,
+}: {
+  mark: EvidenceMark;
+  readAtHref?: ((release: number) => string) | undefined;
+  askHref?: ((ask: EvidenceAsk) => string) | undefined;
+  className?: string;
+}) {
+  const links = [
+    mark.readAt !== undefined && readAtHref ? (
+      <Link key="read" to={readAtHref(mark.readAt)}>
+        Read it at release {mark.readAt} →
+      </Link>
+    ) : null,
+    mark.ask && askHref ? (
+      <Link key="ask" to={askHref(mark.ask)}>
+        {mark.ask.words} →
+      </Link>
+    ) : null,
+  ].filter((link) => link !== null);
+  if (!links.length) return null;
+  return (
+    <>
+      {links.map((link) =>
+        className ? (
+          <span key={link.key} className={className}>
+            {link}
+          </span>
+        ) : (
+          <span key={link.key}> {link}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 /** What a mark rests on, each said once: what the result says (the answer's own sentence, without the standing claim
  *  where `claimSaid` says the page states it in view), its ways on, one line naming the limitation of IDTrack's
- *  documentation it falls under, and, folded under "For programs", the class's meaning (where it adds to the answer's
+ *  documentation it falls under, and, written flat after them, the class's meaning (where it adds to the answer's
  *  sentence, labelled by whose reading it is) and the field it is read from. */
 export function EvidenceCard({
   mark,
@@ -81,16 +123,7 @@ export function EvidenceCard({
       <span className="evidence__card-detail">
         <Prose text={detailWithout(mark, claimSaid)} />
       </span>
-      {mark.readAt !== undefined && readAtHref ? (
-        <span className="evidence__card-action">
-          <Link to={readAtHref(mark.readAt)}>Read it at release {mark.readAt} →</Link>
-        </span>
-      ) : null}
-      {mark.ask && askHref ? (
-        <span className="evidence__card-action">
-          <Link to={askHref(mark.ask)}>{mark.ask.words} →</Link>
-        </span>
-      ) : null}
+      <WayOn mark={mark} readAtHref={readAtHref} askHref={askHref} className="evidence__card-action" />
       {mark.limitation ? (
         <span className="evidence__card-limitation">
           <span className="evidence__card-source">Known limitation:</span>{" "}
@@ -101,18 +134,15 @@ export function EvidenceCard({
           </a>
         </span>
       ) : null}
-      <details className="evidence__card-why">
-        <summary>For programs</summary>
-        {adds && mark.meaning ? (
-          <span className="evidence__card-meaning">
-            <span className="evidence__card-source">{sourceLabel(mark.source)}:</span> <Prose text={mark.meaning} />
-          </span>
-        ) : null}
-        <span className="evidence__card-code">
-          <span className="evidence__card-source">Read from the API&apos;s answer:</span>{" "}
-          <span className="mono">{mark.code}</span>
+      {adds && mark.meaning ? (
+        <span className="evidence__card-meaning">
+          <span className="evidence__card-source">{sourceLabel(mark.source)}:</span> <Prose text={mark.meaning} />
         </span>
-      </details>
+      ) : null}
+      <span className="evidence__card-code">
+        <span className="evidence__card-source">Read from the API&apos;s answer:</span>{" "}
+        <span className="mono">{mark.code}</span>
+      </span>
     </span>
   );
 }

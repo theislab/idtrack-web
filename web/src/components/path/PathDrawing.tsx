@@ -101,6 +101,9 @@ export interface PathDrawingProps {
   interactive?: boolean;
   /** Told of a knot pointed at or focused (null: none any more), so that the page lights what belongs to it. */
   onStep?: (event: PathStepEvent | null) => void;
+  /** Where the page names a split's or merge's other ids (its loose ends name none), said in that knot's name and hint
+   *  ("Each is named in words."). */
+  othersNamed?: string;
   className?: string;
 }
 
@@ -190,7 +193,7 @@ function useGround(ref: React.RefObject<SVGSVGElement | null>, layout: PathLayou
 }
 
 /** A knot's name for a screen reader: its step in Ensembl's terms, or the release read and the answer. */
-function knotName(lineage: Lineage, knot: DrawnKnot): string {
+function knotName(lineage: Lineage, knot: DrawnKnot, othersNamed?: string): string {
   const k = knot.source;
   const step = k.steps[0] !== undefined ? lineage.steps[k.steps[0]] : undefined;
   const lane = lineage.lanes[k.lane]?.label ?? "";
@@ -205,10 +208,10 @@ function knotName(lineage: Lineage, knot: DrawnKnot): string {
       return `No id to answer with at release ${String(lineage.answered)}.`;
     default:
       return step
-        ? stepSentence(step, {
+        ? `${stepSentence(step, {
             backward: lineage.back,
             assembly: k.crossing ? [String(k.crossing[0]), String(k.crossing[1])] : null,
-          })
+          })}${othersNamed && (k.splits || k.merges) ? ` ${othersNamed}` : ""}`
         : lane;
   }
 }
@@ -378,7 +381,14 @@ export function PathDrawing(props: PathDrawingProps) {
     const k = i === null ? undefined : knots[i];
     if (!onStep || !lineage) return;
     onStep(
-      k ? { knot: k.key, step: apiSteps[k.source.steps[0] ?? -1] ?? null, how, text: knotName(lineage, k) } : null,
+      k
+        ? {
+            knot: k.key,
+            step: apiSteps[k.source.steps[0] ?? -1] ?? null,
+            how,
+            text: knotName(lineage, k, props.othersNamed),
+          }
+        : null,
     );
   };
   const focus = useKnots(knots.length, tell);
@@ -409,7 +419,14 @@ export function PathDrawing(props: PathDrawingProps) {
       <g transform={offset[0] || offset[1] ? `translate(${f(offset[0])},${f(offset[1])})` : undefined}>
         <Context layout={layout} years={years} strong={strong} />
         <Walk layout={layout} lineage={drawn} />
-        <Knots layout={layout} lineage={drawn} id={id} interactive={interactive} point={focus.point} />
+        <Knots
+          layout={layout}
+          lineage={drawn}
+          id={id}
+          interactive={interactive}
+          point={focus.point}
+          othersNamed={props.othersNamed}
+        />
         <Texts layout={layout} />
         {[...ringed].map((i) => {
           const k = knots[i];
@@ -435,7 +452,7 @@ export function PathDrawing(props: PathDrawingProps) {
           onPointerEnter={focus.stay}
           onPointerLeave={focus.leave}
         >
-          {knotName(drawn, hint)}
+          {knotName(drawn, hint, props.othersNamed)}
         </div>
       ) : null}
     </div>
@@ -625,12 +642,14 @@ function Knots({
   id,
   interactive,
   point,
+  othersNamed,
 }: {
   layout: PathLayout;
   lineage: Lineage;
   id: string;
   interactive: boolean;
   point: (i: number | null) => void;
+  othersNamed: string | undefined;
 }) {
   return (
     <>
@@ -643,7 +662,7 @@ function Knots({
           data-step={k.source.steps[0]}
           data-steps={k.source.steps.join(" ")}
           role={interactive ? "img" : undefined}
-          aria-label={interactive ? knotName(lineage, k) : undefined}
+          aria-label={interactive ? knotName(lineage, k, othersNamed) : undefined}
           onPointerEnter={interactive ? () => point(i) : undefined}
         >
           {interactive ? (

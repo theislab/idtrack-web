@@ -1,0 +1,454 @@
+/* The head of an answer (components/ResultAnswer.tsx, AnswerPanel) and of its skeleton (components/ResultSkeleton.tsx):
+   the verdict on the paper between two hairlines, its query, the thread in miniature and the answer on one line, the
+   actions at its right end, the status row. The page's frame (src/prerender.tsx) draws the skeleton before the page's
+   code has arrived, so this style is the entry's, applied at the first paint: a style that came with the answer's code
+   would move the verdict when it arrived. */
+
+.page.page--answer {
+  padding-top: var(--space-5);
+}
+
+/* Over an answer the verdict is the first thing under the section's tabs; an unfolded form stands above it. */
+.page.page--answer .result-area {
+  margin-top: 0;
+}
+
+.result--v2 {
+  gap: var(--space-6);
+}
+
+/* The verdict stands on the paper between two hairlines: no card, no shadow, no stripe; its text begins at the
+   column's left edge, where every page's text begins. The state is the status's glyph and word. */
+.result--v2 .answer-panel {
+  position: relative;
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+/* While Edit's form stands open over the verdict, the form's rule is the one boundary between them: the verdict's upper
+   hairline is not drawn (its pixel is kept, so nothing moves). */
+.convert-edit + .result-area .answer-panel {
+  border-top-color: transparent;
+}
+
+/* The verdict's top line: the query, the arrow and the answer, the actions at its right end (on a phone one "⋯"). */
+.answer__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-6);
+}
+
+.answer__head > .answer__flow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The actions' last word ends at the column's right edge (its target's room reaches past it). */
+.answer__head > .answer__actions {
+  flex: none;
+  margin: -6px 0 0;
+}
+
+/* While the answer is on its way, the room of the menu is held unseen (components/ResultSkeleton.tsx). */
+.answer__actions-room {
+  display: contents;
+  visibility: hidden;
+}
+
+/* The actions: Edit, a button (a hairline box), and the menu "This answer ▾" (the menu's own box): one height, one
+   size and weight of words; a 32 px target (44 px under a finger). The answer is the verdict's one strong thing. */
+.answer__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.answer__actions .answer__edit.button,
+.answer__actions .answer__action {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* Edit keeps one width whether it says Edit or Close, so that the actions never move. */
+.answer__edit {
+  min-width: 3.6rem;
+}
+
+@media (pointer: coarse) {
+  .answer__actions .answer__edit.button,
+  .answer__actions .answer__action {
+    min-height: 44px;
+  }
+}
+
+/* "/" opens Edit: from 1280 px a quiet key after its word, as the masthead shows its search's keys. */
+.answer__kbd {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .answer__kbd {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-regular);
+    line-height: 16px;
+    color: var(--ink-3);
+  }
+}
+
+/* On a phone the one press "⋯": a finger's square, its glyph at the column's right edge. */
+.answer__more-dots {
+  display: block;
+  fill: currentcolor;
+}
+
+/* On a phone "⋯" stands at the right end of the query's label row, so the answer below it has the line's whole width;
+   the query keeps clear of it. */
+@media (max-width: 640px) {
+  .answer__head {
+    position: relative;
+  }
+
+  .answer__head > .answer__actions {
+    position: absolute;
+    top: -10px;
+    right: 0;
+    margin: 0;
+  }
+
+  .answer__head > .answer__flow .answer__from {
+    padding-right: 52px;
+  }
+
+  .answer__actions .answer__action {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--space-2);
+  }
+}
+
+.answer {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+
+  /* Its width is the measure of the identifiers at display size below. */
+  container-type: inline-size;
+}
+
+.answer__flow {
+  display: grid;
+
+  /* The query and its thread take the grid's first four columns and the answer begins at the fifth (x 522.7 at 1440
+     px), whatever its kind: a short query leaves paper, so the large identifier keeps its place from case to case.
+     Below 900 px they stack. */
+  grid-template-columns: minmax(0, calc((100cqi + var(--grid-gap)) / 3 - var(--grid-gap))) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--grid-gap);
+  padding-bottom: var(--space-2);
+}
+
+.answer__lead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.answer__lead > .answer__from {
+  flex: 0 1 auto;
+}
+
+.answer__lead > .answer__arrow {
+  flex: none;
+  align-self: start;
+  margin: 18px 0 0;
+}
+
+/* A query wider than its room beside the thread, unbroken, takes a line of its own (wrapping inside itself); the
+   thread and the answer follow under it, the answer still at the fifth column. */
+.answer__flow--long > .answer__lead {
+  display: contents;
+}
+
+.answer__flow--long > .answer__lead > .answer__from {
+  grid-column: 1 / -1;
+}
+
+.answer__flow--long > .answer__lead > .answer__arrow {
+  margin-top: 6px;
+}
+
+@media (max-width: 899px) {
+  .answer__flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .answer__lead {
+    display: contents;
+  }
+
+  .answer__lead > .answer__arrow {
+    width: 140px;
+    margin: 0 0 var(--space-1);
+  }
+}
+
+.answer__from,
+.answer__to {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Labels of values in sentence case, in the text's face (monospace is for data). */
+.answer__label {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-3);
+}
+
+.answer__label .mono {
+  font-size-adjust: none;
+}
+
+.answer__query-id,
+.answer__query-probe-text {
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--text-lg);
+  line-height: var(--leading-head);
+  color: var(--ink-2);
+}
+
+/* The query is a unit: it never breaks inside itself; on a narrow column its type shrinks to the column instead. A
+   query whose unbroken width its column cannot hold, as measured on its unseen copy (the probe), wraps. */
+.answer__query-id .mono,
+.answer__query-probe-text .mono {
+  font-size: min(1em, 7cqi);
+  font-size-adjust: none;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+/* Beside the answer the query's column is at most a third of the verdict. */
+@media (min-width: 900px) {
+  .answer__query-id .mono,
+  .answer__query-probe-text .mono {
+    font-size: min(1em, 2.6cqi);
+  }
+}
+
+/* The probe: no box, nothing seen, nothing pressed; only its width is read. */
+.answer__query-probe {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.answer__query-id--long .mono {
+  font-size: 1em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.answer__arrow {
+  position: relative;
+  align-self: end;
+  height: 34px;
+  margin-bottom: 0.5rem;
+}
+
+/* The verdict closes its gaps: the answer's rows follow each other at the text's rhythm. */
+.result--v2 .answer {
+  gap: var(--space-2);
+}
+
+.result--v2 .answer__flow {
+  padding-bottom: 0;
+}
+
+/* An identifier the person typed is set apart from the page's own words (an invisible mark of direction in it moves
+   nothing around it), and never breaks inside itself. */
+.answer__query-id bdi {
+  unicode-bidi: isolate;
+}
+
+/* An answer that did not travel keeps the plain arrow, as wide as its releases' words. */
+.answer__lead > .answer__arrow:not(.answer__arrow--thread) {
+  width: 140px;
+}
+
+/* In the arrow's place the thread in miniature, 160 by 28 px, its two releases under it; it stands level with the
+   answer's identifier. An answer that did not travel keeps the plain hairline. */
+
+.answer__arrow--thread {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  height: auto;
+  margin-bottom: 0;
+}
+
+.answer__lead > .answer__arrow--thread {
+  margin-top: 26px;
+}
+
+.answer__arrow--thread .answer__arrow-text {
+  position: static;
+  text-align: left;
+}
+
+/* The two ends' releases, each under its end of the miniature. */
+.answer__arrow-text--ends {
+  display: flex;
+  justify-content: space-between;
+  justify-self: stretch;
+  gap: var(--space-2);
+}
+
+.answer__thread {
+  display: block;
+  overflow: visible;
+}
+
+@media (max-width: 899px) {
+  .answer__lead > .answer__arrow--thread {
+    width: auto;
+    margin: var(--space-1) 0 var(--space-2);
+  }
+}
+
+@media (max-width: 640px) {
+  .answer__lead > .answer__arrow--thread {
+    width: 100%;
+  }
+}
+
+/* ---- The status row while the answer is on its way, and the line that it takes longer than usual -------------- */
+
+/* The row holds one line of the status's text from the start of the wait (its bar, then the line, in one room). */
+.skeleton-panel__status {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.answer__waiting {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Over the last case's answer the line stands in the case tour's row, in its height. */
+.answer__waiting--tour {
+  min-height: 44px;
+  margin: calc(-1 * var(--space-4)) 0 calc(-1 * var(--space-2));
+}
+
+.answer__waiting--tour > .case-tour {
+  margin: 0;
+}
+
+.answer__waiting-line {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+  animation: arrive var(--dur-2) var(--ease-out) both;
+}
+
+/* Cancel: a button (a hairline box), the height of the row, after the sentence. */
+.answer__waiting-cancel.button {
+  min-height: 28px;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-3);
+}
+
+/* The skeleton's bars, sized by their classes alone (the frame holds no inline style): before the server's graphs are
+   known the query is a bar of the query's line; the thread's place as wide as the thread in miniature. */
+.skeleton--query {
+  display: inline-block;
+  width: 10em;
+  height: 1em;
+  vertical-align: -0.1em;
+}
+
+.skeleton--thread {
+  width: 160px;
+  height: 2px;
+}
+
+.skeleton--label {
+  width: 8em;
+}
+
+.skeleton--answer {
+  width: 60%;
+  height: 36px;
+}
+
+.skeleton--status {
+  width: 50%;
+}
+
+.skeleton--sentence {
+  width: 70%;
+}
+
+.skeleton--title {
+  width: 24%;
+  height: 12px;
+}
+
+.skeleton--track-a,
+.skeleton--track-b {
+  height: 3px;
+}
+
+.skeleton--track-a {
+  width: 55%;
+}
+
+.skeleton--track-b {
+  width: 35%;
+}
+
+/* The miniature's Key: the Key's own look, a step smaller to sit under the 160 px thread; its legend, under the
+   verdict's head across the column, in the flow. */
+.answer__thread-key.plate__key {
+  justify-self: start;
+  min-height: 28px;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.answer__thread-legend {
+  flex-basis: 100%;
+  margin-top: var(--space-3);
+}
+
+@media (pointer: coarse) {
+  .answer__thread-key.plate__key {
+    min-height: 44px;
+  }
+}
+
+.answer__head:has(> .answer__thread-legend) {
+  flex-wrap: wrap;
+}

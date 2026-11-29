@@ -5,7 +5,6 @@ import type { ConversionResult, PathStep } from "../api/types";
 import { crossesAssembly } from "./path/assembly";
 import { looksLikeSpreadsheetDate } from "./batchList";
 import { cautionCount, evidenceOf, type EvidenceMark } from "./evidence";
-import { RECORD, SUCCESSOR_CRITERIA } from "./resultWords";
 import { NO_VOCABULARY, type Vocabulary } from "./vocabulary";
 
 /** The statuses of a batch in the vocabulary's order (the api's), then any status the vocabulary does not name. */
@@ -392,32 +391,6 @@ export function decidedKey(row: BatchRow): string {
   if (r.tie) return DECIDED_TIE;
   if (!row.answers.length) return DECIDED_NO_ANSWER;
   return DECIDED_ALONE;
-}
-
-/** Why a tie is a tie, in the words of the answer's Decision tab: candidates of one entry gene are equal in every
- *  criterion; candidates of different entry genes are equal in the criteria of lineage, and the criteria that compare
- *  only successors of one entry gene (the score among them) never rank them, so their scores may differ. */
-export interface TieWords {
-  /** The best answers, and the entry genes they descend from. */
-  bests: number;
-  entries: number;
-  /** The criteria of lineage, in IDTrack's order, and those that compare successors of one entry gene. */
-  lineage: string[];
-  successor: string[];
-  /** The best answers' distinct scores, where they differ. */
-  scores: number[];
-}
-export function tieWords(result: ConversionResult, vocabulary: Vocabulary = NO_VOCABULARY): TieWords {
-  const bests = result.candidates.filter((c) => c.best);
-  const criteria = (vocabulary.criteria.length ? vocabulary.criteria : RECORD).map((c) => c.code);
-  const scores = [...new Set(bests.map((c) => c.score))];
-  return {
-    bests: bests.length,
-    entries: new Set(bests.map((c) => c.entry_gene)).size,
-    lineage: criteria.filter((c) => !SUCCESSOR_CRITERIA.includes(c)),
-    successor: criteria.filter((c) => SUCCESSOR_CRITERIA.includes(c)),
-    scores: scores.length > 1 ? scores : [],
-  };
 }
 
 /** What the table shows: rows of the statuses, readings and deciding criteria chosen (all of a kind when none of it is

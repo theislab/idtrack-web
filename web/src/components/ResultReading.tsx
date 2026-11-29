@@ -20,15 +20,16 @@ import {
   assemblyText,
 } from "../lib/pathReading";
 import { scoreFloor } from "./figure/score";
-import { StepGlyph } from "./figure/glyphs";
-import { glyphOf, isEvent } from "./figure/glyph";
+import { isEvent } from "./figure/glyph";
+import { Mark } from "./path/marks";
+import type { KnotKind } from "../lib/path/lineage";
 import { ABSENT } from "../lib/values";
 import { useVocabulary } from "../lib/vocabularyContext";
-import { IdMenu, type IdContext } from "./IdMenu";
+import { PlainId, type IdContext } from "./Identifier";
 import { FigurePanel, Match, Reasons, Term } from "./ResultParts";
 import { visibleCharacters } from "../lib/answerWords";
-import { usePhone } from "../lib/usePhone";
-import { Button, CopyButton, Mono, Readout, Select, TableFrame } from "./ui";
+import { CopyButton, Link, Mono, Readout, Select, TableFrame } from "./ui";
+import { convertHref, plainConversion } from "../lib/convertParameters";
 import { useWidth } from "./figure/useWidth";
 import { placeLayout, type PlaceRow } from "../lib/places";
 import { textWidth } from "./figure/labels";
@@ -96,19 +97,48 @@ function whatClass(step: ModelStep): string {
   return `steps__what ${rare ? "steps__what--rare" : ""}`;
 }
 
-/** The step's glyph of the figure grammar, small, so that the table and the drawing name a kind one way. */
+/** The mark a step's knot carries in the path drawing (lib/path/lineage.ts), so that the words and the drawing name a
+ *  kind one way. */
+function stepKind(step: ModelStep, model: PathModel): KnotKind {
+  const a = step.api;
+  switch (a.kind) {
+    case "self_loop":
+      return "loop";
+    case "history":
+      return isEvent(a) ? "event" : a.reason === "new_version" ? "version" : "replacement";
+    case "bridge_near":
+    case "bridge_far":
+      return "bridge";
+    case "final":
+      return a.databases.some((d) => !d.startsWith("ensembl")) ? "answer-external" : "answer";
+    case "identity":
+      return "answer";
+    default: {
+      const source = a.source === null ? undefined : model.nodeById.get(a.source);
+      return source?.api.kind === "external" || source?.api.kind === "synonym" ? "read-external" : "read";
+    }
+  }
+}
+
+/** The step's mark, the drawing's own at the row's size on a stretch of thread (framed across a change of assembly). */
 function StepMark({ step, model }: { step: ModelStep; model: PathModel }) {
-  const source = step.api.source === null ? undefined : model.nodeById.get(step.api.source);
-  const glyph = glyphOf(step.api, source?.api.kind);
+  const kind = stepKind(step, model);
+  const y = kind === "loop" ? 12 : 8;
   return (
-    <svg className="steps__glyph" width="18" height="16" viewBox="0 0 18 16" aria-hidden="true" focusable="false">
-      <StepGlyph
-        glyph={glyph}
-        x={9}
-        y={glyph === "loop" ? 12 : 8}
-        size="thin"
-        event={glyph === "handoff" && isEvent(step.api)}
-      />
+    <svg
+      className="steps__glyph pd pd--row"
+      width="24"
+      height="16"
+      viewBox="0 0 24 16"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {kind === "bridge" ? (
+        <path className="pd-bridge" d={`M2,${String(y)}H22`} />
+      ) : (
+        <path className="pd-thread" d={`M2,${String(y)}H22`} />
+      )}
+      <Mark kind={kind} x={12} y={y} scale="row" framed={step.handoff !== null} loopHalf={4} />
     </svg>
   );
 }
@@ -153,8 +183,6 @@ function StepRow({
   const targetName = model.nodeById.get(step.api.target)?.label ?? step.api.target;
   const others = parts.facts.filter((f) => f.kind !== "score");
   const history = step.api.kind === "history" || step.api.kind === "self_loop";
-  const fromRelease = history ? step.api.old_release : step.api.release;
-  const toRelease = history ? step.api.new_release : step.api.release;
   // A step that is not a history step but starts at an earlier release than the walk stood at (a bridge that leaves a
   // gene at a release before the one it was read at): the walk went back in time here, and the row says so.
   const back = !history && standing !== null && step.sourceRelease < standing ? step.sourceRelease : null;
@@ -173,9 +201,7 @@ function StepRow({
       <td className="steps__ids" data-label={history ? "Ensembl's record" : "From, to"}>
         {parts.from !== null ? (
           <>
-            <IdMenu id={parts.from} release={fromRelease ?? null} context={context}>
-              <IdPair id={parts.from} other={null} strong={strong && parts.from === targetName} />
-            </IdMenu>
+            <IdPair id={parts.from} other={null} strong={strong && parts.from === targetName} />
             <span className="steps__arrow" aria-hidden="true">
               {" "}
               →{" "}
@@ -183,9 +209,7 @@ function StepRow({
             <span className="visually-hidden"> to </span>
           </>
         ) : null}
-        <IdMenu id={parts.to} release={toRelease ?? null} context={context}>
-          <IdPair id={parts.to} other={parts.from} strong={strong && parts.to === targetName} />
-        </IdMenu>
+        <IdPair id={parts.to} other={parts.from} strong={strong && parts.to === targetName} />
       </td>
       <td className="steps__kind" data-label="Step">
         <StepMark step={step} model={model} />
@@ -199,8 +223,8 @@ function StepRow({
           <span className={whatClass(step)}>{kindWords(step, parts.what)}</span>
         )}
         {parts.backward ? (
-          <span className="steps__walk" title="The walk took this step from its later id to its earlier one">
-            <span aria-hidden="true">← </span>walked backward
+          <span className="steps__walk">
+            <span aria-hidden="true">← </span>walked backward, from its later id to its earlier
           </span>
         ) : null}
         {back !== null && standing !== null ? (
@@ -253,9 +277,6 @@ function StepRow({
   );
 }
 
-/** The steps of a path shown at first on a phone, where each is a card. */
-const STEPS_PHONE = 6;
-
 /** The splits and merges of a path whose other ids are named without a press (one request each), at most. */
 const EVENTS_NAMED = 3;
 
@@ -280,23 +301,27 @@ function EventPeers({
   const [open, setOpen] = useState(named);
   const { earlier, later } = ensemblPair(step.api, step.direction);
   const a = step.api;
-  const asks: { side: "split" | "merge"; id: string; from: number; to: number; self: string }[] = [];
+  const asks: Ask[] = [];
   if (open && a.old_release !== null && a.new_release !== null && earlier !== null && later !== null) {
-    if (a.splits) asks.push({ side: "split", id: earlier, from: a.old_release, to: a.new_release, self: later });
-    if (a.merges) asks.push({ side: "merge", id: later, from: a.new_release, to: a.old_release, self: earlier });
+    if (a.splits)
+      asks.push({ side: "split", id: earlier, from: a.old_release, to: a.new_release, self: later, count: a.splits });
+    if (a.merges)
+      asks.push({ side: "merge", id: later, from: a.new_release, to: a.old_release, self: earlier, count: a.merges });
   }
   return (
     <>
-      {text}{" "}
-      <Button
-        className="steps__peers-toggle"
+      {text} {/* A fold (the chevron first): it names the other ids in place, each a link to its conversion. */}
+      <button
+        type="button"
+        className="fold__toggle steps__peers-toggle"
         aria-expanded={open}
         onClick={() => {
           setOpen((v) => !v);
         }}
       >
-        {open ? "Hide" : "Name them"}
-      </Button>
+        <FoldChevron />
+        Name them
+      </button>
       {asks.map((ask) => (
         <PeerList key={ask.side} ask={ask} model={model} context={context} />
       ))}
@@ -304,15 +329,18 @@ function EventPeers({
   );
 }
 
-function PeerList({
-  ask,
-  model,
-  context,
-}: {
-  ask: { side: "split" | "merge"; id: string; from: number; to: number; self: string };
-  model: PathModel;
-  context: IdContext;
-}) {
+/** One side of an event asked of the api: the id converted, from and to which release, the event's other id on the path
+ *  (not listed again), and how many other ids the api counts on that side. */
+interface Ask {
+  side: "split" | "merge";
+  id: string;
+  from: number;
+  to: number;
+  self: string;
+  count: number;
+}
+
+function PeerList({ ask, model, context }: { ask: Ask; model: PathModel; context: IdContext }) {
   const label = (id: string) => model.nodeById.get(id)?.label ?? id;
   const answer = useRequest(`peers:${context.organism}:${ask.id}:${ask.from}:${ask.to}`, (signal, fresh) =>
     api.convert(
@@ -327,19 +355,32 @@ function PeerList({
   const others = answer.answer.data.candidates.filter((c) => c.gene !== label(ask.self));
   return (
     <span className="steps__peers">
-      {ask.side === "split" ? "Passed to also: " : "Passed to it also: "}
+      {ask.side === "split"
+        ? `The earlier id also passed to, at release ${String(ask.to)}: `
+        : `Also passed to the later id, from release ${String(ask.to)}: `}
       {others.length
         ? others.map((c, i) => (
             <span key={c.gene}>
               {i ? ", " : ""}
-              <IdMenu id={c.gene} release={ask.to} context={context} />{" "}
+              <Link
+                to={convertHref(context.organism, {
+                  ...plainConversion(c.gene),
+                  fromRelease: ask.to,
+                  toRelease: context.toRelease,
+                  finalDatabase: context.finalDatabase,
+                })}
+              >
+                <PlainId id={c.gene} />
+                <span className="visually-hidden"> converted to release {context.toRelease}</span>
+              </Link>{" "}
               <span className="muted">score {pythonFloat(c.score)}</span>
             </span>
           ))
         : "none named"}
       <span className="steps__peers-source muted">
         {" "}
-        (the API&apos;s conversion of {label(ask.id)} from release {ask.from} to {ask.to}, without bridges)
+        (the API&apos;s conversion of {label(ask.id)} from release {ask.from} to {ask.to}, without bridges
+        {others.length === ask.count ? "" : `; the step counts ${String(ask.count)}`})
       </span>
     </span>
   );
@@ -362,8 +403,6 @@ export const ReadingPanel = memo(function ReadingPanel({
 }) {
   const firstBest = model.candidates.find((c) => c.best) ?? model.candidates[0];
   const [chosen, setChosen] = useState(firstBest?.index ?? 0);
-  const phone = usePhone();
-  const [everyStep, setEveryStep] = useState(false);
   const candidate = model.candidates[chosen] ?? firstBest;
   // The whole reading, every step of every candidate, is written only when it is copied.
   const text = useMemo(() => () => readingText(model, names), [model, names]);
@@ -371,8 +410,6 @@ export const ReadingPanel = memo(function ReadingPanel({
   const shared = firstBest && candidate !== firstBest ? sharedPrefix(candidate, firstBest) : 0;
   const many = model.candidates.length > 1;
   const order = readingOrder(candidate, model);
-  // On a phone each step is a card: the first few, the rest on a press.
-  const rowsShown = phone && !everyStep ? Math.min(order.length, STEPS_PHONE) : order.length;
   // The splits and merges of this path whose other ids the api counts: named at once where they are few.
   const scored = order.some((i) => typeof model.steps[i]?.api.weight === "number");
   const events = order.filter((i) => {
@@ -463,7 +500,7 @@ export const ReadingPanel = memo(function ReadingPanel({
               </tr>
             </thead>
             <tbody>
-              {order.slice(0, rowsShown).map((index, i) => {
+              {order.map((index, i) => {
                 const step = model.steps[index];
                 if (!step) return null;
                 const before = i > 0 ? model.steps[order[i - 1] ?? -1] : undefined;
@@ -492,18 +529,6 @@ export const ReadingPanel = memo(function ReadingPanel({
       ) : (
         <p className="muted">No path: asked without the path.</p>
       )}
-      {order.length > STEPS_PHONE && phone ? (
-        <p className="reading__more">
-          {rowsShown < order.length ? (
-            <span className="muted">
-              The first {rowsShown} of {order.length} steps.{" "}
-            </span>
-          ) : null}
-          <Button aria-expanded={rowsShown >= order.length} onClick={() => setEveryStep((v) => !v)}>
-            {rowsShown < order.length ? `Show all ${order.length} steps` : `Show the first ${STEPS_PHONE}`}
-          </Button>
-        </p>
-      ) : null}
       <p className="reading__key muted">
         A step of Ensembl&apos;s history is written as Ensembl recorded it: the earlier id at its last release, then the
         later id at its first, whichever way the walk went; <span aria-hidden="true">←</span> walked backward marks a
@@ -524,7 +549,7 @@ export const ReadingPanel = memo(function ReadingPanel({
 });
 
 /** The other nodes the identifier was read as, with what they would answer and why each is reported. */
-export function OtherReadings({ result, context }: { result: ConversionResult; context: IdContext }) {
+export function OtherReadings({ result }: { result: ConversionResult }) {
   const vocabulary = useVocabulary();
   if (!result.other_readings.length) return null;
   return (
@@ -564,7 +589,7 @@ export function OtherReadings({ result, context }: { result: ConversionResult; c
                     ? reading.genes.map((gene, i) => (
                         <span key={gene}>
                           {i ? ", " : ""}
-                          <IdMenu id={gene} release={result.to_release} context={context} />
+                          <PlainId id={gene} />
                         </span>
                       ))
                     : "no gene"}
@@ -650,29 +675,13 @@ export function Details({ result }: { result: ConversionResult }) {
           <Mono>{result.no_target_genes.join(", ")}</Mono>
         </Readout>
       ) : null}
-      <Readout label="Reasons" wide>
-        {result.reasons.length ? <Reasons codes={result.reasons} /> : "none apply"}
-      </Readout>
+      {/* Without an answer the verdict's status says the reasons: they are not said twice. */}
+      {answers.size ? (
+        <Readout label="Reasons" wide>
+          {result.reasons.length ? <Reasons codes={result.reasons} /> : "none apply"}
+        </Readout>
+      ) : null}
     </dl>
-  );
-}
-
-/** A part folded behind a one-line summary, laid out only once it is opened (a long table costs nothing until read). */
-function Folded({ summary, children }: { summary: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <details
-      className="disclosure reading-fold"
-      onToggle={(event) => {
-        setOpen(event.currentTarget.open);
-      }}
-    >
-      <summary className="disclosure__summary">
-        <FoldChevron />
-        {summary}
-      </summary>
-      <div className="disclosure__body">{open ? children : null}</div>
-    </details>
   );
 }
 
@@ -860,57 +869,120 @@ export function GenePlaces({ model, names }: { model: PathModel; names: Assembly
         under its axis; each bar is a span where genes of the path lie, drawn once for the versions written over it, its
         arrow the strand{drawn.length > 8 ? `; the first 8 of ${drawn.length} rows are drawn` : ""}.
       </p>
-      <Folded summary={`Every place, as a table (${rows.length})`}>
-        <TableFrame label="Where the genes of the chosen path lie" className="table-frame--cards">
-          <table className="table table--places table--cards">
-            <caption className="visually-hidden">
-              Each gene of the best answer's path, in the order of the path, with every place the graph holds for it:
-              the assembly, the sequence region, the first and the last base, the strand and the releases.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Gene</th>
-                <th scope="col">Assembly</th>
-                <th scope="col">Region</th>
-                <th scope="col" className="num">
-                  First base
-                </th>
-                <th scope="col" className="num">
-                  Last base
-                </th>
-                <th scope="col">Strand</th>
-                <th scope="col">Releases</th>
+      <h4 className="reading-part__title">Every place, as a table</h4>
+      <TableFrame label="Where the genes of the chosen path lie" className="table-frame--cards">
+        <table className="table table--places table--cards">
+          <caption className="visually-hidden">
+            Each gene of the best answer's path, in the order of the path, with every place the graph holds for it: the
+            assembly, the sequence region, the first and the last base, the strand and the releases.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Gene</th>
+              <th scope="col">Assembly</th>
+              <th scope="col">Region</th>
+              <th scope="col" className="num">
+                First base
+              </th>
+              <th scope="col" className="num">
+                Last base
+              </th>
+              <th scope="col">Strand</th>
+              <th scope="col">Releases</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ id, place }, i) => (
+              <tr key={`${id}|${i}`}>
+                <td data-label="Gene">
+                  <Mono>{model.nodeById.get(id)?.label ?? id}</Mono>
+                </td>
+                <td data-label="Assembly">{names.get(place.assembly) ?? String(place.assembly)}</td>
+                <td data-label="Region">
+                  <Mono>{place.region}</Mono>
+                  {place.reference ? null : <span className="muted"> outside the reference</span>}
+                </td>
+                <td className="num" data-label="First base">
+                  <Mono>{groupedInteger(place.start)}</Mono>
+                </td>
+                <td className="num" data-label="Last base">
+                  <Mono>{groupedInteger(place.end)}</Mono>
+                </td>
+                <td data-label="Strand">
+                  <Mono>{place.strand > 0 ? "+" : place.strand < 0 ? "−" : String(place.strand)}</Mono>
+                </td>
+                <td data-label="Releases">
+                  <Mono>{place.releases.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ")}</Mono>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ id, place }, i) => (
-                <tr key={`${id}|${i}`}>
-                  <td data-label="Gene">
-                    <Mono>{model.nodeById.get(id)?.label ?? id}</Mono>
-                  </td>
-                  <td data-label="Assembly">{names.get(place.assembly) ?? String(place.assembly)}</td>
-                  <td data-label="Region">
-                    <Mono>{place.region}</Mono>
-                    {place.reference ? null : <span className="muted"> outside the reference</span>}
-                  </td>
-                  <td className="num" data-label="First base">
-                    <Mono title={String(place.start)}>{groupedInteger(place.start)}</Mono>
-                  </td>
-                  <td className="num" data-label="Last base">
-                    <Mono title={String(place.end)}>{groupedInteger(place.end)}</Mono>
-                  </td>
-                  <td data-label="Strand">
-                    <Mono>{place.strand > 0 ? "+" : place.strand < 0 ? "−" : String(place.strand)}</Mono>
-                  </td>
-                  <td data-label="Releases">
-                    <Mono>{place.releases.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ")}</Mono>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableFrame>
-      </Folded>
+            ))}
+          </tbody>
+        </table>
+      </TableFrame>
     </div>
+  );
+}
+
+/** The databases' ids listed at first in a database's line (the rest counted, every one in its own conversion). */
+const EACH_SHOWN = 4;
+
+/** The answer in every database at its target release (`GET …/convert/each-database`, asked when this row is
+ *  opened): a database a line with its ids, each line a link to that conversion. */
+export function EveryDatabase({
+  result,
+  organism,
+  bridges,
+}: {
+  result: ConversionResult;
+  organism: string;
+  bridges: boolean;
+}) {
+  const answer = useRequest(
+    `each-database:${organism}:${result.query_id}:${String(result.from_release)}:${String(result.to_release)}:${String(bridges)}`,
+    (signal, fresh) =>
+      api.eachDatabase(
+        organism,
+        {
+          identifier: result.query_id,
+          from_release: result.from_release,
+          to_release: result.to_release,
+          allow_bridges: bridges,
+        },
+        { signal, fresh },
+      ),
+  );
+  if (answer.state === "loading" || answer.state === "idle") return <p className="muted">Asking each database…</p>;
+  if (answer.state === "failed") return <p className="muted">The API did not answer ({answer.error.message}).</p>;
+  const lines = answer.answer.data.conversions
+    .map((c) => ({
+      database: c.database,
+      ids: [...new Set(c.result.candidates.filter((x) => x.best && !c.result.no_target).map((x) => x.target))],
+    }))
+    .filter((line) => line.ids.length > 0);
+  if (!lines.length) return <p className="muted">No database holds an id of the answer at this release.</p>;
+  return (
+    <ul className="every-db">
+      {lines.map((line) => (
+        <li key={line.database} className="every-db__line">
+          <Link
+            to={convertHref(organism, {
+              ...plainConversion(result.query_id),
+              fromRelease: result.from_release_given ?? null,
+              toRelease: result.to_release,
+              finalDatabase: line.database === "ensembl_gene" ? null : line.database,
+              allowBridges: bridges,
+            })}
+          >
+            {databaseLabel(line.database)}
+          </Link>{" "}
+          <span className="every-db__ids mono">
+            {line.ids.slice(0, EACH_SHOWN).join(", ")}
+            {line.ids.length > EACH_SHOWN ? (
+              <span className="muted"> and {groupedInteger(line.ids.length - EACH_SHOWN)} more</span>
+            ) : null}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

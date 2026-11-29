@@ -69,3 +69,12 @@ export function verdictOrder(marks: readonly EvidenceMark[]): EvidenceMark[] {
     ...marks.filter((m) => m.tone !== "caution"),
   ];
 }
+
+export function evidenceCount(marks: readonly EvidenceMark[]): { n: number; words: string } {
+  const cautions = marks.filter((m) => m.tone === "caution").length;
+  const notes = marks.length - cautions;
+  const noteWords = `note${notes === 1 ? "" : "s"}`;
+  if (!cautions) return { n: notes, words: noteWords };
+  if (!notes) return { n: cautions, words: `caution${cautions === 1 ? "" : "s"}` };
+  return { n: cautions, words: `+ ${String(notes)} ${noteWords}` };
+}

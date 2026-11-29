@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { GraphDescription, ShowcaseResponse } from "../src/api/types";
 import { examplesOf } from "../src/lib/home/examples";
 import { lineageOf } from "../src/lib/path/lineage";
-import { apiConvertUrl, convertUrl, data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
+import { apiConvertUrl, convertUrl, data, expectAccessible, isPhone, pressEdit, shot, waitForResult } from "./helpers";
 
 interface Step {
   kind: string;
@@ -49,13 +49,10 @@ test("the path view draws and reads the api's path, step for step", async ({ pag
 
   // The reading ("In words") lists every step of the best candidate, in order (the others on choice); each score as
   // the api wrote it.
-  await page.getByRole("switch", { name: "In words" }).check();
+  await page.getByRole("radio", { name: "In words" }).click();
   const reading = page.locator(".reading");
   const best0 = answer.candidates.find((c) => c.best);
   const bestSteps = [...(best0?.path ?? []), ...(best0?.final_path ?? [])];
-  // On a phone the first steps are shown, the rest on a press.
-  const everyStep = reading.getByRole("button", { name: /^Show all \d+ steps$/ });
-  if (await everyStep.count()) await everyStep.click();
   await expect(reading.locator(".steps__row")).toHaveCount(bestSteps.length);
   const weights = [...raw.slice(raw.indexOf('"steps":')).matchAll(/"weight":(null|[-0-9.eE+]+)/g)].map((m) => m[1]);
   const readingText = await reading.innerText();
@@ -65,7 +62,7 @@ test("the path view draws and reads the api's path, step for step", async ({ pag
   }
 
   // The drawing: one knot per mark of the best path, every step of it at a knot in the order of the walk.
-  await page.getByRole("switch", { name: "In words" }).uncheck();
+  await page.getByRole("radio", { name: "Drawn" }).click();
   const drawing = page.getByRole("group", { name: /^The path of/ });
   await expect(drawing).toBeVisible();
   const held = (
@@ -181,7 +178,7 @@ test("in forced colours, every text of the answer's figures is the system's text
 test("a conversion back in time, through bridges", async ({ page }, info) => {
   await page.goto(convertUrl(data.backward));
   await waitForResult(page);
-  await page.getByRole("switch", { name: "In words" }).check();
+  await page.getByRole("radio", { name: "In words" }).click();
   // Each step of Ensembl's history in Ensembl's direction (the releases ascending), the walk's direction marked apart.
   await expect(page.locator(".reading")).toContainText("walked backward");
   for (const when of await page.locator(".reading .steps__when").allInnerTexts()) {
@@ -247,27 +244,25 @@ test("the conversion's address holds every option and reloads", async ({ page })
   await page.goto(`/convert?organism=${data.organism}&id=${data.long.identifier}&bridges=false&explain=false`);
   await waitForResult(page);
   await expect(page.getByText("The path was not asked for", { exact: false })).toBeVisible();
-  // The verdict's query says the options away from their defaults; Edit unfolds the form, whose one line says every
-  // setting and opens on a press to all their fields.
+  // The verdict's query says the options away from their defaults; Edit unfolds the form with every setting in its
+  // field, flat: nothing in it opens again.
   await expect(page.locator(".answer__asked")).toContainText("no bridges · no path asked");
-  await page.getByRole("button", { name: "Edit the conversion" }).click();
-  const fold = page.getByRole("button", { name: /^Settings/ });
-  await expect(fold).toContainText("no bridges · no path");
-  await fold.click();
+  await pressEdit(page);
+  await expect(page.locator(".convert-form__settings-toggle")).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "Allow bridges" })).not.toBeChecked();
   await expect(page.getByRole("switch", { name: "Show the path" })).not.toBeChecked();
   await page.goBack();
 });
 
-test("every id of an answer is a way on, and a link made on another graph says so", async ({ page }, info) => {
+test("the answer's ways on are its one menu, and a link made on another graph says so", async ({ page }, info) => {
   await page.goto(convertUrl(data.long));
   await waitForResult(page);
-  // The answer's id opens a menu of where to go from it; its links are this site's addresses.
-  const id = page.locator(".answer__id .toggletip__term").first();
-  await id.click();
-  const menu = page.locator(".answer__id .idmenu__card");
+  // The answer's id is plain text; the verdict's one menu holds where to go from it, as this site's addresses.
+  await expect(page.locator(".answer__target").getByRole("button")).toHaveCount(0);
+  await page.getByRole("button", { name: /^This answer: / }).click();
+  const menu = page.locator(".menu__card");
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("link", { name: /^Open it in Convert/ })).toHaveAttribute(
+  await expect(menu.getByRole("link", { name: /^Open it in Convert/ }).first()).toHaveAttribute(
     "href",
     /^\/convert\?organism=/,
   );

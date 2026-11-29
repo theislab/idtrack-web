@@ -3,7 +3,7 @@
 // the decision and every candidate, how the identifier was read, the evidence to weigh, and the record (the facts, how
 // the answer was reached, the api's answer as sent). Only the tab shown is drawn, so that the largest answer opens
 // with its verdict and its path alone.
-import { memo, useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
+import { memo, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { API_BASE, queryString } from "../api/client";
 import type { ConversionResult, GraphDescription } from "../api/types";
 import { anatomyOf } from "../lib/anatomy";
@@ -17,20 +17,18 @@ import { useSymbols } from "../lib/symbols";
 import { assemblyNames } from "../lib/pathReading";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { BridgesConsidered, RefusedSteps } from "./PathChecks";
-import { FigureCaption } from "./figure/Legend";
 import { PathView } from "./PathView";
 import { GeneThread } from "./ResultLife";
 import { AnswerPanel, AnswerRecord } from "./ResultAnswer";
 import { DecisionPanelBody } from "./ResultDecision";
 import { FigurePanel } from "./ResultParts";
-import { Details, GenePlaces, OtherReadings, ReadingPanel } from "./ResultReading";
-import type { IdContext } from "./IdMenu";
-import { Button, CopyButton, Link, Switch } from "./ui";
+import { Details, EveryDatabase, GenePlaces, OtherReadings, ReadingPanel } from "./ResultReading";
+import type { IdContext } from "./Identifier";
+import { CopyButton } from "./ui";
+import { Segmented } from "./v2/Segmented";
 import { ENSEMBL_GENE } from "../lib/answerLinks";
-import { convertHref, plainConversion } from "../lib/convertParameters";
-import { CaptionMore } from "./v2/CaptionMore";
 import { EvidenceCard, EvidenceGlyph, MarkTitle } from "./Evidence";
-import { verdictOrder } from "../lib/evidenceWords";
+import { evidenceCount, verdictOrder } from "../lib/evidenceWords";
 import { Expandable } from "./v2/Expandable";
 import { Tabs, type TabItem } from "./v2/Tabs";
 import "../styles/result.css";
@@ -47,37 +45,20 @@ function convertAddress(result: ConversionResult, organism: string, database: st
   })}`;
 }
 
-/** Over an answer read and answered at one release whose answer is an Ensembl gene: that no history was walked, and
- *  the conversion of the same gene from the graph's first release to the same target, which walks its history. */
-function SameReleaseLead({
-  model,
-  description,
-  requestedDatabase,
-}: {
-  model: PathModel;
-  description: GraphDescription;
-  requestedDatabase: string | null;
-}) {
+/** Under an answer read and answered at one release whose answer is an Ensembl gene (the release stands on its
+ *  verdict): that no history was walked, and where the conversion of the same gene from the graph's first release
+ *  (which walks its history) is offered: the verdict's one menu. */
+function SameReleaseLead({ model, description }: { model: PathModel; description: GraphDescription }) {
   const r = model.result;
   const first = description.releases[0];
   const gene = r.candidates.find((c) => c.best)?.gene;
   if (r.from_release === null || r.from_release !== r.to_release || first === undefined || first >= r.to_release)
     return null;
   if (!gene || !ENSEMBL_GENE.test(gene)) return null;
-  const stable = gene.replace(/\.\d+$/, "");
   return (
     <p className="result__same-release">
-      Read and answered at release <span className="mono">{r.to_release}</span>: no history was walked.{" "}
-      <Link
-        to={convertHref(description.organism, {
-          ...plainConversion(stable),
-          fromRelease: first,
-          toRelease: r.to_release,
-          finalDatabase: requestedDatabase,
-        })}
-      >
-        Follow it from release <span className="mono">{first}</span> →
-      </Link>
+      No history was walked: “Follow it from release <span className="mono">{first}</span>” in the menu This answer,
+      above, walks its gene&apos;s.
     </p>
   );
 }
@@ -114,7 +95,11 @@ function EvidenceList({
           <>
             <EvidenceGlyph tone={mark.tone} />{" "}
             <span>
-              <span className="visually-hidden">{mark.tone === "caution" ? "Caution: " : "Note: "}</span>
+              {mark.tone === "caution" ? (
+                <span className="visually-hidden">Caution: </span>
+              ) : (
+                <span className="evidence-list__kind">Note </span>
+              )}
               <MarkTitle mark={mark} />
             </span>
           </>
@@ -141,24 +126,21 @@ function EvidenceList({
   );
 }
 
-/** The text of the api's answer shown at first; a longer answer is shown whole on a press (it is copied and saved
- *  whole), so that opening it never lays out hundreds of kilobytes in one task. */
+/** The Evidence tab's count, saying what it counts: its cautions, then its notes ("1 + 3 notes"; on a phone the
+ *  number alone, the words in the tab's name). */
+/** The text of the api's answer shown (it is copied and saved whole); a longer answer is cut there, at a line's end,
+ *  so that opening it never lays out hundreds of kilobytes in one task. */
 const RAW_SHOWN = 40_000;
 
-/** The api's answer as sent, or indented for reading with every value's text kept (lib/jsonView.ts). */
+/** The api's answer, indented for reading with every value's text kept (lib/jsonView.ts): its address (the whole
+ *  answer as sent), a copy of it as sent, and its first 40,000 characters, said so where it is cut. Nothing in it opens
+ *  again (it stands in a fold). */
 function RawAnswer({ raw, apiUrl }: { raw: string; apiUrl: string | null }) {
-  const [indented, setIndented] = useState(false);
-  const [whole, setWhole] = useState(false);
-  // A long answer is indented or shown whole in a transition: the press is answered at once, the text follows.
-  const [pending, startShowing] = useTransition();
   const text = useMemo(() => {
-    if (!indented) return raw;
     const tokens = indentJson(raw);
     return tokens ? tokens.map((t) => t.text).join("") : raw;
-  }, [indented, raw]);
-  // Cut at a line's end (indented) or a value's end (as sent), never inside a value.
-  const cut =
-    whole || text.length <= RAW_SHOWN ? text.length : Math.max(text.lastIndexOf(indented ? "\n" : ",", RAW_SHOWN), 1);
+  }, [raw]);
+  const cut = text.length <= RAW_SHOWN ? text.length : Math.max(text.lastIndexOf("\n", RAW_SHOWN), 1);
   return (
     <>
       <div className="raw__head">
@@ -167,35 +149,15 @@ function RawAnswer({ raw, apiUrl }: { raw: string; apiUrl: string | null }) {
             GET {apiUrl}
           </a>
         ) : null}
-        <Button
-          aria-pressed={indented}
-          onClick={() => {
-            startShowing(() => {
-              setIndented((v) => !v);
-            });
-          }}
-        >
-          {indented ? "As sent" : "Indented"}
-        </Button>
         <CopyButton text={raw} what="the API's answer" />
       </div>
       <pre className="raw" role="region" aria-label="The API's answer" tabIndex={0}>
         {cut < text.length ? `${text.slice(0, cut + 1)} …` : text}
       </pre>
       {cut < text.length ? (
-        <p className="raw__more">
-          <span className="muted">
-            The first {groupedInteger(cut + 1)} of {groupedInteger(text.length)} characters.{" "}
-          </span>
-          <Button
-            onClick={() => {
-              startShowing(() => {
-                setWhole(true);
-              });
-            }}
-          >
-            {pending ? "Showing…" : "Show the whole answer"}
-          </Button>
+        <p className="raw__more muted">
+          The first {groupedInteger(cut + 1)} of {groupedInteger(text.length)} characters; the whole answer is its
+          address above, and Copy copies it whole.
         </p>
       ) : null}
     </>
@@ -301,44 +263,28 @@ export const ResultView = memo(function ResultView({
   const readingId = id("words");
   const { askHref, readAtHref } = evidenceHrefs(description.organism, result, requestedDatabase);
 
-  // One switch between the drawing (off) and the path in words (on).
+  // Two views of one path: the drawing and the path in words (the tabs kind, in its segmented look).
   const viewChoice = (
-    <div className="result__words-switch">
-      <Switch
-        label="In words"
-        checked={view === "words"}
-        onChange={(words) => {
-          setView(words ? "words" : "drawing");
-        }}
-      />
-    </div>
+    <Segmented
+      className="result__words-switch"
+      label="The path: drawn or in words"
+      options={[
+        { value: "drawing", label: "Drawn" },
+        { value: "words", label: "In words" },
+      ]}
+      value={view}
+      onChange={setView}
+    />
   );
   // A reading at one release, drawn as the databases crossed (an answer whose gene's thread cannot be drawn).
   const crossing =
     oneRelease !== null ? (
-      <figure className="pv-figure">
-        <CrossingView model={model} release={oneRelease} context={context} />
-        <FigureCaption wide>
-          <CaptionMore
-            lead={
-              <strong className="fig-caption__lead">
-                The reading of{" "}
-                <span className="mono">
-                  <bdi>{result.query_id}</bdi>
-                </span>{" "}
-                at release <span className="mono">{oneRelease}</span>.
-              </strong>
-            }
-          >
-            Every step holds at this release, so the drawing shows the databases crossed rather than a time axis: an
-            open square is an id of another database, an open circle a form of the identifier (a transcript, a protein),
-            a bar the Ensembl gene it is read as, a filled square the answer.
-            <span className="fig-caption__how">
-              Every id opens a menu of where to go from it; “In words” says every step.
-            </span>
-          </CaptionMore>
-        </FigureCaption>
-      </figure>
+      <CrossingView
+        model={model}
+        release={oneRelease}
+        context={context}
+        request={`GET ${apiUrl ?? convertAddress(result, description.organism, requestedDatabase)}`}
+      />
     ) : null;
   // An answer read and answered at one release whose answer is one Ensembl gene: that gene's own thread is drawn.
   const bestGenes = [...new Set(result.candidates.filter((c) => c.best).map((c) => c.gene))];
@@ -370,7 +316,7 @@ export const ResultView = memo(function ResultView({
               read={result.from_databases.filter((d) => !d.startsWith("ensembl"))}
               fallback={crossing}
             >
-              <SameReleaseLead model={model} description={description} requestedDatabase={requestedDatabase} />
+              <SameReleaseLead model={model} description={description} />
             </GeneThread>
           ) : oneRelease !== null ? (
             crossing
@@ -409,15 +355,32 @@ export const ResultView = memo(function ResultView({
     panel: () => (
       <FigurePanel title="How the identifier was read" id={id("read")} className="result__details">
         <Details result={result} />
-        <OtherReadings result={result} context={context} />
+        <OtherReadings result={result} />
+        {result.candidates.some((c) => c.best) && !result.no_target ? (
+          <Expandable
+            summary={`In every database at ${String(result.to_release)}`}
+            meta="the answer's ids, a database a line"
+          >
+            <EveryDatabase
+              result={result}
+              organism={description.organism}
+              bridges={new URL(apiUrl ?? "/", "http://page.invalid").searchParams.get("allow_bridges") !== "false"}
+            />
+          </Expandable>
+        ) : null}
         {hasPath ? (
           <Expandable summary="Where the genes lie" meta="places on their assemblies">
             <GenePlaces model={model} names={names} />
           </Expandable>
         ) : null}
-        {result.path ? (
-          <Expandable summary="The bridges the search considered" meta={`${result.path.bridges.length}`}>
-            <BridgesConsidered path={result.path} model={model} id={base} />
+        {result.path?.bridges.some((b) => b.taken) ? (
+          <Expandable summary="Bridges allowed" meta={String(result.path.bridges.filter((b) => b.taken).length)}>
+            <BridgesConsidered path={result.path} model={model} id={base} verdict="allowed" />
+          </Expandable>
+        ) : null}
+        {result.path?.bridges.some((b) => !b.taken) ? (
+          <Expandable summary="Bridges refused" meta={String(result.path.bridges.filter((b) => !b.taken).length)}>
+            <BridgesConsidered path={result.path} model={model} id={base} verdict="refused" />
           </Expandable>
         ) : null}
         {result.path?.refused.length ? (
@@ -432,7 +395,7 @@ export const ResultView = memo(function ResultView({
     items.push({
       id: "evidence",
       label: "Evidence",
-      count: { n: marks.length },
+      count: evidenceCount(marks),
       panel: () => (
         <FigurePanel title="The evidence to weigh" id={id("evidence")} className="result__evidence">
           <EvidenceList marks={marks} readAtHref={readAtHref} askHref={askHref} />
@@ -452,6 +415,7 @@ export const ResultView = memo(function ResultView({
           context={context}
           anatomy={anatomy}
           names={names}
+          model={model}
         />
         <Expandable summary="The API's answer, as sent" meta={`${groupedInteger(raw.length)} characters`}>
           <RawAnswer raw={raw} apiUrl={apiUrl} />

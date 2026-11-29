@@ -8,46 +8,26 @@ import { groupedInteger } from "../lib/numbers";
 import { prose, yesNo } from "../lib/values";
 import { spaced } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
-import { useState } from "react";
-import { Button, Mono, TableFrame } from "./ui";
+import { Mono, TableFrame } from "./ui";
+import { Term } from "./ResultParts";
 
 function nodeLabel(model: PathModel, id: string): string {
   return model.nodeById.get(id)?.label ?? id;
 }
 
-/** The bridges shown at first, of each verdict; the rest on a press. */
-const BRIDGES_SHOWN = 8;
-/** The ids a bridge shares shown in its row; the rest on a press. */
-const THROUGH_SHOWN = 4;
-
 type Bridge = ExplainedPath["bridges"][number];
 
 function ThroughList({ bridge, model }: { bridge: Bridge; model: PathModel }) {
   const vocabulary = useVocabulary();
-  const [all, setAll] = useState(false);
-  const shown = all ? bridge.through : bridge.through.slice(0, THROUGH_SHOWN);
-  const rest = bridge.through.length - shown.length;
   return (
-    <>
-      <ul className="plain-list bridge-through">
-        {shown.map(([node, rule]) => {
-          const meaning = vocabulary.bridgeRules.get(rule)?.meaning;
-          return (
-            <li key={`${node}|${rule}`}>
-              <Mono>{nodeLabel(model, node)}</Mono>:{" "}
-              <span className="code-quiet" title={meaning ? prose(meaning) : undefined}>
-                {spaced(rule)}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {rest > 0 || all ? (
-        <Button className="bridge-through__more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
-          {all ? "Fewer" : `and ${rest} more`}
-        </Button>
-      ) : null}
-    </>
+    <ul className="plain-list bridge-through">
+      {bridge.through.map(([node, rule]) => (
+        <li key={`${node}|${rule}`}>
+          <Mono>{nodeLabel(model, node)}</Mono>:{" "}
+          <Term code={rule} meaning={vocabulary.bridgeRules.get(rule)?.meaning ?? null} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -63,74 +43,71 @@ function BridgeTable({
   onPath: (b: Bridge) => boolean;
 }) {
   const vocabulary = useVocabulary();
-  const [all, setAll] = useState(false);
-  const shown = all ? bridges : bridges.slice(0, BRIDGES_SHOWN);
   return (
-    <>
-      <TableFrame label={label} className="table-frame--cards">
-        <table className="table table--bridges table--cards">
-          <caption className="visually-hidden">
-            {label}: the gene it would leave, the gene it would enter, where the two lie, whether its rules allowed it,
-            and each id the two genes shared with its rule.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Leaves</th>
-              <th scope="col">Enters</th>
-              <th scope="col">Places</th>
-              <th scope="col">Allowed</th>
-              <th scope="col">Through (id: rule)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((bridge) => {
-              const places = vocabulary.placeRelations.get(bridge.places);
-              const chosen = onPath(bridge);
-              return (
-                <tr
-                  key={`${bridge.source}|${bridge.target}`}
-                  className={`${bridge.taken ? "is-taken" : "is-refused"} ${chosen ? "is-chosen" : ""}`}
-                >
-                  <td data-label="Leaves">
-                    <Mono>{nodeLabel(model, bridge.source)}</Mono>
-                  </td>
-                  <td data-label="Enters">
-                    <Mono>{nodeLabel(model, bridge.target)}</Mono>
-                    {chosen ? <span className="tag tag--best bridge-chosen">on the chosen path</span> : null}
-                  </td>
-                  <td data-label="Places">
-                    <span className="code-quiet" title={places ? prose(places) : undefined}>
-                      {spaced(bridge.places)}
-                    </span>
-                  </td>
-                  <td data-label="Allowed">
-                    <span className={`bridge-verdict bridge-verdict--${bridge.taken ? "taken" : "refused"}`}>
-                      {yesNo(bridge.taken)}
-                    </span>
-                  </td>
-                  <td data-label="Through (id: rule)">
-                    <ThroughList bridge={bridge} model={model} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </TableFrame>
-      {bridges.length > BRIDGES_SHOWN ? (
-        <p className="bridges__more">
-          <Button aria-expanded={all} onClick={() => setAll((v) => !v)}>
-            {all ? `Show the first ${BRIDGES_SHOWN}` : `Show all ${groupedInteger(bridges.length)}`}
-          </Button>
-        </p>
-      ) : null}
-    </>
+    <TableFrame label={label} className="table-frame--cards">
+      <table className="table table--bridges table--cards">
+        <caption className="visually-hidden">
+          {label}: the gene it would leave, the gene it would enter, where the two lie, whether its rules allowed it,
+          and each id the two genes shared with its rule.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Leaves</th>
+            <th scope="col">Enters</th>
+            <th scope="col">Places</th>
+            <th scope="col">Allowed</th>
+            <th scope="col">Through (id: rule)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bridges.map((bridge) => {
+            const places = vocabulary.placeRelations.get(bridge.places);
+            const chosen = onPath(bridge);
+            return (
+              <tr
+                key={`${bridge.source}|${bridge.target}`}
+                className={`${bridge.taken ? "is-taken" : "is-refused"} ${chosen ? "is-chosen" : ""}`}
+              >
+                <td data-label="Leaves">
+                  <Mono>{nodeLabel(model, bridge.source)}</Mono>
+                </td>
+                <td data-label="Enters">
+                  <Mono>{nodeLabel(model, bridge.target)}</Mono>
+                  {chosen ? <span className="tag tag--best bridge-chosen">on the chosen path</span> : null}
+                </td>
+                <td data-label="Places">
+                  <Term code={bridge.places} meaning={places ?? null} />
+                </td>
+                <td data-label="Allowed">
+                  <span className={`bridge-verdict bridge-verdict--${bridge.taken ? "taken" : "refused"}`}>
+                    {yesNo(bridge.taken)}
+                  </span>
+                </td>
+                <td data-label="Through (id: rule)">
+                  <ThroughList bridge={bridge} model={model} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </TableFrame>
   );
 }
 
-export function BridgesConsidered({ path, model, id }: { path: ExplainedPath; model: PathModel; id: string }) {
-  const [refusedOpen, setRefusedOpen] = useState(false);
-  if (!path.bridges.length) return null;
+/** The bridges the search considered, of one verdict: those it allowed (the chosen path's first), or those its rules
+ *  refused (by where their genes lie): every one, each with every id the two genes shared and its rule. */
+export function BridgesConsidered({
+  path,
+  model,
+  id,
+  verdict,
+}: {
+  path: ExplainedPath;
+  model: PathModel;
+  id: string;
+  verdict: "allowed" | "refused";
+}) {
   // The bridges of the chosen path: both genes on the path of a best answer.
   const chosenNodes = new Set(
     model.candidates
@@ -142,48 +119,34 @@ export function BridgesConsidered({ path, model, id }: { path: ExplainedPath; mo
     Number(onPath(b)) - Number(onPath(a)) ||
     naturalCompare(nodeLabel(model, a.source), nodeLabel(model, b.source)) ||
     naturalCompare(nodeLabel(model, a.target), nodeLabel(model, b.target));
-  const taken = path.bridges.filter((b) => b.taken).sort(order);
-  const refused = path.bridges.filter((b) => !b.taken).sort(order);
+  const bridges = path.bridges.filter((b) => b.taken === (verdict === "allowed")).sort(order);
+  if (!bridges.length) return null;
   // The refused by where the two genes lie, the reason a refusal most often has.
   const byPlace = new Map<string, number>();
-  for (const b of refused) byPlace.set(b.places, (byPlace.get(b.places) ?? 0) + 1);
+  for (const b of bridges) byPlace.set(b.places, (byPlace.get(b.places) ?? 0) + 1);
   return (
-    <section className="result__bridges reading-part" aria-labelledby={`${id}-bridges`}>
-      <h3 className="figure-panel__subtitle" id={`${id}-bridges`}>
-        Bridges the search considered{" "}
-        <span className="muted">
-          {path.bridges.length}: {taken.length} allowed, {refused.length} refused
-        </span>
+    <section className="result__bridges reading-part" aria-labelledby={`${id}-bridges-${verdict}`}>
+      <h3 className="visually-hidden" id={`${id}-bridges-${verdict}`}>
+        Bridges {verdict}
       </h3>
-      <p className="reading-part__lede">
-        Where Ensembl&apos;s history leads to no gene at the target release, the search may leave a gene through an id
-        it carries for another gene that carries it. Each pair of genes it considered, with every id they shared and the
-        rule that allowed or refused it: the bridges of the chosen path first, the versions of an id in their order.
-      </p>
-      {taken.length ? (
-        <BridgeTable bridges={taken} model={model} label="Bridges allowed, one row per pair of genes" onPath={onPath} />
-      ) : null}
-      {refused.length ? (
-        <div className="bridges__refused">
-          <p className="bridges__summary">
-            <strong>{refused.length} refused</strong>
-            {byPlace.size ? (
-              <span className="muted"> ({[...byPlace].map(([places, n]) => `${n} ${spaced(places)}`).join(", ")})</span>
-            ) : null}{" "}
-            <Button aria-expanded={refusedOpen} onClick={() => setRefusedOpen((v) => !v)}>
-              {refusedOpen ? "Hide the refused" : `Show the ${refused.length} refused`}
-            </Button>
-          </p>
-          {refusedOpen ? (
-            <BridgeTable
-              bridges={refused}
-              model={model}
-              label="Bridges refused, one row per pair of genes"
-              onPath={() => false}
-            />
-          ) : null}
-        </div>
-      ) : null}
+      {verdict === "allowed" ? (
+        <p className="reading-part__lede">
+          Where Ensembl&apos;s history leads to no gene at the target release, the search may leave a gene through an id
+          it carries for another gene that carries it. Each pair of genes it allowed, with every id they shared and the
+          rule that allowed it: the bridges of the chosen path first, the versions of an id in their order.
+        </p>
+      ) : (
+        <p className="reading-part__lede">
+          Each pair of genes its rules refused, by where the two lie:{" "}
+          {[...byPlace].map(([places, n]) => `${groupedInteger(n)} ${spaced(places)}`).join(", ")}.
+        </p>
+      )}
+      <BridgeTable
+        bridges={bridges}
+        model={model}
+        label={`Bridges ${verdict}, one row per pair of genes`}
+        onPath={verdict === "allowed" ? onPath : () => false}
+      />
     </section>
   );
 }

@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
-import { convertUrl, data, expectAccessible, shot, systemColoursOf, waitForResult } from "./helpers";
+import { convertUrl, data, expectAccessible, isPhone, shot, systemColoursOf, waitForResult } from "./helpers";
 
 async function showcaseOf(page: Page, organism: string): Promise<ShowcaseResponse> {
   return (await (await page.request.get(`/api/v1/organisms/${organism}/showcase`)).json()) as ShowcaseResponse;
@@ -195,7 +195,9 @@ test("a conversion from the hero: the hero gives way to the answer under the for
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Convert");
   await expect(page.locator(".page--convert .lede")).toHaveCount(0);
   await expect(page.locator(".convert-form--compact")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Edit the conversion" })).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    page.getByRole("button", { name: isPhone(info) ? /^This answer: edit/ : "Edit the conversion" }),
+  ).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("[data-result] h2").first()).toBeFocused();
   const { top, height } = await answerTop(page);
   expect(top).toBeLessThan(height * 0.6);

@@ -23,6 +23,7 @@ export type VersionResponse = Schemas["VersionResponse"];
 export type GraphVersion = Schemas["GraphVersion"];
 export type HealthResponse = Schemas["HealthResponse"];
 export type ErrorBody = Schemas["ErrorBody"];
+export type EachDatabaseResponse = Schemas["EachDatabaseResponse"];
 export type VocabularyResponse = Schemas["VocabularyResponse"];
 export type ReleasesResponse = Schemas["ReleasesResponse"];
 export type ReleaseDate = Schemas["ReleaseDate"];

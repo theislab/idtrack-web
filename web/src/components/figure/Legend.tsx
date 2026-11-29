@@ -1,7 +1,5 @@
-// A figure's legend and caption (DESIGN.md, "The figure grammar"): the legend beside the graphic it explains, each
-// entry the glyph the figure draws; the caption under it in small type, a journal's caption: its letter, what is drawn
-// and how to read it, about 75 characters a line (in two columns under a wide figure).
-import type { ReactNode } from "react";
+// A figure's legend (DESIGN.md, "The figure grammar"): beside the graphic it explains, each entry the glyph the figure
+// draws, with its name.
 import { GlyphSwatch } from "./glyphs";
 import { lightsOf, type LegendEntry } from "./legendEntries";
 
@@ -18,26 +16,5 @@ export function FigureLegend({ entries, label = "Legend of the figure" }: { entr
         </li>
       ))}
     </ul>
-  );
-}
-
-export function FigureCaption({
-  id,
-  letter,
-  wide = false,
-  className = "",
-  children,
-}: {
-  id?: string;
-  letter?: string;
-  wide?: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <figcaption id={id} className={`fig-caption${wide ? " fig-caption--wide" : ""} ${className}`}>
-      {letter ? <strong className="fig-caption__letter">{letter} </strong> : null}
-      {children}
-    </figcaption>
   );
 }

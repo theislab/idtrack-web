@@ -9,7 +9,7 @@ import type { ConversionResult, ErrorBody } from "../src/api/types";
 import { ErrorPanel } from "../src/components/ErrorPanel";
 import { ResultView } from "../src/components/ResultView";
 import { pythonFloat } from "../src/lib/numbers";
-import { splitLimitation } from "../src/lib/noTarget";
+import { limitationAt } from "../src/lib/evidence";
 import { criterionValue, prose } from "../src/lib/values";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
@@ -110,7 +110,7 @@ describe("ResultView", () => {
 
   it("reads the path in words, every candidate and step", () => {
     const result = show("homo_sapiens", "convert_tp53");
-    fireEvent.click(screen.getByRole("switch", { name: "In words" }));
+    fireEvent.click(screen.getByRole("radio", { name: "In words" }));
     const reading = screen.getByText("The path in words").closest(".reading");
     expect(reading).not.toBeNull();
     // One candidate's steps at a time, the best first: one row per step, in order.
@@ -133,15 +133,21 @@ describe("ResultView", () => {
     const result = show("sus_scrofa", "convert_reason_no_id_in_final_database");
     expect(result.no_target).toBe(true);
     const headline = document.querySelector(".answer__headline")?.textContent ?? "";
-    expect(headline).toBe(`No HGNC Symbol for the best-ranked gene at release ${result.to_release}`);
+    expect(headline).toBe(`No HGNC Symbol at release ${result.to_release}`);
     const reached = document.querySelector(".answer__reached")?.textContent ?? "";
     for (const c of result.candidates) expect(reached).toContain(c.gene);
     expect(document.querySelector(".answer__targets")).toBeNull();
-    // One statement: the idtrack reason text is not repeated as a sentence; its code is there, its meaning on focus.
+    // One statement: the headline says the absence once; neither the status nor a sentence repeats the reason or the
+    // vocabulary's definition (the reason stands on the Reading tab, its meaning on pointing at it).
     expect(document.body.textContent).not.toContain(vocabulary.reasons.get("no_id_in_final_database") ?? "-");
+    expect(document.body.textContent).not.toContain(vocabulary.statuses.get("no_target") ?? "-");
+    expect(document.querySelector(".answer__codes .hint__term")).toBeNull();
+    openTab("Reading");
     // A hint: its meaning shows on the keyboard's focus (or pointing), never on a press alone.
-    const term = document.querySelector<HTMLElement>(".answer__codes .hint__term");
-    expect(term?.textContent).toBe("no id in final database");
+    const term = [...document.querySelectorAll<HTMLElement>(".readouts .hint__term")].find(
+      (t) => t.textContent === "no id in the target database",
+    );
+    expect(term?.textContent).toBe("no id in the target database");
     if (term) fireEvent.focus(term);
     expect(document.querySelector(".hint-note")?.textContent).toContain(
       prose(vocabulary.reasons.get("no_id_in_final_database") ?? "-").replace(/`/g, ""),
@@ -164,8 +170,10 @@ describe("ResultView", () => {
     const result = show("sus_scrofa", "convert_decided_by_annotation");
     expect(result.decided_by).toBe("annotation");
     openTab(/^Decision/);
-    // The criterion's meaning and how it ranks are a press away, on the criterion named in the decision's sentence.
-    const key = document.querySelector<HTMLElement>(".decision__key.hint__term, .decision__key .hint__term");
+    // The criterion's meaning and how it ranks are on the criterion named in the decision's sentence (a hint).
+    const key = [...document.querySelectorAll<HTMLElement>(".decision__sentence .hint__term")].find(
+      (t) => t.textContent === "annotation",
+    );
     expect(key?.textContent).toBe("annotation");
     if (key) fireEvent.focus(key);
     const decision = `${document.querySelector(".decision")?.textContent ?? ""} ${document.querySelector(".hint-note")?.textContent ?? ""}`;
@@ -176,7 +184,7 @@ describe("ResultView", () => {
     const [ids, transcripts, translations] = (runnerUp ?? []).map((v) => String(-v));
     expect(decision).toContain(`external ids ${ids}, transcripts ${transcripts}, translations ${translations}`);
     expect(document.querySelector(".decision__fallback")).toBeNull();
-    expect(document.querySelector(".decision__rule")?.textContent).toBe(
+    expect(document.querySelector(".hint-note .term__rule")?.textContent.trim()).toBe(
       "annotation: more external ids, then transcripts, then translations rank first.",
     );
   });
@@ -216,7 +224,7 @@ describe("ResultView", () => {
     });
   });
 
-  it("lists every bridge the search considered, the chosen path's first and the refused on a press", () => {
+  it("lists every bridge the search considered, flat: the allowed and the refused each one fold, nothing more to press", () => {
     const entry = recordedConversions().find(
       ({ result }) => result.path?.bridges.some((b) => b.taken) && result.path.bridges.some((b) => !b.taken),
     );
@@ -225,12 +233,11 @@ describe("ResultView", () => {
     const bridges = entry.result.path.bridges;
     show(entry.entry.organism, entry.entry.name);
     openTab("Reading");
-    expand(/^The bridges the search considered/);
-    // Every list is bounded: the rest of each verdict, and every id a bridge shares, on a press.
-    const refused = bridges.filter((b) => !b.taken).length;
-    fireEvent.click(screen.getByRole("button", { name: `Show the ${refused} refused` }));
-    for (const button of screen.queryAllByRole("button", { name: /^Show all \d+$/ })) fireEvent.click(button);
-    for (const button of screen.queryAllByRole("button", { name: /^and \d+ more$/ })) fireEvent.click(button);
+    expand(/^Bridges allowed/);
+    expand(/^Bridges refused/);
+    // Nothing opens again inside either fold: every bridge and every id it shares is written.
+    for (const region of document.querySelectorAll(".result__bridges"))
+      expect(region.querySelectorAll("button[aria-expanded], details")).toHaveLength(0);
     const rows = [
       ...within(screen.getByRole("region", { name: "Bridges allowed, one row per pair of genes" })).getAllByRole("row"),
       ...within(screen.getByRole("region", { name: "Bridges refused, one row per pair of genes" })).getAllByRole("row"),
@@ -295,7 +302,7 @@ describe("ResultView", () => {
     const database = String(fixture(organism, name).query["final_database"]);
     const headline = document.querySelector(".answer__headline")?.textContent ?? "";
     expect(headline).toBe(
-      `No ${database} for ${best.length === 1 ? "the best-ranked gene" : "the genes of the best answer"} at release ${result.to_release}`,
+      `No ${database}${best.length === 1 ? "" : " for the genes of the best answer"} at release ${result.to_release}`,
     );
     // The best answer is named as such; no sentence says the other genes lack an id.
     const reached = document.querySelector(".answer__reached")?.textContent ?? "";
@@ -313,13 +320,17 @@ describe("ResultView", () => {
       expect(url.searchParams.get("to")).toBe(String(result.to_release));
       expect(url.searchParams.get("db")).toBe(database);
     }
-    // idtrack's own sentence of its limitation on splits, as the generated list holds it.
-    const limitation = document.querySelector(".answer__limitation")?.textContent ?? "";
-    expect(limitation).toContain((splitLimitation() ?? "-").replace(/`/g, ""));
+    // idtrack's limitation on splits: one link to its section of the documentation, by its title.
+    const limitation = document.querySelector<HTMLAnchorElement>(".answer__limitation a");
+    const section = limitationAt("a-split-gene-converted-to-an-external-database");
+    expect(limitation?.textContent).toContain(section?.title ?? "-");
+    expect(limitation?.getAttribute("href")).toBe(section?.href);
+    // The id of the other gene that was not looked up is singular where one is.
+    expect(box?.textContent).not.toMatch(/its id in [^.]* were/);
   });
 
   it("finds idtrack's limitation on splits in the generated list", () => {
-    expect(splitLimitation()).toMatch(/^A gene whose history splits/);
+    expect(limitationAt("a-split-gene-converted-to-an-external-database")?.title).toMatch(/split gene/);
   });
 
   it("lists the versions the graph holds for an unknown version", () => {
@@ -333,9 +344,9 @@ describe("ResultView", () => {
     const runner = result.candidates.find((c) => !c.best);
     if (!best || !runner) throw new Error("no pair");
     openTab(/^Decision/);
-    // Every folded run opens in place, so that each criterion stands in its row in idtrack's order.
-    for (const fold of [...document.querySelectorAll<HTMLButtonElement>(".compare__fold-button")])
-      fireEvent.click(fold);
+    // One fold opens the comparison, flat: each criterion stands in its row in idtrack's order, nothing folds in it.
+    fireEvent.click(screen.getByRole("button", { name: /^Criterion by criterion/ }));
+    expect(document.querySelectorAll(".decision__compare .expandable, .decision__compare details")).toHaveLength(0);
     const rows = [...document.querySelectorAll(".compare tbody tr.compare__row")];
     expect(rows).toHaveLength(vocabulary.criteria.length);
     const at = vocabulary.criteria.findIndex((c) => c.code === result.decided_by);
@@ -375,33 +386,47 @@ describe("ResultView", () => {
     show("sus_scrofa", "convert_symbol_ins");
     openTab("Record");
     expand(/^The API's answer, as sent/);
+    // Indented for reading, every value's text kept: nothing but the white space between values differs.
     const pre = document.querySelector("pre.raw");
-    expect(pre?.textContent).toBe(recorded.raw);
+    expect(JSON.parse(pre?.textContent ?? "null")).toEqual(JSON.parse(recorded.raw));
+    // Nothing in the fold opens again: no switch, no "show the whole".
+    expect(
+      document.querySelectorAll(".result__record [aria-pressed], .result__record [aria-expanded='false']"),
+    ).toHaveLength(0);
   });
 });
 
 describe("The Decision tab", () => {
-  it("makes the deciding criterion the one claim: equal criteria and those not compared fold into a row each", () => {
-    for (const [name, folds] of [
-      ["convert_decided_by_annotation", ["Criteria 1 to 8: equal"]],
-      ["convert_decided_by_own_version", ["Criteria 2 to 9: not compared"]],
-      ["convert_decided_by_score", ["Criteria 1 to 6: equal", "Criteria 8 and 9: not compared"]],
-    ] as const) {
+  it("makes the deciding criterion the one claim, with its two values; the comparison is one flat fold under it", () => {
+    for (const name of [
+      "convert_decided_by_annotation",
+      "convert_decided_by_own_version",
+      "convert_decided_by_score",
+    ]) {
       const result = show("sus_scrofa", name);
       openTab(/^Decision/);
-      const shown = [...document.querySelectorAll(".compare tbody tr.compare__row")];
-      expect(shown, name).toHaveLength(1);
-      expect(shown[0]?.className).toContain("compare__row--decides");
-      expect([...document.querySelectorAll(".compare__fold-button")].map((b) => b.textContent)).toEqual(folds);
-      // The sentence names the pair and the criterion; the values compared stand once, in the deciding row.
+      // The sentence names the pair, the criterion and the two values it compared.
       const sentence = document.querySelector(".decision__sentence")?.textContent ?? "";
       const best = result.candidates.find((c) => c.best);
+      const runner = result.candidates.find((c) => !c.best);
       const criterion = vocabulary.criteria.find((c) => c.code === result.decided_by);
-      if (!best || !criterion) throw new Error("no decision");
-      expect(sentence).not.toContain(criterionValue(criterion, best).text);
-      // What the comparison and the runner-up are is said once, a press away.
-      expect(document.querySelector(".decision__meanings")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Show what each criterion means" }));
+      if (!best || !runner || !criterion) throw new Error("no decision");
+      expect(sentence, name).toContain(` against `);
+      expect(readOut(document.querySelector(".decision__sentence")), name).toContain(
+        criterionValue(criterion, best).text,
+      );
+      // No table on the surface: one fold, "Criterion by criterion", opens it whole and flat.
+      expect(document.querySelectorAll(".compare tbody tr"), name).toHaveLength(0);
+      fireEvent.click(screen.getByRole("button", { name: /^Criterion by criterion/ }));
+      const rows = [...document.querySelectorAll(".compare tbody tr.compare__row")];
+      expect(rows, name).toHaveLength(vocabulary.criteria.length);
+      expect(
+        rows.filter((r) => r.className.includes("compare__row--decides")),
+        name,
+      ).toHaveLength(1);
+      // Nothing opens again inside it: what the comparison and the runner-up are is said in it, flat.
+      const fold = document.querySelector(".decision__compare-fold .expandable__frame");
+      expect(fold?.querySelectorAll(".expandable, details, .compare__fold-button"), name).toHaveLength(0);
       expect(document.querySelector(".decision__meanings")?.textContent).toContain(
         "The runner-up is the first candidate",
       );
@@ -414,7 +439,9 @@ describe("The Decision tab", () => {
     const best = result.candidates.find((c) => c.best);
     if (!best) throw new Error("no best");
     openTab(/^Decision/);
+    fireEvent.click(screen.getByRole("button", { name: /^Criterion by criterion/ }));
     const cell = document.querySelector(".compare__row--decides td[data-label='Best answer']");
+    expect(cell).not.toBeNull();
     const exact = criterionValue({ code: "score", meaning: null, fields: [] }, best).text;
     const shown = cell?.querySelector("[aria-hidden='true']")?.textContent ?? cell?.textContent ?? "";
     if (/\d\.\d{7,}/.test(exact)) {
@@ -423,31 +450,31 @@ describe("The Decision tab", () => {
     }
   });
 
-  it("opens a candidate's ranking, every criterion in idtrack's order; for the pair compared, what the comparison lacks", () => {
+  it("lists every candidate flat: its values in their columns, the deciding criterion's marked, nothing opens again", () => {
     const result = show("sus_scrofa", "convert_refseq_peptide_long");
-    const third = result.candidates[2];
-    if (!third) throw new Error("no third candidate");
     openTab(/^Decision/);
     openCandidates();
-    // The row's control is named for what it opens: the candidate's ranking (the tab named Record is the answer's).
-    expect(screen.queryAllByRole("button", { name: /ranking record/ })).toHaveLength(0);
-    const toggle = screen.getAllByRole("button", { name: /^Show the ranking of candidate 3,/ })[0];
-    if (!toggle) throw new Error("no toggle");
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    const items = [...document.querySelectorAll(".record__grid:not(.record__grid--more) .record__item")];
-    expect(items.map((i) => readOut(i.querySelector("dd")))).toEqual(
-      vocabulary.criteria.map((c) => criterionValue(c, third).text),
-    );
-    fireEvent.click(toggle);
-    // The best answer's ranking holds only the fields the comparison above does not set side by side.
-    const first = screen.getAllByRole("button", { name: /^Show the ranking of candidate 1,/ })[0];
-    if (!first) throw new Error("no toggle");
-    fireEvent.click(first);
-    const record = document.querySelector(".cand__detail .record")?.textContent ?? "";
-    expect(record).toContain("name authority");
-    expect(record).toContain("final path");
-    expect(document.querySelectorAll(".cand__detail .record__n")).toHaveLength(0);
+    const table = document.querySelector("table.table--candidates");
+    expect(table).toBeTruthy();
+    if (!table) return;
+    // Nothing inside the fold of the candidates opens again: no ranking toggle, no fold, no detail row.
+    expect(table.querySelectorAll("[aria-expanded], details, .cand__detail")).toHaveLength(0);
+    const rows = [...table.querySelectorAll("tbody tr")];
+    expect(rows.length).toBeGreaterThan(0);
+    rows.forEach((row, i) => {
+      const c = result.candidates[i];
+      if (!c) return;
+      const cell = (label: string) => row.querySelector(`td[data-label="${label}"]`)?.textContent ?? "";
+      expect(cell("Entry gene")).toBe(c.entry_gene);
+      expect(cell("History steps")).toBe(String(c.history_steps));
+      expect(cell("Unscored steps")).toBe(String(c.unscored_steps));
+    });
+    // The deciding criterion's column holds each candidate's value of it, in the words of the comparison.
+    const decider = vocabulary.criteria.find((c) => c.code === result.decided_by);
+    if (decider && result.decided_by !== "score") {
+      const cells = [...table.querySelectorAll("tbody td.is-decided")].map((td) => readOut(td));
+      expect(cells.slice(0, 3)).toEqual(result.candidates.slice(0, 3).map((c) => criterionValue(decider, c).text));
+    }
   });
 });
 

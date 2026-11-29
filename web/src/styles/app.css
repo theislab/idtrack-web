@@ -595,11 +595,9 @@ code {
 }
 
 /* On a touch screen every small press has a finger's hit area (44 by 44 px at least), an inset of its own box that
-   changes nothing of its look: the answer's Edit, its link of no caution, the consent bar's Details, the masthead's
-   round buttons. */
+   changes nothing of its look: the answer's Edit, the consent bar's Details, the masthead's round buttons. */
 @media (pointer: coarse) {
   .answer__edit,
-  .answer__no-caution,
   .consent__link,
   .mast__palette,
   .theme-button {
@@ -607,7 +605,6 @@ code {
   }
 
   .answer__edit::after,
-  .answer__no-caution::after,
   .consent__link::after,
   .mast__palette::after,
   .theme-button::after {
@@ -1096,6 +1093,8 @@ code {
    site's one sign of a wait is the pen on the masthead's hairline (lib/pending.ts). */
 .skeleton {
   display: block;
+  width: 100%;
+  height: 14px;
   box-shadow: inset 0 -1px var(--line);
 }
 

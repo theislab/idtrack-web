@@ -10,15 +10,15 @@ import { api } from "../api/client";
 import { assemblyNames, assemblyText } from "../lib/pathReading";
 import { useRequest } from "../lib/useRequest";
 import { Bands, ReleaseTicks } from "./figure/axis";
-import { GeneBar, StepGlyph } from "./figure/glyphs";
-import { FigureCaption } from "./figure/Legend";
-import { CaptionMore } from "./v2/CaptionMore";
+import { Mark } from "./path/marks";
+import { lifeSwatch, markSwatch, threadSwatch } from "./path/lifeKey";
+import { ruleSpan } from "./figure/gutter";
 import { assemblyBands, releaseScale } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
 import { Plate } from "./figure/Plate";
-import { usePhone } from "../lib/usePhone";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Mono } from "./ui";
+import { databaseLabel } from "../lib/databases";
 
 /** The genes of a life drawn at most (an identifier that named more is said by count). */
 const LIFE_GENES = 3;
@@ -48,6 +48,16 @@ function placeAt(node: PathNode, release: number): { region: string; reference: 
   return place ? { region: place.region, reference: place.reference } : null;
 }
 
+/** A chromosome's name as Ensembl writes it: a number, or a sex chromosome or the mitochondrion's letters. */
+const CHROMOSOME = /^(\d+[A-Z]?|X|Y|W|Z|MT)$/;
+
+/** Where a gene lies, in words: a chromosome of the reference sequence by its name ("chromosome 5"), another region
+ *  of the reference by its name, a region outside it (a patch, a haplotype) said so. */
+function placeWords(place: { region: string; reference: boolean }): string {
+  if (!place.reference) return `on ${place.region}, outside the reference sequence`;
+  return CHROMOSOME.test(place.region) ? `on chromosome ${place.region}` : `on ${place.region}`;
+}
+
 function Names({ organism, gene, release }: { organism: string; gene: string; release: number }) {
   const names = useRequest(`names-of:${organism}:${gene}:${release}`, (signal, fresh) =>
     api.namesOf(organism, gene, release, { signal, fresh }),
@@ -61,7 +71,7 @@ function Names({ organism, gene, release }: { organism: string; gene: string; re
       {matches.map((m, i) => (
         <span key={`${m.database}|${m.name}`}>
           {i ? ", " : ""}
-          <Mono strong>{m.name}</Mono> <span className="muted">({m.database})</span>
+          <Mono strong>{m.name}</Mono> <span className="muted">in {databaseLabel(m.database)}</span>
         </span>
       ))}
     </>
@@ -92,112 +102,148 @@ export function RetiredLife({ result, description }: { result: ConversionResult;
   const shown = genes.slice(0, LIFE_GENES);
   const names = assemblyNames(description.assemblies);
   const bands = assemblyBands(description);
-  const gutter = width >= 640 ? 190 : 0;
-  const x0 = gutter + 8;
-  const x1 = Math.max(x0 + 40, width - 16);
-  const scale = releaseScale(description.releases, x0, x1);
+  // The one place of the rule (`ruleSpan`): the gene's name in the gutter before it, edge to edge on a phone.
+  const span = ruleSpan(width);
+  const gutter = span.gutter;
+  // The releases inset by a mark's half width, so that a mark at the first or last release stands whole on the plate.
+  const scale = releaseScale(description.releases, span.x0 + MARK_INSET, span.x1 - MARK_INSET);
   const rows = shown.length;
   const axisY = TOP + rows * ROW + 6;
-  // The release asked is named on a row of its own under the axis, clear of the bands' names and the axis's labels.
-  const height = axisY + 50;
+  // The rule's numbers under the axis (the release asked is named by the Key).
+  const height = axisY + 30;
   const to = result.to_release;
   const back = to < release;
-  return (
-    <figure className="life" aria-labelledby={`life-${read}`}>
-      <p className="life__words" id={`life-${read}`}>
-        At release <Mono>{release}</Mono>, <Mono>{result.query_id}</Mono>{" "}
-        {genes.length === 1 ? "is the gene" : `names ${genes.length} genes`}
-        {genes.length > LIFE_GENES ? ` (the first ${LIFE_GENES} drawn)` : ""}:
-      </p>
-      <ul className="life__genes">
-        {shown.map((node) => {
-          // The end of the gene's life in the direction asked: its first release for a walk back in time, its last
-          // for a walk forward; and where it lies at the release read.
-          const end = back ? firstOf(node.active) : lastOf(node.active);
-          const assemblies = node.assemblies.map((a) => assemblyText(a, names));
-          const place = placeAt(node, release);
-          return (
-            <li key={node.id}>
-              <Mono strong>{node.label}</Mono>, at releases <Mono>{lifeText(node.active)}</Mono>
-              {assemblies.length ? ` (${assemblies.join(", ")})` : ""}
-              {place ? (
-                <>
-                  , on <Mono>{place.region}</Mono>
-                  {place.reference ? "" : ", outside the reference sequence"}
-                </>
-              ) : null}
-              {end !== null && (back ? end > to : end < to) ? (
-                <>
-                  ; its {back ? "first" : "last"} release is <Mono>{end}</Mono>
-                </>
-              ) : null}
-              ; <Names organism={organism} gene={node.id} release={release} />.
-            </li>
-          );
-        })}
-      </ul>
-      <div className="life__figure fig" ref={ref}>
-        {width > 0 ? (
-          <svg
-            width={width}
-            height={height}
-            role="img"
-            aria-label={`The releases at which each gene exists, ${shown.map((n) => `${n.label}: ${lifeText(n.active)}`).join("; ")}; read at ${release}, asked at ${to}.`}
-          >
-            <Bands bands={bands} scale={scale} top={0} bottom={axisY} labelY={13} />
-            {shown.map((node, i) => {
-              const y = TOP + i * ROW + ROW / 2;
-              const end = back ? firstOf(node.active) : lastOf(node.active);
-              const cap = end === null ? null : back ? end - 0.5 : end + 0.5;
-              return (
-                <g key={node.id}>
-                  {gutter ? (
-                    <text className="fig-text life__label" x={gutter} y={y + 4} textAnchor="end">
-                      {node.label}
-                    </text>
-                  ) : null}
-                  {node.active.map(([a, b], j) => (
-                    <GeneBar key={j} x0={scale.x(a - 0.5) + 1} x1={scale.x((b ?? scale.last) + 0.5) - 1} y={y} />
-                  ))}
-                  {cap !== null ? (
-                    <line className="life__cap" x1={scale.x(cap)} x2={scale.x(cap)} y1={y - 8} y2={y + 8} />
-                  ) : null}
-                  <StepGlyph glyph="form" x={scale.x(release)} y={y} strong />
-                </g>
-              );
-            })}
-            <line className="life__target" x1={scale.x(to)} x2={scale.x(to)} y1={TOP - 4} y2={axisY + 32} />
-            <text
-              className="fig-text life__target-label"
-              x={scale.x(to)}
-              y={axisY + 44}
-              textAnchor={scale.x(to) > width / 2 ? "end" : "start"}
-            >
-              asked: {to}, no gene
-            </text>
-            <ReleaseTicks scale={scale} y={axisY} releases={description.releases} bounds={[0, width]} />
-          </svg>
+  const gene = (node: PathNode) => {
+    // The end of the gene's life in the direction asked (its first release for a walk back in time, its last for a
+    // walk forward), where it lies at the release read, and its names there: one line of facts.
+    const end = back ? firstOf(node.active) : lastOf(node.active);
+    const assemblies = node.assemblies.map((a) => assemblyText(a, names));
+    const place = placeAt(node, release);
+    return (
+      <>
+        active at releases <Mono>{lifeText(node.active)}</Mono>
+        {assemblies.length ? ` on ${assemblies.join(", ")}` : ""}
+        {place ? `, ${placeWords(place)}` : ""}
+        {end !== null && (back ? end > to : end < to) ? (
+          <>
+            ; its {back ? "first" : "last"} release is <Mono>{end}</Mono>
+          </>
         ) : null}
-      </div>
-      <FigureCaption>
-        <CaptionMore
-          lead={
-            <>
-              {`Each gene is a bar over the releases at which it exists, capped at its ${back ? "first" : "last"} release (the end a walk ${back ? "back in time" : "forward"} meets); the open circle is the release read (${release}), the line the release asked (${to}).`}
-            </>
-          }
-        >
-          The releases are those of the identifier converted at release {release} with its path (each gene&apos;s{" "}
-          <Mono>active</Mono> releases); the names, <Mono>/names-of</Mono> at release {release}
-          {genes.length > LIFE_GENES ? `; ${genes.length - LIFE_GENES} more genes are in that conversion` : ""}.
-        </CaptionMore>
-      </FigureCaption>
-    </figure>
+        ; <Names organism={organism} gene={node.id} release={release} />.
+      </>
+    );
+  };
+  const one = shown.length === 1 && genes.length === 1 ? shown[0] : undefined;
+  return (
+    <div className="life">
+      {one ? (
+        <p className="life__words">
+          At release <Mono>{release}</Mono>, <Mono>{one.label}</Mono> is a gene {gene(one)}
+        </p>
+      ) : (
+        <>
+          <p className="life__words">
+            At release <Mono>{release}</Mono>, <Mono>{result.query_id}</Mono> names {genes.length} genes
+            {genes.length > LIFE_GENES ? `, the first ${LIFE_GENES} drawn` : ""}:
+          </p>
+          <ul className="life__genes">
+            {shown.map((node) => (
+              <li key={node.id}>
+                <Mono strong>{node.label}</Mono>, {gene(node)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <Plate
+        claim={
+          <>
+            <span className="mono">
+              <bdi>{result.query_id}</bdi>
+            </span>{" "}
+            over the releases at which it exists, and the release asked
+          </>
+        }
+        request={`GET /api/v1/organisms/${organism}/convert?identifier=${read}&from_release=${String(release)}&to_release=${String(release)}&explain=true&allow_bridges=false`}
+        summary={`The releases at which each gene exists, ${shown.map((n) => `${n.label}: ${lifeText(n.active)}`).join("; ")}; read at ${String(release)}, asked at ${String(to)}.`}
+        legend={[
+          { key: "gene", swatch: threadSwatch(), text: "A gene, over the releases at which it exists" },
+          {
+            key: "cap",
+            swatch: lifeSwatch(
+              <>
+                <path className="pd-thread" d="M2,8H15" />
+                <path className="pd-thread life__cap" d="M15,2V14" />
+              </>,
+            ),
+            text: back
+              ? "Its first release: where a walk back in time ends"
+              : "Its last release: where a walk forward ends",
+          },
+          { key: "form", glyph: "form", swatch: markSwatch("read"), text: `The release read, ${String(release)}` },
+          {
+            key: "asked",
+            glyph: "final",
+            swatch: markSwatch("no-answer", { thread: false }),
+            text: `The release asked, ${String(to)}: no gene there`,
+          },
+        ]}
+        more={
+          <>
+            The releases are those of the identifier converted at release {release} with its path (each gene&apos;s{" "}
+            <Mono>active</Mono> releases); the names, <Mono>/names-of</Mono> at release {release}
+            {genes.length > LIFE_GENES ? `; ${genes.length - LIFE_GENES} more genes are in that conversion` : ""}.
+          </>
+        }
+      >
+        <div className="life__figure fig" ref={ref}>
+          {width > 0 ? (
+            <svg className="pd pd--row" width={width} height={height} aria-hidden="true" focusable="false">
+              {/* The assemblies by name alone: the rule under them writes their releases. */}
+              <Bands bands={bands} scale={scale} top={0} bottom={axisY} labelY={13} ranges={false} />
+              {shown.map((node, i) => {
+                const y = TOP + i * ROW + ROW / 2;
+                const end = back ? firstOf(node.active) : lastOf(node.active);
+                const cap = end === null ? null : back ? end - 0.5 : end + 0.5;
+                return (
+                  <g key={node.id}>
+                    {gutter ? (
+                      <text className="fig-text life__label" x={gutter - 12} y={y + 4} textAnchor="end">
+                        {node.label}
+                      </text>
+                    ) : null}
+                    {node.active.map(([a, b], j) => (
+                      <path
+                        key={j}
+                        className="pd-thread"
+                        d={`M${String(scale.x(a - 0.5) + 1)},${String(y)}H${String(scale.x((b ?? scale.last) + 0.5) - 1)}`}
+                      />
+                    ))}
+                    {cap !== null ? (
+                      <path
+                        className="pd-thread life__cap"
+                        d={`M${String(scale.x(cap))},${String(y - 6)}V${String(y + 6)}`}
+                      />
+                    ) : null}
+                    <Mark kind="read" x={scale.x(release)} y={y} scale="row" />
+                    <Mark kind="no-answer" x={scale.x(to)} y={y} scale="row" />
+                  </g>
+                );
+              })}
+              <ReleaseTicks scale={scale} y={axisY} releases={description.releases} bounds={[0, width]} />
+            </svg>
+          ) : null}
+        </div>
+      </Plate>
+    </div>
   );
 }
 
-/** The room of the thread of one gene: its gutter (the name) and the height of its drawing, px. */
-const THREAD_GUTTER = 200;
+/** How far the first and last release stand inside the rule's ends: half the widest mark at row size (the read's ring,
+ *  the answer's square), px. */
+const MARK_INSET = 5;
+
+/** The height of the thread of one gene and its line, px. */
 const THREAD_HEIGHT = 58;
 const THREAD_Y = 42;
 
@@ -232,9 +278,10 @@ export function GeneThread({
   const lineage = useRequest(`lineage:${organism}:${stable}`, (signal, fresh) =>
     api.lineageOf(organism, stable, { signal, fresh }),
   );
-  const phone = usePhone();
   const { ref, width: measured } = useWidth<HTMLDivElement>(1232);
-  const plotW = Math.max(96, Math.max(240, measured) - (phone ? 0 : THREAD_GUTTER));
+  // The one place of the rule (`ruleSpan`): the gene's id in the gutter, edge to edge on a phone.
+  const gutter = ruleSpan(Math.max(240, measured)).gutter;
+  const plotW = Math.max(96, Math.max(240, measured) - gutter);
   const years = useYearRow(description.releases, plotW);
   if (lineage.state === "failed") return <>{fallback}</>;
   if (lineage.state !== "done") return <div className="gene-thread gene-thread--waiting" ref={ref} />;
@@ -244,8 +291,8 @@ export function GeneThread({
   const runs = (family.active[index] ?? []).map((run): [number, number] => [run[0] ?? 0, run[run.length - 1] ?? 0]);
   const versions = family.versions[index] ?? [];
   const width = Math.max(240, measured);
-  const left = phone ? 0 : THREAD_GUTTER;
-  const scale = releaseScale(description.releases, 6, plotW - 6);
+  const left = gutter;
+  const scale = releaseScale(description.releases, MARK_INSET, plotW - MARK_INSET);
   const half = scale.step / 2;
   const at = result.from_release ?? result.to_release;
   const external = read.length > 0;
@@ -262,11 +309,32 @@ export function GeneThread({
         request={`GET /api/v1/organisms/${organism}/lineages?id=${stable}`}
         summary={summary}
         legend={[
-          { key: "thread", glyph: "gene-thin", text: "The gene over the releases a version of it is active at" },
-          { key: "version", glyph: "version", text: "A new version of it" },
-          { key: "form", glyph: "form", text: "The release the identifier is read and answered at" },
+          { key: "thread", swatch: threadSwatch(), text: "The gene over the releases a version of it is active at" },
+          ...(versions.length
+            ? [
+                {
+                  key: "version",
+                  glyph: "version" as const,
+                  swatch: markSwatch("version"),
+                  text: "A new version of it",
+                },
+              ]
+            : []),
+          {
+            key: "form",
+            glyph: "form",
+            swatch: markSwatch("read"),
+            text: "The release the identifier is read and answered at",
+          },
           ...(external
-            ? [{ key: "read", glyph: "read" as const, text: "The identifier, an id of another database" }]
+            ? [
+                {
+                  key: "read",
+                  glyph: "read" as const,
+                  swatch: markSwatch("read-external", { thread: false }),
+                  text: "The identifier, an id of another database",
+                },
+              ]
             : []),
         ]}
         rule={
@@ -283,7 +351,7 @@ export function GeneThread({
             <span className="gene-thread__kind">Ensembl gene</span>
           </p>
           <svg
-            className="gene-thread__svg"
+            className="gene-thread__svg pd pd--row"
             width={plotW}
             height={THREAD_HEIGHT}
             viewBox={`0 0 ${String(plotW)} ${String(THREAD_HEIGHT)}`}
@@ -291,25 +359,22 @@ export function GeneThread({
             focusable="false"
           >
             {runs.map(([a, b]) => (
-              <line
+              <path
                 key={`${a}-${b}`}
-                className="gene-thread__line"
+                className="pd-thread gene-thread__line"
                 data-run={`${a}-${b}`}
-                x1={scale.x(a) - half}
-                x2={scale.x(b) + half}
-                y1={THREAD_Y}
-                y2={THREAD_Y}
+                d={`M${String(scale.x(a) - half)},${String(THREAD_Y)}H${String(scale.x(b) + half)}`}
               />
             ))}
             {versions.map((r) => (
               <g key={r} className="gene-thread__version" data-release={r}>
-                <StepGlyph glyph="version" x={scale.x(r) - half} y={THREAD_Y} size="thin" />
+                <Mark kind="version" x={scale.x(r) - half} y={THREAD_Y} scale="row" />
               </g>
             ))}
             {external ? (
               <g className="gene-thread__read">
-                <line className="gene-thread__crossing" x1={scale.x(at)} x2={scale.x(at)} y1={14} y2={THREAD_Y - 5} />
-                <StepGlyph glyph="read" x={scale.x(at)} y={12} size="thin" />
+                <path className="pd-loose" d={`M${String(scale.x(at))},${String(15)}V${String(THREAD_Y - 4)}`} />
+                <Mark kind="read-external" x={scale.x(at)} y={12} scale="row" />
                 <text
                   className="fig-text gene-thread__label"
                   x={scale.x(at) + (scale.x(at) > plotW - 120 ? -9 : 9)}
@@ -321,7 +386,7 @@ export function GeneThread({
               </g>
             ) : null}
             <g className="gene-thread__at">
-              <StepGlyph glyph="form" x={scale.x(at)} y={THREAD_Y} size="thin" />
+              <Mark kind="read" x={scale.x(at)} y={THREAD_Y} scale="row" />
             </g>
           </svg>
         </div>

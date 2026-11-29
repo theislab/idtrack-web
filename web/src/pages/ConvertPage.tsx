@@ -23,6 +23,7 @@ import { useCaseTour } from "../lib/home/caseTour";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { ResultSkeleton } from "../components/ResultSkeleton";
+import { PathFrameHolder } from "../components/PathFrame";
 import { SettingsLine } from "../components/SettingsLine";
 import { settingPieces } from "../lib/settingWords";
 import { Button, Field, Select, Switch, TextInput } from "../components/ui";
@@ -113,18 +114,35 @@ export function ConvertPage() {
   const idle = !parameters.identifier;
   return (
     <div className={`page page--convert${idle ? " page--hero" : " page--answer"}`}>
-      {idle && !current ? <ConvertEmpty form={null} /> : null}
-      {!idle && !current ? <ConvertTitle /> : null}
-      {current ? (
-        <ConvertForOrganism
-          key={current.organism}
-          description={current}
-          parameters={parameters}
-          linkedGraph={location.search.get("graph")}
-          wrongSwitch={badSwitch(location.search)}
-        />
-      ) : null}
+      {/* The answer's one drawing frame, kept from the first commit through the wait to the drawing (PathFrame.tsx). */}
+      <PathFrameHolder>
+        {idle && !current ? <ConvertEmpty form={null} /> : null}
+        {!idle && !current ? <AnswerFrame /> : null}
+        {current ? (
+          <ConvertForOrganism
+            key={current.organism}
+            description={current}
+            parameters={parameters}
+            linkedGraph={location.search.get("graph")}
+            wrongSwitch={badSwitch(location.search)}
+          />
+        ) : null}
+      </PathFrameHolder>
     </div>
+  );
+}
+
+/** An answer's page before the server's graphs are known, as its frame draws it without script (src/prerender.tsx):
+ *  the title, and the verdict's skeleton in the answer's place, its query a bar (the frame is drawn before any address
+ *  is read), so that the answer's first frame finds its place held. */
+function AnswerFrame() {
+  return (
+    <>
+      <ConvertTitle />
+      <section className="result-area" aria-busy="true" aria-label="The conversion">
+        <ResultSkeleton description={null} />
+      </section>
+    </>
   );
 }
 
@@ -287,6 +305,17 @@ function ConvertForOrganism({
     tourCase: tour.place !== null && tour.settled,
   });
   useHeldHeight(area, shown.stale);
+  const cancel = () => {
+    setCancelled(key);
+    announce(`The conversion of ${parameters.identifier} was cancelled.`);
+  };
+  const staleTour = waitingTour(
+    [shown.stale, result.state === "loading"],
+    key,
+    parameters.identifier,
+    cancel,
+    tourLine,
+  );
   // Before a conversion, the hero with the form in it; then the form in one row over the answer (also over a refusal of
   // the address or a cancelled conversion, which send nothing).
   if (result.state === "idle" && !notRelease && !yearAsked && !wrongSwitch && !isCancelled)
@@ -384,19 +413,16 @@ function ConvertForOrganism({
             </div>
           </div>
         ) : null}
-        {result.state === "loading" ? (
-          <>
-            <Waiting
-              identifier={parameters.identifier}
-              onCancel={() => {
-                setCancelled(key);
-                announce(`The conversion of ${parameters.identifier} was cancelled.`);
-              }}
-            />
-            {shown.stale ? null : (
-              <ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} edit={edit} />
+        {result.state === "loading" && !shown.stale ? (
+          <ResultSkeleton
+            description={description}
+            identifier={parameters.identifier}
+            asked={asked}
+            edit={edit}
+            status={(bar) => (
+              <WaitingLine key={key} identifier={parameters.identifier} onCancel={cancel} before={bar} />
             )}
-          </>
+          />
         ) : null}
         {result.state === "failed" ? (
           <ErrorPanel
@@ -424,7 +450,7 @@ function ConvertForOrganism({
             stale={shown.stale}
             asked={asked}
             edit={edit}
-            tour={tourLine}
+            tour={staleTour}
             description={description}
             linkedGraph={linkedGraph}
             skeleton={
@@ -688,13 +714,14 @@ function AskedLine({ parameters }: { parameters: ConvertParameters }) {
   );
 }
 
-/** Edit: the first of the verdict's quiet actions; it unfolds the form above the verdict ("/" too). */
+/** Edit: the first of the verdict's quiet actions; it unfolds the form above the verdict ("/" too, shown after its
+ *  word from 1280 px). */
 function EditButton({ formId }: { formId: string }) {
   const { editing, toggle: onEdit } = use(EditContext);
   return (
     <button
       type="button"
-      className="answer__edit"
+      className="button button--secondary answer__edit"
       aria-expanded={editing}
       aria-controls={editing ? formId : undefined}
       aria-keyshortcuts="/"
@@ -702,36 +729,78 @@ function EditButton({ formId }: { formId: string }) {
     >
       <span className="answer__edit-word">{editing ? "Close" : "Edit"}</span>
       <span className="visually-hidden"> the conversion</span>
+      <kbd className="answer__kbd" aria-hidden="true">
+        /
+      </kbd>
     </button>
   );
 }
 
-/** A conversion on its way: after a moment, what is being asked and for how long, with a way to stop it. */
-function Waiting({ identifier, onCancel }: { identifier: string; onCancel: () => void }) {
-  const [seconds, setSeconds] = useState(0);
+/** How long a conversion is on its way before its line says so. */
+const WAIT_SAID_MS = 2000;
+
+/** A conversion on its way: after a moment, one quiet line in the verdict's status row that it takes longer than
+ *  usual, with a way to stop it; no number counts (the masthead's wait is the sign that it runs). Until then the row
+ *  shows what it held (`before`: the skeleton's status bar, or over the last case the case tour), so the line takes a
+ *  room held from the start of the wait and moves nothing; it comes in by opacity. */
+/** Over the last case's answer, dimmed while the next is on its way (`stale` and `loading`), the tour's row says a long
+ *  wait in its place; else the tour's row itself. */
+function waitingTour(
+  [stale, loading]: [boolean, boolean],
+  key: string | null,
+  identifier: string,
+  onCancel: () => void,
+  tour: ReactNode,
+): ReactNode {
+  if (!stale || !loading) return tour;
+  return (
+    <WaitingLine
+      key={key}
+      identifier={identifier}
+      onCancel={onCancel}
+      before={tour}
+      className="answer__waiting--tour"
+    />
+  );
+}
+
+/** @internal exported for its test */
+export function WaitingLine({
+  identifier,
+  onCancel,
+  before,
+  className = "",
+}: {
+  identifier: string;
+  onCancel: () => void;
+  before: ReactNode;
+  className?: string;
+}) {
+  const [said, setSaid] = useState(false);
   useEffect(() => {
-    const started = Date.now();
-    const timer = window.setInterval(() => {
-      setSeconds(Math.floor((Date.now() - started) / 1000));
-    }, 500);
+    const timer = window.setTimeout(() => {
+      setSaid(true);
+    }, WAIT_SAID_MS);
     return () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
   }, []);
-  if (seconds < 2) return null;
   return (
-    <div className="notice convert-waiting">
-      <p>
-        Converting{" "}
-        <span className="mono">
-          <bdi>{identifier}</bdi>
-        </span>
-        … <span className="mono">{seconds}</span> s. A large answer or a busy server takes longer; the server&apos;s
-        load is in the masthead.
-      </p>
-      <div className="notice__actions">
-        <Button onClick={onCancel}>Cancel</Button>
-      </div>
+    <div className={`answer__waiting ${className}`}>
+      {said ? (
+        <p className="answer__waiting-line" role="status">
+          Converting{" "}
+          <span className="mono">
+            <bdi>{identifier}</bdi>
+          </span>{" "}
+          takes longer than usual.{" "}
+          <Button className="answer__waiting-cancel" onClick={onCancel}>
+            Cancel
+          </Button>
+        </p>
+      ) : (
+        before
+      )}
     </div>
   );
 }
@@ -862,10 +931,11 @@ function ConvertForm({
   const setExplain = (v: boolean) => {
     setField("explain", v);
   };
-  // Every setting folds under one line that says them all, one press away from their fields (the releases, the
-  // databases, bridges and the path); they open by themselves where a value of them is refused.
+  // In the hero every setting folds under one line that says them all, one press away from their fields (the releases,
+  // the databases, bridges and the path); they open by themselves where a value of them is refused. Over an answer the
+  // form is what Edit's press revealed: its settings stand open, flat (nothing in it opens again).
   const settingsId = useId();
-  const [settingsOpen, setSettingsOpen] = useState(() => reveal);
+  const [settingsOpen, setSettingsOpen] = useState(() => reveal || !hero);
   const [revealed, setRevealed] = useState(reveal);
   if (reveal !== revealed) {
     setRevealed(reveal);
@@ -1083,29 +1153,31 @@ function ConvertForm({
             <RangeNote description={description} fromRelease={fromRelease} toRelease={toRelease} />
           </div>
         </div>
-        <SettingsLine
-          className="convert-form__settings-toggle"
-          pieces={settingPieces(
-            {
-              from: fromRelease,
-              to: toRelease,
-              snapshot: description.snapshot_release,
-              releases: description.releases,
-              dates,
-              finalDatabase: finalDatabase || null,
-              fromDatabase: fromDatabase || null,
-              allowBridges,
-              many: false,
-              paths: explain ? null : "none",
-            },
-            true,
-          )}
-          expanded={settingsOpen}
-          controls={settingsId}
-          onPress={() => {
-            setSettingsOpen((o) => !o);
-          }}
-        />
+        {hero ? (
+          <SettingsLine
+            className="convert-form__settings-toggle"
+            pieces={settingPieces(
+              {
+                from: fromRelease,
+                to: toRelease,
+                snapshot: description.snapshot_release,
+                releases: description.releases,
+                dates,
+                finalDatabase: finalDatabase || null,
+                fromDatabase: fromDatabase || null,
+                allowBridges,
+                many: false,
+                paths: explain ? null : "none",
+              },
+              true,
+            )}
+            expanded={settingsOpen}
+            controls={settingsId}
+            onPress={() => {
+              setSettingsOpen((o) => !o);
+            }}
+          />
+        ) : null}
         <Button type="submit" variant={answered && !changed ? "secondary" : "primary"} className="convert-form__go">
           Convert
         </Button>

@@ -1,23 +1,23 @@
-// Panel d of a result: the decision (the best answer and the runner-up compared criterion by criterion in idtrack's
-// order, the criteria that compared equal and those not compared each folded into one row, the deciding criterion the
-// one claim) and every candidate, ranked, folded under the comparison, each with its ranking on request.
-import { startTransition, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+// Panel d of a result: the decision (the best answer and the runner-up, decided by one criterion, its two values in the
+// sentence; the comparison criterion by criterion in IDTrack's order one flat fold away) and every candidate, ranked,
+// one flat fold away: each row its values, the deciding criterion's column marked, and for the first ranks a button
+// that draws it strong on the path. Nothing in a fold opens again.
+import { startTransition, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Candidate, ConversionResult } from "../api/types";
 import { databaseLabel } from "../lib/databases";
 import type { Highlight } from "../lib/highlight";
 import { groupedInteger } from "../lib/numbers";
 import type { Decision } from "../lib/pathModel";
-import { ABSENT, criterionValue, firstWords, yesNo } from "../lib/values";
+import { ABSENT, criterionValue } from "../lib/values";
 import { criterionOf, spaced, type Criterion } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { RECORD, SUCCESSOR_CRITERIA } from "../lib/resultWords";
-import { IdMenu, SymbolOf, type IdContext } from "./IdMenu";
+import { PlainId, SymbolOf, type IdContext } from "./Identifier";
 import { CriterionTerm, CriterionValue, ScoreValue, Term } from "./ResultParts";
 import { usePhone } from "../lib/usePhone";
 import { navigate } from "../lib/router";
-import { Button, Mono, Prose, TableFrame } from "./ui";
+import { Button, Mono, TableFrame } from "./ui";
 import { Expandable } from "./v2/Expandable";
-import { FoldChevron } from "./v2/fold";
 import { HoverCard } from "./v2/HoverCard";
 
 /** The candidates of the first ranks that every drawing of the path holds (a phone's drawing holds four): each of them
@@ -36,60 +36,26 @@ function showPath() {
  *  or unknown (the api's vocabulary lacks the deciding criterion). */
 type CompareState = "equal" | "decides" | "after" | "unknown";
 
-/** The criteria in IDTrack's order as runs of one state: a run of two or more equal or not compared criteria is folded
- *  into one row; a single criterion is its own row. */
-function compareRuns(
-  criteria: readonly Criterion[],
-  at: number,
-): { state: CompareState; items: [Criterion, number][] }[] {
-  const runs: { state: CompareState; items: [Criterion, number][] }[] = [];
-  criteria.forEach((c, i) => {
-    const state: CompareState = at < 0 ? "unknown" : i < at ? "equal" : i === at ? "decides" : "after";
-    const last = runs[runs.length - 1];
-    if (last?.state === state && state !== "decides") last.items.push([c, i]);
-    else runs.push({ state, items: [[c, i]] });
-  });
-  return runs;
-}
-
-/** The words of a folded run: "Criteria 1 to 6: equal", "Criteria 8 and 9: not compared". */
-function runWords(state: CompareState, items: readonly [Criterion, number][]): string {
-  const first = (items[0]?.[1] ?? 0) + 1;
-  const last = (items[items.length - 1]?.[1] ?? 0) + 1;
-  const span = items.length === 2 ? `${first} and ${last}` : `${first} to ${last}`;
-  return `Criteria ${span}: ${state === "equal" ? "equal" : state === "after" ? "not compared" : "not placed"}`;
-}
-
-/** One criterion's row of the comparison: its number, its name (its meaning beside it while the meanings are shown),
- *  the two values, and how it stood. */
+/** One criterion's row of the comparison: its number, its name (its meaning on pointing at it), the two values, and
+ *  how it stood. */
 function CompareRow({
   c,
   i,
   state,
   best,
   runner,
-  meanings,
-  id,
 }: {
   c: Criterion;
   i: number;
   state: CompareState;
   best: Candidate;
   runner: Candidate;
-  meanings: boolean;
-  /** The id a folded run's button controls (its first row). */
-  id?: string | undefined;
 }) {
   return (
-    <tr className={`compare__row compare__row--${state}`} id={id}>
+    <tr className={`compare__row compare__row--${state}`}>
       <td className="compare__n mono">{i + 1}</td>
       <th scope="row" className="compare__criterion">
-        {state === "decides" ? spaced(c.code) : <CriterionTerm criterion={c} />}
-        {meanings && c.meaning ? (
-          <span className="compare__meaning">
-            <Prose text={c.meaning} />
-          </span>
-        ) : null}
+        <CriterionTerm criterion={c} />
       </th>
       <td data-label="Best answer">
         <CriterionValue criterion={c} candidate={best} />
@@ -112,74 +78,14 @@ function CompareRow({
   );
 }
 
-/** A run of criteria of one state: a single criterion as its row; two or more folded into one row that names the run
- *  ("Criteria 1 to 6: equal") and opens, in place, every criterion of it in IDTrack's order. */
-function CompareRun({
-  state,
-  items,
-  best,
-  runner,
-  meanings,
-}: {
-  state: CompareState;
-  items: [Criterion, number][];
-  best: Candidate;
-  runner: Candidate;
-  meanings: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  if (items.length < 2 || state === "decides")
-    return (
-      <tbody>
-        {items.map(([c, i]) => (
-          <CompareRow key={c.code} c={c} i={i} state={state} best={best} runner={runner} meanings={meanings} />
-        ))}
-      </tbody>
-    );
-  return (
-    <tbody className={`compare__run compare__run--${state}${open ? " is-open" : ""}`}>
-      <tr className="compare__fold">
-        <td className="compare__n" aria-hidden="true" />
-        <th scope="rowgroup" colSpan={4} className="compare__fold-head">
-          <button
-            type="button"
-            className="compare__fold-button"
-            aria-expanded={open}
-            aria-controls={open ? id : undefined}
-            onClick={() => setOpen((o) => !o)}
-          >
-            <FoldChevron />
-            {runWords(state, items)}
-          </button>
-        </th>
-      </tr>
-      {open
-        ? items.map(([c, i], k) => (
-            <CompareRow
-              key={c.code}
-              c={c}
-              i={i}
-              state={state}
-              best={best}
-              runner={runner}
-              meanings={meanings}
-              id={k === 0 ? id : undefined}
-            />
-          ))
-        : null}
-    </tbody>
-  );
-}
-
-/** What the comparison is and what the runner-up is, said once, with each criterion's meaning, on a press. */
+/** What the comparison is and what the runner-up is, said once over the comparison. */
 function CompareMeanings({ successor }: { successor: boolean }) {
   return (
     <div className="decision__meanings">
       <p>
         The best answer and the runner-up, criterion by criterion in the order in which IDTrack compares them; the first
-        criterion in which they differ decides, and no criterion after it is compared. Each criterion&apos;s meaning
-        stands beside its name.
+        criterion in which they differ decides, and no criterion after it is compared. Pointing at a criterion&apos;s
+        name says what it means.
       </p>
       <p>
         The runner-up is the first candidate after the best answer: the pair IDTrack&apos;s ranking compares (its result
@@ -193,6 +99,10 @@ function CompareMeanings({ successor }: { successor: boolean }) {
   );
 }
 
+/** The decision: one sentence on the surface (the pair compared, the criterion that decided and the two values it
+ *  compared; its place in IDTrack's order is its row in the comparison), and one fold, "Criterion by criterion", that opens the whole comparison flat: every criterion a row in
+ *  IDTrack's order, how it stood (equal, decides, not compared), the two values; each criterion's meaning on pointing at
+ *  its name. */
 function DecisionText({ decision, context }: { decision: Decision; context: IdContext }) {
   const vocabulary = useVocabulary();
   const criterion: Criterion = criterionOf(vocabulary, decision.key) ?? {
@@ -200,157 +110,61 @@ function DecisionText({ decision, context }: { decision: Decision; context: IdCo
     meaning: null,
     fields: [],
   };
-  const [meanings, setMeanings] = useState(false);
   const criteria = vocabulary.criteria.length ? vocabulary.criteria : RECORD;
   const at = criteria.findIndex((c) => c.code === decision.key);
   const best = decision.best.api;
   const runner = decision.runnerUp.api;
   const sortKey = criterionValue(criterion, best).sortKey === true;
-  const runs = compareRuns(criteria, at);
   return (
     <div className="decision">
-      {/* The decision in one sentence: the pair compared and the criterion that decided (its meaning and how it ranks a
-          press or a pointing away); the values it compared stand once, in the comparison's deciding row. */}
       <p className="decision__sentence">
-        <Mono strong>{best.target}</Mono> ranks before the runner-up{" "}
-        <IdMenu id={runner.target} release={context.toRelease} context={context} />
+        <Mono strong>{best.target}</Mono> ranks before the runner-up <PlainId id={runner.target} />
         <SymbolOf gene={runner.gene} context={context} except={runner.target} lead=" " /> (rank{" "}
-        {decision.runnerUp.index + 1}), decided by{" "}
-        <HoverCard triggerClassName="decision__key" trigger={<>{spaced(decision.key)}</>}>
-          {
-            <span className="term__card">
-              {criterion.meaning ? (
-                <span className="term__meaning decision__meaning">
-                  <Prose text={criterion.meaning} />
-                </span>
-              ) : (
-                <span className="term__meaning decision__meaning muted">The API gives no text for this criterion.</span>
-              )}
-              {criterion.fields.length ? (
-                <span className="decision__rule">{criterion.fields.map(firstWords).join("; ")}.</span>
-              ) : null}{" "}
-              <code className="term__code mono">{criterion.code}</code>
-            </span>
-          }
-        </HoverCard>
-        {at >= 0 && vocabulary.criteria.length ? (
-          <>
-            , criterion {at + 1} of the {vocabulary.criteria.length} in IDTrack&apos;s order
-          </>
-        ) : null}
-        .
+        {decision.runnerUp.index + 1}), decided by <CriterionTerm criterion={criterion} />:{" "}
+        <CriterionValue criterion={criterion} candidate={best} /> against{" "}
+        <CriterionValue criterion={criterion} candidate={runner} />.
       </p>
-      {meanings ? <CompareMeanings successor={SUCCESSOR_CRITERIA.includes(decision.key)} /> : null}
-      <div className="decision__compare">
-        <table className="compare">
-          <caption className="visually-hidden">
-            The best answer and the runner-up, criterion by criterion in IDTrack&apos;s order; the criteria that
-            compared equal before the deciding one, and those not compared after it, are each folded into one row.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" className="compare__n">
-                #
-              </th>
-              <th scope="col">Criterion</th>
-              <th scope="col">Best answer</th>
-              <th scope="col">Runner-up</th>
-              <th scope="col">Compared</th>
-            </tr>
-          </thead>
-          {runs.map((run) => (
-            <CompareRun
-              key={run.items[0]?.[0].code ?? run.state}
-              state={run.state}
-              items={run.items}
-              best={best}
-              runner={runner}
-              meanings={meanings}
-            />
-          ))}
-        </table>
-      </div>
-      {vocabulary.criteria.length ? (
-        <p className="decision__more">
-          <Button className="compare__toggle" aria-expanded={meanings} onClick={() => setMeanings((m) => !m)}>
-            {meanings ? "Hide what each criterion means" : "Show what each criterion means"}
-          </Button>
-        </p>
-      ) : null}
-      {sortKey ? (
-        <p className="decision__fallback">
-          <span className="tag">as given</span> IDTrack gives this value as its sort key; the comparison names its
-          parts, and the API gives no reading of each part. The values are shown as IDTrack wrote them.
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-/** A candidate's ranking, opened below its row: its value of every criterion in the order in which they decide, then
- *  the fields no criterion compares. For the best answer and the runner-up, which the comparison above sets side by
- *  side criterion by criterion, only what the comparison lacks. */
-function RankingGrid({
-  candidate,
-  criteria,
-  decided,
-  compared,
-}: {
-  candidate: Candidate;
-  criteria: Criterion[];
-  decided: string | null;
-  /** The candidate is one of the pair the comparison above sets side by side. */
-  compared: boolean;
-}) {
-  const vocabulary = useVocabulary();
-  const meaning = (field: string) => vocabulary.candidateFields.get(field) ?? null;
-  const extra: [string, string, string][] = [
-    ...(compared ? [] : [["best", yesNo(candidate.best), "best"] as [string, string, string]]),
-    ["name authority", yesNo(candidate.authority), "authority"],
-    ["display name", yesNo(candidate.display_name), "display_name"],
-    ["external steps", String(candidate.external_steps), "external_steps"],
-    ["history steps", String(candidate.history_steps), "history_steps"],
-    ["path", `${candidate.path.length} step${candidate.path.length === 1 ? "" : "s"} to the gene`, "path"],
-    [
-      "final path",
-      candidate.final_path.length
-        ? `${candidate.final_path.length} step${candidate.final_path.length === 1 ? "" : "s"} to the target`
-        : "none: the gene is the target",
-      "final_path",
-    ],
-  ];
-  return (
-    <div className="record">
-      {compared ? (
-        <p className="record__head">Its criteria are compared above; beside them, the fields no criterion compares</p>
-      ) : (
-        <>
-          <p className="record__head">Its ranking, in the order in which the criteria decide</p>
-          <dl className="record__grid">
-            {criteria.map((c, i) => (
-              <div key={c.code} className={c.code === decided ? "record__item is-decided" : "record__item"}>
-                <dt>
-                  <span className="mono record__n">{i + 1}</span> <CriterionTerm criterion={c} />
-                  {c.code === decided ? <span className="tag tag--decides">decides</span> : null}
-                </dt>
-                <dd>
-                  <CriterionValue criterion={c} candidate={candidate} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      )}
-      <dl className={compared ? "record__grid" : "record__grid record__grid--more"}>
-        {extra.map(([label, value, field]) => (
-          <div key={label} className="record__item">
-            <dt>
-              <Term code={field} meaning={meaning(field)} words={label} />
-            </dt>
-            <dd className="mono">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      {/* Its place in IDTrack's order is its row in the comparison: the fold is named by what it holds, uncounted. */}
+      <Expandable className="decision__compare-fold" summary="Criterion by criterion">
+        <CompareMeanings successor={SUCCESSOR_CRITERIA.includes(decision.key)} />
+        <div className="decision__compare">
+          <table className="compare">
+            <caption className="visually-hidden">
+              The best answer and the runner-up, criterion by criterion in IDTrack&apos;s order: the criteria that
+              compared equal before the deciding one, the deciding one, and those not compared after it.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" className="compare__n">
+                  #
+                </th>
+                <th scope="col">Criterion</th>
+                <th scope="col">Best answer</th>
+                <th scope="col">Runner-up</th>
+                <th scope="col">Compared</th>
+              </tr>
+            </thead>
+            <tbody>
+              {criteria.map((c, i) => (
+                <CompareRow
+                  key={c.code}
+                  c={c}
+                  i={i}
+                  state={at < 0 ? "unknown" : i < at ? "equal" : i === at ? "decides" : "after"}
+                  best={best}
+                  runner={runner}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {sortKey ? (
+          <p className="decision__fallback">
+            <span className="tag">as given</span> IDTrack gives this value as its sort key; the comparison names its
+            parts, and the API gives no reading of each part. The values are shown as IDTrack wrote them.
+          </p>
+        ) : null}
+      </Expandable>
     </div>
   );
 }
@@ -369,35 +183,27 @@ function CandidateRow({
   decided,
   decider,
   geneColumn,
-  columns,
-  criteria,
   highlight,
   context,
   onPath,
-  compared,
 }: {
   c: Candidate;
   i: number;
-  /** One of the pair the comparison above sets side by side (its ranking opens to what the comparison lacks). */
-  compared: boolean;
   /** The candidate a bridge from the same gene reaches, ranked below the best answer by the bridge's gap alone. */
   rival: boolean;
   decided: string | null;
   decider: Criterion | undefined;
   geneColumn: boolean;
-  columns: number;
-  criteria: Criterion[];
   highlight: Highlight;
   context: IdContext;
   /** Draw this candidate strong on the Path tab and open it (none: no path is drawn, or the drawing may not hold it). */
   onPath: (() => void) | null;
 }) {
   const vocabulary = useVocabulary();
-  const [expanded, setExpanded] = useState(false);
   const lit = useSyncExternalStore(highlight.subscribe, () => highlight.candidate() === i);
   const fieldText = (field: string) => vocabulary.candidateFields.get(field) ?? null;
   return (
-    <tbody className={`cand ${c.best ? "is-best" : ""} ${lit ? "is-highlighted" : ""} ${expanded ? "is-open" : ""}`}>
+    <tbody className={`cand ${c.best ? "is-best" : ""} ${lit ? "is-highlighted" : ""}`}>
       <tr
         className={`cand__row ${c.best ? "is-best" : ""} ${lit ? "is-highlighted" : ""}`}
         onPointerEnter={() => highlight.setCandidate(i)}
@@ -408,7 +214,7 @@ function CandidateRow({
           {c.best ? <span className="tag tag--best">best</span> : null}
         </td>
         <td data-label="Target">
-          <IdMenu id={c.target} release={context.toRelease} context={context} strong={c.best} answer />
+          <PlainId id={c.target} strong={c.best} />
           {rival ? (
             <HoverCard triggerClassName="tag cand__rival" trigger={<>bridged too, through other ids</>}>
               {
@@ -428,12 +234,11 @@ function CandidateRow({
         </td>
         {geneColumn ? (
           <td data-label="Gene">
-            <IdMenu id={c.gene} release={context.toRelease} context={context} />{" "}
-            <SymbolOf gene={c.gene} context={context} except={c.target} />
+            <PlainId id={c.gene} /> <SymbolOf gene={c.gene} context={context} except={c.target} />
           </td>
         ) : null}
         <td data-label="Entry gene">
-          <IdMenu id={c.entry_gene} release={null} context={context} />
+          <PlainId id={c.entry_gene} />
         </td>
         <td data-label="Read through" className="cand__through">
           {c.entry_databases.length ? c.entry_databases.map(databaseLabel).join(", ") : ABSENT}
@@ -463,36 +268,18 @@ function CandidateRow({
         ) : null}
         <td className="cand__path" data-label="On the path">
           {onPath ? (
-            <button
-              type="button"
-              className="cand__on-path"
+            <Button
+              className="cand__draw"
               aria-label={`Draw candidate ${i + 1}, ${c.target}, strong on the path`}
               onClick={onPath}
+              onFocus={() => highlight.setCandidate(i)}
+              onBlur={() => highlight.setCandidate(null)}
             >
-              <span className="cand__on-path-dot" aria-hidden="true" />
-            </button>
+              Draw
+            </Button>
           ) : null}
         </td>
-        <td className="cand__more" data-label="">
-          <Button
-            className="cand__toggle"
-            aria-expanded={expanded}
-            aria-label={`${expanded ? "Hide" : "Show"} the ranking of candidate ${i + 1}, ${c.target}`}
-            onClick={() => setExpanded((e) => !e)}
-            onFocus={() => highlight.setCandidate(i)}
-            onBlur={() => highlight.setCandidate(null)}
-          >
-            <span aria-hidden="true">{expanded ? "Ranking ▴" : "Ranking ▾"}</span>
-          </Button>
-        </td>
       </tr>
-      {expanded ? (
-        <tr className="cand__detail">
-          <td colSpan={columns} data-label="">
-            <RankingGrid candidate={c} criteria={criteria} decided={decided} compared={compared} />
-          </td>
-        </tr>
-      ) : null}
     </tbody>
   );
 }
@@ -505,13 +292,10 @@ function Candidates({
   result,
   highlight,
   context,
-  pair,
 }: {
   result: ConversionResult;
   highlight: Highlight;
   context: IdContext;
-  /** The ranks of the best answer and the runner-up the comparison sets side by side (none: no comparison). */
-  pair: readonly number[];
 }) {
   const vocabulary = useVocabulary();
   const decided = result.decided_by;
@@ -532,7 +316,6 @@ function Candidates({
   const fieldText = (field: string) => vocabulary.candidateFields.get(field) ?? null;
   // The gene column only where a target is not the gene itself (a database other than Ensembl's).
   const geneColumn = result.candidates.some((c) => c.target !== c.gene);
-  const columns = 10 + (geneColumn ? 1 : 0) + (decider ? 1 : 0);
   const rows = useMemo(() => {
     const needle = filter.trim().toLowerCase();
     const all = result.candidates.map((c, i) => ({ c, i }));
@@ -634,9 +417,6 @@ function Candidates({
               <th scope="col" className="cand__path">
                 Path
               </th>
-              <th scope="col" className="cand__more">
-                <span className="visually-hidden">Ranking record</span>
-              </th>
             </tr>
           </thead>
           {shown.map(({ c, i }) => (
@@ -645,12 +425,9 @@ function Candidates({
               c={c}
               i={i}
               rival={rivalIndex === i}
-              compared={pair.includes(i)}
               decided={decided}
               decider={decider}
               geneColumn={geneColumn}
-              columns={columns}
-              criteria={criteria}
               highlight={highlight}
               context={context}
               onPath={
@@ -784,14 +561,7 @@ export function DecisionPanelBody({
   const title = result.no_target
     ? `Genes reached, ranked (no ${databaseLabel(requestedDatabase ?? "ensembl_gene")} for the best answer; the others not looked up)`
     : "Every candidate, ranked";
-  const list = (
-    <Candidates
-      result={result}
-      highlight={highlight}
-      context={context}
-      pair={decision ? [decision.best.index, decision.runnerUp.index] : []}
-    />
-  );
+  const list = <Candidates result={result} highlight={highlight} context={context} />;
   // What decided (the comparison, or why nothing was compared) is the panel's claim; every candidate folds into one
   // row under it, its count at the row's end.
   return (

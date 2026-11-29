@@ -46,16 +46,8 @@ test("every convoluted case: the verdict, its cautions, the tabs, the toolbar an
     const box = await answer.boundingBox();
     expect(box && box.y < (page.viewportSize()?.height ?? 0), where).toBe(true);
     expect(await fitsTheWindow(page), where).toBe(true);
-    // Each caution on its line, a sentence; its (i) opens the card of what it rests on, and Escape closes it.
-    const marks = page
-      .getByRole("list", { name: "Cautions to weigh" })
-      .getByRole("button", { name: /^What .* rests on$/ });
-    if (await marks.count()) {
-      await marks.first().click();
-      await expect(page.locator(".answer__caution-card .hovercard__card"), where).toContainText("For programs");
-      await page.keyboard.press("Escape");
-      await expect(page.locator(".answer__caution-card .hovercard__card")).toHaveCount(0);
-    }
+    // Each caution on its line, a sentence and its way on: nothing on the line opens a card.
+    await expect(page.getByRole("list", { name: "Cautions to weigh" }).locator("[aria-expanded]")).toHaveCount(0);
     // The path's toolbar is one row: the switch to the words and View.
     const view = page.getByRole("button", { name: /^View/ });
     if (!isPhone(info) && (await view.count())) {
@@ -73,12 +65,15 @@ test("every convoluted case: the verdict, its cautions, the tabs, the toolbar an
       await expect(page.getByRole("tabpanel")).toBeVisible();
       expect(await fitsTheWindow(page), `${where}, tab ${t + 1}`).toBe(true);
     }
-    // Copy opens its menu; Cite's drawer opens with its title focused and gives the focus back to Cite.
-    await page.getByRole("button", { name: /^Copy: / }).click();
-    await expect(page.getByRole("button", { name: /^Save the answer/ })).toBeVisible();
+    // "This answer" (on a phone "⋯") opens its menu; Cite's drawer opens with its title focused and gives the focus
+    // back to the menu's button.
+    const menu = page.getByRole("button", { name: /^This answer: / });
+    await menu.click();
+    await expect(page.getByRole("button", { name: /^The API's answer/ })).toBeVisible();
     await page.keyboard.press("Escape");
-    const cite = page.getByRole("button", { name: /^Cite/ });
-    await cite.click();
+    await menu.click();
+    await page.getByRole("button", { name: /^Cite this conversion/ }).click();
+    const cite = menu;
     const drawer = page.getByRole("dialog", { name: "Cite this conversion" });
     await expect(drawer).toBeVisible();
     // The reference opens as text, BibTeX and RIS a press away.

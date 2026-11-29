@@ -69,12 +69,20 @@ describe("an identifier that converts to nothing", () => {
   it("draws the life of its gene at the release read, its last release and its names, from the api", async () => {
     show("convert_no_conversion_retired");
     const words = await screen.findByText(/its last release is/);
-    // Walked forward, the life ends at its last release; where the gene lies at the release read is said with it.
-    expect(words.closest("li")?.textContent).toMatch(
-      /ENSG00000180725\.4, at releases 62–75 \(GRCh37\), on \S+; its last release is 75/,
+    // Walked forward, the life ends at its last release; where the gene lies at the release read is said with it, in
+    // one line of facts without a parenthesis (a chromosome by its name).
+    const line = words.closest("p, li")?.textContent ?? "";
+    expect(line).toMatch(
+      /ENSG00000180725\.4 is a gene active at releases 62–75 on GRCh37, on chromosome \S+; its last release is 75/,
     );
+    expect(line).not.toContain("(");
     expect(await screen.findByText("AC015871.1")).toBeTruthy();
-    expect(screen.getByRole("img", { name: /ENSG00000180725\.4: 62–75; read at 67, asked at 115/ })).toBeTruthy();
+    // The drawing is set in a plate: its claim, and its sentence for a screen reader.
+    expect(document.querySelector(".plate__claim")?.textContent).toBe(
+      "ENSG00000180725.4 over the releases at which it exists, and the release asked",
+    );
+    expect(screen.getByText(/ENSG00000180725\.4: 62–75; read at 67, asked at 115/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("asked: 115, no gene");
     // The status's words name no field of the result.
     expect(document.querySelector(".answer__codes")?.textContent).not.toContain("`");
     expect(document.querySelector(".answer__codes")?.textContent).not.toMatch(/reasons says why/);
@@ -85,14 +93,17 @@ describe("words that follow the result", () => {
   it("says the best of several candidates and the split on its path, not 'one target'", () => {
     show("convert_split_and_merge_peers");
     const status = document.querySelector(".answer__status-text")?.textContent ?? "";
-    expect(status).toContain("One best answer, ranked first of 2 candidates");
+    expect(status).toContain("Best of 2 candidates");
     expect(status).toContain("split and merge at 69 → 70");
     expect(status).not.toContain("leads to one target");
-    // The sentence names the deciding criterion and its place; the values compared stand once, in its row.
+    // The sentence names the deciding criterion, its place and the two values it compared; the comparison criterion by
+    // criterion is one fold away.
     openTab(/^Decision/);
     expect(document.querySelector(".decision__sentence")?.textContent).toMatch(
-      /decided by score, criterion \d of the \d+ in IDTrack's order\.$/,
+      /decided by score: unscored steps 0, score 0\.998716 against unscored steps 0, score 0\.997436\.$/,
     );
+    expect(document.querySelector(".compare__row--decides")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Criterion by criterion/ }));
     expect(document.querySelector(".compare__row--decides")?.textContent).toMatch(
       /unscored steps 0, score 0\.998716.*unscored steps 0, score 0\.997436/,
     );
@@ -100,20 +111,24 @@ describe("words that follow the result", () => {
 
   it("names the other ids of a split or merge, from the api's conversion of the same transition", async () => {
     show("convert_split_and_merge_peers");
-    fireEvent.click(screen.getByRole("switch", { name: "In words" }));
-    // A path of few such events names them at once (one conversion each); the press hides them.
-    const [button] = screen.getAllByRole("button", { name: "Hide" });
+    fireEvent.click(screen.getByRole("radio", { name: "In words" }));
+    // A path of few such events names them at once (one conversion each), each list a fold open (its press closes it).
+    const [button] = screen.getAllByRole("button", { name: "Name them", expanded: true });
     expect(button).toBeTruthy();
     if (!button) return;
     // The conversions it asks are recorded where the fixture holds them; here the api answers what it holds.
     expect(await screen.findAllByText(/the API.s conversion of ENSG00000228654\.1/)).not.toHaveLength(0);
     expect(screen.getAllByText(/the API.s conversion of ENSG00000228654\.1 from release 69 to 70/)).not.toHaveLength(0);
+    // Each list says the release its ids stand at.
+    const lists = [...document.querySelectorAll(".steps__peers")].map((e) => e.textContent);
+    expect(lists.some((t) => t.startsWith("The earlier id also passed to, at release 70: "))).toBe(true);
   });
 
   it("shows no symbol for a gene the database asked gives none, and says so", () => {
     show("convert_split_no_target");
     const reached = document.querySelector(".answer__reached")?.textContent ?? "";
-    expect(reached).toMatch(/\(Ensembl gene; no HGNC Symbol\)/);
+    expect(reached).toMatch(/, an Ensembl gene$/);
+    expect(reached).not.toContain("(");
     const others = document.querySelector(".answer__other-genes")?.textContent ?? "";
     expect(others).not.toMatch(/HGNC Symbol: ENSG/);
   });
@@ -191,18 +206,19 @@ describe("citing one answer", () => {
       date: "2026-11-27",
     });
     expect(sentence).toBe(
-      `The identifier 1898 (Homo sapiens) was converted with IDTrack 0.1.2 (commit 7f71b26) through its web server (API 0.1.2) on 2026-11-27: read at Ensembl release 52 (inferred by IDTrack), converted to release 115 in Ensembl gene (with version), bridges allowed, on the graph of Ensembl releases ${graph.releases[0] ?? ""}–${graph.releases[graph.releases.length - 1] ?? ""}, content digest ${graph.content_digest?.slice(0, 12) ?? ""}; IDTrack answered a tie of 5 genes (ENSG00000227804.7, ENSG00000230995.7, ENSG00000231737.7, ENSG00000235291.7, ENSG00000238104.7).`,
+      `The identifier 1898 (Homo sapiens) was converted with IDTrack 0.1.2 (commit 7f71b26) through its web server (API 0.1.2) on 2026-11-27: read at Ensembl release 52 (inferred by IDTrack), converted to release 115 in Ensembl gene (with version), bridges allowed, on the graph of Ensembl releases ${graph.releases[0] ?? ""}–${graph.releases[graph.releases.length - 1] ?? ""}, content digest ${graph.content_digest?.slice(0, 12) ?? ""} (its first 12 hex digits); IDTrack answered a tie of 5 genes (ENSG00000227804.7, ENSG00000230995.7, ENSG00000231737.7, ENSG00000235291.7, ENSG00000238104.7).`,
     );
   });
 
   it("opens the citation from the answer's actions", async () => {
     show("convert_tp53");
-    fireEvent.click(screen.getByRole("button", { name: /^Cite/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^This answer: / }));
+    fireEvent.click(screen.getByRole("button", { name: /^Cite this conversion/ }));
     // The reference as plain text first, for a reader without a reference manager; BibTeX and RIS under it, flat.
     expect((await screen.findByRole("region", { name: "Citation in text" })).textContent).toContain("[Software]");
     expect(screen.getByRole("region", { name: "Citation in BibTeX" }).textContent).toContain("@software{idtrack");
     expect(screen.getByRole("region", { name: "Citation in RIS" }).textContent).toContain("TY  -");
     // The sentence waits for the server's versions (here none is recorded under that address: only the citation).
-    expect(screen.getByRole("button", { name: /^Cite/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("dialog", { name: "Cite this conversion" })).toBeTruthy();
   });
 });

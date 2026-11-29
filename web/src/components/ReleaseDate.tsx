@@ -16,8 +16,9 @@ export function ReleaseDate({
 }: {
   release: number;
   /** `card`: the date in a hover card on the number; `quiet`: the date written after the number in a sentence, as
-   *  secondary text. */
-  variant?: "card" | "quiet";
+   *  secondary text in parentheses; `aside`: the same after a comma, where the line holds no parenthesis
+   *  (`64, Sep 2011`). */
+  variant?: "card" | "quiet" | "aside";
   className?: string;
 }) {
   const { dates } = useReleaseDates();
@@ -26,11 +27,11 @@ export function ReleaseDate({
   const classes = `release-date ${className}`.trim();
   if (date === null) return <span className={classes}>{number}</span>;
   const words = monthYear(date);
-  if (variant === "quiet")
+  if (variant === "quiet" || variant === "aside")
     return (
       <span className={classes}>
         {number}
-        <span className="release-date__quiet"> ({words})</span>
+        <span className="release-date__quiet">{variant === "aside" ? `, ${words}` : ` (${words})`}</span>
       </span>
     );
   return (

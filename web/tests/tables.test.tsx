@@ -24,7 +24,6 @@ import {
   releaseHow,
   sortRows,
   statusCounts,
-  tieWords,
 } from "../src/lib/batchTable";
 import { releaseRanges } from "../src/lib/numbers";
 import { groupByGene, nameCounts } from "../src/lib/nameGroups";
@@ -139,16 +138,6 @@ describe("the batch's counts", () => {
     // A tie's runner-up is no runner-up of one answer: the two never share a chip.
     const tie = rows.find((row) => row.result.tie);
     if (tie) expect(filterRows(rows, { statuses: new Set(), decided: new Set([DECIDED_ALONE]) })).not.toContain(tie);
-  });
-
-  it("a tie of different entry genes is equal in the criteria of lineage, its scores apart (the Decision tab's rule)", () => {
-    const result = JSON.parse(fixture("homo_sapiens", "convert_tie_entry_genes").raw) as ConversionResult;
-    const tie = tieWords(result, vocabulary);
-    expect(tie.entries).toBe(2);
-    expect(tie.lineage).not.toContain("score");
-    expect(tie.successor).toContain("score");
-    expect(tie.lineage.length + tie.successor.length).toBe(vocabulary.criteria.length);
-    expect(tie.scores).toHaveLength(2);
   });
 });
 

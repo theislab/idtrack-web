@@ -51,8 +51,11 @@ export function onThread(kind: KnotKind, scale: PathScale, { framed = false, thr
 }
 
 interface Present {
+  /** The kinds of the knots drawn plain; a framed knot is drawn (and named) as the step across an assembly change. */
   kinds: Set<KnotKind>;
   framed: boolean;
+  /** The kind of the first framed knot, drawn in the crossing's swatch. */
+  framedKind: KnotKind | null;
   loose: boolean;
   assemblies: boolean;
   folds: boolean;
@@ -66,6 +69,7 @@ function presentIn(layouts: readonly PathLayout[]): Present {
   const p: Present = {
     kinds: new Set(),
     framed: false,
+    framedKind: null,
     loose: false,
     assemblies: false,
     folds: false,
@@ -76,8 +80,10 @@ function presentIn(layouts: readonly PathLayout[]): Present {
   };
   for (const l of layouts) {
     for (const k of l.knots) {
-      p.kinds.add(k.kind);
-      if (k.framed) p.framed = true;
+      if (k.framed) {
+        p.framed = true;
+        p.framedKind ??= k.kind;
+      } else p.kinds.add(k.kind);
     }
     if (l.loose.length) p.loose = true;
     if (l.assemblies.length) p.assemblies = true;
@@ -126,7 +132,7 @@ export function pathKey(layouts: readonly PathLayout[]): PathKeyEntry[] {
   if (p.framed)
     add(
       "crossing",
-      onThread("event", scale, { framed: true }),
+      onThread(p.framedKind ?? "event", scale, { framed: true }),
       "A step across a change of assembly, framed",
       "handoff",
     );

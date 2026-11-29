@@ -190,7 +190,10 @@ export function methodsSentence({
         }`;
   const first = description.releases[0];
   const last = description.releases[description.releases.length - 1];
-  const digest = description.content_digest ? `, content digest ${description.content_digest.slice(0, 12)}` : "";
+  // The digest's first 12 hex digits, said so: the whole digest is in the answer's provenance.
+  const digest = description.content_digest
+    ? `, content digest ${description.content_digest.slice(0, 12)} (its first 12 hex digits)`
+    : "";
   return (
     `The identifier ${result.query_id} (${species}) was converted with IDTrack ${version.idtrack_version}` +
     `${version.idtrack_commit ? ` (commit ${version.idtrack_commit.slice(0, 7)})` : ""} through its web server` +

@@ -127,9 +127,19 @@ test.describe("a plate", () => {
       for (const plate of plates) expect(plate).toEqual({ captions: 1, signed: true, requestAbove: false });
       seen += plates.length;
     }
-    // Names' lanes are a plate, and a plate is no box: nothing of it is bordered, filled or shadowed.
+    // Names' lanes are a plate, and a plate is no box: nothing of its signature line is bordered, filled or shadowed but
+    // its Key, the rule's boxed button, and that one first on the line.
     expect(seen).toBeGreaterThanOrEqual(1);
-    expect(await boxesOf(page, "figure.plate .plate__sign")).toEqual([]);
+    const boxes = await boxesOf(page, "figure.plate .plate__sign");
+    expect(boxes.filter((b) => !/^button\.plate__key\b/.test(b.name))).toEqual([]);
+    expect(boxes.every((b) => b.why === "border")).toBe(true);
+    const keys = await page.locator("figure.plate .plate__sign").evaluateAll((signs) =>
+      signs.map((sign) => {
+        const key = sign.querySelector(":scope > .plate__key");
+        return key ? { tag: key.tagName, first: sign.firstElementChild === key } : null;
+      }),
+    );
+    for (const key of keys) if (key) expect(key).toEqual({ tag: "BUTTON", first: true });
   });
 });
 

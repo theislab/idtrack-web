@@ -5,6 +5,7 @@
 // time: the identifier and the forms it is read through above, then one lane per stable gene id, the chosen answer's
 // ids first in the order the walk meets them (a staircase), alternatives below.
 // Horizontal on a wide screen (t = x), vertical on a phone (t = y): the same layout, the axes swapped.
+import { eventCount } from "./answerWords";
 import { journeyStepsText } from "./path/steps";
 import type { ModelCandidate, ModelNode, ModelStep, PathModel } from "./pathModel";
 
@@ -490,15 +491,14 @@ function baseOf(id: string): string {
 export function pathSummary(model: PathModel): string {
   const r = model.result;
   const best = model.candidates.filter((c) => c.best);
-  let events = 0;
   let bridges = 0;
   for (const index of new Set(best.flatMap((c) => c.steps))) {
-    const step = model.steps[index];
-    if (step?.kind === "split_merge") events++;
-    if (step?.kind === "bridge_near") bridges++;
+    if (model.steps[index]?.kind === "bridge_near") bridges++;
   }
+  // Ensembl's events counted in the verdict's words (lib/answerWords.ts, `eventCount`).
+  const events = eventCount(model);
   const along = [
-    events ? `${events} ${events === 1 ? "split or merge" : "splits or merges"} of Ensembl's history` : "",
+    events ? (events.count === 1 ? events.kinds : `${String(events.count)} of ${events.kinds}`) : "",
     bridges ? `${bridges} ${bridges === 1 ? "bridge" : "bridges"}` : "",
   ].filter(Boolean);
   const from = r.from_release === null ? "" : ` from release ${r.from_release}`;

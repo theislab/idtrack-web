@@ -14,7 +14,7 @@
 // an answer, is in the language of the page under it, and is accessible (axe) in both themes.
 import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { convertUrl, data, expectAccessible, shot } from "./helpers";
+import { convertUrl, data, expectAccessible, pressEdit, shot } from "./helpers";
 
 /** Google's tag as recorded once (E2E_GTAG: the file of `https://www.googletagmanager.com/gtag/js?id=<the id>`, as
  *  Google sent it for the site's property), unchanged: its page views on a change of the browser's history, its form,
@@ -206,7 +206,7 @@ test("whatever the tag measures, only the site's page views leave, by path and n
   await notice(page).getByRole("button", { name: "Accept" }).click();
   await expect.poll(() => hits.length).toBeGreaterThan(0);
   // Over an answer the form is folded into the verdict's query: Edit unfolds it, and a second identifier is sent.
-  await page.getByRole("button", { name: "Edit the conversion" }).click();
+  await pressEdit(page);
   await page.getByLabel("Identifier", { exact: true }).fill(data.long.identifier);
   await page.getByLabel("Identifier", { exact: true }).press("Enter");
   await expect(page).toHaveURL(new RegExp(data.long.identifier));
@@ -214,10 +214,13 @@ test("whatever the tag measures, only the site's page views leave, by path and n
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(data.symbol.identifier));
   await expect(page.locator("article.result")).toBeVisible();
-  // An identifier's menu, and Ensembl's page of its gene (a new tab, answered here).
-  const menu = page.getByRole("button", { name: /^ENS[A-Z]*G\d+(\.\d+)?: what to do with it$/ }).first();
-  await menu.click();
-  await page.getByRole("link", { name: /^Ensembl's id history of the gene/ }).click();
+  // The answer's one menu, and Ensembl's page of its gene (a new tab, answered here).
+  await page.getByRole("button", { name: /^This answer: / }).click();
+  await page
+    .locator(".menu__card")
+    .getByRole("link", { name: /^Ensembl's id history/ })
+    .first()
+    .click();
   await expect.poll(() => asked.some((url) => url.startsWith("https://www.ensembl.org/"))).toBe(true);
   for (const other of context.pages()) if (other !== page) await other.close();
   await page.bringToFront();

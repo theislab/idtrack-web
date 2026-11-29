@@ -38,6 +38,45 @@ export function pathEvents(model: PathModel): { reason: string; words: string; r
     });
 }
 
+/** Ensembl's events on the best path counted as the verdict counts them (each release pair once) and their kinds in
+ *  words ("splits, merges and replacements"); null where it holds none. The Record says the same count. */
+export function eventCount(model: PathModel): { count: number; kinds: string } | null {
+  const events = pathEvents(model);
+  if (!events.length) return null;
+  const count = events.reduce((n, e) => n + e.releases.length, 0);
+  const reasons = new Set(events.map((e) => e.reason));
+  const kinds = [
+    reasons.has("split") || reasons.has("split_and_merge") ? (count === 1 ? "split" : "splits") : null,
+    reasons.has("merge") || reasons.has("split_and_merge") ? (count === 1 ? "merge" : "merges") : null,
+    reasons.has("replaced") ? (count === 1 ? "replacement" : "replacements") : null,
+  ].filter((k): k is string => k !== null);
+  const words =
+    kinds.length > 2 ? `${kinds.slice(0, -1).join(", ")} and ${kinds[kinds.length - 1] ?? ""}` : kinds.join(" and ");
+  return { count, kinds: `Ensembl's ${words}` };
+}
+
+/** The verdict's thread in miniature in one sentence for a screen reader: the releases it runs between, the events of
+ *  Ensembl's history on the best path with the releases each joins, its changes of assembly, and the answer. */
+export function threadSentence(model: PathModel): string {
+  const r = model.result;
+  const events = pathEvents(model).map((e) => `${e.words} at ${e.releases.join(" and ")}`);
+  const best = model.candidates.find((c) => c.best);
+  const handoffs = (best?.steps ?? [])
+    .map((i) => model.steps[i])
+    .filter((step) => step?.handoff && step.api.kind === "history")
+    .map((step) => `${String(step?.api.old_release)} → ${String(step?.api.new_release)}`);
+  const parts = [
+    events.length ? `Ensembl's ${events.join(", ")}` : null,
+    handoffs.length
+      ? `${handoffs.length === 1 ? "a change of assembly" : "changes of assembly"} at ${[...new Set(handoffs)].join(" and ")}`
+      : null,
+  ].filter((p): p is string => p !== null);
+  const answer = best?.api.target;
+  return `The answer's path in miniature, from release ${String(r.from_release ?? "")} to ${String(r.to_release)}${
+    parts.length ? `: ${parts.join("; ")}` : ""
+  }${answer ? `, to ${answer}` : ""}.`;
+}
+
 /** An identifier as typed with every character a Unicode normalisation removes or changes made visible: a format or
  *  control character (a mark of direction, a zero-width space, a byte-order mark) as its code point, `⟨U+202E⟩`. */
 export function visibleCharacters(text: string): string {
@@ -54,10 +93,9 @@ export function answerDatabaseLabel(raw: string, label: (raw: string) => string)
   return raw === "ensembl_gene" ? "Ensembl gene" : label(raw);
 }
 
-/** The verdict's count of cautions: "one caution", "2 cautions" (one in a word: the first screen's numbers are the
- *  answer's releases and counts, and a single caution is read as a word). */
+/** The verdict's count of cautions, in digits as every count of the answer: "1 caution", "2 cautions". */
 export function cautionsWords(n: number): string {
-  return n === 1 ? "one caution" : `${String(n)} cautions`;
+  return `${String(n)} caution${n === 1 ? "" : "s"}`;
 }
 
 /** The glyph of a status: filled where it converted, half where it is a tie of genes, open where nothing (or no id in
@@ -67,4 +105,12 @@ export function statusGlyph(status: string, oneGene: boolean): "filled" | "half"
   if (status === "tie") return "half";
   if (status === "error") return "cross";
   return "open";
+}
+
+/** The headline of an identifier that converts to nothing: no gene at the release asked, and what could have led
+ *  there (the history, and the bridges where they are allowed). True for a walk back in time as for one forward. */
+export function noConversionHeadline(release: number, bridges: boolean): string {
+  return bridges
+    ? `No gene at release ${String(release)}: neither Ensembl's history nor an allowed bridge leads there.`
+    : `No gene at release ${String(release)}: Ensembl's history leads to none, and bridges are off.`;
 }

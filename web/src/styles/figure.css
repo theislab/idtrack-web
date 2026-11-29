@@ -299,20 +299,7 @@
   max-width: var(--measure-caption);
 }
 
-.fig-caption--wide {
-  max-width: none;
-}
-
-@media (min-width: 1100px) {
-  .fig-caption--wide {
-    columns: 2;
-    column-gap: var(--space-7);
-    max-width: calc(2 * var(--measure-caption) + var(--space-7));
-  }
-}
-
-.fig-caption strong,
-.fig-caption__letter {
+.fig-caption strong {
   color: var(--ink-1);
   font-weight: var(--weight-strong);
 }

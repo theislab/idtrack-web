@@ -7,10 +7,16 @@
 // display size with its symbol, its first targets in small type, "and N more" on request), never as a wall of ids.
 // Under the status, the cautions a reader must weigh (`Evidence`; the notes are on the Evidence tab), then what the
 // string meant at other releases with a way to read it there.
+import { KeyGlyph } from "./figure/KeyGlyph";
+import { setKeysOpen, useKeysOpen } from "./figure/keyState";
+import { FigureLegend } from "./figure/Legend";
+import { pathKeyOf } from "./path/key";
 import {
   memo,
   useEffect,
+  useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -42,18 +48,27 @@ import { parseServerTiming } from "../lib/serverTiming";
 import { spaced, statusTitle } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { readerText, statusTone } from "../lib/resultWords";
-import { EvidenceCard } from "./Evidence";
+import { askOtherGraphs, type OtherGraphsAnswer } from "../lib/otherGraphs";
+import { WayOn } from "./Evidence";
 import { ReleaseDate } from "./ReleaseDate";
 import { lowerFirst, verdictOrder } from "../lib/evidenceWords";
-import { answerDatabaseLabel, cautionsWords, pathEvents, statusGlyph } from "../lib/answerWords";
+import {
+  answerDatabaseLabel,
+  cautionsWords,
+  eventCount,
+  noConversionHeadline,
+  pathEvents,
+  statusGlyph,
+  threadSentence,
+} from "../lib/answerWords";
 import { litProps, useLit } from "../lib/lit";
 import { lineageOf } from "../lib/path/lineage";
 import { PathSketch } from "./figure/PathSketch";
 import { useWidth } from "./figure/useWidth";
-import { IdMenu, SymbolOf, type IdContext } from "./IdMenu";
+import { PlainId, SymbolOf, type IdContext } from "./Identifier";
+import { idWays } from "./idWays";
 import { Reasons, Term } from "./ResultParts";
 import { Drawer } from "./v2/Drawer";
-import { HoverCard } from "./v2/HoverCard";
 import { usePhone } from "../lib/usePhone";
 import { answerFileName, kindsText, MATCH_WORDS, pinnedLink, shortDigest } from "../lib/answerLinks";
 import { answerProvenance, citationOf, methodsSentence } from "../lib/answerProvenance";
@@ -62,9 +77,9 @@ import { useRequest } from "../lib/useRequest";
 import { CiteReference } from "./CiteReference";
 import { RetiredLife } from "./ResultLife";
 import { Button, CopyButton, Link, Mono, Prose } from "./ui";
-import { InfoMark } from "./v2/InfoMark";
 import { Menu } from "./v2/Menu";
 import { useReleaseDates } from "../lib/releaseDatesContext";
+import { Fold } from "./v2/fold";
 
 /** The targets of one gene shown at once in the answer, before "and N more" (the rest on request). */
 export const TARGETS_SHOWN = 6;
@@ -117,7 +132,7 @@ function Facts({
         <dt>Organism</dt>
         <dd>
           <em>{organismName(description.organism)}</em>
-          {common ? <span className="muted"> ({common})</span> : null}
+          {common ? <span className="muted">, {common}</span> : null}
         </dd>
       </div>
       {context.symbols ? (
@@ -132,31 +147,23 @@ function Facts({
         <div>
           <dt>Graph</dt>
           <dd>
-            <Mono title={`The graph's content digest: ${description.content_digest}`}>{shortDigest(description)}</Mono>{" "}
-            <span className="muted">digest</span>
+            <Mono>{shortDigest(description)}</Mono> <span className="muted">digest, its first 12 hex digits</span>
           </dd>
         </div>
       ) : null}
       {app ? (
         <div>
           <dt>Server time</dt>
-          <dd
-            title={`Measured by the server and sent with its answer (Server-Timing): ${timing
-              .map((t) => (t.dur !== null ? `${t.name} ${t.dur} ms` : `${t.name} ${t.desc ?? ""}`))
-              .join(
-                ", ",
-              )}${cache === "revalidated" ? ". The server confirmed the browser's copy unchanged (304): no search ran." : search ? "" : ". No search ran (an answer the server kept for up to ten minutes): the time is that of sending it."}`}
-          >
+          <dd>
             <Mono>{app.dur}</Mono> ms
             {search ? (
               <span className="muted">
-                {" "}
-                (search <Mono>{search.dur}</Mono> ms)
+                , search <Mono>{search.dur}</Mono> ms
               </span>
             ) : cache === "revalidated" ? (
-              <span className="muted"> (304, no search)</span>
+              <span className="muted">, 304, no search</span>
             ) : (
-              <span className="muted"> (no search)</span>
+              <span className="muted">, no search: an answer the server kept</span>
             )}
           </dd>
         </div>
@@ -236,8 +243,10 @@ function CopyItem({
   );
 }
 
-/** The verdict's two actions: Copy (a menu: the answer, a link to it, the answer and its provenance as files, the
- *  api's request) and Cite (a drawer). */
+/** The verdict's actions: Edit (the Convert page's button) and one menu, "This answer ▾": where to go on from the
+ *  answer's gene (its ways on; the identifiers of the page are plain text), Copy (the answer, a link to it), Save (the
+ *  API's answer as sent, its provenance, the API's answer opened in a new tab) and Cite (the drawer). On a phone Edit
+ *  and the menu are one press, "⋯", one flat list. */
 function Actions({
   result,
   apiUrl,
@@ -246,9 +255,10 @@ function Actions({
   requestId,
   serverTiming,
   receivedAt,
-  citing,
   onCite,
   edit,
+  phone,
+  context,
 }: {
   result: ConversionResult;
   apiUrl: string | null;
@@ -257,15 +267,35 @@ function Actions({
   requestId: string | null;
   serverTiming: string | null;
   receivedAt: string;
-  /** The citation is open (in its drawer). */
-  citing: boolean;
   onCite: () => void;
   /** Edit (the Convert page's), first of the actions. */
   edit: ReactNode;
+  phone: boolean;
+  /** The answer's ways on (its genes' links, `idWays`), by gene. */
+  context: IdContext;
 }) {
   const targets = [...new Set(result.candidates.filter((c) => c.best).map((c) => c.target))];
+  // The answer's genes (a tie's, at most three; one gene's for an answer of many of its ids; the best answer's genes
+  // of a result without an id in the database asked): each one's ways on, once, here.
+  const genes = [
+    ...new Set(
+      (result.no_target ? result.candidates : result.candidates.filter((c) => c.best))
+        .filter((c) => c.best)
+        .map((c) => c.gene),
+    ),
+  ].slice(0, phone ? 1 : 3);
+  const ways = genes.map((gene) => ({
+    gene,
+    items: idWays({
+      id: gene,
+      release: result.to_release,
+      context,
+      answer: !result.no_target && targets.includes(gene),
+    }),
+  }));
   const version = useRequest("version", (signal, fresh) => api.version({ signal, fresh }));
   const file = answerFileName(result, description.organism);
+  const groupId = useId();
   const saveProvenance = () => {
     const provenance = answerProvenance({
       result,
@@ -283,62 +313,133 @@ function Actions({
       "application/json",
     );
   };
-  return (
-    <div className="answer__actions">
-      {edit}
-      <Menu
-        className="answer__more"
-        triggerClassName="button button--secondary"
-        label="Copy: the answer, a link to it, the answer and its provenance as files, the API's request"
-        trigger={<>Copy</>}
-      >
-        {(close) => (
-          <div className="answer__more-list">
-            {targets.length && !result.no_target ? (
-              <CopyItem
-                close={close}
-                text={() => targets.join("\n")}
-                label={targets.length > 1 ? `Copy the ${groupedInteger(targets.length)} answers` : "Copy the answer"}
-                note={targets.length > 1 ? "one a line" : (targets[0] ?? "")}
-              />
-            ) : null}
+  // On a wide screen the choices stand in groups under their names; on a phone the one menu is one flat list.
+  const group = (name: string, items: ReactNode) =>
+    phone ? (
+      <>{items}</>
+    ) : (
+      <div role="group" aria-labelledby={`${groupId}-${name}`} className="answer__more-group">
+        <p className="answer__more-head" id={`${groupId}-${name}`}>
+          {name}
+        </p>
+        {items}
+      </div>
+    );
+  const menu = (close: () => void) => (
+    <div className="answer__more-list">
+      {phone && edit ? (
+        // Edit, first of the phone's one menu: the form unfolds above the verdict and the menu closes.
+        <div className="answer__more-edit" onClickCapture={close}>
+          {edit}
+        </div>
+      ) : null}
+      {ways.map((way) => (
+        <span key={way.gene} className="answer__more-ways" onClickCapture={close}>
+          {group(
+            ways.length > 1 ? way.gene : "Go on",
+            way.items.map((item) => <span key={item.key}>{item.node}</span>),
+          )}
+        </span>
+      ))}
+      {group(
+        "Copy",
+        <>
+          {targets.length && !result.no_target ? (
             <CopyItem
               close={close}
-              text={() => pinnedLink(result, description, window.location.href)}
-              label="Copy a link"
-              note="to this conversion, with its target release and graph"
+              text={() => targets.join("\n")}
+              label={targets.length > 1 ? `The ${groupedInteger(targets.length)} answers` : "The answer"}
+              note={targets.length > 1 ? "one a line" : (targets[0] ?? "")}
             />
-            <button
-              type="button"
-              className="answer__more-item"
-              onClick={() => {
-                saveText(raw, file, "application/json");
-                close();
-              }}
+          ) : null}
+          <CopyItem
+            close={close}
+            text={() => pinnedLink(result, description, window.location.href)}
+            label="A link"
+            note="to this conversion, with its target release and graph"
+          />
+        </>,
+      )}
+      {group(
+        "Save",
+        <>
+          <button
+            type="button"
+            className="answer__more-item"
+            onClick={() => {
+              saveText(raw, file, "application/json");
+              close();
+            }}
+          >
+            The API&apos;s answer<span className="answer__more-note">as sent, JSON</span>
+          </button>
+          <button
+            type="button"
+            className="answer__more-item"
+            onClick={() => {
+              saveProvenance();
+              close();
+            }}
+          >
+            Its provenance<span className="answer__more-note">the server, the graph and the request, JSON</span>
+          </button>
+          {apiUrl && !phone ? (
+            <a className="answer__more-item" href={apiUrl} target="_blank" rel="noreferrer">
+              The API&apos;s answer, opened ↗<span className="answer__more-note">its request, in a new tab</span>
+            </a>
+          ) : null}
+        </>,
+      )}
+      {group(
+        "Cite",
+        <button
+          type="button"
+          className="answer__more-item"
+          aria-haspopup="dialog"
+          onClick={() => {
+            close();
+            onCite();
+          }}
+        >
+          Cite this conversion
+          <span className="answer__more-note">IDTrack&apos;s citation and a sentence for a methods section</span>
+        </button>,
+      )}
+    </div>
+  );
+  return (
+    <div className="answer__actions">
+      {phone ? null : edit}
+      <Menu
+        className="answer__more"
+        triggerClassName="button button--secondary answer__action"
+        label={
+          phone
+            ? "This answer: edit, where to go on from it, copy, save and cite it"
+            : "This answer: where to go on from it, copy, save and cite it"
+        }
+        trigger={
+          phone ? (
+            // "⋯" drawn, not set in type: the text faces hold no glyph for it.
+            <svg
+              className="answer__more-dots"
+              width="16"
+              height="4"
+              viewBox="0 0 16 4"
+              aria-hidden="true"
+              focusable="false"
             >
-              Save the answer<span className="answer__more-note">the API&apos;s answer as sent, JSON</span>
-            </button>
-            <button
-              type="button"
-              className="answer__more-item"
-              onClick={() => {
-                saveProvenance();
-                close();
-              }}
-            >
-              Save its provenance<span className="answer__more-note">the server, the graph and the request, JSON</span>
-            </button>
-            {apiUrl ? (
-              <a className="answer__more-item" href={apiUrl} target="_blank" rel="noreferrer">
-                The API&apos;s answer ↗<span className="answer__more-note">its request, in a new tab</span>
-              </a>
-            ) : null}
-          </div>
-        )}
+              <circle cx="2" cy="2" r="1.6" />
+              <circle cx="8" cy="2" r="1.6" />
+              <circle cx="14" cy="2" r="1.6" />
+            </svg>
+          ) : (
+            "This answer"
+          )
+        }
+      >
+        {menu}
       </Menu>
-      <Button aria-haspopup="dialog" aria-expanded={citing} onClick={onCite}>
-        Cite<span className="visually-hidden"> IDTrack and this conversion</span>
-      </Button>
     </div>
   );
 }
@@ -365,7 +466,7 @@ function groupsOf(bests: readonly Candidate[]): GeneGroup[] {
 }
 
 /** The targets of one gene: the first few in small type, the rest on request (and copied whole). */
-function TargetList({ group, database, context }: { group: GeneGroup; database: string; context: IdContext }) {
+function TargetList({ group, database }: { group: GeneGroup; database: string }) {
   const [all, setAll] = useState(false);
   // Hundreds of ids are drawn in a transition: the press is answered at once, the list follows.
   const [pending, startShowing] = useTransition();
@@ -376,7 +477,7 @@ function TargetList({ group, database, context }: { group: GeneGroup; database: 
       <ul className={`answer__list-ids ${all && group.targets.length > 40 ? "answer__list-ids--scroll" : ""}`}>
         {shown.map((target) => (
           <li key={target}>
-            <IdMenu id={target} release={context.toRelease} context={context} answer />
+            <PlainId id={target} />
           </li>
         ))}
       </ul>
@@ -430,7 +531,7 @@ function AnswerTargets({
         {groups.length > 1 ? (
           <p className="answer__count">
             {groupedInteger(groups.length)} {database} ids of {groupedInteger(groups.length)} genes
-            {result.tie ? ", equal best: a tie" : ", all part of the best answer"}
+            {result.tie ? "" : ", all part of the best answer"}
           </p>
         ) : null}
         {shown.map((group) => {
@@ -439,20 +540,13 @@ function AnswerTargets({
             <div key={group.gene} className={groups.length > 1 ? "answer__group" : undefined}>
               <h3 className="answer__target">
                 <LitId id={group.gene}>
-                  <IdMenu
-                    id={target}
-                    release={context.toRelease}
-                    context={context}
-                    strong
-                    className="answer__id"
-                    answer
-                  />
+                  <PlainId id={target} strong className="answer__id" />
                 </LitId>
               </h3>
               <p className="answer__gene">
                 {target !== group.gene ? (
                   <>
-                    gene <IdMenu id={group.gene} release={context.toRelease} context={context} />{" "}
+                    gene <PlainId id={group.gene} />{" "}
                   </>
                 ) : null}
                 <SymbolOf gene={group.gene} context={context} except={target} />
@@ -477,20 +571,20 @@ function AnswerTargets({
         {allOwn
           ? `${groupedInteger(groups.length)} genes`
           : `${groupedInteger(targets)} ${database} ids of ${groups.length === 1 ? "one gene" : `${groupedInteger(groups.length)} genes`}`}
-        {result.tie && groups.length > 1 ? ", equal best: a tie" : ", all part of the best answer"}
+        {result.tie && groups.length > 1 ? "" : ", all part of the best answer"}
       </p>
       {shownGroups.map((group) => (
         <div key={group.gene} className="answer__group">
           <h3 className="answer__target answer__target--gene">
             <LitId id={group.gene}>
-              <IdMenu id={group.gene} release={context.toRelease} context={context} strong className="answer__id" />
+              <PlainId id={group.gene} strong className="answer__id" />
             </LitId>
             {/* The symbol's line is kept before it comes, so that the answer does not move when it arrives. */}
             <span className="answer__target-symbol">
               <SymbolOf gene={group.gene} context={context} />
             </span>
           </h3>
-          {own(group) ? null : <TargetList group={group} database={database} context={context} />}
+          {own(group) ? null : <TargetList group={group} database={database} />}
         </div>
       ))}
       {moreGenes > 0 ? (
@@ -503,32 +597,19 @@ function AnswerTargets({
   );
 }
 
-/** "; its path holds Ensembl's splits at 60 → 61 and 63 → 64 and a merge at 62 → 63", or nothing (`own`: as a
- *  sentence of its own). */
+/** "; its path holds 3 of Ensembl's splits and merges" (several), "; its path holds Ensembl's split at 60 → 61" (one),
+ *  or nothing (`own`: as a sentence of its own). */
 function EventsClause({ model, own = false }: { model: PathModel; own?: boolean }) {
   const events = pathEvents(model);
   if (!events.length) return null;
   // Several events are said by their kinds and the releases they span (each one is in the path in words); one is
   // said with the releases it joins.
-  const count = events.reduce((n, e) => n + e.releases.length, 0);
-  if (count > 1) {
-    const releases = events.flatMap((e) => e.releases.flatMap((r) => r.split(" → ").map(Number)));
-    const reasons = new Set(events.map((e) => e.reason));
-    const kinds = [
-      reasons.has("split") || reasons.has("split_and_merge") ? "splits" : null,
-      reasons.has("merge") || reasons.has("split_and_merge") ? "merges" : null,
-      reasons.has("replaced") ? "replacements" : null,
-    ].filter((k): k is string => k !== null);
+  const counted = eventCount(model);
+  if (counted && counted.count > 1) {
+    // The releases they span stand in the drawing under the verdict (and each in the path in words).
     return (
       <>
-        {own ? " Its" : "; its"} path holds <Mono>{count}</Mono> of Ensembl&apos;s{" "}
-        {kinds.length > 2
-          ? `${kinds.slice(0, -1).join(", ")} and ${kinds[kinds.length - 1] ?? ""}`
-          : kinds.join(" and ")}
-        {/* The releases they span stand in the drawing under the verdict; a phone's narrow verdict leaves them to it. */}
-        <span className="answer__events-span">
-          , from release <Mono>{Math.min(...releases)}</Mono> to <Mono>{Math.max(...releases)}</Mono>
-        </span>
+        {own ? " Its" : "; its"} path holds <Mono>{counted.count}</Mono> of {counted.kinds}
         {own ? "." : null}
       </>
     );
@@ -555,17 +636,7 @@ function EventsClause({ model, own = false }: { model: PathModel; own?: boolean 
 
 /** The status in a sentence that fits the answer: one gene's every id, the best of several candidates or the one
  *  answer, each with Ensembl's events on its path; or idtrack's meaning of the status. */
-function StatusSentence({
-  result,
-  model,
-  database,
-  context,
-}: {
-  result: ConversionResult;
-  model: PathModel;
-  database: string;
-  context: IdContext;
-}) {
+function StatusSentence({ result, model, database }: { result: ConversionResult; model: PathModel; database: string }) {
   const vocabulary = useVocabulary();
   const bests = result.candidates.filter((c) => c.best);
   const genes = [...new Set(bests.map((c) => c.gene))];
@@ -574,9 +645,9 @@ function StatusSentence({
     const gene = genes[0] ?? "";
     return (
       <span className="answer__status-text">
-        Every best target is an id of one gene, <IdMenu id={gene} release={result.to_release} context={context} />:
-        IDTrack converts at the level of the gene, so the answer in {database} is every id that gene carries at release{" "}
-        <Mono>{result.to_release}</Mono>, not the counterpart of{" "}
+        Every best target is an id of one gene, <PlainId id={gene} />: IDTrack converts at the level of the gene, so the
+        answer in {database} is every id that gene carries at release <Mono>{result.to_release}</Mono>, not the
+        counterpart of{" "}
         <Mono>
           <bdi>{result.query_id}</bdi>
         </Mono>{" "}
@@ -585,15 +656,25 @@ function StatusSentence({
       </span>
     );
   }
+  // A tie of genes in one sentence about this answer: the criteria and the vocabulary's meaning of a tie stand on
+  // the Decision tab.
+  if (result.tie && genes.length > 1 && !result.no_target) {
+    return (
+      <span className="answer__status-text">
+        These <Mono>{groupedInteger(genes.length)}</Mono> genes are equal on every criterion IDTrack applies;{" "}
+        {genes.length === 2 ? "both" : "all"} are the best answer.
+      </span>
+    );
+  }
   if (result.status === "converted" && bests.length === 1) {
     return (
       <span className="answer__status-text">
         {result.candidates.length > 1 ? (
           <>
-            One best answer, ranked first of <Mono>{groupedInteger(result.candidates.length)}</Mono> candidates
+            Best of <Mono>{groupedInteger(result.candidates.length)}</Mono> candidates
           </>
         ) : (
-          "One answer, the only candidate"
+          "The only candidate"
         )}
         <EventsClause model={model} />.
       </span>
@@ -609,10 +690,10 @@ function StatusSentence({
 }
 
 /** The cautions of the answer, each on one line of the verdict as its one sentence that says what is doubtful and why
- *  (the api's `line`; a caution changes how the answer may be used: it never folds); then a visible (i) that opens
- *  what it rests on (the answer's sentence, this site's reading of the class, the limitation of IDTrack's
- *  documentation it falls under) as a hover card. Where another gene than the best answer may be the gene meant, its
- *  line says so first, with the conversion that answers the doubt. */
+ *  (the api's `line`; a caution changes how the answer may be used: it never folds), then its way on where it has one.
+ *  What it rests on (the answer's own text, this site's reading of the class, the limitation of IDTrack's documentation
+ *  it falls under) is written out on the Evidence tab. Where another gene than the best answer may be the gene meant,
+ *  its line says so first, with the conversion that answers the doubt. */
 function CautionLines({
   marks,
   askHref,
@@ -625,77 +706,54 @@ function CautionLines({
   if (!marks.length) return null;
   return (
     <ul className="answer__cautions" aria-label="Cautions to weigh">
-      {verdictOrder(marks).map((mark) => {
-        const words = mark.label.replace(/`/g, "");
-        return (
-          <li
-            key={`${mark.kind}|${mark.label}`}
-            className={`answer__caution${mark.alert ? " answer__caution--alert" : ""}`}
-          >
-            <CautionGlyph />
-            <span className="answer__caution-words">
-              {mark.alert ? (
-                <>
-                  <strong>Another gene may be the one meant:</strong> <Prose text={lowerFirst(mark.line)} />
-                </>
-              ) : (
-                <Prose text={mark.line} />
-              )}
-              {mark.ask ? (
-                <>
-                  {" "}
-                  <Link to={askHref(mark.ask)}>{mark.ask.words} →</Link>
-                </>
-              ) : null}
-              {mark.readAt !== undefined ? (
-                <>
-                  {" "}
-                  <Link to={readAtHref(mark.readAt)}>Read it at release {mark.readAt} →</Link>
-                </>
-              ) : null}{" "}
-              <Menu
-                className="answer__caution-card"
-                triggerClassName="hint__trigger answer__caution-why"
-                label={`What “${words}” rests on`}
-                trigger={<InfoMark />}
-              >
-                <EvidenceCard mark={mark} links={{ readAtHref, askHref }} />
-              </Menu>
-            </span>
-          </li>
-        );
-      })}
+      {verdictOrder(marks).map((mark) => (
+        <li
+          key={`${mark.kind}|${mark.label}`}
+          className={`answer__caution${mark.alert ? " answer__caution--alert" : ""}`}
+        >
+          <CautionGlyph />
+          <span className="answer__caution-words">
+            {mark.alert ? (
+              <>
+                <strong>Another gene may be the one meant:</strong> <Prose text={lowerFirst(mark.line)} />
+              </>
+            ) : (
+              <Prose text={mark.line} />
+            )}
+            <WayOn mark={mark} askHref={askHref} readAtHref={readAtHref} />
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }
 
-/** What a tie of genes means for a list or a count matrix, in IDTrack's documented terms, a press or a pointing away
- *  from the status: IDTrack returns a tie rather than a guess; where the release or the source database is known,
- *  giving it decides; else every gene is kept (its harmonizer leaves such a feature unconverted, as ambiguous). */
+/** What a tie of genes means for a list or a count matrix, in IDTrack's documented terms, one fold under the
+ *  verdict's sentence (its text and its two links flat): IDTrack returns a tie rather than a guess; where the release
+ *  or the source database is known, giving it decides; else every gene is kept (its harmonizer leaves such a feature
+ *  unconverted, as ambiguous). */
 function TieGuidance({ result }: { result: ConversionResult }) {
   const genes = new Set(result.candidates.filter((c) => c.best).map((c) => c.gene));
   if (!result.tie || genes.size < 2) return null;
   return (
-    <Menu
-      className="answer__guidance"
-      triggerClassName="answer__guidance-trigger"
-      trigger="For a list or a count matrix"
-    >
-      <p className="answer__guidance-text">
-        IDTrack returns the tie rather than a guess: give the release the list was made with, or the database it comes
-        from, where you know them; else keep every gene. Harmonizing a matrix leaves such a feature unconverted, as
-        ambiguous.{" "}
-        <a href={docsPage("concepts.html#concept-ties")} target="_blank" rel="noreferrer">
-          The best answer and ties
-          <span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
-          <span aria-hidden="true"> ↗</span>
-        </a>{" "}
-        <a href={docsPage("harmonization.html")} target="_blank" rel="noreferrer">
-          Harmonizing<span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
-          <span aria-hidden="true"> ↗</span>
-        </a>
-      </p>
-    </Menu>
+    <div className="answer__guidance">
+      <Fold summary="For a list or a count matrix">
+        <span className="answer__guidance-text">
+          IDTrack returns the tie rather than a guess: give the release the list was made with, or the database it comes
+          from, where you know them; else keep every gene. Harmonizing a matrix leaves such a feature unconverted, as
+          ambiguous.{" "}
+          <a href={docsPage("concepts.html#concept-ties")} target="_blank" rel="noreferrer">
+            The best answer and ties
+            <span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
+            <span aria-hidden="true"> ↗</span>
+          </a>{" "}
+          <a href={docsPage("harmonization.html")} target="_blank" rel="noreferrer">
+            Harmonizing<span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        </span>
+      </Fold>
+    </div>
   );
 }
 
@@ -728,7 +786,7 @@ function CiteBlock({
     };
   }, []);
   const bibtex = citation ? citationOf(citation.bibtex, known) : "";
-  const bridges = new URL(apiUrl ?? "/", "http://page.invalid").searchParams.get("allow_bridges") !== "false";
+  const bridges = bridgesAllowed(apiUrl);
   const sentence = known
     ? methodsSentence({
         result,
@@ -766,8 +824,9 @@ function CiteBlock({
           <p className="answer__cite-sentence">{sentence}</p>
           <p className="muted small">
             Written from this answer, the graph&apos;s description and <span className="mono">GET /api/v1/version</span>
-            , with today&apos;s date; the digest names the graph exactly. A list is cited from its own{" "}
-            <em>Download and cite</em>; IDTrack itself from <Link to="/method#cite">Method</Link>.
+            , with today&apos;s date. The whole digest is in the answer&apos;s provenance (This answer, Its provenance).
+            A list is cited from its own <em>Download and cite</em>; IDTrack itself from{" "}
+            <Link to="/method#cite">Method</Link>.
           </p>
         </div>
       ) : null}
@@ -818,7 +877,34 @@ const THREAD_H_PHONE = 40;
  *  grammar's thread, components/figure/PathSketch.tsx), its two releases under it ("64 → 48", the release read marked
  *  where IDTrack inferred it or read it at another release than the one given). An answer that did not travel (read and
  *  answered at one release) keeps a plain hairline: there is no history to draw. */
-function VerdictThread({ result }: { result: ConversionResult }) {
+/** The miniature's legend, while the Keys stand open: exactly the marks the miniature draws, at its scale. */
+function ThreadLegend({ result, id }: { result: ConversionResult; id: string }) {
+  const open = useKeysOpen();
+  const entries = useMemo(() => (open ? pathKeyOf([result], "mini") : []), [open, result]);
+  if (!open || !entries.length) return null;
+  return (
+    <div
+      id={id}
+      role="region"
+      aria-label="Key of the path in miniature"
+      className="plate__legend answer__thread-legend"
+    >
+      <FigureLegend entries={entries} label="Key of the path in miniature" />
+    </div>
+  );
+}
+
+function VerdictThread({
+  result,
+  path,
+  legendId,
+}: {
+  result: ConversionResult;
+  path: PathModel;
+  /** The id of the miniature's legend (under the verdict's head, `ThreadLegend`). */
+  legendId: string;
+}) {
+  const keyOpen = useKeysOpen();
   const phone = usePhone();
   const { ref, width } = useWidth<HTMLDivElement>(THREAD_W);
   const model = lineageOf(result);
@@ -831,8 +917,18 @@ function VerdictThread({ result }: { result: ConversionResult }) {
         : result.from_release_inferred
           ? "inferred"
           : null;
+  // A mark, not a control: its knots named for a screen reader; the plate's Key below names its glyphs.
+  const sentence = travels ? threadSentence(path) : null;
+  const back = result.from_release !== null && result.to_release < result.from_release;
+  const readAt = (
+    <>
+      {result.from_release ?? "—"}
+      {fromNote ? <span className="answer__arrow-note">, {fromNote}</span> : null}
+    </>
+  );
   return (
     <div className={`answer__arrow${travels ? " answer__arrow--thread" : ""}`} ref={ref}>
+      {sentence ? <span className="visually-hidden">{sentence}</span> : null}
       {travels ? (
         <PathSketch
           result={result}
@@ -843,15 +939,67 @@ function VerdictThread({ result }: { result: ConversionResult }) {
       ) : (
         <span className="answer__arrow-line" aria-hidden="true" />
       )}
-      <span className="answer__arrow-text mono">
-        <span className="visually-hidden">Read at release </span>
-        {result.from_release ?? "—"}
-        {fromNote ? <span className="answer__arrow-note"> ({fromNote})</span> : null}
-        <span aria-hidden="true"> → </span>
-        <span className="visually-hidden">, answered at release </span>
-        {result.to_release}
-      </span>
+      {travels ? (
+        // Under the miniature each end's release, in the order of time as the thread runs (a walk back in time ends
+        // at its left): the release read with its note, and the release answered.
+        <span className="answer__arrow-text answer__arrow-text--ends mono">
+          <span className="visually-hidden">
+            Read at release {result.from_release ?? "—"}
+            {fromNote ? `, ${fromNote}` : ""}, answered at release {result.to_release}
+          </span>
+          <span className="answer__arrow-end" aria-hidden="true">
+            {back ? result.to_release : readAt}
+          </span>
+          <span className="answer__arrow-end" aria-hidden="true">
+            {back ? readAt : result.to_release}
+          </span>
+        </span>
+      ) : (
+        <span className="answer__arrow-text mono">
+          <span className="visually-hidden">Read at release </span>
+          {result.from_release ?? "—"}
+          {fromNote ? <span className="answer__arrow-note">, {fromNote}</span> : null}
+          <span aria-hidden="true"> → </span>
+          <span className="visually-hidden">, answered at release </span>
+          {result.to_release}
+        </span>
+      )}
+      {travels ? (
+        // The miniature's Key, first on its own line under it: its legend opens under the verdict's head, in the flow.
+        <button
+          type="button"
+          className="plate__key answer__thread-key"
+          aria-expanded={keyOpen}
+          aria-controls={keyOpen ? legendId : undefined}
+          aria-label="Key of the path in miniature"
+          onClick={() => {
+            setKeysOpen(!keyOpen);
+          }}
+        >
+          <KeyGlyph />
+          Key
+        </button>
+      ) : null}
     </div>
+  );
+}
+
+/** The verdict's count of cautions after its status, after a quiet dot ("· ▲ 1 caution"), or "no caution" in plain
+ *  text. */
+function CautionCount({ cautions }: { cautions: number }) {
+  return (
+    <span className="answer__caution-count">
+      <span className="answer__dot" aria-hidden="true">
+        ·
+      </span>{" "}
+      {cautions ? (
+        <>
+          <CautionGlyph /> {cautionsWords(cautions)}
+        </>
+      ) : (
+        "no caution"
+      )}
+    </span>
   );
 }
 
@@ -938,53 +1086,84 @@ function NotFoundHints({ result, organism }: { result: ConversionResult; organis
   );
 }
 
-/** An identifier not found here, asked of the server's other graphs (one conversion each, the identifier as written):
- *  where another graph holds it, the page says so and links the conversion there. idtrack converts within one organism;
- *  this is the same string in another organism's graph, never a counterpart. */
+/** An identifier not found here, asked of the server's other graphs (one conversion each, the identifier as written, one
+ *  graph at a time: lib/otherGraphs.ts): where another graph holds it, the page says so and links the conversion there;
+ *  a graph the server refused to be asked is said to be unasked, never taken as one that does not hold it. idtrack
+ *  converts within one organism; this is the same string in another organism's graph, never a counterpart. */
 function OtherGraphs({ result, organism }: { result: ConversionResult; organism: string }) {
   // The graphs the server holds (the answer the page read at its start, held for the session).
   const held = useRequest("organisms", (signal, fresh) => api.organisms({ signal, fresh }));
   const others =
     held.state === "done" ? held.answer.data.organisms.map((o) => o.organism).filter((o) => o !== organism) : [];
-  const key = `${organism}|${result.query_id}|${others.join(",")}`;
-  const [found, setFound] = useState<{ key: string; organisms: string[] } | null>(null);
+  const [round, setRound] = useState(0);
+  const key = `${organism}|${result.query_id}|${others.join(",")}|${String(round)}`;
+  const [found, setFound] = useState<{ key: string; answer: OtherGraphsAnswer } | null>(null);
   useEffect(() => {
     if (!others.length) return;
     const controller = new AbortController();
-    void Promise.all(
-      others.map((other) =>
+    void askOtherGraphs(
+      others,
+      (other, signal) =>
         api
-          .convert(other, { identifier: result.query_id, explain: false }, { signal: controller.signal })
-          .then((a) => (a.data.status === "not_found" ? null : other))
-          .catch(() => null),
-      ),
-    ).then((list) => {
-      if (!controller.signal.aborted) setFound({ key, organisms: list.filter((o) => o !== null) });
+          .convert(other, { identifier: result.query_id, explain: false }, { signal })
+          .then((a) => a.data.status !== "not_found"),
+      controller.signal,
+    ).then((answer) => {
+      if (!controller.signal.aborted) setFound({ key, answer });
     });
     return () => {
       controller.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the organisms and the identifier are named by the key
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the organisms, the identifier and the round are named by the key
   }, [key]);
-  const holding = found?.key === key ? found.organisms : [];
-  if (!holding.length) return null;
+  const answer = found?.key === key ? found.answer : null;
+  if (!answer || (!answer.holding.length && !answer.unasked.length)) return null;
+  const { holding, unasked } = answer;
   return (
-    <p className="answer__next answer__hint answer__elsewhere">
-      <Mono>
-        <bdi>{result.query_id}</bdi>
-      </Mono>{" "}
-      is an identifier of {holding.length === 1 ? "another graph" : "other graphs"} this server holds:{" "}
-      {holding.map((other, i) => (
-        <span key={other}>
-          {i ? ", " : ""}
-          <Link to={convertHref(other, plainConversion(result.query_id))}>
-            convert it in <em>{organismName(other)}</em>
-            {commonName(other) ? ` (${commonName(other) ?? ""})` : ""} →
-          </Link>
-        </span>
-      ))}
-      . IDTrack converts within one organism, never across species: the answer there is that organism&apos;s gene.
-    </p>
+    <>
+      {holding.length ? (
+        <p className="answer__next answer__hint answer__elsewhere">
+          <Mono>
+            <bdi>{result.query_id}</bdi>
+          </Mono>{" "}
+          is an identifier of {holding.length === 1 ? "another graph" : "other graphs"} this server holds:{" "}
+          {holding.map((other, i) => (
+            <span key={other}>
+              {i ? ", " : ""}
+              <Link to={convertHref(other, plainConversion(result.query_id))}>
+                convert it in <em>{organismName(other)}</em>
+                {commonName(other) ? ` (${commonName(other) ?? ""})` : ""} →
+              </Link>
+            </span>
+          ))}
+          . IDTrack converts within one organism, never across species: the answer there is that organism&apos;s gene.
+        </p>
+      ) : null}
+      {unasked.length ? (
+        <p className="answer__next answer__hint answer__unasked">
+          The server did not let the page ask {unasked.length === 1 ? "its graph of" : "its graphs of"}{" "}
+          {unasked.map((other, i) => (
+            <span key={other}>
+              {i ? (i === unasked.length - 1 ? " and " : ", ") : ""}
+              <em>{organismName(other)}</em>
+            </span>
+          ))}{" "}
+          whether {unasked.length === 1 ? "it holds" : "they hold"}{" "}
+          <Mono>
+            <bdi>{result.query_id}</bdi>
+          </Mono>
+          .{" "}
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setRound((n) => n + 1);
+            }}
+          >
+            Ask again
+          </Button>
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -1008,10 +1187,10 @@ function OtherGenesReached({
   return (
     <div className="answer__others">
       <p>
-        {absent.others.length === 1 ? "One other gene was" : `${absent.others.length} other genes were`} reached, ranked
-        below; IDTrack takes the target from the best answer only, so{" "}
-        {absent.others.length === 1 ? "its id" : "their ids"} in {databaseLabel(asked)} were not looked up. To have
-        them, convert each to {databaseLabel(asked)}:
+        {absent.others.length === 1 ? "1 other gene was" : `${String(absent.others.length)} other genes were`} reached,
+        ranked below; IDTrack takes the target from the best answer only, so{" "}
+        {absent.others.length === 1 ? "its id" : "their ids"} in {databaseLabel(asked)}{" "}
+        {absent.others.length === 1 ? "was" : "were"} not looked up. Each converts to {databaseLabel(asked)} on a press:
       </p>
       <ul className="answer__other-genes">
         {absent.others.slice(0, 12).map((gene) => (
@@ -1035,8 +1214,12 @@ function OtherGenesReached({
       ) : null}
       {absent.limitation ? (
         <p className="answer__limitation">
-          A known limitation of IDTrack: <Prose text={absent.limitation} />{" "}
-          <Link to={href("/method")}>IDTrack&apos;s limitations</Link>
+          A known limitation of IDTrack:{" "}
+          <a href={absent.limitation.href} target="_blank" rel="noreferrer">
+            {absent.limitation.title}
+            <span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
+            <span aria-hidden="true"> ↗</span>
+          </a>
         </p>
       ) : null}
     </div>
@@ -1130,10 +1313,38 @@ function NoAnswerWaysOn({
   );
 }
 
-/** Whether the query, unbroken, is wider than the column it may take beside the answer (a third of the verdict's line;
- *  the whole line where the verdict stacks, below 900 px): it then wraps inside itself on a line of its own, and the
- *  arrow and the answer follow under it. Measured on its unseen unbroken copy, again whenever the verdict's width
- *  changes; decided before the verdict is painted. */
+/** Whether the conversion allowed bridges, read from the API's address it was asked with (`allow_bridges`). */
+function bridgesAllowed(apiUrl: string | null): boolean {
+  return new URL(apiUrl ?? "/", "http://page.invalid").searchParams.get("allow_bridges") !== "false";
+}
+
+/** Without an id of the database asked for the best answer, its one line where the graph holds one at other releases
+ *  (the API's note `target_at_other_releases`, its `line`), with its way on. */
+function OtherReleasesLine({
+  marks,
+  askHref,
+  readAtHref,
+}: {
+  marks: readonly EvidenceMark[];
+  askHref: (ask: EvidenceAsk) => string;
+  readAtHref: (release: number) => string;
+}) {
+  const mark = marks.find((m) => m.kind === "target_at_other_releases");
+  if (!mark) return null;
+  return (
+    <p className="answer__sentence">
+      <span className="answer__status-text">
+        <Prose text={mark.line} />
+        <WayOn mark={mark} askHref={askHref} readAtHref={readAtHref} />
+      </span>
+    </p>
+  );
+}
+
+/** Whether the query, unbroken, is wider than its room beside the thread (the grid's first four columns less the
+ *  thread's width and gap; the whole line where the verdict stacks, below 900 px): it then wraps inside itself on a
+ *  line of its own, and the thread and the answer follow under it. Measured on its unseen unbroken copy, again whenever
+ *  the verdict's width changes; decided before the verdict is painted. */
 function useLongQuery(flow: RefObject<HTMLDivElement | null>, probe: RefObject<HTMLSpanElement | null>): boolean {
   const [long, setLong] = useState(false);
   useLayoutEffect(() => {
@@ -1143,7 +1354,9 @@ function useLongQuery(flow: RefObject<HTMLDivElement | null>, probe: RefObject<H
     const measure = () => {
       const media = (window as { matchMedia?: Window["matchMedia"] }).matchMedia;
       const beside = typeof media === "function" && media.call(window, "(min-width: 900px)").matches;
-      const room = box.clientWidth * (beside ? QUERY_SHARE : 1);
+      const line = (box.closest(".answer") ?? box).clientWidth;
+      const arrow = box.querySelector(".answer__arrow")?.getBoundingClientRect().width ?? 0;
+      const room = beside ? (line + GRID_GAP) / 3 - GRID_GAP - LEAD_GAP - arrow : line;
       setLong(room > 0 && text.getBoundingClientRect().width > room + 0.5);
     };
     measure();
@@ -1157,8 +1370,9 @@ function useLongQuery(flow: RefObject<HTMLDivElement | null>, probe: RefObject<H
   return long;
 }
 
-/** The share of the verdict's line the query may take beside the arrow and the answer (result.css, `.answer__flow`). */
-const QUERY_SHARE = 0.34;
+/** The grid's gap and the gap between the query and its thread, px (tokens.css `--grid-gap`, `--space-5`). */
+const GRID_GAP = 24;
+const LEAD_GAP = 24;
 
 export const AnswerPanel = memo(function AnswerPanel({
   result,
@@ -1216,7 +1430,7 @@ export const AnswerPanel = memo(function AnswerPanel({
   const tone = oneGene ? "ok" : statusTone(result.status);
   const shownTone = tone === "ok" && cautions ? "caution" : tone;
   const [citing, setCiting] = useState(false);
-  // On a phone the actions follow the answer and its evidence; on a wider screen they stand beside the title.
+  // On a phone Edit and the menu are one press ("⋯") at the head's right end.
   const phone = usePhone();
   const citeId = `${answerFileName(result, organism)}-cite`;
   const absent = noTargetOf(result);
@@ -1248,13 +1462,14 @@ export const AnswerPanel = memo(function AnswerPanel({
     </div>
   );
   // In the arrow's place, the thread in miniature: the answer's own best path, its releases under it.
-  const arrow = <VerdictThread result={result} />;
+  const threadLegendId = `${useId().replace(/:/g, "")}-thread-key`;
+  const arrow = <VerdictThread result={result} path={model} legendId={threadLegendId} />;
   const label = (word: string) => (
     <p className="answer__label">
       {word} · {answerDatabaseLabel(asked, databaseLabel)}
     </p>
   );
-  // The status as a glyph and its word, then the cautions counted: "● Converted · one caution". A converted answer is
+  // The status as a glyph and its word, then the cautions counted: "● Converted · 1 caution". A converted answer is
   // ink; the warning ink is for a tie of genes or a missing target, the danger ink for an error.
   const status = (
     <div className={`answer__codes answer__codes--${shownTone} ${oneGene ? "answer__codes--one-gene" : ""}`}>
@@ -1263,33 +1478,15 @@ export const AnswerPanel = memo(function AnswerPanel({
         {statusTitle(result.status)}
       </span>
       {tone === "ok" || (cautions > 0 && bests.length > 0 && !result.no_target) ? (
-        <span className="answer__caution-count">
-          <span className="answer__dot" aria-hidden="true">
-            ·
-          </span>{" "}
-          {cautions ? (
-            <>
-              <CautionGlyph /> {cautionsWords(cautions)}
-            </>
-          ) : (
-            <Link
-              to={href("/method", { about: "limitations" })}
-              className="answer__no-caution"
-              label="no caution raised by this site's rules; the limitations IDTrack documents"
-            >
-              no caution
-            </Link>
-          )}
-        </span>
+        <CautionCount cautions={cautions} />
       ) : null}
-      {codes.length && (!bests.length || result.no_target) ? <Reasons codes={codes} /> : null}
-      <TieGuidance result={result} />
+      {codes.length && !bests.length ? <Reasons codes={codes} /> : null}
     </div>
   );
   // Without an answer, the headline says the reason in IDTrack's words: the status's meaning would say it again.
   const sentence = bests.length ? (
     <p className="answer__sentence">
-      <StatusSentence result={result} model={model} database={databaseLabel(asked)} context={context} />
+      <StatusSentence result={result} model={model} database={databaseLabel(asked)} />
     </p>
   ) : null;
   // Only the cautions stand with the verdict, each on its line (a caution changes how the answer may be used); the
@@ -1306,22 +1503,29 @@ export const AnswerPanel = memo(function AnswerPanel({
       requestId={requestId}
       serverTiming={serverTiming}
       receivedAt={receivedAt}
-      citing={citing}
       onCite={() => {
         setCiting((v) => !v);
       }}
       edit={edit}
+      phone={phone}
+      context={context}
     />
   );
   // The query, the arrow and the answer on one line, the actions at its right end (on a phone they follow the answer).
   const head = (to: ReactNode) => (
     <div className="answer__head">
       <div className={`answer__flow${longQuery ? " answer__flow--long" : ""}`} ref={flowRef}>
-        {query}
-        {arrow}
-        <div className="answer__to">{to}</div>
+        <div className="answer__lead">
+          {query}
+          {arrow}
+        </div>
+        {/* The line the answer's tabs are about: an address that names a lower tab keeps it in view with them. */}
+        <div className="answer__to" data-tabs-context="">
+          {to}
+        </div>
       </div>
-      {phone ? null : actions}
+      {actions}
+      <ThreadLegend result={result} id={threadLegendId} />
     </div>
   );
 
@@ -1335,22 +1539,23 @@ export const AnswerPanel = memo(function AnswerPanel({
           <>
             {label("Reached")}
             <p className="answer__headline">
-              No {databaseLabel(asked)} for {bestWords(absent.best)} at release {result.to_release}
+              No {databaseLabel(asked)}
+              {absent.best.length > 1 ? ` for ${bestWords(absent.best)}` : ""} at release {result.to_release}
             </p>
             <p className="answer__reached">
               <span className="answer__reached-label">Best answer</span>{" "}
               {absent.best.map((gene, i) => (
                 <span key={gene}>
-                  <IdMenu id={gene} release={result.to_release} context={context} strong />{" "}
-                  <span className="muted">(Ensembl gene; no {databaseLabel(asked)})</span>
+                  <PlainId id={gene} strong />
                   {i < absent.best.length - 1 ? ", " : ""}
                 </span>
               ))}
+              <span className="muted">, {absent.best.length > 1 ? "Ensembl genes" : "an Ensembl gene"}</span>
             </p>
           </>,
         )}
         {status}
-        {sentence}
+        <OtherReleasesLine marks={marks} askHref={askHref} readAtHref={readAtHref} />
         {cautionLines}
         <OtherGenesReached
           absent={absent}
@@ -1368,11 +1573,17 @@ export const AnswerPanel = memo(function AnswerPanel({
           <>
             {label("Asked for")}
             <p className="answer__headline answer__headline--none">
-              No answer:{" "}
-              {reasonMeaning ? (
-                <Prose text={readerText(reasonMeaning).replace(/^The identifier/, "the identifier")} />
+              {result.status === "no_conversion" ? (
+                noConversionHeadline(result.to_release, bridgesAllowed(apiUrl))
               ) : (
-                `${statusTitle(result.status).toLowerCase()}.`
+                <>
+                  No answer:{" "}
+                  {reasonMeaning ? (
+                    <Prose text={readerText(reasonMeaning).replace(/^The identifier/, "the identifier")} />
+                  ) : (
+                    `${statusTitle(result.status).toLowerCase()}.`
+                  )}
+                </>
               )}
             </p>
           </>,
@@ -1399,6 +1610,7 @@ export const AnswerPanel = memo(function AnswerPanel({
         )}
         {status}
         {sentence}
+        <TieGuidance result={result} />
         {cautionLines}
         <ReasonNotes result={result} />
       </>
@@ -1419,11 +1631,6 @@ export const AnswerPanel = memo(function AnswerPanel({
           {body}
         </div>
       </div>
-      {phone ? (
-        <div className="answer__body" inert={stale}>
-          {actions}
-        </div>
-      ) : null}
       <Drawer
         open={citing}
         onClose={() => {
@@ -1443,27 +1650,6 @@ export const AnswerPanel = memo(function AnswerPanel({
     </section>
   );
 });
-
-/** A small strip of the chosen path's steps, one mark per step in its kind's hue. */
-function StepStrip({ hues }: { hues: string[] }) {
-  if (!hues.length) return null;
-  const w = Math.max(3, Math.min(10, Math.floor(150 / hues.length) - 2));
-  return (
-    <svg className="anatomy__strip" width={hues.length * (w + 2)} height={10} aria-hidden="true">
-      {hues.map((hue, i) => (
-        <rect
-          key={i}
-          className={`anatomy__mark anatomy__mark--${hue}`}
-          x={i * (w + 2)}
-          y={0}
-          width={w}
-          height={10}
-          rx={1}
-        />
-      ))}
-    </svg>
-  );
-}
 
 function Stage({ name, to, children }: { name: string; to: string | null; children: React.ReactNode }) {
   const content = (
@@ -1490,17 +1676,20 @@ function Stage({ name, to, children }: { name: string; to: string | null; childr
   );
 }
 
-/** The Walked card: the best path's steps and releases, its strip of steps (its kinds of step, handoffs and the bridges
- *  considered a press or a pointing away), whether it walked backward and its assemblies. */
+/** The Walked card: the best path's steps and its events, its kinds of step, handoffs and the bridges considered, each
+ *  a line (nothing in it opens), whether it walked backward and its assemblies. */
 function WalkedStage({
   walked,
   names,
   result,
+  model,
 }: {
   walked: Anatomy["walked"];
   names: AssemblyNames;
   result: ConversionResult;
+  model: PathModel;
 }) {
+  const events = eventCount(model);
   const history = walked.byReason.filter((r) => ["history", "event"].includes(r.hue)).length > 0;
   const span = walked.releases ? [...walked.releases].sort((a, b) => a - b) : null;
   const noAnswer = !result.candidates.some((c) => c.best);
@@ -1510,46 +1699,30 @@ function WalkedStage({
         <>
           <span className="anatomy__main">
             <Mono>{walked.steps}</Mono> step{walked.steps === 1 ? "" : "s"}
-            <span className="anatomy__aside">
-              {" "}
-              of the best path
-              {span && span[0] !== span[1] ? (
-                <>
-                  , releases{" "}
-                  <span className="mono anatomy__range">
-                    {span[0]}–{span[1]}
-                  </span>
-                </>
-              ) : null}
-            </span>
+            {events ? (
+              <span className="anatomy__aside">
+                , <Mono>{events.count}</Mono> of them {events.kinds}
+              </span>
+            ) : null}
           </span>
-          <HoverCard
-            className="anatomy__kinds"
-            triggerClassName="anatomy__kinds-trigger"
-            label={`The kinds of the ${walked.steps} steps and the bridges considered`}
-            trigger={<StepStrip hues={walked.hues} />}
-          >
-            <span className="anatomy__card">
-              <span>
-                {history
-                  ? kindsText(walked.byReason)
-                  : `no history step: read through databases at release ${span?.[0] ?? result.to_release}`}
-              </span>
-              {walked.handoffs ? (
-                <span>
-                  {walked.handoffs} handoff{walked.handoffs === 1 ? "" : "s"} between assemblies
-                </span>
-              ) : null}
-              <span>
-                {walked.bridgesTaken + walked.bridgesRefused
-                  ? noAnswer && walked.bridgesTaken
-                    ? `bridges considered: ${walked.bridgesTaken} allowed, none leading to a gene at release ${result.to_release}; ${walked.bridgesRefused} refused`
-                    : `bridges considered: ${walked.bridgesTaken} allowed, ${walked.bridgesRefused} refused`
-                  : "no bridge considered"}
-                {walked.refused ? ` · ${walked.refused} history step${walked.refused === 1 ? "" : "s"} refused` : ""}
-              </span>
+          <span className="anatomy__line">
+            {history
+              ? kindsText(walked.byReason)
+              : `no history step: read through databases at release ${span?.[0] ?? result.to_release}`}
+          </span>
+          {walked.handoffs ? (
+            <span className="anatomy__line">
+              {walked.handoffs} handoff{walked.handoffs === 1 ? "" : "s"} between assemblies
             </span>
-          </HoverCard>
+          ) : null}
+          <span className="anatomy__line">
+            {walked.bridgesTaken + walked.bridgesRefused
+              ? noAnswer && walked.bridgesTaken
+                ? `bridges considered: ${walked.bridgesTaken} allowed, none leading to a gene at release ${result.to_release}; ${walked.bridgesRefused} refused`
+                : `bridges considered: ${walked.bridgesTaken} allowed, ${walked.bridgesRefused} refused`
+              : "no bridge considered"}
+            {walked.refused ? ` · ${walked.refused} history step${walked.refused === 1 ? "" : "s"} refused` : ""}
+          </span>
           {walked.backward ? (
             <span className="anatomy__line">
               <span aria-hidden="true">← </span>walked backward, to an earlier release
@@ -1574,12 +1747,14 @@ function AnatomyStrip({
   links,
   database,
   result,
+  model,
 }: {
   anatomy: Anatomy;
   names: AssemblyNames;
   links: Record<keyof Anatomy, string | null>;
   database: string;
   result: ConversionResult;
+  model: PathModel;
 }) {
   const { read, walked, ranked, answered } = anatomy;
   const shownDatabases = read.databases.slice(0, 2).map(databaseLabel);
@@ -1604,8 +1779,8 @@ function AnatomyStrip({
               ) : null}
               <span className="anatomy__line">
                 at release{" "}
-                <Mono>{read.release === null ? "—" : <ReleaseDate release={read.release} variant="quiet" />}</Mono>
-                {read.fallback ? ` (${read.given ?? ""} given)` : read.inferred ? ", inferred" : ", as given"}
+                <Mono>{read.release === null ? "—" : <ReleaseDate release={read.release} variant="aside" />}</Mono>
+                {read.fallback ? `, ${read.given ?? ""} given` : read.inferred ? ", inferred" : ", as given"}
               </span>
             </>
           ) : (
@@ -1622,7 +1797,7 @@ function AnatomyStrip({
           )}
         </Stage>
         <Stage name="Walked" to={links.walked}>
-          <WalkedStage walked={walked} names={names} result={result} />
+          <WalkedStage walked={walked} names={names} result={result} model={model} />
         </Stage>
         <Stage name="Ranked" to={links.ranked}>
           <span className="anatomy__main">
@@ -1650,26 +1825,19 @@ function AnatomyStrip({
           ) : null}
         </Stage>
         <Stage name="Answered" to={links.answered}>
-          {answered.targets.length && !answered.noTarget ? (
-            <span className="anatomy__main anatomy__target">
-              <Mono strong>{answered.targets[0]}</Mono>
-              {answered.targets.length > 1 ? (
-                <span className="anatomy__aside"> and {groupedInteger(answered.targets.length - 1)} more</span>
-              ) : null}
-            </span>
-          ) : (
-            <span className="anatomy__main">
-              {answered.noTarget ? `no ${databaseLabel(database)} id` : "no answer"}
-            </span>
-          )}
-          <span className="anatomy__line">
-            in {databaseLabel(database)} at release{" "}
-            <Mono>
-              <ReleaseDate release={result.to_release} variant="quiet" />
-            </Mono>
+          {/* The answer and its status stand on the verdict: the stage says where it was answered. */}
+          <span className="anatomy__main">
+            {answered.targets.length && !answered.noTarget
+              ? `in ${databaseLabel(database)}`
+              : answered.noTarget
+                ? `no ${databaseLabel(database)} id`
+                : "no answer"}
           </span>
-          <span className={`anatomy__status anatomy__status--${statusTone(answered.status)}`}>
-            {statusTitle(answered.status)}
+          <span className="anatomy__line">
+            at release{" "}
+            <Mono>
+              <ReleaseDate release={result.to_release} variant="aside" />
+            </Mono>
           </span>
         </Stage>
       </ol>
@@ -1699,6 +1867,7 @@ export function AnswerRecord({
   context,
   anatomy,
   names,
+  model,
 }: {
   result: ConversionResult;
   description: GraphDescription;
@@ -1707,13 +1876,14 @@ export function AnswerRecord({
   context: IdContext;
   anatomy: Anatomy;
   names: AssemblyNames;
+  model: PathModel;
 }) {
   const asked = requestedDatabase ?? "ensembl_gene";
   const links = { read: null, walked: null, ranked: null, answered: null };
   return (
     <>
       <Facts description={description} serverTiming={serverTiming} context={context} />
-      <AnatomyStrip anatomy={anatomy} names={names} links={links} database={asked} result={result} />
+      <AnatomyStrip anatomy={anatomy} names={names} links={links} database={asked} result={result} model={model} />
     </>
   );
 }

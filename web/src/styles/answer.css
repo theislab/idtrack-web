@@ -1,59 +1,6 @@
 /* The answer (DIRECTION.md, "The answer"): the verdict as one raised card with its state on its left edge, then the
    tabs; inside a tab, the panels lie flat on the page (the tab is their frame). */
 
-.result--v2 {
-  gap: var(--space-6);
-}
-
-/* The verdict stands on the paper between two hairlines: no card, no shadow, no stripe; its text begins at the
-   column's left edge, where every page's text begins. The state is the status's glyph and word. */
-.result--v2 .answer-panel {
-  position: relative;
-  padding: var(--space-5) 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-/* The verdict's top line: the query, the arrow and the answer, the actions at its right end (on a phone they follow
-   the answer). */
-.answer__head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4) var(--space-6);
-}
-
-.answer__head > .answer__flow {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.answer__head > .answer__actions {
-  flex: none;
-  margin-top: -6px;
-}
-
-/* While the answer is on its way, the room of Copy and Cite is held unseen (components/ResultSkeleton.tsx). */
-.answer__actions-room {
-  display: contents;
-  visibility: hidden;
-}
-
-/* The actions are quiet: words that tint under the pointer, no frames (the answer is the card's one strong thing). */
-.result--v2 .answer__actions .button,
-.result--v2 .answer__actions .hovercard__trigger {
-  border-width: 0;
-  background: none;
-  color: var(--ink-2);
-}
-
-@media (hover: hover) {
-  .result--v2 .answer__actions .button:hover,
-  .result--v2 .answer__actions .hovercard__trigger:hover {
-    background: color-mix(in srgb, var(--ink-1) 6%, transparent);
-    color: var(--ink-1);
-  }
-}
-
 /* Each caution on its line, a sentence: its triangle, its words, and a visible (i) that opens what it rests on (a hover
    card); the words stay on the surface. */
 .answer__cautions {
@@ -87,35 +34,15 @@
   font-weight: var(--weight-strong);
 }
 
-.answer__caution-card {
-  position: relative;
-  display: inline-block;
-  vertical-align: -6px;
-}
-
-/* A caution's card and the tie's guidance open from their trigger at the verdict's left side: rightwards, as wide as
-   the window leaves (never aligned to the trigger's right, which would run them off the window's left edge). */
-.answer__caution-card .hovercard__card,
-.answer__guidance .hovercard__card {
-  left: 0;
-  right: auto;
-  width: min(440px, calc(100vw - 64px));
-}
-
-/* What a tie of genes means for a list: a quiet term after the status sentence, its card a press or a pointing away. */
-.answer__guidance-trigger {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
+/* What a tie of genes means for a list: one fold under the verdict's sentence, its text and links flat when open. */
+.answer__guidance {
+  max-width: 88ch;
   font-size: var(--text-sm);
-  color: var(--ink-1);
-  text-decoration: underline dotted var(--line-strong);
-  text-underline-offset: 3px;
-  cursor: help;
 }
 
 .answer__guidance-text {
+  display: block;
+  margin-top: var(--space-1);
   font-size: var(--text-sm);
   line-height: 1.55;
   color: var(--ink-1);
@@ -136,12 +63,34 @@
   padding: var(--space-1);
 }
 
+/* The menu's groups (Copy, Save, Cite, and on a phone Edit first), each under its quiet name, a hairline between. */
 .answer__more-list {
   display: grid;
 }
 
-.answer__more-item {
+.answer__more-group {
   display: grid;
+}
+
+.answer__more-group + .answer__more-group,
+.answer__more-edit + .answer__more-group {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+.answer__more-head {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
+}
+
+.answer__more-item,
+.answer__more-edit .answer__edit {
+  display: grid;
+  justify-content: stretch;
   gap: 2px;
   min-height: 48px;
   padding: var(--space-2) var(--space-3);
@@ -155,6 +104,11 @@
   text-decoration: none;
   color: var(--ink-1);
   cursor: pointer;
+}
+
+.answer__more-edit .answer__edit {
+  width: 100%;
+  align-content: center;
 }
 
 @media (hover: hover) {
@@ -207,29 +161,6 @@
   border-top: 1px solid var(--line);
 }
 
-/* On a phone the verdict's actions stay one quiet row of pills (a finger's height), not a grid of cards. */
-@media (max-width: 640px) {
-  .result--v2 .answer__actions {
-    display: flex;
-    flex-wrap: wrap;
-    width: auto;
-    gap: var(--space-2);
-  }
-
-  .result--v2 .answer__actions .button,
-  .result--v2 .answer__actions .hovercard__trigger {
-    min-height: 40px;
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-pill);
-  }
-}
-
-.answer__more .hovercard__trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 /* The Evidence tab: every mark written out, one after another between hairlines (cautions first). */
 .evidence-list {
   display: grid;
@@ -259,16 +190,32 @@
   color: var(--ink-1);
 }
 
+/* A note's row keeps its chevron on its title's first line, on a phone too (it has no count to wrap under it). */
+.evidence-list__note > .expandable__summary {
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+
+.evidence-list__note > .expandable__summary > .expandable__title {
+  min-width: 0;
+}
+
+/* A folded note is labelled as one, in the quiet ink before its title (a caution is written out and needs none). */
+.evidence-list__kind {
+  margin-right: var(--space-1);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
+}
+
 .evidence-list .evidence__card {
   padding-left: calc(10px + var(--space-2));
 }
 
 /* ---- The verdict's parts (fix round 5): the case line, the query's settings, the arrow's note, the status line ---- */
 
-/* The verdict's top line where the answer is a case of the showcase, one row at every width: the previous case's
-   arrow, which case this is, the next case's arrow. Each arrow is a 44 px target whose glyph keeps the text's grid (the
-   previous one's at the card's text edge, its room reaching into the card's padding), so the line is no taller and no
-   more indented than its words. */
+/* The verdict's top line where the answer is a case of the showcase, one row at every width: which case this is, and
+   the next case's arrow, a 44 px target whose glyph follows the words (its room reaching past them), so the line is no
+   taller than its words and begins at the column's edge. */
 .case-tour {
   display: flex;
   align-items: center;
@@ -279,7 +226,7 @@
 
 .case-tour__here {
   min-width: 0;
-  margin: 0 0 0 var(--space-3);
+  margin: 0;
 }
 
 .case-tour__here strong {
@@ -287,37 +234,21 @@
   color: var(--ink-2);
 }
 
-.case-tour__arrow {
+/* The way on: a link (its solid underline under its words, the arrow after them); its target 44 px tall. */
+.case-tour__next {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
-  justify-content: flex-start;
-  width: 44px;
-  height: 44px;
-  padding-left: 10px;
-  border-radius: var(--radius-pill);
-  font-size: var(--text-md);
-  line-height: 1;
-  color: var(--ink-2);
+  min-height: 44px;
+  margin-left: var(--space-4);
   text-decoration: none;
+  color: var(--ink-1);
 }
 
-.case-tour__arrow--prev {
-  margin: 0 -12px 0 -10px;
-}
-
-.case-tour__arrow--next {
-  margin-left: 10px;
-}
-
-.case-tour__arrow--none {
-  color: var(--line-strong);
-}
-
-@media (hover: hover) {
-  a.case-tour__arrow:hover {
-    color: var(--ink-1);
-  }
+.case-tour__next-words {
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
 }
 
 /* Under the query: the settings it was asked with that differ from the defaults (none: nothing is written). */
@@ -328,54 +259,11 @@
   color: var(--ink-3);
 }
 
-/* Edit: the first of the verdict's quiet actions, a word at the body's size, a target of 32 px (44 px under a finger),
-   one width whether it says Edit or Close, so that the actions never move. */
-.answer__edit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 3.6rem;
-  min-height: 32px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .answer__edit:hover {
-    background: color-mix(in srgb, var(--ink-1) 6%, transparent);
-    color: var(--ink-1);
-  }
-}
-
-@media (pointer: coarse) {
-  .answer__edit {
-    min-height: 44px;
-  }
-}
-
 .answer__arrow-note {
   color: var(--ink-3);
 }
 
-/* The status and its cautions on one line; the sentence of the answer under it. "no caution" is a link to the
-   limitations, so it takes the one link's solid underline (app.css), in the line's ink. */
-.answer__no-caution {
-  color: inherit;
-}
-
-@media (hover: hover) {
-  .answer__no-caution:hover {
-    color: var(--ink-1);
-  }
-}
-
+/* The status and its cautions on one line ("no caution" plain text); the sentence of the answer under it. */
 .answer__sentence {
   margin: 0;
   max-width: 88ch;
@@ -387,28 +275,6 @@
 .answer__sentence .answer__status-text {
   flex: none;
   max-width: none;
-}
-
-/* On a phone the releases the path's events span are left to the drawing under the verdict, which writes them. */
-@media (max-width: 640px) {
-  .answer__events-span {
-    display: none;
-  }
-}
-
-/* The verdict closes its gaps: the answer's rows follow each other at the text's rhythm. */
-.result--v2 .answer {
-  gap: var(--space-2);
-}
-
-.result--v2 .answer__flow {
-  padding-bottom: 0;
-}
-
-/* An identifier the person typed is set apart from the page's own words (an invisible mark of direction in it moves
-   nothing around it), and never breaks inside itself. */
-.answer__query-id bdi {
-  unicode-bidi: isolate;
 }
 
 /* Inside the Record tab the facts begin the panel: no rule or room above them. */
@@ -551,14 +417,6 @@
   line-height: 1.5rem;
 }
 
-/* ---- On a phone: Copy and Cite at the card's text edge; the five tabs' names in the window's width ------------- */
-
-@media (max-width: 640px) {
-  .result--v2 .answer__actions {
-    margin-left: calc(-1 * var(--space-3));
-  }
-}
-
 /* Over a reading at one release: one quiet line that no history was walked, and the way to the gene's history. */
 .result__same-release {
   margin: 0 0 var(--space-4);
@@ -572,49 +430,6 @@
 }
 
 /* ---- The verdict's marks: the thread in miniature, the status's glyph, Edit among the quiet actions ------------ */
-
-/* An answer that did not travel keeps the plain arrow, as wide as its releases' words. */
-.answer__flow > .answer__arrow:not(.answer__arrow--thread) {
-  width: 140px;
-}
-
-/* In the arrow's place the thread in miniature, 160 by 28 px, its two releases under it; it stands level with the
-   answer's identifier. An answer that did not travel keeps the plain hairline. */
-
-.answer__arrow--thread {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-  height: auto;
-  margin-bottom: 0;
-}
-
-.answer__flow > .answer__arrow--thread {
-  margin-top: 26px;
-}
-
-.answer__arrow--thread .answer__arrow-text {
-  position: static;
-  text-align: left;
-}
-
-.answer__thread {
-  display: block;
-  overflow: visible;
-}
-
-@media (max-width: 899px) {
-  .answer__flow > .answer__arrow--thread {
-    width: auto;
-    margin: var(--space-1) 0 var(--space-2);
-  }
-}
-
-@media (max-width: 640px) {
-  .answer__flow > .answer__arrow--thread {
-    width: 100%;
-  }
-}
 
 /* The status: its glyph and its word. A converted answer is ink; a tie of genes or a missing target the warning ink;
    an error the danger ink. Then the cautions counted, after a quiet dot. */
@@ -698,7 +513,7 @@
 
 .gene-thread__row {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: var(--plate-gutter) minmax(0, 1fr);
   align-items: end;
 }
 
@@ -732,18 +547,6 @@
   }
 }
 
-.gene-thread__line {
-  stroke: color-mix(in srgb, var(--ink-1) 70%, var(--paper));
-  stroke-width: var(--thread-2);
-  stroke-linecap: butt;
-}
-
-.gene-thread__crossing {
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-1);
-  stroke-dasharray: 3 2;
-}
-
 .gene-thread__label {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
@@ -768,11 +571,6 @@
 }
 
 @media (forced-colors: active) {
-  .gene-thread__line,
-  .gene-thread__crossing {
-    stroke: CanvasText;
-  }
-
   .gene-thread__label {
     fill: CanvasText;
   }

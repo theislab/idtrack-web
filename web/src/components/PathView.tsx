@@ -13,6 +13,7 @@ import { assemblyBands } from "./figure/releases";
 import { Plate } from "./figure/Plate";
 import { useWidth } from "./figure/useWidth";
 import { PathDrawing, type PathStepEvent } from "./path/PathDrawing";
+import { PathFrame } from "./PathFrame";
 import { pathKeyOf } from "./path/key";
 import { CANDIDATE_CAP, PHONE_FRAME } from "../lib/path/layout";
 import { Button } from "./ui";
@@ -65,24 +66,26 @@ export function PathView({ model, description, highlight: store, lead = null, re
         <p id={summaryId} className="visually-hidden">
           {pathSummary(model)}
         </p>
-        {width > 0 ? (
-          <PathDrawing
-            result={r}
-            scale="full"
-            width={width}
-            bands={bands}
-            highlight={store}
-            allCandidates={all}
-            interactive
-            viewName="path"
-            onStep={onStep}
-            pen="now"
-            penKey={`answer|${description.organism}|${r.query_id}|${String(r.from_release)}|${String(r.to_release)}|${r.final_database ?? ""}`}
-            label={`The path of ${r.query_id}; the arrow keys go along it. ${pathSummary(model)}`}
-          />
-        ) : (
-          <div className="pv-frame--waiting" aria-hidden="true" />
-        )}
+        <PathFrame className="pv-frame">
+          {width > 0 ? (
+            <PathDrawing
+              result={r}
+              scale="full"
+              width={width}
+              bands={bands}
+              highlight={store}
+              allCandidates={all}
+              interactive
+              othersNamed="Each is named in “In words”."
+              onStep={onStep}
+              pen="now"
+              penKey={`answer|${description.organism}|${r.query_id}|${String(r.from_release)}|${String(r.to_release)}|${r.final_database ?? ""}`}
+              label={`The path of ${r.query_id}; the arrow keys go along it. ${pathSummary(model)}`}
+            />
+          ) : (
+            <div className="pv-frame--waiting" aria-hidden="true" />
+          )}
+        </PathFrame>
         {chosen !== null && r.candidates[chosen] ? (
           <p className="pv__chosen" role="status">
             Candidate <span className="mono">{chosen + 1}</span>,{" "}

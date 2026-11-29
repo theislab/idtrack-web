@@ -220,15 +220,6 @@
 
 /* ---- The form over an answer: one row under the section's tabs ------------------------------------------------ */
 
-.page.page--answer {
-  padding-top: var(--space-5);
-}
-
-/* Over an answer the verdict is the first thing under the section's tabs; an unfolded form stands above it. */
-.page.page--answer .result-area {
-  margin-top: 0;
-}
-
 .convert-form.convert-form--compact {
   display: grid;
   gap: var(--space-3);

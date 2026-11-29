@@ -5,7 +5,7 @@
 // verdict stands on the paper with its status in its name, its database without "(with version)", its settings only
 // where they differ from a default; an answer read and answered at one release whose gene's family cannot be read
 // keeps the reading at one release.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConversionResult } from "../src/api/types";
 import { forgetAnswers } from "../src/api/client";
@@ -31,7 +31,7 @@ describe("the verdict's words", () => {
     expect(answerDatabaseLabel("ensembl_gene", databaseLabel)).toBe("Ensembl gene");
     expect(answerDatabaseLabel("HGNC Symbol", databaseLabel)).toBe("HGNC Symbol");
     expect(answerDatabaseLabel("base_ensembl_gene", databaseLabel)).toBe("Ensembl gene (without version)");
-    expect(cautionsWords(1)).toBe("one caution");
+    expect(cautionsWords(1)).toBe("1 caution");
     expect(cautionsWords(2)).toBe("2 cautions");
   });
 
@@ -118,18 +118,38 @@ describe("the verdict on the paper", () => {
         />
       </VocabularyContext.Provider>,
     );
-    const verdict = screen.getByRole("region", { name: /^The answer: Converted, one caution$/ });
+    const verdict = screen.getByRole("region", { name: /^The answer: Converted, 1 caution$/ });
     expect(verdict.classList.contains("figure-panel")).toBe(false);
     // The thread in miniature: the best path's walk and its knots; its releases under it.
     expect(verdict.querySelectorAll(".answer__thread .pd-knot").length).toBeGreaterThan(2);
+    // Each end's release under its end, in the order of time: the walk back ends at the left.
+    expect([...verdict.querySelectorAll(".answer__arrow-end")].map((e) => e.textContent)).toEqual(["48", "64"]);
+    expect(verdict.querySelector(".answer__arrow-text .visually-hidden")?.textContent).toBe(
+      "Read at release 64, answered at release 48",
+    );
+    // It names its knots for a screen reader, and nothing on it is a control.
+    expect(verdict.querySelector(".answer__arrow .visually-hidden")?.textContent).toMatch(
+      /^The answer's path in miniature, from release 64 to 48: Ensembl's .* to ENSG/,
+    );
+    // Its one control is its Key, first under it (the Key of every figure), which opens the miniature's own marks.
     expect(
-      verdict.querySelector(".answer__arrow-text")?.textContent.replace(/Read at release |, answered at release /g, ""),
-    ).toBe("64 → 48");
+      [...verdict.querySelectorAll(".answer__arrow a, .answer__arrow button, .answer__arrow [tabindex]")].map((e) =>
+        e.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Key of the path in miniature"]);
+    fireEvent.click(screen.getByRole("button", { name: "Key of the path in miniature" }));
+    const legend = screen.getByRole("region", { name: "Key of the path in miniature" });
+    const drawn = new Set(
+      [...verdict.querySelectorAll(".answer__thread [data-glyph]")].map((e) => e.getAttribute("data-glyph")),
+    );
+    const named = new Set([...legend.querySelectorAll("li[data-glyph]")].map((e) => e.getAttribute("data-glyph")));
+    for (const glyph of drawn) expect(named.has(glyph)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Key of the path in miniature" }));
     expect(verdict.querySelector(".answer__label")?.textContent).toBe("Query");
     expect([...verdict.querySelectorAll(".answer__label")].map((l) => l.textContent)).toContain(
       "Answer · Ensembl gene",
     );
     expect(verdict.querySelector(".answer__status")?.textContent).toBe("Converted");
-    expect(verdict.querySelector(".answer__caution-count")?.textContent).toMatch(/one caution$/);
+    expect(verdict.querySelector(".answer__caution-count")?.textContent).toMatch(/1 caution$/);
   });
 });

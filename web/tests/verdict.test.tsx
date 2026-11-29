@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 // The verdict as a reader meets it on real answers of the human graph: a reading of the string at other releases that
 // leads to the answer's own gene is no other meaning; the sentence states Ensembl's events on the path of every answer,
-// one candidate or many; each caution is a sentence with what it rests on a press away; the notes are left to the
-// Evidence tab, and "no caution" links this site's limitations; the Evidence tab says each fact once, labelled by whose reading it
-// is; a walk back in time to no gene states the gene's first release and its place. The examples of Convert, their
+// one candidate or many; each caution is a sentence that says why, with its way on, and what it rests on written on the
+// Evidence tab; the notes are left to the Evidence tab, whose count says what it counts, and "no caution" is plain
+// text; the Evidence tab says each fact once, labelled by whose reading it is; a walk back in time to no gene states the gene's first release and its place. The examples of Convert, their
 // facts and sketches, the citation's forms and the identifiers made visible are checked here too.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -106,7 +106,7 @@ describe("a reading at other releases", () => {
 });
 
 describe("the verdict's sentence", () => {
-  it("states Ensembl's events on the path of an answer of one candidate: several by kind, count and span", () => {
+  it("states Ensembl's events on the path of an answer of one candidate: several by kind and count (the drawing spans them)", () => {
     const result = show("convert_showcase_merge");
     expect(result.candidates).toHaveLength(1);
     const events = pathEvents(buildModel(result));
@@ -115,18 +115,15 @@ describe("the verdict's sentence", () => {
     const releases = events.flatMap((e) => e.releases.map((r) => r.split(" → ").map(Number)));
     for (const [a, b] of releases) expect(a).toBeLessThan(b ?? 0);
     const count = releases.length;
-    const ends = releases.flat();
     expect(text(".answer__sentence")).toBe(
-      `One answer, the only candidate; its path holds ${count} of Ensembl's splits and merges, from release ${Math.min(...ends)} to ${Math.max(...ends)}.`,
+      `The only candidate; its path holds ${count} of Ensembl's splits and merges.`,
     );
   });
 
   it("states the events of the best of several candidates too", () => {
     const result = show("convert_showcase_split");
     expect(result.candidates.length).toBeGreaterThan(1);
-    expect(text(".answer__sentence")).toMatch(
-      /One best answer, ranked first of 16 candidates; its path holds Ensembl's/,
-    );
+    expect(text(".answer__sentence")).toMatch(/^Best of 16 candidates; its path holds Ensembl's/);
   });
 });
 
@@ -140,34 +137,34 @@ describe("the cautions and notes of the verdict", () => {
     expect(lines[0]?.textContent).toMatch(/^Another gene may be the one meant: /);
     const bridge = lines.find((l) => l.textContent.startsWith("Through 1 bridge"));
     expect(bridge?.textContent).toMatch(/^Through 1 bridge: that is IDTrack's inference, not Ensembl's record\./);
-    // Each line ends in a sentence and carries a visible (i) that opens what it rests on.
+    // Each line is its sentence and its way on: no (i), no card, nothing that opens on the line; what it rests on is
+    // written out on the Evidence tab.
     for (const line of lines) {
-      const why = line.querySelector<HTMLButtonElement>(".answer__caution-why");
-      expect(why?.getAttribute("aria-label")).toMatch(/^What “.+” rests on$/);
+      expect(line.querySelector(".answer__caution-why, .hovercard__trigger, [aria-expanded]")).toBeNull();
+      for (const control of line.querySelectorAll("a, button")) expect(control.tagName).toBe("A");
     }
-    const why = bridge?.querySelector<HTMLButtonElement>(".answer__caution-why");
-    if (why) fireEvent.click(why);
-    // The card is drawn over the page, named by its trigger.
-    const card = document.getElementById(why?.getAttribute("aria-controls") ?? "");
-    expect(card?.getAttribute("aria-label")).toBe(why?.getAttribute("aria-label"));
-    expect(card?.textContent).toContain("Answers that only a bridge reaches");
+    openTab(/^Evidence/);
+    expect(text(".evidence-list")).toContain("Answers that only a bridge reaches");
   });
 
-  it("says 'no caution' as a link to this site's limitations, and leaves the notes to the Evidence tab's count", () => {
+  it("says 'no caution' as plain text, and leaves the notes to the Evidence tab, whose count says what it counts", () => {
     const result = show("convert_showcase_split");
     const marks = evidenceOf(result, vocabulary);
     expect(marks.filter((m) => m.tone === "caution")).toHaveLength(0);
-    const none = screen.getByRole("link", { name: /^no caution raised by this site's rules/ });
-    expect(none.getAttribute("href")).toBe("/method?about=limitations");
-    expect(none.getAttribute("target")).toBeNull();
+    const count = document.querySelector(".answer__caution-count");
+    expect(count?.textContent).toMatch(/no caution$/);
+    expect(count?.querySelector("a, button")).toBeNull();
     // The notes are not on the verdict: the Evidence tab counts them, and says each one.
     const notes = marks.filter((m) => m.tone === "note");
     expect(notes.length).toBeGreaterThan(0);
     for (const note of notes) expect(text(".answer")).not.toContain(note.label.replace(/`/g, ""));
     const evidence = screen.getByRole("tab", { name: /^Evidence/ });
-    expect(evidence.textContent).toContain(String(marks.length));
+    expect(evidence.textContent).toBe(`Evidence${String(notes.length)} note${notes.length === 1 ? "" : "s"}`);
     fireEvent.click(evidence);
     expect(document.querySelectorAll(".evidence-list__item")).toHaveLength(marks.length);
+    // Each folded note is labelled as a note, in view.
+    for (const head of document.querySelectorAll(".evidence-list__note .evidence-list__head"))
+      expect(head.querySelector(".evidence-list__kind")?.textContent).toBe("Note ");
   });
 
   it("orders and titles the Evidence tab as the verdict does, each fact said once, labelled by whose reading", () => {
@@ -229,12 +226,18 @@ describe("an answer without a gene, walked back in time", () => {
     const result = show("convert_backward_no_conversion");
     expect(result.to_release).toBeLessThan(result.from_release ?? 0);
     const words = await screen.findByText(/its first release is/);
-    expect(words.closest("li")?.textContent).toMatch(
-      /ENSG00000237495\.3, at releases 58–61 \(GRCh37\), on HSCHR6_MHC_MCF, outside the reference sequence; its first release is 58/,
+    expect(words.closest("p, li")?.textContent).toMatch(
+      /ENSG00000237495\.3 is a gene active at releases 58–61 on GRCh37, on HSCHR6_MHC_MCF, outside the reference sequence; its first release is 58/,
     );
     expect(document.body.textContent).not.toContain("its last release is");
-    // The release read is marked as IDTrack's inference on the arrow.
-    expect(text(".answer__arrow-text")).toContain("61 (inferred)");
+    // The headline is true of a walk back in time; the reason stands once (the status), the Reading tab not again.
+    expect(text(".answer__headline")).toBe(
+      `No gene at release ${String(result.to_release)}: neither Ensembl's history nor an allowed bridge leads there.`,
+    );
+    expect(document.querySelectorAll(".answer__codes .term")).toHaveLength(1);
+    expect(document.querySelector(".readouts")?.textContent ?? "").not.toContain("no path to");
+    // The release read is marked as IDTrack's inference on the arrow, without a parenthesis.
+    expect(text(".answer__arrow-text")).toContain("61, inferred");
   });
 });
 
@@ -423,10 +426,10 @@ describe("the waiting verdict", () => {
     const edit = screen.getByRole("button", { name: "Edit" });
     expect(edit.parentElement?.className).toBe("answer__actions");
     expect(edit.parentElement?.parentElement?.className).toBe("answer__head");
-    // The room of Copy and Cite is held after it, unseen and out of the reading order.
+    // The room of the menu "This answer" is held after it, unseen and out of the reading order.
     const room = edit.parentElement?.querySelector(".answer__actions-room");
     expect(room?.getAttribute("aria-hidden")).toBe("true");
-    expect(room?.textContent).toBe("CopyCite");
+    expect(room?.textContent).toBe("This answer▾");
     expect(edit.closest(".answer__from")).toBeNull();
     vi.unstubAllGlobals();
   });

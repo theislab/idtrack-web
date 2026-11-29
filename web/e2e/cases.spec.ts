@@ -74,9 +74,7 @@ for (const item of cases) {
     if (answer.no_target) {
       await expect(page.locator(".answer__targets")).toHaveCount(0);
       for (const c of answer.candidates) expect(c.target).toBe(c.gene);
-      await expect(page.locator(".answer__headline")).toContainText(
-        /for the (best-ranked gene|genes of the best answer)/,
-      );
+      await expect(page.locator(".answer__headline")).toContainText(/^No .* at release \d+$/);
       const others = [...new Set(answer.candidates.filter((x) => !x.best).map((x) => x.gene))];
       await expect(page.locator(".answer__other-genes a")).toHaveCount(others.length);
       expect(answerText).not.toMatch(/none has|these genes/);
@@ -85,7 +83,7 @@ for (const item of cases) {
     if (answer.tie)
       expect(answerText).toContain(
         new Set(answer.candidates.filter((x) => x.best).map((x) => x.gene)).size > 1
-          ? "equal best: a tie"
+          ? "are equal on every criterion IDTrack applies"
           : "ids of one gene, all part of the best answer",
       );
     // The evidence to weigh stands under the status: a bridge of the best answer is named there.
@@ -94,14 +92,11 @@ for (const item of cases) {
 
     // Every step of a candidate, in order, with its numbers: releases (Ensembl's order), score, splits and merges,
     // places; the candidates one at a time, the first few chosen in turn (the Path tab, in words).
-    if (steps.length) await page.getByRole("switch", { name: "In words" }).check();
+    if (steps.length) await page.getByRole("radio", { name: "In words" }).click();
     const choose = page.locator(".reading").getByLabel("Candidate", { exact: true });
     for (const [i, candidate] of answer.candidates.slice(0, 4).entries()) {
       if (answer.candidates.length > 1) await choose.selectOption(String(i));
       const shown = page.locator(".reading .steps__row");
-      // On a phone the first steps are shown, the rest on a press.
-      const everyStep = page.locator(".reading").getByRole("button", { name: /^Show all \d+ steps$/ });
-      if (await everyStep.count()) await everyStep.click();
       const indices = [...candidate.path, ...candidate.final_path];
       await expect(shown).toHaveCount(indices.length);
       // The walk's order: the api's, but a run of re-mappings of one gene listed in the walk's direction.
@@ -131,18 +126,11 @@ for (const item of cases) {
     await page.getByRole("tab", { name: /^Reading/ }).click();
     // The panel follows the tab a moment later.
     await expect(page.getByRole("tabpanel", { name: /^Reading/ })).toBeVisible();
-    for (const topic of [/^The bridges the search considered/, /^Steps not followed/]) {
+    for (const topic of [/^Bridges allowed/, /^Bridges refused/, /^Steps not followed/]) {
       const row = page.getByRole("button", { name: topic });
       if (await row.count()) await row.click();
     }
     const bridges = answer.path?.bridges ?? [];
-    const refusedCount = bridges.filter((b) => !b.taken).length;
-    if (refusedCount) await page.getByRole("button", { name: `Show the ${refusedCount} refused` }).click();
-    // Each press changes its button's name: press the first left until none is.
-    for (const name of [/^Show all \d+$/, /^and \d+ more$/]) {
-      const more = page.locator(".result__bridges").getByRole("button", { name });
-      while ((await more.count()) > 0) await more.first().click();
-    }
     const bridgeRows = page.locator(".result__bridges tbody tr");
     await expect(bridgeRows).toHaveCount(bridges.length);
     const bridgeTexts = (await bridgeRows.allInnerTexts()).join("\n");

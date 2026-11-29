@@ -13,6 +13,7 @@ import type {
   ConvertQuery,
   ErrorBody,
   DatabasesResponse,
+  EachDatabaseResponse,
   FinalDatabasesResponse,
   GraphDescription,
   HealthResponse,
@@ -553,6 +554,18 @@ export const api = {
       query: { ...query },
       keep: keepConversion,
     }),
+  /** One identifier converted into every database the graph holds at the release asked (one search per database). */
+  eachDatabase: (
+    organism: string,
+    query: { identifier: string; from_release: number | null; to_release: number; allow_bridges: boolean },
+    options?: ShareOptions,
+  ) =>
+    get<EachDatabaseResponse>(
+      `${organismPath(organism)}/convert/each-database`,
+      "GET /organisms/{organism}/convert/each-database",
+      share(options),
+      { query: { ...query } },
+    ),
   /** The home's figures of a graph, from one answer the server computed once. */
   showcase: (organism: string, options?: ShareOptions) =>
     get<ShowcaseResponse>(`${organismPath(organism)}/showcase`, SHOWCASE_ENDPOINT, share(options), {
