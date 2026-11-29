@@ -1,5 +1,5 @@
 /* The masthead and the footer (DIRECTION.md, "The shell"). One bar of glass over the page, the only glass of the site:
-   the mark and IDTrack, four sections and the documentation, then the organism, the server's state, the palette and
+   the mark and IDTrack, four sections, then the server's state, the organism, the palette and
    the theme. It stays in view where the screen can spare it (641 px wide and 600 px tall); elsewhere it scrolls away
    with the page and slides back in when the page is scrolled up. */
 
@@ -253,12 +253,6 @@
   }
 }
 
-.mast__out {
-  margin-left: 3px;
-  font-size: var(--text-sm);
-  color: var(--ink-3);
-}
-
 .mast__tools {
   margin-left: auto;
   display: flex;
@@ -272,16 +266,36 @@
   flex: none;
 }
 
-/* The organism in view: a menu (Menu.tsx), its look the menu's own: a box ending in ▾; its list in a menu's card (a
-   sheet from the bottom on a phone). At the tools' height. */
+/* The organism in view: a menu (Menu.tsx), its list in a menu's card (a sheet from the bottom on a phone); the search
+   button's sibling beside it: the same pill, height, hairline, ink and pointing, its name and the menu's one ▾. */
 .org-chip__button.menu__trigger {
   max-width: 100%;
   min-height: 36px;
-  border-color: var(--line);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--surface);
+  color: var(--ink-2);
   white-space: nowrap;
   font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  transition:
+    background var(--dur-1),
+    border-color var(--dur-1),
+    color var(--dur-1);
+}
+
+.org-chip__button.menu__trigger[aria-expanded="true"] {
+  color: var(--ink-1);
+  border-color: var(--line-strong);
+}
+
+@media (hover: hover) {
+  .org-chip__button.menu__trigger:hover {
+    color: var(--ink-1);
+    border-color: var(--line-strong);
+    background: color-mix(in srgb, var(--ink-1) 5%, var(--surface));
+  }
 }
 
 .org-chip--waiting {
@@ -401,8 +415,8 @@
 .mast__menu {
   display: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--surface);
@@ -432,7 +446,7 @@
   }
 
   .mast__palette {
-    width: 40px;
+    width: 36px;
     padding: 0;
     justify-content: center;
   }
@@ -478,12 +492,6 @@
 @media (max-width: 360px) {
   .org-chip__button.menu__trigger {
     padding: 0 var(--space-2);
-  }
-
-  .mast__palette,
-  .mast__menu {
-    width: 36px;
-    height: 36px;
   }
 }
 

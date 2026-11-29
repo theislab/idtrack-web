@@ -1,8 +1,8 @@
-// The masthead (DESIGN.md, "Focus, the masthead and the page's edges"): the mark and IDTrack; four sections and the
-// documentation; at the right one cluster of tools, in one order on every page: the server's state (a dot, with its
-// readings at rest on a wide screen and its word whenever it is not ok; the load panel on a press), the organism in view
-// (its common name and a chevron, opening the organisms; on every page that works in one graph), the command palette
-// (⌘K / Ctrl K) and the theme. Glass over the page. Its lower hairline is where the site answers a press: while
+// The masthead (DESIGN.md, "Focus, the masthead and the page's edges"): the mark and IDTrack; four sections (the
+// documentation is the footer's, the home's and the palette's); at the right one cluster of tools, in one order on every
+// page: the server's state (a dot, with its readings at rest on a wide screen and its word whenever it is not ok; the
+// load panel on a press), the organism in view (a menu, the search button's sibling in the same pill; on every page
+// that works in one graph), the command palette (⌘K / Ctrl K) and the theme. Glass over the page. Its lower hairline is where the site answers a press: while
 // the page waits (lib/pending.ts) the pen travels it across the content column. Where the row cannot hold the sections
 // beside the whole tools, and on a phone, a menu button opens the sections in a drawer; on a phone the organisms open as a sheet from the bottom, and the masthead slides back
 // in when the page is scrolled up. Every link carries the organism in view.
@@ -15,7 +15,6 @@ import { lazyPart } from "../../lib/lazyPart";
 import { PEN_PACE, WET_PX } from "../../lib/motion";
 import { useWaiting } from "../../lib/pending";
 import { preloadRoute } from "../../lib/pageParts";
-import { docsPage } from "../../lib/links";
 import { chipName, commonName, organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
 import { useRecentConversions } from "../../lib/recent";
@@ -342,13 +341,6 @@ export function Masthead() {
           {s.label}
         </Link>
       ))}
-      <a href={docsPage()} className="mast__link mast__link--out">
-        Docs
-        <span className="mast__out" aria-hidden="true">
-          ↗
-        </span>
-        <span className="visually-hidden"> (IDTrack&apos;s documentation, another site)</span>
-      </a>
     </>
   );
   return (

@@ -423,6 +423,45 @@ test("the first visit of each page whose code comes on demand moves the focus to
 });
 
 test.describe("the masthead's tools", () => {
+  test("the masthead holds the four sections and no link to the documentation; the organism menu stands beside search, its sibling", async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.endsWith("light"), "the look is the same in both themes");
+    await page.goto(`/convert?organism=${data.organism}`);
+    const mast = page.locator("header.mast");
+    await expect(mast.getByRole("link", { name: /Docs|documentation/i })).toHaveCount(0);
+    await expect(page.locator("footer.foot").getByRole("link", { name: /^Docs/ })).toHaveCount(1);
+    if (isPhone(info)) {
+      await page.getByRole("button", { name: "Sections" }).click();
+      const drawer = page.getByRole("dialog", { name: "IDTrack" });
+      await expect(drawer.getByRole("link")).toHaveText(["Convert", "Explore", "Method", "API"]);
+      await page.keyboard.press("Escape");
+    } else await expect(mast.locator(".mast__nav .mast__link")).toHaveText(["Convert", "Explore", "Method", "API"]);
+    // The chip directly left of search, in its pill: the same height, hairline, radius, ground and ink at rest.
+    const look = await page.evaluate(() => {
+      const chip = document.querySelector(".org-chip__button");
+      const search = document.querySelector(".mast__palette");
+      if (!chip || !search) return null;
+      const of = (e: Element) => {
+        const s = getComputedStyle(e);
+        return [s.height, s.borderTopWidth, s.borderTopColor, s.borderTopLeftRadius, s.backgroundColor, s.color].join(
+          " ",
+        );
+      };
+      const tools = [...document.querySelectorAll(".mast__tools > *")].filter((e) => e.getBoundingClientRect().width);
+      const at = tools.findIndex((t) => t.contains(chip));
+      return {
+        chip: of(chip),
+        search: of(search),
+        next: tools[at + 1]?.contains(search) ?? false,
+        carets: (chip.textContent.match(/▾/g) ?? []).length,
+      };
+    });
+    expect(look?.next).toBe(true);
+    expect(look?.carets).toBe(1);
+    if (!isPhone(info)) expect(look?.chip).toBe(look?.search);
+  });
+
   test("one cluster of tools in one place on every page, the organism named whole, the server's subject said", async ({
     page,
   }, info) => {
@@ -509,7 +548,9 @@ test.describe("the masthead's tools", () => {
     await page.goto(`/convert?organism=${data.organism}`);
     await page.locator(".load-monitor__trigger").click();
     const panel = page.getByRole("dialog", { name: "Server load" });
-    await expect(panel.locator(".load-caption").first()).toHaveText(/, the last (minute|\d+ minutes|\d+ hours)\.$/);
+    await expect(panel.locator(".load-caption").first()).toHaveText(
+      /, the last (minute|\d+ minutes|\d+ hours)(; dashed, [^.]+)?\.$/,
+    );
     const shown = await panel
       .locator(".load-caption")
       .evaluateAll((captions) =>

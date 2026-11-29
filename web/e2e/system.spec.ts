@@ -502,7 +502,7 @@ test("every page is drawn before its code runs: the masthead and the page's head
     for (const path of FRAMED) {
       const raw = await off.newPage();
       await raw.goto(`${path}?organism=${data.organism}`);
-      await expect(raw.locator(".mast .mast__nav .mast__link")).toHaveCount(5);
+      await expect(raw.locator(".mast .mast__nav .mast__link")).toHaveCount(4);
       await expect(raw.getByRole("heading", { level: 1 })).toBeVisible();
       const place = (p: Page) =>
         p.locator(".page-head .lede").evaluate((e) => {
@@ -541,7 +541,7 @@ test("every page's lede starts at one x, under its title", async ({ page }, info
   expect([...starts]).toHaveLength(1);
 });
 
-test("the masthead names the organism whole in its chip from 641 px, on one line at every width, and every section (Docs too) is in the row from 1024 px", async ({
+test("the masthead names the organism whole in its chip from 641 px, on one line at every width, and every section (its last, API, too) is in the row from 1024 px", async ({
   page,
 }, info) => {
   test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here");
@@ -577,7 +577,7 @@ test("the masthead names the organism whole in its chip from 641 px, on one line
       expect(m.name.length, `${organism} at ${width} px`).toBeGreaterThan(2);
       if (width >= 1024) {
         expect(m.nav, `${width} px: the sections in the row`).toBe(true);
-        expect(m.docs, `${organism} at ${width} px: Docs in the row`).toBe(true);
+        expect(m.docs, `${organism} at ${width} px: the last section in the row`).toBe(true);
       } else expect(m.nav, `${width} px: the sections in the menu`).toBe(false);
       // Whatever the width, the chip names the whole organism to a screen reader.
       await expect(page.locator(".org-chip__button")).toHaveAccessibleName(
@@ -883,7 +883,7 @@ test.describe("the organism in view", () => {
     // known, has none to carry).
     await expect(page.locator(".org-chip__button")).toHaveAccessibleName(new RegExp(other.replace(/_/g, " "), "i"));
     for (const href of await page
-      .locator(".mast__nav .mast__link:not(.mast__link--out)")
+      .locator(".mast__nav .mast__link")
       .evaluateAll((links) => links.map((l) => l.getAttribute("href") ?? "")))
       expect(href, href).toContain(`organism=${other}`);
     await expect(page.locator(".foot__links a", { hasText: "API" })).toHaveAttribute(

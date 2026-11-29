@@ -154,26 +154,24 @@
   .load-monitor__wide {
     display: none;
   }
+
+  /* While the state is ok nothing stands beside the dot: the button is a circle of the other tools' size. */
+  .load-monitor__trigger--ok .load-monitor__rest {
+    display: none;
+  }
 }
 
-/* A phone: the dot alone at rest (its shape, and the button's name, say the state); a finger's target. */
+/* A phone: the dot alone at rest (its shape, and the button's name, say the state), at the height of the masthead's
+   other tools (36 px). */
 @media (max-width: 640px) {
   .load-monitor__rest {
     display: none;
   }
 
   .load-monitor__trigger {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-  }
-}
-
-/* The narrowest phones: the size of the masthead's other tools there (36 px). */
-@media (max-width: 360px) {
-  .load-monitor__trigger {
     width: 36px;
     height: 36px;
+    padding: 0;
   }
 }
 
