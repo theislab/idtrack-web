@@ -1,13 +1,11 @@
 /* Method panels f and g: the benchmarks' rates per family and organism, and the tools beside idtrack, on one
    logarithmic axis of wrong shares (10⁻⁶ to 1). Imported by components/method/Benchmarks.tsx. */
 
+/* A caveat is a sentence on the paper (no box): the caution's tone is its triangle, as on an answer. */
 .bench-caveat {
   max-width: var(--measure);
   margin: 0 0 var(--space-4);
   line-height: 1.55;
-  padding: var(--space-3) var(--space-4);
-  border-inline-start: 2px solid var(--line-strong);
-  background: var(--surface-sunk);
   font-size: var(--text-sm);
   color: var(--ink-2);
 }
@@ -209,8 +207,12 @@
    the measure, so that the caution stays a short block above the figure it qualifies. */
 .bench-caveat--first {
   max-width: 96ch;
-  border-inline-start-color: var(--state-warn);
   font-size: var(--text-md);
+}
+
+.bench-caveat--first::before {
+  content: "▲  " / "";
+  color: var(--state-warn);
 }
 
 /* A part's code: a quiet tag after its words, so that parts of one kind stay apart. */
@@ -553,28 +555,14 @@
 
 /* g: the tools. */
 .tool-tasks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  max-width: 100%;
   margin: 0 0 var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.tool-tasks__item {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--line-control);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-  min-block-size: 32px;
-}
-
-.tool-tasks__item--on {
-  background: var(--ink-1);
-  border-color: var(--ink-1);
-  color: var(--paper);
+.tool-tasks .segmented__option {
+  white-space: nowrap;
 }
 
 .tools th[scope="row"] {

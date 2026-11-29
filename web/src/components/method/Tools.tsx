@@ -32,6 +32,7 @@ import { PanelHead } from "./Benchmarks";
 import { FigureKey } from "./FigureKey";
 import { HistoryKey, TaskHistoryGlyph } from "./HistoryMark";
 import { WrongAxis } from "./WrongAxis";
+import { Segmented } from "../v2/Segmented";
 
 const TASKS = Object.entries(BENCHMARKS.tools.tasks);
 
@@ -206,26 +207,25 @@ export function NotRanking() {
   );
 }
 
-/** The chips of the tasks, each with the mark of a truth that walks Ensembl's history. */
+/** The tasks, one form of the figure each (the site's segmented switch), each with the mark of a truth that walks
+ *  Ensembl's history. */
 function TaskChips({ task, onChange }: { task: string; onChange: (task: string) => void }) {
   return (
-    <div className="tool-tasks" role="radiogroup" aria-label="The task of the lines">
-      {TASKS.map(([code, words]) => (
-        <button
-          key={code}
-          type="button"
-          role="radio"
-          aria-checked={task === code}
-          className={`tool-tasks__item${task === code ? " tool-tasks__item--on" : ""}`}
-          onClick={() => {
-            onChange(code);
-          }}
-        >
-          <span className="mono">{code}</span> {words}
-          <TaskHistoryGlyph task={code} />
-        </button>
-      ))}
-    </div>
+    <Segmented
+      className="tool-tasks"
+      label="The task of the lines"
+      value={task}
+      onChange={onChange}
+      options={TASKS.map(([code, words]) => ({
+        value: code,
+        label: (
+          <>
+            <span className="mono">{code}</span> {words}
+            <TaskHistoryGlyph task={code} />
+          </>
+        ),
+      }))}
+    />
   );
 }
 
@@ -358,7 +358,7 @@ export function ToolsPanel() {
   const tools = BENCHMARKS.tools;
   const c = taskComparison(task);
   return (
-    <section className="panel method-panel" aria-labelledby="method-tools">
+    <section className="method-panel" aria-labelledby="method-tools">
       <PanelHead
         letter="g"
         id="method-tools"

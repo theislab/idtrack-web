@@ -439,7 +439,7 @@ export function AccuracyPanel() {
   const captionId = useId();
   const intervals = BENCHMARKS.intervals;
   return (
-    <section className="panel method-panel" aria-labelledby="method-evidence">
+    <section className="method-panel" aria-labelledby="method-evidence">
       <PanelHead
         letter="f"
         id="method-evidence"
