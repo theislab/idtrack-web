@@ -1360,6 +1360,8 @@ code {
   view-transition-name: masthead;
 }
 
+/* stylelint-disable selector-no-unmatchable -- `:only-child` on a view transition's image is the specification's
+   way to tell an image without its partner (CSS View Transitions, the pseudo-elements' tree), and browsers match it. */
 :root.page-turning::view-transition-old(root),
 :root.page-turning::view-transition-old(release-rule):only-child,
 :root.page-turning::view-transition-old(path):only-child,
@@ -1373,6 +1375,7 @@ code {
 :root.page-turning::view-transition-new(field):only-child {
   animation: arrive var(--dur-2) var(--ease-out) both;
 }
+/* stylelint-enable selector-no-unmatchable */
 
 ::view-transition-group(release-rule),
 ::view-transition-group(path),

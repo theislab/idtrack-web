@@ -767,7 +767,7 @@
 /* A finger's height for every word of the row on a touch screen (44 px). */
 @media (pointer: coarse) {
   .foot__inner {
-    padding-block: 0;
+    padding-block: 0 var(--space-2);
     row-gap: 0;
   }
 

@@ -37,13 +37,10 @@ test("the load monitor: a quiet reading, its panel by keyboard, Escape back", as
   await expect(trigger).toBeVisible();
   await expect(trigger).toContainText(/Server load: (ok|busy|memory high|saturated)/i);
   if (isPhone(info)) {
-    // On a phone the trigger is the dot alone at rest: nothing of the readings stands beside it, and the pill that
-    // holds them (each after its name, with its line) is unseen until pointing or focus unfolds it.
+    // On a phone the trigger is the dot alone at rest, a button: nothing of the readings stands beside it or opens on
+    // pointing; the panel holds them.
     await expect(trigger.locator(".load-monitor__rest")).toBeHidden();
-    const pill = trigger.locator(".load-monitor__shown");
-    await expect(pill).toHaveCSS("opacity", "0");
-    await expect(pill).toContainText(/CPU\s*\d+\.\d %/);
-    await expect(pill).toContainText(/Memory\s*\d+\.\d\d GiB/);
+    await expect(trigger.locator(".load-dot")).toBeVisible();
   } else {
     // From 1280 px both readings stand at rest, in the quiet ink: CPU against the workers' capacity, the memory.
     const rest = trigger.locator(".load-monitor__readings");

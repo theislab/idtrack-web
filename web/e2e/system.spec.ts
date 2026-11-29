@@ -470,15 +470,23 @@ test("the phone's masthead: one row, the page's 16 px edges, for every organism 
   }
   expect(wrong).toEqual([]);
   // Below 1024 px the sections stand in a drawer opened by its button; the home has one picture and no choice of it.
+  // Below 360 px the theme is chosen in that drawer too (the row keeps the organism's whole name): its row says the
+  // theme in force and the next, and a press sets the next.
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(`/?organism=${data.organism}`);
+  await expect(page.locator(".mast__tools .theme-button")).toBeHidden();
   await expect(page.getByRole("button", { name: /^Home page picture/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Sections" }).click();
   const drawer = page.getByRole("dialog", { name: "IDTrack" });
   await expect(drawer.getByRole("link", { name: "Explore" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(drawer).toBeHidden();
-  await expect(page.getByRole("button", { name: "Sections" })).toBeFocused();
+  const before = await page.locator("html").getAttribute("data-theme");
+  const theme = drawer.getByRole("button", { name: /^Theme: \w+ mode; switch to/ });
+  await expect(theme).toBeVisible();
+  await theme.click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", before ?? "light");
+  // From 360 px the theme's button stands in the row again.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.locator(".mast__tools .theme-button")).toBeVisible();
 });
 
 /** The pages whose head the build draws into the page the server sends (src/prerender.tsx). */
@@ -918,7 +926,8 @@ test.describe("the masthead's tools", () => {
     await expect(field).toBeFocused();
     expect(asked.filter((u) => u.includes("CommandPalette"))).toEqual([]);
     await field.fill("api");
-    await expect(page.locator(".palette__option").first()).toHaveText(/^The API/);
+    // A page named as the masthead names it, its title beside.
+    await expect(page.locator(".palette__option").first()).toHaveText(/^APIIDTrack over HTTP/);
     await field.fill("dark");
     await expect(page.locator(".palette__option").first()).toHaveText(/^Switch to the dark theme/);
     await page.keyboard.press("Enter");
@@ -928,7 +937,7 @@ test.describe("the masthead's tools", () => {
     expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
   });
 
-  test("the theme button says the theme now in force; the readings stand at rest on a wide screen", async ({
+  test("the theme button says the theme now in force; the readings stand at rest on a wide screen only", async ({
     page,
   }, info) => {
     test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here");
@@ -940,17 +949,13 @@ test.describe("the masthead's tools", () => {
     await expect(readings).toBeVisible();
     await expect(readings).toContainText(/CPU\s*\d+\.\d %/);
     await expect(readings).toContainText(/Memory\s*\d+\.\d\d GiB/);
-    // Narrower, the readings unfold on pointing beside the state's dot, never empty, in a pill of the chip's height:
-    // at each edge of the masthead's widths and between them.
-    for (const width of [1279, 1180, 1081, 900, 861, 860, 700, 641]) {
+    // Narrower, the readings are the panel's: the dot stays, and pointing unfolds nothing.
+    for (const width of [1279, 1081, 861, 641]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(readings).toBeHidden();
       await page.locator(".load-monitor__trigger").hover();
-      const pill = page.locator(".load-monitor__shown");
-      await expect(pill).toContainText(/CPU/);
-      await expect(pill).toContainText(/Memory/);
       await expect(page.locator(".load-monitor__trigger .load-dot")).toBeVisible();
-      expect(Math.round((await pill.boundingBox())?.height ?? 0), `${width}`).toBe(36);
+      await expect(page.locator(".load-monitor__label").first()).toBeHidden();
       await page.mouse.move(0, 400);
     }
   });

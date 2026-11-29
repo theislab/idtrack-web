@@ -969,9 +969,9 @@ test.describe("the organism's chip", () => {
           right: e.closest(".mast__tools")?.getBoundingClientRect().right ?? 0,
           text: e.textContent,
         }));
-        expect(fit.cut, `${organism} at ${String(width)} px: "${fit.text ?? ""}" whole`).toBeLessThanOrEqual(0);
+        expect(fit.cut, `${organism} at ${String(width)} px: "${fit.text}" whole`).toBeLessThanOrEqual(0);
         expect(fit.right).toBeLessThanOrEqual(width - 15.5);
-        expect(fit.text ?? "").not.toContain("…");
+        expect(fit.text).not.toContain("…");
       }
     await page.goto("/organisms/nothing");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("nothing");
