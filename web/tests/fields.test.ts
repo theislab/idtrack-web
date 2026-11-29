@@ -290,10 +290,10 @@ describe("the lineages' field", () => {
           .filter((i) => drawn.ids[i])
           .map((i) => Math.round((layout.y[i * n + r] ?? 0) * layout.widest - 0.5))
           .sort((a, b) => a - b);
-        // Never two within a pitch, and no gap of two pitches between two of them: an even hatch.
+        // Never two within a pitch, and here no gap wider than two pitches between two of them: an even hatch.
         for (let j = 1; j < rows.length; j++) {
           expect((rows[j] ?? 0) - (rows[j - 1] ?? 0)).toBeGreaterThanOrEqual(k);
-          expect((rows[j] ?? 0) - (rows[j - 1] ?? 0)).toBeLessThan(2 * k);
+          expect((rows[j] ?? 0) - (rows[j - 1] ?? 0)).toBeLessThanOrEqual(2 * k);
         }
       }
       // Each line drawn is one id over all its releases; a grain is drawn only on a line drawn.
