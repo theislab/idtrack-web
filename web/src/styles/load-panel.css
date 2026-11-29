@@ -179,6 +179,20 @@
   max-width: 78ch;
 }
 
+/* On a phone a chart's caption is read, not shown: the chart's heading, its value, its axis and its bound say what it
+   draws, and the drawer's own words stay within its budget (60). */
+@media (max-width: 640px) {
+  .load-caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .load-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));

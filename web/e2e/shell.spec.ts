@@ -522,6 +522,20 @@ test.describe("the masthead's tools", () => {
     await expect(page.locator(".load-monitor__shown")).toContainText(/^Server/);
   });
 
+  test("on a phone the load drawer keeps to its words: each chart's caption is read, not shown", async ({
+    page,
+  }, info) => {
+    test.skip(!isPhone(info), "a phone's drawer");
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.locator(".load-monitor__trigger").click();
+    const panel = page.getByRole("dialog", { name: "Server load" });
+    await expect(panel.locator(".load-caption").first()).toHaveText(/this session/);
+    const shown = await panel.locator(".load-caption").evaluateAll((captions) =>
+      captions.map((c) => c.getBoundingClientRect().width * c.getBoundingClientRect().height),
+    );
+    expect(shown.every((area) => area <= 1)).toBe(true);
+  });
+
   test("the load pill opens under the masthead's row and covers none of it", async ({ page }, info) => {
     test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here");
     // The server's reading as it is, and the same with the longest state's word in the pill (memory near its bound).
