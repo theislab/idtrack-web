@@ -607,8 +607,8 @@
 }
 
 /* Release-wide events: the mark on its note's line, a leader down to the rows, a faint guide down through the sets
-   whose journeys take it, the words beside the mark (a link, underlined only under the pointer or in focus). */
-/* A release-wide event: a short tick on the bands' head, in its step's hue, on the line named in the gutter. */
+   whose journeys take it, the words beside the mark (a link, underlined only under the pointer or in focus). The mark
+   is a short tick on the bands' head, in its step's hue, on the line named in the gutter. */
 .jr-event__tick {
   stroke: var(--hue-history);
   stroke-width: 1.6;

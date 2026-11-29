@@ -219,6 +219,19 @@ function mark(element: HTMLElement, name: string, value: string | undefined): vo
   else element.dataset[name] = value;
 }
 
+/** A picture whose data hold nothing to draw says so on its field (`data-mode="none"`), where a drawn one names its
+ *  renderer (`webgl2`, `canvas2d`); its caption says it in words. */
+function useNothingToDraw(box: React.RefObject<HTMLDivElement | null>, nothing: boolean): void {
+  useEffect(() => {
+    const element = box.current;
+    if (!nothing || !element) return;
+    mark(element, "mode", "none");
+    return () => {
+      mark(element, "mode", undefined);
+    };
+  }, [box, nothing]);
+}
+
 /** A picture's life on the page: its canvas made and placed in the room left to it, inked, run while seen, lit by the
  *  pointer, handed the development clock, redrawn on a change of theme; `drawn` says whether the room leaves it any. */
 function usePicture<P>(
@@ -555,12 +568,14 @@ export function HeroField({
 
   const drawn = (lineal ? lineagesState : choice === "rings" ? ringsState : cordsState).drawn;
   const moving = (lineal ? lineagesState : choice === "rings" ? ringsState : cordsState).moving;
+  const nothing = cords?.cords.length === 0;
+  useNothingToDraw(box, nothing);
   let status: ReactNode = note;
   if (state.state === "failed")
     status = `${note ? `${note} ` : ""}The picture could not be drawn: ${failureWords(state.endpoint, state.error)}`;
   else if (state.state === "loading" && late)
     status = `${note ? `${note} ` : ""}${waitingWords(choice, organismName(organism))}`;
-  else if (cords?.cords.length === 0)
+  else if (nothing)
     status = `${note ? `${note} ` : ""}The showcase of the ${organismName(organism)} graph holds no answer with a path to draw.`;
 
   const ids = { claim: `${organism}-${choice}-claim`, counts: `${organism}-${choice}-counts` };

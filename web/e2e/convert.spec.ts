@@ -192,13 +192,16 @@ test("every note of the path view stands whole in the window, and every element 
     expect(box.bottom).toBeLessThanOrEqual(box.height + 1);
     expect(box.clipped).toBe(false);
     if (box.scrolls) {
-      // A note longer than its room is read whole by keyboard: PageDown scrolls it on, PageUp back (the last element
-      // is shown again as the arrow stays on it, its note already at its end).
-      const [before, end] = await tip.evaluate((el) => [el.scrollTop, el.scrollHeight - el.clientHeight]);
-      await page.keyboard.press(before < end - 1 ? "PageDown" : "PageUp");
-      const after = await tip.evaluate((el) => el.scrollTop);
-      if (before < end - 1) expect(after).toBeGreaterThan(before);
-      else expect(after).toBeLessThan(before);
+      // A note longer than its room is read whole by keyboard: from its start (the last element is shown again as the
+      // arrow stays on it, its note perhaps already scrolled), PageDown scrolls it on and PageUp back.
+      await tip.evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      await page.keyboard.press("PageDown");
+      await expect.poll(() => tip.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      const on = await tip.evaluate((el) => el.scrollTop);
+      await page.keyboard.press("PageUp");
+      await expect.poll(() => tip.evaluate((el) => el.scrollTop)).toBeLessThan(on);
     }
     // The element shown is named with its facts and described by the note.
     const focused = page.locator(":focus");

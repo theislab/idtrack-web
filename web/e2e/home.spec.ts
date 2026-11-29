@@ -130,10 +130,19 @@ test("the convoluted journeys: the showcase's answers as knotted cords, inside t
   await expect(page.locator(".hero2__caption")).toContainText(`GET /api/v1/organisms/${data.organism}/showcase`, {
     timeout: 30_000,
   });
+  // A showcase with no answer to draw (the small test graph: its journeys, found on the whole graph, reach nothing in
+  // it) is said in the caption and on the field; every other is drawn.
+  const answers = convolutedAnswers(await showcaseOf(page, data.organism), 18);
+  if (answers.length === 0) {
+    await expect(field).toHaveAttribute("data-mode", "none");
+    await expect(page.locator(".hero2__caption")).toContainText("holds no answer with a path to draw.");
+    await expect(field.locator("canvas")).toHaveCount(0);
+    await expectAccessible(page);
+    return;
+  }
   await expect(field).toHaveAttribute("data-mode", /^(webgl2|canvas2d)$/);
   // The text alternative counts what is drawn in at most 120 words and names the journey this visit follows, one of
   // the showcase's most convoluted answers.
-  const answers = convolutedAnswers(await showcaseOf(page, data.organism), 18);
   const words = (await page.locator(".hero2__figure > p.visually-hidden").textContent()) ?? "";
   expect(words.trim().split(/\s+/).length).toBeLessThanOrEqual(120);
   expect(answers.some((r) => words.includes(`follows ${r.query_id} `))).toBe(true);
