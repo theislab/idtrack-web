@@ -237,7 +237,13 @@ function useLayout(
     if (!lineage) {
       // A gene that answers nothing: its life in miniature, where the answer or the page gives it.
       const lived = scale === "mini" ? (life ?? lifeOf(result)) : null;
-      return lived ? layoutLife(lived, result.from_release, result.to_release, { width, dpr, ...(height !== undefined ? { height } : {}) }) : null;
+      return lived
+        ? layoutLife(lived, result.from_release, result.to_release, {
+            width,
+            dpr,
+            ...(height !== undefined ? { height } : {}),
+          })
+        : null;
     }
     const options: LayoutOptions = {
       scale,
