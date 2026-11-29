@@ -188,6 +188,33 @@ describe("the lineages' layout", () => {
     // All the inner curves share one source, so they are drawn or left together: the choice is the source's.
     expect(new Set(weights.filter((_, e) => layout.edgeRole[e] === 2)).size).toBe(1);
     expect(sampledGaps(layout, every)).toEqual([{ from: 11, to: 12, fans: n - 1, every: 4 }]);
+    // Many small fans in one low gap: their outer curves, two a fan, together weigh no more than its inner curves drawn
+    // (each at a fifth of an inner curve's weight), so that the gap stays a hatch of curves, never a block of hue.
+    const fans = 40;
+    const sheaves = layoutLineages({
+      ...lineages,
+      genes: fans * 4,
+      focus_families: 0,
+      ids: Array.from({ length: fans * 4 }, (_, i) => `S${String(i)}`),
+      family_starts: Array.from({ length: fans }, (_, f) => 4 * f),
+      active: Array.from({ length: fans * 4 }, (_, i) => (i % 4 === 0 ? [[10, 11]] : [[12, 13]])),
+      versions: Array.from({ length: fans * 4 }, () => []),
+      edges: Array.from({ length: fans * 3 }, (_, e) => [
+        4 * Math.floor(e / 3),
+        4 * Math.floor(e / 3) + 1 + (e % 3),
+        11,
+        12,
+        0.9,
+      ]),
+    });
+    expect(sheaves.fanOuter[1]).toBe(2 * fans);
+    const sampled = fanSampling(sheaves, low, 1);
+    const k = sampled[1] ?? 1;
+    expect(k).toBeGreaterThan(1);
+    const all = Array.from({ length: fans * 3 }, (_, e) => edgeWeight(sheaves, sampled, e));
+    const outer = all.filter((_, e) => sheaves.edgeRole[e] === 1).reduce((sum, w) => sum + w, 0);
+    expect(outer).toBeLessThanOrEqual(0.2 * 0.6 * Math.ceil(fans / k) + 1e-9);
+    expect(all.filter((w, e) => sheaves.edgeRole[e] === 1 && w > 0).length).toBe(2 * fans);
     expect(sampledWords({ from: 11, to: 12, fans: 2705, every: 10 })).toBe(
       `${groupedInteger(2705)} fan curves at 11 to 12, each fan's outer two and one in 10 of the others drawn`,
     );

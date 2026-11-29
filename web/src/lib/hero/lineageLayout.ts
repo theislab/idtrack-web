@@ -49,8 +49,9 @@ export interface LineageLayout {
   edgeGap: Int32Array;
   edgeRole: Uint8Array;
   edgeHash: Float32Array;
-  /** Per release index, the fan curves of the gap from it to the next release. */
+  /** Per release index, the fan curves of the gap from it to the next release, and of them the outer curves. */
   fanGaps: Int32Array;
+  fanOuter: Int32Array;
   /** Per id, its family's first and last id (inclusive). */
   familyOf: Int32Array;
   familyStarts: number[];
@@ -307,6 +308,7 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
   const edgeGap: number[] = [];
   const edgeRole: number[] = [];
   const fanGaps = new Int32Array(n);
+  const fanOuter = new Int32Array(n);
   const edgeStart = new Int32Array(count + 1);
   let fans = 0;
   let drawnEdges = 0;
@@ -329,6 +331,7 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
       if (role) {
         fans++;
         fanGaps[ka] = (fanGaps[ka] ?? 0) + 1;
+        if (role === 1) fanOuter[ka] = (fanOuter[ka] ?? 0) + 1;
       }
       drawnEdges++;
       edges.push(xOf(ka, n), ya, xOf(kb, n), yb, role ? 1 : 0, metaOf[a] ?? 0);
@@ -384,6 +387,7 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
     edgeRole: Uint8Array.from(edgeRole),
     edgeHash: Float32Array.from(edgeSources, unitHash),
     fanGaps,
+    fanOuter,
     familyOf,
     familyStarts: body.family_starts,
     focusIds,

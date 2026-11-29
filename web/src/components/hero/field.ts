@@ -507,13 +507,20 @@ export function litCount(layout: LineageLayout, frame: FieldFrame): number {
 const FAN_GAIN = 1.2;
 const FAN_CAP = 0.85;
 
-/** Whether edge `e` is drawn where the gaps are sampled as `every` says, and at which weight (0: not drawn). */
+/** Whether edge `e` is drawn where the gaps are sampled as `every` says, and at which weight (0: not drawn). In a
+ *  sampled gap the outer curves are hairlines, together of no more weight than the inner curves drawn there, so that
+ *  a gap of many fans stays a hatch of curves through them, never a block of the event hue. */
 export function edgeWeight(layout: LineageLayout, every: Int32Array, e: number): number {
   const role = layout.edgeRole[e] ?? 0;
   if (role === 0) return EDGE_WEIGHT;
-  const k = every[layout.edgeGap[e] ?? 0] ?? 1;
+  const gap = layout.edgeGap[e] ?? 0;
+  const k = every[gap] ?? 1;
   if (k <= 1) return EDGE_WEIGHT;
-  if (role === 1) return OUTER_WEIGHT;
+  if (role === 1) {
+    const outer = layout.fanOuter[gap] ?? 0;
+    const inner = Math.ceil(((layout.fanGaps[gap] ?? 0) - outer) / k);
+    return OUTER_WEIGHT * Math.min(1, inner / Math.max(1, outer));
+  }
   return Math.floor((layout.edgeHash[e] ?? 0) * k) === 0 ? EDGE_WEIGHT : 0;
 }
 
