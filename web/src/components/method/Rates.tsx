@@ -33,10 +33,8 @@ import { useInView } from "../../lib/useInView";
 import { Plate } from "../figure/Plate";
 import { useRoving } from "../figure/roving";
 import { Expandable } from "../v2/Expandable";
-import { HoverCard } from "../v2/HoverCard";
 import { FamilyName, Judged, Mark, RateValue } from "./AccuracyParts";
 import { WrongAxis, WrongMark } from "./WrongAxis";
-import { InfoMark } from "../v2/InfoMark";
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -199,25 +197,6 @@ function FloorArrow() {
   );
 }
 
-/** What the columns hold, on the (i) of their head: how a rate is read. */
-function ColumnsNote() {
-  return (
-    <HoverCard
-      className="rates__about"
-      triggerClassName="accuracy__about-button"
-      label="How the columns are read"
-      trigger={<InfoMark />}
-    >
-      <span className="accuracy__judged-card">
-        Right of judged: the right answers of the lines judged, as published. Judged: the share of the lines the truth
-        could decide; the lines it cannot (undetermined) are not counted. Wrong share: the wrong answers of the lines
-        judged, on one logarithmic axis with a line at every decade, its whisker Wilson&apos;s 95 % interval from the
-        counts.
-      </span>
-    </HoverCard>
-  );
-}
-
 const TREE = BENCHMARKS.tree;
 
 /** The plate's key: its marks, what the whisker leaves out, by which judge each family with two is read, and the two
@@ -237,6 +216,11 @@ function RatesKey() {
   });
   return (
     <ul className="fig-legend" aria-label="The marks of the rates">
+      <li>
+        Right of judged: the right answers of the lines judged, as published. Judged: the share of the lines the truth
+        could decide; the lines it cannot (undetermined) are not counted. Wrong share: the wrong answers of the lines
+        judged, on one logarithmic axis with a line at every decade
+      </li>
       <li>
         <span className="rates__swatch" aria-hidden="true">
           <span className="rates__dot rates__dot--own" />
@@ -335,9 +319,7 @@ export function Rates() {
                 </th>
                 <th scope="col" className="accuracy__axis-col">
                   <span className="accuracy__axis-head">
-                    <span className="accuracy__axis-name">
-                      Wrong share, log <ColumnsNote />
-                    </span>
+                    <span className="accuracy__axis-name">Wrong share, log</span>
                     <WrongAxis labels />
                   </span>
                 </th>

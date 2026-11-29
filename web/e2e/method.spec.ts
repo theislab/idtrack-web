@@ -429,7 +429,7 @@ test("other tools: the caution first, then panel g; the comparison's limits as I
 }) => {
   await page.goto("/method?accuracy=tools");
   const caution = page.getByRole("note").filter({ hasText: "Not a ranking of the tools." });
-  const panel = page.getByRole("heading", { name: "The same lines asked of other tools" });
+  const panel = page.getByRole("region", { name: "g, the same lines asked of other tools" });
   await expect(caution).toBeVisible();
   const [a, b] = await Promise.all([caution.boundingBox(), panel.boundingBox()]);
   expect((a?.y ?? 0) < (b?.y ?? 0)).toBe(true);

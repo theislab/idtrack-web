@@ -31,7 +31,6 @@ import docs from "../../generated/idtrack_docs.json";
 import { Prose, TableFrame } from "../ui";
 import { Expandable } from "../v2/Expandable";
 import { HoverCard } from "../v2/HoverCard";
-import { PanelHead } from "./Benchmarks";
 import { FigureKey } from "./FigureKey";
 import { HistoryKey, TaskHistoryGlyph } from "./HistoryMark";
 import { WrongAxis } from "./WrongAxis";
@@ -338,8 +337,7 @@ function TaskBody({ task, captionId }: { task: string; captionId: string }) {
 export function ToolsPanel() {
   const captionId = useId();
   return (
-    <section className="method-panel" aria-labelledby="method-tools">
-      <PanelHead letter="g" id="method-tools" title="The same lines asked of other tools" />
+    <section className="method-panel" aria-label="g, the same lines asked of other tools">
       <p className="tools__headline">{toolsHeadline()}</p>
       <ul className="tool-tasks" aria-label="The tasks of the lines">
         {TASKS.map(([code, words]) => (

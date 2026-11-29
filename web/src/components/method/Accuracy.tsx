@@ -38,23 +38,14 @@ function OtherTools() {
 }
 
 /** The section's one sentence: the lowest and the highest headline rate (their families and organisms are in the
- *  plate's Key); the reading is the benchmarks' own code, one press away. */
+ *  plate's Key); what the independent reading is, is said under "Each family whole", "What it is judged against". */
 function AccuracyLede() {
   const range = rateRange();
   if (!range) return null;
   return (
     <p className="method-section__lede">
-      IDTrack agrees with{" "}
-      <HoverCard className="accuracy__apart" triggerClassName="card-term" trigger={<>an independent reading</>}>
-        <span className="accuracy__judged-card">
-          Every expected answer is read by the benchmarks&apos; own code, written apart from IDTrack&apos;s. In their
-          words:{" "}
-          <q>
-            <Prose text={BENCHMARKS.truth} />
-          </q>
-        </span>
-      </HoverCard>{" "}
-      of Ensembl&apos;s records on <span className="mono">{rateText(range.low.row.rate, range.low.row).text}</span> to{" "}
+      IDTrack agrees with an independent reading of Ensembl&apos;s records on{" "}
+      <span className="mono">{rateText(range.low.row.rate, range.low.row).text}</span> to{" "}
       <span className="mono">{rateText(range.high.row.rate, range.high.row).text}</span> of the lines judged.
     </p>
   );
