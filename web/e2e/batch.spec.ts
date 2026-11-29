@@ -767,7 +767,7 @@ test("Names: the name question is asked at a release, which is marked on the lan
   // middle where it is long, whole in its title).
   const signed = page.locator(".plate__request").first();
   expect((await signed.getAttribute("title")) ?? (await signed.innerText())).toBe(
-    `GET /api/v1/organisms/${data.organism}/genes-named?name=${encodeURIComponent(data.name)}&fold_case=false&release=${String(top)}`,
+    `GET /api/v1/organisms/${data.organism}/genes-named?name=${encodeURIComponent(data.name)}&release=${String(top)}`,
   );
   // The lanes' key is the plate's Key card, on its signature line.
   await page.getByRole("button", { name: "Key of the figure" }).click();

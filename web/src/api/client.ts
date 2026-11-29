@@ -137,6 +137,17 @@ export function isAbort(error: unknown): boolean {
 
 type QueryValue = string | number | boolean | null | undefined;
 
+/** The query of `genes-named`, as the page sends it and as the lanes' signature line writes it: letter case folded
+ *  only where it is asked (the api's default is as written), the release only where one is asked. */
+export function genesNamedQuery(name: string, foldCase: boolean, release: number | null): Record<string, QueryValue> {
+  return { name, fold_case: foldCase ? true : null, release };
+}
+
+/** The query of `names-of`, as the page sends it and as the lanes' signature line writes it. */
+export function namesOfQuery(gene: string, release: number | null): Record<string, QueryValue> {
+  return { gene, release };
+}
+
 /** The query string: values that are `null`, `undefined` or `""` are left out (the api's defaults hold then). */
 export function queryString(query: Record<string, QueryValue>): string {
   const parameters = new URLSearchParams();
@@ -588,13 +599,11 @@ export const api = {
       `${organismPath(organism)}/genes-named`,
       "GET /organisms/{organism}/genes-named",
       share(options),
-      {
-        query: { name, fold_case: foldCase, release },
-      },
+      { query: genesNamedQuery(name, foldCase, release) },
     ),
   namesOf: (organism: string, gene: string, release: number | null, options?: ShareOptions) =>
     get<NamesResponse>(`${organismPath(organism)}/names-of`, "GET /organisms/{organism}/names-of", share(options), {
-      query: { gene, release },
+      query: namesOfQuery(gene, release),
     }),
 };
 

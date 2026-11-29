@@ -6,7 +6,7 @@
 // answered by IDTrack's own reading: at a release, convert says which version is active there; without one, its
 // versions are offered, each with the releases its path gives, one press each.
 import { useEffect, useId, useRef, useState, type RefObject, type SyntheticEvent } from "react";
-import { api, ApiError, queryString } from "../api/client";
+import { api, ApiError, genesNamedQuery, namesOfQuery, queryString } from "../api/client";
 import type { ConversionResult, GraphDescription, NamesResponse } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { ReleaseHint, YearOffer } from "../components/ReleaseField";
@@ -256,7 +256,7 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
                   asked={asked.name}
                   first="gene"
                   release={releaseValue}
-                  endpoint={`GET /api/v1/organisms/${organism}/genes-named${queryString({ name: asked.name, fold_case: asked.foldCase, release: releaseValue })}`}
+                  endpoint={`GET /api/v1/organisms/${organism}/genes-named${queryString(genesNamedQuery(asked.name, asked.foldCase, releaseValue))}`}
                 />
               ) : null}
             </div>
@@ -347,7 +347,7 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
                   asked={asked.gene}
                   first="name"
                   release={releaseValue}
-                  endpoint={`GET /api/v1/organisms/${organism}/names-of${queryString({ gene: asked.gene, release: releaseValue })}`}
+                  endpoint={`GET /api/v1/organisms/${organism}/names-of${queryString(namesOfQuery(asked.gene, releaseValue))}`}
                 />
               ) : null}
             </div>
@@ -412,7 +412,7 @@ function UnversionedGene({
           asked={resolved}
           first="name"
           release={release}
-          endpoint={`GET /api/v1/organisms/${organism}/names-of${queryString({ gene: resolved, release })}`}
+          endpoint={`GET /api/v1/organisms/${organism}/names-of${queryString(namesOfQuery(resolved, release))}`}
         />
       ) : null}
     </>
