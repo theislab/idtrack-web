@@ -10,7 +10,7 @@ import { databaseMeaning } from "../src/lib/databaseMeanings";
 import { handoffsOf, mappingOf } from "../src/lib/explore/handoffs";
 import { changed, historyColumns, niceMax } from "../src/lib/explore/history";
 import { holdsStage } from "../src/lib/method/cases";
-import { layoutLineages } from "../src/lib/hero/lineageLayout";
+import { layoutLineages } from "../src/lib/explore/lineageLayout";
 import {
   keyMove,
   LEAST_SPAN,

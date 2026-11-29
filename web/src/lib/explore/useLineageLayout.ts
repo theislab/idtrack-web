@@ -3,7 +3,7 @@
 // History tab's option names its counts; the field draws it).
 import type { GraphDescription } from "../../api/types";
 import { assemblyBands } from "../../components/figure/releases";
-import { loadLineageLayout } from "../hero/lineageLoad";
+import { loadLineageLayout } from "./lineageLoad";
 import { usePhone } from "../usePhone";
 import { useRequest } from "../useRequest";
 

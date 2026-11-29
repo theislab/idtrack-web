@@ -17,8 +17,8 @@ import {
   simplified,
   type LineageLayout,
   type Lines,
-} from "../../lib/hero/lineageLayout";
-import { blurred, density, grain, line, writeRows, type Density, type ToneMap } from "../../lib/hero/density";
+} from "../../lib/explore/lineageLayout";
+import { blurred, density, grain, line, writeRows, type Density, type ToneMap } from "../../lib/explore/density";
 import {
   devicePixels,
   stillContext,
@@ -32,7 +32,7 @@ import {
   type Picture,
   type Point,
   type Rgb,
-} from "./canvas";
+} from "../figure/canvas";
 
 /** One end of the field: its x and the y of its top and bottom edges, in CSS pixels of the canvas. */
 interface FieldEdge {

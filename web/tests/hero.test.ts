@@ -17,7 +17,7 @@ import {
   softwareRenderer,
   type Picture,
   type WebglPart,
-} from "../src/components/hero/canvas";
+} from "../src/components/figure/canvas";
 import {
   AXIS_ROOM,
   bandAt,
@@ -38,8 +38,8 @@ import {
   revealedAt,
   sampledGaps,
   type FieldFrame,
-} from "../src/components/hero/field";
-import { density, line, mapped } from "../src/lib/hero/density";
+} from "../src/components/explore/field";
+import { density, line, mapped } from "../src/lib/explore/density";
 import {
   arcOf,
   createRings,
@@ -65,7 +65,7 @@ import {
   type LineageLayout,
   SEGMENT_FLOATS,
   simplified,
-} from "../src/lib/hero/lineageLayout";
+} from "../src/lib/explore/lineageLayout";
 import { grownWords, journeyKind, ringLifted, sampledWords, visitWords } from "../src/lib/hero/words";
 import { journeyStepsText } from "../src/lib/path/steps";
 import { groupedInteger } from "../src/lib/numbers";
@@ -918,7 +918,7 @@ describe("how a picture is drawn", () => {
       asked.push(`${kind}:${String(this.width)}`);
       return kind === "webgl2" ? fakeGl(this, "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))") : null;
     } as never);
-    const canvasModule = await import("../src/components/hero/canvas");
+    const canvasModule = await import("../src/components/figure/canvas");
     const canvas = document.createElement("canvas");
     canvas.width = 800;
     const start = vi.fn();
@@ -960,7 +960,7 @@ describe("how a picture is drawn", () => {
       if (kind === "webgl2") contexts.push(String(this.width));
       return kind === "webgl2" ? fakeGl(this, "ANGLE (NVIDIA GeForce)") : null;
     } as never);
-    const canvasModule = await import("../src/components/hero/canvas");
+    const canvasModule = await import("../src/components/figure/canvas");
     const canvas = document.createElement("canvas");
     canvas.width = 640;
     const start = vi.fn(() => ({ done: () => false, build: () => recorder("webgl2", canvas).picture }));
@@ -1407,7 +1407,7 @@ describe("the lineages' still on a 2D canvas", () => {
     vi.useFakeTimers();
     frames();
     const puts = recorded();
-    const { createField: make } = await import("../src/components/hero/field");
+    const { createField: make } = await import("../src/components/explore/field");
     const layer = document.createElement("div");
     const word = document.createElement("span");
     word.dataset["reveal"] = "0.5";
@@ -1460,7 +1460,7 @@ describe("the lineages' still on a 2D canvas", () => {
     // A clock that runs 2 ms at each reading: every slice ends after a few units of work.
     let now = 0;
     vi.spyOn(performance, "now").mockImplementation(() => (now += 2));
-    const { createField: make } = await import("../src/components/hero/field");
+    const { createField: make } = await import("../src/components/explore/field");
     const painted = vi.fn();
     const field = make(document.createElement("canvas"), layoutLineages(lineages), { reduced: true, painted });
     field.setColours(lightInks);

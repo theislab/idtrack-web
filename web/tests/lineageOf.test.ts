@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import type { LineagesResponse } from "../src/api/types";
-import { layoutLineages } from "../src/lib/hero/lineageLayout";
+import { layoutLineages } from "../src/lib/explore/lineageLayout";
 import { fixture } from "./fixtures";
 
 afterEach(() => {

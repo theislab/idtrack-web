@@ -37,7 +37,7 @@ import {
   type Inks,
   type Picture,
   type Rgb,
-} from "./canvas";
+} from "../figure/canvas";
 
 export interface RingsModel {
   releases: number[];

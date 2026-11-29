@@ -12,7 +12,7 @@
 import "../styles/notfound.css";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { api } from "../api/client";
-import { layoutLineages, type LineageLayout } from "../lib/hero/lineageLayout";
+import { layoutLineages, type LineageLayout } from "../lib/explore/lineageLayout";
 import { reducedMotion } from "../lib/motion";
 import { useOrganisms } from "../lib/organisms";
 import { organismName } from "../lib/organismNames";
@@ -24,8 +24,8 @@ import { ReleaseTicks } from "./figure/axis";
 import { Plate } from "./figure/Plate";
 import { assemblyBands, releaseScale } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
-import { readInks, watchTheme } from "./hero/canvas";
-import { createStrip, flatFrame, placer } from "./hero/field";
+import { readInks, watchTheme } from "./figure/canvas";
+import { createStrip, flatFrame, placer } from "./explore/field";
 import { Link, Mono } from "./ui";
 
 const SECTIONS: [string, string][] = [

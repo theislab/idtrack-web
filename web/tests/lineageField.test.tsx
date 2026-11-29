@@ -6,8 +6,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LineagesResponse } from "../src/api/types";
-import { layoutLineages, stableName } from "../src/lib/hero/lineageLayout";
-import type * as FieldModule from "../src/components/hero/field";
+import { layoutLineages, stableName } from "../src/lib/explore/lineageLayout";
+import type * as FieldModule from "../src/components/explore/field";
 import { description } from "./fixtures";
 import { familyDrawing, idsStarting, viewFrame } from "../src/lib/explore/lineageView";
 
@@ -39,14 +39,14 @@ vi.mock("../src/lib/explore/lineageView", async (importOriginal) => {
   };
 });
 
-vi.mock("../src/lib/hero/lineageLoad", () => ({
+vi.mock("../src/lib/explore/lineageLoad", () => ({
   loadLineageLayout: () => {
     made.layouts += 1;
     return Promise.resolve({ data: layoutLineages(lineages), raw: "", requestId: null, serverTiming: null });
   },
 }));
 
-vi.mock("../src/components/hero/field", async (importOriginal) => {
+vi.mock("../src/components/explore/field", async (importOriginal) => {
   const actual = await importOriginal<typeof FieldModule>();
   return {
     ...actual,

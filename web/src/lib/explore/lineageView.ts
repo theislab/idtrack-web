@@ -1,8 +1,8 @@
 // The view of an organism's lineage field (components/explore/LineageField.tsx): where the field stands in its box for
 // a view of the release axis, how a view moves and zooms, and an id's words and the release it is opened at. Pure
 // functions of the layout (lib/hero/lineageLayout.ts) and the renderer's frame (components/hero/field.ts).
-import { placeOf, type FieldFrame } from "../../components/hero/field";
-import { EDGE_FLOATS, runsOf, stableName, type LineageLayout } from "../hero/lineageLayout";
+import { placeOf, type FieldFrame } from "../../components/explore/field";
+import { EDGE_FLOATS, runsOf, stableName, type LineageLayout } from "./lineageLayout";
 
 /** The room under the field for its release axis (px). */
 const AXIS_ROOM = 40;

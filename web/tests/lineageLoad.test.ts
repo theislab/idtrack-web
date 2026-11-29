@@ -3,7 +3,7 @@
 // lays the answer out itself; an answer no longer wanted makes no worker.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LineagesResponse } from "../src/api/types";
-import { layoutLineages } from "../src/lib/hero/lineageLayout";
+import { layoutLineages } from "../src/lib/explore/lineageLayout";
 
 const body: LineagesResponse = {
   organism: "sus_scrofa",
@@ -19,7 +19,7 @@ const body: LineagesResponse = {
   edges: [[0, 1, 11, 12, 0.9]],
 };
 
-vi.mock("../src/lib/hero/lineageWorker.ts?worker&url", () => ({ default: "/assets/lineageWorker.js" }));
+vi.mock("../src/lib/explore/lineageWorker.ts?worker&url", () => ({ default: "/assets/lineageWorker.js" }));
 vi.mock("../src/api/client", () => ({
   api: {
     lineages: () =>
@@ -57,7 +57,7 @@ describe("the lineages' loader", () => {
   it("stops a worker that never answers within its bound and lays the answer out on the page", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("Worker", SilentWorker);
-    const { loadLineageLayout, workerBound } = await import("../src/lib/hero/lineageLoad");
+    const { loadLineageLayout, workerBound } = await import("../src/lib/explore/lineageLoad");
     let settled = false;
     const laid = loadLineageLayout("sus_scrofa", 4000, [], new AbortController().signal, false).then((a) => {
       settled = true;
@@ -78,7 +78,7 @@ describe("the lineages' loader", () => {
 
   it("makes no worker for an answer no longer wanted", async () => {
     vi.stubGlobal("Worker", SilentWorker);
-    const { loadLineageLayout } = await import("../src/lib/hero/lineageLoad");
+    const { loadLineageLayout } = await import("../src/lib/explore/lineageLoad");
     const stop = new AbortController();
     stop.abort();
     await expect(loadLineageLayout("sus_scrofa", 4000, [], stop.signal, false)).rejects.toThrow();

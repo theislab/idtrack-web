@@ -21,7 +21,7 @@ import {
 } from "react";
 import type { GraphDescription } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
-import { idAt, layoutLineages, runsOf, stableName, type LineageLayout } from "../../lib/hero/lineageLayout";
+import { idAt, layoutLineages, runsOf, stableName, type LineageLayout } from "../../lib/explore/lineageLayout";
 import { api } from "../../api/client";
 import { erasOf, useLineageLayout } from "../../lib/explore/useLineageLayout";
 import {
@@ -39,7 +39,7 @@ import {
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { href, navigate, useViewName } from "../../lib/router";
-import { readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../hero/canvas";
+import { readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../figure/canvas";
 import {
   createField,
   fanSampling,
@@ -49,7 +49,7 @@ import {
   sampledGaps,
   type Field,
   type FieldFrame,
-} from "../hero/field";
+} from "./field";
 import { sampledWords } from "../../lib/hero/words";
 import { FIG_TEXT, textWidth } from "../figure/labels";
 import { assemblyBands } from "../figure/releases";

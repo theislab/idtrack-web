@@ -33,7 +33,7 @@ import {
   type HeroRoom,
   type Picture,
   type Point,
-} from "./canvas";
+} from "../figure/canvas";
 import { createRings, ringLabels, ringsOf, ringsPlace, type RingsLayout, type RingsModel } from "./rings";
 
 /** How long a picture may be on its way before the caption says so. */

@@ -14,14 +14,14 @@ import { graphsGeometry, type GraphBand } from "../../lib/explore/graphsField";
 import { FIG_TEXT, placeLabels, type PlacedLabel } from "../figure/labels";
 import { shortNames } from "../figure/releases";
 import { keyMove, linePath, lineWords, type Picked } from "../../lib/explore/lineageView";
-import { loadLineageLayout } from "../../lib/hero/lineageLoad";
-import type { LineageLayout } from "../../lib/hero/lineageLayout";
+import { loadLineageLayout } from "../../lib/explore/lineageLoad";
+import type { LineageLayout } from "../../lib/explore/lineageLayout";
 import { groupedInteger } from "../../lib/numbers";
 import { commonName, organismName } from "../../lib/organismNames";
 import { href, nameView, navigate } from "../../lib/router";
 import { useRequest } from "../../lib/useRequest";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
-import { exposeClock, readInks, reducedMotion, STEPPED, watchTheme, watchVisible } from "../hero/canvas";
+import { exposeClock, readInks, reducedMotion, STEPPED, watchTheme, watchVisible } from "../figure/canvas";
 import {
   bandAt,
   bandLift,
@@ -31,7 +31,7 @@ import {
   LINES_DRAWN,
   type Bands,
   type FieldPlace,
-} from "../hero/field";
+} from "./field";
 import { ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { Plate } from "../figure/Plate";

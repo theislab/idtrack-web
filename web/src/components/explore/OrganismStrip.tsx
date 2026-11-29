@@ -8,11 +8,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { GraphDescription } from "../../api/types";
 import { keyMove, linePath, lineWords, releaseFor, type Picked } from "../../lib/explore/lineageView";
-import type { LineageLayout } from "../../lib/hero/lineageLayout";
+import type { LineageLayout } from "../../lib/explore/lineageLayout";
 import { organismName } from "../../lib/organismNames";
 import { href, nameView, navigate, useViewName } from "../../lib/router";
-import { readInks, reducedMotion, watchTheme } from "../hero/canvas";
-import { createStrip, flatFrame, pickAt, type Strip } from "../hero/field";
+import { readInks, reducedMotion, watchTheme } from "../figure/canvas";
+import { createStrip, flatFrame, pickAt, type Strip } from "./field";
 import { Bands } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { assemblyBands } from "../figure/releases";
