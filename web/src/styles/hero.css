@@ -510,6 +510,19 @@
   border-color: var(--ink-1);
 }
 
+/* Forced colours remove backgrounds: the key's swatches drawn as backgrounds take the system's text colour, as the
+   pictures' marks do (components/hero/canvas.ts, readInks); their shapes tell the kinds apart. */
+@media (forced-colors: active) {
+  .hero2__key-dot,
+  .hero2__key-knot,
+  .hero2__key-sleeve,
+  .hero2__key-tick,
+  .hero2__key-journey--rings {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
 /* A picture whose code failed: its statement where the caption stands. */
 .hero2__stage > .boundary-inline {
   position: absolute;

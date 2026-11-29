@@ -47,8 +47,43 @@ function isDark(): boolean {
   );
 }
 
-/** The theme's inks, read from `element`'s computed style (the site's tokens). */
+/** A system colour (`CanvasText`, `Canvas`, `GrayText`) as the browser resolves it now. */
+function systemColour(name: string, fallback: Rgb): Rgb {
+  const span = document.createElement("span");
+  span.style.color = name;
+  document.body.append(span);
+  const value = getComputedStyle(span).color;
+  span.remove();
+  return rgbOf(value, fallback);
+}
+
+/** The inks of forced colours: every mark in the system's text colour (its kinds told apart by shape), a thread of
+ *  the context in its grey text, on the system's ground (DIRECTION3, section 11). */
+function forcedInks(fallback: Inks): Inks {
+  const text = systemColour("CanvasText", fallback.ink);
+  const ground = systemColour("Canvas", fallback.paper);
+  const luminance = 0.2126 * ground[0] + 0.7152 * ground[1] + 0.0722 * ground[2];
+  return {
+    ink: text,
+    context: systemColour("GrayText", fallback.context),
+    accent: text,
+    paper: ground,
+    history: text,
+    event: text,
+    handoff: text,
+    external: text,
+    dark: luminance < 0.5,
+  };
+}
+
+/** The theme's inks, read from `element`'s computed style (the site's tokens); under forced colours, the system's. */
 export function readInks(element: Element): Inks {
+  const inks = themeInks(element);
+  const forced = typeof window.matchMedia === "function" && window.matchMedia("(forced-colors: active)").matches;
+  return forced ? forcedInks(inks) : inks;
+}
+
+function themeInks(element: Element): Inks {
   const style = getComputedStyle(element);
   const token = (name: string) => rgbOf(style.getPropertyValue(name));
   return {

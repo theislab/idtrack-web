@@ -719,7 +719,11 @@ export function HeroField({
     [choice, historyBody, bands, ready],
   );
   const ringsPicture = useRings({ rings, journey, box, setLifted });
-  const { cords, drawn: cordsDrawn, state: cordsState } = useCords({
+  const {
+    cords,
+    drawn: cordsDrawn,
+    state: cordsState,
+  } = useCords({
     choice,
     ready,
     showcase: showcaseBody,
