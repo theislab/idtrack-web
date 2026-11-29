@@ -264,18 +264,18 @@ export async function boxesOf(page: Page, scope = "body"): Promise<Box[]> {
   }, scope);
 }
 
-/** The underline of each link, term and identifier within `scope` (DESIGN.md, "Tidiness": a link solid, a term
- *  dotted, an identifier solid in the strong line), for a test that each kind keeps its one style. */
+/** The underline of each link and term within `scope` (DESIGN.md, "Tidiness": a link solid, a term dotted), for a
+ *  test that each kind keeps its one style. */
 export async function underlinesOf(
   page: Page,
   scope = "#main",
-): Promise<{ kind: "link" | "term" | "identifier"; text: string; style: string; color: string }[]> {
+): Promise<{ kind: "link" | "term"; text: string; style: string; color: string }[]> {
   return page.evaluate((selector) => {
     const root = document.querySelector(selector);
     if (!root) return [];
-    const kindOf = (e: Element): "link" | "term" | "identifier" | null =>
-      e.matches(".ident") ? "identifier" : e.matches(".term") ? "term" : e.matches("a[href]") ? "link" : null;
-    return [...root.querySelectorAll(".ident, .term, a[href]")].flatMap((e) => {
+    const kindOf = (e: Element): "link" | "term" | null =>
+      e.matches(".term") ? "term" : e.matches("a[href]") ? "link" : null;
+    return [...root.querySelectorAll(".term, a[href]")].flatMap((e) => {
       const kind = kindOf(e);
       if (!kind) return [];
       const s = getComputedStyle(e);

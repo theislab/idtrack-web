@@ -173,8 +173,8 @@ p {
   text-wrap: pretty;
 }
 
-/* Three underlines and no other (DESIGN.md, "Tidiness"): a link, 1 px solid, 3 px under the text; a term that opens
-   a card, dotted (`.term`); an identifier, in the monospaced face, solid in the strong line (`.ident`). */
+/* Two underlines and no other (DESIGN.md, "Tidiness"): a link, 1 px solid, 3 px under the text (an identifier that
+   is a link keeps it, in the monospaced face); a term that opens a card, dotted (`.term`). */
 a {
   color: var(--ink-1);
   text-decoration: underline;
@@ -186,13 +186,6 @@ a {
 
 .term {
   text-decoration: underline dotted var(--line-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-.ident {
-  font-family: var(--font-mono);
-  text-decoration: underline solid var(--line-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
@@ -1375,9 +1368,8 @@ code {
   }
 }
 
-/* ---- The grid (DESIGN.md, "Tidiness"): the content column as twelve columns with 24 px between; text on seven, a
-   plate on twelve, a form on seven, a side rail on three; everything from the column's left edge. One column on a
-   phone. -------------------------------------------------------------------------------------------------------- */
+/* ---- The grid (DESIGN.md, "Tidiness"): the content column as twelve columns with 24 px between, everything from the
+   column's left edge. One column on a phone. ------------------------------------------------------------------- */
 
 .grid {
   display: grid;
@@ -1385,29 +1377,9 @@ code {
   column-gap: var(--grid-gap);
 }
 
-.span-text,
-.span-form {
-  grid-column: 1 / span 7;
-}
-
-.span-plate {
-  grid-column: 1 / -1;
-}
-
-.span-rail {
-  grid-column: span 3;
-}
-
 @media (max-width: 719px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .span-text,
-  .span-form,
-  .span-plate,
-  .span-rail {
-    grid-column: 1 / -1;
   }
 }
 

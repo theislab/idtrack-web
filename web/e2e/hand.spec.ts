@@ -155,10 +155,10 @@ test.describe("tidiness", () => {
         .map((s) => s.textDecorationStyle),
     );
     for (const style of links) expect(["solid", "dotted"]).toContain(style);
-    // A term is dotted and an identifier solid, wherever a page marks them so.
+    // A term is dotted and a link solid, wherever a page marks them so (an identifier that is a link among them).
     for (const u of await underlinesOf(page)) {
       if (u.kind === "term") expect(u.style, u.text).toBe("dotted");
-      if (u.kind === "identifier") expect(u.style, u.text).toBe("solid");
+      if (u.kind === "link") expect(u.style, u.text).toBe("solid");
     }
   });
 });
