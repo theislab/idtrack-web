@@ -808,12 +808,13 @@ test.describe("the organism in view, in the masthead alone", () => {
       const chip = page.locator(".org-chip__button");
       await expect(chip, path).toBeVisible();
       await expect(chip).toHaveAccessibleName(/the organism in view/);
-      // A word that opens, not a box: no border and no fill of its own at rest.
-      const look = await chip.evaluate((e) => {
-        const s = getComputedStyle(e);
-        return { border: s.borderTopWidth, fill: s.backgroundColor };
-      });
-      expect(look, path).toEqual({ border: "0px", fill: "rgba(0, 0, 0, 0)" });
+      // A menu: a box in the masthead's hairline, ending in ▾, the one caret.
+      const look = await chip.evaluate((e) => ({
+        border: getComputedStyle(e).borderTopWidth,
+        carets: (e.textContent.match(/▾/g) ?? []).length,
+        svg: e.querySelectorAll("svg").length,
+      }));
+      expect(look, path).toEqual({ border: "1px", carets: 1, svg: 0 });
       if (path !== "/") at[path] = Math.round((await chip.boundingBox())?.x ?? -1);
     }
     for (const path of ["/legal", "/privacy", "/licences", "/accessibility", "/no/such/page"]) {
@@ -881,17 +882,41 @@ test.describe("the footer", () => {
     const footer = page.locator("footer.foot");
     await expect(footer.locator(".foot__brand")).toContainText(/IDTrack\s*\d+\.\d+/);
     // At rest: the mark, IDTrack and its version, and the links as single words; no sentence.
-    const words = await footer
-      .locator("a, button")
-      .evaluateAll((links) =>
-        links.filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.textContent.trim()),
-      );
-    expect(words.slice(1)).toEqual(["Docs", "PyPI", "GitHub", "API", "Legal", "Privacy", "Licences", "Accessibility"]);
+    const words = await footer.locator("a, button").evaluateAll((links) =>
+      links
+        .filter((a) => a.getBoundingClientRect().width > 0)
+        .map((a) =>
+          [...a.childNodes]
+            .filter((n) => !(n instanceof Element && n.classList.contains("visually-hidden")))
+            .map((n) => n.textContent)
+            .join("")
+            .trim(),
+        ),
+    );
+    // A link that leaves the site ends in ↗.
+    expect(words.slice(1)).toEqual([
+      "Docs\u00a0↗",
+      "PyPI\u00a0↗",
+      "GitHub\u00a0↗",
+      "API",
+      "Legal",
+      "Privacy",
+      "Licences",
+      "Accessibility",
+    ]);
     await expect(footer).not.toContainText(/Developed|Sources|BSD|Ensembl|credits|llms/);
     const hrefs = Object.fromEntries(
-      await footer
-        .locator("a")
-        .evaluateAll((links) => links.map((a) => [a.textContent.trim(), a.getAttribute("href") ?? ""])),
+      await footer.locator("a").evaluateAll((links) =>
+        links.map((a) => [
+          [...a.childNodes]
+            .filter((n) => !(n instanceof Element && n.classList.contains("visually-hidden")))
+            .map((n) => n.textContent)
+            .join("")
+            .trim()
+            .replace(/\s*↗$/, ""),
+          a.getAttribute("href") ?? "",
+        ]),
+      ),
     );
     expect(hrefs["Docs"]).toMatch(/^https:\/\/idtrack\.readthedocs\.io/);
     expect(hrefs["PyPI"]).toBe("https://pypi.org/project/idtrack/");
@@ -936,9 +961,17 @@ test.describe("the footer", () => {
     await expect(card).toContainText("BSD 3-Clause");
     await expect(card).toContainText("the Theis Lab, Institute of Computational Biology, Helmholtz Munich");
     const inCard = Object.fromEntries(
-      await card
-        .locator("a")
-        .evaluateAll((links) => links.map((a) => [a.textContent.trim(), a.getAttribute("href") ?? ""])),
+      await card.locator("a").evaluateAll((links) =>
+        links.map((a) => [
+          [...a.childNodes]
+            .filter((n) => !(n instanceof Element && n.classList.contains("visually-hidden")))
+            .map((n) => n.textContent)
+            .join("")
+            .trim()
+            .replace(/\s*↗$/, ""),
+          a.getAttribute("href") ?? "",
+        ]),
+      ),
     );
     expect(Object.keys(inCard)).toEqual(["credits", "this site", "the benchmarks", "llms.txt"]);
     expect(inCard["this site"]).toBe("https://github.com/theislab/idtrack-web");

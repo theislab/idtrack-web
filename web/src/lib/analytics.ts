@@ -14,7 +14,7 @@
 // browser's history, its form, click, download, scroll and engagement events; a batched request is filtered event by
 // event. The gate covers what the tag sends through those three ways of the top window, the ways it sends by; the
 // page's policy (api/idtrack_web_api/guard.py) lets no image and no frame load from Google's hosts and lets requests
-// reach Google's collection path alone, and its Permissions-Policy closes the browser's advertising interfaces. The
+// reach Google's collection path alone, and its Permissions-Policy closes the topics of a visitor's browsing. The
 // tag's cookies are kept on this host alone (`cookie_domain: "none"`), never on a domain above it that other sites share.
 //
 // A consent withdrawn, in this tab or in another one of the site (read from the browser's storage at each request, and

@@ -303,8 +303,8 @@ test("the load monitor holds no empty room, and neither a new value nor a state 
             .filter((r) => r.width > 0);
           const inner = element.getBoundingClientRect();
           const style = getComputedStyle(element);
-          const from = inner.left + parseFloat(style.paddingLeft);
-          const to = inner.right - parseFloat(style.paddingRight);
+          const from = inner.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+          const to = inner.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
           const left = Math.min(...shown.map((r) => r.left));
           const right = Math.max(...shown.map((r) => r.right));
           // Where the navigation shares the masthead's row with the tools, its last link ends before they begin.
@@ -673,7 +673,8 @@ test.describe("cards and menus", () => {
         await expect(page.locator("footer.foot")).toBeVisible();
         if (path.includes("id=")) await waitForResult(page);
         // Every menu opens under a press inside the window and gives the focus back on Escape.
-        const menus = page.locator(".menu__trigger:visible");
+        // (A menu whose list is a sheet from the bottom on a phone, the organisms', opens a dialog: not counted here.)
+        const menus = page.locator('.menu__trigger:visible:not([aria-haspopup="dialog"])');
         const n = Math.min(await menus.count(), 6);
         for (let i = 0; i < n; i++) {
           const trigger = menus.nth(i);

@@ -616,16 +616,14 @@ function StaleNotice({ snapshot }: { snapshot: LoadSnapshot }) {
   ) : null;
 }
 
-/** A part of the panel, flat under its title: the drawer opens nothing further (a press opened the drawer). */
+/** A part of the panel, flat under its heading: the drawer opens nothing further (a press opened the drawer). Not a
+ *  landmark of its own: its table or list carries the part's name where a screen reader lists regions. */
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
-  const id = useId();
   return (
-    <section className="load-section" aria-labelledby={id}>
-      <h3 id={id} className="load-section__title">
-        {title}
-      </h3>
+    <div className="load-section">
+      <h3 className="load-section__title">{title}</h3>
       {children}
-    </section>
+    </div>
   );
 }
 

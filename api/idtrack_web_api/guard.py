@@ -118,13 +118,12 @@ CONNECTION: contextvars.ContextVar[Any] = contextvars.ContextVar("idtrack_web_co
 
 #: The policy of every answer but the page: nothing may be loaded, framed or run from it.
 API_POLICY = b"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-#: What the page may ask of the browser: none of its devices, and none of its interfaces for advertising (the topics of
-#: a visitor's browsing, the reporting of attribution, interest groups and their auctions, the aggregation and storage
-#: shared across sites), so that nothing of them can ride on a counted page view.
+#: What the page may ask of the browser: none of its devices, and not the topics of a visitor's browsing (the one
+#: interface for advertising the browsers recognise in this header), so that nothing of it can ride on a counted page
+#: view. A feature a browser does not recognise is an error in its console, so none is named in vain.
 _PERMISSIONS = (
     b"accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), "
-    b"browsing-topics=(), attribution-reporting=(), join-ad-interest-group=(), run-ad-auction=(), "
-    b"private-aggregation=(), shared-storage=()"
+    b"browsing-topics=()"
 )
 _COMMON_HEADERS = [
     (b"x-content-type-options", b"nosniff"),
