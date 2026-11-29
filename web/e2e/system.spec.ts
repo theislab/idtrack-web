@@ -464,27 +464,6 @@ test("the phone's masthead: one row, the page's 16 px edges, for every organism 
   await expect(drawer).toBeHidden();
   await expect(page.getByRole("button", { name: "Sections" })).toBeFocused();
 });
-  await page.goto(`/?organism=${data.organism}`);
-  await expect(page.getByRole("button", { name: /^Home page picture/ })).toBeHidden();
-  await page.getByRole("button", { name: "Sections" }).click();
-  const drawer = page.getByRole("dialog", { name: "IDTrack" });
-  await expect(drawer.getByRole("link", { name: "Explore" })).toBeVisible();
-  const pictures = drawer.getByRole("group", { name: "Home page picture" });
-  await expect(pictures.getByRole("button")).toHaveCount(3);
-  await expect(pictures.getByRole("button", { pressed: true })).toHaveCount(1);
-  const row = await pictures.getByRole("button").evaluateAll((buttons) =>
-    buttons.map((b) => {
-      const r = b.getBoundingClientRect();
-      return { top: Math.round(r.top), bottom: r.bottom };
-    }),
-  );
-  expect(new Set(row.map((r) => r.top)).size, "one row").toBe(1);
-  for (const r of row) expect(r.bottom, "in view").toBeLessThanOrEqual(568);
-  await pictures.getByRole("button", { name: "The releases as rings" }).click();
-  await expect(page.locator(".hero2__field")).toHaveAttribute("data-picture", "rings");
-  await expect(drawer).toBeHidden();
-  await expect(page.getByRole("button", { name: "Sections" })).toBeFocused();
-});
 
 /** The pages whose head the build draws into the page the server sends (src/prerender.tsx). */
 const FRAMED = ["/batch", "/names", "/organisms", "/method", "/developers"];
