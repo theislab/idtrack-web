@@ -13,6 +13,7 @@ import { writtenDate } from "../src/lib/site/dates";
 import { metaHead, PAGE_META } from "../src/lib/pageMeta";
 import { PAGE_PATHS, routeOf } from "../src/lib/routes";
 import { DATA_TERMS } from "../src/lib/site/dataTerms";
+import { endedThread, roundThread } from "../src/lib/site/endedThread";
 import { STORED } from "../src/lib/site/storage";
 import { documentTitle } from "../src/lib/title";
 
@@ -48,6 +49,52 @@ describe("the privacy page's list of what the browser keeps", () => {
   it("says in both languages what each key holds and for how long", () => {
     for (const s of STORED)
       for (const lang of ["en", "de"] as const) expect(s[lang].holds && s[lang].when).toBeTruthy();
+  });
+});
+
+describe("the thread that ends on the page of an address that leads nowhere", () => {
+  // A graph of releases 10 to 15: the first id lives to the last release, the second (of the first family) ends at 12,
+  // the third comes back after a gap and lives to the last, the fourth ends at 14.
+  const body = {
+    organism: "x",
+    content_digest: "d",
+    releases: [10, 11, 12, 13, 14, 15],
+    genes: 4,
+    families: 3,
+    focus_families: 1,
+    ids: ["A", "B", "C", "D"],
+    family_starts: [0, 2, 3],
+    active: [[[10, 15]], [[10, 12]], [[10, 11], [13, 15]], [[11, 14]]],
+    versions: [[12], [], [13], [11]],
+    edges: [
+      [0, 1, 12, 13],
+      [2, 3, 11, 12],
+    ],
+  };
+
+  it("is the first id of the answer, in its order, whose last active release is before the graph's last", () => {
+    expect(endedThread(body)).toEqual({ index: 1, id: "B", first: 10, last: 12 });
+    // An id that comes back after a gap and lives to the last release has not ended.
+    expect(endedThread({ ...body, active: [[[10, 15]], [[10, 15]], [[10, 11], [13, 15]], [[11, 14]]] })?.id).toBe("D");
+    expect(endedThread({ ...body, active: body.active.map(() => [[10, 15]]) })).toBeNull();
+    expect(endedThread({ ...body, ids: [], active: [] })).toBeNull();
+  });
+
+  it("is drawn with the ids round it in the answer's order, their families and edges kept", () => {
+    const thread = endedThread(body);
+    if (!thread) throw new Error("no thread");
+    const all = roundThread(body as never, thread, 40);
+    expect(all.body.ids).toEqual(["A", "B", "C", "D"]);
+    expect(all.index).toBe(1);
+    expect(all.body.family_starts).toEqual([0, 2, 3]);
+    expect(all.body.edges).toEqual(body.edges);
+    const two = roundThread(body as never, thread, 2);
+    expect(two.body.ids).toEqual(["A", "B", "C"]);
+    expect(two.body.active).toEqual([body.active[0], body.active[1], body.active[2]]);
+    expect(two.body.versions).toEqual([[12], [], [13]]);
+    // Only the edges between ids kept.
+    expect(two.body.edges).toEqual([[0, 1, 12, 13]]);
+    expect(two.body.family_starts).toEqual([0, 2]);
   });
 });
 

@@ -7,14 +7,22 @@
 // no id is named that the server did not send. Where the address's last part reads as an identifier, one line offers
 // to convert it; then the way back: every section of the site, as six links.
 import "../styles/notfound.css";
-import { useMemo } from "react";
-import { assemblyBands } from "./figure/releases";
-import { loadLineageLayout } from "../lib/hero/lineageLoad";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { api } from "../api/client";
+import { layoutLineages, type LineageLayout } from "../lib/hero/lineageLayout";
+import { reducedMotion } from "../lib/motion";
 import { useOrganisms } from "../lib/organisms";
+import { organismName } from "../lib/organismNames";
 import { href } from "../lib/router";
-import { endedThread, ENDED_LIMIT, type EndedThread } from "../lib/site/endedThread";
+import { endedThread, ENDED_LIMIT, roundThread, type EndedThread } from "../lib/site/endedThread";
 import { MOTIF_ENDED as E, MOTIF_LINES, MOTIF_VIEW } from "../lib/site/motif";
 import { useRequest } from "../lib/useRequest";
+import { ReleaseTicks } from "./figure/axis";
+import { Plate } from "./figure/Plate";
+import { assemblyBands, releaseScale } from "./figure/releases";
+import { useWidth } from "./figure/useWidth";
+import { readInks, watchTheme } from "./hero/canvas";
+import { createStrip, flatFrame, placer } from "./hero/field";
 import { Link, Mono } from "./ui";
 
 const SECTIONS: [string, string][] = [
@@ -62,35 +70,118 @@ function asTyped(path: string): string {
   }
 }
 
-/** The thread that ends, of the graph in view: its lineages laid out as the home lays them (shared with the home's
- *  picture where it asked the same), and the rule's id. Null while they are read, or where they cannot be. */
-function useEndedThread() {
-  const { current } = useOrganisms();
-  const organism = current?.organism ?? null;
-  const eras = useMemo(() => (current ? assemblyBands(current).slice(1).map((b) => b.first) : []), [current]);
-  const lineages = useRequest(
-    organism === null ? null : `hero-lineages|${organism}|${String(ENDED_LIMIT)}|${eras.join(",")}`,
-    (signal, fresh) => loadLineageLayout(organism ?? "", ENDED_LIMIT, eras, signal, fresh),
-  );
-  if (lineages.state !== "done" || organism === null) return null;
-  const layout = lineages.answer.data;
-  const thread = endedThread({
-    ids: layout.ids,
-    releases: layout.releases,
-    active: Array.from({ length: layout.ids.length }, (_, i) => runsOfId(layout.runs, layout.runStart, i)),
-  });
-  return thread ? { organism, layout, thread } : null;
+/** The strip's height and its room round the threads, px (a phone's: `PHONE_H`). */
+const STRIP_H = 128;
+const PHONE_H = 88;
+const PAD = 8;
+/** The release rule's room under the strip, px. */
+const RULE_H = 26;
+
+interface Ended {
+  organism: string;
+  thread: EndedThread;
+  /** The thread and those round it, laid out as the home lays its field, and the thread's place there. */
+  layout: LineageLayout;
+  index: number;
 }
 
-/** An id's runs of active releases from the layout's flat arrays. */
-function runsOfId(runs: Int32Array, start: Int32Array, i: number): number[][] {
-  const out: number[][] = [];
-  for (let k = start[i] ?? 0; k < (start[i + 1] ?? 0); k += 2) out.push([runs[k] ?? 0, runs[k + 1] ?? 0]);
-  return out;
+/** The thread that ends, of the graph in view, read from its lineages (shared with every page that asks the same
+ *  answer): null while they are read, where they cannot be, or where no id of them ends before the last release. */
+function useEndedThread(): Ended | null {
+  const { current } = useOrganisms();
+  const organism = current?.organism ?? null;
+  const lineages = useRequest(organism === null ? null : `lineages|${organism}|${String(ENDED_LIMIT)}`, (signal, fresh) =>
+    api.lineages(organism ?? "", ENDED_LIMIT, { signal, fresh }),
+  );
+  const eras = useMemo(() => (current ? assemblyBands(current).slice(1).map((b) => b.first) : []), [current]);
+  const body = lineages.state === "done" ? lineages.answer.data : null;
+  return useMemo(() => {
+    if (!body || organism === null || body.organism !== organism) return null;
+    const thread = endedThread(body);
+    if (!thread) return null;
+    const round = roundThread(body, thread);
+    return { organism, thread, layout: layoutLineages(round.body, eras), index: round.index };
+  }, [body, organism, eras]);
+}
+
+/** The thread that ends among those round it: the strip of the field (components/hero/field.ts, a 2D canvas, shown
+ *  from the left once), the thread in `--thread-3` and the others in the context's ink, a cap at its last release, the
+ *  release rule under them; set in a plate that signs its request. */
+function EndedFigure({ ended }: { ended: Ended }) {
+  const { ref: measure, width } = useWidth<HTMLDivElement>(960);
+  const host = useRef<HTMLDivElement>(null);
+  const cap = useRef<SVGLineElement>(null);
+  const phone = width < 640;
+  const h = phone ? PHONE_H : STRIP_H;
+  const { layout, index, thread, organism } = ended;
+  const frame = flatFrame(PAD, Math.max(PAD + 1, width - PAD), PAD, h - PAD);
+  const n = layout.releases.length;
+  const k = layout.releases.indexOf(thread.last);
+  const share = n > 1 ? k / (n - 1) : 0;
+  const end = placer(frame)(share, layout.y[index * n + k] ?? 0);
+  // The rule's releases at the strip's places (the strip spaces its releases evenly, end to end).
+  const step = (frame.near.x - frame.far.x) / Math.max(1, n - 1);
+  const scale = releaseScale(layout.releases, frame.far.x - step / 2, frame.far.x - step / 2 + n * step);
+  useLayoutEffect(() => {
+    const element = host.current;
+    if (!element || width < 2) return;
+    const canvas = document.createElement("canvas");
+    canvas.className = "notfound__canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    element.prepend(canvas);
+    const reduced = reducedMotion();
+    const strip = createStrip(canvas, layout, { reduced, strong: [index], tone: "context" });
+    strip.setColours(readInks(element));
+    strip.resize(width, h, flatFrame(PAD, Math.max(PAD + 1, width - PAD), PAD, h - PAD));
+    // The cap stands when the strip's reveal from the left reaches it (the reveal's 900 ms), once.
+    const capAnimation =
+      reduced || typeof cap.current?.animate !== "function"
+        ? null
+        : cap.current.animate([{ opacity: 0 }, { opacity: 1 }], {
+            delay: 900 * share,
+            duration: 160,
+            fill: "backwards",
+          });
+    const stopTheme = watchTheme(() => {
+      strip.setColours(readInks(element));
+    });
+    return () => {
+      stopTheme();
+      capAnimation?.cancel();
+      strip.destroy();
+      canvas.remove();
+    };
+  }, [layout, index, width, h, share]);
+  const others = layout.ids.length - 1;
+  return (
+    <Plate
+      className="notfound__plate"
+      claim={
+        <>
+          <Mono>{thread.id}</Mono> among {String(others)} gene ids of the <em>{organismName(organism)}</em> graph
+        </>
+      }
+      request={`GET /api/v1/organisms/${organism}/lineages?limit=${String(ENDED_LIMIT)}`}
+      summary={`${thread.id}, active from release ${String(thread.first)} to ${String(thread.last)}, drawn among the ${String(others)} gene ids beside it in the graph's lineages; the graph runs to release ${String(layout.releases[n - 1] ?? thread.last)}.`}
+      rule={
+        <svg className="notfound__rule" width={width} height={RULE_H} aria-hidden="true" focusable="false">
+          <ReleaseTicks scale={scale} y={2} releases={layout.releases} bounds={[0, width]} />
+        </svg>
+      }
+    >
+      <div ref={measure} className="notfound__drawing">
+        <div ref={host} className={`notfound__strip${phone ? " notfound__strip--small" : ""}`}>
+          <svg className="notfound__marks" width={width} height={h} aria-hidden="true" focusable="false">
+            <line ref={cap} className="notfound__end" x1={end.x} x2={end.x} y1={end.y - 6} y2={end.y + 6} />
+          </svg>
+        </div>
+      </div>
+    </Plate>
+  );
 }
 
 /** The sentence of the page: with a thread that ends, it is named; else the address is likened to one. */
-function Sentence({ path, ended }: { path: string; ended: { organism: string; thread: EndedThread } | null }) {
+function Sentence({ path, ended }: { path: string; ended: Ended | null }) {
   if (!ended)
     return (
       <p className="lede">
@@ -126,9 +217,7 @@ export function NotFound({ path }: { path: string }) {
           </p>
         ) : null}
       </header>
-      <div className="notfound__plate">
-        <NoSuchFigure />
-      </div>
+      <div className="notfound__figure-room">{ended ? <EndedFigure ended={ended} /> : <NoSuchFigure />}</div>
       <nav aria-label="The pages of IDTrack">
         <ul className="notfound__sections">
           {/* Offered, the conversion of the address stands for the Convert section (it opens that page). */}

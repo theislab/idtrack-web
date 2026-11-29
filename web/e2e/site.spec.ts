@@ -231,13 +231,86 @@ test("an address that is no page: 404, its own heading, the way back", async ({ 
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   const sections = page.getByRole("navigation", { name: "The pages of IDTrack" }).getByRole("link");
   await expect(sections).toHaveCount(6);
-  // In whole rows: three of two on a phone, two of three on a wider screen.
+  // Six links and nothing more: one row on a wide screen, the names alone.
+  await expect(page.locator(".notfound__sections p")).toHaveCount(0);
   const rows = new Set(
     await sections.evaluateAll((links) => links.map((a) => Math.round(a.getBoundingClientRect().top))),
   );
-  expect(rows.size).toBe((page.viewportSize()?.width ?? 0) >= 900 ? 2 : 3);
+  if ((page.viewportSize()?.width ?? 0) >= 900) expect(rows.size).toBe(1);
   await expectAccessible(page);
   await shot(page, info, "site-404");
+});
+
+/** The rule of the thread that ends, read here from the API's answer: the first id, in the answer's order, whose last
+ *  active release is before the graph's last. */
+function endedOf(body: { ids: string[]; active: number[][][]; releases: number[] }): { id: string; last: number } {
+  const final = body.releases[body.releases.length - 1] ?? 0;
+  for (const [i, runs] of body.active.entries()) {
+    const last = Math.max(...runs.map((r) => r[1] ?? 0));
+    if (runs.length && last < final) return { id: body.ids[i] ?? "", last };
+  }
+  throw new Error("no id ends before the graph's last release");
+}
+
+test("an address that leads nowhere: a real thread that ends, named, with its history one press away", async ({
+  page,
+}) => {
+  await page.addInitScript((organism) => {
+    window.localStorage.setItem("idtrack-organism", organism);
+  }, data.organism);
+  const body = (await (await page.request.get(`/api/v1/organisms/${data.organism}/lineages?limit=1500`)).json()) as {
+    ids: string[];
+    active: number[][][];
+    releases: number[];
+  };
+  const ended = endedOf(body);
+  // The strip is drawn on a 2D canvas: no WebGL context is asked for on the page.
+  await page.addInitScript(() => {
+    const ask = HTMLCanvasElement.prototype.getContext;
+    (window as unknown as { webgl: number }).webgl = 0;
+    HTMLCanvasElement.prototype.getContext = function getContext(this: HTMLCanvasElement, kind: string, ...rest) {
+      if (kind.startsWith("webgl")) (window as unknown as { webgl: number }).webgl++;
+      return ask.call(this, kind as "2d", ...(rest as []));
+    } as typeof ask;
+  });
+  const response = await page.goto("/nothing-here");
+  expect(response?.status()).toBe(404);
+  const sentence = page.locator(".notfound__head .lede");
+  await expect(sentence).toHaveText(
+    `Like ${ended.id}, last seen in Ensembl ${String(ended.last)}, the address /nothing-here ends here. Its history`,
+  );
+  const history = sentence.getByRole("link", { name: "Its history" });
+  await expect(history).toHaveAttribute(
+    "href",
+    `/convert?organism=${data.organism}&id=${encodeURIComponent(ended.id)}&from=${String(ended.last)}`,
+  );
+  const plate = page.locator(".notfound__plate");
+  await expect(plate.locator("canvas")).toBeVisible();
+  await expect(plate.locator("figcaption")).toContainText(`GET /api/v1/organisms/${data.organism}/lineages?limit=1500`);
+  expect(await page.evaluate(() => (window as unknown as { webgl: number }).webgl)).toBe(0);
+  // At most 50 words of the page's own on its first screen.
+  const words = await page.locator("main").evaluate((main) => {
+    const text = (main as HTMLElement).innerText;
+    return text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  });
+  expect(words).toBeLessThanOrEqual(50);
+  await expectAccessible(page);
+});
+
+test("an address that leads nowhere, its graph's lineages refused: the figure of an ended line, no id named", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/organisms/*/lineages?*", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: '{"error":{"code":"server_busy"}}' }),
+  );
+  const response = await page.goto("/nothing-here");
+  expect(response?.status()).toBe(404);
+  await expect(page.locator(".notfound__figure")).toBeVisible();
+  await expect(page.locator(".notfound__head .lede")).toHaveText(
+    "The address /nothing-here leads to no page of IDTrack. Like an identifier at its last release, it ends here.",
+  );
+  await expect(page.locator(".notfound__plate")).toHaveCount(0);
+  await expectAccessible(page);
 });
 
 test("an address that reads as an identifier: one line offers to convert it, in place of Convert's link", async ({
@@ -251,9 +324,6 @@ test("an address that reads as an identifier: one line offers to convert it, in 
   await expect(offer).toHaveAttribute("href", `/convert?id=${encodeURIComponent(id)}`);
   const sections = page.getByRole("navigation", { name: "The pages of IDTrack" }).getByRole("link");
   await expect(sections).toHaveCount(5);
-  // On a phone the sections are their names alone.
-  const described = await page.locator(".notfound__sections p").first().isVisible();
-  expect(described).toBe((page.viewportSize()?.width ?? 0) > 640);
   await page.goto("/no/such/page");
   await expect(page.locator(".notfound__offer")).toHaveCount(0);
   await page.goto(`/${id}`);
