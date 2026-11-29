@@ -251,6 +251,9 @@ function useHighlight(highlight: Highlight | undefined): { step: number | null; 
   return { step, candidate };
 }
 
+/** How long a hint stays after the pointer leaves the drawing, so that it can reach the hint. */
+const HINT_LEAVE_MS = 160;
+
 /** The knot in focus and the knot pointed at, the keyboard along the walk, and the hint they show. */
 function useKnots(count: number, tell: (i: number | null, how: PathStepEvent["how"]) => void) {
   const [focusAt, setFocus] = useState<number | null>(null);
@@ -278,11 +281,26 @@ function useKnots(count: number, tell: (i: number | null, how: PathStepEvent["ho
     setHidden(false);
     tell(next, "focus");
   };
+  // Leaving the drawing clears its hint a moment later, so that the pointer can move onto the hint (WCAG 1.4.13).
+  const timer = useRef<number | null>(null);
+  const stay = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
   const point = (i: number | null) => {
+    stay();
     setPointed(i);
     setHidden(false);
     tell(i, "point");
   };
+  const leave = () => {
+    stay();
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      point(null);
+    }, HINT_LEAVE_MS);
+  };
+  useEffect(() => stay, []);
   const blur = () => {
     setFocus(null);
   };
@@ -298,7 +316,7 @@ function useKnots(count: number, tell: (i: number | null, how: PathStepEvent["ho
       document.removeEventListener("keydown", onEscape);
     };
   }, [hinted]);
-  return { focus, pointed, hinted, onKey, point, blur };
+  return { focus, pointed, hinted, onKey, point, blur, leave, stay };
 }
 
 /** The pen of a drawing (usePen.ts): drawn once a key, told to the page (`onPen`). */
@@ -358,7 +376,7 @@ export function PathDrawing(props: PathDrawingProps) {
       {...svgRole({ label, interactive, id, focus: focus.focus, hinted: hint !== undefined, query: result.query_id })}
       onKeyDown={interactive ? focus.onKey : undefined}
       onBlur={interactive ? focus.blur : undefined}
-      onPointerLeave={interactive ? () => focus.point(null) : undefined}
+      onPointerLeave={interactive ? focus.leave : undefined}
       data-scale={scale}
     >
       <g transform={offset[0] || offset[1] ? `translate(${f(offset[0])},${f(offset[1])})` : undefined}>
@@ -382,7 +400,14 @@ export function PathDrawing(props: PathDrawingProps) {
     <div className="pd-frame">
       {drawing}
       {hint ? (
-        <div className="fig-note pd-hint" role="tooltip" id={`${id}-hint`} style={hintPlace(hint, layout)}>
+        <div
+          className="fig-note pd-hint"
+          role="tooltip"
+          id={`${id}-hint`}
+          style={hintPlace(hint, layout)}
+          onPointerEnter={focus.stay}
+          onPointerLeave={focus.leave}
+        >
           {knotName(lineage, hint)}
         </div>
       ) : null}

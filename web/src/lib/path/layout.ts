@@ -10,7 +10,17 @@
 // (lib/path/layoutDown.ts).
 import type { Band } from "../../components/figure/releases";
 import { textWidth } from "../../components/figure/labels";
-import { DOWN_RULE, elastic, FULL_RULE, markedReleases, PITCH_FLOOR, ROW_RULE, slots, type Elastic } from "./elastic";
+import {
+  DOWN_QUIET,
+  DOWN_RULE,
+  elastic,
+  FULL_RULE,
+  markedReleases,
+  PITCH_FLOOR,
+  ROW_RULE,
+  slots,
+  type Elastic,
+} from "./elastic";
 import {
   boxAround,
   curve,
@@ -375,6 +385,7 @@ function solveRule(
       params,
       floor: down ? params.pMin : PITCH_FLOOR[scale],
       stretch: !down,
+      quiet: down ? DOWN_QUIET : 6,
       weight: (r) => weights.get(r) ?? 1,
     });
     if (Math.abs(el.pitch - p) < 0.25 || el.pitch >= p) break;

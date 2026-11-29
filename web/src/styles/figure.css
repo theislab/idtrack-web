@@ -661,6 +661,11 @@
   fill: var(--thread-context);
 }
 
+/* A tie's other answers are answers: their "=" and ids in ink. */
+.pd-label--candidate.fig-text--strong {
+  fill: var(--ink-1);
+}
+
 .pd-label--through {
   fill: var(--ink-2);
 }
@@ -1055,22 +1060,6 @@ svg [data-lit] {
 }
 
 .pd-hint {
-  pointer-events: none;
+  cursor: help;
 }
 
-/* Pointing at an entry of the Key lights its marks in a path drawing: the drawing's other knots recede to 30 %. */
-.plate[data-lit-glyph] .plate__drawing .pd-glyph {
-  opacity: 0.3;
-  transition: opacity var(--dur-1) var(--ease-out);
-}
-
-.plate[data-lit-glyph="version"] .plate__drawing .pd-glyph[data-glyph="version"],
-.plate[data-lit-glyph="event"] .plate__drawing .pd-glyph[data-glyph="event"],
-.plate[data-lit-glyph="loop"] .plate__drawing .pd-glyph[data-glyph="loop"],
-.plate[data-lit-glyph="handoff"] .plate__drawing .pd-glyph[data-glyph="handoff"],
-.plate[data-lit-glyph="read"] .plate__drawing .pd-glyph[data-glyph="read"],
-.plate[data-lit-glyph="bridge"] .plate__drawing .pd-glyph[data-glyph="bridge"],
-.plate[data-lit-glyph="final"] .plate__drawing .pd-glyph[data-glyph="final"],
-.plate[data-lit-glyph="form"] .plate__drawing .pd-glyph[data-glyph="form"] {
-  opacity: 1;
-}

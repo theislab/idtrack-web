@@ -37,14 +37,12 @@ test.describe("a path drawing's ground", () => {
     const answer = await grounds(page);
     expect(answer.length).toBeGreaterThan(0);
     for (const g of answer) expect(g.fill).toBe(g.behind);
+    // Convert's examples, where the graph's showcase gives some.
     await page.goto(`/convert?organism=${data.organism}`);
-    await expect(page.locator(".convert-example svg.pd").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
     for (const g of await grounds(page)) expect(g.fill).toBe(g.behind);
     await page.goto(`/organisms?organism=${data.organism}`);
-    const cards = page.locator(".case svg.pd");
-    if (await cards.count()) {
-      await expect(cards.first()).toBeVisible();
-      for (const g of await grounds(page)) expect(g.fill).toBe(g.behind);
-    }
+    await page.waitForLoadState("networkidle");
+    for (const g of await grounds(page)) expect(g.fill).toBe(g.behind);
   });
 });

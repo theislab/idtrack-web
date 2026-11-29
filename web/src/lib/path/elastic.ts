@@ -20,8 +20,10 @@ export interface ElasticParams {
 
 export const ROW_RULE: ElasticParams = { pMin: 14, pMax: 36, brk: 20 };
 export const FULL_RULE: ElasticParams = { pMin: 28, pMax: 72, brk: 40 };
-/** A full drawing on a phone runs down the page: a busy release 28 to 44 px, a break 32 px. */
-export const DOWN_RULE: ElasticParams = { pMin: 28, pMax: 44, brk: 32 };
+/** A full drawing on a phone runs down the page, where its height is the reader's to scroll: a busy release 28 px, a
+ *  break 28 px, and a run of four quiet releases already folded (`DOWN_QUIET`). */
+export const DOWN_RULE: ElasticParams = { pMin: 28, pMax: 28, brk: 28 };
+export const DOWN_QUIET = 4;
 
 /** The least pitch of a busy release at any scale, whatever its marks: a parting curve stays a curve. */
 export const PITCH_FLOOR = { row: 7, full: 12 } as const;
@@ -101,6 +103,7 @@ export function elastic({
   weight = () => 1,
   floor,
   stretch = true,
+  quiet = 6,
 }: {
   first: number;
   last: number;
@@ -114,6 +117,8 @@ export function elastic({
   floor?: number;
   /** The rule fills [x0, x1] (false: x1 is the most it may take, a drawing down a phone's page at its own length). */
   stretch?: boolean;
+  /** The shortest quiet run folded at once (six releases; a drawing down a phone's page four). */
+  quiet?: number;
 }): Elastic {
   const pMin = params.pMin;
   const least = Math.min(pMin, floor ?? pMin);
@@ -137,12 +142,12 @@ export function elastic({
   };
   let pick = solve([]);
   let linear = true;
-  const quiet6 = quietRuns(first, last, marked, 6);
-  if (quiet6.length || pick.p < pMin) {
+  const quietFirst = quietRuns(first, last, marked, quiet);
+  if (quietFirst.length || pick.p < pMin) {
     linear = false;
     // Runs of six or more fold first; shorter runs fold only where the pitch would fall under the least (a rule cut
     // into many short breaks reads worse than a busy one a little denser).
-    for (const q of [6, 3, 2]) {
+    for (const q of [quiet, 3, 2]) {
       pick = solve(quietRuns(first, last, marked, q));
       if (pick.p >= least) break;
     }
