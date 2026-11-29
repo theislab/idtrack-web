@@ -1609,5 +1609,29 @@
   "status": 200,
   "content_type": "application/json",
   "file": "lineage_of_split_id.json"
+ },
+ {
+  "name": "lineage_of_tp53",
+  "method": "GET",
+  "path": "/organisms/homo_sapiens/lineages",
+  "query": {
+   "id": "ENSG00000141510"
+  },
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "lineage_of_tp53.json"
+ },
+ {
+  "name": "lineage_of_showcase_merge",
+  "method": "GET",
+  "path": "/organisms/homo_sapiens/lineages",
+  "query": {
+   "id": "ENSG00000257620"
+  },
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "lineage_of_showcase_merge.json"
  }
 ]

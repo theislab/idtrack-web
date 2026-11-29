@@ -110,12 +110,13 @@ describe("panel a", () => {
     );
   });
 
-  it("draws a path at one release as the databases crossed", () => {
+  it("draws a path at one release as the databases crossed where its gene's family cannot be read", async () => {
     const one = conversions().find(({ result }) => atOneRelease(buildModel(result)) !== null);
     expect(one).toBeDefined();
     if (!one) return;
     show(one.entry.organism, one.entry.name);
-    expect(screen.getByRole("group", { name: /^The reading at release/ })).toBeTruthy();
+    // Here the api is not there: the gene's thread (its family's `lineages?id=`) gives way to the reading itself.
+    expect(await screen.findByRole("group", { name: /^The reading at release/ })).toBeTruthy();
   });
 });
 

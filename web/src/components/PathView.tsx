@@ -234,7 +234,16 @@ export function PathView({
   // it cannot be read, each event keeps its counted stubs.
   const family = useRelatives(description.organism, model);
   const relatives = family.state === "done" ? family.relatives : null;
-  const key = pathKeyEntries(present);
+  // The Key names the threads of relatives where their family is drawn, the counted stubs where an event keeps them.
+  const key = useMemo(() => {
+    const marks = new Set(present);
+    if (marks.has("stubs") && relatives?.size) {
+      marks.add("relatives");
+      const events = model.steps.filter((s) => s.best && (s.api.splits > 0 || s.api.merges > 0));
+      if (events.every((s) => relatives.has(s.index))) marks.delete("stubs");
+    }
+    return pathKeyEntries(marks);
+  }, [present, relatives, model]);
   const r = model.result;
   const drawing = (
     <>
