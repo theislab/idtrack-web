@@ -169,8 +169,7 @@ export function ReleaseTicks({
   for (const r of releases) if (r % (every * 2) === 0 && r !== first && r !== last) add(r);
   for (const r of releases) if (r % every === 0 && r % (every * 2) !== 0 && r !== first && r !== last) add(r);
   const placed = labels ? placeLabels(requests, { bounds: box, gap: 8 }) : new Map<string, PlacedLabel>();
-  const yearsPlaced =
-    labels && years?.length ? placeYears(years, scale.x, box) : new Map<string, PlacedLabel>();
+  const yearsPlaced = labels && years?.length ? placeYears(years, scale.x, box) : new Map<string, PlacedLabel>();
   return (
     <g className="fig-axis" aria-hidden="true">
       <line x1={scale.x0} x2={scale.x1} y1={y} y2={y} className="fig-axis__line" />

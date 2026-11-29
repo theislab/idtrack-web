@@ -530,9 +530,11 @@ test.describe("the masthead's tools", () => {
     await page.locator(".load-monitor__trigger").click();
     const panel = page.getByRole("dialog", { name: "Server load" });
     await expect(panel.locator(".load-caption").first()).toHaveText(/this session/);
-    const shown = await panel.locator(".load-caption").evaluateAll((captions) =>
-      captions.map((c) => c.getBoundingClientRect().width * c.getBoundingClientRect().height),
-    );
+    const shown = await panel
+      .locator(".load-caption")
+      .evaluateAll((captions) =>
+        captions.map((c) => c.getBoundingClientRect().width * c.getBoundingClientRect().height),
+      );
     expect(shown.every((area) => area <= 1)).toBe(true);
   });
 

@@ -555,8 +555,7 @@ export function cordWords(cord: Cord): { title: string; line: string } {
 }
 
 /** The lay in words: "wound one turn a release" (or every two, or every five releases). */
-const layWords = (turn: number) =>
-  `wound one turn ${turn === 1 ? "a release" : `every ${String(turn)} releases`}`;
+const layWords = (turn: number) => `wound one turn ${turn === 1 ? "a release" : `every ${String(turn)} releases`}`;
 
 /** The cords' claim: "The 18 most convoluted answers"; where fewer fit, "The 12 most convoluted answers", or, where
  *  the journey this visit follows takes the last place, "12 of the most convoluted answers" (`chosen`: the cords

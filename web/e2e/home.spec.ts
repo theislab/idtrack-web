@@ -130,7 +130,9 @@ test("the home's caption keeps its request: where its one line would wrap, the j
   if (visit) {
     // With the journey's entry let go, the line is one line again.
     await expect(caption).toHaveAttribute("data-fit", "visit");
-    const height = await caption.evaluate((c) => c.getBoundingClientRect().height / parseFloat(getComputedStyle(c).lineHeight));
+    const height = await caption.evaluate(
+      (c) => c.getBoundingClientRect().height / parseFloat(getComputedStyle(c).lineHeight),
+    );
     expect(height).toBeLessThanOrEqual(1.5);
   }
 });
@@ -151,13 +153,29 @@ test("in forced colours of a dark scheme the pictures take the system's colours,
     await expect(field).toHaveAttribute("data-picture", picture);
     await expect.poll(async () => field.getAttribute("data-frames"), { timeout: 60_000 }).toMatch(/^[1-9]/);
     test.skip((await field.getAttribute("data-mode")) !== "canvas2d", "the pixels are read from a 2D still");
-    // Every inked pixel is the system's text colour laid on its ground, or its grey text (a thread of the context, the
-    // rings' retirements): none of the dark theme's indigo ramp or silver.
+    // Every inked pixel is a mix of the system's colours (its text colour laid on its ground; its grey text, a thread
+    // of the context and the rings' retirements, on either): none of the dark theme's indigo ramp or silver.
     const seen = await field.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
-      const probe = document.body.appendChild(document.createElement("span"));
-      probe.style.color = "GrayText";
-      const grey = getComputedStyle(probe).color.match(/\d+/g)?.map(Number);
-      probe.remove();
+      const system = (name: string) => {
+        const probe = document.body.appendChild(document.createElement("span"));
+        probe.style.color = name;
+        const rgb = (getComputedStyle(probe).color.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+        probe.remove();
+        return rgb;
+      };
+      const [text, ground, grey] = ["CanvasText", "Canvas", "GrayText"].map(system);
+      // The distance of a colour from the mixes of two colours (the segment between them).
+      const off = (p: number[], a: number[], b: number[]) => {
+        const d = a.map((v, k) => (b[k] ?? 0) - v);
+        const t = Math.max(
+          0,
+          Math.min(
+            1,
+            d.reduce((s, v, k) => s + v * ((p[k] ?? 0) - (a[k] ?? 0)), 0) / (d.reduce((s, v) => s + v * v, 0) || 1),
+          ),
+        );
+        return Math.hypot(...p.map((v, k) => v - ((a[k] ?? 0) + t * (d[k] ?? 0))));
+      };
       const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
       let inked = 0;
       let coloured = 0;
@@ -165,9 +183,11 @@ test("in forced colours of a dark scheme the pictures take the system's colours,
       for (let i = 0; i < data.length; i += 16) {
         if ((data[i + 3] ?? 0) < 30) continue;
         inked++;
-        const rgb = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
-        if (grey && rgb.every((v, k) => Math.abs(v - (grey[k] ?? 0)) < 24)) greyText++;
-        else if (Math.max(...rgb) - Math.min(...rgb) > 24) coloured++;
+        const p = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
+        if (text && ground && grey) {
+          if (Math.hypot(...p.map((v, k) => v - (grey[k] ?? 0))) < 24) greyText++;
+          if (Math.min(off(p, ground, text), off(p, ground, grey), off(p, text, grey)) > 24) coloured++;
+        }
       }
       return { inked, coloured, greyText };
     });
