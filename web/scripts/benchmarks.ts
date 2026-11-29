@@ -115,7 +115,7 @@ export function readerText(markdown: string): string {
 const READS_HISTORY = /\bhistory\b|\bwalk|\baccuracy harness\b/i;
 
 /** What a family is judged against, from its document's section "Truth": the opening sentences (where it says that
- *  nothing of idtrack is read, and what is read), each top-level item by its lead and its first sentence, and whether
+ *  nothing of IDTrack is read, and what is read), each top-level item by its lead and its first sentence, and whether
  *  any of it walks Ensembl's history (the shared source the harness names). An item whose lead names one of the
  *  family's parts (`D1, the place`) is that part's truth: it carries the part's code, the kind of truth its lead names
  *  after the code ("the place"), and whether that part's own truth reads the history, so that the caveat of the
@@ -131,7 +131,7 @@ export function truthOf(markdown: string): {
   const opening = blocks.find((b) => b && !b.startsWith("- ") && !b.startsWith("#")) ?? "";
   const sentences = readerText(opening).split(/(?<=\.)\s+(?=[A-Z`])/);
   const lead = sentences[0] ?? "";
-  const said = /^Nothing of idtrack\.?$/.test(lead) && sentences[1] ? `${lead} ${sentences[1]}` : lead;
+  const said = /^Nothing of IDTrack\.?$/.test(lead) && sentences[1] ? `${lead} ${sentences[1]}` : lead;
   const top = lines.filter((l) => l.startsWith("- **"));
   const items = top.map((l) => {
     const [, lead, rest] = /^- \*\*([^*]+)\*\*\s*(.*)$/.exec(l) ?? [];
@@ -146,7 +146,7 @@ export function truthOf(markdown: string): {
     return { lead: name, text: body, part, kind, history: READS_HISTORY.test(`${name} ${body}`) };
   });
   const summary = [said, ...items.flatMap((i) => [i.lead, i.text])].join(" ");
-  if (!said.startsWith("Nothing of idtrack")) throw new Error("a truth section does not open by what it reads");
+  if (!said.startsWith("Nothing of IDTrack")) throw new Error("a truth section does not open by what it reads");
   return {
     opening: said.replace(/:$/, "."),
     items,
@@ -973,7 +973,7 @@ export function readingOf(markdown: string): {
   if (
     expected.some((h, i) => header[i] !== h) ||
     header[5] !== "not a question the tool claims" ||
-    header[7] !== "idtrack wrong, read" ||
+    header[7] !== "IDTrack wrong, read" ||
     header[8] !== "of them a known limitation"
   )
     throw new Error(`G's table g:reading has the columns ${header.join(" | ")}`);

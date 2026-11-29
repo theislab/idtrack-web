@@ -167,14 +167,14 @@ describe("the benchmarks as the page shows them", () => {
 
   it("say what each family is judged against, from its document, and which truths walk Ensembl's history", () => {
     for (const family of BENCHMARKS.families) {
-      expect(family.truth.opening).toMatch(/^Nothing of idtrack/);
+      expect(family.truth.opening).toMatch(/^Nothing of IDTrack/);
       expect(family.truth.source).toMatch(/#truth$/);
     }
     const byKey = new Map(BENCHMARKS.families.map((f) => [f.key, f.truth.history]));
     expect(byKey.get("a")).toBe(true);
     expect(byKey.get("astar")).toBe(true);
     expect(byKey.get("e")).toBe(false);
-    expect(BENCHMARKS.historyCaveat).toMatch(/stable_id_event.*the same table idtrack stores/);
+    expect(BENCHMARKS.historyCaveat).toMatch(/stable_id_event.*the same table IDTrack stores/);
     expect(BENCHMARKS.intervals.wilson).toMatch(/independent/);
   });
 
@@ -216,12 +216,12 @@ describe("the benchmarks as the page shows them", () => {
     expect(withoutAsides("read here ([[the harness]]).")).toBe("read here.");
     expect(firstSentence("One. Two.")).toBe("One.");
     const truth = truthOf(
-      ["## Truth", "", "Nothing of idtrack:", "", "- **The walk** (`x`): the strict walk. More.", "", "## Next"].join(
+      ["## Truth", "", "Nothing of IDTrack:", "", "- **The walk** (`x`): the strict walk. More.", "", "## Next"].join(
         "\n",
       ),
     );
     expect(truth).toEqual({
-      opening: "Nothing of idtrack.",
+      opening: "Nothing of IDTrack.",
       items: [{ lead: "The walk", text: "the strict walk.", part: null, kind: null, history: true }],
       history: true,
     });
@@ -302,7 +302,7 @@ describe("the benchmarks' rules for what a rate may say", () => {
       "",
       "## Truth",
       "",
-      "Nothing of idtrack.",
+      "Nothing of IDTrack.",
     ].join("\n");
     expect(strataMeaningsOf(doc, ["c1_at", "c1_retired", "c9"])).toEqual({
       c1_at: "NCBI gene ids; every id where held",
@@ -333,7 +333,7 @@ describe("the benchmarks' rules for what a rate may say", () => {
         "## The reading of the disagreements",
         "",
         "<!-- table g:reading -->",
-        "| tool | task | tool wrong, read | truly wrong | right under another reading | not a question the tool claims | the service failed | idtrack wrong, read | of them a known limitation |",
+        "| tool | task | tool wrong, read | truly wrong | right under another reading | not a question the tool claims | the service failed | IDTrack wrong, read | of them a known limitation |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         "| BioMart | c | 311 | 16 | 18 | 66 | 0 | 110 | 83 |",
         "",
