@@ -891,17 +891,6 @@
   gap: var(--space-4);
 }
 
-/* The organisms as a segmented control that wraps on a narrow screen: every organism stays in view. */
-.accuracy__organisms {
-  flex-wrap: wrap;
-  max-width: 100%;
-  margin-bottom: var(--space-4);
-}
-
-.accuracy__organisms .segmented__option {
-  white-space: nowrap;
-}
-
 /* Never a scrolling box: a family's hover card opens over the rows above and below it, unclipped; the tables fit (on
    a narrow screen each family is a block). */
 .accuracy__frame {
@@ -1158,11 +1147,6 @@
   font-size: var(--text-xs);
 }
 
-.accuracy__note {
-  max-width: var(--measure);
-  color: var(--ink-3);
-}
-
 /* Every organism at once: each cell its rate, the share judged and the mark, stacked, 4 px between the targets. */
 .accuracy__cell {
   display: flex;
@@ -1313,5 +1297,134 @@
   .bench__dot-key {
     background: CanvasText;
     forced-color-adjust: none;
+  }
+}
+
+/* ---- How often it is right, family by family, as one plate (components/method/Rates.tsx) ----------------------- */
+
+/* Each family a hairline track across the column on the one logarithmic axis; the five organisms each a dot on it:
+   the organism in view in ink, with its interval as a whisker, the others in the context's ink. */
+.rates__frame {
+  position: relative;
+}
+
+.rates__track {
+  position: relative;
+  display: block;
+  block-size: 20px;
+  inline-size: 100%;
+}
+
+.rates__track::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  border-top: var(--thread-1) solid var(--line-strong);
+}
+
+.rates__dot {
+  position: absolute;
+  inset-block-start: calc(50% - 3.5px);
+  inset-inline-start: calc(var(--at) * (100% - 9px) + 1px);
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--thread-context);
+}
+
+.rates__dot--own {
+  inset-block-start: calc(50% - 4.5px);
+  inset-inline-start: calc(var(--at) * (100% - 9px));
+  inline-size: 9px;
+  block-size: 9px;
+  background: var(--ink-1);
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+
+.rates__dot--none {
+  background: var(--paper);
+  border: var(--thread-1) solid var(--thread-context);
+}
+
+.rates__dot--own.rates__dot--none {
+  border: var(--thread-2) solid var(--ink-1);
+}
+
+.rates__dot:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.rates__whisker {
+  position: absolute;
+  inset-block-start: calc(50% - 0.75px);
+  inset-inline-start: calc(var(--lo) * (100% - 9px) + 4.5px);
+  inline-size: max(1px, calc((var(--hi) - var(--lo)) * (100% - 9px)));
+  block-size: 1.5px;
+  background: var(--ink-1);
+}
+
+.rates__swatch {
+  position: relative;
+  display: inline-block;
+  inline-size: 30px;
+  block-size: 12px;
+  vertical-align: middle;
+
+  --at: 0.5;
+}
+
+.rates__swatch .rates__dot {
+  inset-inline-start: 11px;
+}
+
+/* The dots appear at their true places, the rows 40 ms apart; none moves (reduced motion: they stand at once). */
+@media (prefers-reduced-motion: no-preference) {
+  .rates:not(.rates--shown) .rates__dot,
+  .rates:not(.rates--shown) .rates__whisker {
+    opacity: 0;
+  }
+
+  .rates--shown .rates__dot,
+  .rates--shown .rates__whisker {
+    animation: rates-appear var(--dur-3) var(--ease-out) backwards;
+    animation-delay: calc(var(--row, 0) * 40ms);
+  }
+}
+
+@keyframes rates-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The key of the mark of a truth read from Ensembl's history, on the surface over the tabs, in the benchmarks' own
+   sentence. */
+.rates__history {
+  margin: 0 0 var(--space-5);
+  max-inline-size: var(--measure-caption);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.rates__all {
+  margin-top: var(--space-5);
+}
+
+@media (forced-colors: active) {
+  .rates__dot--own,
+  .rates__whisker {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .rates__dot {
+    background: GrayText;
+    forced-color-adjust: none;
+  }
+
+  .rates__track::before {
+    border-top-color: GrayText;
   }
 }

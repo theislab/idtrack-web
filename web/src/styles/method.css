@@ -30,60 +30,344 @@
   color: var(--ink-2);
 }
 
-/* ---- The stepper: five stages, one shown --------------------------------------------------------------------- */
+/* ---- The play: one answer, five acts, one plate ------------------------------------------------------------------ */
 
-.method-stepper .tabs__tab {
-  gap: var(--space-2);
+/* The plate's drawing keeps its height before its answer comes and while it is drawn: nothing below it moves. */
+.play__room {
+  position: relative;
+  height: 380px;
 }
 
-.method-stepper__n {
-  display: inline-grid;
-  margin-right: var(--space-2);
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+.play__room--phone {
+  height: 300px;
+}
+
+.play__svg {
+  display: block;
+  overflow: visible;
+}
+
+.play__rule {
+  display: block;
+  overflow: visible;
+}
+
+.play__rule-room {
+  height: 30px;
+}
+
+.play__waiting {
+  margin: 0;
+  padding-top: var(--space-7);
   color: var(--ink-3);
-  transition:
-    background var(--dur-2) var(--ease-out),
-    color var(--dur-1),
-    border-color var(--dur-1);
 }
 
-.method-stepper .tabs__tab[aria-selected="true"] .method-stepper__n {
+/* Rank's pen ties the ranks down the answers' column: it inks no thread there, so it leaves no wet ink. */
+.play__svg--ranking .pen__wet {
+  display: none;
+}
+
+/* What the acts ahead draw: the context's thread, its knots without their hue. */
+.play__ahead,
+.play__step.play__ahead {
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-1);
+  fill: none;
+}
+
+.play__ahead-layer .play__ahead-knot {
+  --hue: var(--thread-context);
+}
+
+.play__ahead-layer .fig-glyph--form,
+.play__ahead-layer .fig-glyph--identity {
+  stroke: var(--thread-context);
+}
+
+/* The read of an Ensembl form as its gene: a dashed lead in ink (a crossing of another database keeps its hue). */
+.play__lead {
+  stroke: var(--ink-1);
+}
+
+/* A step of the best path: a line in its hue (a crossing dashed, `fig-cross`). */
+.play__step {
+  fill: none;
+}
+
+/* The other candidates (Rank): their threads, steps and ids in the context's ink. */
+.play__other {
+  fill: none;
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-1);
+}
+
+.play__other--dashed {
+  stroke-dasharray: 3 2;
+}
+
+.play__other-id {
+  fill: var(--fig-ground);
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-1);
+}
+
+.play__typed {
+  font-size: var(--text-sm);
+  fill: var(--ink-1);
+}
+
+.play__label {
+  fill: var(--ink-2);
+}
+
+.play__rank {
+  fill: var(--ink-3);
+}
+
+.play__rank--best {
+  fill: var(--ink-1);
+  font-weight: var(--weight-strong);
+}
+
+.play__rank-swatch {
+  display: inline-block;
+  width: 30px;
+  text-align: center;
+  font-size: var(--text-2xs);
+  color: var(--ink-1);
+}
+
+/* Under the plate, on the grid: at the left the acts' thread with the transport under it, at the right the act in
+   hand (its title, claim and line), so the play and what it says are seen together; one column below 900 px. */
+.play__under {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-5) var(--grid-gap);
+  margin-top: var(--space-6);
+}
+
+.play__controls {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .play__under {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--space-5);
+  }
+}
+
+.play__transport {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.play__transport .replay {
+  margin: 0;
+}
+
+.play__own {
+  margin: var(--space-3) 0 0;
+  max-width: var(--measure);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* The five acts as five knots on one thread: the act in hand filled, those played in ink, those ahead in the context's
+   ink; the thread to a knot in ink once that knot is played. */
+.acts {
+  display: flex;
+  align-items: flex-start;
+}
+
+.acts__knot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  min-width: 76px;
+  min-height: 44px;
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.acts__thread {
+  position: absolute;
+  top: 12px;
+  right: 50%;
+  width: 100%;
+  border-top: var(--thread-1) solid var(--thread-context);
+}
+
+.acts__knot:first-child .acts__thread {
+  display: none;
+}
+
+.acts__knot--played .acts__thread,
+.acts__knot--now .acts__thread {
+  border-top-color: var(--ink-1);
+}
+
+.acts__mark {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border: var(--thread-2) solid var(--thread-context);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.acts__knot--played .acts__mark {
+  border-color: var(--ink-1);
+}
+
+.acts__knot--now .acts__mark {
   border-color: var(--ink-1);
   background: var(--ink-1);
-  color: var(--paper);
 }
 
-/* On a phone the stepper is five numbered dots on one line; the stage's name stands under them as its panel's title
-   (each tab keeps its name for assistive technology). */
+.acts__knot--played,
+.acts__knot--now {
+  color: var(--ink-1);
+}
+
+.acts__knot--now .acts__name {
+  font-weight: var(--weight-medium);
+}
+
+.acts__knot:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+@media (hover: hover) {
+  .acts__knot:hover .acts__mark {
+    border-color: var(--ink-1);
+  }
+}
+
+/* The act in hand: its title, its one claim, its line of what happened, the answer's cautions, then its rows. */
+.act {
+  min-width: 0;
+}
+
+.act__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--heading-section);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+}
+
+.act__claim {
+  margin: var(--space-2) 0 0;
+  max-width: var(--measure);
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.act__line {
+  margin: var(--space-3) 0 0;
+  max-width: var(--measure-caption);
+  min-height: 1.5em;
+  color: var(--ink-1);
+}
+
+.act__cautions {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.act__caution-mark {
+  color: var(--state-warn);
+  font-size: var(--text-2xs);
+}
+
+.act__rows {
+  display: grid;
+  margin-top: var(--space-6);
+}
+
+.act__how {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--ink-2);
+}
+
+.walk-steps td,
+.walk-steps th {
+  white-space: nowrap;
+}
+
 @media (max-width: 640px) {
-  .method-stepper .tabs__list {
-    justify-content: space-between;
+  .acts {
+    width: 100%;
   }
 
-  .method-stepper .tabs__tab {
-    padding: 0 var(--space-2);
+  .acts__knot {
+    flex: 1;
+    min-width: 44px;
   }
 
-  .method-stepper__n {
-    width: 36px;
-    height: 36px;
-    margin-right: 0;
-    font-size: var(--text-sm);
-  }
-
-  .method-stepper__name {
+  /* On a phone the act in hand alone is named under its knot (each keeps its name for assistive technology). */
+  .acts__knot:not(.acts__knot--now) .acts__name {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* Forced colours: what is drawn in ink takes the text's colour, what is ahead and the other candidates the grey text's;
+   the act in hand is the highlight. */
+@media (forced-colors: active) {
+  .play__ahead,
+  .play__step.play__ahead,
+  .play__other,
+  .play__other-id {
+    stroke: GrayText;
+  }
+
+  .play__ahead-layer .play__ahead-knot {
+    --hue: GrayText;
+  }
+
+  .play__lead {
+    stroke: CanvasText;
+  }
+
+  .play__rank,
+  .play__typed,
+  .play__label {
+    fill: CanvasText;
+  }
+
+  .acts__thread {
+    border-top-color: GrayText;
+  }
+
+  .acts__mark {
+    border-color: CanvasText;
+    background: Canvas;
+    forced-color-adjust: none;
+  }
+
+  .acts__knot--now .acts__mark {
+    border-color: Highlight;
+    background: Highlight;
   }
 }
 
@@ -98,15 +382,6 @@
 #accuracy:focus,
 #method-using:focus {
   outline: none;
-}
-
-.method-steps {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  margin-top: var(--space-7);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
 }
 
 /* ---- Using its answers, and the citation's drawer ------------------------------------------------------------- */
@@ -134,12 +409,6 @@
   }
 }
 
-.method-figure {
-  display: grid;
-  gap: var(--space-5);
-  min-width: 0;
-}
-
 .method-panel {
   display: grid;
   gap: var(--space-4);
@@ -147,48 +416,10 @@
   scroll-margin-top: calc(var(--masthead-height) + var(--space-4));
 }
 
-/* A stage's head: its title and its one claim, the link to its documentation at the right, or under the title where
-   there is no room. */
-.method-panel__head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-}
-
-.method-panel__titles h3 {
-  margin: 0;
-}
-
-.method-panel__claim {
-  margin: var(--space-2) 0 0;
-  max-width: var(--measure);
-  font-size: var(--text-lg);
-  line-height: 1.45;
-  color: var(--ink-2);
-}
-
-/* What stays one press away under a stage's figure: one-line rows. */
-.method-panel__more {
-  display: grid;
-}
-
 .method-panel__docs {
   display: inline-block;
   margin-top: var(--space-2);
   font-size: var(--text-sm);
-}
-
-@media (max-width: 640px) {
-  .method-panel__head {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.method-panel__about-text {
-  margin: 0;
-  color: var(--ink-2);
-  max-width: var(--measure);
 }
 
 /* The terms of a stage, folded behind one line that names them; their sources at their end. */
@@ -421,117 +652,6 @@
   border-left: 2px solid var(--line-strong);
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-/* A stage seen on a real answer of this server (StageCase). */
-.stage-case {
-  margin: var(--space-5) 0;
-  padding: var(--space-4) var(--space-4) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  min-width: 0;
-}
-
-.stage-case__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-4);
-  margin-bottom: var(--space-3);
-}
-
-.stage-case__query {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.stage-case__at {
-  color: var(--ink-3);
-  font-size: var(--text-sm);
-}
-
-.stage-case__pending {
-  color: var(--ink-3);
-}
-
-/* The answer's line, the first line of the body (its height held with the figure's while the answer comes). */
-.stage-case__answer {
-  margin: 0 0 var(--space-3);
-  overflow-wrap: anywhere;
-}
-
-/* The query, a link to its answer on the Convert page. */
-.stage-case__open {
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-.stage-case__body {
-  min-width: 0;
-}
-
-/* The height held for a stage's answer while it comes: its answer's line and figure as drawn for the case of the
-   default graph (human; measured at 1440 and 390 px), so that nothing under it moves when the answer arrives. */
-.stage-case--read .stage-case__body--waiting {
-  min-height: 243px;
-}
-
-.stage-case--walk .stage-case__body--waiting {
-  min-height: 402px;
-}
-
-.stage-case--bridge .stage-case__body--waiting {
-  min-height: 736px;
-}
-
-.stage-case--rank .stage-case__body--waiting {
-  min-height: 653px;
-}
-
-.stage-case--answer .stage-case__body--waiting {
-  min-height: 184px;
-}
-
-@media (max-width: 640px) {
-  .stage-case--read .stage-case__body--waiting {
-    min-height: 499px;
-  }
-
-  .stage-case--walk .stage-case__body--waiting {
-    min-height: 528px;
-  }
-
-  .stage-case--bridge .stage-case__body--waiting {
-    min-height: 1096px;
-  }
-
-  .stage-case--rank .stage-case__body--waiting {
-    min-height: 1185px;
-  }
-
-  .stage-case--answer .stage-case__body--waiting {
-    min-height: 228px;
-  }
-}
-
-.stage-case__loading,
-.stage-case__failed {
-  margin: 0;
-  padding: var(--space-5) 0;
-  color: var(--ink-3);
-  font-size: var(--text-sm);
-}
-
-.stage-case__caption {
-  margin-top: var(--space-3);
-}
-
-.stage-case__source {
-  font-size: var(--text-2xs);
-  overflow-wrap: anywhere;
 }
 
 /* a: the reading of a real string, drawn: the typed string; the steps of a match as a ladder of dots on one hairline
@@ -958,10 +1078,6 @@
     grid-template-columns: 14px max-content minmax(0, 1fr);
   }
 
-  .stage-case {
-    padding: var(--space-3);
-  }
-
   .rank-fig__table th,
   .rank-fig__table td {
     padding: var(--space-2);
@@ -985,50 +1101,6 @@
     background: CanvasText;
     forced-color-adjust: none;
   }
-
-  .stage-thread__lit,
-  .stage-thread__under,
-  .stage-thread__ring {
-    stroke: CanvasText;
-  }
-}
-
-/* b, c: the path of one answer, fitted to its releases, under an overview of the graph's whole axis. */
-.stage-fig {
-  position: relative;
-}
-
-.stage-fig__ov-band {
-  fill: transparent;
-  stroke: var(--line-strong);
-  stroke-width: var(--thread-1);
-}
-
-.stage-fig__ov-band--b {
-  fill: var(--band);
-}
-
-.stage-fig__ov-window {
-  fill: none;
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-2);
-  rx: 2px;
-}
-
-.stage-fig__ov-text {
-  font-size: var(--text-2xs);
-  fill: var(--ink-3);
-}
-
-.stage-fig__ov-lead {
-  stroke: var(--line-strong);
-  stroke-width: 1;
-  stroke-dasharray: 2 3;
-}
-
-.stage-fig__lane {
-  font-size: var(--text-2xs);
-  fill: var(--ink-2);
 }
 
 /* e: the last steps of an answer, at the target release, in columns by Ensembl form. */
@@ -1064,22 +1136,12 @@
 }
 
 @media (forced-colors: active) {
-  .stage-fig__ov-window,
   .answer-fig__edge,
   .answer-fig__edge--entry,
-  .stage-fig__ov-lead,
   .kind-fig__refused-line {
     stroke: CanvasText;
   }
 
-  .stage-fig__ov-band,
-  .stage-fig__ov-band--b {
-    fill: Canvas;
-    stroke: CanvasText;
-  }
-
-  .stage-fig__lane,
-  .stage-fig__ov-text,
   .answer-fig__head,
   .kind-fig__refused {
     fill: CanvasText;
@@ -1127,39 +1189,26 @@
   font-size: var(--text-xs);
 }
 
-.method-using__intro {
-  margin: var(--space-3) 0 0;
-  max-width: var(--measure);
-  color: var(--ink-2);
-}
-
 .method-using__sources {
-  max-width: var(--measure);
+  margin-top: var(--space-4);
 }
 
-/* b: the walk as a thread, lit by the replay up to the step it stands on; the gene versions quiet under it. */
-.stage-thread__under,
-.stage-thread__lit {
-  fill: none;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+.method-sources__button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  min-height: 24px;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-decoration: underline dotted var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
-.stage-thread__under {
-  stroke: color-mix(in srgb, var(--hue-history) 22%, transparent);
-  stroke-width: 1.5;
-}
-
-.stage-thread__lit {
-  stroke: var(--hue-history);
-  stroke-width: var(--thread-2);
-  transition: stroke-dasharray var(--dur-3) var(--ease-out);
-}
-
-.stage-thread__ring {
-  fill: none;
-  stroke: var(--hue-history);
-  stroke-width: 1.5;
+.method-sources__card {
+  display: block;
+  max-width: 36rem;
 }
 
 /* A stage figure's key: the two marks the stage is about, inline, and the Key that holds every mark. */
@@ -1179,31 +1228,6 @@
 @media (max-width: 640px) {
   .stage-key > .fig-legend {
     display: none;
-  }
-}
-
-/* Where the showcase of the graph in view holds no answer of the stage: the graph its documented case is from. */
-.stage-case__elsewhere {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--ink-3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stage-thread__lit {
-    transition: none;
-  }
-}
-
-.stage-fig__other {
-  stroke: var(--hue-event);
-  stroke-width: var(--thread-2);
-  stroke-linecap: round;
-}
-
-@media (forced-colors: active) {
-  .stage-fig__other {
-    stroke: CanvasText;
   }
 }
 
@@ -1334,7 +1358,6 @@
 }
 
 /* The tabs of the page never widen it: a tab list wider than the window scrolls inside itself. */
-.method-stepper,
 .accuracy__tabs,
 .method-using__tabs {
   min-width: 0;

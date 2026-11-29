@@ -1,9 +1,8 @@
 // The Method page's rules of what it may say and draw: each stage's case taken from the showcase by its stated rule;
-// the walk's thread, in the order taken; the other tools in words no wider than their evidence; a rate beside the share
-// of its lines judged; the parts of a truth read from IDTrack's own code; the vocabulary's three states.
+// the other tools in words no wider than their evidence; a rate beside the share of its lines judged; the parts of a
+// truth read from IDTrack's own code; the vocabulary's three states.
 import { describe, expect, it } from "vitest";
 import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
-import { figureModel } from "../src/lib/explore/figureModel";
 import { bestSteps } from "../src/lib/home/caseKinds";
 import {
   BENCHMARKS,
@@ -18,9 +17,8 @@ import {
 } from "../src/lib/benchmarks";
 import { holdsStage, showcaseCase, type Stage } from "../src/lib/method/cases";
 import { convolution } from "../src/lib/path/steps";
-import { litPoint, stageModel, stepLanes, threadLength, walkThread } from "../src/lib/method/stageFigure";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary } from "../src/lib/vocabulary";
-import { conversions, description, vocabularyResponse } from "./fixtures";
+import { conversions, vocabularyResponse } from "./fixtures";
 
 const all = conversions();
 
@@ -96,41 +94,6 @@ describe("each stage's case", () => {
       expect(showcaseCase(stage, showcaseOf(plain), v), stage).toBeNull();
     }
   });
-});
-
-describe("the walk's thread", () => {
-  it("passes every history step in the order taken, through each step's two lanes, and lights up to the cursor", () => {
-    let drawn = 0;
-    for (const { entry, result } of all) {
-      const model = figureModel(result);
-      if (!model) continue;
-      const stage = stageModel(model, description(entry.organism));
-      const walked = model.steps.filter((s) => s.family !== "cross");
-      if (!walked.length) continue;
-      drawn += 1;
-      const at = {
-        x: (r: number) => r * 10,
-        jointX: (s: (typeof walked)[number]) => s.lo * 10 + 5,
-        laneY: (lane: number) => lane * 50,
-        barX: (first: number) => first * 10 - 5,
-        barEnd: (last: number) => last * 10 + 5,
-      };
-      const thread = walkThread(stage, walked, at);
-      expect(thread.reach).toHaveLength(walked.length);
-      walked.forEach((s, i) => {
-        const point = thread.points[thread.reach[i] ?? -1];
-        const { to } = stepLanes(stage, s);
-        expect(point?.[0]).toBe(at.jointX(s));
-        expect(point?.[1]).toBe(at.laneY(to ?? stepLanes(stage, s).from ?? 0));
-        if (i) expect(thread.reach[i]).toBeGreaterThan(thread.reach[i - 1] ?? -1);
-      });
-      // Lit up to the step the replay stands on; the whole thread before it starts and at the answer.
-      expect(litPoint(thread, null)).toBe(thread.points.length - 1);
-      expect(litPoint(thread, walked.length)).toBe(thread.points.length - 1);
-      expect(threadLength(thread.points, litPoint(thread, 0))).toBeLessThanOrEqual(threadLength(thread.points));
-    }
-    expect(drawn).toBeGreaterThan(10);
-  }, 30_000);
 });
 
 describe("the other tools, in words", () => {

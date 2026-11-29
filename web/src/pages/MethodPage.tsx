@@ -111,13 +111,7 @@ export function MethodHead() {
   return (
     <header className="page-head method-head">
       <h1>How IDTrack answers, and how often it is right</h1>
-      <p className="lede">
-        Five stages find an answer within one organism&apos;s releases, each drawn here on a real answer of this server.
-      </p>
-      <nav className="method-index" aria-label="On this page">
-        <a href="#accuracy">How often it is right</a>
-        <a href="#method-using">Using its answers</a>
-      </nav>
+      <p className="lede">Five stages, played here on a real answer of this server.</p>
     </header>
   );
 }
@@ -282,19 +276,20 @@ function KnownLimitations() {
         graph, and computes no orthology between species (
         <a href={docsPage("_notebooks/05_tutorial_humanization_mouse_pig_to_human.html")}>across species</a>).
       </p>
-      <p className="method-using__intro">
-        Each limitation of <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> by its lead; opened, its
-        whole section, with its counts.
-      </p>
       <Limitations />
-      <p className="method-using__sources small muted">
-        Read from IDTrack&apos;s documentation at <Mono>{docs.docsCommit.slice(0, 12)}</Mono>, whose changes since the
-        release <Mono>{docs.commit.slice(0, 7)}</Mono> are to its documentation only. What the benchmarks measure that
-        IDTrack answers wrongly or cannot decide:{" "}
-        <a href={benchmarkFile("results/limitations/limitations.tsv")}>
-          the benchmark repository&apos;s known limitations
-        </a>{" "}
-        (at <Mono>{BENCHMARKS.commit.slice(0, 12)}</Mono>).
+      <p className="method-using__sources small">
+        <HoverCard className="method-sources" triggerClassName="method-sources__button" trigger={<>Sources</>}>
+          <span className="method-sources__card">
+            Each limitation of <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> by its lead, read at{" "}
+            <Mono>{docs.docsCommit.slice(0, 12)}</Mono>, whose changes since the release{" "}
+            <Mono>{docs.commit.slice(0, 7)}</Mono> are to its documentation only. What the benchmarks measure that
+            IDTrack answers wrongly or cannot decide:{" "}
+            <a href={benchmarkFile("results/limitations/limitations.tsv")}>
+              the benchmark repository&apos;s known limitations
+            </a>{" "}
+            (at <Mono>{BENCHMARKS.commit.slice(0, 12)}</Mono>).
+          </span>
+        </HoverCard>
       </p>
     </>
   );

@@ -1,0 +1,12 @@
+[
+ {
+  "name": "showcase",
+  "method": "GET",
+  "path": "/organisms/macaca_fascicularis/showcase",
+  "query": {},
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "showcase.json"
+ }
+]

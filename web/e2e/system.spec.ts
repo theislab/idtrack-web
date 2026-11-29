@@ -64,7 +64,7 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
     "method",
     "/method",
     async (page) => {
-      await expect(page.locator(".method-panel").first()).toBeVisible();
+      await expect(page.locator(".play__svg").first()).toBeVisible();
     },
   ],
   [

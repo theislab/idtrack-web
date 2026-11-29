@@ -44,7 +44,7 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
   page,
 }, info) => {
   const graphs = await organisms(page);
-  await page.goto("/method?accuracy=family");
+  await page.goto(`/method?accuracy=family&organism=${data.organism}`);
   const table = page.getByRole("region", { name: "Accuracy of the benchmark families" });
   await expect(table.locator("tbody.bench__family")).toHaveCount(BENCHMARKS.families.length);
   for (const family of BENCHMARKS.families) {
@@ -65,16 +65,17 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
   for (const family of BENCHMARKS.families)
     for (const code of family.strata.wrongOnly)
       await expect(table.locator(".bench__hard", { hasText: code })).toHaveCount(0);
-  // The rates in brief: every family's headline rate, one organism at a time, all of them behind a tab; what a
-  // family asks in a hover card on its name.
-  await page.getByRole("tab", { name: "One organism" }).click();
-  const one = page.locator(".accuracy__one");
-  const chips = one.getByRole("radiogroup", { name: "The organism measured" }).getByRole("radio");
-  await expect(chips.first()).toBeVisible();
-  for (let k = 0; k < (await chips.count()); k++) {
-    await chips.nth(k).click();
-    for (const family of BENCHMARKS.families) await expect(one).toContainText(family.title);
-  }
+  // The rates in brief: one plate, every family's track holding a dot for each organism the benchmarks measured; the
+  // organism in view (the masthead's chip, or the address) in ink, its rate in the columns; what a family asks in a
+  // hover card on its name.
+  await page.getByRole("tab", { name: "The families" }).click();
+  const one = page.locator("figure.rates");
+  for (const family of BENCHMARKS.families) await expect(one).toContainText(family.title);
+  const measured = BENCHMARKS.families.reduce((n, f) => n + (familyRows(f)[0]?.rows.size ?? 0), 0);
+  await expect(one.locator(".rates__dot")).toHaveCount(measured);
+  await expect(one.locator(".rates__dot--own")).toHaveCount(
+    BENCHMARKS.families.filter((f) => familyRows(f)[0]?.rows.has(data.organism)).length,
+  );
   // What each family is judged against, one press from its rate; a truth that walks Ensembl's history says so there,
   // in the benchmarks' words, and is tagged beside the name.
   for (const family of BENCHMARKS.families) {
@@ -91,10 +92,8 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
   await expect(one.locator(".accuracy__family .history-mark")).toHaveCount(
     BENCHMARKS.families.filter((f) => historyOf(f).reads).length,
   );
-  // The organism chosen is kept in the address.
-  await chips.last().click();
-  await expect(page).toHaveURL(/organism=/);
-  await page.getByRole("tab", { name: "All organisms" }).click();
+  // Every family in every organism, one press away under the plate.
+  await page.getByRole("button", { name: "Every family in every organism" }).click();
   const summary = page.getByRole("region", { name: "Right / judged per family and organism" });
   for (const family of BENCHMARKS.families) {
     await expect(summary).toContainText(family.title);
@@ -416,20 +415,9 @@ test("Organism: the database matrix holds its room until its rows come; its fold
   await expectAccessible(page);
 });
 
-test("Method: each stage's path on one lane per stable id, the answer's last steps, every limitation whole", async ({
-  page,
-}) => {
-  for (const stage of ["walk", "bridge"]) {
-    await page.goto(`/method?stage=${stage}`);
-    await scrollThrough(page);
-    const lanes = page.locator(".stage-fig__lane");
-    const count = await lanes.count();
-    if (count) {
-      const names = await lanes.allTextContents();
-      for (const name of names) expect(name).not.toMatch(/\.\d+$/);
-    }
-  }
+test("Method: the answer's last steps up close, every limitation whole", async ({ page }) => {
   await page.goto("/method?stage=answer");
+  await page.getByRole("button", { name: "This act up close" }).click();
   await scrollThrough(page);
   const answer = page.locator(".answer-fig");
   if (await answer.count()) await expect(answer.first()).toContainText(/Status/);
@@ -454,6 +442,7 @@ test("Method: each stage's path on one lane per stable id, the answer's last ste
   }
   // A criterion's meaning is read for a person: an aside of code is left out of the figure's cards.
   await page.goto("/method?stage=rank");
+  await page.getByRole("button", { name: "This act up close" }).click();
   await scrollThrough(page);
   const terms = page.locator(".rank-fig .defined__trigger");
   if (await terms.count()) {

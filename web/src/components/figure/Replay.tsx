@@ -1,4 +1,4 @@
-// One replay control for every figure that walks a path step by step (Explore's journey up close, Method's walk): at
+// One replay control for every figure that walks a path step by step (Explore's journey up close, Method's play): at
 // rest one button; once started, Pause (or Continue), Previous and Next in one style, on one row; and one readout line
 // of the step it stands on (a polite live region). Each figure keeps its own marks (a veil and a gliding ring, a lit
 // thread); the controls and their words are one, so a reader who learned one replay knows the other.
@@ -14,6 +14,7 @@ export function ReplayControls({
   onBack,
   onForward,
   readout,
+  unit = "step",
 }: {
   /** The group's name and the button's words at rest ("Replay the path"). */
   label: string;
@@ -26,6 +27,8 @@ export function ReplayControls({
   onBack: () => void;
   onForward: () => void;
   readout: ReactNode;
+  /** What one press of Previous or Next moves by, for their names ("step"; Method's play: "act"). */
+  unit?: string;
 }) {
   const started = running || cursor !== null;
   return (
@@ -39,7 +42,7 @@ export function ReplayControls({
             <button
               type="button"
               className="button replay__step"
-              aria-label="Previous step"
+              aria-label={`Previous ${unit}`}
               disabled={cursor === null || cursor <= 0}
               onClick={onBack}
             >
@@ -48,7 +51,7 @@ export function ReplayControls({
             <button
               type="button"
               className="button replay__step"
-              aria-label="Next step"
+              aria-label={`Next ${unit}`}
               disabled={cursor !== null && cursor >= total}
               onClick={onForward}
             >

@@ -1,533 +1,440 @@
-// How IDTrack answers, as a stepper of five stages, one at a time: read the identifier, walk Ensembl's history, bridge
-// through an id two genes carried, rank the candidates, answer in the database asked. Each stage draws itself on a
-// real answer of this server (StageCase: asked when the panel comes into view, linked to its answer),
-// with the figure grammar of every page, and beside it the terms of the stage, every word of meaning IDTrack's: the
-// api's vocabulary (`GET /api/v1/vocabulary`, IDTrack's own tables) or IDTrack's documentation at the pinned commit
-// (src/generated/idtrack_docs.json), linked.
-import { docsPage } from "../../lib/links";
-import docs from "../../generated/idtrack_docs.json";
-import type { ConversionResult } from "../../api/types";
-import type { Stage } from "../../lib/method/cases";
-import { firstSentence, readerText } from "../../lib/method/readerText";
-import { firstWords } from "../../lib/values";
-import { spaced, type Vocabulary } from "../../lib/vocabulary";
+// How IDTrack answers, as a play in five acts on one real answer of this server: one plate (StagePlate.tsx) on which
+// the answer the stated rule chooses from the showcase of the graph in view (lib/method/play.ts) is drawn act by act,
+// Read, Walk, Bridge, Rank, Answer; under it the acts as five knots on one thread with the site's one replay control
+// (Play, then Pause, Previous and Next); under that the act's title, its one claim and one exact line of what happened
+// in this answer; then, one press away, the act up close (its figure of fix round's grammar: the read ladder, the
+// walk's steps and scores, the bridges considered, the criteria, the fan into the database asked), how it works and
+// its terms, every word of meaning IDTrack's: the api's vocabulary (`GET /api/v1/vocabulary`, IDTrack's own tables)
+// or IDTrack's documentation at the pinned commit (src/generated/idtrack_docs.json), linked. Play runs only on a
+// press: act after act at the pen's pace, 600 ms between acts; a press pauses; `?stage=` names the act in view, and a
+// link opens it finished. Under reduced motion the one button reads "Next act" and each press shows the next act
+// finished. A graph whose showcase holds no answer that passes every stage draws each act on that act's own case and
+// says so in one line.
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { ConversionResult, GraphDescription } from "../../api/types";
+import type { CaseQuery } from "../../lib/home/cases";
+import { apiAddress, caseHref, caseQueryOf } from "../../lib/home/links";
+import { CASE_RULES, type Stage } from "../../lib/method/cases";
+import { ACT_GAP_MS, ACTS, actLine, lineText, PLAY_RULE, playable, type Played } from "../../lib/method/play";
+import { plateGeometry } from "../../lib/method/stagePlate";
+import { useActCase } from "../../lib/method/useActCase";
+import { reducedMotion } from "../../lib/motion";
+import { organismName } from "../../lib/organismNames";
+import { useOrganisms } from "../../lib/organisms";
+import { navigate, useLocation } from "../../lib/router";
+import { useShowcase } from "../../lib/showcase";
 import { useVocabulary } from "../../lib/vocabularyContext";
-import { Term } from "../ResultParts";
-import { ReleaseDefinition } from "../ReleaseDate";
-import type { ReactNode } from "react";
-import { navigate } from "../../lib/router";
-import { Expandable } from "../v2/Expandable";
-import { Tabs } from "../v2/Tabs";
-import { Button, Disclosure, Prose, StatusBadge } from "../ui";
-import { AnswerFigure } from "./AnswerFigure";
-import { BridgeChecks } from "./BridgeChecks";
-import { HistoryKinds } from "./HistoryKinds";
-import { RankFigure } from "./RankFigure";
-import { ReadFigure } from "./ReadFigure";
-import { StageCase } from "./StageCase";
-import { StageFigure, StageKey } from "./StageFigure";
-import { pathBridges } from "../../lib/method/stageFigure";
+import { Plate } from "../figure/Plate";
+import { ReplayControls } from "../figure/Replay";
+import type { LegendEntry } from "../figure/Legend";
+import { usePen } from "../figure/usePen";
+import { useWidth } from "../figure/useWidth";
+import { Link, Mono } from "../ui";
+import { ACT_NAMES, ActThread } from "./ActThread";
+import { ActRows } from "./ActRows";
+import { StageDrawing, StageRule } from "./StagePlate";
 import "../../styles/evidence.css";
 
-function Meaning({ text }: { text: string | null | undefined }) {
-  if (!text) return <span className="muted">The API gives no meaning for this code.</span>;
-  return <Prose text={text} />;
+/** The plate's drawing's height: the column's width by 380 px (a phone's, 300). */
+const HEIGHT = 380;
+const HEIGHT_PHONE = 300;
+
+interface ActInfo {
+  /** The act's title (the serif, 28 px). */
+  heading: string;
+  /** Its one claim (at most 16 words). */
+  claim: string;
 }
 
-/** How a stage works and its terms, folded behind one row under the stage's figure: the stage's sentence above the
- *  tabs' panel says it in brief. */
-function StageAbout({ children, docs, terms }: { children: ReactNode; docs: string; terms?: ReactNode }) {
-  return (
-    <Expandable className="method-panel__about" summary="How this stage works, and its terms">
-      <p className="method-panel__about-text">{children}</p>
-      <a className="method-panel__docs" href={docs}>
-        This stage in IDTrack&apos;s documentation
-      </a>
-      {terms}
-    </Expandable>
-  );
+/** Each act's words. */
+export const ACT_INFO: Record<Stage, ActInfo> = {
+  read: {
+    heading: "Read the identifier",
+    claim: "The typed string is matched to an identifier of the graph, at a release.",
+  },
+  walk: {
+    heading: "Walk Ensembl's history",
+    claim: "Ensembl's version events lead from the entry gene, forward or backward, toward the target release.",
+  },
+  bridge: {
+    heading: "Bridge through a shared id",
+    claim: "Where the history reaches no gene, an id two genes carried leads on, where a rule allows.",
+  },
+  rank: {
+    heading: "Rank the candidates",
+    claim: "Every candidate reached is ranked by IDTrack's criteria in order; the first that differs decides.",
+  },
+  answer: {
+    heading: "Answer in the database asked",
+    claim: "The best answer's gene, or its ids in the database asked; a tie where evidence is equal.",
+  },
+};
+
+/** The act in view: the address's (`?stage=`), else the first. */
+function useAct(): [Stage, (act: Stage) => void] {
+  const location = useLocation();
+  const asked = location.search.get("stage");
+  const act = ACTS.find((a) => a === asked) ?? "read";
+  const choose = (next: Stage) => {
+    const search = new URLSearchParams(window.location.search);
+    if (next === "read") search.delete("stage");
+    else search.set("stage", next);
+    const text = search.toString();
+    navigate(`${window.location.pathname}${text ? `?${text}` : ""}`, { replace: true });
+  };
+  return [act, choose];
 }
 
-/** Every term of a list with its meaning in IDTrack's full words, the code as IDTrack writes it: one press away. */
-function FullWords({
-  entries,
-  summary = "In IDTrack's full words",
+/** What the plate draws at an act: the played answer, or the act's own case where the showcase holds none. */
+interface Drawn {
+  result: ConversionResult | null;
+  query: CaseQuery | null;
+  graph: GraphDescription | null;
+  /** The showcase of the graph in view holds an answer that passes every act (the answers that do, the one shown). */
+  played: { all: Played[]; at: number } | null;
+  /** The act's own case is a documented case (another graph's, by its digest). */
+  documented: boolean;
+  waiting: boolean;
+  failed: { message: string; retry: () => void } | null;
+  none: boolean;
+}
+
+function useDrawn(act: Stage, pick: number): Drawn {
+  const { organisms, current } = useOrganisms();
+  const organism = current?.organism ?? null;
+  const showcase = useShowcase(organism);
+  const data = showcase.state === "done" ? showcase.answer.data : null;
+  const all = useMemo(() => (data ? playable(data) : []), [data]);
+  const digests = useMemo(() => new Map(organisms.map((o) => [o.organism, o.content_digest])), [organisms]);
+  const own = useActCase(act, organism, data, digests, data !== null && all.length === 0);
+  const graphOf = (o: string | undefined) => organisms.find((g) => g.organism === o) ?? null;
+  const base = { documented: false, failed: null, none: false };
+  if (showcase.state === "failed")
+    return {
+      ...base,
+      result: null,
+      query: null,
+      graph: null,
+      played: null,
+      waiting: false,
+      failed: { message: showcase.error.message, retry: showcase.retry },
+    };
+  if (!data || !organism) return { ...base, result: null, query: null, graph: null, played: null, waiting: true };
+  const chosen = all[pick % Math.max(1, all.length)];
+  if (chosen)
+    return {
+      ...base,
+      result: chosen.result,
+      query: caseQueryOf(organism, chosen.query),
+      graph: graphOf(organism),
+      played: { all, at: pick % all.length },
+      waiting: false,
+    };
+  return {
+    result: own.result,
+    query: own.query,
+    graph: graphOf(own.query?.organism ?? organism),
+    played: null,
+    documented: own.from === "documented",
+    waiting: !own.none && !own.failed && !own.result,
+    failed: own.failed,
+    none: own.none,
+  };
+}
+
+/** The play's state: the act the pen is drawing (null at rest), whether a play is under way and paused, and whether
+ *  the last play reached its end. */
+interface PlayState {
+  drawing: Stage | null;
+  playing: boolean;
+  paused: boolean;
+  ended: boolean;
+}
+
+const REST: PlayState = { drawing: null, playing: false, paused: false, ended: false };
+
+/** The play, act after act: each act a draw of the pen, then `ACT_GAP_MS`, then the next; a press pauses. */
+function usePlay(
+  act: Stage,
+  choose: (act: Stage) => void,
+  svgRef: RefObject<SVGSVGElement | null>,
+  key: string | null,
+) {
+  const pen = usePen(svgRef, { key, start: "call" });
+  const [state, setState] = useState<PlayState>(REST);
+  const started = useRef(false);
+  // A play's act, drawn once its elements carry their roles (after React has drawn them).
+  useLayoutEffect(() => {
+    if (!state.playing || state.paused || state.drawing !== act || started.current) return;
+    started.current = true;
+    pen.play();
+  }, [state, act, pen]);
+  // The draw has ended (or there was nothing to draw): the next act after the pause, or the end.
+  useEffect(() => {
+    if (!state.playing || state.paused || !started.current || pen.state !== "idle") return;
+    const timer = window.setTimeout(() => {
+      started.current = false;
+      const next = ACTS[ACTS.indexOf(act) + 1];
+      if (!next) {
+        setState({ ...REST, ended: true });
+        return;
+      }
+      choose(next);
+      setState((s) => ({ ...s, drawing: next }));
+    }, ACT_GAP_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [state, act, pen, pen.state, choose]);
+  // Another answer or a reload stands finished.
+  useEffect(() => {
+    pen.finish();
+    started.current = false;
+    setState(REST);
+  }, [key, pen]);
+  const stop = () => {
+    pen.finish();
+    started.current = false;
+  };
+  return {
+    state,
+    play: () => {
+      if (state.playing && !state.paused) {
+        pen.pause();
+        setState((s) => ({ ...s, paused: true }));
+        return;
+      }
+      if (state.playing && state.paused) {
+        setState((s) => ({ ...s, paused: false }));
+        if (pen.state === "paused") pen.play();
+        return;
+      }
+      stop();
+      choose("read");
+      setState({ drawing: "read", playing: true, paused: false, ended: false });
+    },
+    step: (delta: number) => {
+      stop();
+      const next = ACTS[Math.max(0, Math.min(ACTS.length - 1, ACTS.indexOf(act) + delta))] ?? act;
+      choose(next);
+      setState({ drawing: null, playing: true, paused: true, ended: false });
+    },
+    rest: () => {
+      stop();
+      setState(REST);
+    },
+  };
+}
+
+/** The plate's key: every mark it draws. */
+const LEGEND: LegendEntry[] = [
+  { key: "gene", glyph: "gene", text: "The best answer's path: a gene over the releases the path holds it" },
+  { key: "ahead", glyph: "gene-thin", text: "What the acts ahead draw, or another candidate reached" },
+  { key: "form", glyph: "form", text: "The release the identifier is read at, on the gene it is read as" },
+  { key: "version", glyph: "version", text: "A new version or a replacement in Ensembl's history" },
+  { key: "event", glyph: "event", text: "A split or a merge" },
+  { key: "handoff", glyph: "handoff", text: "A step across an assembly change" },
+  { key: "bridge", glyph: "bridge", text: "The id a bridge passes through, which both genes carried" },
+  { key: "final", glyph: "final", text: "The answer, in the database asked" },
+  {
+    key: "rank",
+    swatch: <span className="play__rank-swatch mono">1</span>,
+    text: "A candidate's rank, in IDTrack's order",
+  },
+];
+
+function drawingSummary(result: ConversionResult, act: Stage): string {
+  return `The answer to ${result.query_id} from release ${String(result.from_release ?? "")} to ${String(
+    result.to_release,
+  )}, drawn up to the act ${ACT_NAMES[act]}.`;
+}
+
+/** The plate: its drawing at the act in hand, its release rule, and its signature line. */
+function StagePlateView({
+  drawn,
+  act,
+  drawing,
+  svgRef,
 }: {
-  entries: [string, string | null | undefined][];
-  summary?: string;
+  drawn: Drawn;
+  act: Stage;
+  drawing: Stage | null;
+  svgRef: RefObject<SVGSVGElement | null>;
 }) {
-  return (
-    <Disclosure summary={summary}>
-      <dl className="method-terms method-terms--full">
-        {entries.map(([code, meaning]) => (
-          <div key={code}>
-            <dt>
-              {spaced(code)} <code className="mono">{code}</code>
-            </dt>
-            <dd>
-              <Meaning text={meaning} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Disclosure>
+  const { ref, width } = useWidth<HTMLDivElement>(1232);
+  const height = width < 640 ? HEIGHT_PHONE : HEIGHT;
+  const { result, graph, query } = drawn;
+  const geometry = useMemo(
+    () => (result && graph ? plateGeometry(result, graph, width, height) : null),
+    [result, graph, width, height],
   );
-}
-
-/** A list of terms, each a code in words (IDTrack's meaning and the code on a press) and the first sentence of its
- *  meaning read for a person (lib/method/readerText.ts); the list flows in balanced columns, and every meaning in
- *  IDTrack's full words is one press away. */
-function TermList({
-  title,
-  entries,
-  status = false,
-}: {
-  title: string;
-  entries: [string, string | null | undefined][];
-  status?: boolean;
-}) {
-  return (
-    <div className="method-termlist">
-      <h3 className="method-sub">{title}</h3>
-      <dl className="method-terms">
-        {entries.map(([code, meaning]) => (
-          <div key={code}>
-            <dt>{status ? <StatusBadge status={code} /> : <Term code={code} meaning={meaning} />}</dt>
-            <dd>{meaning ? <Prose text={readerText(firstSentence(meaning))} /> : <Meaning text={meaning} />}</dd>
-          </div>
-        ))}
-      </dl>
-      <FullWords entries={entries} />
-    </div>
+  const organism = graph?.organism ?? "";
+  const request = drawn.documented && query ? `GET ${apiAddress(query)}` : `GET /api/v1/organisms/${organism}/showcase`;
+  const claim =
+    drawn.played && result
+      ? `${result.query_id}, from release ${String(result.from_release ?? "")} to ${String(result.to_release)}, played in five acts`
+      : `Each act on its own case: no answer of this graph passes all five`;
+  const more = drawn.played ? (
+    <>
+      The answer played is, {PLAY_RULE};{" "}
+      {drawn.played.all.length === 1 ? "it is the only one" : `it is one of ${String(drawn.played.all.length)}`} of this
+      graph&apos;s showcase.
+    </>
+  ) : (
+    <>
+      Each act&apos;s case is, {CASE_RULES[act]}
+      {drawn.documented
+        ? `; this graph's showcase holds none, so IDTrack's documented case from the ${organismName(organism)} graph`
+        : ""}
+      .
+    </>
   );
-}
-
-/** The terms of a stage, inside the row of how it works: a line that names the lists and how many each holds, the
- *  lists, and their sources at the end. */
-function Glossary({ lists, children }: { lists: [string, number][]; children: ReactNode }) {
-  const words = lists.map(([what, n]) => (n ? `${what} (${n})` : what)).join(", ");
   return (
-    <div className="method-glossary">
-      <h3 className="method-sub">Its terms</h3>
-      <p className="method-glossary__lists">{capitalised(words)}.</p>
-      {children}
-      <p className="method-source">
-        Meanings: <span className="mono">GET /api/v1/vocabulary</span> (IDTrack&apos;s own tables; the statuses in the
-        API&apos;s words, marked by it as such), and IDTrack&apos;s documentation,{" "}
-        <a href={docsPage("concepts.html")}>How IDTrack Answers</a> and{" "}
-        <a href={docsPage("reading.html")}>How an Identifier Is Read</a>.
-      </p>
-    </div>
-  );
-}
-
-const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** A stage's head: its title and its one claim, the link to IDTrack's documentation of it at the right. */
-function StageHead({ id, stage }: { id: string; stage: StageInfo }) {
-  return (
-    <div className="method-panel__head">
-      <div className="method-panel__titles">
-        <h3 id={id}>{stage.heading}</h3>
-        <p className="method-panel__claim">{stage.claim}</p>
-      </div>
-    </div>
-  );
-}
-
-/** What stays one press away under a stage's figure: how it works, its terms, and what else it holds. */
-function StageMore({ children }: { children: ReactNode }) {
-  return <div className="method-panel__more">{children}</div>;
-}
-
-function ReadPanel({ v }: { v: Vocabulary }) {
-  const stage = STAGE_INFO.read;
-  return (
-    <section className="method-panel" aria-labelledby="method-read">
-      <StageHead id="method-read" stage={stage} />
-      <StageCase
-        stage="read"
-        claim="Hollow: no match; filled: the step that matched; faint: not needed."
-        caption={
-          <>
-            The steps of a match in IDTrack&apos;s order, as this answer took them: the step that matched names the
-            identifier of the graph; beside the ladder, the release the string was read at and the databases that attach
-            it there. What each step compares opens from the ladder&apos;s label.
-          </>
-        }
-      >
-        {({ result }) => <ReadFigure result={result} />}
-      </StageCase>
-      <StageMore>
-        <StageAbout
-          docs={stage.docs}
-          terms={
-            <Glossary
-              lists={[
-                ["the steps of a match", v.matchSteps.size],
-                ["its prefixes", v.matchPrefixes.size],
-                ["the other readings beside an answer", v.readingReasons.size],
-              ]}
-            >
-              <FullWords
-                entries={[...v.matchSteps.entries()]}
-                summary="The steps of a match, in IDTrack's full words"
-              />
-              <div className="method-columns">
-                <TermList title="Prefixes of a match" entries={[...v.matchPrefixes.entries()]} />
-                <TermList
-                  title="Other readings, reported beside the answer"
-                  entries={[...v.readingReasons.entries()]}
-                />
-              </div>
-            </Glossary>
-          }
-        >
-          Before anything is looked up, the typed string is read as a person who pasted it meant it: where it is read
-          (the starting release), what is cleaned from it, how it is matched against the identifiers of the graph. The
-          steps of a match are tried in IDTrack&apos;s order, each on names, then on synonyms, before the next; the
-          match a result names is the step that matched, after the prefixes that applied. <ReleaseDefinition />
-        </StageAbout>
-      </StageMore>
-    </section>
-  );
-}
-
-function WalkPanel({ v }: { v: Vocabulary }) {
-  const stage = STAGE_INFO.walk;
-  return (
-    <section className="method-panel" aria-labelledby="method-walk">
-      <StageHead id="method-walk" stage={stage} />
-      <StageCase
-        stage="walk"
-        claim="One lane per stable id; the thread is the walk, in the order taken."
-        caption={
-          <>
-            The best answer&apos;s path through Ensembl&apos;s history, each step where one version ends and the next
-            begins, drawn over the releases the path spans and two on each side (where that is not every release, a
-            strip above places them on the graph&apos;s whole axis), over the bands of the assemblies that serve each
-            release (their releases on pointing at a name); Replay walks the thread step by step; below, Ensembl&apos;s
-            mapping score of each history step; every mark in the Key. Focus the figure and use the arrow keys for each
-            element&apos;s exact values.
-          </>
-        }
-      >
-        {({ result, graph }) => (
-          <>
-            <StageFigure result={result} graph={graph} replay />
-            <StageKey result={result} graph={graph} replay />
-          </>
+    <Plate
+      claim={claim}
+      request={request}
+      legend={LEGEND}
+      more={more}
+      rule={geometry ? <StageRule geometry={geometry} /> : <div className="play__rule-room" />}
+      {...(result ? { summary: drawingSummary(result, act) } : {})}
+      className="play"
+    >
+      <div ref={ref} className={`play__room${height === HEIGHT_PHONE ? " play__room--phone" : ""}`}>
+        {geometry && result && graph ? (
+          <StageDrawing
+            result={result}
+            graph={graph}
+            geometry={geometry}
+            act={act}
+            drawing={drawing}
+            svgRef={svgRef}
+            summary={drawingSummary(result, act)}
+          />
+        ) : (
+          <p className="play__waiting">
+            {drawn.failed ? (
+              <>The server did not answer: {drawn.failed.message}</>
+            ) : drawn.none ? (
+              <>This server holds no case of this act.</>
+            ) : null}
+          </p>
         )}
-      </StageCase>
-      <StageMore>
-        <StageAbout
-          docs={stage.docs}
-          terms={
-            <Glossary
-              lists={[
-                ["each kind of step in IDTrack's full words", 0],
-                ["where the later gene lies", v.placeRelations.size],
-              ]}
-            >
-              <FullWords
-                entries={[
-                  "new_version",
-                  "replaced",
-                  "split",
-                  "merge",
-                  "split_and_merge",
-                  "self_loop",
-                  "mitochondrial_genome",
-                ].map((code) => [code, v.stepReasons.get(code)])}
-                summary="Each kind of step in IDTrack's full words"
-              />
-              <TermList
-                title="Where the later gene lies, for a step between two genes"
-                entries={[...v.placeRelations.entries()]}
-              />
-            </Glossary>
-          }
-        >
-          From the gene an identifier names at the starting release (its entry gene), the search follows Ensembl&apos;s
-          history forward or backward to the target release. Each history step is a version event of Ensembl. In
-          IDTrack&apos;s words: <Prose text={docs.mappingScore.text} />{" "}
-          <a href={docs.mappingScore.source}>IDTrack&apos;s documentation</a>
-        </StageAbout>
-        <Expandable className="method-kinds-row" summary="The kinds of history step" meta="what Ensembl recorded">
-          <HistoryKinds v={v} />
-        </Expandable>
-      </StageMore>
-    </section>
+      </div>
+    </Plate>
   );
 }
 
-/** Where the bridge of an answer's path joins two genes whose places IDTrack cannot compare (their assemblies have no
- *  published mapping), the answer rests on the shared id and the chromosomes' names alone: said under the figure, in
- *  IDTrack's words, with its limitation. */
-function BridgePlaces({ result }: { result: ConversionResult }) {
-  const [taken] = pathBridges(result);
-  const bridge = (result.path?.bridges ?? []).find(
-    (b) => b.taken && b.source === taken?.source && b.target === taken.target,
-  );
-  const limitation = docs.limitations.items.find((l) => l.anchor === PLACES_LIMITATION);
-  if (!bridge || bridge.places === "same_place" || !limitation) return null;
+/** The act's line, its values in the monospaced face. */
+function ActLine({ result, act }: { result: ConversionResult; act: Stage }) {
+  const vocabulary = useVocabulary();
   return (
-    <p className="method-caveat" role="note">
-      <strong>Places not compared.</strong> This bridge joins genes on two assemblies ({spaced(bridge.places)}), so
-      their places are not compared; in IDTrack&apos;s words:{" "}
-      <Prose text={limitation.paragraphs[0] ?? limitation.lead} />{" "}
-      <a href={`${docs.limitations.source.replace(/#.*$/, "")}#${limitation.anchor}`}>{limitation.title}</a>
+    <p className="act__line">
+      {actLine(act, result, vocabulary).map((p, i) => (p.value ? <Mono key={i}>{p.text}</Mono> : p.text))}
     </p>
   );
 }
 
-/** IDTrack's limitation on places across an assembly change (its section's anchor in the documentation). */
-const PLACES_LIMITATION = "places-across-an-assembly-change";
-
-function BridgePanel({ v }: { v: Vocabulary }) {
-  const stage = STAGE_INFO.bridge;
-  const rules = [...v.bridgeRules.entries()];
+/** The cautions of the answer drawn: each on the surface, by its label, with the way to the answer that states it. */
+function ActCautions({ result, query }: { result: ConversionResult; query: CaseQuery | null }) {
+  const cautions = result.cautions.filter((c) => c.tone === "caution");
   return (
-    <section className="method-panel" aria-labelledby="method-bridge">
-      <StageHead id="method-bridge" stage={stage} />
-      <StageCase
-        stage="bridge"
-        claim="Where one gene's history ends, a bridge through the id it carried leads to the next gene."
-        caption={
-          <>
-            Drawn over the releases the path spans and two on each side: each lane one stable id, each bar one version
-            of it; the identifier read as its gene (through its transcript or translation where it names one); below,
-            Ensembl&apos;s mapping score of each history step. Under it, every bridge the search considered, with where
-            the two genes lie and the rule of each id they shared.
-          </>
-        }
-      >
-        {({ result, graph }) => (
-          <>
-            <StageFigure result={result} graph={graph} />
-            <StageKey result={result} graph={graph} />
-            <BridgePlaces result={result} />
-            <BridgeChecks result={result} />
-          </>
-        )}
-      </StageCase>
-      <StageMore>
-        <StageAbout
-          docs={stage.docs}
-          terms={
-            <Glossary
-              lists={[
-                ["the two steps of a bridge", 2],
-                ["the rules that allow it", rules.filter(([, r]) => r.taken).length],
-                ["the rules that refuse it", rules.filter(([, r]) => !r.taken).length],
-              ]}
-            >
-              <div className="method-columns">
-                <TermList
-                  title="The two steps of a bridge"
-                  entries={["bridge_near", "bridge_far"].map((code) => [code, v.stepReasons.get(code)])}
-                />
-                <TermList
-                  title="Allowed when"
-                  entries={rules.filter(([, r]) => r.taken).map(([code, r]) => [code, r.meaning])}
-                />
-                <TermList
-                  title="Refused when"
-                  entries={rules.filter(([, r]) => !r.taken).map(([code, r]) => [code, r.meaning])}
-                />
-              </div>
-            </Glossary>
-          }
-        >
-          No record of Ensembl states a bridge: it is IDTrack&apos;s inference that one gene became the other, so it is
-          taken only where the identifier is evidence of that. With the path, a result lists every bridge the search
-          considered, allowed or refused, with its rule.
-        </StageAbout>
-      </StageMore>
-    </section>
+    <p className="act__cautions">
+      {cautions.map((c) => (
+        <span key={c.code} className="act__caution">
+          <span className="act__caution-mark" aria-hidden="true">
+            ▲
+          </span>{" "}
+          {c.label}
+          {" · "}
+        </span>
+      ))}
+      {query ? (
+        <Link to={caseHref(query)} className="act__open">
+          Open this answer
+        </Link>
+      ) : null}
+    </p>
   );
 }
 
-function RankPanel({ v }: { v: Vocabulary }) {
-  const stage = STAGE_INFO.rank;
+/** The act in hand: its title, claim and line, the answer's cautions, then its rows. */
+function ActPanel({ act, drawn, panelId }: { act: Stage; drawn: Drawn; panelId: string }) {
+  const info = ACT_INFO[act];
+  const { result } = drawn;
   return (
-    <section className="method-panel" aria-labelledby="method-rank">
-      <StageHead id="method-rank" stage={stage} />
-      <StageCase
-        stage="rank"
-        claim="Equal above the criterion that decides, different on it, not compared below."
-        caption={
-          <>
-            The best answer and the runner-up on each of IDTrack&apos;s criteria, in the order they decide: the thread
-            runs as one while the two are equal and parts where the criterion decides. A criterion&apos;s name opens
-            what it compares. The first five after the gene&apos;s own version compare the lineage (which entry gene the
-            identifier stands for); the rest compare successors of one entry gene.
-          </>
-        }
-      >
-        {({ result }) => <RankFigure result={result} />}
-      </StageCase>
-      <StageMore>
-        <StageAbout docs={stage.docs}>
-          The search returns every candidate it reached: a gene at the target release and its target. The candidates are
-          ranked by the criteria in this order; the first criterion in which two candidates differ decides between them,
-          and a result names the one that put the best answer before the runner-up. Nothing is chosen by position or by
-          hash order.
-        </StageAbout>
-        <Expandable summary="The criteria, in IDTrack's full words" meta={`${v.criteria.length} criteria`}>
-          <ol
-            className="method-terms method-terms--full method-criteria"
-            aria-label="The criteria, in the order they decide"
-          >
-            {v.criteria.map((c) => (
-              <li key={c.code}>
-                <code className="mono method-criteria__code">{c.code}</code>
-                <span className="method-criteria__meaning">
-                  <Meaning text={c.meaning} />
-                </span>
-                {c.fields.length ? (
-                  <span className="method-criteria__fields">
-                    Compares {c.fields.map((f) => firstWords(f)).join("; then ")}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </Expandable>
-      </StageMore>
-    </section>
+    <div className="act" role="tabpanel" id={panelId} aria-labelledby={`act-${act}`}>
+      <h3 className="act__title">{info.heading}</h3>
+      <p className="act__claim">{info.claim}</p>
+      {result ? <ActLine result={result} act={act} /> : <p className="act__line act__line--waiting" />}
+      {result ? <ActCautions result={result} query={drawn.query} /> : null}
+    </div>
   );
 }
 
-function AnswerPanel({ v }: { v: Vocabulary }) {
-  const stage = STAGE_INFO.answer;
+/** The transport: the site's one replay control, and "Play another answer" at the end of a play. */
+function Transport({
+  play,
+  act,
+  drawn,
+  onAnother,
+  onStep,
+}: {
+  play: ReturnType<typeof usePlay>;
+  act: Stage;
+  drawn: Drawn;
+  onAnother: () => void;
+  /** Show an act finished (reduced motion's "Next act"). */
+  onStep: (act: Stage) => void;
+}) {
+  const { state } = play;
+  const vocabulary = useVocabulary();
+  const less = reducedMotion();
+  const at = ACTS.indexOf(act);
+  const readout = drawn.result ? (
+    <span className="visually-hidden">
+      Act {at + 1} of {ACTS.length}, {ACT_NAMES[act]}: {lineText(actLine(act, drawn.result, vocabulary))}
+    </span>
+  ) : null;
   return (
-    <section className="method-panel" aria-labelledby="method-answer">
-      <StageHead id="method-answer" stage={stage} />
-      <StageCase
-        stage="answer"
-        claim="The identifier, its gene, and its ids in the database asked."
-        caption={
-          <>
-            The last steps of the answer, at the target release: the identifier is read as its gene through the database
-            that attaches it; each id of the database asked that IDTrack attaches to that gene there stands with the
-            transcript and translation that carry it.
-          </>
-        }
-      >
-        {({ result }) => <AnswerFigure result={result} />}
-      </StageCase>
-      <StageMore>
-        <StageAbout
-          docs={stage.docs}
-          terms={
-            <Glossary
-              lists={[
-                ["the last step of a path", 3],
-                ["the statuses of a result", v.statuses.size],
-              ]}
-            >
-              <div className="method-columns">
-                <TermList
-                  title="The last step of a path"
-                  entries={["identity", "final", "final_other_release"].map((code) => [code, v.stepReasons.get(code)])}
-                />
-                <TermList title="Every result has one status" entries={[...v.statuses.entries()]} status />
-              </div>
-            </Glossary>
-          }
-        >
-          With a target database the answer is first a gene: the genes are ranked as Ensembl genes, and a target is an
-          id that the database attaches at the target release to a gene of that best answer, through the gene itself or
-          its transcripts and translations. Where no gene of the best answer has one, the result is the genes
-          themselves, never an id of a lower-ranked gene.
-        </StageAbout>
-      </StageMore>
-    </section>
-  );
-}
-
-interface StageInfo {
-  /** The tab's word. */
-  title: string;
-  /** The stage's title in its panel. */
-  heading: string;
-  /** The stage's one claim. */
-  claim: string;
-  docs: string;
-}
-
-/** Each stage's words: the tab, the title and the one claim of its panel, its section of IDTrack's documentation. */
-const STAGE_INFO: Record<Stage, StageInfo> = {
-  read: {
-    title: "Read",
-    heading: "Read the identifier",
-    claim: "The typed string is matched to an identifier of the graph at the release it is read at.",
-    docs: docsPage("reading.html#reading-matching"),
-  },
-  walk: {
-    title: "Walk",
-    heading: "Walk Ensembl's history",
-    claim: "Ensembl's version events lead from the entry gene, forward or backward, to the target release.",
-    docs: docsPage("concepts.html#concept-history"),
-  },
-  bridge: {
-    title: "Bridge",
-    heading: "Bridge through an id two genes carried",
-    claim: "Where the history reaches no gene, an id two genes carried leads on, where a rule allows it.",
-    docs: docsPage("concepts.html#concept-bridges"),
-  },
-  rank: {
-    title: "Rank",
-    heading: "Rank the candidates",
-    claim: "Every candidate reached is ranked by IDTrack's criteria in order: the first that differs decides.",
-    docs: docsPage("concepts.html#concept-ranking"),
-  },
-  answer: {
-    title: "Answer",
-    heading: "Answer in the database asked",
-    claim: "The best answer's gene, or its ids in the database asked; a tie where the evidence is equal.",
-    docs: docsPage("concepts.html#concept-statuses"),
-  },
-};
-
-/** The five stages, in order: each a tab of the stepper, kept in the address (`?stage=`). */
-const STAGES: { id: Stage; panel: (v: Vocabulary) => ReactNode }[] = [
-  { id: "read", panel: (v) => <ReadPanel v={v} /> },
-  { id: "walk", panel: (v) => <WalkPanel v={v} /> },
-  { id: "bridge", panel: (v) => <BridgePanel v={v} /> },
-  { id: "rank", panel: (v) => <RankPanel v={v} /> },
-  { id: "answer", panel: (v) => <AnswerPanel v={v} /> },
-];
-
-/** The way on from a stage: the next, a button that chooses its tab, brings the stepper's top into view and moves the
- *  focus to the chosen tab (the stepper above is the way back; the arrow keys of the tab list do the same). */
-function StageSteps({ at }: { at: number }) {
-  const go = (i: number) => {
-    const search = new URLSearchParams(window.location.search);
-    if (i === 0) search.delete("stage");
-    else search.set("stage", STAGES[i]?.id ?? "");
-    const text = search.toString();
-    navigate(`${window.location.pathname}${text ? `?${text}` : ""}`, { replace: true });
-    window.setTimeout(() => {
-      const stepper = document.querySelector(".method-stepper");
-      stepper?.scrollIntoView({ block: "start" });
-      stepper?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
-    }, 0);
-  };
-  const next = STAGES[at + 1];
-  if (!next) return null;
-  return (
-    <div className="method-steps">
-      <Button
-        variant="secondary"
-        onClick={() => {
-          go(at + 1);
-        }}
-      >
-        Next: {at + 2}. {STAGE_INFO[next.id].title}
-        <span aria-hidden="true"> →</span>
-      </Button>
+    <div className="play__transport">
+      {less ? (
+        <ReplayControls
+          label="Play the answer"
+          start={at === ACTS.length - 1 ? "First act" : "Next act"}
+          cursor={null}
+          total={ACTS.length - 1}
+          running={false}
+          onPlay={() => {
+            play.rest();
+            onStep(ACTS[at === ACTS.length - 1 ? 0 : at + 1] ?? act);
+          }}
+          onBack={() => undefined}
+          onForward={() => undefined}
+          readout={readout}
+        />
+      ) : (
+        <ReplayControls
+          label="Play the answer"
+          start="Play"
+          cursor={state.playing ? at : null}
+          total={ACTS.length - 1}
+          running={state.playing && !state.paused}
+          onPlay={play.play}
+          onBack={() => {
+            play.step(-1);
+          }}
+          onForward={() => {
+            play.step(1);
+          }}
+          readout={readout}
+          unit="act"
+        />
+      )}
+      {state.ended && (drawn.played?.all.length ?? 0) > 1 ? (
+        <button type="button" className="button button--quiet play__another" onClick={onAnother}>
+          Play another answer
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -544,35 +451,55 @@ function VocabularyFailure() {
   );
 }
 
-/** How IDTrack answers, as a stepper of five stages, one shown at a time, each drawn on a real answer of this
- *  server. On a phone the stepper is five numbered dots, the stage's name under them as its panel's title. */
+/** How IDTrack answers, as a play in five acts on one real answer of this server (see the head of this file). */
 export function MethodStages() {
-  const v = useVocabulary();
+  const [act, choose] = useAct();
+  const [pick, setPick] = useState(0);
+  const drawn = useDrawn(act, pick);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const key = drawn.result ? `play|${drawn.graph?.organism ?? ""}|${drawn.result.query_id}` : null;
+  const play = usePlay(act, choose, svgRef, key);
+  const panelId = `${useId().replace(/:/g, "")}-act`;
+  // "Play another answer" plays the next answer that fits the rule at once (it is a press).
+  const asked = useRef(pick);
+  useEffect(() => {
+    if (asked.current === pick) return;
+    asked.current = pick;
+    play.play();
+  }, [pick, play]);
   return (
-    <div className="method-figure">
+    <div className="method-play">
       <VocabularyFailure />
-      <Tabs
-        label="The stages of an answer"
-        param="stage"
-        className="method-stepper"
-        items={STAGES.map((stage, i) => ({
-          id: stage.id,
-          label: (
-            <>
-              <span className="method-stepper__n" aria-hidden="true">
-                {i + 1}
-              </span>
-              <span className="method-stepper__name">{STAGE_INFO[stage.id].title}</span>
-            </>
-          ),
-          panel: () => (
-            <>
-              {stage.panel(v)}
-              <StageSteps at={i} />
-            </>
-          ),
-        }))}
-      />
+      <StagePlateView drawn={drawn} act={act} drawing={play.state.drawing} svgRef={svgRef} />
+      <div className="play__under">
+        <div className="play__controls">
+          <ActThread
+            act={act}
+            panelId={panelId}
+            onChoose={(a) => {
+              play.rest();
+              choose(a);
+            }}
+          />
+          <Transport
+            play={play}
+            act={act}
+            drawn={drawn}
+            onAnother={() => {
+              setPick((p) => p + 1);
+            }}
+            onStep={choose}
+          />
+          {drawn.played === null && drawn.graph ? (
+            <p className="play__own">
+              The showcase of the <em>{organismName(drawn.graph.organism)}</em> graph holds no answer that passes every
+              act: each act is drawn on its own case.
+            </p>
+          ) : null}
+        </div>
+        <ActPanel act={act} drawn={drawn} panelId={panelId} />
+      </div>
+      <ActRows act={act} result={drawn.result} />
     </div>
   );
 }

@@ -37,5 +37,25 @@
   "status": 200,
   "content_type": "application/json",
   "file": "convert_robo2.json"
+ },
+ {
+  "name": "showcase",
+  "method": "GET",
+  "path": "/organisms/mus_musculus/showcase",
+  "query": {},
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "showcase.json"
+ },
+ {
+  "name": "organism",
+  "method": "GET",
+  "path": "/organisms/mus_musculus",
+  "query": {},
+  "body": null,
+  "status": 200,
+  "content_type": "application/json",
+  "file": "organism.json"
  }
 ]
