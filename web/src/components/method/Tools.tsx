@@ -331,7 +331,7 @@ export function ToolsPanel() {
     <section className="method-panel" aria-label="g, the same lines asked of other tools">
       <p className="tools__headline">{toolsHeadline()}</p>
       <Plate
-        claim="g Each tool's and IDTrack's disagreement shares on the same lines, on f's axis"
+        claim="g The tools' and IDTrack's disagreement shares, on f's axis"
         request={`idtrack-reproducibility ${BENCHMARKS.commit.slice(0, 7)}: ${BENCHMARKS.tools.table}`}
         legend={PANEL_G_LEGEND}
         className="tools-plate"
