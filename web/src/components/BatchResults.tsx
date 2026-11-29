@@ -106,6 +106,7 @@ import { tsvInParts } from "../lib/batchParts";
 import { useRowPath } from "../lib/batchRowPath";
 import { fromListWords, ListReleaseContext, useListRelease, type ListLineActions } from "../lib/batchInference";
 import { SettingWords } from "./SettingsLine";
+import { EvidenceGlyph } from "./Evidence";
 import { settingPieces } from "../lib/settingWords";
 import { NO_DATES } from "../lib/releaseDates";
 import { ErrorPanel } from "./ErrorPanel";
@@ -2325,10 +2326,8 @@ function Row({
               <ul className="batch-cautions" aria-label={`Cautions of ${r.query_id}`}>
                 {cautions.slice(0, 3).map((m) => (
                   <li key={`${m.kind}|${m.label}`} className="batch-cautions__item">
-                    <span className="batch-cautions__mark" aria-hidden="true">
-                      ▲
-                    </span>{" "}
-                    {m.label}
+                    {/* The one glyph of a caution, as the verdict and the Evidence tab draw it. */}
+                    <EvidenceGlyph tone="caution" /> {m.label}
                   </li>
                 ))}
                 {cautions.length > 3 ? (
@@ -3445,7 +3444,7 @@ function Citing({ sentence, organism, bibtex }: { sentence: string; organism: st
           </a>
           , with the version that answered here.
         </p>
-        <CiteReference bibtex={bibtex} />
+        <CiteReference bibtex={bibtex} level={4} />
       </section>
     </>
   );

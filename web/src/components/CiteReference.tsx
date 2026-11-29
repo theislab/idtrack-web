@@ -7,10 +7,14 @@ import { CopyButton } from "./ui";
 
 export function CiteReference({
   bibtex,
+  level = 3,
 }: {
   /** The entry in BibTeX, with the version that answered. */
   bibtex: string;
+  /** The level of each form's heading: one under the heading of what holds the block (a drawer's title is an h2). */
+  level?: 3 | 4;
 }) {
+  const Heading = level === 3 ? "h3" : "h4";
   const forms: [string, string][] = [
     ["text", referenceText(bibtex)],
     ["BibTeX", bibtex],
@@ -21,7 +25,7 @@ export function CiteReference({
       {forms.map(([name, reference]) => (
         <div key={name} className="cite-reference__form">
           <div className="cite-reference__head">
-            <h4 className="cite-reference__name">{name === "text" ? "As text" : `As ${name}`}</h4>
+            <Heading className="cite-reference__name">{name === "text" ? "As text" : `As ${name}`}</Heading>
             <CopyButton text={reference} what={`the citation in ${name}`} />
           </div>
           <pre className="raw raw--cite" role="region" aria-label={`Citation in ${name}`} tabIndex={0}>

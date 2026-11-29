@@ -443,7 +443,12 @@ test("names: the genes a name names, then the names of one of them", async ({ pa
     .filter((g) => g.startsWith(`${firstGene}.`))
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
     .at(-1);
-  await groups.first().locator(".names-gene__id").getByRole("link").click();
+  // An identifier is plain text: the names of the gene are the other question, asked of its latest version.
+  await expect(groups.first().locator(".names-gene__id a")).toHaveCount(0);
+  await page.locator(".names-folded").getByRole("button", { name: "Change" }).click();
+  await page.getByRole("radio", { name: "A gene → its names" }).click();
+  await page.getByLabel("Ensembl gene", { exact: true }).fill(latest ?? firstGene);
+  await page.getByRole("button", { name: "List names" }).click();
   // Once asked, the form is folded to one line that says the question.
   await expect(page.locator(".names-folded")).toContainText(`The gene: ${latest ?? ""}`);
   // One question at a time, each table named by what it holds: the names of the gene opened, and the genes the name
@@ -526,7 +531,10 @@ test("Explore: the graphs side by side, then one graph: assemblies, composition,
   };
   const graph = version.graphs.find((g) => g.organism === data.organism);
   expect(graph).toBeDefined();
-  await expect(page.getByRole("region", { name: "Assemblies", exact: true })).toBeVisible();
+  // Each assembly's facts are in the head plate's More.
+  const head = page.getByRole("region", { name: "The graph and its assemblies" });
+  await head.getByRole("button", { name: "More about this figure" }).click();
+  await expect(head.getByRole("region", { name: "Assemblies", exact: true })).toBeVisible();
   // The build: the digest short, whole one press away; the file's SHA-256 whole, as the file's name (on a phone in its
   // row).
   await page.getByRole("tab", { name: "Build" }).click();

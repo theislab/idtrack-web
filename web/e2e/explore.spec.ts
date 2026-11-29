@@ -85,12 +85,12 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
   await expect(one.locator(".rates__dot--own")).toHaveCount(
     BENCHMARKS.families.filter((f) => familyRows(f)[0]?.rows.has(data.organism)).length,
   );
-  // What each family is judged against, one press from its rate; a truth that walks Ensembl's history says so there,
-  // in the benchmarks' words, and is tagged beside the name.
+  // What each family is judged against, a hint beside its name (shown on focus or pointing, a press does nothing more);
+  // a truth that walks Ensembl's history says so there, in the benchmarks' words, and is tagged beside the name.
   for (const family of BENCHMARKS.families) {
     if (!familyRows(family).length) continue;
-    await one.getByRole("button", { name: `What ${family.title} is judged against` }).click();
-    // The card is drawn over the page, outside the table that holds its trigger.
+    await one.getByRole("img", { name: `What ${family.title} is judged against` }).focus();
+    // The note is drawn over the page, outside the table that holds its hint.
     const card = page.locator(".accuracy__measures");
     await expect(card).toContainText("Truth:");
     if (family.truth.history) await expect(card).toContainText("stable_id_event");
@@ -477,10 +477,13 @@ test("Method: the answer's last steps up close, every limitation whole", async (
   await scrollThrough(page);
   const terms = page.locator(".rank-fig .defined__trigger");
   if (await terms.count()) {
+    // Each term a hint: its note shows on focus, one at a time, and Escape hides it.
     for (const term of await terms.all()) {
-      await term.click();
+      await term.focus();
+      await expect(page.locator(".defined__meaning")).toHaveCount(1);
       await expect(page.locator(".defined__meaning")).not.toContainText("idtrack.engine.ranking");
       await page.keyboard.press("Escape");
+      await expect(page.locator(".defined__meaning")).toHaveCount(0);
     }
   }
 });

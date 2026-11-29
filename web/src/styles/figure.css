@@ -769,6 +769,11 @@
     fill: GrayText;
   }
 
+  /* A tie's other answers are answers: the system's text colour. */
+  .pd-label--candidate.fig-text--strong {
+    fill: CanvasText;
+  }
+
   .pd-ring {
     stroke: Highlight;
   }

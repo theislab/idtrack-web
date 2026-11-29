@@ -2464,11 +2464,6 @@ th[aria-sort] .sort-state {
   color: var(--ink-1);
 }
 
-.batch-cautions__mark {
-  color: var(--state-warn);
-  font-size: var(--text-2xs);
-}
-
 .batch-cautions__more {
   color: var(--ink-3);
 }

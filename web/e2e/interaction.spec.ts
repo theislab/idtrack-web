@@ -115,10 +115,18 @@ function controlsOf(page: Page, root = "main", skip = ""): Promise<Control[]> {
                       ? "button"
                       : "other";
         const href = e.getAttribute("href") ?? "";
+        // A card that goes to a page is a link whose title says so, underlined solid (the card itself is not).
+        const titled =
+          !line &&
+          e.tagName === "A" &&
+          [...e.querySelectorAll("*")].some((d) => {
+            const s = getComputedStyle(d);
+            return s.textDecorationLine.includes("underline") && s.textDecorationStyle === "solid";
+          });
         out.push({
           where: describe(e),
           kind,
-          solid: line && style === "solid",
+          solid: (line && style === "solid") || titled,
           dotted: line && style === "dotted",
           boxed: sides >= 3 || (filled && kind === "button"),
           chevron: Boolean(first?.classList.contains("fold__chevron")),
