@@ -463,29 +463,43 @@ function FirstRequest({
   /** Open a request in the convert endpoint's console (null: the page has no console of it). */
   onOther: ((spec: RequestSpec) => void) | null;
 }) {
-  const [answer, setAnswer] = useState<Exchange | "asking" | "unreachable" | "late" | null>(null);
+  // What came, and the request it came for: an answer is shown only with the request it answers (another organism in
+  // view asks another request, and the answer of the one before goes with it).
+  const [came, setCame] = useState<{
+    url: string;
+    answer: Exchange | "asking" | "unreachable" | "late";
+  } | null>(null);
+  const asked = spec ? requestUrl("", spec) : null;
+  const answer = came && (asked === null || came.url === asked) ? came.answer : null;
+  const setAnswer = (url: string, value: Exchange | "asking" | "unreachable" | "late") => {
+    setCame({ url, answer: value });
+  };
   const [other, setOther] = useState<{ spec: RequestSpec; exchange: Exchange } | null>(null);
   const [sent, setSent] = useState(0);
   // The request out, if one is: a press while it is out sends nothing more, and leaving the page cancels it (its wait
   // ends with it, so the next page never shows a wait of this one).
-  const asking = useRef<{ controller: AbortController; done: () => void } | null>(null);
-  useEffect(
-    () => () => {
-      asking.current?.controller.abort();
-      asking.current?.done();
-      asking.current = null;
-    },
-    [],
-  );
+  const asking = useRef<{ controller: AbortController; done: () => void; url: string } | null>(null);
+  /** Cancel what was asked: its request and its wait. */
+  const cancel = useCallback(() => {
+    asking.current?.controller.abort();
+    asking.current?.done();
+    asking.current = null;
+  }, []);
+  // Leaving the page cancels what was asked; so does another request named (another organism in view).
+  useEffect(() => cancel, [cancel]);
+  useEffect(() => {
+    if (asking.current && asked !== null && asking.current.url !== asked) cancel();
+  }, [asked, cancel]);
   const run = () => {
     // The button keeps the focus all along.
     if (asking.current || !spec) return;
     const controller = new AbortController();
     // The wait is the site's one sign of a wait: the masthead's pen, after 150 ms.
     const done = beginWait();
-    const out = { controller, done };
+    const url = requestUrl("", spec);
+    const out = { controller, done, url };
     asking.current = out;
-    setAnswer("asking");
+    setAnswer(url, "asking");
     setOther(null);
     const alone = withoutRelease(spec);
     const settle = () => {
@@ -498,14 +512,14 @@ function FirstRequest({
     ]).then(
       ([exchange, without]) => {
         settle();
-        setAnswer(exchange);
+        setAnswer(url, exchange);
         setSent((n) => n + 1);
         setOther(alone && without ? { spec: alone, exchange: without } : null);
       },
       (error: unknown) => {
         settle();
         if (controller.signal.aborted || isAbort(error)) return;
-        setAnswer(error instanceof TimeoutError ? "late" : "unreachable");
+        setAnswer(url, error instanceof TimeoutError ? "late" : "unreachable");
       },
     );
   };
@@ -582,7 +596,7 @@ function FirstRequest({
 function OtherReading({ summary, onOpen }: { summary: string; onOpen: (() => void) | null }) {
   return (
     <p className="api-first__other">
-      Without <Mono>from_release</Mono>: {summary}.
+      Without <Mono>from_release</Mono>: {statusWords(summary)}.
       {onOpen ? (
         <>
           {" "}
@@ -687,10 +701,10 @@ function FirstStatusWords({ exchange, summary }: { exchange: Exchange; summary: 
       </>
     );
   return exchange.status >= 200 && exchange.status < 300 ? (
-    <>{summary}</>
+    <>{statusWords(summary)}</>
   ) : (
     <>
-      <Mono strong>{exchange.status}</Mono> {summary}
+      <Mono strong>{exchange.status}</Mono> {statusWords(summary)}
     </>
   );
 }
@@ -717,6 +731,18 @@ function firstSummary(exchange: Exchange): string | null {
     if (best === "true") targets.push(text(["candidates", String(i), "target"]) ?? "");
   }
   return `status ${status}${targets.length ? `, best ${targets.join(", ")}` : ""}`;
+}
+
+/** The best targets a status line names before it counts the rest (a tie of many is a long list: its JSON holds
+ *  every one). */
+const NAMED_TARGETS = 3;
+
+/** A status line as it is written: past `NAMED_TARGETS` best targets, the first two and how many more. */
+function statusWords(summary: string): string {
+  const [head = "", list] = summary.split(", best ");
+  const targets = list === undefined ? [] : list.split(", ");
+  if (targets.length <= NAMED_TARGETS) return summary;
+  return `${head}, best ${targets.slice(0, 2).join(", ")} and ${String(targets.length - 2)} more (each in the JSON)`;
 }
 
 /** Whether a text is JSON. */

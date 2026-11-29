@@ -262,7 +262,9 @@ test("the API page: a first request above all, its request on its drawing's line
   // No code on the first screen: the request is written on the line of its drawing; its code in four languages is
   // the convert endpoint's Try it.
   await expect(first.locator("pre")).toHaveCount(0);
-  // Sent from the keyboard, the button keeps the focus while it asks and after the answer has come.
+  // Sent from the keyboard (once the page knows what to ask: the button is no longer held inert), the button keeps
+  // the focus while it asks and after the answer has come.
+  await expect(first.locator(".api-first__run[inert]")).toHaveCount(0);
   const send = first.getByRole("button", { name: "Send it" });
   await send.focus();
   await page.keyboard.press("Enter");
@@ -275,7 +277,7 @@ test("the API page: a first request above all, its request on its drawing's line
   await expect(reading.locator(".api-reading__list li").first()).toBeVisible();
   expect(await reading.locator(".api-reading__list li").count()).toBeGreaterThanOrEqual(5);
   await expect(reading.locator(".api-annotated__row").first()).toBeVisible();
-  await expect(reading.locator("details, button[aria-expanded]")).toHaveCount(0);
+  await expect(reading.locator(".expandable__body").locator("details, button[aria-expanded]")).toHaveCount(0);
   // The conventions are headed parts of their one row; the bounds are the contract's literals as it writes them.
   await openGuide(page, "conventions");
   await expect(page.locator(".api-bounds")).toContainText("rate_per_minute");
@@ -872,13 +874,16 @@ test("the API page lists every endpoint of the server's OpenAPI document", async
   await expect(contents.getByRole("link", { name: /^openapi\.json/ })).toHaveAttribute("href", "/api/v1/openapi.json");
   await expect(contents.getByRole("link", { name: "The API's index" })).toHaveAttribute("href", "/api/v1");
   if (isPhone(info)) await page.locator("details.api-contents > summary").click();
-  // Each endpoint opens to its reference: About, Try it and Response, headed one under another.
+  // Each endpoint opens to its reference: About, Try it and Response, headed one under another (each folded again
+  // after, so that the page stays the length a reader makes it).
   for (const article of await articles.all()) {
     const id = (await article.getAttribute("id")) ?? "";
     await openEndpoint(page, id);
     const parts = await article.locator(".endpoint__part-title").allInnerTexts();
     expect(parts.slice(0, 3), id).toEqual(["About", "Try it", "Response"]);
+    await article.locator(".endpoint__toggle").click();
   }
+  await openEndpoint(page, "get-organisms-organism-convert");
   await expectAccessible(page);
   await plainShot(page, info, "42-api-page");
 });

@@ -195,11 +195,13 @@
 /* The conventions: five headed parts, one under another (the row of Using the API is the one fold). */
 .api-conventions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 
 .api-convention {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
@@ -498,6 +500,7 @@
    answer), each a panel's title over a hairline. */
 .endpoint__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   padding: var(--space-2) 0 var(--space-7) calc(6px + var(--space-2));
   min-width: 0;
@@ -505,6 +508,7 @@
 
 .endpoint__part {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
@@ -668,6 +672,7 @@
 /* A schema in the reference: its name and count, its description whole, its fields. */
 .schema {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
 }
