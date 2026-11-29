@@ -17,7 +17,8 @@ import { crossesAssembly } from "../src/lib/path/assembly";
 import { KIND_TEXT } from "../src/lib/home/cases";
 import { facts } from "../src/lib/explore/facts";
 import { figureModel, previousOnLane, shortLabel, type FigureGene } from "../src/lib/explore/figureModel";
-import { eventWords, isEnsembl, journeyModel, releaseEvents, spans, stableRuns } from "../src/lib/home/journeyModel";
+import { isEnsembl } from "../src/lib/databases";
+import { eventWords, journeyModel, releaseEvents, spans, stableRuns } from "../src/lib/home/journeyModel";
 import {
   alertsOf,
   alikeSets,

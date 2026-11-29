@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import type { ConversionResult } from "../../api/types";
 import { sketchOf } from "../../lib/path/sketch";
-import type { Glyph } from "../figure/glyph";
+import { answerHue, type Glyph } from "../figure/glyph";
 import { StepGlyph } from "../figure/glyphs";
 import type { LegendEntry } from "../figure/Legend";
 
@@ -54,9 +54,7 @@ export function galleryKey(results: readonly ConversionResult[], lives: boolean)
     entries.push({
       key: "answer",
       swatch: swatch(
-        <g className="sketch__end">
-          <StepGlyph glyph="final" x={15} y={8} size="thin" />
-        </g>,
+        <StepGlyph glyph="final" x={15} y={8} size="thin" hue={answerHue(results[0]?.final_database ?? null)} />,
       ),
       text: "the answer",
     });

@@ -5,11 +5,12 @@
 // is asked, the page's head is its title alone and the answer the screen's subject. A gene id without its version is
 // answered by IDTrack's own reading: at a release, convert says which version is active there; without one, its
 // versions are offered, each with the releases its path gives, one press each.
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from "react";
-import { api, ApiError } from "../api/client";
+import { useEffect, useId, useRef, useState, type RefObject, type SyntheticEvent } from "react";
+import { api, ApiError, queryString } from "../api/client";
 import type { ConversionResult, GraphDescription, NamesResponse } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { ReleaseHint, YearOffer } from "../components/ReleaseField";
+import { SettingsLine } from "../components/SettingsLine";
 import { NameMatches as Matches } from "../components/NameMatches";
 import { Button, Field, Mono, Skeleton, Switch, TextInput } from "../components/ui";
 import { Expandable } from "../components/v2/Expandable";
@@ -28,6 +29,7 @@ import { databaseLabel, sortDatabases } from "../lib/databases";
 import { href, navigate, useLocation } from "../lib/router";
 import { usePhone } from "../lib/usePhone";
 import { useRequest, type RequestState } from "../lib/useRequest";
+import { namePieces, type SettingPiece } from "../lib/settingWords";
 import "../styles/tables.css";
 
 /** The page's head: the same in every state, and drawn into the page the server sends before the code runs
@@ -248,14 +250,13 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
                     <>
                       No external database attaches the name <Mono>{asked.name}</Mono>
                       {asked.foldCase ? " (in any letter case)" : " (as written)"} to a gene of this graph&rsquo;s
-                      reference sequence{" "}
-                      {releaseValue === null ? "at any of its releases" : `at release ${String(releaseValue)}`}.
+                      reference sequence.
                     </>
                   }
                   asked={asked.name}
                   first="gene"
                   release={releaseValue}
-                  endpoint={`GET /api/v1/organisms/${organism}/genes-named`}
+                  endpoint={`GET /api/v1/organisms/${organism}/genes-named${queryString({ name: asked.name, fold_case: asked.foldCase, release: releaseValue })}`}
                 />
               ) : null}
             </div>
@@ -340,14 +341,13 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
                   address={address}
                   empty={
                     <>
-                      No external database attaches a name to <Mono>{asked.gene}</Mono> on the reference sequence
-                      {asked.release ? ` at release ${asked.release}` : " at any release of this graph"}.
+                      No external database attaches a name to <Mono>{asked.gene}</Mono> on the reference sequence.
                     </>
                   }
                   asked={asked.gene}
                   first="name"
                   release={releaseValue}
-                  endpoint={`GET /api/v1/organisms/${organism}/names-of`}
+                  endpoint={`GET /api/v1/organisms/${organism}/names-of${queryString({ gene: asked.gene, release: releaseValue })}`}
                 />
               ) : null}
             </div>
@@ -406,14 +406,13 @@ function UnversionedGene({
           address={address}
           empty={
             <>
-              No external database attaches a name to <Mono>{resolved}</Mono> on the reference sequence at release{" "}
-              {release}.
+              No external database attaches a name to <Mono>{resolved}</Mono> on the reference sequence.
             </>
           }
           asked={resolved}
           first="name"
           release={release}
-          endpoint={`GET /api/v1/organisms/${organism}/names-of`}
+          endpoint={`GET /api/v1/organisms/${organism}/names-of${queryString({ gene: resolved, release })}`}
         />
       ) : null}
     </>
@@ -436,12 +435,12 @@ function NamesFolded({
   foldCase: boolean;
   onChange: () => void;
 }) {
+  const releases = useOrganisms().current?.releases ?? [];
   return (
     <p className="names-folded">
       <span>
         {question === "genes" ? "The name: " : "The gene: "}
-        <Mono>{asked}</Mono> · {releaseWords(release)}
-        {question === "genes" && foldCase ? " · any letter case" : ""}.
+        <Mono>{asked}</Mono> · {lineText(namePieces(release, question === "genes" && foldCase, releases))}.
       </span>{" "}
       <Button variant="quiet" className="names-folded__change" aria-expanded="false" onClick={onChange}>
         Change
@@ -450,37 +449,9 @@ function NamesFolded({
   );
 }
 
-/** The release a question is asked at, in words. */
-const releaseWords = (release: string) => (release.trim() ? `at release ${release.trim()}` : "every release");
-
-/** A form's settings, folded in one line of words that says them (as the Convert page folds its own), a press away
- *  from their fields. */
-function SettingsLine({
-  id,
-  open,
-  setOpen,
-  children,
-}: {
-  id: string;
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      className="names-form__settings-toggle"
-      aria-expanded={open}
-      aria-controls={id}
-      onClick={() => {
-        setOpen(!open);
-      }}
-    >
-      <span className="names-form__settings-label">Settings</span>{" "}
-      <span className="names-form__settings-value">{children}</span>
-    </button>
-  );
-}
+/** The settings line's words as plain text (a folded question's). */
+const lineText = (pieces: readonly SettingPiece[]) =>
+  pieces.map((p) => p.map((part) => part.text).join("")).join(" · ");
 
 function NameForm({
   name: addressName,
@@ -524,6 +495,7 @@ function NameForm({
     onSubmit(name.trim(), foldCase, release.trim());
   };
   const form = useFocusOnOpen(focus);
+  const releases = useOrganisms().current?.releases ?? [];
   return (
     <form ref={form} onSubmit={submit} noValidate className="names-form" aria-label="Genes a name names">
       <Field label="Name" className="names-form__field">
@@ -549,10 +521,15 @@ function NameForm({
           Find genes
         </Button>
       </div>
-      <SettingsLine id={settingsId} open={settingsOpen} setOpen={setSettingsOpen}>
-        {releaseWords(release)}
-        {foldCase ? " · any letter case" : ""}
-      </SettingsLine>
+      <SettingsLine
+        className="names-form__line"
+        pieces={namePieces(release, foldCase, releases)}
+        expanded={settingsOpen}
+        controls={settingsId}
+        onPress={() => {
+          setSettingsOpen((o) => !o);
+        }}
+      />
       <div id={settingsId} className="names-form__settings" role="group" aria-label="Settings" hidden={!settingsOpen}>
         <ReleaseInput
           value={release}
@@ -602,6 +579,7 @@ function GeneForm({
     onSubmit(gene.trim(), release.trim());
   };
   const form = useFocusOnOpen(focus);
+  const releases = useOrganisms().current?.releases ?? [];
   return (
     <form ref={form} onSubmit={submit} noValidate className="names-form names-form--gene" aria-label="Names of a gene">
       <Field label="Ensembl gene" className="names-form__field">
@@ -627,9 +605,15 @@ function GeneForm({
           List names
         </Button>
       </div>
-      <SettingsLine id={settingsId} open={settingsOpen} setOpen={setSettingsOpen}>
-        {releaseWords(release)}
-      </SettingsLine>
+      <SettingsLine
+        className="names-form__line"
+        pieces={namePieces(release, false, releases)}
+        expanded={settingsOpen}
+        controls={settingsId}
+        onPress={() => {
+          setSettingsOpen((o) => !o);
+        }}
+      />
       <div id={settingsId} className="names-form__settings" role="group" aria-label="Settings" hidden={!settingsOpen}>
         <ReleaseInput
           value={release}
@@ -794,8 +778,7 @@ function VersionChoice({
       <p className="names-version-line">
         {resolved ? (
           <>
-            <Mono>{gene}</Mono> is <Mono strong>{resolved}</Mono> at release <Mono>{release}</Mono> (IDTrack&rsquo;s
-            convert).
+            IDTrack reads <Mono>{gene}</Mono> as <Mono strong>{resolved}</Mono>.
           </>
         ) : (
           <>

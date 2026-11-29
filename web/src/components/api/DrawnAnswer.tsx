@@ -11,7 +11,7 @@ import { journeySteps } from "../../lib/path/steps";
 import { sketchOf } from "../../lib/path/sketch";
 import { reducedMotion } from "../../lib/motion";
 import { plural } from "../../lib/numbers";
-import type { Glyph } from "../figure/glyph";
+import { answerHue, type Glyph } from "../figure/glyph";
 import type { LegendEntry } from "../figure/Legend";
 import { PathSketch } from "../figure/PathSketch";
 import { Plate } from "../figure/Plate";
@@ -52,7 +52,12 @@ function keyOf(result: ConversionResult): LegendEntry[] {
   glyphs.add("final");
   return [
     { key: "lane", glyph: "gene-thin", text: "a stable gene id, over the releases the path holds it" },
-    ...GLYPH_ORDER.filter((g) => glyphs.has(g)).map((g) => ({ key: g, glyph: g, text: GLYPH_WORDS[g] })),
+    ...GLYPH_ORDER.filter((g) => glyphs.has(g)).map((g) => ({
+      key: g,
+      glyph: g,
+      text: GLYPH_WORDS[g],
+      ...(g === "final" ? { hue: answerHue(result.final_database) } : {}),
+    })),
   ];
 }
 

@@ -256,6 +256,7 @@ describe("the settings in one line", () => {
       from: "",
       to: "",
       snapshot: 115,
+      releases: Array.from({ length: 68 }, (_, i) => 48 + i),
       finalDatabase: null,
       fromDatabase: null,
       allowBridges: true,
@@ -311,6 +312,9 @@ describe("the files of a batch", () => {
     expect(sentence).toContain("3 gene identifiers of Homo sapiens were converted from Ensembl release 67 to");
     expect(sentence).toContain("Ensembl release 115");
     expect(sentence).toContain("IDTrack 0.1.2");
+    // The server's API named as an answer's methods sentence names it.
+    expect(sentence).toContain("(API 0.1.2;");
+    expect(sentence).not.toMatch(/\bapi\b/);
     expect(sentence).toContain("on 2026-11-27");
     expect(sentence).toContain("converted 2, no_conversion 1.");
     // Read at the release the list's source inference gave it, and asked in parts: both said.

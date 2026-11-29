@@ -2,7 +2,7 @@
 // figure, its legend and its note. Hue says the family (Ensembl's history, a split or merge, a crossing through an
 // external database, an assembly handoff); the shape says it again, so that colour is never the only code.
 import type { ReactNode } from "react";
-import { HUE, type Glyph } from "./glyph";
+import { HUE, type Glyph, type Hue } from "./glyph";
 import { penRole, type PenRole } from "./usePen";
 
 /** A knot's size: "thick" on the path followed (a 3 px thread), 9 px across; "thin" on a thinner thread, 7 px. */
@@ -20,6 +20,7 @@ export function StepGlyph({
   strong = true,
   event = false,
   pen,
+  hue,
 }: {
   glyph: Glyph;
   x: number;
@@ -29,10 +30,12 @@ export function StepGlyph({
   event?: boolean;
   /** Its role in a draw by the pen (a knot of the path followed, or the context). */
   pen?: PenRole;
+  /** The hue where the glyph's own depends on the answer (the answer's mark: `answerHue`). */
+  hue?: Hue;
 }): ReactNode {
   const r = R[size];
   const role = penRole(pen);
-  const cls = `fig-glyph fig-glyph--${glyph} fig-hue--${HUE[glyph]}${strong ? "" : " fig-glyph--weak"}`;
+  const cls = `fig-glyph fig-glyph--${glyph} fig-hue--${hue ?? HUE[glyph]}${strong ? "" : " fig-glyph--weak"}`;
   switch (glyph) {
     case "version": {
       const h = size === "thick" ? 4.5 : 3.5;
@@ -121,9 +124,12 @@ export function GeneBar({
 export function GlyphSwatch({
   glyph,
   event = false,
+  hue,
 }: {
   glyph: Glyph | "gene" | "gene-thin" | "cross";
   event?: boolean;
+  /** The hue of a glyph whose own depends on the answer (the answer's mark), as its figure draws it. */
+  hue?: Hue;
 }) {
   return (
     <svg className="fig-swatch" width={30} height={16} viewBox="0 0 30 16" aria-hidden="true" focusable="false">
@@ -142,7 +148,7 @@ export function GlyphSwatch({
           {glyph === "version" || glyph === "loop" || glyph === "handoff" || glyph === "event" ? (
             <GeneBar x0={2} x1={28} y={glyph === "loop" ? 12 : 8} weight={2} />
           ) : null}
-          <StepGlyph glyph={glyph} x={15} y={glyph === "loop" ? 12 : 8} event={event} />
+          <StepGlyph glyph={glyph} x={15} y={glyph === "loop" ? 12 : 8} event={event} {...(hue ? { hue } : {})} />
         </>
       )}
     </svg>

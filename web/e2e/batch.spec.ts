@@ -736,10 +736,11 @@ test("Names: a gene id without its version offers its versions with their releas
   const bests = [...new Set(at.candidates.filter((c) => c.best).map((c) => c.target))];
   expect(bests).toHaveLength(1);
   await page.goto(`/names?organism=${data.organism}&gene=${gene}&release=${String(top)}`);
-  await expect(page.locator(".names-version-line")).toContainText(
-    `${gene} is ${bests[0] ?? last} at release ${String(top)}`,
-  );
+  await expect(page.locator(".names-version-line")).toHaveText(`IDTrack reads ${gene} as ${bests[0] ?? last}.`);
   await expect(page.locator(".names-verdict, .empty").first()).toBeVisible();
+  // The release asked at is said once on the screen: in the folded question, not again under it.
+  await expect(page.locator(".names-folded")).toContainText(`at release ${String(top)}`);
+  expect((await page.locator("main").innerText()).split(`at release ${String(top)}`).length - 1).toBe(1);
 });
 
 test("Names: the name question is asked at a release, which is marked on the lanes", async ({ page, request }) => {
@@ -760,7 +761,14 @@ test("Names: the name question is asked at a release, which is marked on the lan
   await expect(page.getByRole("button", { name: /^Settings/ })).toContainText(`at release ${String(top)}`);
   await page.getByRole("button", { name: "Find genes" }).click();
   await expect(page).toHaveURL(new RegExp(`release=${String(top)}`));
-  await expect(page.locator(".names-verdict").first()).toContainText(`at release ${String(top)}`);
+  // The release is the folded question's, said once: the answer's sentence does not repeat it.
+  await expect(page.locator(".names-verdict").first()).not.toContainText("at release");
+  // The signature line names the request the lanes were drawn from, with its query, as the page sent it (cut in its
+  // middle where it is long, whole in its title).
+  const signed = page.locator(".plate__request").first();
+  expect((await signed.getAttribute("title")) ?? (await signed.innerText())).toBe(
+    `GET /api/v1/organisms/${data.organism}/genes-named?name=${encodeURIComponent(data.name)}&fold_case=false&release=${String(top)}`,
+  );
   // The lanes' key is the plate's Key card, on its signature line.
   await page.getByRole("button", { name: "Key of the figure" }).click();
   await expect(page.locator(".names-legend")).toContainText("the release asked");

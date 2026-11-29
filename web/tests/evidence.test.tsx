@@ -64,7 +64,9 @@ describe("evidenceOf", () => {
     const other = evidenceOf(load("homo_sapiens", "convert_other_release_rnr1"), vocabulary).find(
       (m) => m.kind === "other_release",
     );
-    expect(other?.readAt).toBeTypeOf("number");
+    // The api's way on reads it at the release `read_at` names: one way on, in the api's words, not two.
+    expect(other?.ask).toEqual({ words: `Read it at release ${String(other?.ask?.fromRelease)}`, fromRelease: 95 });
+    expect(other?.readAt).toBeUndefined();
   });
 
   it("gives a plain answer no caution", () => {

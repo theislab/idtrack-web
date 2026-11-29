@@ -533,7 +533,26 @@ test("the examples are one plate under the form: the showcase's most convoluted,
     expect(await buttons.nth(0).evaluate((b) => getComputedStyle(b).opacity)).toBe("1");
     const card = page.locator(".convert-example-card .hovercard__card");
     await expect(card).toBeVisible();
-    await expect(card).toContainText(head.query.identifier);
+    // The row names the identifier; the card does not say it again, and opens clear of the title and the field.
+    await expect(card).not.toContainText(head.query.identifier);
+    const cardBox = await card.boundingBox();
+    for (const above of [page.locator("h1"), page.getByLabel("Identifier", { exact: true })]) {
+      const b = await above.boundingBox();
+      if (cardBox && b) expect(cardBox.y, "the card opens under the form").toBeGreaterThanOrEqual(b.y + b.height);
+    }
+    // Its key draws the marks as the plate draws them: the release read an open ring (filled with its ground, the
+    // card's surface as the plate's is the paper), the answer's square in the same ink.
+    const fill = (locator: ReturnType<typeof page.locator>) =>
+      locator.first().evaluate((e) => getComputedStyle(e).fill);
+    expect(await fill(card.locator(".fig-glyph--form"))).toBe(
+      await card.evaluate((e) => getComputedStyle(e).backgroundColor),
+    );
+    expect(await fill(buttons.nth(0).locator(".fig-glyph--form"))).toBe(
+      await page.locator("body").evaluate((e) => getComputedStyle(e).backgroundColor),
+    );
+    expect(await fill(card.locator(".fig-glyph--final .fig-glyph__shape"))).toBe(
+      await fill(buttons.nth(0).locator(".fig-glyph--final .fig-glyph__shape")),
+    );
     await expect(card).toContainText(`Read at release ${String(head.from)}, answered at ${String(head.to)}.`);
     for (const fact of head.facts) await expect(card).toContainText(fact.meaning);
     // The plate has no Key of its own: the card names the marks its thread draws (the card is a pointer's view, hidden

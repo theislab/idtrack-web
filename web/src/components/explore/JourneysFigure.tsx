@@ -30,12 +30,11 @@ import {
   type ReactNode,
 } from "react";
 import type { GraphDescription } from "../../api/types";
-import { databaseLabel } from "../../lib/databases";
+import { databaseLabel, isEnsembl } from "../../lib/databases";
 import {
   answerText,
   drawnEvents,
   eventWords,
-  isEnsembl,
   releaseEvents,
   type JourneyMark,
   type JourneyModel,

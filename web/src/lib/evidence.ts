@@ -90,7 +90,20 @@ function askOf(ask: NonNullable<Caution["ask"]>): EvidenceAsk {
   return out;
 }
 
-/** Every mark of the result's best answer, in the api's order (cautions first). */
+/** Whether the api's way on is the reading at another release that `read_at` names (it changes the release read at
+ *  alone, to that release): then the mark has one way on to that reading, the api's own words, not two. */
+function asksReadAt(ask: Caution["ask"], readAt: number | null): boolean {
+  return (
+    ask !== null &&
+    readAt !== null &&
+    ask.changes.length === 1 &&
+    ask.changes[0] === "from_release" &&
+    ask.from_release === readAt
+  );
+}
+
+/** Every mark of the result's best answer, in the api's order (cautions first). A mark leads to each other question
+ *  once: a way on that reads the identifier at the release `read_at` names is that reading (`asksReadAt`). */
 export function evidenceOf(result: ConversionResult, vocabulary: Vocabulary = NO_VOCABULARY): EvidenceMark[] {
   return result.cautions.map((c) => ({
     kind: c.code,
@@ -103,7 +116,7 @@ export function evidenceOf(result: ConversionResult, vocabulary: Vocabulary = NO
     limitation: c.limitation ? limitationAt(c.limitation.replace(/^[^#]*#/, "")) : null,
     ...(c.alert ? { alert: true } : {}),
     ...(c.ask ? { ask: askOf(c.ask) } : {}),
-    ...(c.read_at !== null ? { readAt: c.read_at } : {}),
+    ...(c.read_at !== null && !asksReadAt(c.ask, c.read_at) ? { readAt: c.read_at } : {}),
   }));
 }
 

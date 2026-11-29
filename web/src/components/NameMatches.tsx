@@ -580,14 +580,7 @@ function GenesNamed({
           </>
         ) : null}
         names {groups.length === 1 ? "one gene" : `${groupedInteger(groups.length)} genes`} in{" "}
-        {counts.databases === 1 ? "one database" : `${groupedInteger(counts.databases)} databases`}
-        {lanes.release !== null ? (
-          <>
-            {" "}
-            at release <Mono>{lanes.release}</Mono>
-          </>
-        ) : null}
-        .
+        {counts.databases === 1 ? "one database" : `${groupedInteger(counts.databases)} databases`}.
       </p>
       {groups.length > PAGE ? (
         <div className="names-find">
@@ -787,14 +780,7 @@ function NamesOf({
       <p className="names-verdict" tabIndex={-1}>
         <Mono>{asked || matches[0]?.gene}</Mono> has{" "}
         {counts.names === 1 ? "one name" : `${groupedInteger(counts.names)} names`} in{" "}
-        {counts.databases === 1 ? "one database" : `${groupedInteger(counts.databases)} databases`}
-        {lanes.release !== null ? (
-          <>
-            {" "}
-            at release <Mono>{lanes.release}</Mono>
-          </>
-        ) : null}
-        .
+        {counts.databases === 1 ? "one database" : `${groupedInteger(counts.databases)} databases`}.
       </p>
       <div
         className="names-plate"

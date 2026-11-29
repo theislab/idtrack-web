@@ -11,6 +11,11 @@ export function databaseLabel(raw: string): string {
   return raw;
 }
 
+/** Ensembl's own relations and forms, which are not external databases. */
+export function isEnsembl(database: string): boolean {
+  return /^(base_)?ensembl_/.test(database);
+}
+
 /** Ensembl's own databases, first in a list; the others in the api's order. */
 export function sortDatabases(databases: readonly string[]): string[] {
   const own = ["ensembl_gene", "base_ensembl_gene"];

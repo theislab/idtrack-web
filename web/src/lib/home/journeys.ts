@@ -7,7 +7,8 @@
 import type { ConversionResult, ShowcaseResponse } from "../../api/types";
 import { stableId } from "../path/steps";
 import { prose } from "../values";
-import { isEnsembl, journeyModel, stableRuns, type JourneyModel } from "./journeyModel";
+import { isEnsembl } from "../databases";
+import { journeyModel, stableRuns, type JourneyModel } from "./journeyModel";
 
 interface JourneyParameters {
   from: number | null;

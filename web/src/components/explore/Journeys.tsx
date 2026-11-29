@@ -9,8 +9,7 @@ import { StepGlyph } from "../figure/glyphs";
 import { HoverCard } from "../v2/HoverCard";
 import { Segmented } from "../v2/Segmented";
 import type { GraphDescription } from "../../api/types";
-import { databaseLabel } from "../../lib/databases";
-import { isEnsembl } from "../../lib/home/journeyModel";
+import { databaseLabel, isEnsembl } from "../../lib/databases";
 import {
   journeyClauses,
   journeyList,

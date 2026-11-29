@@ -3,7 +3,7 @@
 // and how to read it, about 75 characters a line (in two columns under a wide figure).
 import type { ReactNode } from "react";
 import { GlyphSwatch } from "./glyphs";
-import type { Glyph } from "./glyph";
+import type { Glyph, Hue } from "./glyph";
 
 export interface LegendEntry {
   key: string;
@@ -11,6 +11,8 @@ export interface LegendEntry {
   /** A swatch of the figure's own, where no glyph of the grammar fits (a lane's fill, a hatch). */
   swatch?: ReactNode;
   event?: boolean;
+  /** The hue of a glyph whose own depends on the answer (the answer's mark: `answerHue`), as the figure draws it. */
+  hue?: Hue;
   text: ReactNode;
 }
 
@@ -19,7 +21,10 @@ export function FigureLegend({ entries, label = "Legend of the figure" }: { entr
     <ul className="fig-legend" aria-label={label}>
       {entries.map((e) => (
         <li key={e.key}>
-          {e.swatch ?? (e.glyph ? <GlyphSwatch glyph={e.glyph} event={e.event ?? false} /> : null)}
+          {e.swatch ??
+            (e.glyph ? (
+              <GlyphSwatch glyph={e.glyph} event={e.event ?? false} {...(e.hue ? { hue: e.hue } : {})} />
+            ) : null)}
           <span>{e.text}</span>
         </li>
       ))}

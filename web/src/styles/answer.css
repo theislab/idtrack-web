@@ -32,6 +32,12 @@
   margin-top: -6px;
 }
 
+/* While the answer is on its way, the room of Copy and Cite is held unseen (components/ResultSkeleton.tsx). */
+.answer__actions-room {
+  display: contents;
+  visibility: hidden;
+}
+
 /* The actions are quiet: words that tint under the pointer, no frames (the answer is the card's one strong thing). */
 .result--v2 .answer__actions .button,
 .result--v2 .answer__actions .hovercard__trigger {

@@ -7,7 +7,7 @@
 // their names down to the axis as one column each; each set of journeys stands in them under its words, which are set
 // on a halo of the paper so that no band edge or guide crosses them.
 import { byConvolution, convolution } from "../path/steps";
-import { isEnsembl } from "./journeyModel";
+import { isEnsembl } from "../databases";
 import type { JourneySet, SetReading } from "./journeys";
 
 /** The height of one line of the figure's words (sets, events). */

@@ -58,7 +58,7 @@ import { groupedInteger } from "../lib/numbers";
 import { batchSentence } from "../lib/outcomes";
 import { organismName } from "../lib/organismNames";
 import { useOrganisms } from "../lib/organisms";
-import type { SettingFacts } from "../lib/settingWords";
+import { settingPieces, type SettingFacts } from "../lib/settingWords";
 import { useRequest } from "../lib/useRequest";
 import { useLimits } from "../lib/vocabularyContext";
 import { href, navigate, useLocation } from "../lib/router";
@@ -280,10 +280,11 @@ const ListText = memo(function ListText({
 });
 
 /** The setting in the words of the folded line. */
-const factsOf = (settings: Settings, snapshot: number): SettingFacts => ({
+const factsOf = (settings: Settings, description: GraphDescription): SettingFacts => ({
   from: settings.fromRelease,
   to: settings.toRelease,
-  snapshot,
+  snapshot: description.snapshot_release,
+  releases: description.releases,
   finalDatabase: settings.finalDatabase || null,
   fromDatabase: settings.fromDatabase || null,
   allowBridges: settings.allowBridges,
@@ -613,8 +614,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
         </div>
         <div className="batch-form__setting">
           <SettingsLine
-            brief
-            facts={factsOf(settings, description.snapshot_release)}
+            pieces={settingPieces(factsOf(settings, description), true)}
             expanded={settingOpen}
             controls="batch-setting"
             onPress={() => {

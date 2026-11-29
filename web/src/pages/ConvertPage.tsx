@@ -24,6 +24,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { ResultSkeleton } from "../components/ResultSkeleton";
 import { SettingsLine } from "../components/SettingsLine";
+import { settingPieces } from "../lib/settingWords";
 import { Button, Field, Select, Switch, TextInput } from "../components/ui";
 import {
   convertHref,
@@ -1051,17 +1052,20 @@ function ConvertForm({
         </div>
         <SettingsLine
           className="convert-form__settings-toggle"
-          brief
-          facts={{
-            from: fromRelease,
-            to: toRelease,
-            snapshot: description.snapshot_release,
-            finalDatabase: finalDatabase || null,
-            fromDatabase: fromDatabase || null,
-            allowBridges,
-            many: false,
-            paths: explain ? null : "none",
-          }}
+          pieces={settingPieces(
+            {
+              from: fromRelease,
+              to: toRelease,
+              snapshot: description.snapshot_release,
+              releases: description.releases,
+              finalDatabase: finalDatabase || null,
+              fromDatabase: fromDatabase || null,
+              allowBridges,
+              many: false,
+              paths: explain ? null : "none",
+            },
+            true,
+          )}
           expanded={settingsOpen}
           controls={settingsId}
           onPress={() => {

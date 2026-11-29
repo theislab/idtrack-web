@@ -171,18 +171,20 @@
   overflow: visible;
 }
 
-/* The card of an example: the identifier, its releases, its path's clause and the facts of its answer. */
+/* The card of an example: its releases, its path's clause, the facts of its answer and the marks of its thread (the
+   row names the identifier). Wide and low, so that it opens under its row (the hover card's rule: below where it
+   fits) and never over the form above the plate. */
 .convert-example-card .hovercard__card {
   display: grid;
   gap: var(--space-1);
-  max-width: 24rem;
+  max-width: min(46rem, calc(100vw - 32px));
   font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
-.convert-example__card-id {
-  color: var(--ink-1);
-  font-weight: var(--weight-medium);
+.convert-example-card .fig-legend {
+  margin-top: var(--space-2);
+  max-width: none;
 }
 
 .convert-example__card-fact strong {

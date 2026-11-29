@@ -2,7 +2,7 @@
 // 96 px (lib/path/sketch.ts, `sketchOf`). Each stable gene id a lane, `lanePitch` px apart, over the releases the path
 // holds it, in `--thread-2`; Ensembl's steps between ids join the lanes, a bridge dashed; every step of the best path
 // a knot in its glyph and hue; at the release read an open ring and at the answer a filled square where no step of
-// the path marks them. Time runs left to right on the sketch's own scale, or on one the page shares (`x`: three
+// the path marks them (in ink where the answer is an Ensembl id: `answerHue`). Time runs left to right on the sketch's own scale, or on one the page shares (`x`: three
 // examples on one release rule). The pen draws it (`pen`: on arrival once a page session, when in view, or when
 // called through `onPen`); pressed, it may carry the view transition's `path` (`nameView`, lib/router.ts), so that
 // it grows into the answer's drawing. An image: named where `label` is given, else hidden from a screen reader (its
@@ -10,6 +10,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ConversionResult } from "../../api/types";
 import { sketchOf } from "../../lib/path/sketch";
+import { answerHue } from "./glyph";
 import { StepGlyph } from "./glyphs";
 import { Pen } from "./Pen";
 import { penRole, usePen, type PenControl, type PenStart } from "./usePen";
@@ -78,6 +79,8 @@ export function PathSketch({
   const ends = (from: number, to: number): [number, number] =>
     model.back ? [xOf(to), xOf(from)] : [xOf(from), xOf(to)];
   const marked = new Set(model.knots.map((k) => k.glyph));
+  // The answer's mark in ink where the answer is an Ensembl id, in the external hue where it is another database's.
+  const answer = answerHue(result.final_database);
   const readLane = Math.max(
     0,
     model.lanes.findIndex((l) => l.from <= model.read && l.to >= model.read),
@@ -130,12 +133,19 @@ export function PathSketch({
       )}
       {model.knots.map((knot) => (
         <g key={knot.index} className="sketch__knot" data-step={knot.index} data-glyph={knot.glyph}>
-          <StepGlyph glyph={knot.glyph} x={xOf(knot.release)} y={yOf(knot.lane)} size="thin" pen="knot" />
+          <StepGlyph
+            glyph={knot.glyph}
+            x={xOf(knot.release)}
+            y={yOf(knot.lane)}
+            size="thin"
+            pen="knot"
+            {...(knot.glyph === "final" ? { hue: answer } : {})}
+          />
         </g>
       ))}
       {marked.has("final") ? null : (
         <g className="sketch__end">
-          <StepGlyph glyph="final" x={xOf(model.answered)} y={yOf(answerLane)} size="thin" pen="knot" />
+          <StepGlyph glyph="final" x={xOf(model.answered)} y={yOf(answerLane)} size="thin" pen="knot" hue={answer} />
         </g>
       )}
       <Pen />

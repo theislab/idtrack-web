@@ -105,6 +105,7 @@ import { tsvInParts } from "../lib/batchParts";
 import { useRowPath } from "../lib/batchRowPath";
 import { fromListWords, ListReleaseContext, useListRelease, type ListLineActions } from "../lib/batchInference";
 import { SettingsLine } from "./SettingsLine";
+import { settingPieces } from "../lib/settingWords";
 import { ErrorPanel } from "./ErrorPanel";
 import { ScoreValue } from "./ResultParts";
 import { Toggletip } from "./Toggletip";
@@ -198,20 +199,23 @@ export const BatchResults = memo(function BatchResults({
             </span>
           ) : null}
           <SettingsLine
-            brief
             label={null}
             action="Change"
             name="Change the list or the setting"
-            facts={{
-              from: request.from_release,
-              to: target,
-              snapshot: description.snapshot_release,
-              finalDatabase: request.final_database,
-              fromDatabase: request.from_database,
-              allowBridges: request.allow_bridges,
-              many: true,
-              paths: request.explain ? "every" : "none",
-            }}
+            pieces={settingPieces(
+              {
+                from: request.from_release,
+                to: target,
+                snapshot: description.snapshot_release,
+                releases: description.releases,
+                finalDatabase: request.final_database,
+                fromDatabase: request.from_database,
+                allowBridges: request.allow_bridges,
+                many: true,
+                paths: request.explain ? "every" : "none",
+              },
+              true,
+            )}
             expanded={false}
             controls="batch-form"
             onPress={() => onChangeSetting?.()}

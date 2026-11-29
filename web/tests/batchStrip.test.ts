@@ -8,7 +8,7 @@ import type { ConversionResult } from "../src/api/types";
 import { cellAt, cellBox, stripKind, stripLayout, stripRuns, type CellKind } from "../src/lib/batchStrip";
 import { addThreads, DENSE, inkOf, pitchOf, stillAt, threadsHeight, threadsOf } from "../src/lib/batchThreads";
 import { batchRows, listReading, readAt, readingDiffers, type BatchRow } from "../src/lib/batchTable";
-import { settingText, type SettingFacts } from "../src/lib/settingWords";
+import { namePieces, settingText, type SettingFacts } from "../src/lib/settingWords";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { conversions, fixture, vocabularyResponse } from "./fixtures";
 
@@ -166,6 +166,7 @@ describe("the settings line of a list", () => {
     from: null,
     to: null,
     snapshot: 115,
+    releases: Array.from({ length: 68 }, (_, i) => 48 + i),
     finalDatabase: null,
     fromDatabase: null,
     allowBridges: true,
@@ -182,6 +183,21 @@ describe("the settings line of a list", () => {
     expect(settingText({ ...base, fromDatabase: "RefSeq_mRNA" }, true)).toContain("read in RefSeq");
     expect(settingText({ ...base, allowBridges: false }, true)).toContain("no bridges");
     expect(settingText({ ...base, paths: "none" }, true)).toContain("without the paths");
+    // A text that is no release of the graph (a year typed, which its field answers with that year's releases) is
+    // never written as a release.
+    expect(settingText({ ...base, from: "2012" }, true)).toBe(
+      "from 2012, not a release, to release 115 · Ensembl gene",
+    );
+    expect(settingText({ ...base, to: "2012" }, true)).toBe("to 2012, not a release · Ensembl gene");
+    expect(settingText({ ...base, from: "2012", many: false })).toContain("from 2012, not a release, to 115");
+    expect(namePieces("2012", false, base.releases).map((p) => p.map((t) => t.text).join(""))).toEqual([
+      "at 2012, not a release",
+    ]);
+    expect(namePieces("98", true, base.releases).map((p) => p.map((t) => t.text).join(""))).toEqual([
+      "at release 98",
+      "any letter case",
+    ]);
+    expect(namePieces("", false, base.releases).map((p) => p.map((t) => t.text).join(""))).toEqual(["every release"]);
     // The whole line stays the whole setting.
     expect(settingText(base)).toBe(
       "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed · with every path",

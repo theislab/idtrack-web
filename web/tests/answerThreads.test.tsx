@@ -139,6 +139,7 @@ describe("the verdict's words", () => {
       from: null,
       to: null,
       snapshot: 115,
+      releases: Array.from({ length: 68 }, (_, i) => 48 + i),
       finalDatabase: null,
       fromDatabase: null,
       allowBridges: true,

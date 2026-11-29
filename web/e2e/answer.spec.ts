@@ -698,3 +698,41 @@ test.describe("the answer on the paper", () => {
     await context.close();
   });
 });
+
+test("while an answer is on its way, Edit stands where the answer's Edit stands", async ({ page }) => {
+  // The answer is held back a moment, so that the waiting verdict can be measured before it comes.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/v1/organisms/*/convert?*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(convertUrl(data.long));
+  const edit = page.getByRole("button", { name: /^Edit/ });
+  await expect(page.locator(".result--loading")).toBeVisible();
+  // At the right end of the verdict's line, as far under its hairline (on a phone: in the row under the verdict, at
+  // the column's left edge, under the query).
+  const place = async () => {
+    const [box, panel, query] = await Promise.all([
+      edit.boundingBox(),
+      page.locator(".answer-panel").first().boundingBox(),
+      page.locator(".answer__query-id").first().boundingBox(),
+    ]);
+    return {
+      x: box?.x ?? -1,
+      dy: (box?.y ?? 0) - (panel?.y ?? 0),
+      under: (box?.y ?? 0) - ((query?.y ?? 0) + (query?.height ?? 0)),
+    };
+  };
+  const waiting = await place();
+  release();
+  await waitForResult(page);
+  const answered = await place();
+  expect(Math.abs(waiting.x - answered.x), "the same place across the line").toBeLessThan(2);
+  if (isPhone(test.info())) {
+    expect(waiting.under, "under the query").toBeGreaterThan(0);
+    expect(answered.under, "under the query").toBeGreaterThan(0);
+  } else expect(Math.abs(waiting.dy - answered.dy), "the same place under the verdict's hairline").toBeLessThan(2);
+});

@@ -1,5 +1,6 @@
 // The layout of a result while it loads (and while its code loads): the verdict on the paper between its hairlines,
-// the drawing's place with the release axis and its assembly bands; sized like the result so that nothing jumps when it
+// its query where the answer's stands and Edit where the answer's Edit stands (at the right end of the verdict's line;
+// on a phone in the row under the verdict), the drawing's place with the release axis and its assembly bands; sized like the result so that nothing jumps when it
 // arrives. The drawing's place holds the view transition's `path` (an example pressed on Convert grows into it) and the
 // axis its `release-rule` (the line that continues), so a press that opens a thread is carried across while the answer
 // is computed.
@@ -8,6 +9,7 @@ import { api } from "../api/client";
 import type { GraphDescription } from "../api/types";
 import { assemblyBands } from "./figure/releases";
 import { useViewName } from "../lib/router";
+import { usePhone } from "../lib/usePhone";
 import { Skeleton } from "./ui";
 
 export function ResultSkeleton({
@@ -29,6 +31,7 @@ export function ResultSkeleton({
   useEffect(() => {
     api.databases(description.organism).catch(() => undefined);
   }, [description.organism]);
+  const phone = usePhone();
   const bands = assemblyBands(description);
   const drawingRef = useViewName("path");
   const ruleRef = useViewName("release-rule");
@@ -38,19 +41,21 @@ export function ResultSkeleton({
       <p className="visually-hidden">Converting…</p>
       <div className="answer-panel skeleton-panel skeleton-panel--verdict">
         {identifier ? (
-          <div className="skeleton-panel__flow">
-            <div className="answer__from">
-              <p className="answer__label">Query</p>
-              <p className="answer__query-id">
-                <span className="mono">
-                  <bdi>{identifier}</bdi>
-                </span>
-              </p>
-              {asked}
-              {edit}
+          <div className="answer__head">
+            <div className="answer__flow">
+              <div className="answer__from">
+                <p className="answer__label">Query</p>
+                <p className="answer__query-id">
+                  <span className="mono">
+                    <bdi>{identifier}</bdi>
+                  </span>
+                </p>
+                {asked}
+              </div>
+              <Skeleton width="12%" height={2} />
+              <Skeleton width="38%" height={36} />
             </div>
-            <Skeleton width="12%" height={2} />
-            <Skeleton width="38%" height={36} />
+            {edit && !phone ? <Actions edit={edit} /> : null}
           </div>
         ) : (
           <div className="skeleton-panel__flow">
@@ -61,6 +66,7 @@ export function ResultSkeleton({
         )}
         <Skeleton width="50%" height={14} />
         <Skeleton width="70%" height={14} />
+        {identifier && edit && phone ? <Actions edit={edit} /> : null}
       </div>
       <div className="skeleton-panel" ref={drawingRef}>
         <Skeleton width="24%" height={12} />
@@ -83,6 +89,29 @@ export function ResultSkeleton({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The verdict's actions while the answer is on its way: Edit, and the room of Copy and Cite held (unseen, not
+ *  pressable), so that Edit stands where the answer's Edit will stand. */
+function Actions({ edit }: { edit: ReactNode }) {
+  return (
+    <div className="answer__actions">
+      {edit}
+      <span className="answer__actions-room" aria-hidden="true">
+        <span className="hovercard answer__more">
+          <button type="button" tabIndex={-1} className="hovercard__trigger button button--quiet">
+            Copy
+            <svg viewBox="0 0 10 10" width="10" height="10" focusable="false">
+              <path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            </svg>
+          </button>
+        </span>
+        <button type="button" tabIndex={-1} className="button button--quiet">
+          Cite
+        </button>
+      </span>
     </div>
   );
 }

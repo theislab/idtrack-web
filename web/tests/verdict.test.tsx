@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
 import { forgetAnswers } from "../src/api/client";
+import { ResultSkeleton } from "../src/components/ResultSkeleton";
 import { ResultView } from "../src/components/ResultView";
 import { pathEvents, visibleCharacters } from "../src/lib/answerWords";
 import { meaningAdds, standingClaim, verdictOrder } from "../src/lib/evidenceWords";
@@ -98,6 +99,8 @@ describe("a reading at other releases", () => {
       l.textContent.toLowerCase().includes((caution?.label ?? "-").toLowerCase()),
     );
     expect(line?.querySelector("a")?.textContent).toBe(`Read it at release ${caution?.read_at ?? ""} →`);
+    // One way on to that reading: the link stands once on the caution's line.
+    expect(line?.querySelectorAll("a")).toHaveLength(1);
   });
 });
 
@@ -370,5 +373,35 @@ describe("the drawing of a path", () => {
     expect(new Set(bestGenes.map((p) => p.lane)).size).toBe(ids.size);
     for (const id of ids)
       expect(new Set(bestGenes.filter((p) => stable(p.node.label) === id).map((p) => p.lane)).size).toBe(1);
+  });
+});
+
+describe("the waiting verdict", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("holds Edit where the answer holds it: at the right end of the verdict's line, beside the query's flow", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
+    render(
+      <ResultSkeleton
+        description={description("homo_sapiens")}
+        identifier="ENSG00000258574"
+        edit={
+          <button type="button" className="answer__edit">
+            Edit
+          </button>
+        }
+      />,
+    );
+    const edit = screen.getByRole("button", { name: "Edit" });
+    expect(edit.parentElement?.className).toBe("answer__actions");
+    expect(edit.parentElement?.parentElement?.className).toBe("answer__head");
+    // The room of Copy and Cite is held after it, unseen and out of the reading order.
+    const room = edit.parentElement?.querySelector(".answer__actions-room");
+    expect(room?.getAttribute("aria-hidden")).toBe("true");
+    expect(room?.textContent).toBe("CopyCite");
+    expect(edit.closest(".answer__from")).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

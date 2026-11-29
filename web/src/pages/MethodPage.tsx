@@ -141,7 +141,7 @@ function Cite({ open, onClose }: { open: boolean; onClose: () => void }) {
   const methodsSentence = version
     ? `Gene identifiers were converted with IDTrack ${version.idtrack_version}${
         version.idtrack_commit ? ` (commit ${version.idtrack_commit.slice(0, 7)})` : ""
-      } through its web server (api ${version.api_version}) on ${today}, on graphs of Ensembl release${
+      } through its web server (API ${version.api_version}) on ${today}, on graphs of Ensembl release${
         new Set(version.graphs.map((g) => g.snapshot_release)).size === 1 ? "" : "s"
       } ${[...new Set(version.graphs.map((g) => g.snapshot_release))].join(", ")} (${version.graphs
         .map((g) => `${organismName(g.organism)}: content digest ${g.content_digest.slice(0, 12)}`)
@@ -200,7 +200,7 @@ function ServerData() {
             at commit <Mono>{version.idtrack_commit.slice(0, 12)}</Mono>
           </>
         ) : null}
-        , api <Mono>{version.api_version}</Mono>, graph format <Mono>{version.graph_format_version}</Mono>.
+        , API <Mono>{version.api_version}</Mono>, graph format <Mono>{version.graph_format_version}</Mono>.
       </p>
       <TableFrame label="Graphs" className="table-frame--cards">
         <table className="table table--cards">

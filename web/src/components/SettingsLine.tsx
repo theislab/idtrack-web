@@ -1,15 +1,15 @@
-// The settings folded in one line of quiet words, the same on every page of Convert (one identifier, a list, the head
-// of a list's answer): an optional label above, every setting in force in A list's words, or (`brief`) the target and
-// what is not a default (lib/settingWords.ts), a chevron, or the word of what a press does ("Change"). A press opens
-// the fields the line says.
+// The settings folded in one line of quiet words, the same on every page of Convert (one identifier, a list, Names): an
+// optional label above, the line's words (lib/settingWords.ts: on Convert and A list the target and what is not a
+// default, on Names the release asked at and what is not a default), a chevron, or the word of what a press does
+// ("Change"). A press opens the fields the line says.
 import type { ReactNode, Ref } from "react";
-import { settingPieces, type SettingFacts } from "../lib/settingWords";
+import type { SettingPiece } from "../lib/settingWords";
 import "../styles/settings-line.css";
 
-function SettingWords({ facts, brief }: { facts: SettingFacts; brief: boolean }) {
+function SettingWords({ pieces }: { pieces: readonly SettingPiece[] }) {
   return (
     <>
-      {settingPieces(facts, brief).map((piece, i) => (
+      {pieces.map((piece, i) => (
         <span key={i} className="settings-line__piece">
           {i ? " · " : ""}
           {piece.map((part, k) =>
@@ -28,7 +28,7 @@ function SettingWords({ facts, brief }: { facts: SettingFacts; brief: boolean })
 }
 
 export function SettingsLine({
-  facts,
+  pieces,
   label = "Settings",
   lead,
   action,
@@ -37,14 +37,12 @@ export function SettingsLine({
   onPress,
   className,
   ref,
-  brief = false,
   name,
 }: {
-  facts: SettingFacts;
+  /** The line's words (lib/settingWords.ts: `settingPieces`, `namePieces`). */
+  pieces: readonly SettingPiece[];
   /** What the press does, said to a screen reader after the line's words. */
   name?: string;
-  /** Say the target and only what is not a default (the whole is in the opened settings). */
-  brief?: boolean;
   /** The quiet label above the words (none in an answer's head). */
   label?: string | null;
   /** What the line says before the setting (the organism, where the form chooses it). */
@@ -70,7 +68,7 @@ export function SettingsLine({
       {label ? <span className="settings-line__label">{label}</span> : null}
       <span className="settings-line__value">
         {lead ? <>{lead} · </> : null}
-        <SettingWords facts={facts} brief={brief} />
+        <SettingWords pieces={pieces} />
         {action ? (
           <>
             {" "}

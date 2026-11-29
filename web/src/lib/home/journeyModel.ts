@@ -5,6 +5,7 @@
 // databases a bridge passes through, the database the answer is given in).
 import type { Candidate, ConversionResult, PathStep } from "../../api/types";
 import { glyphOf } from "../../components/figure/glyph";
+import { isEnsembl } from "../databases";
 import { stableId } from "../path/steps";
 import { bestSteps } from "./caseKinds";
 
@@ -34,11 +35,6 @@ export interface JourneyModel {
   lo: number;
   hi: number;
   backward: boolean;
-}
-
-/** Ensembl's own relations and forms, which are not external databases. */
-export function isEnsembl(database: string): boolean {
-  return /^(base_)?ensembl_/.test(database);
 }
 
 /** The mark of a step: the figure grammar's glyph for Ensembl's history (a version, a split or merge, a re-mapping, a

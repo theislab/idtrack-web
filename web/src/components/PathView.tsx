@@ -67,7 +67,7 @@ import { Bands } from "./figure/axis";
 import { GeneBar, GlyphSwatch, StepGlyph } from "./figure/glyphs";
 import { Pen } from "./figure/Pen";
 import { penRole, usePen } from "./figure/usePen";
-import { isEvent, type Glyph } from "./figure/glyph";
+import { answerHue, isEvent, type Glyph, type Hue } from "./figure/glyph";
 import { FigureLegend, type LegendEntry } from "./figure/Legend";
 import { middleCut, placeYears, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
@@ -243,7 +243,7 @@ export function PathView({
       const events = model.steps.filter((s) => s.best && (s.api.splits > 0 || s.api.merges > 0));
       if (events.every((s) => relatives.has(s.index))) marks.delete("stubs");
     }
-    return pathKeyEntries(marks);
+    return pathKeyEntries(marks, answerHue(model.result.final_database));
   }, [present, relatives, model]);
   const r = model.result;
   const drawing = (
@@ -3025,6 +3025,7 @@ function AnswerColumn({
                 glyph="final"
                 x={ax}
                 y={ay}
+                hue={answerHue(model.result.final_database)}
                 strong={c.best}
                 {...(bare && c.best ? { pen: "knot" as const } : {})}
               />
@@ -3057,7 +3058,7 @@ function AnswerColumn({
 
 /** The key of the path view, the signature line's "Key" (components/figure/Plate.tsx): the marks this drawing holds
  *  first, then the other marks of the path view. */
-function pathKeyEntries(present: Set<string>): { local: LegendEntry[]; rest: LegendEntry[] } {
+function pathKeyEntries(present: Set<string>, answer: Hue): { local: LegendEntry[]; rest: LegendEntry[] } {
   const life: ReactNode = (
     <svg width="30" height="16" aria-hidden="true" className="fig-swatch">
       <g className="pv-life">
@@ -3126,7 +3127,7 @@ function pathKeyEntries(present: Set<string>): { local: LegendEntry[]; rest: Leg
     { key: "handoff", glyph: "handoff", text: "A step across an assembly change" },
     { key: "cross", swatch: dashed, text: "Through an external database: read as, a bridge, the target id" },
     { key: "read", glyph: "read", text: "An external id; with a dot: one a bridge passes through" },
-    { key: "final", glyph: "final", text: "The answer" },
+    { key: "final", glyph: "final", hue: answer, text: "The answer" },
     { key: "score", swatch: score, text: "Ensembl's score of a step, on the track (open: no score)" },
     { key: "life", swatch: life, text: "Releases the gene exists; the cap is its last" },
   ];

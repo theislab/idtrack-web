@@ -3,10 +3,16 @@
    crossed (a halo of the figure's ground cuts any line behind them), one note, one legend and one caption. Every
    figure of every page draws with these classes; a page's stylesheet adds only its layout. */
 
-/* The ground a figure is drawn on (its halos take it): a panel's surface, or the paper where a figure stands on it. */
+/* The ground a figure is drawn on (its halos and open marks take it): a panel's surface, the paper where a figure
+   stands on it, or a hover card's surface where a key stands in one (the card is drawn in the body, outside the
+   figure). */
 .fig,
 .panel {
   --fig-ground: var(--surface);
+}
+
+.hovercard__card {
+  --fig-ground: var(--surface-raised);
 }
 
 /* ---- Text: the figures' one size (11 px, the floor), in the monospaced face for data ----------------------------- */
@@ -500,19 +506,10 @@
   stroke-dasharray: 3 2;
 }
 
-/* The answer in Ensembl at the release asked: the filled square in ink. */
-.sketch__end .fig-glyph__shape {
-  fill: var(--ink-1);
-}
-
 @media (forced-colors: active) {
   .sketch__lane,
   .sketch__link {
     stroke: CanvasText;
-  }
-
-  .sketch__end .fig-glyph__shape {
-    fill: CanvasText;
   }
 }
 

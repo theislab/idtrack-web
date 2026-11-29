@@ -16,7 +16,7 @@ import { nameView } from "../lib/router";
 import { usePhone } from "../lib/usePhone";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { ReleaseTicks } from "./figure/axis";
-import type { Glyph } from "./figure/glyph";
+import { answerHue, type Glyph } from "./figure/glyph";
 import { FigureLegend, type LegendEntry } from "./figure/Legend";
 import { PathSketch } from "./figure/PathSketch";
 import { Plate } from "./figure/Plate";
@@ -41,14 +41,12 @@ function groupHeight(example: Example, phone: boolean): number {
   return Math.min(GROUP_MAX, Math.max(24, (lanes - 1) * LANE_PITCH + 2 * GROUP_PAD + 8));
 }
 
-/** What an example's card says: the identifier converted, its releases, what its path holds, each fact of its answer
- *  with its meaning, and the setting it is run with where the form's settings change it. */
+/** What an example's card says beside its row (which names the identifier and its kind): its releases, what its path
+ *  holds, each fact of its answer with its meaning, the setting it is run with where the form's settings change it,
+ *  and the marks of its thread. */
 function ExampleCard({ example, runWith }: { example: Example; runWith: string | null }) {
   return (
     <>
-      <span className="convert-example__card-id mono">
-        <bdi>{example.query.identifier}</bdi>
-      </span>
       <span className="convert-example__card-at">
         Read at release <span className="mono">{example.from}</span>, answered at{" "}
         <span className="mono">{example.to}</span>.
@@ -78,11 +76,12 @@ function keyOf(examples: readonly Example[]): LegendEntry[] {
     ["read", "An id of another database, read as the gene"],
     ["bridge", "A bridge through an id two genes carry"],
   ];
+  const answer = answerHue(examples[0]?.result.final_database ?? null);
   return [
     { key: "lane", glyph: "gene-thin", text: "One stable gene id over the releases its path holds it" },
     { key: "form", glyph: "form", text: "The release the identifier is read at" },
     ...words.filter(([g]) => glyphs.has(g)).map(([glyph, text]) => ({ key: glyph, glyph, text })),
-    { key: "final", glyph: "final", text: "The answer, at the release asked" },
+    { key: "final", glyph: "final", hue: answer, text: "The answer, at the release asked" },
   ];
 }
 
