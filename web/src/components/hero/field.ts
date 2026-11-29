@@ -12,11 +12,12 @@ import {
   DOT_FLOATS,
   EDGE_FLOATS,
   SEGMENT_FLOATS,
+  idAt,
   simplified,
   type LineageLayout,
   type Lines,
 } from "../../lib/hero/lineageLayout";
-import { blurred, density, grain, line, writeRows, type ToneMap } from "../../lib/hero/density";
+import { blurred, density, grain, line, writeRows, type Density, type ToneMap } from "../../lib/hero/density";
 import {
   devicePixels,
   stillContext,
@@ -542,11 +543,13 @@ interface Stroke {
 /** How the still field is drawn, the same by WebGL and on a 2D canvas: the strong threads (the ids the showcase's
  *  journeys pass: 1.25 px of ink, in the dark of light, with 2 px of the paper, or the night, cleared about them) and
  *  the journey of the visit (2 px of the history hue, the strongest mark, its margin cleared too). */
-function strokesOf(inks: Inks, dpr: number): { thread: Stroke; journey: Stroke } {
+function strokesOf(inks: Inks, dpr: number): { thread: Stroke; journey: Stroke; strong: Stroke } {
   const palette = paletteOf(inks);
   // In the light a margin of paper; in the dark of the night (the journey's light then stands clear of the field's).
   const halo = (width: number) => strokeOffsets(width + 2 * 2, dpr);
   return {
+    // The strongest thread of a strip (`--thread-3`): ink, with a margin of 1 px of the ground cleared about it.
+    strong: { offsets: strokeOffsets(3, dpr), rgb: inks.ink, alpha: 3, halo: strokeOffsets(5, dpr), clear: 1 },
     thread: {
       offsets: strokeOffsets(1.25, dpr),
       rgb: palette.thread,
@@ -566,6 +569,7 @@ function strokesOf(inks: Inks, dpr: number): { thread: Stroke; journey: Stroke }
 
 const LIGHT_INKS: Inks = {
   ink: [0.05, 0.07, 0.09],
+  context: [0.5, 0.52, 0.55],
   paper: [0.98, 0.98, 0.97],
   history: [0.18, 0.37, 0.82],
   event: [0.76, 0.29, 0],
@@ -587,13 +591,16 @@ export interface FieldOptions {
   layer?: HTMLElement;
   /** Called when the renderer's mode or canvas changes (its programs compiled, or WebGL given up). */
   changed?: () => void;
+  /** Called once, when the field's first pixels are on its canvas (WebGL's first frame, or the still's first, coarse,
+   *  drawing): the words set over the field wait for them, so that no axis stands alone over bare paper. */
+  painted?: () => void;
 }
 
 /** The ms after the field's start at which its reveal along time passes the fraction `u` of the time axis (the
- *  composite's front, `u_reveal`, eased as `draw` eases it). */
-export function revealedAt(u: number): number {
+ *  composite's front, `u_reveal`, eased as `draw` eases it), for a reveal of `revealMs`. */
+export function revealedAt(u: number, revealMs = REVEAL_MS): number {
   const eased = Math.min(1, Math.max(0, (u + 0.06) / 1.12));
-  return REVEAL_MS * (1 - Math.cbrt(1 - eased));
+  return revealMs * (1 - Math.cbrt(1 - eased));
 }
 
 /** How long a word of the axis takes to appear once the reveal has passed its release. */
@@ -601,21 +608,160 @@ const WORD_IN_MS = 200;
 
 /** The opacity of the layer's revealed elements at `elapsed` ms after the field's start (every one shown where the
  *  field does not move). */
-function revealWords(layer: HTMLElement | undefined, elapsed: number | null): void {
+function revealWords(layer: HTMLElement | undefined, elapsed: number | null, revealMs = REVEAL_MS): void {
   if (!layer) return;
   for (const element of layer.querySelectorAll<HTMLElement>("[data-reveal]")) {
     const u = Number(element.dataset["reveal"]);
-    const shown = elapsed === null ? 1 : Math.min(1, Math.max(0, (elapsed - revealedAt(u)) / WORD_IN_MS));
+    const shown = elapsed === null ? 1 : Math.min(1, Math.max(0, (elapsed - revealedAt(u, revealMs)) / WORD_IN_MS));
     element.style.opacity = String(shown);
   }
 }
 
-/** The renderer: WebGL2 where the page draws by a GPU (`canvas.ts`, `pageGraphics`), else the still on a 2D canvas. */
+/** One layout drawn in a field, with the lines it draws beyond every id's. */
+interface Layer {
+  layout: LineageLayout;
+  marked: Marked;
+}
+
+/** Where a field's layers stand: each layer's frame (in the order of the layers), and the frame of the time axis they
+ *  share, on which the reveal along time and the pointer's light are read (for one layer, its own frame). */
+export interface FieldPlace {
+  frames: readonly FieldFrame[];
+  axis: FieldFrame;
+}
+
+/** How a field moves: its reveal along time (ms), and whether light then travels along its lines; a field without
+ *  light holds still once revealed and is drawn again only for the pointer. */
+interface Motion {
+  revealMs: number;
+  light: boolean;
+}
+
+/** The renderer of the home's field: WebGL2 where the page draws by a GPU (`canvas.ts`, `pageGraphics`), else the
+ *  still on a 2D canvas. */
 export function createField(canvas: HTMLCanvasElement, layout: LineageLayout, options: FieldOptions): Field {
   const focus = options.focus ?? [];
-  const focal = focus.length ? simplified(layout, focus, layout.tolerance) : null;
-  const threads = options.threads ? simplified(layout, options.threads, layout.tolerance) : layout.lines.focal;
-  return hostPicture<FieldFrame>(
+  const marked: Marked = {
+    focal: focus.length ? simplified(layout, focus, layout.tolerance) : null,
+    threads: options.threads ? simplified(layout, options.threads, layout.tolerance) : layout.lines.focal,
+  };
+  return fieldPicture<FieldFrame>(canvas, [{ layout, marked }], options, { revealMs: REVEAL_MS, light: true }, (f) => ({
+    frames: [f],
+    axis: f,
+  }));
+}
+
+/** The reveal of bands along time, once. */
+const BANDS_REVEAL_MS = 1200;
+
+/** The fields of several graphs in one canvas (Explore's graphs), each a band on one release axis (`bandsPlace`):
+ *  each band the layout of a graph's `GET /organisms/{organism}/lineages` drawn as the home draws its field, seen
+ *  square on; revealed together along time once (`BANDS_REVEAL_MS`), then held still and drawn again only for the
+ *  pointer (`setPointer` with `bandLift` of what `bandAt` finds). One WebGL2 context for all of them where the page
+ *  draws by a GPU, else the still on a 2D canvas; `work()` reads a frame's GPU work, and `drawAt` draws a moment on
+ *  the development clock (`exposeClock` of `canvas.ts`). */
+export type Bands = Picture<FieldPlace>;
+
+export interface BandsOptions {
+  reduced: boolean;
+  /** Per band, ids drawn as strong threads (none where not given). */
+  threads?: readonly (readonly number[] | undefined)[];
+  stepped?: boolean;
+  layer?: HTMLElement;
+  changed?: () => void;
+  painted?: () => void;
+}
+
+export function createBands(
+  canvas: HTMLCanvasElement,
+  layouts: readonly LineageLayout[],
+  options: BandsOptions,
+): Bands {
+  const layers = layouts.map((layout, b) => ({
+    layout,
+    marked: { focal: null, threads: simplified(layout, options.threads?.[b] ?? [], layout.tolerance) },
+  }));
+  return fieldPicture<FieldPlace>(
+    canvas,
+    layers,
+    options,
+    { revealMs: BANDS_REVEAL_MS, light: false },
+    (place) => place,
+  );
+}
+
+/** A field seen square on (no perspective): its releases from `left` to `right`, its lines between `top` and
+ *  `bottom` (CSS px of the canvas). */
+export function flatFrame(left: number, right: number, top: number, bottom: number): FieldFrame {
+  return { far: { x: left, top, bottom }, near: { x: right, top, bottom } };
+}
+
+/** Whether a graph's releases are consecutive numbers, as Ensembl numbers its releases and as the layout spaces
+ *  them (evenly). */
+function consecutive(releases: readonly number[]): boolean {
+  return releases.every((r, k) => k === 0 || r === (releases[k - 1] ?? r) + 1);
+}
+
+/** The places of bands on one release axis (`createBands`): the axis runs from release `first` at `left` to `last` at
+ *  `right` (CSS px); each band from its graph's first release to its last, between its own `top` and `bottom`, so that
+ *  a graph that begins later begins further right. A graph whose releases are not consecutive could not be set on
+ *  the shared axis truly; it is refused (an error), never drawn misplaced. */
+export function bandsPlace(
+  axis: { left: number; right: number; first: number; last: number },
+  bands: readonly { releases: readonly number[]; top: number; bottom: number }[],
+): FieldPlace {
+  const span = Math.max(1, axis.last - axis.first);
+  const xOf = (release: number) => axis.left + ((axis.right - axis.left) * (release - axis.first)) / span;
+  const frames = bands.map((band) => {
+    if (!consecutive(band.releases)) throw new Error("A graph's releases are not consecutive.");
+    const first = band.releases[0] ?? axis.first;
+    const last = band.releases[band.releases.length - 1] ?? first;
+    return flatFrame(xOf(first), xOf(last), band.top, band.bottom);
+  });
+  const tops = bands.map((b) => b.top);
+  const bottoms = bands.map((b) => b.bottom);
+  return {
+    frames,
+    axis: flatFrame(axis.left, axis.right, Math.min(0, ...tops), Math.max(0, ...bottoms)),
+  };
+}
+
+/** The id of a layout under a point (CSS px) of its frame, or -1: the field's own picking (`idAt`). */
+export function pickAt(layout: LineageLayout, frame: FieldFrame, p: Point): number {
+  const at = fieldAt(frame, p.x, p.y);
+  const inside = at.x >= 0 && at.x <= 1 && Math.abs(at.y) <= 0.5;
+  return inside ? idAt(layout, at.x, at.y) : -1;
+}
+
+/** The band and the id under a point of bands (null: none). */
+export function bandAt(
+  place: FieldPlace,
+  layouts: readonly LineageLayout[],
+  p: Point,
+): { band: number; id: number } | null {
+  for (let band = 0; band < layouts.length; band++) {
+    const frame = place.frames[band];
+    const layout = layouts[band];
+    if (!frame || !layout || p.y < frame.far.top || p.y > frame.far.bottom) continue;
+    const id = pickAt(layout, frame, p);
+    return id >= 0 ? { band, id } : null;
+  }
+  return null;
+}
+
+/** What `Bands.setPointer` takes to lift a band's id (its family drawn in full ink). */
+const LIFT_STRIDE = 1 << 20;
+export const bandLift = (band: number, id: number): number => band * LIFT_STRIDE + id;
+
+/** A WebGL2 picture of layers, or their still. */
+function fieldPicture<P>(
+  canvas: HTMLCanvasElement,
+  layers: readonly Layer[],
+  options: Omit<FieldOptions, "focus" | "threads">,
+  motion: Motion,
+  placeOf: (place: P) => FieldPlace,
+): Picture<P> {
+  return hostPicture<P>(
     canvas,
     {
       attributes: {
@@ -633,11 +779,11 @@ export function createField(canvas: HTMLCanvasElement, layout: LineageLayout, op
         };
         return {
           done: () => programsDone(gl, Object.values(programs)),
-          build: () => createWebgl(gl, programs, layout, { focal, threads }, options),
+          build: () => createWebgl(gl, programs, layers, options, motion, placeOf),
         };
       },
     },
-    (target) => createStill(target, layout, { focal, threads }, options.layer),
+    (target) => createStill(target, layers, placeOf, options),
     options.stepped ?? false,
     options.changed,
   );
@@ -680,16 +826,24 @@ function edgeSets(layout: LineageLayout, every: Int32Array): { kind: number; wei
 /** The most samples the density pass is drawn with (the hairlines' edges smooth, never the pixel grid's steps). */
 const SAMPLES = 4;
 
-function createWebgl(
-  gl: WebGL2RenderingContext,
-  programs: Programs,
-  layout: LineageLayout,
-  marked: Marked,
-  options: FieldOptions,
-): Field {
-  const reduced = options.reduced;
-  const stepped = options.stepped ?? false;
-  const { lines, dots: dotsProgram, quad } = programs;
+/** Instanced curves on the GPU (segments or edges), drawn from instance `point`'s first; `load` gives them other data. */
+interface Curves {
+  vao: WebGLVertexArrayObject;
+  readonly count: number;
+  vertices: number;
+  point(first: number): void;
+  load(next: Float32Array): void;
+}
+
+/** Simplified lines on the GPU: the straight, then the curved. */
+interface Drawn {
+  straight: Curves;
+  curved: Curves;
+}
+
+/** The GPU's means a field draws with: the buffers and vertex arrays it makes (given back when it goes), instanced
+ *  curves and dots, and the count of a frame's work. */
+function gpuKit(gl: WebGL2RenderingContext, programs: Programs) {
   const steps = new Float32Array(STEPS + 1).map((_, i) => i / STEPS);
   const work = { drawCalls: 0, vertices: 0, stillDrawCalls: 0, stillVertices: 0 };
   const count = (vertices: number) => {
@@ -708,14 +862,12 @@ function createWebgl(
     made.arrays.push(v);
     return v;
   };
-
-  /** A vertex array of instanced curves over `data` (segments or edges), from instance `first`; `vertices` along
-   *  each (2: a straight line). `load` gives it other data. */
-  function curves(data: Float32Array, stride: number, vertices = STEPS + 1) {
+  const { lines } = programs;
+  /** A vertex array of instanced curves over `data` (segments or edges); `vertices` along each (2: a straight line). */
+  function curves(data: Float32Array, stride: number, vertices = STEPS + 1): Curves {
     const vao = vertexArray();
     gl.bindVertexArray(vao);
-    const t = buffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, t);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer());
     gl.bufferData(gl.ARRAY_BUFFER, vertices === 2 ? new Float32Array([0, 1]) : steps, gl.STATIC_DRAW);
     const at = gl.getAttribLocation(lines, "a_t");
     gl.enableVertexAttribArray(at);
@@ -725,6 +877,7 @@ function createWebgl(
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     const seg = gl.getAttribLocation(lines, "a_seg");
     const meta = gl.getAttribLocation(lines, "a_meta");
+    let n = data.length / stride;
     const point = (first: number) => {
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, instances);
@@ -736,28 +889,20 @@ function createWebgl(
       gl.vertexAttribDivisor(meta, 1);
     };
     point(0);
-    const set = { vao, count: data.length / stride, point, vertices };
     return {
-      ...set,
+      vao,
+      vertices,
+      point,
       get count() {
-        return set.count;
+        return n;
       },
-      load(next: Float32Array) {
+      load(next) {
         gl.bindBuffer(gl.ARRAY_BUFFER, instances);
         gl.bufferData(gl.ARRAY_BUFFER, next, gl.STATIC_DRAW);
-        set.count = next.length / stride;
+        n = next.length / stride;
       },
     };
   }
-  type Curves = ReturnType<typeof curves>;
-  /** Simplified lines: the straight, then the curved. */
-  const drawn = (parts: Lines) => ({
-    straight: curves(parts.straight, SEGMENT_FLOATS, 2),
-    curved: curves(parts.curved, SEGMENT_FLOATS),
-  });
-  const drawLines = (set: ReturnType<typeof drawn>) => {
-    for (const part of [set.straight, set.curved]) drawCurves(part);
-  };
   const drawCurves = (part: Curves, from = 0, to = part.count) => {
     if (to <= from) return;
     if (from) part.point(from);
@@ -766,65 +911,233 @@ function createWebgl(
     count(part.vertices * (to - from));
     if (from) part.point(0);
   };
-  const everyId = curves(layout.segments, SEGMENT_FLOATS);
-  const all = drawn(layout.lines.all);
-  const threads = drawn(marked.threads);
-  const pulses = drawn(layout.lines.pulses);
-  const journey = marked.focal ? drawn(marked.focal) : null;
-  // The edges by kind and weight, drawn as the gaps are sampled at this size (made again when the sampling changes).
-  const empty = new Float32Array(0);
-  const edgeDraws: { kind: number; weight: number; curves: Curves }[] = [];
-  let sampledAs = "";
-  const loadEdges = () => {
-    const every = fanSampling(layout, frame, dpr);
-    const key = every.join(",");
-    if (key === sampledAs) return;
-    sampledAs = key;
-    const sets = edgeSets(layout, every);
-    sets.forEach((set, i) => {
-      const slot = edgeDraws[i];
-      if (slot) {
-        slot.curves.load(set.data);
-        slot.kind = set.kind;
-        slot.weight = set.weight;
-      } else edgeDraws.push({ kind: set.kind, weight: set.weight, curves: curves(set.data, EDGE_FLOATS) });
-    });
-    for (const slot of edgeDraws.slice(sets.length)) slot.curves.load(empty);
-  };
-  const allEdges = curves(layout.edges, EDGE_FLOATS);
-  const pulseEdges = curves(layout.pulseEdges, EDGE_FLOATS);
-
   const dotArray = (data: Float32Array) => {
     const vao = vertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer());
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    const at = gl.getAttribLocation(dotsProgram, "a_dot");
+    const at = gl.getAttribLocation(programs.dots, "a_dot");
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 3, gl.FLOAT, false, DOT_FLOATS * 4, 0);
     return { vao, count: data.length / DOT_FLOATS };
   };
-  const grains = dotArray(layout.dots);
-  const flares = dotArray(layout.pulseDots);
+  return {
+    work,
+    count,
+    curves,
+    drawCurves,
+    drawn: (parts: Lines): Drawn => ({
+      straight: curves(parts.straight, SEGMENT_FLOATS, 2),
+      curved: curves(parts.curved, SEGMENT_FLOATS),
+    }),
+    drawLines(set: Drawn) {
+      for (const part of [set.straight, set.curved]) drawCurves(part);
+    },
+    dotArray,
+    /** A vertex array of the screen's square (the composite). */
+    square() {
+      const vao = vertexArray();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const at = gl.getAttribLocation(programs.quad, "a_corner");
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      gl.bindVertexArray(null);
+      return vao;
+    },
+    release() {
+      for (const b of made.buffers) gl.deleteBuffer(b);
+      for (const v of made.arrays) gl.deleteVertexArray(v);
+    },
+  };
+}
 
-  const quadVao = vertexArray();
-  gl.bindVertexArray(quadVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const aCorner = gl.getAttribLocation(quad, "a_corner");
-  gl.enableVertexAttribArray(aCorner);
-  gl.vertexAttribPointer(aCorner, 2, gl.FLOAT, false, 0, 0);
-  gl.bindVertexArray(null);
+type Kit = ReturnType<typeof gpuKit>;
 
+/** One layer's lines, edges and grains on the GPU, and its edges as its gaps are sampled at its size (made again when
+ *  the sampling changes). */
+function layerGpu(kit: Kit, { layout, marked }: Layer) {
+  const empty = new Float32Array(0);
+  const edgeDraws: { kind: number; weight: number; curves: Curves }[] = [];
+  let sampledAs = "";
+  return {
+    layout,
+    everyId: kit.curves(layout.segments, SEGMENT_FLOATS),
+    all: kit.drawn(layout.lines.all),
+    threads: kit.drawn(marked.threads),
+    pulses: kit.drawn(layout.lines.pulses),
+    journey: marked.focal ? kit.drawn(marked.focal) : null,
+    allEdges: kit.curves(layout.edges, EDGE_FLOATS),
+    pulseEdges: kit.curves(layout.pulseEdges, EDGE_FLOATS),
+    grains: kit.dotArray(layout.dots),
+    flares: kit.dotArray(layout.pulseDots),
+    edgeDraws,
+    loadEdges(frame: FieldFrame, dpr: number) {
+      const every = fanSampling(layout, frame, dpr);
+      const key = every.join(",");
+      if (key === sampledAs) return;
+      sampledAs = key;
+      const sets = edgeSets(layout, every);
+      sets.forEach((set, i) => {
+        const slot = edgeDraws[i];
+        if (slot) {
+          slot.curves.load(set.data);
+          slot.kind = set.kind;
+          slot.weight = set.weight;
+        } else edgeDraws.push({ kind: set.kind, weight: set.weight, curves: kit.curves(set.data, EDGE_FLOATS) });
+      });
+      for (const slot of edgeDraws.slice(sets.length)) slot.curves.load(empty);
+    },
+  };
+}
+
+type LayerGpu = ReturnType<typeof layerGpu>;
+
+/** The texture the still field is drawn into, at the canvas's size: half floats where the browser can draw into them
+ *  (thousands of faint lines add up without the steps of 8 bits), drawn through a multisampled buffer and resolved
+ *  into it (a context's own antialiasing reaches only the canvas), with its mipmaps (the composite's glow). */
+function stillTarget(gl: WebGL2RenderingContext) {
   const texture = gl.createTexture();
   const framebuffer = gl.createFramebuffer();
-  // The density pass is drawn into a multisampled buffer and resolved into the texture (a context's own antialiasing
-  // reaches only the canvas).
   const sampled = { framebuffer: gl.createFramebuffer(), renderbuffer: gl.createRenderbuffer(), samples: 0, size: "" };
+  const floats =
+    gl.getExtension("EXT_color_buffer_float") !== null || gl.getExtension("EXT_color_buffer_half_float") !== null;
+  const format = floats ? gl.RGBA16F : gl.RGBA8;
+  const samples = (() => {
+    const counts = gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) as Int32Array | null;
+    return Math.max(0, ...[...(counts ?? [])].filter((c) => c <= SAMPLES));
+  })();
+  let bytes = 0;
+  return {
+    texture,
+    bytes: () => bytes,
+    /** Sized to the canvas and bound to be drawn into. */
+    open(width: number, height: number) {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      if (floats) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      bytes = Math.round(width * height * (floats ? 8 : 4) * (4 / 3) + width * height * (floats ? 8 : 4) * samples);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      const size = `${String(width)}x${String(height)}`;
+      if (samples && sampled.size !== size) {
+        gl.bindRenderbuffer(gl.RENDERBUFFER, sampled.renderbuffer);
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, width, height);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, sampled.framebuffer);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, sampled.renderbuffer);
+        sampled.samples = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE ? samples : 0;
+        sampled.size = size;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sampled.samples ? sampled.framebuffer : framebuffer);
+      gl.viewport(0, 0, width, height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    },
+    /** The multisampled drawing resolved into the texture, and its mipmaps made. */
+    close(width: number, height: number) {
+      if (sampled.samples) {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, sampled.framebuffer);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
+        gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    },
+    release() {
+      gl.deleteTexture(texture);
+      gl.deleteFramebuffer(framebuffer);
+      gl.deleteFramebuffer(sampled.framebuffer);
+      gl.deleteRenderbuffer(sampled.renderbuffer);
+    },
+  };
+}
+
+/** A frame's map in device pixels, as the shaders take it (`u_ends`, `u_shape`). */
+interface Mapped {
+  ends: readonly [number, number, number, number];
+  shape: readonly [number, number, number, number];
+}
+
+function mappedOf(frame: FieldFrame, dpr: number): Mapped {
+  const s = shapeOf(frame);
+  return {
+    ends: [frame.far.x * dpr, frame.near.x * dpr, frame.far.bottom * dpr, frame.near.bottom * dpr],
+    shape: [s.farHalf * dpr, s.nearHalf * dpr, s.depth, s.flare],
+  };
+}
+
+const NO_FRAME: FieldFrame = { far: { x: 0, top: 0, bottom: 1 }, near: { x: 1, top: 0, bottom: 1 } };
+
+/** The passes of the travelling light, each an offset across its line (CSS px) and its strength: in the dark a comet
+ *  of light (a core and its glow); in the light a cut of the paper about a bead of deep ink. */
+const LIGHT_PASSES: Record<"dark" | "light", { cut: [number, number][]; core: [number, number][] }> = {
+  dark: {
+    cut: [
+      [-1.2, 0.32],
+      [1.2, 0.32],
+      [-2.6, 0.1],
+      [2.6, 0.1],
+    ],
+    core: [[0, 0.95]],
+  },
+  light: {
+    cut: [
+      [-2.5, 0.55],
+      [-1.5, 0.85],
+      [1.5, 0.85],
+      [2.5, 0.55],
+    ],
+    core: [
+      [-0.4, 0.95],
+      [0.4, 0.95],
+    ],
+  },
+};
+
+/** The composite's uniforms that are the theme's (`paletteOf`) and the history hue the pointer's light draws toward. */
+function compositeInks(gl: WebGL2RenderingContext, qu: (name: string) => WebGLUniformLocation | null, inks: Inks) {
+  const palette = paletteOf(inks);
+  gl.uniform3f(qu("u_tint"), ...inks.history);
+  gl.uniform3f(qu("u_glow"), ...palette.glow);
+  gl.uniform3f(qu("u_deep"), ...palette.deep);
+  gl.uniform1f(qu("u_gain"), palette.gain);
+  gl.uniform1f(qu("u_dark"), inks.dark ? 1 : 0);
+  gl.uniform1f(qu("u_bloom"), palette.bloom);
+  gl.uniform1f(qu("u_cap"), palette.cap);
+}
+
+/** The id of a lift (`bandLift`): its layer and the id in it. */
+const liftParts = (lift: number) => ({ layer: Math.floor(lift / LIFT_STRIDE), id: lift % LIFT_STRIDE });
+
+function createWebgl<P>(
+  gl: WebGL2RenderingContext,
+  programs: Programs,
+  specs: readonly Layer[],
+  options: Omit<FieldOptions, "focus" | "threads">,
+  motion: Motion,
+  placeOf: (place: P) => FieldPlace,
+): Picture<P> {
+  const reduced = options.reduced;
+  const stepped = options.stepped ?? false;
+  const { lines, dots: dotsProgram, quad } = programs;
+  const kit = gpuKit(gl, programs);
+  const work = kit.work;
+  const layers = specs.map((spec) => layerGpu(kit, spec));
+  const quadVao = kit.square();
+  const target = stillTarget(gl);
   let dpr = 1;
   let width = 1;
   let height = 1;
-  let frame: FieldFrame = { far: { x: 0, top: 0, bottom: 1 }, near: { x: 1, top: 0, bottom: 1 } };
+  let place: FieldPlace = { frames: [], axis: NO_FRAME };
+  let maps: Mapped[] = [];
+  let axisMap = mappedOf(NO_FRAME, 1);
   let inks: Inks = LIGHT_INKS;
   let dirty = true;
   let pointer: Point | null = null;
@@ -834,43 +1147,25 @@ function createWebgl(
   let start = -1;
   let ended = false;
   let revealed = false;
+  let shownOnce = false;
   const times = { frames: 0, frameMs: 0, drawMs: 0, last: 0 };
   const lu = uniformsOf(gl, lines);
   const du = uniformsOf(gl, dotsProgram);
   const qu = uniformsOf(gl, quad);
-  // A still field of half floats where the browser can draw into them: thousands of faint lines add up without the
-  // steps of 8 bits.
-  const floats =
-    gl.getExtension("EXT_color_buffer_float") !== null || gl.getExtension("EXT_color_buffer_half_float") !== null;
-  const format = floats ? gl.RGBA16F : gl.RGBA8;
-  const samples = (() => {
-    const counts = gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) as Int32Array | null;
-    return Math.max(0, ...[...(counts ?? [])].filter((c) => c <= SAMPLES));
-  })();
-  let textureBytes = 0;
-
-  /** The frame's map in device pixels, for the shaders. */
-  const shape = () => {
-    const s = shapeOf(frame);
-    return {
-      ends: [frame.far.x * dpr, frame.near.x * dpr, frame.far.bottom * dpr, frame.near.bottom * dpr] as const,
-      shape: [s.farHalf * dpr, s.nearHalf * dpr, s.depth, s.flare] as const,
-    };
-  };
-  let mapped = shape();
-  const setPlace = (at: (name: string) => WebGLUniformLocation | null) => {
-    gl.uniform4f(at("u_ends"), ...mapped.ends);
-    gl.uniform4f(at("u_shape"), ...mapped.shape);
+  const setPlace = (at: (name: string) => WebGLUniformLocation | null, map: Mapped) => {
+    gl.uniform4f(at("u_ends"), ...map.ends);
+    gl.uniform4f(at("u_shape"), ...map.shape);
   };
 
   function applyLines(
     colour: [number, number, number, number],
     mode: { pulse?: boolean; still?: boolean; edges?: boolean; kind?: number; phase?: number },
     time: number,
+    at: { map: Mapped; eras: number },
     offset = 0,
   ) {
     gl.useProgram(lines);
-    setPlace(lu);
+    setPlace(lu, at.map);
     gl.uniform2f(lu("u_res"), width, height);
     gl.uniform1f(lu("u_offset"), offset);
     gl.uniform4f(lu("u_colour"), ...colour);
@@ -883,150 +1178,132 @@ function createWebgl(
     gl.uniform1f(lu("u_edges"), mode.edges ? 1 : 0);
     gl.uniform1f(lu("u_kind"), mode.kind ?? -1);
     gl.uniform1f(lu("u_phase"), mode.phase ?? -1);
-    gl.uniform1f(lu("u_eras"), layout.eras);
+    gl.uniform1f(lu("u_eras"), at.eras);
   }
 
-  function applyDots(colour: [number, number, number, number], flare: boolean, time: number) {
+  function applyDots(colour: [number, number, number, number], flare: boolean, time: number, i: number) {
+    const layout = specs[i]?.layout;
     gl.useProgram(dotsProgram);
-    setPlace(du);
+    setPlace(du, maps[i] ?? axisMap);
     gl.uniform2f(du("u_res"), width, height);
     gl.uniform1f(du("u_size"), 2 * dpr);
     gl.uniform1f(du("u_time"), time);
     gl.uniform1f(du("u_flare"), flare ? 1 : 0);
     // How many grains deep a column of new versions lies at the near end: the ids' spacing against a grain's size.
-    gl.uniform1f(du("u_crowd"), (2 * dpr) / Math.max(0.05, spreadOf(frame, dpr) / layout.widest));
+    const spread = spreadOf(place.frames[i] ?? NO_FRAME, dpr);
+    gl.uniform1f(du("u_crowd"), (2 * dpr) / Math.max(0.05, spread / (layout?.widest ?? 1)));
     gl.uniform4f(du("u_colour"), ...colour);
   }
 
-  /** The texture of the still field (and its multisampled buffer) at the canvas's size. */
-  function sizeTexture() {
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    if (floats) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
-    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    textureBytes = Math.round(
-      width * height * (floats ? 8 : 4) * (4 / 3) + width * height * (floats ? 8 : 4) * samples,
-    );
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-    const size = `${String(width)}x${String(height)}`;
-    if (samples && sampled.size !== size) {
-      gl.bindRenderbuffer(gl.RENDERBUFFER, sampled.renderbuffer);
-      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, width, height);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, sampled.framebuffer);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, sampled.renderbuffer);
-      sampled.samples = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE ? samples : 0;
-      sampled.size = size;
-    }
-  }
-
   /** A stroke of the still field: its margin of paper cleared, then its hairlines added. */
-  function stroke(set: ReturnType<typeof drawn>, s: Stroke) {
+  function stroke(set: Drawn, s: Stroke, at: { map: Mapped; eras: number }) {
     if (s.halo.length) {
       gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
       for (const offset of s.halo) {
-        applyLines([0, 0, 0, s.clear], {}, 0, offset);
-        drawLines(set);
+        applyLines([0, 0, 0, s.clear], {}, 0, at, offset);
+        kit.drawLines(set);
       }
     }
     gl.blendFunc(gl.ONE, gl.ONE);
     for (const offset of s.offsets) {
-      applyLines([...s.rgb, s.alpha], {}, 0, offset);
-      drawLines(set);
+      applyLines([...s.rgb, s.alpha], {}, 0, at, offset);
+      kit.drawLines(set);
     }
+  }
+
+  /** One layer's density: every id's line, its strong threads and journey, its edges and its grains. */
+  function stillLayer(layer: LayerGpu, i: number) {
+    const frame = place.frames[i] ?? NO_FRAME;
+    const at = { map: maps[i] ?? axisMap, eras: layer.layout.eras };
+    const a = lineAlpha(layer.layout, spreadOf(frame, dpr));
+    const palette = paletteOf(inks);
+    applyLines([...palette.line, a], { still: true }, 0, at);
+    kit.drawLines(layer.all);
+    // The strong threads, then the journey this visit follows, the strongest of all.
+    const strokes = strokesOf(inks, dpr);
+    stroke(layer.threads, strokes.thread, at);
+    if (layer.journey) stroke(layer.journey, strokes.journey, at);
+    for (const set of layer.edgeDraws) {
+      applyLines([...(set.kind ? inks.event : inks.history), set.weight], { edges: true }, 0, at);
+      kit.drawCurves(set.curves);
+    }
+    applyDots([...palette.dots, palette.dotAlpha], false, 0, i);
+    gl.bindVertexArray(layer.grains.vao);
+    gl.drawArrays(gl.POINTS, 0, layer.grains.count);
+    kit.count(layer.grains.count);
   }
 
   /** The still field, into the texture, with its mipmaps (the composite's glow). */
   function drawStill() {
     const before = { ...work };
-    loadEdges();
-    sizeTexture();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, sampled.samples ? sampled.framebuffer : framebuffer);
-    gl.viewport(0, 0, width, height);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    layers.forEach((layer, i) => {
+      layer.loadEdges(place.frames[i] ?? NO_FRAME, dpr);
+    });
+    target.open(width, height);
     // Density: everything is added up here (the composite maps it to ink).
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
-    const a = lineAlpha(layout, spreadOf(frame, dpr));
-    const palette = paletteOf(inks);
-    applyLines([...palette.line, a], { still: true }, 0);
-    drawLines(all);
-    // The strong threads, then the journey this visit follows, the strongest of all.
-    const strokes = strokesOf(inks, dpr);
-    stroke(threads, strokes.thread);
-    if (journey) stroke(journey, strokes.journey);
-    for (const set of edgeDraws) {
-      applyLines([...(set.kind ? inks.event : inks.history), set.weight], { edges: true }, 0);
-      drawCurves(set.curves);
-    }
-    applyDots([...palette.dots, palette.dotAlpha], false, 0);
-    gl.bindVertexArray(grains.vao);
-    gl.drawArrays(gl.POINTS, 0, grains.count);
-    count(grains.count);
-    if (sampled.samples) {
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, sampled.framebuffer);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
-      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    layers.forEach(stillLayer);
+    target.close(width, height);
     work.stillDrawCalls = work.drawCalls - before.drawCalls;
     work.stillVertices = work.vertices - before.vertices;
     dirty = false;
   }
 
-  /** The travelling light: in the dark a comet of light added to the field; in the light a cut of the paper along the
-   *  line with a bead of deep ink in it (the event hue along an edge), and the grains it passes flaring. */
-  function drawLight(seconds: number, light: number) {
+  /** The travelling light of one layer: in the dark a comet of light added to the field; in the light a cut of the
+   *  paper along the line with a bead of deep ink in it (the event hue along an edge), and the grains it passes
+   *  flaring. */
+  function drawLight(layer: LayerGpu, i: number, seconds: number, light: number) {
     const palette = paletteOf(inks);
-    const cut: [number, number][] = inks.dark
-      ? [
-          [-1.2, 0.32],
-          [1.2, 0.32],
-          [-2.6, 0.1],
-          [2.6, 0.1],
-        ]
-      : [
-          [-2.5, 0.55],
-          [-1.5, 0.85],
-          [1.5, 0.85],
-          [2.5, 0.55],
-        ];
-    const core: [number, number][] = inks.dark
-      ? [[0, 0.95]]
-      : [
-          [-0.4, 0.95],
-          [0.4, 0.95],
-        ];
+    const at = { map: maps[i] ?? axisMap, eras: layer.layout.eras };
+    const { cut, core } = inks.dark ? LIGHT_PASSES.dark : LIGHT_PASSES.light;
     // The journey of this visit carries the first light: its head leaves the far end as the light fades in.
     const startAt = (REVEAL_MS * LIGHT_FROM) / 1000;
     const journeyPhase = (speed: number) => (((0.16 - startAt * speed) % 1) + 1) % 1;
     const passes = (offsets: [number, number][], rgb: Rgb, edgeRgb: Rgb) => {
       for (const [offset, alpha] of offsets) {
-        applyLines([...rgb, alpha * light], { pulse: true }, seconds, offset * dpr);
-        drawLines(pulses);
-        if (journey) {
-          applyLines([...rgb, alpha * light], { pulse: true, phase: journeyPhase(0.05) }, seconds, offset * dpr);
-          drawLines(journey);
+        applyLines([...rgb, alpha * light], { pulse: true }, seconds, at, offset * dpr);
+        kit.drawLines(layer.pulses);
+        if (layer.journey) {
+          applyLines([...rgb, alpha * light], { pulse: true, phase: journeyPhase(0.05) }, seconds, at, offset * dpr);
+          kit.drawLines(layer.journey);
         }
-        applyLines([...edgeRgb, alpha * light], { pulse: true, edges: true }, seconds, offset * dpr);
-        drawCurves(pulseEdges);
+        applyLines([...edgeRgb, alpha * light], { pulse: true, edges: true }, seconds, at, offset * dpr);
+        kit.drawCurves(layer.pulseEdges);
       }
     };
     if (inks.dark) gl.blendFunc(gl.ONE, gl.ONE);
     else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     passes(cut, palette.halo, inks.dark ? inks.event : palette.halo);
     passes(core, palette.core, inks.event);
-    applyDots([...(inks.dark ? palette.core : inks.history), 0.9 * light], true, seconds);
-    gl.bindVertexArray(flares.vao);
-    gl.drawArrays(gl.POINTS, 0, flares.count);
-    count(flares.count);
+    applyDots([...(inks.dark ? palette.core : inks.history), 0.9 * light], true, seconds, i);
+    gl.bindVertexArray(layer.flares.vao);
+    gl.drawArrays(gl.POINTS, 0, layer.flares.count);
+    kit.count(layer.flares.count);
+  }
+
+  /** The composite: the still field mapped into ink (light) or light (dark), revealed along the shared time axis up
+   *  to `reveal`, brightened near the pointer. */
+  function composite(reveal: number, eased: number) {
+    gl.viewport(0, 0, width, height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    if (inks.dark) gl.blendFunc(gl.ONE, gl.ONE);
+    else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(quad);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, target.texture);
+    gl.uniform1i(qu("u_field"), 0);
+    gl.uniform2f(qu("u_res"), width, height);
+    setPlace(qu, axisMap);
+    gl.uniform1f(qu("u_reveal"), reveal >= 1 ? 2 : -0.06 + 1.12 * eased);
+    gl.uniform3f(qu("u_pointer"), (pointer?.x ?? 0) * dpr, (pointer?.y ?? 0) * dpr, pointer ? 1 : 0);
+    gl.uniform1f(qu("u_radius"), 170 * dpr);
+    compositeInks(gl, qu, inks);
+    gl.bindVertexArray(quadVao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    kit.count(4);
   }
 
   /** One frame at `elapsed` ms since the field began. */
@@ -1040,67 +1317,56 @@ function createWebgl(
       work.stillDrawCalls = 0;
       work.stillVertices = 0;
     }
-    const shown = reduced ? REVEAL_MS : elapsed;
-    const reveal = Math.min(1, shown / REVEAL_MS);
-    const eased = 1 - (1 - reveal) ** 3;
-    const seconds = elapsed / 1000;
-    gl.viewport(0, 0, width, height);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.enable(gl.BLEND);
-    if (inks.dark) gl.blendFunc(gl.ONE, gl.ONE);
-    else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(quad);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.uniform1i(qu("u_field"), 0);
-    gl.uniform2f(qu("u_res"), width, height);
-    setPlace(qu);
-    gl.uniform1f(qu("u_reveal"), reveal >= 1 ? 2 : -0.06 + 1.12 * eased);
-    gl.uniform3f(qu("u_pointer"), (pointer?.x ?? 0) * dpr, (pointer?.y ?? 0) * dpr, pointer ? 1 : 0);
-    gl.uniform1f(qu("u_radius"), 170 * dpr);
-    const palette = paletteOf(inks);
-    gl.uniform3f(qu("u_tint"), ...inks.history);
-    gl.uniform3f(qu("u_glow"), ...palette.glow);
-    gl.uniform3f(qu("u_deep"), ...palette.deep);
-    gl.uniform1f(qu("u_gain"), palette.gain);
-    gl.uniform1f(qu("u_dark"), inks.dark ? 1 : 0);
-    gl.uniform1f(qu("u_bloom"), palette.bloom);
-    gl.uniform1f(qu("u_cap"), palette.cap);
-    gl.bindVertexArray(quadVao);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    count(4);
-    const light = reduced ? 0 : Math.min(1, Math.max(0, (shown - REVEAL_MS * LIGHT_FROM) / LIGHT_IN_MS));
-    if (light > 0) drawLight(seconds, light);
-    if (lift >= 0 && !reduced) drawLift(palette.lift);
+    const shown = reduced ? motion.revealMs : elapsed;
+    const reveal = Math.min(1, shown / motion.revealMs);
+    composite(reveal, 1 - (1 - reveal) ** 3);
+    const light =
+      reduced || !motion.light ? 0 : Math.min(1, Math.max(0, (shown - REVEAL_MS * LIGHT_FROM) / LIGHT_IN_MS));
+    if (light > 0)
+      layers.forEach((layer, i) => {
+        drawLight(layer, i, elapsed / 1000, light);
+      });
+    if (lift >= 0 && !reduced) drawLift(paletteOf(inks).lift);
     gl.bindVertexArray(null);
     // The axis's words, on the field's clock (each moment on the development clock; else until all are shown).
     if (stepped || !revealed) {
-      revealWords(options.layer, reduced ? null : shown);
-      revealed = reduced || shown > REVEAL_MS + WORD_IN_MS;
+      revealWords(options.layer, reduced ? null : shown, motion.revealMs);
+      revealed = reduced || shown > motion.revealMs + WORD_IN_MS;
     }
     times.drawMs += performance.now() - t0;
     times.frames++;
+    if (!shownOnce) {
+      shownOnce = true;
+      options.painted?.();
+    }
   }
 
   /** The family under the pointer, lifted: its lines in full ink, each of its edges in the hue of its kind. */
   function drawLift(ink: Rgb) {
-    const first = layout.familyOf[2 * lift] ?? lift;
-    const last = layout.familyOf[2 * lift + 1] ?? lift;
+    const { layer: i, id } = liftParts(lift);
+    const layer = layers[i];
+    if (!layer) return;
+    const { layout } = layer;
+    const at = { map: maps[i] ?? axisMap, eras: layout.eras };
+    const first = layout.familyOf[2 * id] ?? id;
+    const last = layout.familyOf[2 * id + 1] ?? id;
     const s0 = layout.segmentStart[first] ?? 0;
     const s1 = layout.segmentStart[last + 1] ?? 0;
     const e0 = layout.edgeStart[first] ?? 0;
     const e1 = layout.edgeStart[last + 1] ?? 0;
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const offset of [-0.6 * dpr, 0, 0.6 * dpr]) {
-      applyLines([...ink, 1], {}, 0, offset);
-      drawCurves(everyId, s0, s1);
-      applyLines([...inks.history, 1], { edges: true, kind: 0 }, 0, offset);
-      drawCurves(allEdges, e0, e1);
-      applyLines([...inks.event, 1], { edges: true, kind: 1 }, 0, offset);
-      drawCurves(allEdges, e0, e1);
+      applyLines([...ink, 1], {}, 0, at, offset);
+      kit.drawCurves(layer.everyId, s0, s1);
+      applyLines([...inks.history, 1], { edges: true, kind: 0 }, 0, at, offset);
+      kit.drawCurves(layer.allEdges, e0, e1);
+      applyLines([...inks.event, 1], { edges: true, kind: 1 }, 0, at, offset);
+      kit.drawCurves(layer.allEdges, e0, e1);
     }
   }
+
+  /** Whether the field still moves on its own at `elapsed` (its light, or its reveal not yet ended). */
+  const moves = (elapsed: number) => motion.light || elapsed < motion.revealMs + WORD_IN_MS;
 
   function loop(now: number) {
     raf = 0;
@@ -1108,7 +1374,7 @@ function createWebgl(
     if (times.last) times.frameMs += now - times.last;
     times.last = now;
     draw(now - start);
-    if (running && !reduced) raf = requestAnimationFrame(loop);
+    if (running && !reduced && moves(now - start)) raf = requestAnimationFrame(loop);
   }
 
   function request() {
@@ -1120,7 +1386,7 @@ function createWebgl(
     mode: "webgl2",
     element: gl.canvas as HTMLCanvasElement,
     moving: !reduced,
-    resize(w, h, f) {
+    resize(w, h, p) {
       const size = devicePixels(w, h);
       dpr = size.dpr;
       width = size.width;
@@ -1128,8 +1394,9 @@ function createWebgl(
       const canvas = gl.canvas as HTMLCanvasElement;
       canvas.width = width;
       canvas.height = height;
-      frame = f;
-      mapped = shape();
+      place = placeOf(p);
+      maps = place.frames.map((f) => mappedOf(f, dpr));
+      axisMap = mappedOf(place.axis, dpr);
       dirty = true;
       request();
     },
@@ -1162,7 +1429,7 @@ function createWebgl(
       };
     },
     work(): FieldWork {
-      return { ...work, texture: { width, height, bytes: textureBytes } };
+      return { ...work, texture: { width, height, bytes: target.bytes() } };
     },
     drawAt(seconds) {
       draw(seconds * 1000);
@@ -1174,38 +1441,44 @@ function createWebgl(
       raf = 0;
       // What was made on the context is given back at once (a page that remakes its picture holds no texture of the
       // last one until the browser collects it); the context itself is kept.
-      for (const b of made.buffers) gl.deleteBuffer(b);
-      for (const v of made.arrays) gl.deleteVertexArray(v);
-      gl.deleteTexture(texture);
-      gl.deleteFramebuffer(framebuffer);
-      gl.deleteFramebuffer(sampled.framebuffer);
-      gl.deleteRenderbuffer(sampled.renderbuffer);
+      kit.release();
+      target.release();
     },
   };
 }
 
 /** The most pixels the 2D still's density holds (a field larger than this on the screen is drawn at fewer and scaled). */
 const STILL_PIXELS = 1_600_000;
+/** The resolution of the still's first, coarse drawing, against its own: a whole picture within a third of the time,
+ *  refined in place when the drawing at its own resolution is done. */
+const COARSE = 1 / 3;
+
+/** A layer placed in its frame, as the still draws it. */
+interface Placed extends Layer {
+  frame: FieldFrame;
+}
 
 /** The still field on a 2D canvas (without WebGL2, or where WebGL draws in software): the same lines, strokes, edges
  *  and grains as the WebGL still, added up as density in floats on the CPU (`lib/hero/density.ts`) and written once,
  *  mapped as the composite maps it (1 − e^−density, the same ramp and bloom), so that its dense core keeps its lines;
  *  the fans laid over the field in the event hue after it, so that they keep their hue in the dense core. Drawn in
- *  slices of a few milliseconds one a frame, so that no long task holds the page. On a device of four cores or fewer,
- *  1,500 of the lines (an even share of them). No light, no lift; the axis's words are shown at once. */
-function createStill(canvas: HTMLCanvasElement, layout: LineageLayout, marked: Marked, layer?: HTMLElement): Field {
+ *  slices of a few milliseconds one a frame, so that no long task holds the page: first the whole field coarsely (at
+ *  `COARSE` of its resolution), then again at its own, in place. On a device of four cores or fewer, 1,500 of the
+ *  lines of each layer (an even share of them). No light, no lift; the axis's words are shown with the first pixels. */
+function createStill<P>(
+  canvas: HTMLCanvasElement,
+  layers: readonly Layer[],
+  placeOf: (place: P) => FieldPlace,
+  options: Pick<FieldOptions, "layer" | "painted">,
+): Picture<P> {
   const context = stillContext(canvas);
   let job = 0;
   let painted = 0;
   let ended = false;
-  let size: { w: number; h: number; frame: FieldFrame } = {
-    w: 1,
-    h: 1,
-    frame: { far: { x: 0, top: 0, bottom: 1 }, near: { x: 1, top: 0, bottom: 1 } },
-  };
+  let firstPixels = false;
+  let size: { w: number; h: number; place: FieldPlace } = { w: 1, h: 1, place: { frames: [], axis: NO_FRAME } };
   let inks: Inks = LIGHT_INKS;
   const slow = typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 4;
-  const share = slow ? Math.min(1, 1500 / Math.max(1, layout.shown)) : 1;
   function paint() {
     if (!context || ended) return;
     if (job) cancelAnimationFrame(job);
@@ -1215,19 +1488,35 @@ function createStill(canvas: HTMLCanvasElement, layout: LineageLayout, marked: M
     canvas.height = height;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, width, height);
-    revealWords(layer, null);
-    const work = stillWork(layout, marked, size.frame, dpr, inks, share);
+    const placed = layers.flatMap((layer, i) => {
+      const frame = size.place.frames[i];
+      return frame ? [{ ...layer, frame }] : [];
+    });
+    const share = (layout: LineageLayout) => (slow ? Math.min(1, 1500 / Math.max(1, layout.shown)) : 1);
+    const passes = [stillWork(placed, dpr, inks, { share, scale: COARSE }), stillWork(placed, dpr, inks, { share })];
+    let pass = 0;
+    let drawn: Rect | null = null;
     const step = () => {
       job = 0;
       if (ended) return;
       const began = performance.now();
+      const work = passes[pass];
+      if (!work) return;
       while (performance.now() - began < 6) if (work.next()) break;
       if (!work.done()) {
         job = requestAnimationFrame(step);
         return;
       }
-      work.put(context);
-      painted++;
+      if (drawn) context.clearRect(drawn.x, drawn.y, drawn.width, drawn.height);
+      drawn = work.put(context);
+      if (!firstPixels) {
+        firstPixels = true;
+        revealWords(options.layer, null);
+        options.painted?.();
+      }
+      pass++;
+      if (pass < passes.length) job = requestAnimationFrame(step);
+      else painted++;
     };
     job = requestAnimationFrame(step);
   }
@@ -1235,8 +1524,8 @@ function createStill(canvas: HTMLCanvasElement, layout: LineageLayout, marked: M
     mode: "canvas2d",
     element: canvas,
     moving: false,
-    resize(w, h, frame) {
-      size = { w, h, frame };
+    resize(w, h, p) {
+      size = { w, h, place: placeOf(p) };
       paint();
     },
     setColours(c) {
@@ -1257,38 +1546,146 @@ function createStill(canvas: HTMLCanvasElement, layout: LineageLayout, marked: M
   };
 }
 
+/** A box of the canvas in device px. */
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** How a still is drawn: the share of each layout's lines drawn (`share`), its resolution against the canvas's
+ *  (`scale`), its tone ("field": the density mapped as the home maps it; "context": every line one hairline of the
+ *  context ink at one weight), and ids drawn as the strongest thread (3 px of ink with a margin of the paper). */
+interface StillHow {
+  share: (layout: LineageLayout) => number;
+  scale?: number;
+  tone?: "field" | "context";
+  strong?: Lines | null;
+}
+
 /** The work of one still, as small steps (`next`, true when a step has filled its slice): the lines, strokes, edges and
- *  grains added to the density in chunks, then its rows mapped into the canvas's pixels; `put` writes them. */
+ *  grains of every layer added to one density in chunks, then its rows mapped into the canvas's pixels; `put` writes
+ *  them (and returns the box written), `image` gives them to be written otherwise. */
 function stillWork(
-  layout: LineageLayout,
-  marked: Marked,
-  frame: FieldFrame,
+  placed: readonly Placed[],
   canvasDpr: number,
   inks: Inks,
-  share: number,
-): { next(): boolean; done(): boolean; put(context: CanvasRenderingContext2D): void } {
-  const place = placer(frame);
+  how: StillHow,
+): {
+  next(): boolean;
+  done(): boolean;
+  put(context: CanvasRenderingContext2D): Rect;
+  image(): { data: ImageData; left: number; top: number; scale: number };
+} {
   const palette = paletteOf(inks);
-  const { farHalf, nearHalf, depth, flare } = shapeOf(frame);
+  const tone = how.tone ?? "field";
+  // The box of every layer in CSS px, with a margin for the strokes and the bloom.
+  const frames = placed.map((p) => p.frame);
+  const box = {
+    left: Math.min(...frames.map((f) => Math.min(f.far.x, f.near.x))),
+    top: Math.min(...frames.map((f) => Math.min(f.far.top, f.near.top))),
+    right: Math.max(...frames.map((f) => Math.max(f.far.x, f.near.x))),
+    bottom: Math.max(...frames.map((f) => Math.max(f.far.bottom, f.near.bottom))),
+  };
   // The density is held at the canvas's pixels, or at fewer where the field would take more than `STILL_PIXELS` of
   // them (a large screen of two device pixels to the CSS pixel), and drawn scaled.
-  const css = {
-    width: Math.abs(frame.near.x - frame.far.x) + 24,
-    height: Math.max(frame.far.bottom, frame.near.bottom) - Math.min(frame.far.top, frame.near.top) + 24,
-  };
-  const dpr = Math.min(canvasDpr, Math.sqrt(STILL_PIXELS / Math.max(1, css.width * css.height)));
-  // The box of the field in device px (with a margin for the strokes and the bloom).
+  const area = Math.max(1, (box.right - box.left + 24) * (box.bottom - box.top + 24));
+  const dpr = Math.min(canvasDpr, Math.sqrt(STILL_PIXELS / area)) * (how.scale ?? 1);
   const margin = 12 * dpr;
-  const left = Math.floor(Math.min(frame.far.x, frame.near.x) * dpr - margin);
-  const top = Math.floor(Math.min(frame.far.top, frame.near.top) * dpr - margin);
-  const right = Math.ceil(Math.max(frame.far.x, frame.near.x) * dpr + margin);
-  const bottom = Math.ceil(Math.max(frame.far.bottom, frame.near.bottom) * dpr + margin);
-  const field = density(left, top, right - left, bottom - top);
-  const fans = density(left, top, right - left, bottom - top);
-  const base = lineAlpha(layout, spreadOf(frame, dpr));
+  const left = Math.floor(box.left * dpr - margin);
+  const top = Math.floor(box.top * dpr - margin);
+  const field = density(
+    left,
+    top,
+    Math.ceil(box.right * dpr + margin) - left,
+    Math.ceil(box.bottom * dpr + margin) - top,
+  );
+  const fans = density(field.left, field.top, field.width, field.height);
+  const tasks: (() => void)[] = [];
+  for (const layer of placed) layerTasks(tasks, layer, { field, fans }, { dpr, inks, palette, how, tone });
+  const map: ToneMap =
+    tone === "context"
+      ? { dark: false, gain: 3, cap: 1, deep: palette.deep, glow: palette.glow, bloom: 0 }
+      : {
+          dark: inks.dark,
+          gain: palette.gain,
+          cap: palette.cap,
+          deep: palette.deep,
+          glow: palette.glow,
+          bloom: palette.bloom,
+        };
+  const fanMap: ToneMap = { ...map, dark: false, cap: 0.85, bloom: 0 };
+  const image = new ImageData(field.width, field.height);
+  const glow = { near: blurred(field, 6), wide: blurred(field, 22) };
+  // The glow summed, then the rows mapped, in bands small enough for a slice.
+  if (map.bloom)
+    for (let y = 0; y < field.height; y += 64) {
+      const from = y;
+      tasks.push(() => {
+        glow.near.add(from, from + 64);
+        glow.wide.add(from, from + 64);
+      });
+    }
+  for (let y = 0; y < field.height; y += 16) {
+    const from = y;
+    tasks.push(() => {
+      writeRows(field, map, image.data, [from, from + 16], glow, { density: fans, map: fanMap });
+    });
+  }
+  let next = 0;
+  const scale = canvasDpr / dpr;
+  return {
+    next() {
+      tasks[next]?.();
+      next++;
+      return next >= tasks.length;
+    },
+    done: () => next >= tasks.length,
+    put(context) {
+      if (dpr === canvasDpr) {
+        context.putImageData(image, field.left, field.top);
+        return { x: field.left, y: field.top, width: field.width, height: field.height };
+      }
+      const held = document.createElement("canvas");
+      held.width = field.width;
+      held.height = field.height;
+      held.getContext("2d")?.putImageData(image, 0, 0);
+      const rect = {
+        x: Math.floor(field.left * scale),
+        y: Math.floor(field.top * scale),
+        width: Math.ceil(field.width * scale) + 1,
+        height: Math.ceil(field.height * scale) + 1,
+      };
+      context.drawImage(held, field.left * scale, field.top * scale, field.width * scale, field.height * scale);
+      return rect;
+    },
+    image: () => ({ data: image, left: field.left, top: field.top, scale }),
+  };
+}
+
+/** The tasks that add one layer to a still's densities: every id's line (each of its own weight and era as the
+ *  shader gives it, or every one alike in the context's tone), the strong threads, the journey and the strongest
+ *  ids (their paper cleared, then their hairlines), the edges (the fans laid over the field) and the grains. */
+function layerTasks(
+  tasks: (() => void)[],
+  { layout, marked, frame }: Placed,
+  { field, fans }: { field: Density; fans: Density },
+  {
+    dpr,
+    inks,
+    palette,
+    how,
+    tone,
+  }: { dpr: number; inks: Inks; palette: ReturnType<typeof paletteOf>; how: StillHow; tone: "field" | "context" },
+): void {
+  const place = placer(frame);
+  const { farHalf, nearHalf, depth, flare } = shapeOf(frame);
+  const base = tone === "context" ? 1 : lineAlpha(layout, spreadOf(frame, dpr));
   const strokes = strokesOf(inks, dpr);
   const every = fanSampling(layout, frame, dpr);
   const eras = layout.eras;
+  const share = how.share(layout);
   /** A curve of the field as the shaders draw it (x along, y by a smooth step), its points in device px. */
   const trace = (data: Float32Array, o: number, offset: number, draw: (a: Point, b: Point, x: number) => void) => {
     const x0 = data[o] ?? 0;
@@ -1305,8 +1702,7 @@ function stillWork(
       last = at;
     }
   };
-  /** Rows of a set of segments or edges, drawn by `each`. */
-  const tasks: (() => void)[] = [];
+  /** Rows of a set of segments or edges, drawn by `each`, 120 a task. */
   const rowsOf = (data: Float32Array, stride: number, each: (o: number) => void) => {
     const rows = data.length / stride;
     for (let r = 0; r < rows; r += 120) {
@@ -1316,26 +1712,26 @@ function stillWork(
       });
     }
   };
-  // Every id's line, each of its own weight and era as the shader gives it.
   for (const data of [layout.lines.all.straight, layout.lines.all.curved])
     rowsOf(data, SEGMENT_FLOATS, (o) => {
       const meta = data[o + 5] ?? 0;
       const phase = meta - Math.floor(meta);
       if (share < 1 && (phase * 7.77) % 1 > share) return;
       const era = eras > 1 ? Math.floor(meta) / (eras - 1) : 0;
-      const weight = palette.fibre[0] + palette.fibre[1] * ((phase * 13.731) % 1) ** palette.fibre[2];
-      const rgb = mixed(palette.line, palette.young, era);
+      const weight =
+        tone === "context" ? 1 : palette.fibre[0] + palette.fibre[1] * ((phase * 13.731) % 1) ** palette.fibre[2];
+      const rgb = tone === "context" ? inks.context : mixed(palette.line, palette.young, era);
       const fade = data[o + 4] ?? 0;
       trace(data, o, 0, (p, q, x) => {
         const s = screenShare(Math.min(1, Math.max(0, x)), depth);
         const scale = (farHalf + (nearHalf - farHalf) * Math.max(0, s) ** flare) / nearHalf;
         const u = (x - (data[o] ?? 0)) / Math.max(1e-6, (data[o + 2] ?? 0) - (data[o] ?? 0));
         const faded = fade === 1 ? u : fade === 2 ? 1 - u : 1;
-        const a = base * weight * (1 - 0.38 * era) * scale * (palette.fibre[3] + (1 - palette.fibre[3]) * x) * faded;
-        line(field, p, q, rgb, a);
+        const kept =
+          tone === "context" ? 1 : (1 - 0.38 * era) * scale * (palette.fibre[3] + (1 - palette.fibre[3]) * x);
+        line(field, p, q, rgb, base * weight * kept * faded);
       });
     });
-  // The strong threads and the journey of the visit: their paper cleared, then their hairlines.
   const strokeOf = (set: Lines, s: Stroke) => {
     for (const data of [set.straight, set.curved]) {
       for (const offset of s.halo)
@@ -1354,11 +1750,12 @@ function stillWork(
   };
   strokeOf(marked.threads, strokes.thread);
   if (marked.focal) strokeOf(marked.focal, strokes.journey);
+  if (how.strong) strokeOf(how.strong, strokes.strong);
+  if (tone === "context") return;
   // The edges: one id continued by another in the field; the fans (sampled as the WebGL field samples them) laid over
   // it.
   rowsOf(layout.edges, EDGE_FLOATS, (o) => {
-    const e = o / EDGE_FLOATS;
-    const weight = edgeWeight(layout, every, e);
+    const weight = edgeWeight(layout, every, o / EDGE_FLOATS);
     if (!weight) return;
     const fan = (layout.edges[o + 4] ?? 0) === 1;
     trace(layout.edges, o, 0, (p, q) => {
@@ -1375,50 +1772,101 @@ function stillWork(
     const at = { x: p.x * dpr + jitter * 1.2 * dpr, y: p.y * dpr };
     grain(field, at, Math.max(1, Math.round(2 * dpr)), palette.dots, (palette.dotAlpha * weight) / crowd);
   });
-  const map: ToneMap = {
-    dark: inks.dark,
-    gain: palette.gain,
-    cap: palette.cap,
-    deep: palette.deep,
-    glow: palette.glow,
-    bloom: palette.bloom,
+}
+
+/** How a strip of a field is drawn (`createStrip`): under reduced motion (at once), the ids drawn as its strongest
+ *  thread, its tone, and what is told when its first pixels are on the canvas. */
+export interface StripOptions {
+  reduced: boolean;
+  /** Ids drawn as the strongest thread: 3 px of ink with a margin of the paper (`--thread-3`). */
+  strong?: readonly number[];
+  /** "field" (the default): the density in ink as the home's still; "context": every line one hairline of the
+   *  context ink (`--thread-context`), every one alike. */
+  tone?: "field" | "context";
+  painted?: () => void;
+}
+
+/** A strip of a field: the still of a layout in a frame (`flatFrame`, any height), drawn on a 2D canvas only (no
+ *  WebGL context is made), computed in slices of a few milliseconds and then shown from the left along time
+ *  (`STRIP_REVEAL_MS`, at once under reduced motion), held still after. The pointer is the page's: `pickAt` with the
+ *  frame it was given names the id under a point. */
+export interface Strip {
+  readonly element: HTMLCanvasElement;
+  resize(width: number, height: number, frame: FieldFrame): void;
+  setColours(inks: Inks): void;
+  destroy(): void;
+}
+
+/** The reveal of a strip along time, once. */
+const STRIP_REVEAL_MS = 900;
+
+export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, options: StripOptions): Strip {
+  const context = stillContext(canvas);
+  const strong = options.strong?.length ? simplified(layout, options.strong, layout.tolerance) : null;
+  const marked: Marked = { focal: null, threads: simplified(layout, [], layout.tolerance) };
+  let size: { w: number; h: number; frame: FieldFrame } | null = null;
+  let inks: Inks = LIGHT_INKS;
+  let job = 0;
+  let ended = false;
+  let told = false;
+  const stop = () => {
+    if (job) cancelAnimationFrame(job);
+    job = 0;
   };
-  const fanMap: ToneMap = { ...map, dark: false, cap: 0.85, bloom: 0 };
-  const image = new ImageData(field.width, field.height);
-  const glow = { near: blurred(field, 6), wide: blurred(field, 22) };
-  // The glow summed, then the rows mapped, in bands small enough for a slice.
-  for (let y = 0; y < field.height; y += 64) {
-    const from = y;
-    tasks.push(() => {
-      glow.near.add(from, from + 64);
-      glow.wide.add(from, from + 64);
+  function paint() {
+    if (!context || ended || !size) return;
+    stop();
+    const { dpr, width, height } = devicePixels(size.w, size.h);
+    canvas.width = width;
+    canvas.height = height;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, width, height);
+    const work = stillWork([{ layout, marked, frame: size.frame }], dpr, inks, {
+      share: () => 1,
+      tone: options.tone ?? "field",
+      strong,
     });
-  }
-  for (let y = 0; y < field.height; y += 16) {
-    const from = y;
-    tasks.push(() => {
-      writeRows(field, map, image.data, [from, from + 16], glow, { density: fans, map: fanMap });
-    });
-  }
-  let next = 0;
-  return {
-    next() {
-      tasks[next]?.();
-      next++;
-      return next >= tasks.length;
-    },
-    done: () => next >= tasks.length,
-    put(context) {
-      if (dpr === canvasDpr) {
-        context.putImageData(image, field.left, field.top);
-        return;
+    let began = -1;
+    let shownTo = 0;
+    const reveal = (now: number) => {
+      job = 0;
+      if (ended) return;
+      if (began < 0) began = now;
+      const { data, left, top, scale } = work.image();
+      const to = options.reduced ? data.width : Math.ceil(data.width * Math.min(1, (now - began) / STRIP_REVEAL_MS));
+      if (to > shownTo) {
+        if (scale === 1) context.putImageData(data, left, top, shownTo, 0, to - shownTo, data.height);
+        shownTo = to;
+        if (!told) {
+          told = true;
+          options.painted?.();
+        }
       }
-      const held = document.createElement("canvas");
-      held.width = field.width;
-      held.height = field.height;
-      held.getContext("2d")?.putImageData(image, 0, 0);
-      const k = canvasDpr / dpr;
-      context.drawImage(held, field.left * k, field.top * k, field.width * k, field.height * k);
+      if (shownTo < data.width) job = requestAnimationFrame(reveal);
+      else if (scale !== 1) work.put(context);
+    };
+    const step = () => {
+      job = 0;
+      if (ended) return;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 6) if (work.next()) break;
+      job = requestAnimationFrame(work.done() ? reveal : step);
+    };
+    job = requestAnimationFrame(step);
+  }
+  return {
+    element: canvas,
+    resize(w, h, frame) {
+      size = { w, h, frame };
+      paint();
+    },
+    setColours(c) {
+      inks = c;
+      paint();
+    },
+    destroy() {
+      ended = true;
+      stop();
     },
   };
 }

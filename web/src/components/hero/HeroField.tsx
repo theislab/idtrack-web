@@ -21,7 +21,7 @@ import { api, type AnyRequestError } from "../../api/client";
 import { failureWords } from "../../lib/hero/failure";
 import type { ConversionResult, GraphDescription, HistoryResponse, ShowcaseResponse } from "../../api/types";
 import type { HeroChoice } from "../../lib/hero/choice";
-import { idAt, type LineageLayout } from "../../lib/hero/lineageLayout";
+import type { LineageLayout } from "../../lib/hero/lineageLayout";
 import { loadLineageLayout } from "../../lib/hero/lineageLoad";
 import {
   cardPlace,
@@ -75,6 +75,7 @@ import {
   fanSampling,
   fieldAt,
   frameOf,
+  pickAt,
   placer,
   sampledGaps,
   type FieldFrame,
@@ -261,17 +262,30 @@ function useNothingToDraw(box: React.RefObject<HTMLDivElement | null>, nothing: 
   }, [box, nothing]);
 }
 
+/** How a picture is made: on its canvas, with the layer of words over it; it says when its mode changes (`changed`)
+ *  and when its first pixels are on the canvas (`painted`). */
+type Make<P> = (
+  canvas: HTMLCanvasElement,
+  layer: HTMLDivElement,
+  changed: () => void,
+  painted: () => void,
+) => Picture<P>;
+
 /** A picture's life on the page: its canvas made and placed in the room left to it, inked, run while seen, lit by the
- *  pointer, handed the development clock, redrawn on a change of theme; `drawn` says whether the room leaves it any. */
+ *  pointer, handed the development clock, redrawn on a change of theme; `drawn` says whether the room leaves it any,
+ *  `painted` whether its first pixels are on the canvas (the words set over it, its axis and its caption's key, wait
+ *  for them; a picture that does not say so, `waits` false, counts as painted at once). */
 function usePicture<P>(
   box: React.RefObject<HTMLDivElement | null>,
-  make: ((canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void) => Picture<P>) | null,
+  make: Make<P> | null,
   placeIn: (measured: ReturnType<typeof measureRoom>) => P | null,
   lift: (picture: Picture<P>, p: Point) => Lifted | null,
   setLifted: (lifted: Lifted | null) => void,
-): { drawn: boolean | null; moving: boolean } {
+  waits = true,
+): { drawn: boolean | null; moving: boolean; painted: boolean } {
   const [drawn, setDrawn] = useState<boolean | null>(null);
   const [moving, setMoving] = useState(false);
+  const [painted, setPainted] = useState(!waits);
   const latest = useRef({ placeIn, lift });
   useLayoutEffect(() => {
     latest.current = { placeIn, lift };
@@ -282,6 +296,9 @@ function usePicture<P>(
     const canvas = document.createElement("canvas");
     canvas.className = "hero2__canvas";
     element.prepend(canvas);
+    // Measured and told only while the picture lives (the fonts' promise, the observer and the renderer may answer
+    // after it has gone).
+    let live = true;
     // The renderer says when its mode changes, also while it is being made (its still at once, without a GPU).
     let made: Picture<P> | null = null;
     const changed = () => {
@@ -289,12 +306,12 @@ function usePicture<P>(
       mark(element, "mode", made.mode);
       setMoving(made.moving);
     };
-    const picture = make(canvas, element, changed);
+    const picture = make(canvas, element, changed, () => {
+      if (live) setPainted(true);
+    });
     made = picture;
     changed();
     picture.setColours(readInks(element));
-    // Measured only while the picture lives (the fonts' promise and the observer may answer after it has gone).
-    let live = true;
     const measure = () => {
       if (!live) return;
       const measured = measureRoom(element);
@@ -351,9 +368,10 @@ function usePicture<P>(
       mark(element, "mode", undefined);
       mark(element, "frames", undefined);
       setLifted(null);
+      setPainted(!waits);
     };
-  }, [box, make, setLifted]);
-  return { drawn, moving };
+  }, [box, make, setLifted, waits]);
+  return { drawn, moving, painted };
 }
 
 /** The journey this drawing of the home follows: of the showcase's most convoluted answers that `usable` keeps (the
@@ -446,6 +464,7 @@ function useCords({
       return { x: at.x, y: at.y, ...words, side: "at" };
     },
     setLifted,
+    false,
   );
   return { cords, drawn, state };
 }
@@ -518,7 +537,7 @@ export function HeroField({
     const focus = journey ? [...pathGenes(journey.result)].flatMap((g) => index.get(g) ?? []) : [];
     // The strong threads: the ids the showcase's journeys pass (their families' other ids are lines of the field).
     const threads = [...onJourney].flatMap((g) => index.get(g) ?? []);
-    return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void) =>
+    return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void, painted: () => void) =>
       createField(canvas, layout, {
         reduced: reducedMotion() && !STEPPED,
         focus,
@@ -526,6 +545,7 @@ export function HeroField({
         stepped: STEPPED,
         layer,
         changed,
+        painted,
       });
   }, [lineal, layout, ready, journey, onJourney]);
   const lineagesState = usePicture<FieldFrame>(
@@ -541,7 +561,7 @@ export function HeroField({
       if (!layout || !frame) return null;
       const at = fieldAt(frame, p.x, p.y);
       const inside = at.x >= 0 && at.x <= 1 && Math.abs(at.y) <= 0.5;
-      const id = inside ? idAt(layout, at.x, at.y) : -1;
+      const id = pickAt(layout, frame, p);
       picture.setPointer(p, id);
       // Over a gap whose fans are sampled, the card says so (with the id under the pointer, if any).
       const n = layout.releases.length;
@@ -562,12 +582,13 @@ export function HeroField({
   const ringsMake = useMemo(() => {
     if (!rings || !ready) return null;
     const releases = journey ? journeyReleases(journey.result) : [];
-    return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void) =>
+    return (canvas: HTMLCanvasElement, layer: HTMLDivElement, changed: () => void, painted: () => void) =>
       createRings(canvas, layer, rings, {
         reduced: reducedMotion() && !STEPPED,
         journey: releases,
         stepped: STEPPED,
         changed,
+        painted,
       });
   }, [rings, ready, journey]);
   const ringsState = usePicture<RingsLayout>(
@@ -603,8 +624,7 @@ export function HeroField({
     setLifted,
   });
 
-  const drawn = (lineal ? lineagesState : choice === "rings" ? ringsState : cordsState).drawn;
-  const moving = (lineal ? lineagesState : choice === "rings" ? ringsState : cordsState).moving;
+  const { drawn, moving, painted } = lineal ? lineagesState : choice === "rings" ? ringsState : cordsState;
   const nothing = cords?.cords.length === 0;
   useNothingToDraw(box, nothing);
   let status: ReactNode = note;
@@ -627,7 +647,7 @@ export function HeroField({
       aria-describedby={described ? ids.counts : undefined}
     >
       <div className="hero2__field" ref={box} aria-hidden="true" data-picture={choice}>
-        {lineal && layout && frame && drawn ? (
+        {lineal && layout && frame && drawn && painted ? (
           <Axis
             description={description}
             layout={layout}
@@ -655,7 +675,7 @@ export function HeroField({
         {described ? (
           // Laid out as soon as the data are there (hidden until the room is measured), so that the caption's height,
           // and with it the picture's foot and its axis, never move when the picture arrives.
-          <span className={`hero2__said${drawn ? "" : " hero2__said--pending"}`}>
+          <span className={`hero2__said${drawn && painted ? "" : " hero2__said--pending"}`}>
             <Caption
               description={description}
               choice={choice}

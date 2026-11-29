@@ -9,6 +9,8 @@ export type Rgb = [number, number, number];
 /** The inks of a theme, as fractions of 255, and whether the theme is dark. */
 export interface Inks {
   ink: Rgb;
+  /** The ink of a thread of the context (`--thread-context`): a relative that matters, at 3:1 or more on the paper. */
+  context: Rgb;
   paper: Rgb;
   history: Rgb;
   event: Rgb;
@@ -49,6 +51,7 @@ export function readInks(element: Element): Inks {
   const token = (name: string) => rgbOf(style.getPropertyValue(name));
   return {
     ink: token("--ink-1"),
+    context: token("--thread-context"),
     paper: rgbOf(style.getPropertyValue("--paper"), [1, 1, 1]),
     history: token("--hue-history"),
     event: token("--hue-event"),

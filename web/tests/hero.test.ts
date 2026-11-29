@@ -19,10 +19,16 @@ import {
 } from "../src/components/hero/canvas";
 import {
   AXIS_ROOM,
+  bandAt,
+  bandLift,
+  bandsPlace,
+  createStrip,
   edgeWeight,
   fanSampling,
   fieldAt,
+  flatFrame,
   frameOf,
+  pickAt,
   placeOf,
   revealedAt,
   sampledGaps,
@@ -982,6 +988,7 @@ describe("how a picture is drawn", () => {
     picture.resize(100, 100, 1);
     picture.setColours({
       ink: [0, 0, 0],
+      context: [0.5, 0.5, 0.5],
       paper: [1, 1, 1],
       history: [0, 0, 1],
       event: [1, 0, 0],
@@ -1001,5 +1008,118 @@ describe("how a picture is drawn", () => {
       );
     const found = files(root).filter((f) => readFileSync(f, "utf8").includes("loseContext"));
     expect(found).toEqual([]);
+  });
+});
+
+describe("the field on other pages (bands and strips)", () => {
+  const pig = layoutLineages(lineages);
+  // A second graph that begins a release later, on the same release axis.
+  const later = layoutLineages({
+    ...lineages,
+    releases: [11, 12, 13],
+    active: [[[11, 11]], [[12, 13]], [[11, 13]], [[11, 13]]],
+    versions: [[11], [], [12, 13], []],
+    edges: [[0, 1, 11, 12, 0.9]],
+  });
+  const axis = { left: 200, right: 1200, first: 10, last: 13 };
+  const place = bandsPlace(axis, [
+    { releases: pig.releases, top: 0, bottom: 72 },
+    { releases: later.releases, top: 88, bottom: 160 },
+  ]);
+
+  const bandFrame = (band: number): FieldFrame => {
+    const frame = place.frames[band];
+    if (!frame) throw new Error("No such band.");
+    return frame;
+  };
+
+  it("sets each band on the one release axis from its graph's first release, seen square on", () => {
+    const [a, b] = place.frames;
+    expect(a?.far.x).toBe(200);
+    expect(a?.near.x).toBe(1200);
+    // The later graph begins at release 11: a third of the way along an axis of 10 to 13.
+    expect(b?.far.x).toBeCloseTo(200 + 1000 / 3);
+    expect(b?.near.x).toBe(1200);
+    for (const f of place.frames) {
+      expect(f.far.top).toBe(f.near.top);
+      expect(f.far.bottom).toBe(f.near.bottom);
+    }
+    // Every release of a band lies where the shared axis puts it.
+    later.releases.forEach((r, k) => {
+      const x = placeOf(bandFrame(1), k / (later.releases.length - 1), 0).x;
+      expect(x).toBeCloseTo(200 + (1000 * (r - 10)) / 3, 6);
+    });
+    expect(() => bandsPlace(axis, [{ releases: [10, 12], top: 0, bottom: 10 }])).toThrow();
+  });
+
+  it("picks in each band exactly the ids of its graph's layout, each where its line is, and nothing between bands", () => {
+    [pig, later].forEach((layout, band) => {
+      const frame = bandFrame(band);
+      const picked = new Set<string>();
+      const n = layout.releases.length;
+      layout.ids.forEach((name, id) => {
+        for (let k = 0; k < n; k++) {
+          const y = layout.y[id * n + k] ?? Number.NaN;
+          if (Number.isNaN(y)) continue;
+          const at = placeOf(frame, n > 1 ? k / (n - 1) : 0.5, y);
+          const hit = bandAt(place, [pig, later], at);
+          expect(hit).toEqual({ band, id });
+          expect(pickAt(layout, frame, at)).toBe(id);
+          picked.add(name);
+        }
+      });
+      expect([...picked].sort()).toEqual([...layout.ids].sort());
+    });
+    expect(bandAt(place, [pig, later], { x: 600, y: 80 })).toBeNull();
+    expect(bandLift(1, 3)).not.toBe(bandLift(0, 3));
+  });
+
+  it("draws a strip on a 2D canvas only, from the left along time, never asking for a WebGL context", () => {
+    vi.useFakeTimers();
+    let clock = 0;
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      (f: FrameRequestCallback) =>
+        setTimeout(() => {
+          clock += 16;
+          f(clock);
+        }, 16) as unknown as number,
+    );
+    vi.stubGlobal("cancelAnimationFrame", (h: number) => clearTimeout(h));
+    vi.stubGlobal(
+      "ImageData",
+      class {
+        data: Uint8ClampedArray;
+        constructor(
+          public width: number,
+          public height: number,
+        ) {
+          this.data = new Uint8ClampedArray(width * height * 4);
+        }
+      },
+    );
+    const asked: string[] = [];
+    const puts: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (kind: string) {
+      asked.push(kind);
+      return kind === "2d"
+        ? {
+            setTransform: () => undefined,
+            clearRect: () => undefined,
+            putImageData: (...args: number[]) => puts.push((args[3] ?? 0) + (args[5] ?? 0)),
+            drawImage: () => undefined,
+          }
+        : null;
+    } as never);
+    const painted = vi.fn();
+    const strip = createStrip(document.createElement("canvas"), pig, { reduced: false, strong: [2], painted });
+    strip.resize(400, 160, flatFrame(10, 390, 10, 150));
+    vi.advanceTimersByTime(3000);
+    expect(asked.every((kind) => kind === "2d")).toBe(true);
+    expect(painted).toHaveBeenCalledTimes(1);
+    // Shown from the left in several steps, to the strip's whole width.
+    expect(puts.length).toBeGreaterThan(3);
+    expect(puts).toEqual([...puts].sort((a, b) => a - b));
+    strip.destroy();
   });
 });

@@ -608,6 +608,7 @@ function texelsOf(model: RingsModel, journey: ReadonlySet<number>, still: boolea
 
 const LIGHT_INKS: Inks = {
   ink: [0.05, 0.07, 0.09],
+  context: [0.5, 0.52, 0.55],
   paper: [0.98, 0.98, 0.97],
   history: [0.18, 0.37, 0.82],
   event: [0.76, 0.29, 0],
@@ -666,7 +667,14 @@ export function createRings(
   canvas: HTMLCanvasElement,
   layer: HTMLElement,
   model: RingsModel,
-  options: { reduced: boolean; journey: readonly number[]; stepped: boolean; changed?: () => void },
+  options: {
+    reduced: boolean;
+    journey: readonly number[];
+    stepped: boolean;
+    changed?: () => void;
+    /** Called once, when the rings' first pixels are on the canvas. */
+    painted?: () => void;
+  },
 ): RingsView {
   const journey = new Set(options.journey);
   const labels = createLabels(layer);
@@ -685,11 +693,17 @@ export function createRings(
         return {
           done: () => programsDone(gl, [program]),
           build: () =>
-            createWebgl(gl, program, model, { journey, labels, reduced: options.reduced, stepped: options.stepped }),
+            createWebgl(gl, program, model, {
+              journey,
+              labels,
+              reduced: options.reduced,
+              stepped: options.stepped,
+              painted: options.painted,
+            }),
         };
       },
     },
-    (target) => createStill(target, model, journey, labels),
+    (target) => createStill(target, model, journey, labels, options.painted),
     options.stepped,
     options.changed,
   );
@@ -722,7 +736,14 @@ function createWebgl(
     labels,
     reduced,
     stepped,
-  }: { journey: ReadonlySet<number>; labels: Labels; reduced: boolean; stepped: boolean },
+    painted,
+  }: {
+    journey: ReadonlySet<number>;
+    labels: Labels;
+    reduced: boolean;
+    stepped: boolean;
+    painted?: (() => void) | undefined;
+  },
 ): RingsView {
   const n = model.releases.length;
   let dpr = 1;
@@ -812,6 +833,7 @@ function createWebgl(
     if (last) times.frameMs += now - last;
     last = now;
     drawnAt = now;
+    if (!times.frames) painted?.();
     times.frames++;
   }
   // The rings move slowly: a frame every 32 ms is smooth for them and halves the work of a display at 60 Hz; a frame
@@ -905,6 +927,7 @@ function createStill(
   model: RingsModel,
   journey: ReadonlySet<number>,
   labels: Labels,
+  told?: () => void,
 ): RingsView {
   const n = model.releases.length;
   const { churn } = paceOf(model);
@@ -1009,6 +1032,7 @@ function createStill(
       if (k === 0) drawThread();
       while (k < n && performance.now() - began < 6) ring(k++);
       context.restore();
+      if (!painted && k > 0) told?.();
       if (k < n) job = requestAnimationFrame(step);
       else painted++;
     };
