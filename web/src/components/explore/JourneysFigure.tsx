@@ -225,6 +225,25 @@ function AlikeList({
   );
 }
 
+/** The count of the journeys a row of one shape stands for, beside it where there is room (before its start, else
+ *  after its end), else just above its line's start; drawn apart from the row's link (its name says it), and left out
+ *  on the row whose ids are written. */
+function AlikeCount({ n, ends, y, width }: { n: number; ends: { lo: number; hi: number }; y: number; width: number }) {
+  const text = `${n} journeys`;
+  const w = textWidth(text, FIG_TEXT, "sans");
+  const place =
+    ends.lo - 10 - w >= 2
+      ? { x: ends.lo - 10, y: y + 4, anchor: "end" as const }
+      : ends.hi + 10 + w <= width - 2
+        ? { x: ends.hi + 10, y: y + 4, anchor: "start" as const }
+        : { x: ends.lo + 8, y: y - 5, anchor: "start" as const };
+  return (
+    <text x={place.x} y={place.y} textAnchor={place.anchor} className="fig-text fig-text--sans jr-alike">
+      {text}
+    </text>
+  );
+}
+
 /** The lanes a row's segments take. */
 const lanesOf = (segments: readonly Segment[]) => Math.max(1, ...segments.map((sg) => sg.lane + 1));
 
@@ -241,9 +260,6 @@ function JourneyRow({
   readExternal,
   answeredExternal,
   focusAt,
-  alike,
-  labelled,
-  width,
 }: {
   m: JourneyModel;
   ends: { start: number; end: number; lo: number; hi: number; crossing: boolean; segments: Segment[] };
@@ -253,26 +269,12 @@ function JourneyRow({
   readExternal: boolean;
   answeredExternal: boolean;
   focusAt: number | null;
-  alike: number;
-  /** Whether its ids are written over it (in focus or pointed at). */
-  labelled: boolean;
-  width: number;
 }) {
   const segments = ends.segments;
   const dyAt = (x: number) => laneAt(segments, x) * pitch;
   const bridgeMarks = m.marks.filter((mk) => mk.kind === "bridge");
   const endDy = segments.length ? (segments[segments.length - 1]?.lane ?? 0) * pitch : 0;
   const startDy = (segments[0]?.lane ?? 0) * pitch;
-  // The count of a row's journeys stands beside it where there is room (before its start, else after its end), else
-  // just above its line's start; the row in focus says it in its note instead.
-  const count = alike && !labelled ? `${alike + 1} journeys` : null;
-  const countWidth = count === null ? 0 : textWidth(count, FIG_TEXT, "sans");
-  const countPlace =
-    ends.lo - 10 - countWidth >= 2
-      ? { x: ends.lo - 10, y: y + 4, anchor: "end" as const }
-      : ends.hi + 10 + countWidth <= width - 2
-        ? { x: ends.hi + 10, y: y + 4, anchor: "start" as const }
-        : { x: ends.lo + 8, y: y - 5, anchor: "start" as const };
   return (
     <g className={`jr-path${pitch ? " is-unfolded" : ""}`}>
       {ends.crossing ? (
@@ -335,17 +337,7 @@ function JourneyRow({
           <rect x={ends.end - 3} y={y - 3} width={6} height={6} className="jr-end" />
         )}
       </OnLane>
-      {count ? (
-        <text
-          x={countPlace.x}
-          y={countPlace.y}
-          textAnchor={countPlace.anchor}
-          className="fig-text fig-text--sans jr-alike"
-          aria-hidden="true"
-        >
-          {count}
-        </text>
-      ) : null}
+
       {focusAt !== null ? <circle cx={xOf(focusAt)} cy={y + dyAt(xOf(focusAt))} r={8} className="fig-focus" /> : null}
     </g>
   );
@@ -389,8 +381,10 @@ function useTextSpread(text: string): { probe: ReactNode; spread: number } {
   }, [text]);
   return {
     probe: (
-      <span ref={ref} className="jr-sets__probe" aria-hidden="true">
-        {text}
+      <span className="jr-sets__probe-box" aria-hidden="true">
+        <span ref={ref} className="jr-sets__probe">
+          {text}
+        </span>
       </span>
     ),
     spread,
@@ -811,14 +805,19 @@ export function JourneysFigure({
         rows: ["a", "b"],
         weight: 500,
       },
-      {
-        key: "end",
-        anchor: ends.end,
-        forms: cuts(answer),
-        align: m.backward ? ("start" as const) : ("end" as const),
-        rows: ["a", "b"],
-        weight: 600,
-      },
+      // The answer where it is written otherwise than the identifier (never the same words twice on one row).
+      ...(answer === idOf(entry)
+        ? []
+        : [
+            {
+              key: "end",
+              anchor: ends.end,
+              forms: cuts(answer),
+              align: m.backward ? ("start" as const) : ("end" as const),
+              rows: ["a", "b"],
+              weight: 600,
+            },
+          ]),
       ...between.map((sg, i) => ({
         key: `s${i}`,
         anchor: (sg.x0 + sg.x1) / 2,
@@ -1042,9 +1041,6 @@ export function JourneysFigure({
                   readExternal={readExternal}
                   answeredExternal={answeredExternal}
                   focusAt={step?.j === j ? (m.marks[step.k]?.at ?? m.lo) : null}
-                  alike={entry.alike?.length ?? 0}
-                  labelled={isActive}
-                  width={width}
                 />
               ) : (
                 <line x1={scale.x0} x2={scale.x1} y1={y} y2={y} className="jr-wait" />
@@ -1067,6 +1063,14 @@ export function JourneysFigure({
               ))}
             </text>
           ))}
+        </g>
+        <g className="jr-alikes" aria-hidden="true">
+          {list.map((entry, j) => {
+            const ends = rowMarks[j];
+            return entry.alike?.length && ends && active !== j ? (
+              <AlikeCount key={j} n={entry.alike.length + 1} ends={ends} y={g.lineY(j)} width={width} />
+            ) : null;
+          })}
         </g>
         <g className="jr-names" aria-hidden="true">
           {groups.map(([a, b]) => {

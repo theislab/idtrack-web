@@ -51,11 +51,12 @@ test("Explore: every case is a small figure as tall as what it draws, the key dr
   const cards = page.locator(".case");
   await expect(cards).toHaveCount(cases.length);
   await expect(page.locator(".case-sketch svg")).toHaveCount(cases.length);
-  // Each sketch is as tall as its layout says: a sketch of one row holds no room of a taller one.
+  // Every sketch stands in the room of the gallery's tallest, its release axis on that room's foot (one baseline).
   const heights = await page
     .locator(".case-sketch svg")
     .evaluateAll((svgs) => svgs.map((s) => Number(s.getAttribute("height"))));
-  expect(heights).toEqual(cases.map((c) => (c.result ? sketchLayout(c.result).height : 0)));
+  const room = Math.max(...cases.map((c) => (c.result ? sketchLayout(c.result).height : 0)));
+  expect(heights).toEqual(cases.map(() => room));
   // The cards stand on rows of one height: the cards of a row start and end together, and their kinds' names share
   // one line.
   const rows = await page.locator(".case").evaluateAll((els) =>

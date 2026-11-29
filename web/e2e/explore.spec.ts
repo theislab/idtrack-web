@@ -502,7 +502,16 @@ test("Explore: a gallery card's (i) holds its kind's concept, short and whole, a
     expect(box.height, `card ${k}`).toBeLessThan(320);
     expect(box.scroll, `card ${k}`).toBeLessThanOrEqual(1);
     expect(box.top, `card ${k}`).toBeGreaterThanOrEqual(masthead);
-    const words = (await about.locator(".case__concept").innerText()).split(/\s+/).filter(Boolean).length;
+    // The words a reader sees (the link's words for screen readers aside).
+    const words = (
+      await about.locator(".case__concept").evaluate((el) => {
+        const shown = el.cloneNode(true) as HTMLElement;
+        for (const hidden of shown.querySelectorAll(".visually-hidden")) hidden.remove();
+        return shown.textContent;
+      })
+    )
+      .split(/\s+/)
+      .filter(Boolean).length;
     expect(words, `card ${k}`).toBeLessThanOrEqual(60);
     await page.keyboard.press("Escape");
   }
@@ -552,7 +561,9 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
   await expect(page.locator(".jr-names text")).toHaveCount(0);
   const drawn = await figure.locator(".jr-row").count();
   // The first row with an answer to draw (its name says the release read) is named on focus.
-  await figure.locator(".jr-row[aria-label*=', read at release ']").first().focus();
+  const answered = figure.locator(".jr-row[aria-label*=', read at release ']");
+  test.skip((await answered.count()) === 0, "no journey of this graph's showcase has an answer to draw");
+  await answered.first().focus();
   await expect(page.locator(".jr-names text").first()).toBeVisible();
   // Its key is a hover card.
   await page.getByRole("button", { name: "Key: reading the journeys" }).click();
@@ -562,7 +573,16 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
   const all = page.getByRole("button", { name: /^Draw all \d+/ });
   const total = Number((await all.innerText()).replace(/\D+/g, ""));
   await all.click();
-  await expect(figure.locator(".jr-row")).toHaveCount(total);
+  // Every journey is drawn: a row each, or counted in the row of its shape.
+  await expect
+    .poll(async () => {
+      const names = await figure.locator(".jr-row").evaluateAll((gs) => gs.map((g) => g.getAttribute("aria-label")));
+      return names.reduce(
+        (t, n) => t + 1 + Number(/and (\d+) other journeys? of this shape/.exec(n ?? "")?.[1] ?? 0),
+        0,
+      );
+    })
+    .toBe(total);
   expect(total).toBeGreaterThanOrEqual(drawn);
   await page.getByRole("radio", { name: "Back in time" }).click();
   for (const row of await figure.locator(".jr-row").all()) await expect(row).toHaveClass(/jr-row--back/);

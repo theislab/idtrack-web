@@ -734,13 +734,20 @@
 }
 
 /* The set's words as the page's styles draw them, measured (hidden, out of the flow): the figure wraps them by it. */
-.jr-sets__probe {
+.jr-sets__probe-box {
   position: absolute;
   top: 0;
   left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
   visibility: hidden;
-  white-space: nowrap;
   pointer-events: none;
+}
+
+.jr-sets__probe {
+  display: inline-block;
+  white-space: nowrap;
   font-family: var(--font-sans);
   font-size: var(--text-2xs);
   font-weight: var(--weight-medium);
@@ -925,6 +932,7 @@
 }
 
 .jr-held .jr-names,
+.jr-held .jr-alikes,
 .jr-held .jr-labels,
 .jr-held .jr-events {
   opacity: 0;
@@ -940,6 +948,7 @@
 }
 
 .jr-travel .jr-names,
+.jr-travel .jr-alikes,
 .jr-travel .jr-labels,
 .jr-travel .jr-events {
   animation: fig-in 500ms var(--ease) both;
@@ -973,6 +982,7 @@
   }
 
   .jr-held .jr-names,
+  .jr-held .jr-alikes,
   .jr-held .jr-labels,
   .jr-held .jr-events {
     opacity: 1;
@@ -980,6 +990,7 @@
 
   .jr-travel .jr-row .jr-path,
   .jr-travel .jr-names,
+  .jr-travel .jr-alikes,
   .jr-travel .jr-labels,
   .jr-travel .jr-events {
     animation: none;

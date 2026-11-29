@@ -125,7 +125,7 @@ function AssemblyLegend() {
     <ul className="fig-legend" aria-label="Legend">
       <li>
         <svg width="30" height="14" aria-hidden="true">
-          <rect x="1" y="2" width="28" height="10" rx="2.5" className="arows__serve" />
+          <rect x="1" y="4" width="28" height="6" className="arows__serve" />
         </svg>
         Releases the assembly serves (its annotation counts there)
       </li>
@@ -502,16 +502,16 @@ function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
             primary: o.primary_assembly,
             assemblies: chronological(o.assemblies),
             handoffs: handoffsOf(o),
+            // The rows are named, not linked: figure b's rows lead to each graph's page.
             label: (
-              <Link to={href(`/organisms/${o.organism}`)} className="arows__link">
+              <span className="arows__name-label">
                 <em>{organismName(o.organism)}</em>
                 {commonName(o.organism) ? <span className="arows__common">{commonName(o.organism)}</span> : null}
-              </Link>
+              </span>
             ),
           }))}
         />
-        <AssemblyLegend />
-        <p className="fig-caption">
+        <div className="fig-caption">
           <CaptionMore
             lead={
               <>
@@ -528,8 +528,16 @@ function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
             apart only by the names of their chromosomes, as IDTrack&apos;s documentation states (
             <a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>). Focus the figure and use the arrow
             keys for each assembly&apos;s exact releases and databases.
-          </CaptionMore>
-        </p>
+          </CaptionMore>{" "}
+          <HoverCard
+            className="cases-key"
+            triggerClassName="cases-key__button"
+            label="Key: reading figure a"
+            trigger={<>Key</>}
+          >
+            <AssemblyLegend />
+          </HoverCard>
+        </div>
       </section>
 
       <HistoryIndexPanel organisms={organisms} releases={releases} />

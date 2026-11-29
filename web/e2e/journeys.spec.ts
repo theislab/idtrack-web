@@ -252,11 +252,15 @@ test("the journeys: no two rows drawn alike; a row of one shape counts its journ
   await page.goto(`/organisms?organism=${data.organism}`);
   await figureDrawn(page);
   const rows = page.locator(".journeys-story .journeys__svg [data-journey][role=link]");
-  const grouped = rows.filter({ has: page.locator(".jr-alike") });
-  if (!(await grouped.count())) return;
-  const row = grouped.first();
-  const count = Number(/^(\d+) journeys/.exec((await row.locator(".jr-alike").textContent()) ?? "")?.[1] ?? 0);
+  const names = await rows.evaluateAll((gs) => gs.map((g) => g.getAttribute("aria-label") ?? ""));
+  // No two rows drawn alike: their names differ.
+  expect(new Set(names).size).toBe(names.length);
+  const k = names.findIndex((n) => n.includes("of this shape"));
+  if (k < 0) return;
+  const row = rows.nth(k);
+  const count = 1 + Number(/and (\d+) other journeys? of this shape/.exec(names[k] ?? "")?.[1] ?? 0);
   expect(count).toBeGreaterThan(1);
+  await expect(page.locator(".jr-alikes text", { hasText: `${count} journeys` })).not.toHaveCount(0);
   await row.focus();
   await page.keyboard.press("Enter");
   const listed = page.getByRole("group", { name: `${count} journeys of this shape` });
