@@ -390,7 +390,12 @@ test("the table says once what holds for every row: the status's word for a scre
             : [...n.childNodes].map(visible).join("");
       return visible(e).trim();
     });
-    if (r.status === "converted") expect(seen).toBe("●");
+    // A converted answer is its glyph, and where its reading differs from the list's (said once over the table), that
+    // reading after it (lib/batchTable.ts, readingDiffers).
+    const read = (await status.locator(".b-status__read").count())
+      ? ((await status.locator(".b-status__read").textContent()) ?? "")
+      : "";
+    if (r.status === "converted") expect(seen).toBe(`●${read}`);
     else expect(seen).toContain(statusTitle(r.status));
     // A row with a caution shows it.
     if (r.cautions.some((c) => c.tone !== "note"))

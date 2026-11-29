@@ -390,9 +390,14 @@
   min-width: 0;
 }
 
+/* A drawing never runs past its plate: before a figure has measured its frame it is laid out at its fallback width
+   (figure/useWidth.ts), wider than a phone's column, and the page would scroll sideways for that moment. The clip
+   leaves 8 px round the plate (inside the page's 16 px edges), so that a focus ring at its edge stays whole. */
 .plate__drawing {
   position: relative;
   min-width: 0;
+  overflow-x: clip;
+  overflow-clip-margin: var(--space-2);
 }
 
 .plate__rule {

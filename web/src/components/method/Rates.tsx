@@ -257,7 +257,7 @@ export function Rates() {
         claim={`Each family's wrong share in five organisms, the ${word} in ink${apart}`}
         request={`idtrack-reproducibility ${BENCHMARKS.commit.slice(0, 7)}: results/index.tsv`}
         keyExtra={<RatesKey />}
-        summary={`Each family's wrong share of the lines judged, on one logarithmic axis, in the ${String(order.length)} organisms the benchmarks asked; the ${word}'s rate and judged share in the columns.`}
+        summary={`Each family's wrong share of the lines judged, on one logarithmic axis, in the ${String(order.length)} organisms the benchmarks asked; the ${word}'s (${organismName(inView)}) rate and judged share in the columns.`}
         className={`rates${seen ? " rates--shown" : ""}`}
       >
         <div className="rates__frame" ref={frame}>

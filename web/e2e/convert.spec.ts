@@ -236,7 +236,9 @@ test("a note of the path view can be pointed at, and Escape hides it without mov
   await page.goto(convertUrl(data.long));
   await waitForResult(page);
   const drawing = page.getByRole("group", { name: /^Path of/ });
-  const item = drawing.locator('[role="button"]').first();
+  // An element of the path itself (the other ids of its splits and merges are threads that may run out of the view,
+  // drawn first, under the path's marks).
+  const item = drawing.locator('[role="button"]:not(.pv-relative)').first();
   await item.scrollIntoViewIfNeeded();
   const box = await item.boundingBox();
   if (!box) throw new Error("the element has no box");
@@ -534,8 +536,9 @@ test("the examples are one plate under the form: the showcase's most convoluted,
     await expect(card).toContainText(head.query.identifier);
     await expect(card).toContainText(`Read at release ${String(head.from)}, answered at ${String(head.to)}.`);
     for (const fact of head.facts) await expect(card).toContainText(fact.meaning);
-    // The plate has no Key of its own: the card names the marks its thread draws.
-    await expect(card.getByRole("list", { name: "The marks of its thread" })).toContainText(
+    // The plate has no Key of its own: the card names the marks its thread draws (the card is a pointer's view, hidden
+    // from assistive technology: the example's words describe its button).
+    await expect(card.locator('ul.fig-legend[aria-label="The marks of its thread"]')).toContainText(
       "The answer, at the release asked",
     );
     await page.mouse.move(0, 0);
