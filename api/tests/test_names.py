@@ -1,9 +1,9 @@
 """The tool's name in the texts the API serves: IDTrack in prose, ``idtrack`` only where it is code.
 
 Code is a code span (between backticks), an address, a path, a header, a package or command name joined to the word
-(``idtrack-web``, ``Idtrack-Graph-Digest``, ``idtrack.API``). The words of IDTrack itself that the API passes on are
-its own and are left as IDTrack wrote them: the terms of ``/vocabulary`` whose ``source`` is ``idtrack``, and the
-descriptions of the OpenAPI document taken from the docstrings of IDTrack's result classes.
+(``idtrack-web``, ``Idtrack-Graph-Digest``, ``idtrack.API``). The rule holds every text the API serves, its own words
+and IDTrack's alike: the terms of ``/vocabulary`` whose ``source`` is ``idtrack``, the descriptions of the OpenAPI
+document taken from the docstrings of IDTrack's result classes, and IDTrack's messages that refusals pass on.
 """
 
 from __future__ import annotations
@@ -12,8 +12,6 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from idtrack_web_api import docs
-from idtrack_web_api.adapter import RESULT_CLASSES
-from idtrack_web_api.schemas import attribute_docs, plain_text
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -32,41 +30,28 @@ def bare_names(text: str) -> list[str]:
     return [prose[max(0, m.start() - 50) : m.end() + 50] for m in _BARE.finditer(prose)]
 
 
-def package_texts() -> set[str]:
-    """Every text IDTrack's result classes give in their docstrings, as the API's document writes it."""
-    found: set[str] = set()
-    for cls in RESULT_CLASSES.values():
-        found |= {plain_text(t) for t in attribute_docs(cls).values()}
-        if cls.__doc__:
-            found |= {plain_text(part.strip()) for part in cls.__doc__.split("\n\n")}
-    return found
-
-
-def prose_of(node: Any, quoted: set[str], where: str = "") -> list[tuple[str, str]]:
-    """Every prose use of the lower-case name in a JSON value's texts, with where it is (IDTrack's own words left)."""
+def prose_of(node: Any, where: str = "") -> list[tuple[str, str]]:
+    """Every prose use of the lower-case name in a JSON value's texts, with where it is."""
     found: list[tuple[str, str]] = []
     if isinstance(node, dict):
-        if node.get("source") == "idtrack":
-            return found  # a term in IDTrack's own words
         for key, value in node.items():
             if key in {"example", "examples", "value"}:
                 continue  # recorded answers: data
-            if isinstance(value, str) and key in _KEYS and value not in quoted:
+            if isinstance(value, str) and key in _KEYS:
                 found += [(f"{where}/{key}", text) for text in bare_names(value)]
             else:
-                found += prose_of(value, quoted, f"{where}/{key}")
+                found += prose_of(value, f"{where}/{key}")
     elif isinstance(node, list):
         for i, value in enumerate(node):
-            found += prose_of(value, quoted, f"{where}[{i}]")
+            found += prose_of(value, f"{where}[{i}]")
     return found
 
 
 def test_the_documents_write_idtrack_in_prose(client: TestClient) -> None:
     """The OpenAPI document, the index, the vocabulary, the limits, the versions and the texts for programs."""
-    quoted = package_texts()
     found: list[tuple[str, str]] = []
-    for path in ("/openapi.json", "", "/vocabulary", "/limits", "/version", "/organisms"):
-        found += prose_of(client.get(f"{P}{path}").json(), quoted, path or "/")
+    for path in ("/openapi.json", "", "/vocabulary", "/limits", "/version", "/organisms", "/releases"):
+        found += prose_of(client.get(f"{P}{path}").json(), path or "/")
     for path in ("/llms.txt", "/llms-full.txt"):
         found += [(path, text) for line in client.get(path).text.splitlines() for text in bare_names(line)]
     assert found == []
@@ -82,14 +67,14 @@ def test_answers_write_idtrack_in_prose(client: TestClient) -> None:
         f"{P}/organisms/pig/convert/batch",
         json={"identifiers": ["ENSSSCG00000038317", "1898", "NOT_A_GENE", "TP53"], "explain": True},
     ).json()
-    found += prose_of(batch, set(), "batch")
+    found += prose_of(batch, "batch")
     for refused in (
         client.get(f"{P}/organisms/pig/convert", params={"identifier": ""}),
         client.get(f"{P}/organisms/nowhere/convert", params={"identifier": "TP53"}),
         client.get(f"{P}/organisms/pig/convert", params={"identifier": "TP53", "to_release": "x"}),
         client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": ["TP53"], "mode": "x"}),
     ):
-        found += prose_of(refused.json(), set(), str(refused.url))
+        found += prose_of(refused.json(), str(refused.url))
     table = client.post(f"{P}/organisms/pig/convert/batch?format=tsv&provenance=true", json={"identifiers": ["TP53"]})
     found += [("tsv", text) for text in bare_names(table.text.splitlines()[0])]
     assert found == []

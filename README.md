@@ -53,6 +53,7 @@ Without `from_release` the same symbol is read at 115, where it is a synonym of 
 | `GET /api/v1/status` | The server's load: CPU, memory and requests of every worker and the master |
 | `GET /api/v1/version` | The versions of the API, IDTrack and every loaded graph |
 | `GET /api/v1/vocabulary` | What the codes of the answers mean: IDTrack's own tables, the API's where IDTrack has none |
+| `GET /api/v1/releases` | The month Ensembl published each of its releases, as IDTrack states it |
 | `GET /api/v1/limits` | The bounds this server enforces, as configured |
 | `GET /api/v1/organisms` | Every loaded organism and what its graph holds |
 | `GET /api/v1/organisms/{organism}` | What one organism's graph holds: releases, assemblies, databases, its build |

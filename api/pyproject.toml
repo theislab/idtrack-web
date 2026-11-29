@@ -60,7 +60,7 @@ required-version = ">=0.9"
 # THE IDTRACK COMMIT (one place): idtrack is taken from its GitHub repository at one commit, which uv.lock records.
 # To move to another idtrack: change `tag` (or give `rev`, a full commit hash), run `uv lock`, run every test,
 # regenerate api/openapi.json and the frontend's types (SETUP.md, "The IDTrack commit").
-idtrack = { git = "https://github.com/theislab/idtrack.git", tag = "v0.1.2" }
+idtrack = { git = "https://github.com/theislab/idtrack.git", rev = "1561f256300f0ff5e67fccf508c9246f9cecfb0e" }
 
 [tool.ruff]
 line-length = 120

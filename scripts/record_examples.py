@@ -41,6 +41,7 @@ OPERATIONS: dict[str, tuple[str, dict[str, str], Any]] = {
     "final_databases": (f"/api/v1/organisms/{HUMAN}/final-databases", {"to_release": "100"}, None),
     "history": (f"/api/v1/organisms/{HUMAN}/history", {}, None),
     "vocabulary": ("/api/v1/vocabulary", {}, None),
+    "list_releases": ("/api/v1/releases", {}, None),
     "databases_by_release": (f"/api/v1/organisms/{HUMAN}/databases", {}, None),
     "showcase": (f"/api/v1/organisms/{HUMAN}/showcase", {}, None),
     "showcase_queries": (f"/api/v1/organisms/{HUMAN}/showcase/queries", {}, None),
@@ -77,6 +78,7 @@ TRIMMED: dict[str, list[tuple[tuple[str, ...], int]]] = {
     "convert_each_database": [(("conversions",), 2)],
     "history": [(("transitions",), 6)],
     "status": [(("history", "samples"), 3)],
+    "list_releases": [(("releases",), 3)],
     "vocabulary": [
         ((table,), 2)
         for table in (
@@ -90,6 +92,7 @@ TRIMMED: dict[str, list[tuple[tuple[str, ...], int]]] = {
             "reading_reasons",
             "place_relations",
             "bridge_rules",
+            "release_date_sources",
             "errors",
             "database_kinds",
             "allowances",

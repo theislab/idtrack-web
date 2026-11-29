@@ -126,6 +126,19 @@ def test_docs_url(tmp_path: Path) -> None:
             load_settings({**base, "IDTRACK_WEB_DOCS_URL": wrong})
 
 
+def test_graphs_url(tmp_path: Path) -> None:
+    """Where the graph files are offered for download: unset by default; a folder, one address ending in "/"."""
+    base = {"IDTRACK_WEB_SOURCE": "directory", "IDTRACK_WEB_DIRECTORY": str(tmp_path)}
+    assert load_settings(base).graphs_url is None
+    for given in ("https://example.org/releases/download/v1", "https://example.org/releases/download/v1/"):
+        assert load_settings({**base, "IDTRACK_WEB_GRAPHS_URL": given}).graphs_url == (
+            "https://example.org/releases/download/v1/"
+        )
+    for wrong in ("example.org/graphs/", "https://example.org/graphs/?v=1", "ftp://example.org/graphs/"):
+        with pytest.raises(ConfigError, match="GRAPHS_URL"):
+            load_settings({**base, "IDTRACK_WEB_GRAPHS_URL": wrong})
+
+
 def test_analytics_id(tmp_path: Path) -> None:
     """The site counts visits only where a measurement id is set; the page's policy allows Google's hosts only then."""
     from idtrack_web_api.guard import ANALYTICS_CONNECT, page_policy

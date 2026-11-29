@@ -1,7 +1,7 @@
 // What idtrack's documentation says that the pages show where it is used, generated from the documentation of idtrack
 // at one commit (the documentation commit, below):
 //
-// - the citation (docs/authors.rst, "Citing idtrack": the BibTeX entry as written, and the sentence after it);
+// - the citation (docs/authors.rst, "Citing IDTrack": the BibTeX entry as written, and the sentence after it);
 // - the data sources idtrack names (docs/authors.rst, "Data Sources": each resource, its address and description);
 // - what each database name of a graph holds (docs/databases.rst, "The names a graph lists": the table "Which name to
 //   pass", the names of labels and of the databases whose labels they are, the databases that hold display names with
@@ -12,7 +12,7 @@
 //   paragraph that defines the **mapping score**, and the table of events of "History travel and Ensembl's scores");
 // - the limitations (docs/limitations.rst, "Limitations": each subsection's title, anchor, lead and every paragraph,
 //   code kept as code);
-// - the comparison with other tools (docs/comparison.rst: when another tool is the better choice, where idtrack was
+// - the comparison with other tools (docs/comparison.rst: when another tool is the better choice, where IDTrack was
 //   wrong on the same lines with the table of causes, and the limits of the comparison);
 // - the counts of a graph's build and what idtrack's code says of each (idtrack/build/builder.py's `counts`, with the
 //   concepts' page on a graph's nodes and edges, or the docstring of the member of the same name of TheGraph or of the
@@ -112,11 +112,11 @@ function paragraphs(lines: string[]): string[] {
     .filter((p) => p && !p.startsWith(".. "));
 }
 
-/** The citation: the BibTeX entry of "Citing idtrack", dedented, its year, and the sentence that follows it. */
+/** The citation: the BibTeX entry of "Citing IDTrack", dedented, its year, and the sentence that follows it. */
 export function citationOf(rst: string): { bibtex: string; year: string; note: string | null } {
-  const lines = sectionOf(rst, "Citing idtrack", "-");
+  const lines = sectionOf(rst, "Citing IDTrack", "-");
   const at = lines.findIndex((l) => l.trim() === ".. code-block:: bibtex");
-  if (at < 0) throw new Error("'Citing idtrack' has no BibTeX block");
+  if (at < 0) throw new Error("'Citing IDTrack' has no BibTeX block");
   const block: string[] = [];
   let i = at + 1;
   for (let line = lines[i]; line !== undefined && (line.trim() === "" || /^\s/.test(line)); line = lines[++i])
@@ -427,7 +427,7 @@ export function comparisonOf(rst: string): {
   asked: string;
 } {
   const better = sectionOf(rst, "When another tool is the better choice", "-");
-  const wrong = sectionOf(rst, "Where idtrack was wrong on these lines", "-");
+  const wrong = sectionOf(rst, "Where IDTrack was wrong on these lines", "-");
   const limits = sectionOf(rst, "The limits of the comparison", "-");
   const prose = (lines: string[]) => paragraphs(lines).filter((p) => !p.startsWith("* ") && !p.startsWith(":"));
   const [header, ...rows] = listTableOf(wrong);

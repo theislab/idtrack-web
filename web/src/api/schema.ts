@@ -101,6 +101,26 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/releases": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The month Ensembl published each of its releases, as IDTrack states it
+     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`).
+     */
+    get: operations["list_releases"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/limits": {
     parameters: {
       query?: never;
@@ -412,7 +432,7 @@ export type components = {
     AssemblyDescription: {
       /**
        * Assembly
-       * @description The assembly key of idtrack's organism table.
+       * @description The assembly key of IDTrack's organism table.
        */
       assembly: number;
       /**
@@ -1504,7 +1524,7 @@ export type components = {
     GenePlace: {
       /**
        * Assembly
-       * @description The assembly key of idtrack's organism table.
+       * @description The assembly key of IDTrack's organism table.
        */
       assembly: number;
       /**
@@ -1623,12 +1643,12 @@ export type components = {
       format_version: number | null;
       /**
        * Package Version
-       * @description The idtrack version that built the graph.
+       * @description The IDTrack version that built the graph.
        */
       package_version: string | null;
       /**
        * Package Commit
-       * @description The git commit of idtrack that built the graph, where it was known.
+       * @description The git commit of IDTrack that built the graph, where it was known.
        */
       package_commit: string | null;
       /**
@@ -1733,6 +1753,11 @@ export type components = {
        * @description When the graph was built.
        */
       build_date: string | null;
+      /**
+       * Download
+       * @description Where the graph's file can be downloaded: the server's folder of published graph files (`IDTRACK_WEB_GRAPHS_URL`) and the name IDTrack gives the file (`graph_<organism>_assembly<assembly>_min<first>_max<snapshot>.npz`, `idtrack.API.graph_path`), the same bytes as `file` (its SHA-256 and size); `null` where the server offers no download.
+       */
+      download?: string | null;
     };
     /**
      * HealthResponse
@@ -1920,6 +1945,11 @@ export type components = {
        * @description The meanings of every code (`GET`).
        */
       vocabulary: string;
+      /**
+       * Releases
+       * @description The month Ensembl published each of its releases (`GET`).
+       */
+      releases: string;
       /**
        * Limits
        * @description The bounds this server enforces (`GET`).
@@ -2573,6 +2603,122 @@ export type components = {
       items: "identifiers" | "databases";
     };
     /**
+     * ReleaseDate
+     * @description The month in which Ensembl published a release (`idtrack.releases.release_date`).
+     *
+     *     Ensembl states a month and a year, never a day; so does a release date. It is the date of the release of
+     *     Ensembl, the same for every organism and every graph, not the date a dataset was made.
+     */
+    ReleaseDate: {
+      /**
+       * Release
+       * @description The Ensembl release.
+       */
+      release: number;
+      /**
+       * Year
+       * @description The year Ensembl published it.
+       */
+      year: number;
+      /**
+       * Month
+       * @description The month, 1 to 12.
+       */
+      month: number;
+      /**
+       * Sources
+       * @description The statements of Ensembl that give this month, as codes of `release_date_sources` of `GET /api/v1/vocabulary`.
+       */
+      sources: ("ens_release" | "archive_list")[];
+    };
+    /**
+     * ReleaseDateDisagreement
+     * @description A release whose month the two statements give differently, and the one taken.
+     */
+    ReleaseDateDisagreement: {
+      /**
+       * Release
+       * @description The Ensembl release.
+       */
+      release: number;
+      /**
+       * Ens Release
+       * @description The month `ens_release` states, `YYYY-MM`.
+       */
+      ens_release: string;
+      /**
+       * Archive List
+       * @description The month `archive_list` states, `YYYY-MM`.
+       */
+      archive_list: string;
+      /**
+       * Taken
+       * @description The statement whose month the table takes (a code of `sources`).
+       */
+      taken: string;
+    };
+    /**
+     * ReleaseDateSource
+     * @description The file one statement of the release dates was read from, as IDTrack's table records it.
+     */
+    ReleaseDateSource: {
+      /**
+       * Address
+       * @description The address the file was read from (for a page, the one it answered at).
+       */
+      address: string;
+      /**
+       * Release
+       * @description For `ens_release`: the release of Ensembl's archive database whose dump was read; else `null`.
+       */
+      release?: number | null;
+      /**
+       * Sha256
+       * @description The SHA-256 of the file as it was read.
+       */
+      sha256: string;
+    };
+    /**
+     * ReleaseDateTable
+     * @description Where IDTrack's table of release dates comes from (IDTrack's `idtrack.releases.provenance()`).
+     */
+    ReleaseDateTable: {
+      /**
+       * Retrieved
+       * @description The day the statements were read from Ensembl, `YYYY-MM-DD`.
+       */
+      retrieved: string;
+      /**
+       * Sources
+       * @description Each statement the dates are taken from, by its code (`release_date_sources` of `GET /api/v1/vocabulary`): the file read, its address and SHA-256.
+       */
+      sources: {
+        [key: string]: components["schemas"]["ReleaseDateSource"];
+      };
+      /**
+       * Disagreements
+       * @description Every release both statements give with different months; empty where they agree.
+       */
+      disagreements: components["schemas"]["ReleaseDateDisagreement"][];
+    };
+    /**
+     * ReleasesResponse
+     * @description The month Ensembl published each of its releases, as IDTrack states it, and where IDTrack's table comes from.
+     *
+     *     The dates are Ensembl's, the same for every organism and every graph: IDTrack's table that ships with the package
+     *     (`idtrack.releases.release_dates()`), not read from a graph. A date is a month and a year: Ensembl states no day.
+     *     A release the table does not list has no date known to IDTrack.
+     */
+    ReleasesResponse: {
+      /**
+       * Releases
+       * @description Every release IDTrack's table dates, ascending: also releases no loaded graph covers. IDTrack's `ReleaseDate.to_dict()`.
+       */
+      releases: components["schemas"]["ReleaseDate"][];
+      /** @description Where the table comes from (`idtrack.releases.provenance()`). */
+      table: components["schemas"]["ReleaseDateTable"];
+    };
+    /**
      * RequestsLoad
      * @description The server's requests, over every worker (requests to `/status` are counted apart, in `status_requests`).
      */
@@ -3209,6 +3355,11 @@ export type components = {
        * @description The rules of `BridgeCheck.through`.
        */
       bridge_rules: components["schemas"]["BridgeRuleTerm"][];
+      /**
+       * Release Date Sources
+       * @description The statements of Ensembl a release's month is taken from: the values of `ReleaseDate.sources`.
+       */
+      release_date_sources?: components["schemas"]["Term"][];
       /**
        * Errors
        * @description The API's error codes (`error.code`), with their HTTP status.
@@ -4463,6 +4614,37 @@ export interface operations {
            *     }
            */
           "application/json": components["schemas"]["VocabularyResponse"];
+        };
+      };
+      400: components["responses"]["Refusal400_index"];
+      405: components["responses"]["Refusal405_index"];
+      414: components["responses"]["Refusal414_index"];
+      429: components["responses"]["Refusal429"];
+      500: components["responses"]["Refusal500_index"];
+    };
+  };
+  list_releases: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The months of Ensembl's releases. */
+      200: {
+        headers: {
+          "X-Request-ID": components["headers"]["X-Request-ID"];
+          "Server-Timing": components["headers"]["Server-Timing"];
+          "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+          RateLimit: components["headers"]["RateLimit"];
+          ETag: components["headers"]["ETag"];
+          "Cache-Control": components["headers"]["Cache-Control"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReleasesResponse"];
         };
       };
       400: components["responses"]["Refusal400_index"];

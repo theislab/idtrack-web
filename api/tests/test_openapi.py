@@ -130,7 +130,8 @@ def test_every_result_class_reached_from_an_answer_is_listed() -> None:
     """Every result dataclass inside an answer (nested at any depth) is one of the api's result classes."""
     seen: set[type] = set()
     pending: list[type] = [
-        RESULT_CLASSES[name] for name in ("ConversionResult", "GraphDescription", "NameMatch", "SourceInference")
+        RESULT_CLASSES[name]
+        for name in ("ConversionResult", "GraphDescription", "NameMatch", "SourceInference", "ReleaseDate")
     ]
     while pending:
         cls = pending.pop()

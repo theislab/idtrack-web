@@ -34,6 +34,7 @@ from idtrack_web_api.adapter import (
     PLACE_RELATIONS,
     READING_REASONS,
     REASONS,
+    RELEASE_DATE_SOURCES,
     RESULT_CLASSES,
     STATUSES,
     STEP_REASONS,
@@ -76,6 +77,7 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
     "status": _READ,
     "version": _READ,
     "vocabulary": _READ,
+    "list_releases": _READ,
     "limits": _READ,
     "list_organisms": _READ,
     "describe_organism": (*_READ, "unknown_organism"),
@@ -226,6 +228,7 @@ _ENUMS: tuple[tuple[str, str, dict[str, str], bool], ...] = (
     ("PathStep", "places", PLACE_RELATIONS, False),
     ("BridgeCheck", "places", PLACE_RELATIONS, False),
     ("BridgeCheck", "through", BRIDGE_RULES, True),
+    ("ReleaseDate", "sources", RELEASE_DATE_SOURCES, True),
     ("ShowcaseCase", "kind", {}, False),
     ("ShowcaseQueryCase", "kind", {}, False),
 )
@@ -273,7 +276,8 @@ def _set_enum(prop: dict[str, Any], codes: list[str], meanings: dict[str, str], 
         target["x-enum-descriptions"] = [meanings.get(c, "") for c in codes]
 
 
-#: IDTrack's names of its tables, as its texts cite them, and the vocabulary's key of each.
+#: IDTrack's names of its tables, as its texts cite them (by name, or by the full name in their module), and the
+#: vocabulary's key of each.
 _TABLES = {
     "STATUSES": "statuses",
     "REASONS": "reasons",
@@ -285,8 +289,11 @@ _TABLES = {
     "PLACE_RELATIONS": "place_relations",
     "BRIDGE_RULES": "bridge_rules",
     "BRIDGE_RULES_TAKEN": "bridge_rules",
+    "RELEASE_DATE_SOURCES": "release_date_sources",
 }
-_TABLE_NAME = re.compile(r"`(" + "|".join(sorted(_TABLES, key=len, reverse=True)) + r")`")
+_TABLE_NAME = re.compile(
+    r"`(?:idtrack\.(?:results|releases)\.)?(" + "|".join(sorted(_TABLES, key=len, reverse=True)) + r")`"
+)
 
 
 def cite(text: str) -> str:
@@ -573,6 +580,7 @@ def index(document: dict[str, Any], *, page: bool) -> dict[str, Any]:
         "llms_full_txt": "/llms-full.txt",
         "reference": "/developers" if page else None,
         "vocabulary": "/api/v1/vocabulary",
+        "releases": "/api/v1/releases",
         "limits": "/api/v1/limits",
         "organisms": "/api/v1/organisms",
         "endpoints": endpoints,

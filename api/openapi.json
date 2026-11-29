@@ -876,6 +876,63 @@
         }
       }
     },
+    "/api/v1/releases": {
+      "get": {
+        "tags": [
+          "server"
+        ],
+        "summary": "The month Ensembl published each of its releases, as IDTrack states it",
+        "description": "The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`).",
+        "operationId": "list_releases",
+        "responses": {
+          "200": {
+            "description": "The months of Ensembl's releases.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleasesResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "Server-Timing": {
+                "$ref": "#/components/headers/Server-Timing"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refusal400_index"
+          },
+          "405": {
+            "$ref": "#/components/responses/Refusal405_index"
+          },
+          "414": {
+            "$ref": "#/components/responses/Refusal414_index"
+          },
+          "429": {
+            "$ref": "#/components/responses/Refusal429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Refusal500_index"
+          }
+        }
+      }
+    },
     "/api/v1/limits": {
       "get": {
         "tags": [
@@ -10932,7 +10989,7 @@
           "assembly": {
             "type": "integer",
             "title": "Assembly",
-            "description": "The assembly key of idtrack's organism table."
+            "description": "The assembly key of IDTrack's organism table."
           },
           "name": {
             "anyOf": [
@@ -12938,7 +12995,7 @@
           "assembly": {
             "type": "integer",
             "title": "Assembly",
-            "description": "The assembly key of idtrack's organism table."
+            "description": "The assembly key of IDTrack's organism table."
           },
           "region": {
             "type": "string",
@@ -13128,7 +13185,7 @@
               }
             ],
             "title": "Package Version",
-            "description": "The idtrack version that built the graph."
+            "description": "The IDTrack version that built the graph."
           },
           "package_commit": {
             "anyOf": [
@@ -13140,7 +13197,7 @@
               }
             ],
             "title": "Package Commit",
-            "description": "The git commit of idtrack that built the graph, where it was known."
+            "description": "The git commit of IDTrack that built the graph, where it was known."
           },
           "content_digest": {
             "anyOf": [
@@ -13321,6 +13378,18 @@
             ],
             "title": "Build Date",
             "description": "When the graph was built."
+          },
+          "download": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download",
+            "description": "Where the graph's file can be downloaded: the server's folder of published graph files (`IDTRACK_WEB_GRAPHS_URL`) and the name IDTrack gives the file (`graph_<organism>_assembly<assembly>_min<first>_max<snapshot>.npz`, `idtrack.API.graph_path`), the same bytes as `file` (its SHA-256 and size); `null` where the server offers no download."
           }
         },
         "additionalProperties": false,
@@ -13600,6 +13669,11 @@
             "title": "Vocabulary",
             "description": "The meanings of every code (`GET`)."
           },
+          "releases": {
+            "type": "string",
+            "title": "Releases",
+            "description": "The month Ensembl published each of its releases (`GET`)."
+          },
           "limits": {
             "type": "string",
             "title": "Limits",
@@ -13628,6 +13702,7 @@
           "llms_full_txt",
           "reference",
           "vocabulary",
+          "releases",
           "limits",
           "organisms",
           "endpoints"
@@ -14822,6 +14897,177 @@
         "title": "Progress",
         "description": "How far a request's search went before its time budget ran out."
       },
+      "ReleaseDate": {
+        "properties": {
+          "release": {
+            "type": "integer",
+            "title": "Release",
+            "description": "The Ensembl release."
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year",
+            "description": "The year Ensembl published it."
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month",
+            "description": "The month, 1 to 12."
+          },
+          "sources": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ens_release",
+                "archive_list"
+              ],
+              "x-enum-descriptions": [
+                "The table ens_release of Ensembl's archive database (ensembl_archive_<release>, read from its MySQL dump): Ensembl's list of its releases, each with the month it was published and the name of its archive site.",
+                "The table of assemblies of Ensembl's archive pages (info/website/archives/assembly.html): the month of each release it lists, linked to the release's archive site."
+              ]
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "The statements of Ensembl that give this month, as codes of `release_date_sources` of `GET /api/v1/vocabulary`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "release",
+          "year",
+          "month",
+          "sources"
+        ],
+        "title": "ReleaseDate",
+        "description": "The month in which Ensembl published a release (`idtrack.releases.release_date`).\n\nEnsembl states a month and a year, never a day; so does a release date. It is the date of the release of\nEnsembl, the same for every organism and every graph, not the date a dataset was made."
+      },
+      "ReleaseDateDisagreement": {
+        "properties": {
+          "release": {
+            "type": "integer",
+            "title": "Release",
+            "description": "The Ensembl release."
+          },
+          "ens_release": {
+            "type": "string",
+            "title": "Ens Release",
+            "description": "The month `ens_release` states, `YYYY-MM`."
+          },
+          "archive_list": {
+            "type": "string",
+            "title": "Archive List",
+            "description": "The month `archive_list` states, `YYYY-MM`."
+          },
+          "taken": {
+            "type": "string",
+            "title": "Taken",
+            "description": "The statement whose month the table takes (a code of `sources`)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "release",
+          "ens_release",
+          "archive_list",
+          "taken"
+        ],
+        "title": "ReleaseDateDisagreement",
+        "description": "A release whose month the two statements give differently, and the one taken."
+      },
+      "ReleaseDateSource": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "The address the file was read from (for a page, the one it answered at)."
+          },
+          "release": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release",
+            "description": "For `ens_release`: the release of Ensembl's archive database whose dump was read; else `null`."
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256",
+            "description": "The SHA-256 of the file as it was read."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address",
+          "sha256"
+        ],
+        "title": "ReleaseDateSource",
+        "description": "The file one statement of the release dates was read from, as IDTrack's table records it."
+      },
+      "ReleaseDateTable": {
+        "properties": {
+          "retrieved": {
+            "type": "string",
+            "title": "Retrieved",
+            "description": "The day the statements were read from Ensembl, `YYYY-MM-DD`."
+          },
+          "sources": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ReleaseDateSource"
+            },
+            "type": "object",
+            "title": "Sources",
+            "description": "Each statement the dates are taken from, by its code (`release_date_sources` of `GET /api/v1/vocabulary`): the file read, its address and SHA-256."
+          },
+          "disagreements": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseDateDisagreement"
+            },
+            "type": "array",
+            "title": "Disagreements",
+            "description": "Every release both statements give with different months; empty where they agree."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "retrieved",
+          "sources",
+          "disagreements"
+        ],
+        "title": "ReleaseDateTable",
+        "description": "Where IDTrack's table of release dates comes from (IDTrack's `idtrack.releases.provenance()`)."
+      },
+      "ReleasesResponse": {
+        "properties": {
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseDate"
+            },
+            "type": "array",
+            "title": "Releases",
+            "description": "Every release IDTrack's table dates, ascending: also releases no loaded graph covers. IDTrack's `ReleaseDate.to_dict()`."
+          },
+          "table": {
+            "$ref": "#/components/schemas/ReleaseDateTable",
+            "description": "Where the table comes from (`idtrack.releases.provenance()`)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "releases",
+          "table"
+        ],
+        "title": "ReleasesResponse",
+        "description": "The month Ensembl published each of its releases, as IDTrack states it, and where IDTrack's table comes from.\n\nThe dates are Ensembl's, the same for every organism and every graph: IDTrack's table that ships with the package\n(`idtrack.releases.release_dates()`), not read from a graph. A date is a month and a year: Ensembl states no day.\nA release the table does not list has no date known to IDTrack."
+      },
       "RequestsLoad": {
         "properties": {
           "total": {
@@ -15945,6 +16191,14 @@
             "type": "array",
             "title": "Bridge Rules",
             "description": "The rules of `BridgeCheck.through`."
+          },
+          "release_date_sources": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "type": "array",
+            "title": "Release Date Sources",
+            "description": "The statements of Ensembl a release's month is taken from: the values of `ReleaseDate.sources`."
           },
           "errors": {
             "items": {

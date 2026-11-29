@@ -33,22 +33,22 @@ Every check passed.
 
 ## 3. The IDTrack commit
 
-The api depends on IDTrack at one release of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit:
+The api depends on IDTrack at one commit of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit. A release of the api pins IDTrack's tag of the same version; between releases, `main` follows a commit of IDTrack's `main` (`rev`, the full hash), so that what IDTrack prepares for its next release is served and checked here before it is tagged. Today `main` pins IDTrack's commit `1561f256300f0ff5e67fccf508c9246f9cecfb0e` (IDTrack 0.1.3.dev0, the release dates and the name IDTrack in its texts, prepared for 0.1.3):
 
 ```toml
 [tool.uv.sources]
-idtrack = { git = "https://github.com/theislab/idtrack.git", tag = "v0.1.2" }
+idtrack = { git = "https://github.com/theislab/idtrack.git", rev = "1561f256300f0ff5e67fccf508c9246f9cecfb0e" }
 ```
 
-The api carries IDTrack's version: IDTrack, this repository and IDTrack's benchmark repository ([`idtrack-reproducibility`](https://github.com/theislab/idtrack-reproducibility)) carry one version number, and each release of IDTrack tags all three `v<version>`; version 0.1.2 of the api and the frontend (`api/pyproject.toml`, `web/package.json`) pins IDTrack's tag `v0.1.2`. The lock holds the commit the tag named when it was locked (`7f71b2606a61b7e46b99361406ad403ae21eb5b9` for `v0.1.2`), and `uv sync --locked` installs that commit, whatever the tag names later. To move the api to another IDTrack release (or to a commit: `rev = "<full commit hash>"` in place of `tag`):
+The api carries IDTrack's version: IDTrack, this repository and IDTrack's benchmark repository ([`idtrack-reproducibility`](https://github.com/theislab/idtrack-reproducibility)) carry one version number, and each release of IDTrack tags all three `v<version>`. A release of the api and the frontend (`version` of `api/pyproject.toml` and `web/package.json`) pins IDTrack's tag of that version, `tag = "v<version>"` in place of `rev`; until the next release they keep the version of the last one (0.1.2), and `/api/v1/version` reports the IDTrack that answers (`idtrack_version` `0.1.3.dev0`, `idtrack_commit`). The lock holds the commit the source named when it was locked (for a tag, the commit the tag named then: `7f71b2606a61b7e46b99361406ad403ae21eb5b9` for `v0.1.2`), and `uv sync --locked` installs that commit, whatever the tag names later. To move the api to another IDTrack commit or release:
 
 ```console
 $ cd api
-$ # edit `tag` of the idtrack line of [tool.uv.sources], and `version` here and in web/package.json for a release
+$ # edit the idtrack line of [tool.uv.sources]: `rev = "<full commit hash>"` between releases, `tag = "v<version>"`
+$ # for a release (and then `version` here and in web/package.json)
 $ uv lock
-Resolved 99 packages in 7.51s
-Updated idtrack v0.1.0 (b5d4fb41) -> v0.1.2 (7f71b260)
-Updated idtrack-web-api v0.1.0 -> v0.1.2
+Resolved 101 packages in 4.66s
+Updated idtrack v0.1.2 (7f71b260) -> v0.1.3.dev0 (1561f256)
 $ uv sync --locked                                             # then section 5: every test must pass
 $ uv run --no-sync idtrack-web openapi --output openapi.json   # if idtrack's results changed
 $ cd ../web && npm run types                                    # the frontend's types from the new document (section 14.3)
@@ -56,7 +56,7 @@ $ npm run limitations                                           # IDTrack's docu
 $ npm run idtrack-docs                                          # what the pages quote from its documentation at the new commit (14.3)
 ```
 
-If IDTrack's graph file format changed (the tests then fail with IDTrack's `GraphMismatchError`), rebuild the tests' small graph first (`scripts/make_test_graph.py`, section 5). Then commit `api/pyproject.toml`, `api/uv.lock`, `api/openapi.json`, `web/src/api/schema.ts`, `web/src/api/shapes.ts` and `web/src/generated/limitations.json` and `web/src/generated/idtrack_docs.json` together (and the test graph if it was rebuilt), and record the frontend's fixtures again if IDTrack's answers changed (section 14.7). `/api/v1/version` reports the commit that answers (`idtrack_commit`). All calls into IDTrack are in `api/idtrack_web_api/adapter.py`; if IDTrack renames an argument or a class, that module (and `api/tests/test_adapter.py`) is what changes. The response schemas are made from IDTrack's result classes, so a change of IDTrack's results changes `api/openapi.json` (a test fails until it is regenerated as above), and a change of IDTrack's tables of codes fails `api/tests/test_vocabulary.py` where the api keeps words of its own (the meanings of the statuses, the fields each criterion compares: `api/idtrack_web_api/vocabulary.py`).
+If IDTrack's graph file format changed (the tests then fail with IDTrack's `GraphMismatchError`), rebuild the tests' small graph first (`scripts/make_test_graph.py`, section 5). Then commit `api/pyproject.toml`, `api/uv.lock`, `api/openapi.json`, `web/src/api/schema.ts`, `web/src/api/shapes.ts` and `web/src/generated/limitations.json` and `web/src/generated/idtrack_docs.json` together (and the test graph if it was rebuilt), and record the frontend's fixtures again if IDTrack's answers or texts changed (section 14.7), and the OpenAPI document's examples (`scripts/record_examples.py`, whose docstring gives the command; then the document again). `/api/v1/version` reports the commit that answers (`idtrack_commit`). All calls into IDTrack are in `api/idtrack_web_api/adapter.py`; if IDTrack renames an argument or a class, that module (and `api/tests/test_adapter.py`) is what changes. The response schemas are made from IDTrack's result classes, so a change of IDTrack's results changes `api/openapi.json` (a test fails until it is regenerated as above), and a change of IDTrack's tables of codes fails `api/tests/test_vocabulary.py` where the api keeps words of its own (the meanings of the statuses, the fields each criterion compares: `api/idtrack_web_api/vocabulary.py`).
 
 ## 4. Install the api
 
@@ -69,16 +69,16 @@ $ uv sync --locked
 Using CPython 3.14.6                          (a Python 3.14 uv finds, or one it installs)
 Creating virtual environment at: <environment folder>
 ...
- + idtrack==0.1.2 (from git+https://github.com/theislab/idtrack.git@7f71b2606a61b7e46b99361406ad403ae21eb5b9)
+ + idtrack==0.1.3.dev0 (from git+https://github.com/theislab/idtrack.git@1561f256300f0ff5e67fccf508c9246f9cecfb0e)
  + idtrack-web-api==0.1.2 (from file://<repository>/api)
 ...
 $ uv run --no-sync idtrack-web --help
 usage: idtrack-web [-h] {serve,check-data,publish,openapi} ...
 $ uv run --no-sync python -c "import idtrack, idtrack_web_api; print('idtrack', idtrack.__version__, '| idtrack-web-api', idtrack_web_api.__version__)"
-idtrack 0.1.2 | idtrack-web-api 0.1.2
+idtrack 0.1.3.dev0 | idtrack-web-api 0.1.2
 ```
 
-From an empty environment folder and an empty uv cache this took 37 s (95 packages). `--locked` installs exactly `uv.lock` and fails if `pyproject.toml` and the lock disagree. Never install a package by hand: add it to `pyproject.toml` (`dependencies` for the server, `[dependency-groups] dev` for tests and tools) and run `uv lock`.
+From an empty environment folder it installs 97 packages, in under a minute from an empty uv cache. `--locked` installs exactly `uv.lock` and fails if `pyproject.toml` and the lock disagree. Never install a package by hand: add it to `pyproject.toml` (`dependencies` for the server, `[dependency-groups] dev` for tests and tools) and run `uv lock`.
 
 ## 5. Test
 
@@ -145,6 +145,7 @@ Environment variables only, all read and checked at start; a misspelt `IDTRACK_W
 | `IDTRACK_WEB_FORWARDED_ALLOW_IPS` | `127.0.0.1` | addresses, networks or `*` | Proxies whose `X-Forwarded-For` names the client (for the allowances) and whose `X-Forwarded-Proto` the scheme |
 | `IDTRACK_WEB_PUBLIC_URL` | the address of each request (its `Host`, where it is a plain name or address; else links relative to the site) | an origin, `https://<domain>` | The site's address, for the absolute links of `/llms.txt` and `/llms-full.txt`, of `/robots.txt` and `/sitemap.xml`, and of each page's canonical address and link cards; set it wherever the server is reached by its name |
 | `IDTRACK_WEB_DOCS_URL` | `https://idtrack.readthedocs.io/en/stable/` | an address, `https://<domain>[/<path>]/` | Where IDTrack's documentation is published: every link of the page to it (the masthead's "Docs", the footer, the pages' references) and of `/llms.txt` goes there, and `/version` reports it as `docs_url`; set it when the documentation moves to a name of its own (a page reloaded reads the new address; nothing is rebuilt) |
+| `IDTRACK_WEB_GRAPHS_URL` | none | an address, `https://<domain>[/<path>]/` | The folder where the graph files are published for download, each under the name IDTrack gives it (`graph_<organism>_assembly<assembly>_min<first>_max<snapshot>.npz`, IDTrack's `API.graph_path`): `/version` gives each graph's address there as `download`, and the site's Build tab offers the file with its size and SHA-256. Unset: no download is offered |
 | `IDTRACK_WEB_ANALYTICS_ID` | none | a Google Analytics measurement id, `G-` and 4 to 20 capitals or digits | The id the site counts visits with (`deploy/idtrack-web.env.example` sets IDTrack's, `G-FYKLWNJBVK`, the property of its documentation): `/version` reports it as `analytics_id`, the page's policy then allows Google's tag its hosts, and the page loads the tag only after a visitor accepts (a slim bar at the foot of the window at the first visit; "Cookie settings" in the footer changes the choice). Only the page views the site counts leave, each with the page's path and its name alone, never its query or the tab's title (an identifier converted, an answer), an address that is no page as `/404`, and as the referrer only another site's origin: a gate in front of the browser's ways of sending drops every other hit of the tag, whatever the property's "Enhanced measurement" is set to (its automatic page views, forms, clicks, downloads, scrolling), and the page's policy allows Google's hosts no image; the tag's cookies stay on the site's host (`cookie_domain: "none"`); Google signals and ad personalisation are off; a consent declined or withdrawn, in any tab, closes the gate, stops the tag and deletes its cookies. The measurements of "Enhanced measurement" that the site drops may as well be off in the property's web stream, so that its reports do not wait for them. Unset (development, the tests, Lighthouse runs): nothing is counted |
 | `IDTRACK_WEB_HTTPS_ROUTE` | none | `lets_encrypt`, `institute_certificate` or `behind_proxy` | How visitors reach the site over https, of the three ways of section 10.5: Caddy holds a certificate of Let's Encrypt, or one the institute gave, or the institute's reverse proxy holds the certificate and passes each request, with the visitor's address, on to Caddy; `/version` reports it as `https_route`, from which the privacy page says who holds the certificate and who sees a visitor's address. Unset (development, the tests): not stated |
 | `IDTRACK_WEB_REQUEST_SECONDS` | `20` | more than 0, at most 600 | Time budget of a request's search, from when it begins to its last conversion (a batch out of it: `503 request_budget_exceeded`) |
@@ -812,7 +813,7 @@ The answer's evidence cites the known limitations of IDTrack in IDTrack's own wo
 
 ```console
 $ npm run limitations:check      # CI runs it: the file must be what IDTrack's page at the pinned commit gives
-src/generated/limitations.json matches idtrack 8ebaaa18491e (26 items)
+src/generated/limitations.json matches idtrack 1561f256300f (26 items)
 $ npm run limitations            # after a change of the idtrack commit (section 3), then commit the file
 $ npm run limitations -- --from <checkout of idtrack> [--docs-commit <sha>]   # the same from a local checkout, offline
 ```

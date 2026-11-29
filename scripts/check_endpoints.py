@@ -2,22 +2,22 @@
 
     python scripts/check_endpoints.py http://127.0.0.1:8000 sus_scrofa [--graph <the same graph file>] [--sample 300]
 
-For one organism it asks: health, the server's load, version, vocabulary, limits, organisms, the organism, final
-databases at every release and the release-by-database matrix (each of its columns must be that release's final
-databases), conversions of a sample of the graph's own identifiers (plain, with ``explain``, to other releases and
-databases; a few into every database at once), the source of the sample as a list, a batch as JSON and as TSV (its
-columns those the document lists), a batch whose items extend others by a numbered suffix (IDTrack's copies), names of
-genes and genes of names, and a set of wrong requests (wrong types, sizes over the server's limits, unknown organisms,
-releases, databases, genes and parameters, and strings of every kind IDTrack refuses: each must answer its error code,
-with a message, and the argument where it names one), and strings IDTrack reads and reports what it changed (Unicode,
-punctuation, GENCODE's Y copies). Every answer's status must be one the document declares for that endpoint, its body
-must be valid against the declared schema, and it must carry ``X-Request-ID`` and a ``Server-Timing`` the script can
-read (``app``, and ``queue``, ``search`` and ``write`` for a conversion), and an answer of the organism's graph
-``Idtrack-Graph-Digest`` equal to the graph's ``content_digest`` of ``/version``. With ``--graph`` the script also loads
-the graph with IDTrack and checks that every conversion and batch answer is exactly IDTrack's ``to_dict()`` (every float
-with the same bits), and the database matrix IDTrack's own ``final_databases`` and ``databases_by_assembly``. It prints
-a summary as JSON (with the server's load before and after) and exits 1 on any failure, 2 at once when the server limits
-the rate of requests (serve with ``IDTRACK_WEB_RATE_PER_MINUTE=0`` for the check). Needs the API's development
+For one organism it asks: health, the server's load, version, vocabulary, release dates, limits, organisms, the
+organism, final databases at every release and the release-by-database matrix (each of its columns must be that
+release's final databases), conversions of a sample of the graph's own identifiers (plain, with ``explain``, to other
+releases and databases; a few into every database at once), the source of the sample as a list, a batch as JSON and as
+TSV (its columns those the document lists), a batch whose items extend others by a numbered suffix (IDTrack's copies),
+names of genes and genes of names, and a set of wrong requests (wrong types, sizes over the server's limits, unknown
+organisms, releases, databases, genes and parameters, and strings of every kind IDTrack refuses: each must answer its
+error code, with a message, and the argument where it names one), and strings IDTrack reads and reports what it changed
+(Unicode, punctuation, GENCODE's Y copies). Every answer's status must be one the document declares for that endpoint,
+its body must be valid against the declared schema, and it must carry ``X-Request-ID`` and a ``Server-Timing`` the
+script can read (``app``, and ``queue``, ``search`` and ``write`` for a conversion), and an answer of the organism's
+graph ``Idtrack-Graph-Digest`` equal to the graph's ``content_digest`` of ``/version``. With ``--graph`` the script also
+loads the graph with IDTrack and checks that every conversion and batch answer is exactly IDTrack's ``to_dict()`` (every
+float with the same bits), and the database matrix IDTrack's own ``final_databases`` and ``databases_by_assembly``. It
+prints a summary as JSON (with the server's load before and after) and exits 1 on any failure, 2 at once when the server
+limits the rate of requests (serve with ``IDTRACK_WEB_RATE_PER_MINUTE=0`` for the check). Needs the API's development
 environment (jsonschema; IDTrack for ``--graph``).
 """
 
@@ -188,6 +188,7 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
     load = c.check("GET", f"{p}/status", f"{p}/status")
     version = c.check("GET", f"{p}/version", f"{p}/version")
     c.check("GET", f"{p}/vocabulary", f"{p}/vocabulary")
+    c.check("GET", f"{p}/releases", f"{p}/releases")
     limits = c.check("GET", f"{p}/limits", f"{p}/limits")
     if limits.get("rate_per_minute"):
         print(

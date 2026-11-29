@@ -81,6 +81,8 @@ class Settings:
             ``/llms.txt``; ``None``: the address of each request.
         docs_url: The address of IDTrack's documentation that the site links to (its root, ending in ``/``):
             Read the Docs' stable version unless the documentation is served under another name.
+        graphs_url: The address where the graph files are published for download (a folder, ending in ``/``), under
+            the names IDTrack gives them; ``None``: no download is offered.
         analytics_id: The Google Analytics measurement id of the site (``G-...``); the page counts visits with it only
             after the visitor's consent. ``None``: no analytics, and the page's policy allows no other host.
         https_route: How visitors reach the site over https, of the ways SETUP.md documents (section 10.5), for the
@@ -128,6 +130,7 @@ class Settings:
     static_dir: Path | None = None
     public_url: str | None = None
     docs_url: str = DOCS_URL
+    graphs_url: str | None = None
     analytics_id: str | None = None
     https_route: str | None = None
     cors_origins: tuple[str, ...] = ("*",)
@@ -277,6 +280,16 @@ def _docs_url(environ: Mapping[str, str], name: str) -> str:
     return raw.rstrip("/") + "/"
 
 
+def _graphs_url(environ: Mapping[str, str], name: str) -> str | None:
+    raw = _https_url(environ, name)
+    if raw is None:
+        return None
+    if any(ch in raw for ch in "?#@ "):
+        msg = f"{PREFIX}{name}={raw!r} must be the folder of the graph files: https://<domain>[/<path>]/."
+        raise ConfigError(msg)
+    return raw.rstrip("/") + "/"
+
+
 def _analytics_id(environ: Mapping[str, str], name: str) -> str | None:
     raw = environ.get(PREFIX + name, "").strip()
     if not raw:
@@ -407,6 +420,7 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
         static_dir=_folder(env, "STATIC_DIR", must_exist=True),
         public_url=_public_url(env, "PUBLIC_URL"),
         docs_url=_docs_url(env, "DOCS_URL"),
+        graphs_url=_graphs_url(env, "GRAPHS_URL"),
         analytics_id=_analytics_id(env, "ANALYTICS_ID"),
         https_route=_https_route(env, "HTTPS_ROUTE"),
         cors_origins=_origins(env, "CORS_ORIGINS"),

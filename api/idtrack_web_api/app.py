@@ -38,7 +38,14 @@ from starlette.types import ASGIApp
 
 import idtrack_web_api
 from idtrack_web_api import contract, docs, history, lineages, schemas, service, showcase, tsv, writing
-from idtrack_web_api.adapter import FORMAT_VERSION, idtrack_commit, idtrack_version, organism_aliases
+from idtrack_web_api.adapter import (
+    FORMAT_VERSION,
+    idtrack_commit,
+    idtrack_version,
+    organism_aliases,
+    release_dates,
+    release_dates_provenance,
+)
 from idtrack_web_api.config import DOCS_URL, Settings
 from idtrack_web_api.errors import ApiError, bound_detail, error_json, listed
 from idtrack_web_api.frontend import (
@@ -557,6 +564,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
     app.state.monitor = monitor
     version_body = _json_bytes(_version(registry, settings))
     vocabulary_body = _json_bytes(vocabulary())
+    releases_body = _json_bytes({"releases": release_dates(), "table": release_dates_provenance()})
     limits_body = _json_bytes(limits(settings))
     organisms_body = _json_bytes(
         {
@@ -952,6 +960,26 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
     )
     async def vocabulary_endpoint() -> Response:
         return memory(vocabulary_body)
+
+    @app.get(
+        f"{API_PREFIX}/releases",
+        response_model=None,
+        responses=responses(
+            "list_releases", {"model": schemas.ReleasesResponse, "description": "The months of Ensembl's releases."}
+        ),
+        tags=["server"],
+        summary="The month Ensembl published each of its releases, as IDTrack states it",
+        operation_id="list_releases",
+        description=(
+            "The month and the year Ensembl published each of its releases (Ensembl states no day), for every release "
+            "IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for "
+            "every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their "
+            "files' SHA-256, and where they disagree). Read it once and keep it (`ETag`)."
+        ),
+        dependencies=[Depends(only())],
+    )
+    async def releases_endpoint() -> Response:
+        return memory(releases_body)
 
     @app.get(
         f"{API_PREFIX}/limits",
@@ -1759,6 +1787,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             f"{API_PREFIX}/organisms": organisms_body,
             f"{API_PREFIX}/version": version_body,
             f"{API_PREFIX}/vocabulary": vocabulary_body,
+            f"{API_PREFIX}/releases": releases_body,
             f"{API_PREFIX}/limits": limits_body,
         }
 
@@ -1978,7 +2007,8 @@ def listed_words(items: list[str]) -> str:
 def _version(registry: Registry, settings: Settings) -> dict[str, Any]:
     """Return the body of ``/version``: the versions, and the settings the pages state.
 
-    The settings are the documentation's address, the measurement id of the statistics and the route of https.
+    The settings are the documentation's address, the measurement id of the statistics and the route of https; and,
+    where the graph files are published for download, each graph's address there (its file under IDTrack's name).
     """
     graphs = []
     for graph in registry.graphs.values():
@@ -1993,6 +2023,7 @@ def _version(registry: Registry, settings: Settings) -> dict[str, Any]:
                 **_package_version(identity.package_version),
                 "package_commit": identity.package_commit,
                 "build_date": identity.build_date,
+                "download": None if settings.graphs_url is None else settings.graphs_url + graph.graph.file_name(),
             }
         )
     return {

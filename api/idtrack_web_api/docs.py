@@ -158,6 +158,10 @@ def llms_txt(base: str, document: dict[str, Any], held: list[dict[str, Any]] | N
             f"and example (JSON, {_kilobytes(openapi)})"
         ),
         f"- [Vocabulary]({base}/api/v1/vocabulary): the meaning of every code an answer carries (JSON)",
+        (
+            f"- [Release dates]({base}/api/v1/releases): the month Ensembl published each release, as IDTrack states "
+            "it (a month and a year, never a day; the same for every graph) (JSON)"
+        ),
         f"- [Bounds]({base}/api/v1/limits): this server's limits and each client's allowances (JSON)",
         f"- [Organisms]({base}/api/v1/organisms): the graphs this server holds, their releases and databases (JSON)",
         f"- [Versions]({base}/api/v1/version): the API, IDTrack and every graph's digest, to quote with results (JSON)",
@@ -281,6 +285,7 @@ _READING_TEXT = """## Reading an answer
 - **A batch's answer depends on the batch** while `read_copies` is `true` (the default): an item that is another item of the same batch with `-1`, `.1` or `_1` appended, and is itself no exact name, is answered as that item's copy (`match` begins with `copy:`). Keep such names in one batch, or send `"read_copies": false` to convert every item alone, as `GET .../convert` does.
 - **What the graph does not hold answers nothing** ({DATABASES_NOT_HELD}): the name authorities' own ids (HGNC, MGI and VGNC ids such as `HGNC:11998`), UniProt's secondary accessions, entry names and isoforms (`Q9Y6K9-2`), RNAcentral, and microarray probe sets (Affymetrix, Illumina and Agilent probes such as `201746_at`, which Ensembl maps but the graphs do not select): each is `not_found`; map them elsewhere, or ask by the symbol, the primary accession or the Ensembl id. The databases a graph holds: `external_databases` of `GET /api/v1/organisms/{organism}`; the values `final_database` takes at a release: `GET .../final-databases?to_release=`. Database names are matched as IDTrack matches them; send them as these lists write them. What each holds: `kind` of `GET /api/v1/organisms/{organism}/databases` (`ensembl`: an Ensembl gene id, `versioned` or not; `accession`; `label`: symbols and other names). For NCBI Gene ids ask `EntrezGene`; `NCBI gene (formerly Entrezgene)` holds NCBI's official symbols (its `labels_of` is `EntrezGene`).
 - One organism at a time: IDTrack converts within the organism's own graph; it does not map between species.
+- **A release is Ensembl's number** (`from_release`, `to_release`, every release of an answer); the month Ensembl published each is in `GET /api/v1/releases` (IDTrack's table: a month and a year, never a day, as Ensembl states them; the same for every graph; a release it does not list has no date).
 """
 _READING = (
     _READING_TEXT.replace("{FROM_RELEASE_RULE}", FROM_RELEASE_RULE)

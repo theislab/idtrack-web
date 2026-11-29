@@ -224,6 +224,7 @@ ConversionResultModel = model_of(RESULT_CLASSES["ConversionResult"])
 GraphDescriptionModel = model_of(RESULT_CLASSES["GraphDescription"])
 NameMatchModel = model_of(RESULT_CLASSES["NameMatch"])
 SourceInferenceModel = model_of(RESULT_CLASSES["SourceInference"])
+ReleaseDateModel = model_of(RESULT_CLASSES["ReleaseDate"])
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -373,6 +374,15 @@ class GraphVersion(BaseModel):
     )
     package_commit: str | None = Field(..., description="The IDTrack commit that built the graph, where known.")
     build_date: str | None = Field(..., description="When the graph was built.")
+    download: str | None = Field(
+        default=None,
+        description=(
+            "Where the graph's file can be downloaded: the server's folder of published graph files "
+            "(`IDTRACK_WEB_GRAPHS_URL`) and the name IDTrack gives the file "
+            "(`graph_<organism>_assembly<assembly>_min<first>_max<snapshot>.npz`, `idtrack.API.graph_path`), the same "
+            "bytes as `file` (its SHA-256 and size); `null` where the server offers no download."
+        ),
+    )
 
 
 class VersionResponse(BaseModel):
@@ -764,6 +774,10 @@ class VocabularyResponse(BaseModel):
     reading_reasons: list[Term] = Field(..., description="The values of `OtherReading.reason`.")
     place_relations: list[Term] = Field(..., description="The values of `BridgeCheck.places` and `PathStep.places`.")
     bridge_rules: list[BridgeRuleTerm] = Field(..., description="The rules of `BridgeCheck.through`.")
+    release_date_sources: list[Term] = Field(
+        default_factory=list,
+        description="The statements of Ensembl a release's month is taken from: the values of `ReleaseDate.sources`.",
+    )
     errors: list[ErrorTerm] = Field(..., description="The API's error codes (`error.code`), with their HTTP status.")
     database_kinds: list[Term] = Field(
         default_factory=list,
@@ -780,6 +794,64 @@ class VocabularyResponse(BaseModel):
         default_factory=list,
         description="The classes of evidence a result's `cautions` name: the API's reading of IDTrack's fields.",
     )
+
+
+class ReleaseDateSource(BaseModel):
+    """The file one statement of the release dates was read from, as IDTrack's table records it."""
+
+    model_config = _STRICT
+    address: str = Field(..., description="The address the file was read from (for a page, the one it answered at).")
+    release: int | None = Field(
+        default=None,
+        description="For `ens_release`: the release of Ensembl's archive database whose dump was read; else `null`.",
+    )
+    sha256: str = Field(..., description="The SHA-256 of the file as it was read.")
+
+
+class ReleaseDateDisagreement(BaseModel):
+    """A release whose month the two statements give differently, and the one taken."""
+
+    model_config = _STRICT
+    release: int = Field(..., description="The Ensembl release.")
+    ens_release: str = Field(..., description="The month `ens_release` states, `YYYY-MM`.")
+    archive_list: str = Field(..., description="The month `archive_list` states, `YYYY-MM`.")
+    taken: str = Field(..., description="The statement whose month the table takes (a code of `sources`).")
+
+
+class ReleaseDateTable(BaseModel):
+    """Where IDTrack's table of release dates comes from (IDTrack's `idtrack.releases.provenance()`)."""
+
+    model_config = _STRICT
+    retrieved: str = Field(..., description="The day the statements were read from Ensembl, `YYYY-MM-DD`.")
+    sources: dict[str, ReleaseDateSource] = Field(
+        ...,
+        description=(
+            "Each statement the dates are taken from, by its code (`release_date_sources` of "
+            "`GET /api/v1/vocabulary`): the file read, its address and SHA-256."
+        ),
+    )
+    disagreements: list[ReleaseDateDisagreement] = Field(
+        ..., description="Every release both statements give with different months; empty where they agree."
+    )
+
+
+class ReleasesResponse(BaseModel):
+    """The month Ensembl published each of its releases, as IDTrack states it, and where IDTrack's table comes from.
+
+    The dates are Ensembl's, the same for every organism and every graph: IDTrack's table that ships with the package
+    (`idtrack.releases.release_dates()`), not read from a graph. A date is a month and a year: Ensembl states no day.
+    A release the table does not list has no date known to IDTrack.
+    """
+
+    model_config = _STRICT
+    releases: list[ReleaseDateModel] = Field(  # type: ignore[valid-type]
+        ...,
+        description=(
+            "Every release IDTrack's table dates, ascending: also releases no loaded graph covers. IDTrack's "
+            "`ReleaseDate.to_dict()`."
+        ),
+    )
+    table: ReleaseDateTable = Field(..., description="Where the table comes from (`idtrack.releases.provenance()`).")
 
 
 class LimitsResponse(BaseModel):
@@ -1252,6 +1324,7 @@ class IndexResponse(BaseModel):
         ..., description="The reference for people, with a console per endpoint; `null` where no page is served."
     )
     vocabulary: str = Field(..., description="The meanings of every code (`GET`).")
+    releases: str = Field(..., description="The month Ensembl published each of its releases (`GET`).")
     limits: str = Field(..., description="The bounds this server enforces (`GET`).")
     organisms: str = Field(..., description="The organisms this server holds (`GET`).")
     endpoints: list[IndexEndpoint] = Field(..., description="Every endpoint, in the document's order.")
@@ -1739,6 +1812,11 @@ __all__ = [
     "OrganismsResponse",
     "Origin",
     "ProcessLoad",
+    "ReleaseDateDisagreement",
+    "ReleaseDateModel",
+    "ReleaseDateSource",
+    "ReleaseDateTable",
+    "ReleasesResponse",
     "RequestsLoad",
     "ShowcaseCase",
     "ShowcaseItem",

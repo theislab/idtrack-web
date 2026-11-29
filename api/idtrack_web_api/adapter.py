@@ -1,9 +1,10 @@
 """The one place where the web API calls IDTrack.
 
-Every name of IDTrack the API uses is here: loading a graph, describing it, converting, looking up names, its errors,
-its result classes (whose fields are the response schemas), its version. A renamed argument or class of IDTrack is a
-change of this module alone (and of its tests, ``tests/test_adapter.py``). The rest of the API speaks only to this
-module and sees IDTrack's results only as their ``to_dict()``, passed through unchanged.
+Every name of IDTrack the API uses is here: loading a graph, describing it, converting, looking up names, the months
+Ensembl published its releases, its errors, its result classes (whose fields are the response schemas), its version. A
+renamed argument or class of IDTrack is a change of this module alone (and of its tests, ``tests/test_adapter.py``). The
+rest of the API speaks only to this module and sees IDTrack's results only as their ``to_dict()``, passed through
+unchanged.
 
 The web API applies none of IDTrack's rules itself: which releases, databases and identifiers a graph accepts is
 decided by IDTrack, whose input errors are translated here into :py:class:`InputRefusedError` (a stable code, IDTrack's
@@ -19,11 +20,13 @@ import re
 import time
 from dataclasses import dataclass
 from importlib import metadata
+from pathlib import Path
 from typing import Any
 
 import idtrack
 from idtrack import errors as _errors
 from idtrack import ids as _ids
+from idtrack import releases as _releases
 from idtrack import results as _results
 from idtrack.api import API
 from idtrack.engine import SOURCE_MODES as _SOURCE_MODES
@@ -49,6 +52,7 @@ RESULT_CLASSES: dict[str, type] = {
     "AssemblyDescription": _results.AssemblyDescription,
     "NameMatch": _results.NameMatch,
     "SourceInference": _results.SourceInference,
+    "ReleaseDate": _results.ReleaseDate,
 }
 
 #: IDTrack's two Ensembl gene namespaces a conversion can end in, and whether each writes the id's version.
@@ -89,6 +93,10 @@ READING_REASONS: dict[str, str] = dict(_results.READING_REASONS)
 PLACE_RELATIONS: dict[str, str] = dict(_results.PLACE_RELATIONS)
 BRIDGE_RULES: dict[str, str] = dict(_results.BRIDGE_RULES)
 BRIDGE_RULES_TAKEN: frozenset[str] = frozenset(_results.BRIDGE_RULES_TAKEN)
+
+#: IDTrack's table of the statements of Ensembl a release's month is taken from (``ReleaseDate.sources``): code to
+#: text (``idtrack.releases.RELEASE_DATE_SOURCES``).
+RELEASE_DATE_SOURCES: dict[str, str] = dict(_releases.RELEASE_DATE_SOURCES)
 
 #: The pattern of a batch item that may be another item made unique by a single-cell tool (``<item>-1``, ``.1``,
 #: ``_1``): IDTrack's own (``idtrack.ids.NUMBERED_SUFFIX``), by which ``API.convert_many`` answers such an item as a
@@ -298,6 +306,27 @@ def organism_aliases(organism: str) -> tuple[str, ...]:
     return tuple(ALIASES.get(organism, ()))
 
 
+def release_dates() -> list[dict[str, Any]]:
+    """Return ``[d.to_dict() for d in idtrack.releases.release_dates().values()]``: every release IDTrack dates.
+
+    The months Ensembl published its releases are IDTrack's table that ships with the package, the same for every
+    organism and graph: no graph and no network is read.
+
+    Returns:
+        list[dict[str, Any]]: Each release's date (``release``, ``year``, ``month``, ``sources``), ascending.
+    """
+    return [date.to_dict() for date in _releases.release_dates().values()]
+
+
+def release_dates_provenance() -> dict[str, Any]:
+    """Return ``idtrack.releases.provenance()``: where IDTrack's table of release dates comes from.
+
+    Returns:
+        dict[str, Any]: ``retrieved``, ``sources`` and ``disagreements``, as IDTrack gives them.
+    """
+    return dict(_releases.provenance())
+
+
 def idtrack_version() -> str:
     """Return the version of the IDTrack that answers.
 
@@ -413,6 +442,18 @@ class Graph:
             package_commit=d.package_commit,
             build_date=d.build_date,
         )
+
+    def file_name(self) -> str:
+        """Return the name IDTrack gives the graph's file: ``API.graph_path`` of its organism and releases.
+
+        ``graph_<organism>_assembly<assembly>_min<first release>_max<snapshot release>.npz``, the name ``idtrack build``
+        writes the graph under; the store keeps it under its SHA-256 instead.
+
+        Returns:
+            str: The file's name, without a folder.
+        """
+        d = self._description
+        return Path(API.graph_path(d.organism, d.snapshot_release, ".", first_release=int(d.releases[0]))).name
 
     def warm(self) -> dict[str, float]:
         """Compute every graph-wide table IDTrack computes lazily on the path of a conversion, and return the seconds.
@@ -732,6 +773,7 @@ __all__ = [
     "PLACE_RELATIONS",
     "READING_REASONS",
     "REASONS",
+    "RELEASE_DATE_SOURCES",
     "RESULT_CLASSES",
     "SEARCH_BUDGET_ERROR_TYPE",
     "SOURCE_MODES",
@@ -751,4 +793,6 @@ __all__ = [
     "item_error_code",
     "organism_aliases",
     "organism_of",
+    "release_dates",
+    "release_dates_provenance",
 ]

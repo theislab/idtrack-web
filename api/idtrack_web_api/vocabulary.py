@@ -26,6 +26,7 @@ from idtrack_web_api.adapter import (
     PLACE_RELATIONS,
     READING_REASONS,
     REASONS,
+    RELEASE_DATE_SOURCES,
     RESULT_CLASSES,
     SOURCE_MODES,
     STATUSES,
@@ -162,6 +163,7 @@ def vocabulary() -> dict[str, Any]:
             }
             for code, text in BRIDGE_RULES.items()
         ],
+        "release_date_sources": _terms(RELEASE_DATE_SOURCES),
         "errors": [
             {
                 "code": code,

@@ -10,7 +10,7 @@ import math
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from idtrack import results
+from idtrack import releases, results
 from idtrack.ids import public_name
 
 from idtrack_web_api import tsv
@@ -77,6 +77,40 @@ def test_version(client: TestClient, check_response: Callable[..., Any], cut_reg
     assert data["graph_format_version"] == FORMAT_VERSION == graph["format_version"]
 
 
+def test_version_offers_each_graph_for_download_where_the_setting_says(
+    make_client: Callable[..., TestClient], check_response: Callable[..., Any], cut_idtrack: API
+) -> None:
+    """No download without `IDTRACK_WEB_GRAPHS_URL`; with it, the folder joined with IDTrack's name of the file."""
+    from idtrack.api import API
+
+    unset = check_response(make_client(rate_per_minute=0).get(f"{P}/version"), f"{P}/version")
+    assert [g["download"] for g in unset["graphs"]] == [None]
+    folder = "https://example.org/graphs/v0/"
+    data = check_response(make_client(rate_per_minute=0, graphs_url=folder).get(f"{P}/version"), f"{P}/version")
+    described = cut_idtrack.describe()
+    path = API.graph_path(described.organism, described.snapshot_release, "folder", first_release=described.releases[0])
+    [graph] = data["graphs"]
+    assert (
+        graph["download"]
+        == folder + path.rsplit("/", 1)[-1]
+        == folder + "graph_sus_scrofa_assembly111_min56_max115.npz"
+    )
+
+
+def test_releases_are_idtracks_dates(client: TestClient, check_response: Callable[..., Any]) -> None:
+    """`/releases` is IDTrack's `release_dates()` and `provenance()` passed on, served from memory with an ETag."""
+    response = client.get(f"{P}/releases")
+    data = check_response(response, f"{P}/releases")
+    assert data == {
+        "releases": [date.to_dict() for date in releases.release_dates().values()],
+        "table": releases.provenance(),
+    }
+    assert data["releases"] and all(set(d["sources"]) <= set(releases.RELEASE_DATE_SOURCES) for d in data["releases"])
+    tag = response.headers["etag"]
+    assert client.get(f"{P}/releases", headers={"if-none-match": tag}).status_code == 304
+    assert client.get(P).json()["releases"] == f"{P}/releases"
+
+
 def test_vocabulary_is_idtracks_own_tables(client: TestClient, check_response: Callable[..., Any]) -> None:
     from idtrack import results
 
@@ -96,6 +130,7 @@ def test_vocabulary_is_idtracks_own_tables(client: TestClient, check_response: C
         for k in results.STATUSES
     ]
     tables = {
+        "release_date_sources": releases.RELEASE_DATE_SOURCES,
         "reasons": results.REASONS,
         "step_reasons": results.STEP_REASONS,
         "match_steps": results.MATCH_STEPS,

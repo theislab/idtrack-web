@@ -266,7 +266,7 @@ export const SCHEMAS: Record<string, Shape> = {
       package_commit: { u: ["string", "null"] },
       build_date: { u: ["string", "null"] },
     },
-    opt: { package_version_note: { u: ["string", "null"] } },
+    opt: { package_version_note: { u: ["string", "null"] }, download: { u: ["string", "null"] } },
   },
   HealthResponse: { o: { status: "string", organisms: { a: "string" } } },
   HistoryRelease: {
@@ -302,6 +302,7 @@ export const SCHEMAS: Record<string, Shape> = {
       llms_full_txt: "string",
       reference: { u: ["string", "null"] },
       vocabulary: "string",
+      releases: "string",
       limits: "string",
       organisms: "string",
       endpoints: { a: { r: "IndexEndpoint" } },
@@ -444,6 +445,19 @@ export const SCHEMAS: Record<string, Shape> = {
     },
   },
   Progress: { o: { answered: "integer", of: "integer", items: "string" } },
+  ReleaseDate: { o: { release: "integer", year: "integer", month: "integer", sources: { a: "string" } } },
+  ReleaseDateDisagreement: {
+    o: { release: "integer", ens_release: "string", archive_list: "string", taken: "string" },
+  },
+  ReleaseDateSource: { o: { address: "string", sha256: "string" }, opt: { release: { u: ["integer", "null"] } } },
+  ReleaseDateTable: {
+    o: {
+      retrieved: "string",
+      sources: { m: { r: "ReleaseDateSource" } },
+      disagreements: { a: { r: "ReleaseDateDisagreement" } },
+    },
+  },
+  ReleasesResponse: { o: { releases: { a: { r: "ReleaseDate" } }, table: { r: "ReleaseDateTable" } } },
   RequestsLoad: {
     o: {
       total: "integer",
@@ -590,6 +604,7 @@ export const SCHEMAS: Record<string, Shape> = {
       errors: { a: { r: "ErrorTerm" } },
     },
     opt: {
+      release_date_sources: { a: { r: "Term" } },
       database_kinds: { a: { r: "Term" } },
       allowances: { a: { r: "Term" } },
       source_modes: { a: { r: "Term" } },
@@ -638,6 +653,7 @@ export const RESPONSES: Record<string, Shape> = {
   "GET /status": { r: "StatusResponse" },
   "GET /version": { r: "VersionResponse" },
   "GET /vocabulary": { r: "VocabularyResponse" },
+  "GET /releases": { r: "ReleasesResponse" },
   "GET /limits": { r: "LimitsResponse" },
   "GET /organisms": { r: "OrganismsResponse" },
   "GET /organisms/{organism}": { r: "GraphDescription" },

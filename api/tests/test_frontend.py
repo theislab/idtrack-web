@@ -245,7 +245,9 @@ def test_the_page_holds_the_answers_it_needs_first(web: TestClient) -> None:
     found = PRELOAD.search(web.get("/").text)
     assert found is not None and "<" not in found.group(1)  # nothing in it can end the block
     answers = json.loads(found.group(1))
-    assert sorted(answers) == ["/api/v1/limits", "/api/v1/organisms", "/api/v1/version", "/api/v1/vocabulary"]
+    assert sorted(answers) == [
+        "/api/v1/limits", "/api/v1/organisms", "/api/v1/releases", "/api/v1/version", "/api/v1/vocabulary",
+    ]  # fmt: skip
     for path, text in answers.items():
         assert text == web.get(path, headers={"Accept-Encoding": "identity"}).text, path
 
