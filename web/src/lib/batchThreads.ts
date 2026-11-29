@@ -5,6 +5,7 @@
 // added up on a canvas and their density mapped as the home's field maps it (1 − e^−d), so that a thousand parallel
 // threads are a field, not a tangle. Every mark is read from the batch's answer.
 import { glyphOf, type Glyph } from "../components/figure/glyph";
+import type { PathStep } from "../api/types";
 import { readAt, type BatchRow } from "./batchTable";
 
 /** A knot on a thread: a step of its best path. */
@@ -45,13 +46,34 @@ export function threadsHeight(count: number): number {
   return count > DENSE ? PITCH.span : Math.ceil(pitchOf(count) * count);
 }
 
+/** The steps of a result's best paths: every best candidate's path, then its final path, each step once. */
+function bestSteps(row: BatchRow): PathStep[] {
+  const r = row.result;
+  const steps = r.path?.steps;
+  if (!steps) return [];
+  const taken = new Set<number>();
+  const out: PathStep[] = [];
+  for (const candidate of r.candidates)
+    if (candidate.best)
+      for (const index of [...candidate.path, ...candidate.final_path]) {
+        const step = steps[index];
+        if (!step || taken.has(index)) continue;
+        taken.add(index);
+        out.push(step);
+      }
+  return out;
+}
+
+/** The release a step stands at on a thread: a history step at its later release, any other where it is taken. */
+const stepRelease = (step: PathStep) =>
+  step.kind === "history" || step.kind === "self_loop" ? (step.new_release ?? step.release) : step.release;
+
 /** The knots of a result's best paths (every best candidate's path, then its final path, each step once): a step of
  *  Ensembl's history or a re-mapping at its later release, a bridge at the release it is taken, a reading through an
  *  external database at the release read. */
-function knotsOf(row: BatchRow, from: number): ThreadKnot[] {
+export function knotsOf(row: BatchRow, from: number): ThreadKnot[] {
   const r = row.result;
-  const steps = r.path?.steps;
-  if (!r.path || !steps) return [];
+  if (!r.path) return [];
   const nodes = new Map(r.path.nodes.map((n) => [n.id, n]));
   const seen = new Set<string>();
   const out: ThreadKnot[] = [];
@@ -62,37 +84,43 @@ function knotsOf(row: BatchRow, from: number): ThreadKnot[] {
     seen.add(key);
     out.push({ release, glyph, event });
   };
-  const taken = new Set<number>();
-  for (const candidate of r.candidates.filter((c) => c.best))
-    for (const index of [...candidate.path, ...candidate.final_path]) {
-      const step = steps[index];
-      if (!step || taken.has(index)) continue;
-      taken.add(index);
-      const source = step.source === null ? undefined : nodes.get(step.source);
-      const glyph = glyphOf(step, source?.kind);
-      if (step.kind === "history" || step.kind === "self_loop")
-        add(step.new_release ?? step.release, glyph, glyph === "handoff" && /split|merge/.test(step.reason));
-      else if (glyph === "bridge") add(step.release, glyph);
-      else if (glyph === "read") add(from, glyph);
-    }
+  for (const step of bestSteps(row)) {
+    const source = step.source === null ? undefined : nodes.get(step.source);
+    const glyph = glyphOf(step, source?.kind);
+    if (step.kind === "history" || step.kind === "self_loop")
+      add(stepRelease(step), glyph, glyph === "handoff" && /split|merge/.test(step.reason));
+    else if (glyph === "bridge") add(step.release, glyph);
+    else if (glyph === "read") add(from, glyph);
+  }
   return out.sort((a, b) => a.release - b.release);
 }
 
 /** The threads of a list: every row read at a release whose best answer reaches the target (it has candidates), in the
- *  order of the list. A row without one (not found, or no gene at the target) has no thread. */
-export function threadsOf(rows: readonly BatchRow[]): Thread[] {
+ *  order of the list. A row without one (not found, or no gene at the target) has no thread. Their knots are read
+ *  only where they are drawn (`knots`: a pitch of 6 px or more); a field's threads have none, and a thread pointed at
+ *  reads its own (`knotsOf`). */
+export function threadsOf(rows: readonly BatchRow[], knots = true): Thread[] {
   const out: Thread[] = [];
   for (const row of rows) {
     const from = readAt(row.result);
     if (from === null || !row.result.candidates.some((c) => c.best)) continue;
     const to = row.result.to_release;
-    const knots = knotsOf(row, from);
-    const releases = [from, to, ...knots.map((k) => k.release)];
-    const lo = Math.min(...releases);
-    const hi = Math.max(...releases);
-    out.push({ index: row.index, from, to, grain: lo === hi, knots, lo, hi });
+    let lo = Math.min(from, to);
+    let hi = Math.max(from, to);
+    for (const step of bestSteps(row)) {
+      const at = stepRelease(step);
+      if (at === null) continue;
+      if (at < lo) lo = at;
+      if (at > hi) hi = at;
+    }
+    out.push({ index: row.index, from, to, grain: lo === hi, knots: knots ? knotsOf(row, from) : [], lo, hi });
   }
   return out;
+}
+
+/** How many threads have room for their knots (a pitch of 6 px or more). */
+export function knotsDrawn(count: number): boolean {
+  return count <= DENSE && pitchOf(count) >= PITCH.knots;
 }
 
 /** The release every thread is read and answered at, where they all are one (a list that did not travel). */
@@ -139,4 +167,11 @@ export const GAIN = 0.4;
 /** The ink's opacity of a density, as the home's field maps it. */
 export function inkOf(density: number, gain = GAIN): number {
   return 1 - Math.exp(-density * gain);
+}
+
+/** The ink of each whole density, as a byte (a field's densities are whole counts of threads). */
+export function inkTable(max: number): Uint8Array {
+  const out = new Uint8Array(max + 1);
+  for (let d = 0; d <= max; d++) out[d] = Math.round(255 * inkOf(d));
+  return out;
 }

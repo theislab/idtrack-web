@@ -556,15 +556,20 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
       } else list.current?.focus();
     });
   };
+  // The answer's head says the list and its setting, and its Change opens the form with the setting unfolded and the
+  // focus in the list.
   const changeSetting = useCallback(() => {
-    openForm("to");
+    setSettingOpen(true);
+    openForm("list");
   }, []);
   const folds = run.state !== "idle" && run.state !== "cancelled" && !formOpen;
 
   return (
     <div className="page page--batch">
       <BatchHead />
-      {folds ? (
+      {/* While the list is converted the form is one line; once answered, the answer's head says it (the count and the
+          setting, with Change), never twice. */}
+      {folds && run.state !== "done" ? (
         <FoldedList
           ref={folded}
           count={run.request.identifiers.length}

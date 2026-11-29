@@ -18,7 +18,7 @@ const vocabulary = readVocabulary(vocabularyResponse());
  *  recorded conversion of both graphs, in turn. */
 const eight = (JSON.parse(fixture("homo_sapiens", "batch_json").raw) as { results: ConversionResult[] }).results;
 const all = conversions().map((c) => c.result);
-const thousand = Array.from({ length: 1000 }, (_, i) => all[i % all.length] as ConversionResult);
+const thousand = Array.from({ length: 1000 }, (_, i) => all[i % all.length]).filter((r) => r !== undefined);
 
 /** What a row's cell must be, said from the api's fields alone. */
 function expected(r: ConversionResult): CellKind {
@@ -38,7 +38,9 @@ describe("the list's strip", () => {
       const kinds = rows.map(stripKind);
       expect(kinds).toHaveLength(results.length);
       kinds.forEach((k, i) => {
-        expect(k, `cell ${String(i)}`).toBe(expected(results[i] as ConversionResult));
+        const r = results[i];
+        if (!r) throw new Error(`no result ${String(i)}`);
+        expect(k, `cell ${String(i)}`).toBe(expected(r));
       });
       for (const [width, dpr] of [
         [1232, 1],

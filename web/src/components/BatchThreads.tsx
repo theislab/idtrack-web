@@ -7,7 +7,7 @@
 // opens the row, Escape hides the note.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { GraphDescription } from "../api/types";
-import { addThreads, DENSE, inkOf, pitchOf, PITCH, threadsHeight, type Thread } from "../lib/batchThreads";
+import { addThreads, DENSE, inkTable, knotsOf, pitchOf, PITCH, threadsHeight, type Thread } from "../lib/batchThreads";
 import type { BatchRow } from "../lib/batchTable";
 import { useDrawAlong } from "../lib/drawAlong";
 import { light, unlight } from "../lib/lit";
@@ -31,6 +31,9 @@ const KNOT_WORDS: Record<string, string> = {
   bridge: "a bridge",
   read: "read through an external database",
 };
+
+/** The height of a knot's glyph on a thin thread (glyphs.tsx: 7 px across). */
+const KNOT_SPAN = 7;
 
 /** The edges of a release's column on the scale. */
 const edge = (scale: ReleaseScale, release: number, side: -1 | 1) => scale.x(release) + (side * scale.step) / 2;
@@ -57,19 +60,33 @@ function Lines({
             {t.grain ? (
               <circle className="threads__grain" cx={scale.x(t.from)} cy={y} r={Math.min(2.5, pitch / 2.4)} />
             ) : (
-              <GeneBar x0={edge(scale, lo, -1)} x1={edge(scale, hi, 1)} y={y} weight={lit ? 3 : 1} />
+              <GeneBar
+                x0={edge(scale, lo, -1)}
+                x1={edge(scale, hi, 1)}
+                y={y}
+                weight={lit ? 3 : 1}
+                className={lit ? "" : "threads__line"}
+              />
             )}
             {pitch >= PITCH.knots
-              ? t.knots.map((k) => (
-                  <StepGlyph
-                    key={`${String(k.release)}-${k.glyph}`}
-                    glyph={k.glyph}
-                    x={k.glyph === "read" ? edge(scale, t.from, t.from <= t.to ? -1 : 1) : edge(scale, k.release, -1)}
-                    y={y}
-                    size="thin"
-                    event={k.event}
-                  />
-                ))
+              ? t.knots.map((k) => {
+                  const x =
+                    k.glyph === "read" ? edge(scale, t.from, t.from <= t.to ? -1 : 1) : edge(scale, k.release, -1);
+                  // A knot keeps its glyph and is drawn within its row: never taller than the pitch less a hairline.
+                  const fit = Math.min(1, (pitch - 1.5) / KNOT_SPAN);
+                  return (
+                    <g
+                      key={`${String(k.release)}-${k.glyph}`}
+                      transform={
+                        fit < 1
+                          ? `translate(${String(x)} ${String(y)}) scale(${fit.toFixed(3)}) translate(${String(-x)} ${String(-y)})`
+                          : undefined
+                      }
+                    >
+                      <StepGlyph glyph={k.glyph} x={x} y={y} size="thin" event={k.event} />
+                    </g>
+                  );
+                })
               : null}
           </g>
         );
@@ -82,6 +99,21 @@ function Lines({
 function Field({ threads, scale, width }: { threads: readonly Thread[]; scale: ReleaseScale; width: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const height = PITCH.span;
+  // The ink is the theme's: the field is drawn again when the theme changes (the root's `data-theme`, the system's).
+  const [tone, setTone] = useState(0);
+  useEffect(() => {
+    const again = () => {
+      setTone((t) => t + 1);
+    };
+    const themes = new MutationObserver(again);
+    themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    system.addEventListener("change", again);
+    return () => {
+      themes.disconnect();
+      system.removeEventListener("change", again);
+    };
+  }, []);
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext("2d");
@@ -92,19 +124,20 @@ function Field({ threads, scale, width }: { threads: readonly Thread[]; scale: R
     element.width = w;
     element.height = h;
     const density = new Float32Array(w * h);
-    const ink = /\d+(\.\d+)?/g;
-    const [red = 0, green = 0, blue = 0] = (getComputedStyle(element).color.match(ink) ?? []).map(Number);
+    const digits = /\d+(\.\d+)?/g;
+    const [red = 0, green = 0, blue = 0] = (getComputedStyle(element).color.match(digits) ?? []).map(Number);
     const x = (release: number, side: -1 | 1) => edge(scale, release, side) * dpr;
     const thickness = Math.max(1, Math.round(dpr));
     let done = 0;
     let timer = 0;
     // Slices of threads, then of rows of pixels: no task holds the page.
-    const SLICE = 250;
-    const ROWS = 80;
+    const SLICE = 100;
+    const ROWS = 16;
     let row = 0;
     const image = context.createImageData(w, h);
+    let ink = inkTable(1);
     const paint = () => {
-      const until = performance.now() + 8;
+      const until = performance.now() + 6;
       while (row < h && performance.now() < until) {
         const end = Math.min(h, row + ROWS);
         for (let p = row * w; p < end * w; p++) {
@@ -114,7 +147,7 @@ function Field({ threads, scale, width }: { threads: readonly Thread[]; scale: R
           image.data[o] = red;
           image.data[o + 1] = green;
           image.data[o + 2] = blue;
-          image.data[o + 3] = Math.round(255 * inkOf(d));
+          image.data[o + 3] = ink[Math.min(d, ink.length - 1)] ?? 255;
         }
         row = end;
       }
@@ -124,13 +157,18 @@ function Field({ threads, scale, width }: { threads: readonly Thread[]; scale: R
     const add = () => {
       addThreads({ density, width: w, height: h, x, thickness }, threads, done, done + SLICE);
       done += SLICE;
+      if (done >= threads.length) {
+        let max = 1;
+        for (const d of density) if (d > max) max = d;
+        ink = inkTable(max);
+      }
       timer = window.setTimeout(done < threads.length ? add : paint, 0);
     };
     timer = window.setTimeout(add, 0);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [threads, scale, width, height]);
+  }, [threads, scale, width, height, tone]);
   return <canvas ref={canvas} className="threads__field" style={{ width, height }} aria-hidden="true" />;
 }
 
@@ -325,10 +363,13 @@ export function ThreadsRule({ description }: { description: GraphDescription }) 
   );
 }
 
+/** A thread's knots: those it draws, or, in a field, its own read for its note. */
+const knotsFor = (t: Thread, row: BatchRow) => (t.knots.length ? t.knots : knotsOf(row, t.from));
+
 /** A thread in words: its row, its identifier, where it was read and answered, the kinds of step on its path. */
 function threadWords(t: Thread, row: BatchRow): string {
   const answer = row.answers[0] ?? row.genes[0] ?? "";
-  const kinds = [...new Set(t.knots.map((k) => KNOT_WORDS[k.glyph] ?? k.glyph))];
+  const kinds = [...new Set(knotsFor(t, row).map((k) => KNOT_WORDS[k.glyph] ?? k.glyph))];
   return [
     `#${String(t.index + 1)} ${row.result.query_id}`,
     t.grain ? `read and answered at ${String(t.from)}` : `read at ${String(t.from)}, answered at ${String(t.to)}`,
@@ -341,7 +382,7 @@ function threadWords(t: Thread, row: BatchRow): string {
 
 function ThreadNote({ thread: t, row }: { thread: Thread; row: BatchRow }) {
   const answer = row.answers[0] ?? row.genes[0] ?? "";
-  const kinds = [...new Set(t.knots.map((k) => k.glyph))];
+  const kinds = [...new Set(knotsFor(t, row).map((k) => k.glyph))];
   return (
     <>
       <span className="fig-note__title">

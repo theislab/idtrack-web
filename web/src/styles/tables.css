@@ -581,6 +581,11 @@
   stroke-width: var(--thread-1);
 }
 
+/* A row whose cell of the strip is pointed at (lib/lit.ts): a quiet tint of the accent. */
+.table--batch > tbody[data-lit] > tr:first-child > td {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
 .strip__lit {
   fill: none;
   stroke: var(--accent);
@@ -730,6 +735,11 @@
   color: var(--ink-1);
 }
 
+/* A thread in ink at 70 % mixed with the paper (solid, as a sketch's lanes); the one pointed at in full ink. */
+.threads__line {
+  stroke: color-mix(in srgb, var(--ink-1) 70%, var(--paper));
+}
+
 .threads__lines.has-shown .threads__thread:not(.is-shown) {
   opacity: 0.45;
 }
@@ -780,6 +790,15 @@
   border-radius: 2px;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.batch-readat__line {
+  display: block;
+}
+
+.batch-key__more {
+  display: grid;
+  gap: var(--space-2);
 }
 
 .batch-readat__data > .mono {
@@ -1545,8 +1564,23 @@ th[aria-sort] .sort-state {
   border-top: 1px solid var(--line);
 }
 
-.names-of .names-lane__name .mono {
-  margin-right: var(--space-2);
+/* The names of a gene: the name (a link to its genes) and Convert on the first line, its database under them. */
+.names-of__gutter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.names-of__gutter .names-db {
+  grid-column: 1 / -1;
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+}
+
+.names-of__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .names-db {
@@ -1717,10 +1751,6 @@ th[aria-sort] .sort-state {
   color: var(--ink-2);
 }
 
-.when-cards {
-  display: none;
-}
-
 /* ---- Batch: the form's table, the bound, the page before a list ------------------------------------------------ */
 
 .batch-form__over {
@@ -1764,10 +1794,6 @@ th[aria-sort] .sort-state {
   line-height: 1.4;
   color: var(--ink-1);
   overflow-wrap: anywhere;
-}
-
-.names-verdict__counts {
-  color: var(--ink-2);
 }
 
 .names-find,
@@ -2369,14 +2395,6 @@ th[aria-sort] .sort-state {
     min-height: 44px;
   }
 
-  .when-table {
-    display: none;
-  }
-
-  .when-cards {
-    display: inline;
-  }
-
   .table--batch > tbody > tr:hover > td,
   .table--batch > tbody > tr.is-open > td {
     background: transparent;
@@ -2501,6 +2519,24 @@ th[aria-sort] .sort-state {
 }
 
 @media (forced-colors: active) {
+  .events__bar--history,
+  .events__bar--event,
+  .events__bar--handoff {
+    fill: CanvasText;
+  }
+
+  .travel__band {
+    fill: Canvas;
+  }
+
+  .threads__line {
+    stroke: CanvasText;
+  }
+
+  .threads__grain {
+    fill: CanvasText;
+  }
+
   .names-thread,
   .names-mark {
     stroke: CanvasText;
@@ -2522,6 +2558,11 @@ th[aria-sort] .sort-state {
 
   .strip__none {
     fill: Canvas;
+  }
+
+  /* A row whose cell of the strip is pointed at (lib/lit.ts): a quiet tint of the accent. */
+  .table--batch > tbody[data-lit] > tr:first-child > td {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
   }
 
   .strip__lit {
@@ -2911,20 +2952,6 @@ th[aria-sort] .sort-state {
   .infer__column.is-best {
     background: CanvasText;
   }
-}
-
-.batch-steps {
-  margin-top: var(--space-2);
-}
-
-.batch-steps__summary {
-  cursor: pointer;
-  font-size: var(--text-xs);
-  color: var(--ink-2);
-}
-
-.batch-steps[open] > .batch-steps__summary {
-  margin-bottom: var(--space-2);
 }
 
 .file__preview--table {

@@ -336,7 +336,7 @@ test("the list's strip: one cell per identifier in the list's order, each its ro
         const c = getComputedStyle(e);
         return [c.color, c.backgroundColor, c.fill, c.stroke, c.borderTopColor].includes(ok);
       })
-      .map((e) => e.className.toString());
+      .map((e) => e.getAttribute("class") ?? e.tagName);
   });
   expect(green).toEqual([]);
   await expectAccessible(page);
@@ -498,7 +498,8 @@ test("a list converted without a release is asked where it comes from, and read 
   await expect(page.getByRole("button", { name: "Read each at its own release" })).toBeVisible();
   // The setting's words in the head open the form with the setting unfolded, To release focused.
   await page.locator(".batch-figure-head__change").click();
-  await expect(page.getByLabel("To release", { exact: true })).toBeFocused();
+  await expect(page.getByLabel("Identifiers", { exact: true })).toBeFocused();
+  await expect(page.getByLabel("To release", { exact: true })).toBeVisible();
   await expect(page.getByLabel("From release", { exact: true })).toHaveValue(String(best));
 });
 
@@ -563,8 +564,8 @@ test("one result, one count on every tab: an identifier the graph did not match 
   await expect(page.getByRole("group", { name: "Show the rows by read" })).toContainText(`not read ${String(none)}`);
   await page.getByRole("tab", { name: "Through the releases" }).click();
   await expect(page).toHaveURL(/view=releases/);
-  // The releases read at, with their counts, are in the plate's More.
-  await page.locator(".batch-threads").getByRole("button", { name: "More about this figure" }).click();
+  // The releases read at, with their counts, are in the plate's Key.
+  await page.locator(".batch-threads").getByRole("button", { name: "Key of the figure" }).click();
   const line = page.locator(".batch-readat__data").first();
   await expect(line).toContainText(`${String(none)} read at no release`);
   for (const [release, n] of byRelease) await expect(line).toContainText(`${String(release)} (${String(n)})`);
@@ -572,7 +573,7 @@ test("one result, one count on every tab: an identifier the graph did not match 
   await expect(page.getByRole("tab", { name: "Through the releases" })).toHaveAttribute("aria-selected", "true");
 });
 
-test("after Convert the form folds to one line, and the first row of the answer is in the first screen", async ({
+test("after Convert the form folds into the answer's head, and the first row of the answer is in the first screen", async ({
   page,
 }, info) => {
   test.skip(info.project.name.startsWith("phone"), "the first screen of a wide window");
@@ -582,7 +583,9 @@ test("after Convert the form folds to one line, and the first row of the answer 
   await page.getByRole("button", { name: /^Convert/ }).click();
   await expect(page.locator("#batch-summary")).toBeFocused();
   await expect(page.getByLabel("Identifiers", { exact: true })).toBeHidden();
-  await expect(page.locator(".batch-folded")).toContainText(`The list: ${String(data.batch.length)} identifiers`);
+  // The answer's head says the list once (the count and the setting, with Change); the folded line has left.
+  await expect(page.locator("#batch-summary")).toContainText(`${String(data.batch.length)} identifiers`);
+  await expect(page.locator(".batch-folded")).toHaveCount(0);
   const firstRow = page.locator("table.table--batch tbody tr").first();
   await expect(firstRow).toBeVisible();
   await expect.poll(async () => (await firstRow.boundingBox())?.y ?? 9999).toBeLessThan(900 - 40);

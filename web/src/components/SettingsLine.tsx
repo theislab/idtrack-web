@@ -38,8 +38,11 @@ export function SettingsLine({
   className,
   ref,
   brief = false,
+  name,
 }: {
   facts: SettingFacts;
+  /** What the press does, said to a screen reader after the line's words. */
+  name?: string;
   /** Say the target and only what is not a default (the whole is in the opened settings). */
   brief?: boolean;
   /** The quiet label above the words (none in an answer's head). */
@@ -74,6 +77,7 @@ export function SettingsLine({
           <>
             {" "}
             <span className="settings-line__action">{action}</span>
+            {name ? <span className="visually-hidden">: {name}</span> : null}
           </>
         ) : null}
       </span>

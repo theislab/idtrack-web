@@ -80,13 +80,7 @@ export function NameMatches({
     <div className="names-answer" ref={ref}>
       <Plate
         className="names-figure"
-        claim={
-          first === "gene" ? (
-            <>Each lane: the releases at which a database attaches the name to the gene.</>
-          ) : (
-            <>Each lane: the releases at which a database attaches the name to the gene.</>
-          )
-        }
+        claim={<>Where each database attaches the name to the gene, release by release.</>}
         request={endpoint}
         keyExtra={<Legend marks={marked !== null} />}
         rule={<NamesRule description={description} gutter={gutter} />}
@@ -184,7 +178,7 @@ function NamesRule({ description, gutter }: { description: GraphDescription; gut
   return (
     <div ref={ref}>
       <svg className="names-rule" width={width} height={44 + (years.length ? YEAR_ROW : 0)} aria-hidden="true">
-        <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} />
+        <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} ranges={false} />
         <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[gutter, width]} years={years} />
       </svg>
     </div>
@@ -821,18 +815,21 @@ function NamesOf({
                   width={scale.x1}
                   pointer={roving.note}
                   gutter={
-                    <>
-                      <Link to={href("/names", { ...address, organism, name: m.name, ask: null })}>
+                    <span className="names-of__gutter">
+                      <Link
+                        className="names-of__name"
+                        to={href("/names", { ...address, organism, name: m.name, ask: null })}
+                      >
                         <Mono>{m.name}</Mono>
-                      </Link>{" "}
-                      <span className={`names-db ${start ? "" : "is-repeat"}`}>
-                        {databaseLabel(m.database)}
-                        {m.synonym ? <span className="tag">synonym</span> : null}
-                      </span>{" "}
+                      </Link>
                       <Link className="row-link names-convert" to={convertHref(organism, plainConversion(m.name))}>
                         Convert<span className="visually-hidden"> {m.name}</span>
                       </Link>
-                    </>
+                      <span className={`names-db ${start ? "" : "is-repeat"}`}>
+                        {databaseLabel(m.database)}
+                        {m.synonym ? <span className="tag">synonym</span> : null}
+                      </span>
+                    </span>
                   }
                   note={roving.shown === i ? <StretchNote stretch={{ lane, part: m }} first="name" /> : null}
                 >

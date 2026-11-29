@@ -84,6 +84,7 @@ import { useRowWindow } from "../lib/useRowWindow";
 import { organismName } from "../lib/organismNames";
 import { saveText } from "../lib/save";
 import { navigate, useLocation } from "../lib/router";
+import { light, unlight, useLit } from "../lib/lit";
 import { useAction, useRequest } from "../lib/useRequest";
 import { ABSENT, criterionValue, firstWords, yesNo } from "../lib/values";
 import { criterionOf, matchParts, spaced, statusTitle, type Vocabulary } from "../lib/vocabulary";
@@ -94,7 +95,7 @@ import { citationOf } from "../lib/answerProvenance";
 import { limitationAt, LIMITATION_OF } from "../lib/evidence";
 import { EventStrip } from "./ReleaseScale";
 import { BatchThreads, ThreadsRule } from "./BatchThreads";
-import { DENSE, GAIN, PITCH, pitchOf, stillAt, threadsOf } from "../lib/batchThreads";
+import { DENSE, GAIN, knotsDrawn, PITCH, pitchOf, stillAt, threadsOf } from "../lib/batchThreads";
 import { Plate } from "./figure/Plate";
 import { lifeText, useRetiredLives, type Life, type Lives } from "../lib/batchLives";
 import type { PartAnswer, PathsRefused } from "../lib/batchRun";
@@ -200,6 +201,7 @@ export const BatchResults = memo(function BatchResults({
             brief
             label={null}
             action="Change"
+            name="Change the list or the setting"
             facts={{
               from: request.from_release,
               to: target,
@@ -2252,6 +2254,8 @@ function Row({
   const r = row.result;
   const absent = noTargetOf(r);
   const detailId = `batch-detail-${row.index}`;
+  // The row under the pointer lights its cell of the list's strip; a cell pointed at lights its row.
+  const lit = useLit(r.query_id);
   // Answered without the paths: the opened row asks its own (lib/batchRowPath.ts).
   const withPath = useRowPath(organism, request, row, open);
   const measure = useCallback(
@@ -2265,7 +2269,18 @@ function Row({
   const cautions = row.evidence.filter((m) => m.tone === "caution");
   const notes = row.evidence.length - cautions.length;
   return (
-    <tbody ref={measure} data-row={row.index} className={flash ? "is-flash" : undefined}>
+    <tbody
+      ref={measure}
+      data-row={row.index}
+      className={flash ? "is-flash" : undefined}
+      data-lit={lit ? "" : undefined}
+      onPointerEnter={() => {
+        light(r.query_id);
+      }}
+      onPointerLeave={() => {
+        unlight(r.query_id);
+      }}
+    >
       <tr className={open ? "is-open" : undefined} aria-rowindex={rowIndex}>
         <td className="num batch-index b-index" data-label="#">
           <button
@@ -3070,7 +3085,10 @@ function Releases({
   const readAt = useMemo(() => readAtCounts(results), [results]);
   const axis = useMemo(() => axisOf(description.releases), [description]);
   const bands = useMemo(() => bandsOf(axis, description), [axis, description]);
-  const threads = useMemo(() => threadsOf(rows), [rows]);
+  const threads = useMemo(() => {
+    const drawn = threadsOf(rows, false);
+    return knotsDrawn(drawn.length) ? threadsOf(rows) : drawn;
+  }, [rows]);
   const target = request.to_release ?? description.snapshot_release;
   const endpoint = `POST /api/v1/organisms/${description.organism}/convert/batch`;
   const byRelease = [...readAt.byRelease.entries()].sort((a, b) => b[0] - a[0]);
@@ -3113,48 +3131,49 @@ function Releases({
             ...glyphs.map((g) => ({ key: g, glyph: g, text: KNOT_LEGEND[g] ?? g })),
           ]}
           keyExtra={
-            n > DENSE ? (
-              <p className="batch-key__lead">
-                Above {DENSE} identifiers the threads are added up: the ink is as dark as the threads over it are many
-                (1 − e<sup>−{GAIN} d</sup> for d threads); the steps are in the columns under them.
-              </p>
-            ) : pitchOf(n) < PITCH.knots ? (
-              <p className="batch-key__lead">
-                At this pitch the knots are not drawn on the threads; the steps are in the columns under them.
-              </p>
-            ) : null
+            <div className="batch-key__more">
+              {n > DENSE ? (
+                <p className="batch-key__lead">
+                  Above {DENSE} identifiers the threads are added up: the ink is as dark as the threads over it are many
+                  (1 − e<sup>−{GAIN} d</sup> for d threads); the steps are in the columns under them.
+                </p>
+              ) : pitchOf(n) < PITCH.knots ? (
+                <p className="batch-key__lead">
+                  At this pitch the knots are not drawn on the threads; the steps are in the columns under them.
+                </p>
+              ) : null}
+              <div className="batch-key__lead">
+                Each thread runs at the height of its row in the list (<Mono>#</Mono>), from the release its identifier
+                is read at (<Mono>from_release</Mono>, only where the graph matched it) to the target,{" "}
+                <Mono>{target}</Mono>. A knot is a step of its best path, at the first release of the step’s later id,
+                in Ensembl’s direction.
+                {summary.paths && eventTotal
+                  ? " Under the threads, a column at each release where the best paths took a step of Ensembl's history, as tall as the identifiers that stepped there, each once, split among the hues of the step families in proportion to their kinds."
+                  : ""}{" "}
+                Behind, the assemblies that serve the releases.
+                <span className="batch-readat__data batch-readat__line">
+                  <span className="setting__label">read at</span>{" "}
+                  {byRelease.map(([release, count], i) => (
+                    <Fragment key={release}>
+                      {i ? ", " : ""}
+                      <span className="mono nowrap">
+                        {release}&thinsp;({groupedInteger(count)})
+                      </span>
+                    </Fragment>
+                  ))}
+                  {readAt.none ? (
+                    <span>
+                      {byRelease.length ? "; " : ""}
+                      <span className="mono">{groupedInteger(readAt.none)}</span> read at no release (the status says
+                      why)
+                    </span>
+                  ) : null}
+                </span>
+                {summary.paths && eventTotal ? <EventData events={summary.events} /> : null}
+              </div>
+            </div>
           }
           rule={<ThreadsRule description={description} />}
-          more={
-            <>
-              Each thread runs at the height of its row in the list (<Mono>#</Mono>), from the release its identifier is
-              read at (<Mono>from_release</Mono>, only where the graph matched it) to the target, <Mono>{target}</Mono>.
-              A knot is a step of its best path, at the first release of the step&rsquo;s later id, in Ensembl&rsquo;s
-              direction.
-              {summary.paths && eventTotal
-                ? " Under the threads, a column at each release where the best paths took a step of Ensembl's history, as tall as the identifiers that stepped there, each once, split among the hues of the step families in proportion to their kinds."
-                : ""}{" "}
-              Behind, the assemblies that serve the releases.
-              <span className="batch-readat__data">
-                <span className="setting__label">read at</span>{" "}
-                {byRelease.map(([release, count], i) => (
-                  <Fragment key={release}>
-                    {i ? ", " : ""}
-                    <span className="mono nowrap">
-                      {release}&thinsp;({groupedInteger(count)})
-                    </span>
-                  </Fragment>
-                ))}
-                {readAt.none ? (
-                  <span>
-                    {byRelease.length ? "; " : ""}
-                    <span className="mono">{groupedInteger(readAt.none)}</span> read at no release (the status says why)
-                  </span>
-                ) : null}
-              </span>
-              {summary.paths && eventTotal ? <EventData events={summary.events} /> : null}
-            </>
-          }
         >
           <BatchThreads
             description={description}

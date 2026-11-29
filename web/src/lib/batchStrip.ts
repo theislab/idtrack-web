@@ -20,7 +20,7 @@ export function stripKind(row: Pick<BatchRow, "answers" | "care" | "result">): C
 
 /** The strip's rows: each 12 px tall, 4 px apart. */
 export const STRIP_ROW = 12;
-export const STRIP_ROW_GAP = 4;
+const STRIP_ROW_GAP = 4;
 /** Cells this wide or wider stand 1 px apart. */
 const GAP_FROM = 4;
 
@@ -111,7 +111,6 @@ export const CELL_WORDS: Record<CellKind, string> = {
   none: "no answer at the target",
 };
 
-
 /** A cell in words: its place and identifier, its status, its answer, its cautions. */
 export function cellText(row: BatchRow, symbolOf: (gene: string) => string | undefined): string {
   const answer = answerWords(row, symbolOf);
@@ -124,7 +123,6 @@ export function cellText(row: BatchRow, symbolOf: (gene: string) => string | und
   ].join(", ");
 }
 
-
 /** A cell's answer in words: its first target, the name beside its gene, how many more. */
 export function answerWords(row: BatchRow, symbolOf: (gene: string) => string | undefined): string {
   const first = row.answers[0];
@@ -134,4 +132,3 @@ export function answerWords(row: BatchRow, symbolOf: (gene: string) => string | 
   const more = row.answers.length > 1 ? ` and ${groupedInteger(row.answers.length - 1)} more` : "";
   return `${first}${symbol && symbol !== first ? ` ${symbol}` : ""}${more}`;
 }
-
