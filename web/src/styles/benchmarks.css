@@ -577,35 +577,18 @@
   font-weight: var(--weight-medium);
 }
 
-/* What the family's reading of a sample of the tool's wrong lines found, and IDTrack's on the same row: one quiet
-   trigger under the tool's name, the two readings side by side in its card. */
+/* Under the tool's name, flat: what the family's reading of a sample of its disagreements found, and IDTrack's on
+   the same row, in the drawing's small step. */
 .tools__tool-name {
   display: block;
 }
 
-.tools__read {
-  margin-top: var(--space-1);
-}
-
-.tools__read-button {
-  min-block-size: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  color: var(--ink-3);
-  text-align: inherit;
-  text-decoration: underline dotted color-mix(in srgb, currentcolor 55%, transparent);
-  text-underline-offset: 3px;
-}
-
 .tools__reading {
   display: block;
-}
-
-.tools__reading + .tools__reading {
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
 }
 
 .tools__apart {
@@ -616,6 +599,8 @@
 
 .tools__kept {
   display: block;
+  font-size: var(--text-2xs);
+  color: var(--ink-3);
 }
 
 .tools__values,

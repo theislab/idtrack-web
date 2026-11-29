@@ -451,7 +451,6 @@ test("other tools: the caution first, then panel g; the comparison's limits as I
   await page.getByRole("button", { name: /^c a symbol or name/ }).click();
   await expect(page.locator(".tools__truly").first()).toContainText(/^of these, \d+\s% truly wrong$/);
   await expect(page.locator(".accuracy__axis-name").filter({ hasText: "Disagrees / judged" }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Its lines, read" }).first().focus();
   await expect(page.locator(".tools__reading--idtrack").first()).toContainText("IDTrack on these lines");
 });
 

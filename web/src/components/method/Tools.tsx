@@ -91,10 +91,12 @@ function ToolStrip({ cell }: { cell: ToolCell }) {
   );
 }
 
+/** A cell's lines, on one quiet line under its values: the lines kept of those posed, the coverage (kept lines with an
+ *  answer) and the lines the service did not answer. */
 function Coverage({ cell }: { cell: ToolCell }) {
   return (
     <span className="tools__kept">
-      {organismWord(cell.organism)}: kept <span className="mono">{groupedInteger(cell.kept)}</span> of{" "}
+      kept <span className="mono">{groupedInteger(cell.kept)}</span> of{" "}
       <span className="mono">{groupedInteger(cell.posed)}</span> · coverage{" "}
       <Rate published={cell.coverage} counts={{ right: 0, wrong: 0 }} className="" />
       {cell.notAnswered ? (
@@ -157,42 +159,32 @@ function NotComparable({ cell }: { cell: ToolCell }) {
   );
 }
 
-/** A tool's lines, one gesture from its name: per organism the lines kept of those posed, the coverage and the lines
- *  the service did not answer; what the family's reading of a sample of its wrong lines found (every organism
- *  together), and beside it IDTrack's wrong lines on the same row read the same way (how many, and how many of them a
- *  limitation IDTrack states). */
+/** What the family's reading of a sample of a tool's disagreements found (every organism together), and beside it
+ *  IDTrack's own wrong lines on the same row read the same way: flat under the tool's name, in the task's opened row
+ *  (nothing opens further). */
 function ToolLines({ tool }: { tool: Tool }) {
   const r = tool.reading;
   const pc = (n: number) => `${String(n)}\u00a0%`;
+  if (!r) return null;
   return (
-    <HoverCard className="tools__read" triggerClassName="tools__read-button" trigger={<>Its lines, read</>}>
-      <span className="accuracy__judged-card">
-        <span className="tools__reading">
-          Lines kept of those posed, coverage (kept lines with an answer) and lines the service did not answer:
-        </span>
-        {tool.cells.map((c) => (c ? <Coverage key={c.organism} cell={c} /> : null))}
-        {r ? (
-          <>
-            <span className="tools__reading">
-              Of <span className="mono">{groupedInteger(r.read)}</span> sampled wrong lines (weighted shares, every
-              organism): {pc(r.truly)} truly wrong, {pc(r.another)} right under another reading, {pc(r.notClaimed)} not
-              a question it claims{r.failed ? `, ${pc(r.failed)} the service failed` : ""}.
-            </span>
-            <span className="tools__reading tools__reading--idtrack">
-              IDTrack on these lines:{" "}
-              {r.idtrackRead ? (
-                <>
-                  <span className="mono">{groupedInteger(r.idtrackRead)}</span> wrong lines read,{" "}
-                  {r.idtrackKnown === null ? "none" : pc(r.idtrackKnown)} a stated known limitation.
-                </>
-              ) : (
-                "no wrong line."
-              )}
-            </span>
-          </>
-        ) : null}
+    <>
+      <span className="tools__reading">
+        Of <span className="mono">{groupedInteger(r.read)}</span> disagreements read: {pc(r.truly)} truly wrong,{" "}
+        {pc(r.another)} right under another reading, {pc(r.notClaimed)} not a question it claims
+        {r.failed ? `, ${pc(r.failed)} the service failed` : ""}.
       </span>
-    </HoverCard>
+      <span className="tools__reading tools__reading--idtrack">
+        IDTrack on these lines:{" "}
+        {r.idtrackRead ? (
+          <>
+            <span className="mono">{groupedInteger(r.idtrackRead)}</span> wrong lines read,{" "}
+            {r.idtrackKnown === null ? "none" : pc(r.idtrackKnown)} a stated known limitation.
+          </>
+        ) : (
+          "no wrong line."
+        )}
+      </span>
+    </>
   );
 }
 
@@ -259,6 +251,7 @@ function ToolsTable({ task, captionId }: { task: string; captionId: string }) {
                 c ? (
                   <td key={c.organism} className="tools__cell" data-label={organismWord(c.organism)}>
                     {comparable(c) ? <ToolValues cell={c} /> : <NotComparable cell={c} />}
+                    <Coverage cell={c} />
                   </td>
                 ) : (
                   <td

@@ -170,9 +170,9 @@ export function Judged({ row, family }: { row: FamilyRow; family: Family }) {
       <span className="accuracy__judged-card">
         <span className="accuracy__judged-line">
           <span className="mono">{groupedInteger(row.undetermined)}</span> of{" "}
-          <span className="mono">{groupedInteger(row.n)}</span> lines are not judged: the truth cannot decide them, so
-          they are not counted. Of the <span className="mono">{groupedInteger(row.right + row.wrong)}</span> judged,{" "}
-          <span className="mono">{groupedInteger(row.wrong)}</span> are wrong.
+          <span className="mono">{groupedInteger(row.n)}</span> lines are undetermined, not counted;{" "}
+          <span className="mono">{groupedInteger(row.wrong)}</span> of{" "}
+          <span className="mono">{groupedInteger(row.right + row.wrong)}</span> judged are wrong.
         </span>
         <NotJudged family={family} />
       </span>
