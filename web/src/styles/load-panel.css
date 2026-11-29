@@ -16,10 +16,6 @@
   color: inherit;
 }
 
-.load-panel__expand {
-  border-bottom: 0;
-}
-
 /* The state's line, on the drawer's surface (no box of its own): the dot, its word and one clause; the word in the
    state's ink only while the state is not ok, as the masthead's word is. */
 .load-panel__state {
@@ -255,10 +251,6 @@
   font-size: var(--text-sm);
   color: var(--ink-2);
   max-width: 74ch;
-}
-
-.load-raw {
-  max-height: 320px;
 }
 
 /* An exact value on hover and focus: its tip beside the button, in the value's wrapper. */

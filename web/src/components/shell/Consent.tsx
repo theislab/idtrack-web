@@ -168,7 +168,7 @@ export function ConsentSettings() {
     <button
       type="button"
       lang={lang}
-      className="foot__button"
+      className="button foot__button"
       onClick={() => {
         focusWhenShown = true;
         setConsent(null);

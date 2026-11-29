@@ -543,8 +543,9 @@ test.describe("the masthead's tools", () => {
     await panel.locator(".load-chart__frame").first().focus();
     await page.mouse.move(0, 0);
     await expect(readout).toHaveText(/\d\d:\d\d:\d\d/);
-    // The key: every state's dot a shape of its own, never told apart by colour alone.
-    await panel.getByRole("button", { name: "How the state is judged" }).click();
+    // The key: every state's dot a shape of its own, never told apart by colour alone (flat in the drawer, which opens
+    // nothing further).
+    await expect(panel.getByRole("heading", { name: "How the state is judged" })).toBeAttached();
     const shapes = await panel.locator(".load-key .load-dot").evaluateAll((dots) =>
       dots.map((d) => {
         const s = getComputedStyle(d);

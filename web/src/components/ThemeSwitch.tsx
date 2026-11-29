@@ -131,7 +131,6 @@ export function ThemeSwitch() {
       type="button"
       className="theme-button"
       aria-label={label}
-      title={label}
       onClick={() => {
         const next = nextTheme(theme);
         crossfade(next, setTheme);

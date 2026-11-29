@@ -272,38 +272,13 @@
   flex: none;
 }
 
-/* The organism in view: its name and a chevron, set like the sections' words (a word that opens, not a box: the
-   site's boxes are its fields, its floating surfaces and its tables); its list in a popover (a sheet from the bottom
-   on a phone). Pointing and its open state tint it as a section's word is tinted; forced colours give it a frame. */
+/* The organism in view: a menu (Menu.tsx), its look the menu's own: a box ending in ▾; its list in a menu's card (a
+   sheet from the bottom on a phone). At the tools' height. */
 .org-chip__button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   max-width: 100%;
   min-height: 36px;
   white-space: nowrap;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: none;
-  font: inherit;
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--ink-1);
-  cursor: pointer;
-  transition: background var(--dur-1);
-}
-
-@media (hover: hover) {
-  .org-chip__button:hover {
-    background: color-mix(in srgb, var(--ink-1) 5%, transparent);
-  }
-}
-
-@media (forced-colors: active) {
-  .org-chip__button {
-    border: 1px solid ButtonText;
-  }
 }
 
 .org-chip--waiting {
@@ -313,14 +288,6 @@
 
 .org-chip__name {
   white-space: nowrap;
-}
-
-.org-chip__button svg {
-  flex: none;
-}
-
-.org-chip__button[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--ink-1) 7%, transparent);
 }
 
 .org-chip .hovercard__card {
@@ -433,9 +400,9 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
-  background: none;
+  background: var(--surface);
   color: var(--ink-1);
   cursor: pointer;
 }
@@ -530,16 +497,8 @@
 
   .mast__theme-row {
     display: inline-flex;
-    width: 100%;
-    min-height: 48px;
-    justify-content: flex-start;
-    margin-top: var(--space-3);
-    font-size: var(--text-lg);
-    text-align: left;
-    border: 0;
-    background: none;
-    font-family: inherit;
-    cursor: pointer;
+    align-items: center;
+    margin-top: var(--space-4);
   }
 }
 
@@ -642,23 +601,22 @@
 
 /* Every word of the row is a link in the quiet ink, plain (it is a list of links, not running text); pointing
    underlines it. */
-.foot a,
-.foot__button {
+.foot a {
   color: var(--ink-2);
   text-decoration: none;
 }
 
-.foot__button {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
+/* "Cookies" acts (it asks again): a button, in its hairline box, at the row's size. */
+.foot__button.button {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  font-size: inherit;
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
 }
 
 @media (hover: hover) {
-  .foot a:hover,
-  .foot__button:hover {
+  .foot a:hover {
     color: var(--ink-1);
     text-decoration: underline;
   }
@@ -676,15 +634,6 @@
   font: inherit;
   color: var(--ink-2);
   cursor: pointer;
-}
-
-.foot__chevron {
-  flex: none;
-  transition: transform var(--dur-1) var(--ease-out);
-}
-
-.foot__fold[aria-expanded="true"] .foot__chevron {
-  transform: rotate(90deg);
 }
 
 @media (hover: hover) {
@@ -772,11 +721,14 @@
   }
 
   .foot__inner > nav a,
-  .foot__button,
   .foot__fold {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+
+  .foot__button.button {
+    min-height: 32px;
   }
 }
 

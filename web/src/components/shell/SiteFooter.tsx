@@ -11,7 +11,19 @@ import { LogoMark } from "../Logo";
 import { href } from "../../lib/router";
 import { Link, Mono } from "../ui";
 import { SitePageLinks } from "../SitePages";
+import { FoldChevron } from "../v2/fold";
 import { ConsentSettings } from "./Consent";
+
+/** A link that leaves the site: it ends in ↗, and says so to a screen reader. */
+function Out({ href: to, children }: { href: string; children: string }) {
+  return (
+    <a href={to}>
+      {children}
+      <span aria-hidden="true">&nbsp;↗</span>
+      <span className="visually-hidden"> (another site)</span>
+    </a>
+  );
+}
 
 /** What left the footer's surface: the build, the data, the licence, who stands behind the tool, and the sources. */
 function About() {
@@ -52,13 +64,13 @@ function About() {
         <dt>Developed at</dt>
         <dd>
           the Theis Lab, Institute of Computational Biology, Helmholtz Munich (
-          <a href={docsPage("authors.html#institutional-support")}>credits</a>)
+          <Out href={docsPage("authors.html#institutional-support")}>credits</Out>)
         </dd>
       </div>
       <div>
         <dt>Sources</dt>
         <dd>
-          <a href={SITE_SOURCE}>this site</a>, <a href={BENCHMARKS_SOURCE}>the benchmarks</a>
+          <Out href={SITE_SOURCE}>this site</Out>, <Out href={BENCHMARKS_SOURCE}>the benchmarks</Out>
         </dd>
       </div>
       <div>
@@ -91,23 +103,14 @@ export function SiteFooter() {
               setOpen((o) => !o);
             }}
           >
-            <svg
-              className="foot__chevron"
-              viewBox="0 0 12 12"
-              width="10"
-              height="10"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M4.5 3l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
+            <FoldChevron />
             IDTrack <Mono>{shown}</Mono>
           </button>
         </p>
         <nav className="foot__links" aria-label="IDTrack elsewhere">
-          <a href={docsPage()}>Docs</a>
-          <a href={IDTRACK_PACKAGE}>PyPI</a>
-          <a href={IDTRACK_SOURCE}>GitHub</a>
+          <Out href={docsPage()}>Docs</Out>
+          <Out href={IDTRACK_PACKAGE}>PyPI</Out>
+          <Out href={IDTRACK_SOURCE}>GitHub</Out>
           <Link to={href("/developers", current ? { organism: current.organism } : {})}>API</Link>
         </nav>
         {/* The site's own pages (legal notice, privacy, licences, accessibility), with the cookie settings where the

@@ -1,4 +1,5 @@
-/* The server's load in the masthead: a quiet instrument, a button that opens its panel. At rest the state's dot (its
+/* The server's load in the masthead: a quiet instrument, a button (a box, as the masthead's other tools) that opens its
+   panel. At rest the state's dot (its
    shape and colour the state), from 641 px the state's word whenever it is not ok, from 1280 px its subject ("Server")
    and the two readings beside it in the quiet ink, with no line or motion. Colour only for the state; every value in
    ink. Nothing opens on pointing. */
@@ -43,9 +44,9 @@
   height: 36px;
   gap: var(--space-2);
   padding: 0 10px;
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
-  background: transparent;
+  background: var(--surface);
   color: var(--ink-3);
   font: inherit;
   font-family: var(--font-mono);
@@ -162,9 +163,17 @@
   }
 
   .load-monitor__trigger {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     padding: 0;
+  }
+}
+
+/* The narrowest phones: the size of the masthead's other tools there (36 px). */
+@media (max-width: 360px) {
+  .load-monitor__trigger {
+    width: 36px;
+    height: 36px;
   }
 }
 

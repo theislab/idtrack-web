@@ -43,23 +43,18 @@ function stateWord(state: LoadState): string {
   return STATE_WORDS[state].toLowerCase();
 }
 
-/** The button's name and title: the state and both readings at every width (the visible text, whatever of it a width
- *  shows, is part of the name), and how old a reading that is not current is. */
-function monitorWords(state: LoadState, { latest, failure, late }: LoadSnapshot) {
+/** The button's name: the state and both readings at every width (the visible text, whatever of it a width shows, is
+ *  part of the name), how old a reading that is not current is, and a failure's own words. No tooltip: what the
+ *  button opens says the rest. */
+function monitorName(state: LoadState, { latest, failure, late }: LoadSnapshot): string {
   const said = stateWord(state);
   const { readings } = readingWords(latest?.status ?? null);
-  const name = !latest
-    ? `Server load: ${said}.`
+  const why = failure && failure.kind !== "unreachable" ? ` ${failure.message}` : "";
+  return !latest
+    ? `Server load: ${said}.${why}`
     : isStale(state)
-      ? `Server load: ${state === "late" && late ? `late, no answer from /status since ${clock(late.since)}` : said}; the last reading, at ${clock(latest.receivedAt)}: ${readings}.`
+      ? `Server load: ${state === "late" && late ? `late, no answer from /status since ${clock(late.since)}` : said}; the last reading, at ${clock(latest.receivedAt)}: ${readings}.${why}`
       : `Server load: ${said}. ${readings}.`;
-  const title =
-    state === "unreachable" || state === "unreadable" || state === "refused"
-      ? `Server load: ${failure?.message ?? said}`
-      : state === "late"
-        ? `Server load: /status has not answered since ${late ? clock(late.since) : ""}; the values are the last answer, received at ${latest ? clock(latest.receivedAt) : ""}.`
-        : "Server load, as measured by the server (GET /api/v1/status). Open for every process and how it is measured.";
-  return { name, title };
 }
 
 export function LoadMonitor() {
@@ -122,7 +117,7 @@ export function LoadMonitor() {
   }, [open]);
 
   const { cpuText, pssText } = readingWords(status);
-  const { name, title } = monitorWords(state, snapshot);
+  const name = monitorName(state, snapshot);
   const stale = isStale(state);
   const word = stateWord(state);
 
@@ -135,7 +130,6 @@ export function LoadMonitor() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={opened ? panelId : undefined}
-        title={title}
         onClick={() => {
           setOpened(true);
           setOpen(!open);

@@ -91,21 +91,15 @@ function OrganismChip() {
     const common = commonName(organism);
     announce(`Organism: ${common ? `${capital(common)} (${organismName(organism)})` : organismName(organism)}.`);
   };
-  const face = (
-    <>
-      <span className="org-chip__name">{short}</span>
-      <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" focusable="false">
-        <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    </>
-  );
-  // On a phone the organisms open as a sheet from the bottom, a finger's row each.
+  const face = <span className="org-chip__name">{short}</span>;
+  // On a phone the organisms open as a sheet from the bottom, a finger's row each: the menu's own look, a box ending in
+  // ▾, its list a sheet.
   if (phone)
     return (
       <span className="org-chip">
         <button
           type="button"
-          className="org-chip__button"
+          className="menu__trigger org-chip__button"
           aria-haspopup="dialog"
           aria-expanded={sheet}
           aria-label={name}
@@ -114,6 +108,9 @@ function OrganismChip() {
           }}
         >
           {face}
+          <span className="menu__caret" aria-hidden="true">
+            ▾
+          </span>
         </button>
         <Drawer
           open={sheet}
@@ -272,14 +269,15 @@ function ThemeRow() {
   return (
     <button
       type="button"
-      className="mast__link mast__theme-row"
+      className="button mast__theme-row"
+      aria-label={`Theme: ${themeLabel(theme)}`}
       onClick={() => {
         const next = nextTheme(theme);
         requestTheme(next);
         setTheme(next);
       }}
     >
-      Theme: {themeLabel(theme)}
+      Theme: {themeLabel(theme).split(" mode;")[0]}
     </button>
   );
 }
@@ -383,7 +381,6 @@ export function Masthead() {
               void CommandPalette.preload();
             }}
             aria-label={`Search, ${MAC ? "⌘" : "Ctrl"} K`}
-            title="Search: pages, organisms, the showcase's cases, or what to convert"
           >
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
               <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -398,6 +395,7 @@ export function Masthead() {
             type="button"
             className="mast__menu"
             aria-expanded={menu}
+            aria-haspopup="dialog"
             aria-label="Sections"
             onClick={() => {
               setMenu(true);

@@ -47,65 +47,70 @@ interface Control {
   arrow: boolean;
 }
 
-/** The controls of `main` and their looks (what the eye reads before pressing). */
-function controlsOf(page: Page): Promise<Control[]> {
-  return page.evaluate(() => {
-    const main = document.querySelector("main") ?? document.body;
-    const visible = (e: Element) => {
-      const r = e.getBoundingClientRect();
-      const st = getComputedStyle(e);
-      return r.width > 0 && r.height > 0 && st.visibility !== "hidden" && !e.closest("[hidden], [inert]");
-    };
-    const describe = (e: Element) => {
-      const text = e.textContent.replace(/\s+/g, " ").trim().slice(0, 40);
-      return `${e.tagName.toLowerCase()}.${[...e.classList].slice(0, 2).join(".")} "${text}"`;
-    };
-    const out: Control[] = [];
-    const nodes = main.querySelectorAll(
-      'a[href], button, [role="button"], [role="link"], [role="tab"], .hint__term, summary',
-    );
-    for (const e of nodes) {
-      if (!visible(e) || e.closest("svg, nav, [role=tablist] .tabs__more, .tabs__more")) continue;
-      const st = getComputedStyle(e);
-      const line = st.textDecorationLine.includes("underline");
-      const style = st.textDecorationStyle;
-      const sides = ["Top", "Right", "Bottom", "Left"].filter(
-        (s) =>
-          parseFloat(st.getPropertyValue(`border-${s.toLowerCase()}-width`)) >= 1 &&
-          st.getPropertyValue(`border-${s.toLowerCase()}-style`) !== "none",
-      ).length;
-      const filled = st.backgroundColor !== "rgba(0, 0, 0, 0)" && st.backgroundColor !== "transparent";
-      const first = e.firstElementChild;
-      const kind: Control["kind"] = e.classList.contains("plate__key")
-        ? "key"
-        : e.getAttribute("role") === "tab" || e.getAttribute("role") === "radio"
-          ? "tab"
-          : e.classList.contains("hint__term")
-            ? "hint"
-            : e.classList.contains("menu__trigger")
-              ? "menu"
-              : first?.classList.contains("fold__chevron") || e.tagName === "SUMMARY"
-                ? "fold"
-                : e.tagName === "A" || e.getAttribute("role") === "link"
-                  ? "link"
-                  : e.tagName === "BUTTON" || e.getAttribute("role") === "button"
-                    ? "button"
-                    : "other";
-      const href = e.getAttribute("href") ?? "";
-      out.push({
-        where: describe(e),
-        kind,
-        solid: line && style === "solid",
-        dotted: line && style === "dotted",
-        boxed: sides >= 3 || (filled && kind === "button"),
-        chevron: Boolean(first?.classList.contains("fold__chevron")),
-        caret: e.textContent.trim().endsWith("▾"),
-        out: /^https?:\/\//.test(href) && !href.startsWith(location.origin),
-        arrow: e.textContent.includes("↗"),
-      });
-    }
-    return out;
-  });
+/** The controls of `root` (the page's `main`, or a part of the shell) and their looks (what the eye reads before
+ *  pressing); `skip`: what a part names as its navigation row beside `nav`. */
+function controlsOf(page: Page, root = "main", skip = ""): Promise<Control[]> {
+  return page.evaluate(
+    ([rootSelector, skipSelector]) => {
+      const main = document.querySelector(rootSelector) ?? document.body;
+      const visible = (e: Element) => {
+        const r = e.getBoundingClientRect();
+        const st = getComputedStyle(e);
+        return r.width > 0 && r.height > 0 && st.visibility !== "hidden" && !e.closest("[hidden], [inert]");
+      };
+      const describe = (e: Element) => {
+        const text = e.textContent.replace(/\s+/g, " ").trim().slice(0, 40);
+        return `${e.tagName.toLowerCase()}.${[...e.classList].slice(0, 2).join(".")} "${text}"`;
+      };
+      const out: Control[] = [];
+      const nodes = main.querySelectorAll(
+        'a[href], button, [role="button"], [role="link"], [role="tab"], .hint__term, summary',
+      );
+      for (const e of nodes) {
+        if (!visible(e) || e.closest("svg, nav, [role=tablist] .tabs__more, .tabs__more")) continue;
+        if (skipSelector && e.closest(skipSelector)) continue;
+        const st = getComputedStyle(e);
+        const line = st.textDecorationLine.includes("underline");
+        const style = st.textDecorationStyle;
+        const sides = ["Top", "Right", "Bottom", "Left"].filter(
+          (s) =>
+            parseFloat(st.getPropertyValue(`border-${s.toLowerCase()}-width`)) >= 1 &&
+            st.getPropertyValue(`border-${s.toLowerCase()}-style`) !== "none",
+        ).length;
+        const filled = st.backgroundColor !== "rgba(0, 0, 0, 0)" && st.backgroundColor !== "transparent";
+        const first = e.firstElementChild;
+        const kind: Control["kind"] = e.classList.contains("plate__key")
+          ? "key"
+          : e.getAttribute("role") === "tab" || e.getAttribute("role") === "radio"
+            ? "tab"
+            : e.classList.contains("hint__term")
+              ? "hint"
+              : e.classList.contains("menu__trigger")
+                ? "menu"
+                : first?.classList.contains("fold__chevron") || e.tagName === "SUMMARY"
+                  ? "fold"
+                  : e.tagName === "A" || e.getAttribute("role") === "link"
+                    ? "link"
+                    : e.tagName === "BUTTON" || e.getAttribute("role") === "button"
+                      ? "button"
+                      : "other";
+        const href = e.getAttribute("href") ?? "";
+        out.push({
+          where: describe(e),
+          kind,
+          solid: line && style === "solid",
+          dotted: line && style === "dotted",
+          boxed: sides >= 3 || (filled && kind === "button"),
+          chevron: Boolean(first?.classList.contains("fold__chevron")),
+          caret: e.textContent.trim().endsWith("▾"),
+          out: /^https?:\/\//.test(href) && !href.startsWith(location.origin),
+          arrow: e.textContent.includes("↗"),
+        });
+      }
+      return out;
+    },
+    [root, skip] as const,
+  );
 }
 
 /** The faults of a page's controls against the exclusive looks. */
@@ -130,7 +135,7 @@ function lookFaults(controls: Control[]): string[] {
 /** What each press of a page's folds, menus and Keys reveals: a fold, a menu, a drawer or tabs inside it is a second
  *  level. Every closed one is opened, read and closed again, one at a time; tabs inside tabs are read as the page
  *  stands. */
-async function depthFaults(page: Page): Promise<string[]> {
+async function depthFaults(page: Page, root = "main"): Promise<string[]> {
   const faults: string[] = await page.evaluate(() =>
     [...document.querySelectorAll('main [role="tabpanel"] [role="tablist"]')].map(
       (t) => `tabs inside tabs: ${t.getAttribute("aria-label") ?? t.textContent.slice(0, 40)}`,
@@ -139,7 +144,7 @@ async function depthFaults(page: Page): Promise<string[]> {
   // A figure's Key is its own control, allowed wherever its figure stands (keyFaults reads it); a press on it changes
   // its aria-expanded, so a locator that named it by "false" would name nothing after its press.
   const openers = page.locator(
-    'main button[aria-expanded="false"]:not([role="tab"]):not(.plate__key):visible, main summary:visible',
+    `${root} button[aria-expanded="false"]:not([role="tab"]):not(.plate__key):visible, ${root} summary:visible`,
   );
   const n = Math.min(await openers.count(), 30);
   for (let i = 0; i < n; i++) {
@@ -275,4 +280,72 @@ test.describe("one grammar of interaction", () => {
       for (const [what, faults] of Object.entries(report)) expect.soft(faults, `${name}: ${what}`).toEqual([]);
     });
   }
+});
+
+test.describe("one grammar of interaction, in the shell", () => {
+  test("the masthead, the footer, the palette and the drawers", async ({ page }, info) => {
+    test.skip(ONLY.length > 0 && !ONLY.includes("shell"), "not among E2E_PAGES");
+    test.skip(!info.project.name.startsWith("desktop-light"), "the grammar is the same in every theme");
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/convert?organism=${data.organism}`);
+    await page.waitForLoadState("networkidle");
+    const faults: Record<string, string[]> = {};
+    // The masthead (its mark is the home's link of its navigation row) and the footer, as they stand.
+    faults["masthead"] = lookFaults(await controlsOf(page, "header.mast", ".mast__brand"));
+    faults["footer"] = lookFaults(await controlsOf(page, "footer.foot"));
+    // The footer's one fold, opened: it holds links, nothing that opens further.
+    const fold = page.locator("footer.foot .foot__fold");
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    faults["footer, depth"] = await page
+      .locator("footer.foot .foot__open")
+      .evaluate((r) =>
+        [...r.querySelectorAll('button, summary, [role="tablist"], .menu__trigger')].map(
+          (e) => `"${e.textContent.trim().slice(0, 30)}" inside the footer's fold`,
+        ),
+      );
+    faults["footer, opened"] = lookFaults(await controlsOf(page, "footer.foot .foot__open"));
+    await fold.click();
+    // The organism's list (a menu), the load drawer and the palette: each holds nothing that opens further.
+    await page.locator(".org-chip__button").click();
+    faults["organism menu, depth"] = await page
+      .locator(".menu__card")
+      .evaluate((r) =>
+        [...r.querySelectorAll('button[aria-expanded], summary, [role="tablist"], .menu__trigger')].map(
+          (e) => `"${e.textContent.trim().slice(0, 30)}" inside the organisms' menu`,
+        ),
+      );
+    await page.keyboard.press("Escape");
+    await page.locator(".load-monitor__trigger").click();
+    const drawer = page.getByRole("dialog", { name: "Server load" });
+    await expect(drawer).toBeVisible();
+    faults["load drawer"] = lookFaults(await controlsOf(page, "dialog.load-panel"));
+    faults["load drawer, depth"] = await page
+      .locator("dialog.load-panel")
+      .evaluate((d) =>
+        [...d.querySelectorAll('button[aria-expanded], summary, [role="tablist"], .menu__trigger')].map(
+          (e) => `"${e.textContent.trim().slice(0, 30)}" inside the drawer`,
+        ),
+      );
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await page.locator(".mast__palette").click();
+    const palette = page.locator("dialog.palette");
+    await expect(palette).toBeVisible();
+    faults["palette, depth"] = await palette.evaluate((d) =>
+      [...d.querySelectorAll('button[aria-expanded], summary, [role="tablist"], .menu__trigger')].map(
+        (e) => `"${e.textContent.trim().slice(0, 30)}" inside the palette`,
+      ),
+    );
+    await page.keyboard.press("Escape");
+    // The phone's drawer of the sections: links, and below 360 px the theme's button.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.getByRole("button", { name: "Sections" }).click();
+    const sections = page.getByRole("dialog", { name: "IDTrack" });
+    await expect(sections).toBeVisible();
+    faults["sections drawer"] = lookFaults(await controlsOf(page, "dialog.drawer--menu"));
+    await info.attach("faults", { body: JSON.stringify(faults, null, 1), contentType: "application/json" });
+    for (const [what, list] of Object.entries(faults)) expect.soft(list, `shell: ${what}`).toEqual([]);
+  });
 });

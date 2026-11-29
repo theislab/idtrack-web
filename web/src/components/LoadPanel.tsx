@@ -46,7 +46,6 @@ import { Exact } from "./Exact";
 import { useWidth } from "./figure/useWidth";
 import { Absent, Mono, TableFrame } from "./ui";
 import { Drawer } from "./v2/Drawer";
-import { Expandable } from "./v2/Expandable";
 import "../styles/load-panel.css";
 
 const CHART_H = 104;
@@ -71,12 +70,15 @@ interface ChartProps {
   reference: { value: number; label: string } | null;
   /** The state's ink, where the state in force is about this chart's measure and is not ok (memory near its bound). */
   tone?: "warn" | null;
+  /** What the chart draws and over what span, in one line; its bound is named there where it is drawn (the chart's
+   *  marks keyed in words: a drawer opens nothing further, so it holds no Key to open). */
+  caption: string;
 }
 
 /** A trace of the samples (a hairline, no fill; the bound a dashed hairline where it lies on the axis; the
  *  latest reading a dot), with a cursor that the pointer or the arrow keys move along them. A new reading redraws the
  *  trace at once: nothing of it moves between two readings. */
-function LoadChart({ label, samples, value, top, tick, read, reference, tone = null }: ChartProps) {
+function LoadChart({ label, samples, value, top, tick, read, reference, tone = null, caption }: ChartProps) {
   const { ref: frame, width } = useWidth<HTMLDivElement>(0);
   const [cursor, setCursor] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
@@ -212,6 +214,10 @@ function LoadChart({ label, samples, value, top, tick, read, reference, tone = n
         ) : latest ? null : (
           "No sample yet."
         )}
+      </p>
+      <p className="load-caption">
+        {caption}
+        {refY !== null && reference ? `; dashed, ${reference.label}` : ""}.
       </p>
     </div>
   );
@@ -523,6 +529,7 @@ function CpuSection({ status, samples, top, titleId }: SectionProps) {
       </p>
       <LoadChart
         label={`Cores used, ${spanWords(chartSpan(samples))}`}
+        caption={`Cores the server's processes use, ${spanWords(chartSpan(samples))}`}
         samples={samples}
         value={(s) => s.coresUsed}
         top={top}
@@ -537,7 +544,6 @@ function CpuSection({ status, samples, top, titleId }: SectionProps) {
           label: `${groupedInteger(status.workers_alive)} workers' capacity`,
         }}
       />
-      <p className="load-caption">Cores the server&apos;s processes use, {spanWords(chartSpan(samples))}.</p>
     </section>
   );
 }
@@ -569,6 +575,7 @@ function MemorySection({ status, samples, top, titleId, state }: SectionProps & 
       </p>
       <LoadChart
         label={`Footprint, ${spanWords(chartSpan(samples))}`}
+        caption={`The server's footprint, ${spanWords(chartSpan(samples))}`}
         samples={samples}
         value={(s) => s.pssBytes}
         top={top}
@@ -581,7 +588,6 @@ function MemorySection({ status, samples, top, titleId, state }: SectionProps & 
         }
         tone={state === "memory" ? "warn" : null}
       />
-      <p className="load-caption">The server&apos;s footprint, {spanWords(chartSpan(samples))}.</p>
     </section>
   );
 }
@@ -610,10 +616,23 @@ function StaleNotice({ snapshot }: { snapshot: LoadSnapshot }) {
   ) : null;
 }
 
+/** A part of the panel, flat under its title: the drawer opens nothing further (a press opened the drawer). */
+function Part({ title, children }: { title: string; children: React.ReactNode }) {
+  const id = useId();
+  return (
+    <section className="load-section" aria-labelledby={id}>
+      <h3 id={id} className="load-section__title">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
 /** How each number is measured: the definitions, the sampling and the charts' axes. */
 function Measured({ status, cpuTop, memTop }: { status: StatusResponse; cpuTop: number; memTop: number }) {
   return (
-    <Expandable summary="How it is measured" className="load-panel__expand">
+    <Part title="How it is measured">
       <ul className="load-method">
         <li>
           The workers&apos; capacity: one core for each of the {groupedInteger(status.workers_alive)} workers alive,
@@ -668,7 +687,7 @@ function Measured({ status, cpuTop, memTop }: { status: StatusResponse; cpuTop: 
           numbered by their row).
         </li>
       </ul>
-    </Expandable>
+    </Part>
   );
 }
 
@@ -748,24 +767,9 @@ export default function LoadPanel({
       <div className="load-panel__body" ref={drawer}>
         <div className={`load-panel__state load-panel__state--${state}`}>
           <span className={`load-dot load-dot--${state}`} aria-hidden="true" />
-          <div>
-            <p>
-              <strong>{STATE_WORDS[state]}.</strong> {STATE_SENTENCES[state]}
-            </p>
-            {/* The rule of every state, on demand, each by its shape: the numbers come first. */}
-            <Expandable summary="How the state is judged" className="load-panel__expand">
-              <ul className="load-key">
-                {STATE_ORDER.map((s) => (
-                  <li key={s} className="load-key__state">
-                    <span className={`load-dot load-dot--${s}`} aria-hidden="true" />
-                    <span>
-                      <strong>{STATE_WORDS[s]}</strong> {STATE_RULES[s]}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Expandable>
-          </div>
+          <p>
+            <strong>{STATE_WORDS[state]}.</strong> {STATE_SENTENCES[state]}
+          </p>
         </div>
 
         <StaleNotice snapshot={snapshot} />
@@ -781,15 +785,7 @@ export default function LoadPanel({
             <CpuSection status={status} samples={samples} top={cpuTop} titleId={titleId} />
             <MemorySection status={status} samples={samples} top={memTop} titleId={titleId} state={state} />
 
-            <Expandable
-              summary="Processes"
-              meta={
-                status.workers_alive === status.workers_configured
-                  ? `${groupedInteger(status.workers_alive)} workers alive`
-                  : `${groupedInteger(status.workers_alive)} of ${groupedInteger(status.workers_configured)} workers alive`
-              }
-              className="load-panel__expand"
-            >
+            <Part title="Processes">
               {status.workers_exited > 0 && status.last_worker_exit_at !== null ? (
                 <p className="load-section__note">
                   {groupedInteger(status.workers_exited)} ended and replaced since the start, the last at{" "}
@@ -801,13 +797,9 @@ export default function LoadPanel({
                 CPU in cores over the last {status.sample_interval_seconds}&nbsp;s; requests answered since each worker
                 began, with its share of all; searching: its search thread busy; waiting: queued for that thread.
               </p>
-            </Expandable>
+            </Part>
 
-            <Expandable
-              summary="Requests"
-              meta={`${groupedInteger(status.requests.last_60_seconds)} in the last minute · ${workWaiting(status) === 0 ? "none" : groupedInteger(workWaiting(status))} waiting`}
-              className="load-panel__expand"
-            >
+            <Part title="Requests">
               <dl className="load-stats load-stats--four">
                 <Stat label="Last 60 s">
                   <Count value={status.requests.last_60_seconds} />
@@ -844,17 +836,9 @@ export default function LoadPanel({
                 Requests to /status are counted apart ({groupedInteger(status.requests.status_requests)} since the
                 start), so watching the load does not change it.
               </p>
-            </Expandable>
+            </Part>
 
-            <Expandable
-              summary="Latency"
-              meta={
-                status.requests.latency.p95_ms === null
-                  ? "no request"
-                  : `p95 ${milliseconds(status.requests.latency.p95_ms).text}`
-              }
-              className="load-panel__expand"
-            >
+            <Part title="Latency">
               <dl className="load-stats load-stats--four">
                 {(
                   [
@@ -880,13 +864,9 @@ export default function LoadPanel({
                 {groupedInteger(status.requests.latency.most_recent)}) that ended in the last{" "}
                 {status.requests.latency.window_seconds}&nbsp;s; the strip is logarithmic.
               </p>
-            </Expandable>
+            </Part>
 
-            <Expandable
-              summary="The server"
-              meta={`up ${duration(status.uptime_seconds).text}`}
-              className="load-panel__expand"
-            >
+            <Part title="The server">
               <dl className="load-facts">
                 <Stat label="Up">
                   <Value reading={duration(status.uptime_seconds)} />
@@ -923,12 +903,21 @@ export default function LoadPanel({
                   Not measured on this server: {[...unavailable].map((f) => f).join(", ")}.
                 </p>
               ) : null}
-            </Expandable>
+            </Part>
 
+            <Part title="How the state is judged">
+              <ul className="load-key">
+                {STATE_ORDER.map((s) => (
+                  <li key={s} className="load-key__state">
+                    <span className={`load-dot load-dot--${s}`} aria-hidden="true" />
+                    <span>
+                      <strong>{STATE_WORDS[s]}</strong> {STATE_RULES[s]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Part>
             <Measured status={status} cpuTop={cpuTop} memTop={memTop} />
-            <Expandable summary="The answer as sent" className="load-panel__expand">
-              <pre className="raw load-raw">{latest?.raw}</pre>
-            </Expandable>
           </div>
         ) : null}
       </div>

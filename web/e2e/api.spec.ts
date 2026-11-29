@@ -57,7 +57,8 @@ test("the load monitor: a quiet reading, its panel by keyboard, Escape back", as
   await expect(panel.getByRole("heading", { name: "Server load" })).toBeFocused();
   const status = (await (await page.request.get("/api/v1/status")).json()) as Status;
   // At first view the state, CPU and memory; every process one press away.
-  await panel.getByRole("button", { name: /^Processes/ }).click();
+  // Every part flat under its heading: the drawer opens nothing further.
+  await expect(panel.locator("button[aria-expanded], summary")).toHaveCount(0);
   const rows = panel.getByRole("region", { name: "Processes", exact: true }).locator("tbody tr");
   await expect(rows).toHaveCount(status.workers_alive + (status.master ? 1 : 0));
   await expect(panel.getByRole("link", { name: "GET /api/v1/status" })).toHaveAttribute("href", "/api/v1/status");
@@ -199,8 +200,6 @@ test("the load panel on a phone: each process a card under its name, the latency
   await page.goto(`/convert?organism=${data.organism}`);
   await page.locator(".load-monitor__trigger").click();
   const panel = page.getByRole("dialog", { name: "Server load" });
-  await panel.getByRole("button", { name: /^Processes/ }).click();
-  await panel.getByRole("button", { name: /^Latency/ }).click();
   await expect(panel.locator(".load-table__process").first()).toBeVisible();
   // The process's name stands on a line of its own, above its first value.
   const placed = await panel.locator(".load-table tbody tr").evaluateAll((rows) =>
