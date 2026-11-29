@@ -9,7 +9,8 @@ import type { LineagesResponse } from "../src/api/types";
 import { layoutLineages } from "../src/lib/hero/lineageLayout";
 import type * as FieldModule from "../src/components/hero/field";
 import { description } from "./fixtures";
-import { familyDrawing, fieldOption, idsStarting, stableName, viewFrame } from "../src/lib/explore/lineageView";
+import { familyDrawing, fieldOption, idsStarting, viewFrame } from "../src/lib/explore/lineageView";
+import { stableName } from "../src/lib/hero/lineageLayout";
 
 const lineages: LineagesResponse = {
   organism: "sus_scrofa",

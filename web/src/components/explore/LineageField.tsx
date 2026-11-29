@@ -11,7 +11,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { GraphDescription } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
-import { idAt, layoutLineages, runsOf, type LineageLayout } from "../../lib/hero/lineageLayout";
+import { idAt, layoutLineages, runsOf, stableName, type LineageLayout } from "../../lib/hero/lineageLayout";
 import { api } from "../../api/client";
 import { erasOf, useLineageLayout } from "../../lib/explore/useLineageLayout";
 import {
@@ -19,7 +19,6 @@ import {
   idsStarting,
   keyMove,
   LEAST_SPAN,
-  stableName,
   linePath,
   lineWords,
   moveView,

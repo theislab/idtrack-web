@@ -2,7 +2,7 @@
 // a view of the release axis, how a view moves and zooms, and an id's words and the release it is opened at. Pure
 // functions of the layout (lib/hero/lineageLayout.ts) and the renderer's frame (components/hero/field.ts).
 import { placeOf, type FieldFrame } from "../../components/hero/field";
-import { EDGE_FLOATS, runsOf, type LineageLayout } from "../hero/lineageLayout";
+import { EDGE_FLOATS, runsOf, stableName, type LineageLayout } from "../hero/lineageLayout";
 import { groupedInteger } from "../numbers";
 
 /** The room under the field for its release axis (px). */
@@ -144,14 +144,6 @@ export function familyDrawing(
     });
   }
   return { lines, edges };
-}
-
-/** An identifier as the field names its ids: its stable id, without version, in upper case. */
-export function stableName(name: string): string {
-  return name
-    .trim()
-    .replace(/\.\d+$/, "")
-    .toUpperCase();
 }
 
 /** The drawn ids that begin with what is typed (at least three characters, in any letter case), at most `most`. */
