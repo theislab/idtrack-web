@@ -18,7 +18,6 @@ import { Expandable } from "../components/v2/Expandable";
 import { HoverCard } from "../components/v2/HoverCard";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LineageField } from "../components/explore/LineageField";
-import { erasOf } from "../lib/explore/useLineageLayout";
 import { AssemblyNames } from "../components/explore/OrganismAssemblies";
 import { GraphDownload } from "../components/GraphDownload";
 import { OrganismStrip } from "../components/explore/OrganismStrip";
@@ -1007,10 +1006,8 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
   const assemblies = chronological(d.assemblies);
   // The graph's lineages laid out, the strip's (the phone's History field asks the same, shared); its count of gene ids
   // is the lede's.
-  const eras = erasOf(d);
-  const lineages = useRequest(
-    `lineage-layout|${d.organism}|${String(STRIP_LIMIT)}|${eras.join(",")}`,
-    (signal, fresh) => loadLineageLayout(d.organism, STRIP_LIMIT, eras, signal, fresh),
+  const lineages = useRequest(`lineage-layout|${d.organism}|${String(STRIP_LIMIT)}`, (signal, fresh) =>
+    loadLineageLayout(d.organism, STRIP_LIMIT, signal, fresh),
   );
   const layout = lineages.state === "done" ? lineages.answer.data : null;
   const genes = layout?.genes ?? null;

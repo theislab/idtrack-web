@@ -46,7 +46,7 @@ describe("the lineage of one id", () => {
   });
 
   it("is laid out alone as the field lays out its families, the id drawn", () => {
-    const layout = layoutLineages(body, []);
+    const layout = layoutLineages(body);
     expect(layout.shown).toBe(body.ids.length);
     expect(layout.releases).toEqual(body.releases);
     const at = body.ids.indexOf("ENSG00000263949");

@@ -1,4 +1,5 @@
-// The lineages of a graph laid out, for the home's picture and the History tab's field alike: the api client asks
+// The lineages of a graph laid out, for the inner pages' lineage fields (an organism's strip and History field,
+// Explore's fields of the graphs): the api client asks
 // `GET /organisms/{organism}/lineages` (its checks of the answer's form, its refusals stated, its answers shared for
 // the page session), and a worker made for each load (./lineageWorker.ts, ended when it answers) reads the text the api sent and lays it out
 // (./lineageLayout.ts), sending the layout back with its typed arrays moved, not copied, so that a slow phone's thread
@@ -9,7 +10,7 @@
 import { api, type Answer } from "../../api/client";
 import type { LineagesResponse } from "../../api/types";
 import lineageWorkerUrl from "./lineageWorker.ts?worker&url";
-import { layoutLineages, stableName, withFamilies, type LayoutAsk, type LineageLayout } from "./lineageLayout";
+import { layoutLineages, type LayoutAsk, type LineageLayout } from "./lineageLayout";
 
 const WORKER_URL = new URL(lineageWorkerUrl, window.location.href).href;
 let workerPolicy: TrustedTypePolicy | undefined;
@@ -38,12 +39,7 @@ export function workerBound(characters: number): number {
 /** The layout of an answer made by the worker, or null where it could not make it (no worker, or the worker failed
  *  to load, to lay it out, or to answer within `workerBound`, when it is stopped). An answer no longer wanted makes no
  *  worker. */
-function inWorker(
-  answer: Answer<LineagesResponse>,
-  more: readonly Answer<LineagesResponse>[],
-  eras: readonly number[],
-  signal: AbortSignal,
-) {
+function inWorker(answer: Answer<LineagesResponse>, signal: AbortSignal) {
   return new Promise<LineageLayout | null>((resolve) => {
     if (signal.aborted) {
       resolve(null);
@@ -68,7 +64,7 @@ function inWorker(
       done(null);
     };
     signal.addEventListener("abort", stop);
-    const characters = answer.raw.length + more.reduce((sum, m) => sum + m.raw.length, 0);
+    const characters = answer.raw.length;
     timer = window.setTimeout(() => {
       done(null);
     }, workerBound(characters));
@@ -78,56 +74,21 @@ function inWorker(
     });
     worker.addEventListener("error", stop);
     worker.addEventListener("messageerror", stop);
-    const ask: LayoutAsk = {
-      raw: answer.raw,
-      eras: [...eras],
-      ...(more.length ? { more: more.map((m) => m.raw) } : {}),
-    };
+    const ask: LayoutAsk = { raw: answer.raw };
     worker.postMessage(ask);
   });
 }
 
-/** The families of ids the sample does not hold, each asked of `GET .../lineages?id=` (an id the graph does not
- *  hold, or a refusal, adds nothing). */
-async function familiesOf(
-  organism: string,
-  ids: readonly string[],
-  held: readonly string[],
-  signal: AbortSignal,
-): Promise<Answer<LineagesResponse>[]> {
-  const known = new Set(held.map(stableName));
-  const asked = [...new Set(ids.map(stableName))].filter((id) => id && !known.has(id));
-  const answers = await Promise.all(
-    asked.map((id) =>
-      api.lineageOf(organism, id, { signal }).then(
-        (a) => a,
-        () => null,
-      ),
-    ),
-  );
-  return answers.filter((a): a is Answer<LineagesResponse> => a !== null);
-}
-
 /** The lineages of a graph laid out, as an answer of a request (lib/useRequest.ts): read by the api client, laid out
- *  by the worker, else here. `more`: ids whose whole families are drawn too (the threads this browser followed),
- *  asked of `GET .../lineages?id=` where the sample does not hold them. */
+ *  by the worker, else here. */
 export async function loadLineageLayout(
   organism: string,
   limit: number,
-  eras: readonly number[],
   signal: AbortSignal,
   fresh: boolean,
-  more: readonly string[] = [],
 ): Promise<Answer<LineageLayout>> {
   const answer = await api.lineages(organism, limit, { signal, fresh });
-  const added = more.length ? await familiesOf(organism, more, answer.data.ids, signal) : [];
-  const laid = await inWorker(answer, added, eras, signal);
+  const laid = await inWorker(answer, signal);
   if (signal.aborted) throw new DOMException("The layout was not wanted any more.", "AbortError");
-  const body = added.length
-    ? withFamilies(
-        answer.data,
-        added.map((a) => a.data),
-      )
-    : answer.data;
-  return { ...answer, raw: "", data: laid ?? layoutLineages(body, eras) };
+  return { ...answer, raw: "", data: laid ?? layoutLineages(answer.data) };
 }

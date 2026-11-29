@@ -1,22 +1,19 @@
-// The layout of the home's lineage field (`GET /organisms/{organism}/lineages`): every gene id given is a line over the
+// The layout of a graph's lineage field (`GET /organisms/{organism}/lineages`): every gene id given is a line over the
 // releases at which a version of it is active. At each release the active ids stand in one fixed order (by the release
 // they began at, then whole families in the order of a hash of their place), centred on the axis, each one line from
 // the last, so that the field's outline at a release is the number of ids alive there, from the graph's first release
 // on (an id stands in its own row from the release it begins at), and every line bends as ids are born and retired
-// around it. Coordinates are
-// fractions: x from 0 (the graph's first release) to 1 (its last), y from -0.5 to 0.5 of the field's height, the
-// widest release filling it. Nothing here draws; the renderer (components/hero/field.ts) reads the typed arrays.
+// around it. Coordinates are fractions: x from 0 (the graph's first release) to 1 (its last), y from -0.5 to 0.5 of
+// the field's height, the widest release filling it. Nothing here draws; the renderer (components/explore/field.ts)
+// reads the typed arrays.
 import type { LineagesResponse } from "../../api/types";
 
-/** A segment's floats: x0, y0, x1, y1, its fade (0 none, 1 in, 2 out), and its line's era plus phase: the whole part
- *  the era of the id (the assembly that served the release it began at, 0 the first), the fraction its phase (from
- *  its index). */
-export const SEGMENT_FLOATS = 6;
-/** An edge's floats: x0, y0, x1, y1, its kind (0 one to one, 1 a fan of Ensembl's mapping), and the era plus phase of
- *  the id it leaves (so that light travelling along that id's line follows the edge to the other id). */
-export const EDGE_FLOATS = 6;
-/** A dot's floats: x, y, and the era plus phase of its id's line. */
-export const DOT_FLOATS = 3;
+/** A segment's floats: x0, y0, x1, y1 and its fade (0 none, 1 in, 2 out). */
+export const SEGMENT_FLOATS = 5;
+/** An edge's floats: x0, y0, x1, y1 and its kind (0 one to one, 1 a fan of Ensembl's mapping). */
+export const EDGE_FLOATS = 5;
+/** A dot's floats: x and y. */
+export const DOT_FLOATS = 2;
 /** A family's place in the order of its cohort: a hash of its index (Knuth's multiplicative hash), so that families
  *  the api gives together (the showcase's first) lie scattered through each cohort, never side by side in a band. */
 const familyHash = (f: number) => Math.imul(f + 1, 2654435761) >>> 0;
@@ -41,7 +38,7 @@ export interface LineageLayout {
   edges: Float32Array;
   /** Per id, its first edge (edges stand with their family, the family's from its first id); length ids + 1. */
   edgeStart: Int32Array;
-  /** The new versions: x, y and the line's era plus phase per dot (`DOT_FLOATS`). */
+  /** The new versions: x and y per dot (`DOT_FLOATS`). */
   dots: Float32Array;
   /** Per edge (in the order of `edges`): the release index it leaves from; its part in its fans (0 not a fan, 1 an outer
    *  curve of a fan out of its source or into its target, 2 an inner curve); and a hash of its source id in [0, 1), by
@@ -57,8 +54,6 @@ export interface LineageLayout {
   familyStarts: number[];
   /** The ids of the families of the showcase's journeys come first: those before this index. */
   focusIds: number;
-  /** The eras the ids began in (the graph's assemblies). */
-  eras: number;
   /** Counts of what is drawn, for the caption and the text alternative. */
   counts: { versions: number; edges: number; fans: number; families: number; singles: number };
   ids: string[];
@@ -66,23 +61,17 @@ export interface LineageLayout {
   runs: Int32Array;
   runStart: Int32Array;
   versionCounts: Int32Array;
-  /** What the renderer draws: every id's line and the showcase's journeys' lines, simplified (`simplified`); the lines
-   *  that carry the travelling light are chosen for the field's size by the renderer (`litLines`). */
-  lines: { all: Lines; focal: Lines };
+  /** Every id's line, simplified (`simplified`); the renderer draws those that keep a pitch apart at its size. */
+  lines: { all: Lines };
   /** Per dot (in the order of `dots`), the id it is a new version of. */
   dotOwners: Int32Array;
-  /** Per edge (in the order of `edges`), the id it leaves. */
-  edgeSources: Int32Array;
   /** The tolerance of `simplified` for this layout (a quarter of the gap between two lines). */
   tolerance: number;
 }
 
-/** What the page asks of its worker (./lineageWorker.ts): the api's answer as sent, the first releases of the
- *  graph's later assemblies, and the answers of `GET .../lineages?id=` for families to add (as sent). */
+/** What the page asks of its worker (./lineageWorker.ts): the api's answer as sent. */
 export interface LayoutAsk {
   raw: string;
-  eras: number[];
-  more?: string[];
 }
 
 /** An identifier as the field names its ids: its stable id, without version, in upper case. */
@@ -93,60 +82,14 @@ export function stableName(name: string): string {
     .toUpperCase();
 }
 
-/** A sample of lineages with more families added after its own (each the answer of `GET .../lineages?id=`, its whole
- *  family): those whose ids the sample or an earlier one already holds are left out, so that no id is drawn twice. */
-export function withFamilies(body: LineagesResponse, more: readonly LineagesResponse[]): LineagesResponse {
-  const held = new Set(body.ids.map(stableName));
-  const out = {
-    ...body,
-    ids: [...body.ids],
-    family_starts: [...body.family_starts],
-    active: [...body.active],
-    versions: [...body.versions],
-    edges: [...body.edges],
-  };
-  for (const family of more) {
-    if (family.ids.some((id) => held.has(stableName(id)))) continue;
-    const offset = out.ids.length;
-    out.family_starts.push(...family.family_starts.map((f) => f + offset));
-    out.ids.push(...family.ids);
-    out.active.push(...family.active);
-    out.versions.push(...family.versions);
-    out.edges.push(...family.edges.map(([a, b, ...rest]) => [Number(a) + offset, Number(b) + offset, ...rest]));
-    out.families += family.family_starts.length;
-    for (const id of family.ids) held.add(stableName(id));
-  }
-  return out;
-}
-
 /** Segments to draw: runs of one height (`straight`) and those whose height changes (`curved`). */
 export interface Lines {
   straight: Float32Array;
   curved: Float32Array;
 }
 
-/** The ids whose lines carry the travelling light: the ids of the showcase's journeys first (the focal threads),
- *  then every id of a family with an edge (the convoluted lineages), then others spread through the field, `most` in
- *  all. */
-function pulseIds(layout: Pick<LineageLayout, "focusIds" | "familyStarts" | "shown">, most: number): number[] {
-  if (most >= layout.shown) return Array.from({ length: layout.shown }, (_, i) => i);
-  const chosen: number[] = [];
-  for (let i = 0; i < layout.focusIds && chosen.length < most * 0.4; i++) chosen.push(i);
-  const starts = [...layout.familyStarts, layout.shown];
-  for (let f = 0; f < starts.length - 1 && chosen.length < most * 0.6; f++) {
-    const first = starts[f] ?? 0;
-    const last = (starts[f + 1] ?? 0) - 1;
-    if (last > first) for (let i = first; i <= last && chosen.length < most * 0.6; i++) chosen.push(i);
-  }
-  const step = Math.max(1, Math.floor(layout.shown / Math.max(1, most - chosen.length)));
-  const taken = new Set(chosen);
-  for (let i = 0; i < layout.shown && chosen.length < most; i += step) if (!taken.has(i)) chosen.push(i);
-  return chosen;
-}
-
 /** The segments of some ids, simplified for drawing: a run of segments of one id whose height changes by less than
- *  `tolerance` at each release (a shift of a fraction of a pixel) is one segment of one height (traced on the screen
- *  as the renderer's frame maps it); the others are curves. It saves the work of a segment at each release of a long
+ *  `tolerance` at each release (a shift of a fraction of a pixel) is one segment of one height ; the others are curves. It saves the work of a segment at each release of a long
  *  run. Made here, with the layout (in the page's worker), not on the page's thread. */
 export function simplified(
   layout: Pick<LineageLayout, "segments" | "segmentStart">,
@@ -171,10 +114,9 @@ export function simplified(
       const x1 = seg[o + 2] ?? 0;
       const y1 = seg[o + 3] ?? 0;
       const fade = seg[o + 4] ?? 0;
-      const meta = seg[o + 5] ?? 0;
       if (fade !== 0) {
         flush();
-        straight.push(x0, y0, x1, y1, fade, meta);
+        straight.push(x0, y0, x1, y1, fade);
       } else if (Math.abs(y1 - y0) < tolerance) {
         const r: number[] | null = run;
         if (r && Math.abs((r[2] ?? 0) - x0) < 1e-6) {
@@ -182,11 +124,11 @@ export function simplified(
           r[3] = y1;
         } else {
           flush();
-          run = [x0, y0, x1, y1, 0, meta];
+          run = [x0, y0, x1, y1, 0];
         }
       } else {
         flush();
-        curved.push(x0, y0, x1, y1, 0, meta);
+        curved.push(x0, y0, x1, y1, 0);
       }
     }
     flush();
@@ -197,9 +139,8 @@ export function simplified(
 /** A fraction of the axis for a release index: releases evenly spaced (Ensembl's releases are consecutive numbers). */
 const xOf = (k: number, n: number) => (n > 1 ? k / (n - 1) : 0.5);
 
-/** The layout; `eras` are the first releases of the graph's assemblies after the first (an id's era is how many of
- *  them its first release has reached). */
-export function layoutLineages(body: LineagesResponse, eras: readonly number[] = []): LineageLayout {
+/** The layout of an answer of `GET .../lineages`. */
+export function layoutLineages(body: LineagesResponse): LineageLayout {
   const releases = body.releases;
   const n = releases.length;
   const index = new Map(releases.map((r, k) => [r, k]));
@@ -272,23 +213,16 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
   const segments: number[] = [];
   const segmentStart = new Int32Array(count + 1);
   const half = n > 1 ? 0.5 / (n - 1) : 0;
-  const metaOf = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    const firstRelease = releases[birth[i] ?? 0] ?? 0;
-    const era = eras.filter((e) => firstRelease >= e).length;
-    metaOf[i] = era + ((((i * 0.6180339887) % 1) + 1) % 1) * 0.999;
-  }
   for (let i = 0; i < count; i++) {
     segmentStart[i] = segments.length / SEGMENT_FLOATS;
-    const phase = metaOf[i] ?? 0;
     for (let k = 0; k < n; k++) {
       if (!on[i * n + k]) continue;
       const yk = y[i * n + k] ?? 0;
       const before = k > 0 && on[i * n + k - 1];
       const after = k < n - 1 && on[i * n + k + 1];
-      if (!before && k > 0) segments.push(xOf(k, n) - half, yk, xOf(k, n), yk, 1, phase);
-      if (after) segments.push(xOf(k, n), yk, xOf(k + 1, n), y[i * n + k + 1] ?? 0, 0, phase);
-      else if (k < n - 1) segments.push(xOf(k, n), yk, xOf(k, n) + half, yk, 2, phase);
+      if (!before && k > 0) segments.push(xOf(k, n) - half, yk, xOf(k, n), yk, 1);
+      if (after) segments.push(xOf(k, n), yk, xOf(k + 1, n), y[i * n + k + 1] ?? 0, 0);
+      else if (k < n - 1) segments.push(xOf(k, n), yk, xOf(k, n) + half, yk, 2);
     }
   }
   segmentStart[count] = segments.length / SEGMENT_FLOATS;
@@ -334,7 +268,7 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
         if (role === 1) fanOuter[ka] = (fanOuter[ka] ?? 0) + 1;
       }
       drawnEdges++;
-      edges.push(xOf(ka, n), ya, xOf(kb, n), yb, role ? 1 : 0, metaOf[a] ?? 0);
+      edges.push(xOf(ka, n), ya, xOf(kb, n), yb, role ? 1 : 0);
       edgeSources.push(a);
       edgeGap.push(ka);
       edgeRole.push(role);
@@ -351,7 +285,7 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
       if (k === undefined) continue;
       const yk = y[i * n + k];
       if (yk === undefined || Number.isNaN(yk)) continue;
-      dots.push(xOf(k, n), yk, metaOf[i] ?? 0);
+      dots.push(xOf(k, n), yk);
       dotOwners.push(i);
     }
   });
@@ -362,7 +296,6 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
   const drawing = { segments: Float32Array.from(segments), segmentStart };
   const lines = {
     all: simplified(drawing, range(0, count), tolerance),
-    focal: simplified(drawing, range(0, focusIds), tolerance),
   };
   const edgeArray = Float32Array.from(edges);
   const dotArray = Float32Array.from(dots);
@@ -391,7 +324,6 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
     familyOf,
     familyStarts: body.family_starts,
     focusIds,
-    eras: eras.length + 1,
     counts: {
       versions: dots.length / DOT_FLOATS,
       edges: drawnEdges,
@@ -404,30 +336,10 @@ export function layoutLineages(body: LineagesResponse, eras: readonly number[] =
     versionCounts,
     lines,
     dotOwners: Int32Array.from(dotOwners),
-    edgeSources: Int32Array.from(edgeSources),
     tolerance,
   };
 }
 
-/** The travelling light of a layout carried by `most` of its lines (`pulseIds`): those lines simplified, and the
- *  edges and the dots that light reaches on them. */
-export function litLines(layout: LineageLayout, most: number): { lines: Lines; edges: Float32Array; dots: Float32Array } {
-  const lit = pulseIds(layout, Math.max(0, Math.round(most)));
-  const on = new Uint8Array(layout.shown);
-  for (const i of lit) on[i] = 1;
-  return {
-    lines: simplified(layout, lit, layout.tolerance),
-    edges: rowsOf(layout.edges, EDGE_FLOATS, (row) => on[layout.edgeSources[row] ?? -1] === 1),
-    dots: rowsOf(layout.dots, DOT_FLOATS, (row) => on[layout.dotOwners[row] ?? -1] === 1),
-  };
-}
-
-/** The rows of a flat array (`stride` floats each) that `keep` keeps. */
-function rowsOf(data: Float32Array, stride: number, keep: (row: number) => boolean): Float32Array {
-  const out: number[] = [];
-  for (let r = 0; r < data.length / stride; r++) if (keep(r)) out.push(...data.subarray(r * stride, (r + 1) * stride));
-  return Float32Array.from(out);
-}
 
 /** A number's hash in [0, 1) (a multiplicative hash), the same wherever the layout is made. */
 const unitHash = (i: number) => (Math.imul(i + 1, 2246822519) >>> 0) / 4294967296;

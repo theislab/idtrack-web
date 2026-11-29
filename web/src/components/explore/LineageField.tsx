@@ -23,7 +23,7 @@ import type { GraphDescription } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
 import { idAt, layoutLineages, runsOf, stableName, type LineageLayout } from "../../lib/explore/lineageLayout";
 import { api } from "../../api/client";
-import { erasOf, useLineageLayout } from "../../lib/explore/useLineageLayout";
+import { useLineageLayout } from "../../lib/explore/useLineageLayout";
 import {
   familyDrawing,
   idsStarting,
@@ -47,10 +47,10 @@ import {
   LINES_DRAWN,
   placeOf,
   sampledGaps,
+  sampledWords,
   type Field,
   type FieldFrame,
 } from "./field";
-import { sampledWords } from "../../lib/hero/words";
 import { FIG_TEXT, textWidth } from "../figure/labels";
 import { assemblyBands } from "../figure/releases";
 import { ErrorPanel } from "../ErrorPanel";
@@ -108,9 +108,9 @@ function FieldReserve() {
 
 /** A family the field does not draw, asked of the api by one of its ids (`GET …/lineages?id=`) and laid out alone,
  *  for the band above the field. */
-async function loadFamily(organism: string, id: string, eras: readonly number[], signal: AbortSignal) {
+async function loadFamily(organism: string, id: string, signal: AbortSignal) {
   const answer = await api.lineageOf(organism, stableName(id), { signal });
-  return layoutLineages(answer.data, eras);
+  return layoutLineages(answer.data);
 }
 
 /** An id of the layout by its name, with or without its version, in any letter case (-1: not drawn). */
@@ -278,7 +278,7 @@ function FieldView({
     [layout, frame],
   );
   // An id searched (or named by the address) that the field does not draw: its family, asked of the API, drawn above.
-  const family = useAbsentFamily(organism, found && !found.drawn ? found.name : null, description);
+  const family = useAbsentFamily(organism, found && !found.drawn ? found.name : null);
 
   // The renderer, made once per layout; its canvas is the box's first child.
   useEffect(() => {
@@ -666,13 +666,12 @@ function FieldView({
 
 /** The family of an id the field does not draw, asked of the api once the id is searched (null until it comes, and
  *  where the api gives none: an id the graph does not hold, or an api that answers no single family). */
-function useAbsentFamily(organism: string, name: string | null, description: GraphDescription) {
-  const eras = erasOf(description).join(",");
+function useAbsentFamily(organism: string, name: string | null) {
   const [got, setGot] = useState<{ name: string; layout: LineageLayout | null } | null>(null);
   useEffect(() => {
     if (!name) return;
     const control = new AbortController();
-    loadFamily(organism, name, eras.split(",").filter(Boolean).map(Number), control.signal).then(
+    loadFamily(organism, name, control.signal).then(
       (layout) => {
         setGot({ name, layout });
       },
@@ -683,7 +682,7 @@ function useAbsentFamily(organism: string, name: string | null, description: Gra
     return () => {
       control.abort();
     };
-  }, [organism, name, eras]);
+  }, [organism, name]);
   return name && got?.name === name && got.layout && idIndex(got.layout, name) >= 0 ? got.layout : null;
 }
 

@@ -22,7 +22,7 @@ import { MOTIF_ENDED as E, MOTIF_LINES, MOTIF_VIEW } from "../lib/site/motif";
 import { useRequest } from "../lib/useRequest";
 import { ReleaseTicks } from "./figure/axis";
 import { Plate } from "./figure/Plate";
-import { assemblyBands, releaseScale } from "./figure/releases";
+import { releaseScale } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
 import { readInks, watchTheme } from "./figure/canvas";
 import { createStrip, flatFrame, placer } from "./explore/field";
@@ -95,26 +95,17 @@ function useEndedThread(): Ended | null {
     organism === null ? null : `lineages|${organism}|${String(ENDED_LIMIT)}`,
     (signal, fresh) => api.lineages(organism ?? "", ENDED_LIMIT, { signal, fresh }),
   );
-  const eras = useMemo(
-    () =>
-      current
-        ? assemblyBands(current)
-            .slice(1)
-            .map((b) => b.first)
-        : [],
-    [current],
-  );
   const body = lineages.state === "done" ? lineages.answer.data : null;
   return useMemo(() => {
     if (!body || organism === null || body.organism !== organism) return null;
     const thread = endedThread(body);
     if (!thread) return null;
     const round = roundThread(body, thread);
-    return { organism, thread, layout: layoutLineages(round.body, eras), index: round.index };
-  }, [body, organism, eras]);
+    return { organism, thread, layout: layoutLineages(round.body), index: round.index };
+  }, [body, organism]);
 }
 
-/** The thread that ends among those round it: the strip of the field (components/hero/field.ts, a 2D canvas, shown
+/** The thread that ends among those round it: the strip of the field (components/explore/field.ts, a 2D canvas, shown
  *  from the left once), the thread in `--thread-3` and the others in the context's ink, a cap at its last release, the
  *  release rule under them; set in a plate that signs its request. */
 function EndedFigure({ ended }: { ended: Ended }) {

@@ -9,7 +9,6 @@
 // the band's graph. The figure is one plate under the release rule shared by all the bands.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { GraphDescription } from "../../api/types";
-import { erasOf } from "../../lib/explore/useLineageLayout";
 import { graphsGeometry, type GraphBand } from "../../lib/explore/graphsField";
 import { FIG_TEXT, placeLabels, type PlacedLabel } from "../figure/labels";
 import { shortNames } from "../figure/releases";
@@ -48,10 +47,10 @@ interface BandPick extends Picked {
 
 /** The lineages of every graph laid out, one request's answer (each graph's own request, held for the page session). */
 function useBandLayouts(graphs: readonly GraphDescription[]) {
-  const key = graphs.map((g) => `${g.organism}:${erasOf(g).join(",")}`).join("|");
+  const key = graphs.map((g) => g.organism).join("|");
   return useRequest(`graphs-field|${BAND_LIMIT}|${key}`, async (signal, fresh) => {
     const answers = await Promise.all(
-      graphs.map((g) => loadLineageLayout(g.organism, BAND_LIMIT, erasOf(g), signal, fresh)),
+      graphs.map((g) => loadLineageLayout(g.organism, BAND_LIMIT, signal, fresh)),
     );
     const first = answers[0];
     if (!first) throw new Error("no graph");

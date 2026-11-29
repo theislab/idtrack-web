@@ -59,7 +59,7 @@ describe("the lineages' loader", () => {
     vi.stubGlobal("Worker", SilentWorker);
     const { loadLineageLayout, workerBound } = await import("../src/lib/explore/lineageLoad");
     let settled = false;
-    const laid = loadLineageLayout("sus_scrofa", 4000, [], new AbortController().signal, false).then((a) => {
+    const laid = loadLineageLayout("sus_scrofa", 4000, new AbortController().signal, false).then((a) => {
       settled = true;
       return a;
     });
@@ -81,7 +81,7 @@ describe("the lineages' loader", () => {
     const { loadLineageLayout } = await import("../src/lib/explore/lineageLoad");
     const stop = new AbortController();
     stop.abort();
-    await expect(loadLineageLayout("sus_scrofa", 4000, [], stop.signal, false)).rejects.toThrow();
+    await expect(loadLineageLayout("sus_scrofa", 4000, stop.signal, false)).rejects.toThrow();
     expect(SilentWorker.made).toBe(0);
   });
 });

@@ -51,19 +51,6 @@ export function ringLifted(rings: RingsModel, k: number, p: Point, dates: Releas
   };
 }
 
-/** A gap of the lineages whose fans' inner curves are sampled (components/hero/field.ts, `sampledGaps`). */
-export interface SampledGap {
-  from: number;
-  to: number;
-  fans: number;
-  every: number;
-}
-
-/** The words of a sampled gap: how many fan curves it holds and how many of them are drawn. */
-export function sampledWords(gap: SampledGap): string {
-  return `${groupedInteger(gap.fans)} fan curves at ${String(gap.from)} to ${String(gap.to)}, each fan's outer two and one in ${String(gap.every)} of the others drawn`;
-}
-
 /** What kind of journey an answer is, in a word or two: the kind the showcase gives it where it is one of its cases
  *  (`caseKind`), else the first of these that holds of it (lib/home/caseKinds.ts). */
 const JOURNEY_KINDS: [CaseKind, string][] = [
