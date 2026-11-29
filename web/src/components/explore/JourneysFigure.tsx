@@ -59,17 +59,27 @@ import {
 import { caseHref } from "../../lib/home/links";
 import { clearEnds } from "../../lib/home/rowMarks";
 import { stepsInWords } from "../../lib/home/stepWords";
-import { chooseJourneys, headHeight, journeysGeometry, ROW, setHeight, setWords } from "../../lib/home/useJourneys";
+import {
+  chooseJourneys,
+  headHeight,
+  journeysGeometry,
+  ROW,
+  setHeight,
+  setLabels,
+  setWords,
+} from "../../lib/home/useJourneys";
 import { plural, pythonFloat } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { stableId } from "../../lib/path/steps";
-import { href, navigate } from "../../lib/router";
+import { href, nameView, navigate } from "../../lib/router";
 import { prose } from "../../lib/values";
 import { spaced } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { GeneBar, StepGlyph } from "../figure/glyphs";
+import { Pen } from "../figure/Pen";
+import { penRole, usePen } from "../figure/usePen";
 import { isEvent, type Glyph } from "../figure/glyph";
 import { FIG_TEXT, middleCut, placeLabels, textWidth, wrapWords } from "../figure/labels";
 import { assemblyBands, releaseScale } from "../figure/releases";
@@ -80,6 +90,51 @@ import { Link } from "../ui";
 
 /** The journeys travel once a page session, the first time the figure is drawn. */
 let played = false;
+
+/** The journeys the pen has run along in this page session (each once, the first time it is lifted). */
+const penned = new Set<string>();
+
+/** The route of a row's walk, in its own order: from its start along each stable id's lane to where the next id is
+ *  entered, down (or up) to that id's lane, and on to its end; a crossing at one release from its start to its end. */
+function routeOf(
+  ends: { start: number; end: number; crossing: boolean; segments: readonly Segment[] },
+  y: number,
+  pitch: number,
+): string {
+  if (ends.crossing || !ends.segments.length) return `M${ends.start.toFixed(1)},${y.toFixed(1)}H${ends.end.toFixed(1)}`;
+  let d = "";
+  ends.segments.forEach((sg, i) => {
+    const lane = y + sg.lane * pitch;
+    const far = Math.abs(sg.at - sg.x0) < Math.abs(sg.at - sg.x1) ? sg.x1 : sg.x0;
+    d += `${i ? "L" : "M"}${sg.at.toFixed(1)},${lane.toFixed(1)}L${far.toFixed(1)},${lane.toFixed(1)}`;
+  });
+  return d;
+}
+
+/** A press that opens a journey's answer carries its row into the answer's drawing (the view transition's `path`):
+ *  a copy of the row, in an svg of the row's own box over the figure, takes the name for the change of page. */
+function lendRow(svg: SVGSVGElement | null, j: number): void {
+  const row = svg?.querySelector<SVGGElement>(`[data-journey="${String(j)}"]`);
+  const host = svg?.parentElement;
+  if (!svg || !row || !host) return;
+  let box: DOMRect;
+  try {
+    box = row.getBBox();
+  } catch {
+    return;
+  }
+  const copy = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  copy.setAttribute("class", `${svg.getAttribute("class") ?? ""} journeys__lent`);
+  copy.setAttribute("aria-hidden", "true");
+  copy.setAttribute("width", String(box.width));
+  copy.setAttribute("height", String(box.height));
+  copy.setAttribute("viewBox", `${String(box.x)} ${String(box.y)} ${String(box.width)} ${String(box.height)}`);
+  copy.style.setProperty("left", `${String(box.x)}px`);
+  copy.style.setProperty("top", `${String(box.y)}px`);
+  copy.appendChild(row.cloneNode(true));
+  host.appendChild(copy);
+  nameView(copy, "path");
+}
 
 /** The glyph of a mark drawn on a row. */
 const ROW_GLYPH: Partial<Record<JourneyMark["kind"], Glyph>> = {
@@ -463,17 +518,17 @@ export function JourneysFigure({
   const idOf = (j: Journey) => (j.model ? j.model.result.query_id : j.identifier);
   const narrow = width < PHONE;
 
-  // The words of each set, wrapped to the figure's width where they do not fit one line.
-  const setText = (set: JourneySet) =>
-    setWords(
-      set,
-      graph.snapshot_release,
-      setReading(set),
-      set.journeys.length > 0 && set.journeys.every((j) => j.model?.backward ?? false),
-    );
-  // The words are wrapped by their measured length once the page's styles apply: a reader's own text spacing (WCAG
+  // Each set is labelled by what sets it apart (at most four words, `setLabels`); its whole wording is in the key and in
+  // each of its journeys' notes.
+  const walksBack = (set: JourneySet) =>
+    set.journeys.length > 0 && set.journeys.every((j) => j.model?.backward ?? false);
+  const wording = allSets.map((set) => setWords(set, graph.snapshot_release, setReading(set), walksBack(set)));
+  // The labels are wrapped by their measured length once the page's styles apply: a reader's own text spacing (WCAG
   // 1.4.12) widens them, and the figure then wraps them to more lines rather than running them out of its box.
-  const texts = allSets.map(setText);
+  const texts = setLabels(
+    allSets.map((set) => ({ set, reading: setReading(set), back: walksBack(set) })),
+    graph.snapshot_release,
+  );
   const { probe, spread } = useTextSpread(texts.reduce((a, b) => (b.length > a.length ? b : a), ""));
   const allLines = texts.map((text) => wrapWords(text, (width - 8) / spread, FIG_TEXT, "sans"));
 
@@ -572,6 +627,8 @@ export function JourneysFigure({
   const [litEvent, setLitEvent] = useState<number | null>(null);
   const [focusedEvent, setFocusedEvent] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const penRef = useRef<SVGGElement>(null);
+  const pen = usePen(penRef, { key: `journeys|${graph.organism}`, start: "call" });
   const visible = hover ?? focus?.j ?? null;
   const dismiss = useDismiss(visible !== null);
   const active = visible;
@@ -600,6 +657,21 @@ export function JourneysFigure({
     };
   });
 
+  // A journey lifted (by the pointer or the keyboard) for the first time in this page session: the pen runs along it
+  // once, over its line drawn in full ink.
+  const lifted = active === null ? null : (list[active] ?? null);
+  const liftedKey = lifted ? `${graph.organism}|${String(lifted.set)}|${lifted.identifier}` : null;
+  useEffect(() => {
+    pen.finish();
+    if (liftedKey === null || penned.has(liftedKey)) return;
+    penned.add(liftedKey);
+    pen.play();
+  }, [pen, liftedKey]);
+  const liftedRoute =
+    active !== null && rowMarks[active] && list[active]?.model
+      ? routeOf(rowMarks[active], g.lineY(active), lanePitch(g.row, lanesOf(rowMarks[active].segments)))
+      : null;
+
   const answerHref = (journey: Journey) => {
     const set = sets[journey.set];
     return caseHref({
@@ -620,6 +692,7 @@ export function JourneysFigure({
       setListed((l) => (l === j ? null : j));
       return;
     }
+    lendRow(svgRef.current, j);
     navigate(answerHref(journey));
     window.scrollTo({ top: 0 });
   };
@@ -761,6 +834,7 @@ export function JourneysFigure({
         <p className="fig-note__title">
           <span className="mono">{r.query_id}</span> → <span className="mono">{targets.join(", ")}</span>
         </p>
+        {wording[journey.set] ? <p className="fig-note__quiet">{wording[journey.set]}</p> : null}
         {journey.alike?.length ? (
           <p className="fig-note__quiet">
             and {plural(journey.alike.length, "other journey")} of this shape; a press lists them
@@ -1085,6 +1159,11 @@ export function JourneysFigure({
               ))}
             </text>
           ))}
+        </g>
+        {/* The journey lifted, drawn over its row in full ink, and the pen that runs along it once. */}
+        <g ref={penRef} className="jr-pen" aria-hidden="true">
+          {liftedRoute ? <path d={liftedRoute} className="jr-pen__path" {...penRole("path")} /> : null}
+          <Pen />
         </g>
         <g className="jr-alikes" aria-hidden="true">
           {list.map((entry, j) => {

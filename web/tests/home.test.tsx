@@ -8,12 +8,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it } from "vitest";
 import type { ConversionResult, DatabasesResponse, ShowcaseResponse } from "../src/api/types";
 import { CaseGallery } from "../src/components/explore/CaseGallery";
-import { sketchRows, atOneRelease, genesNotDrawn, sketchWindow } from "../src/lib/explore/sketch";
 import { MethodStages } from "../src/components/method/MethodFigure";
 import { readMatrix } from "../src/lib/explore/databaseMatrix";
 import { runs } from "../src/lib/explore/runs";
 import { releaseScale, shortNames } from "../src/components/figure/releases";
-import { bestSteps, candidateSteps, CASE_KINDS, holdsKind, isRenamedAnswer } from "../src/lib/home/caseKinds";
+import { bestSteps, CASE_KINDS, holdsKind, isRenamedAnswer } from "../src/lib/home/caseKinds";
 import { crossesAssembly } from "../src/lib/path/assembly";
 import { KIND_TEXT } from "../src/lib/home/cases";
 import { facts } from "../src/lib/explore/facts";
@@ -483,35 +482,6 @@ describe("the kinds of the cases", () => {
     expect(url.searchParams.get("to")).toBeNull();
   });
 
-  it("are drawn from the best answer, the other genes from where their paths leave it", () => {
-    for (const result of withPath) {
-      const rows = sketchRows(result);
-      const best = result.candidates.findIndex((c) => c.best);
-      expect(rows[0]?.candidate).toBe(best);
-      expect(rows.length).toBeLessThanOrEqual(3);
-      const bestPath = candidateSteps(result, candidateAt(result, best));
-      for (const row of rows.slice(1)) {
-        const own = candidateSteps(result, candidateAt(result, row.candidate));
-        expect(own.slice(0, row.from)).toEqual(bestPath.slice(0, row.from));
-        if (row.from < own.length && row.from < bestPath.length) expect(own[row.from]).not.toBe(bestPath[row.from]);
-      }
-    }
-  });
-
-  it("draw a case on its stretch of the axis, with how many genes are not drawn", () => {
-    const releases = Array.from({ length: 68 }, (_, i) => 48 + i);
-    for (const result of withPath) {
-      const window = sketchWindow(result, releases);
-      expect(window.length).toBeGreaterThanOrEqual(14);
-      for (const r of [result.from_release, result.to_release]) if (r !== null && r >= 48) expect(window).toContain(r);
-      const drawn = new Set(sketchRows(result).map((r) => result.candidates[r.candidate]?.gene));
-      expect(genesNotDrawn(result)).toBe(
-        new Set(result.candidates.map((c) => c.gene).filter((g) => !drawn.has(g))).size,
-      );
-      if (atOneRelease(result)) expect(result.from_release).toBe(result.to_release);
-    }
-  });
-
   it("hold the kind's concept in their (i), at most 60 words, and leave the walk's particulars to the answer", async () => {
     const tie = answers.find((r) => holdsKind("tie", r) && r.path);
     expect(tie).toBeDefined();
@@ -547,12 +517,6 @@ describe("the kinds of the cases", () => {
       expect(`${text.concept} IDTrack's documentation`.split(/\s+/).length, kind).toBeLessThanOrEqual(60);
   });
 });
-
-function candidateAt(result: ConversionResult, i: number) {
-  const c = result.candidates[i];
-  if (!c) throw new Error(`no candidate ${i}`);
-  return c;
-}
 
 /** A showcase of recorded answers, each as a journey with the query that gives its parameters. */
 function showcaseOf(results: readonly ConversionResult[]): ShowcaseResponse {

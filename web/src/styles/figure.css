@@ -592,35 +592,6 @@ svg [data-lit] {
   }
 }
 
-/* A figure drawn when it arrives is revealed once from left to right, the way time runs on its axis: a cover of the
-   ground slides off (a transform, which the compositor runs without repainting the drawing). */
-.fig-wipe::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--cover, var(--paper));
-  transform-origin: right center;
-  animation: fig-wipe 640ms var(--ease) 60ms both;
-  pointer-events: none;
-}
-
-@keyframes fig-wipe {
-  from {
-    transform: scaleX(1);
-  }
-
-  to {
-    transform: scaleX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fig-wipe::after {
-    animation: none;
-    content: none;
-  }
-}
-
 /* ---- Forced colours: every mark that carries meaning in the system's text colour, its ground the canvas; the shapes
    keep telling the kinds of step apart; focus in the highlight colour. ------------------------------------------ */
 
@@ -711,10 +682,6 @@ svg [data-lit] {
 
   .fig-note {
     border-color: CanvasText;
-  }
-
-  .fig-wipe::after {
-    content: none;
   }
 }
 

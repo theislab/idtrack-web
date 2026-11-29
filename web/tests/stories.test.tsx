@@ -1,76 +1,85 @@
 // @vitest-environment jsdom
-// Explore's stories: the sketches are as tall as what they draw, a gene that answers nothing is drawn to its last
-// release, a name with another meaning as two named lanes, the key draws every mark it names, and the replay's running
-// product of Ensembl's scores builds up to the candidate's score, and its sentences lead with their release.
-import { cleanup, render, waitFor } from "@testing-library/react";
+// Explore's stories: the gallery is a specimen sheet of the answers' threads in miniature (one sketch component), each
+// card with its answer's cautions in view and its sketch in a box of one height, a gene that answers nothing drawn to
+// its last release, the key exactly the marks the sketches draw; the replay's running product of Ensembl's scores
+// builds up to the candidate's score, and its sentences lead with their release.
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { CaseSketch } from "../src/components/explore/CaseSketch";
+import { CASE_SKETCH, CaseGallery, galleryKey } from "../src/components/explore/CaseGallery";
 import { figureHeight, figureModel, PRODUCT_ROOM, runningProduct } from "../src/lib/explore/figureModel";
-import {
-  activeRuns,
-  genesNotDrawn,
-  keyMarks,
-  lastRelease,
-  shortProduct,
-  SKETCH,
-  sketchLanes,
-  sketchLayout,
-  sketchRows,
-} from "../src/lib/explore/sketch";
+import { activeRuns, lastRelease, shortProduct } from "../src/lib/explore/sketch";
+import { storiesOf } from "../src/lib/explore/gallery";
+import { evidenceOf } from "../src/lib/evidence";
 import { KIND_TEXT } from "../src/lib/home/cases";
 import { pythonFloat } from "../src/lib/numbers";
+import { sketchOf } from "../src/lib/path/sketch";
 import { stepSentence } from "../src/lib/path/steps";
+import { readVocabulary } from "../src/lib/vocabulary";
+import { VocabularyContext } from "../src/lib/vocabularyContext";
 import type { PathStep } from "../src/api/types";
-import { conversions, description } from "./fixtures";
+import { conversions, description, showcaseResponse, vocabularyResponse } from "./fixtures";
 
 afterEach(cleanup);
 
 const recorded = conversions();
 const answers = recorded.map((c) => c.result);
 
-describe("a case's sketch", () => {
-  it("is as tall as what it draws: each row adds its pitch, then a little air and the axis", () => {
-    expect(answers.length).toBeGreaterThan(50);
-    for (const result of answers) {
-      const layout = sketchLayout(result);
-      expect(layout.height).toBe(layout.axisY + SKETCH.AXIS_ROOM);
-      expect(layout.axisY).toBe(Math.ceil(layout.bottom + SKETCH.AIR));
-      for (const y of layout.rows) expect(y).toBeLessThanOrEqual(layout.bottom);
-      if (layout.form === "path") {
-        expect(layout.rows.length).toBe(sketchRows(result).length);
-        expect(layout.more !== null).toBe(genesNotDrawn(result) > 0);
-        if (layout.more === null && !(result.path?.refused ?? []).length)
-          expect(layout.bottom).toBe(
-            SKETCH.TOP + (layout.lanes - 1) * SKETCH.LANE + (layout.rows.length - 1) * SKETCH.PITCH + 4,
-          );
-        // The best path takes a lane for each stable id it passes through.
-        expect(layout.lanes).toBe(Math.max(1, sketchLanes(result).length));
-      }
-    }
-    // One row is shorter than three: no sketch holds the room of a taller one.
-    const heights = new Set(answers.filter((r) => sketchLayout(r).form === "path").map((r) => sketchLayout(r).height));
-    expect(heights.size).toBeGreaterThan(1);
+describe("the gallery of cases", () => {
+  const showcase = showcaseResponse();
+  const told = storiesOf(showcase);
+  const vocabulary = readVocabulary(vocabularyResponse());
+  // The cases a sketch draws (a gene that answers nothing asks for its life first: it is drawn by its own test).
+  const drawn = told.cases.filter((c) => c.result && sketchOf(c.result));
+
+  it("draws every case's answer as its thread in miniature, each in a box of one height, its cautions in view", () => {
+    expect(drawn.length).toBeGreaterThan(5);
+    render(
+      <VocabularyContext.Provider value={vocabulary}>
+        <CaseGallery graph={description("homo_sapiens")} cases={drawn} />
+      </VocabularyContext.Provider>,
+    );
+    const cards = [...document.querySelectorAll(".case")];
+    expect(cards).toHaveLength(drawn.length);
+    cards.forEach((card, i) => {
+      const result = drawn[i]?.result;
+      if (!result) throw new Error("no answer");
+      const model = sketchOf(result);
+      // One sketch, the answer's own: a lane for each stable gene id of its best path, a knot for each of its steps.
+      const sketches = card.querySelectorAll("svg.sketch");
+      expect(sketches).toHaveLength(1);
+      const sketch = sketches[0];
+      expect(sketch?.getAttribute("height")).toBe(String(CASE_SKETCH.HEIGHT));
+      expect([...(sketch?.querySelectorAll(".sketch__lane") ?? [])].map((l) => l.getAttribute("data-id"))).toEqual(
+        model?.lanes.map((l) => l.id),
+      );
+      expect(sketch?.querySelectorAll(".sketch__knot")).toHaveLength(model?.knots.length ?? -1);
+      // Every caution of its answer stands on the card, none folded.
+      const cautions = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
+      const shown = [...card.querySelectorAll(".case__evidence li")].map((li) => li.textContent?.trim() ?? "");
+      expect(shown).toHaveLength(cautions.length);
+      for (const c of cautions) expect(shown.some((t) => t.includes(c.label.replace(/`/g, "")))).toBe(true);
+    });
+    // The sheet is one plate: one figure, one signature line, the request it was drawn from.
+    expect(document.querySelectorAll("figure.plate")).toHaveLength(1);
+    expect(document.querySelector(".plate__request")?.textContent).toBe("GET /api/v1/organisms/homo_sapiens/showcase");
   });
 
-  it("draws the merge of the showcase on a lane for each of its six stable ids", () => {
-    // Human ENSG00000258574, read at 64 and walked back to 48: its best path passes through six stable ids.
-    const merge = answers.find((r) => r.query_id === "ENSG00000258574" && r.to_release === 48);
-    expect(merge).toBeDefined();
-    if (merge) expect(sketchLayout(merge).lanes).toBe(6);
+  it("has a key of exactly the marks its sketches draw", () => {
+    const results = drawn.flatMap((c) => (c.result ? [c.result] : []));
+    const keys = new Set(galleryKey(results, false).map((e) => e.key));
+    const glyphs = new Set(results.flatMap((r) => sketchOf(r)?.knots.map((k) => k.glyph) ?? []));
+    for (const g of glyphs) if (g !== "form") expect(keys).toContain(g);
+    for (const g of ["read", "version", "event", "loop", "handoff", "bridge", "final", "identity"] as const)
+      if (!glyphs.has(g)) expect(keys).not.toContain(g);
+    expect(keys).toContain("form");
+    expect(keys).toContain("answer");
+    expect(keys.has("ended")).toBe(false);
+    expect(new Set(galleryKey(results, true).map((e) => e.key))).toContain("ended");
   });
 
-  it("draws an answer that reaches nothing as one lane, a name with another meaning as two", () => {
-    for (const result of answers) {
-      const layout = sketchLayout(result);
-      if (!result.candidates.length) expect(layout.form).toBe("ended");
-      if (result.candidates.length && result.other_readings.some((o) => o.reason === "other_release"))
-        expect(layout.form).toBe("meaning");
-      if (layout.form === "ended") expect(layout.rows).toHaveLength(1);
-      if (layout.form === "meaning") expect(layout.rows).toHaveLength(2);
-    }
-  });
-
-  it("reads a gene's last release from its active releases", () => {
+  it("draws a gene that answers nothing as its life, to its last release, and an empty answer", () => {
+    const ended = told.cases.find((c) => c.result && !sketchOf(c.result));
+    expect(ended?.kind).toBe("retired");
     expect(lastRelease([[68, 75]])).toBe(75);
     expect(
       lastRelease([
@@ -81,57 +90,6 @@ describe("a case's sketch", () => {
     expect(lastRelease([[80, null]])).toBeNull();
     expect(lastRelease([])).toBeNull();
     expect(activeRuns([[80, null]], 115)).toEqual([[80, 115]]);
-  });
-
-  it("draws the life of a gene to its last release, a wait and an empty end at the release asked", async () => {
-    const ended = answers.find((r) => r.status === "no_conversion" && r.candidates.length === 0 && r.from_release);
-    expect(ended).toBeDefined();
-    const from = ended?.from_release ?? null;
-    if (ended === undefined || from === null) return;
-    const organism = recorded.find((c) => c.result === ended)?.entry.organism ?? "homo_sapiens";
-    render(
-      <CaseSketch
-        result={ended}
-        graph={description(organism)}
-        label="a gene's life"
-        life={{ gene: `${ended.query_id}.1`, active: [[from - 3, from]] }}
-      />,
-    );
-    await waitFor(() => {
-      expect(document.querySelector(".case-sketch__cap")).not.toBeNull();
-    });
-    const words = [...document.querySelectorAll(".case-sketch__words")].map((t) => t.textContent);
-    expect(words).toContain(`none at ${ended.to_release}`);
-    expect(words.some((w) => w.startsWith(`${from - 3}–${from}`))).toBe(true);
-    expect(document.querySelector(".case-sketch__empty")).not.toBeNull();
-  });
-
-  it("names both lanes of a name with another meaning, each with its releases", async () => {
-    const meaning = answers.find(
-      (r) => r.candidates.some((c) => c.best) && r.other_readings.some((o) => o.reason === "other_release"),
-    );
-    expect(meaning).toBeDefined();
-    if (!meaning) return;
-    const organism = recorded.find((c) => c.result === meaning)?.entry.organism ?? "homo_sapiens";
-    render(<CaseSketch result={meaning} graph={description(organism)} label="another meaning" />);
-    await waitFor(() => {
-      expect(document.querySelectorAll(".case-sketch__words")).toHaveLength(2);
-    });
-    const [first = "", second = ""] = [...document.querySelectorAll(".case-sketch__words")].map((t) => t.textContent);
-    expect(first.startsWith(`${meaning.from_release ?? meaning.to_release}:`)).toBe(true);
-    expect(second).toContain(":");
-    expect(document.querySelectorAll(".case-sketch__other").length).toBeGreaterThan(0);
-  });
-
-  it("has a key of exactly the marks its sketches draw", () => {
-    const ended = answers.filter((r) => sketchLayout(r).form === "ended");
-    expect(keyMarks(ended)).toContain("ended");
-    expect(keyMarks(ended)).not.toContain("other");
-    const split = answers.filter((r) => sketchLayout(r).form === "path" && sketchRows(r).length > 1);
-    expect(split.length).toBeGreaterThan(0);
-    expect(keyMarks(split)).toContain("branch");
-    const single = answers.filter((r) => sketchLayout(r).form === "path" && sketchRows(r).length === 1);
-    expect(keyMarks(single)).not.toContain("branch");
   });
 
   it("refers to no other figure: the key draws its own marks", () => {

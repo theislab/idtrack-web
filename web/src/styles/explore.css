@@ -3,27 +3,6 @@
 
 /* ---- The stories (components/explore/Stories.tsx) and the graphs' section ---------------------------------------- */
 
-/* The organism of the stories: one chip per graph above them (a segmented control; it scrolls sideways on a phone
-   rather than wrap into a second row). */
-.stories-organism {
-  position: relative;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-bottom: var(--space-5);
-}
-
-.stories-organism .segmented__option {
-  white-space: nowrap;
-}
-
-/* On a phone, the graph is chosen in one menu. */
-.stories-organism--select {
-  display: grid;
-  gap: var(--space-1);
-  overflow: visible;
-}
-
 /* The folded primer for a reader new to gene ids: one quiet line first in the stories, under the lede, without a rule
    of its own. */
 .stories-primer {
@@ -224,36 +203,38 @@
   min-height: max(100svh, 1200px);
 }
 
-/* The graphs' tab: its lede, then the sums of the graphs (the tab list's rule above is the only one). */
+/* The graphs' tab: one sentence of the graphs' sums, every sum in its hover card ("All counts"). */
 .explore-graphs {
-  display: grid;
-  gap: var(--space-5);
   margin-bottom: var(--space-6);
 }
 
-.fact__label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.fact__definition {
+.graphs-sum {
   margin: 0;
-  max-width: 28rem;
-  font-size: var(--text-xs);
-  color: var(--ink-2);
-}
-
-.facts__sources {
-  margin: 0;
-  padding-left: var(--space-4);
-  max-width: 34rem;
-  font-size: var(--text-xs);
-  color: var(--ink-2);
-}
-
-.explore-graphs__lede {
   max-width: var(--measure);
+  font-size: var(--text-lg);
+  color: var(--ink-2);
+}
+
+.graphs-sum__all .hovercard__card {
+  display: grid;
+  gap: var(--space-3);
+  width: min(440px, calc(100vw - 32px));
+}
+
+.graphs-sum__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.graphs-sum__fact dt {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+}
+
+.graphs-sum__fact dd {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
   color: var(--ink-2);
 }
 
@@ -283,14 +264,6 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
-}
-
-/* The endpoint under the title where the row is narrow: the title keeps the row's whole width (it never breaks inside a
-   word), and the endpoint breaks only after a slash. */
-.explore-head__source {
-  font-size: var(--text-2xs);
-  color: var(--ink-3);
-  overflow-wrap: normal;
 }
 
 /* ---- Assemblies on one axis ---------------------------------------------------------------------------------- */
@@ -924,10 +897,6 @@
   .dbm__labels li {
     font-size: var(--text-2xs);
   }
-
-  .explore-head__source {
-    grid-column: 2 / -1;
-  }
 }
 
 @media (forced-colors: active) {
@@ -1308,45 +1277,62 @@
   .explore-head--plain {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .explore-head--plain .explore-head__source {
-    grid-column: 1 / -1;
-  }
 }
 
-/* The organism's figure: each assembly one expandable row, its name at its bar, the rows' strips on one release axis
-   (the chevron, the strip, and a fixed column for what it serves), the axis under the last row in the same columns. */
+/* The organism's head: each assembly on the graph's release axis, its name once at its bar, the axis under them; under
+   the plate the assemblies as one row of quiet names, each opening its facts under the row. */
 .astrips {
-  border-top: 1px solid var(--line);
-}
-
-.astrips__row .expandable__summary,
-.astrips__axis {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) 5rem;
-  align-items: center;
-  column-gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.astrips__row .expandable__summary {
-  min-height: 48px;
-  padding: var(--space-1) 0;
-}
-
-.astrips__row .expandable__title {
-  min-width: 0;
-}
-
-.astrips__row .expandable__meta {
-  margin-left: 0;
-  font-size: var(--text-sm);
-  text-align: right;
-}
-
-.astrips__axis-room {
-  grid-column: 2;
+.astrips__axis {
   display: block;
   min-width: 0;
+}
+
+.anames__row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.anames__row li + li::before {
+  content: "·";
+  margin-right: var(--space-2);
+}
+
+.anames__name {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.anames__name[aria-expanded="true"] {
+  color: var(--ink-1);
+  text-decoration-color: var(--ink-1);
+}
+
+.anames__assembly {
+  color: var(--ink-1);
+}
+
+.anames__facts {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
 
 .astrip {
@@ -1386,44 +1372,6 @@
   font-family: var(--font-mono);
   font-size: 11.5px;
   fill: var(--ink-1);
-}
-
-/* On a phone the assemblies are one row: its strips stacked, its count at its end. */
-.astrips__stack {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-}
-
-.astrips__facts + .astrips__facts {
-  margin-top: var(--space-5);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-
-.astrips__facts-name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-@media (max-width: 640px) {
-  .astrips__row .expandable__summary,
-  .astrips__axis {
-    grid-template-columns: 8px minmax(0, 1fr);
-    row-gap: 0;
-  }
-
-  .astrips__row .expandable__meta {
-    grid-column: 2;
-    text-align: left;
-    flex-basis: auto;
-    margin-left: 0;
-  }
 }
 
 @media (forced-colors: active) {

@@ -40,7 +40,7 @@ export const CASE_KINDS: readonly CaseKind[] = [
 export const isCaseKind = (kind: string): kind is CaseKind => (CASE_KINDS as readonly string[]).includes(kind);
 
 /** The steps of one candidate, in order (its path, then its final path). */
-export function candidateSteps(result: ConversionResult, candidate: Candidate): PathStep[] {
+function candidateSteps(result: ConversionResult, candidate: Candidate): PathStep[] {
   const steps = result.path?.steps ?? [];
   return [...candidate.path, ...candidate.final_path]
     .map((i) => steps[i])

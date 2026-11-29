@@ -1,9 +1,10 @@
 // One journey up close: the showcase's case of kind `lineage` (a path over every assembly of the graph), drawn as its
-// gene versions over the releases with Ensembl's scores under them, with a replay that walks the path step by step.
-// The answer's cautions stand under the title, as on the answer's verdict (they never fold); a step that is not
-// Ensembl's history (a reading through another id, a bridge: IDTrack's inference) is named in the key. Every value is
-// the case's answer, as the server's showcase gives it.
-import { Suspense, useId, useMemo } from "react";
+// gene versions over the releases with Ensembl's scores under them, with a replay that walks the path step by step,
+// the pen at the step in hand. A plate on the bare paper under its heading: the answer's cautions stand under the
+// title, as on the answer's verdict (they never fold); the signature line says what is drawn, its Key (a step that is
+// not Ensembl's history, a reading through another id or a bridge, IDTrack's inference, named where the path holds
+// one), More, and the request of the answer. Every value is the case's answer, as the server's showcase gives it.
+import { Suspense, useMemo } from "react";
 import type { ConversionResult, GraphDescription } from "../../api/types";
 import { figureHeight, figureModel, reasonCounts } from "../../lib/explore/figureModel";
 import { apiAddress, caseHref } from "../../lib/home/links";
@@ -17,8 +18,8 @@ import { spaced } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { evidenceOf } from "../../lib/evidence";
 import { Evidence } from "../Evidence";
-import { FigureLegend, type LegendEntry } from "../figure/Legend";
-import { CaptionMore } from "../v2/CaptionMore";
+import type { LegendEntry } from "../figure/Legend";
+import { Plate } from "../figure/Plate";
 import { FigureReserve } from "./FigureReserve";
 import { Link, Mono } from "../ui";
 
@@ -43,7 +44,6 @@ export function JourneyUpClose({
 }) {
   const H = level === 2 ? "h2" : "h3";
   const vocabulary = useVocabulary();
-  const captionId = useId();
   const model = useMemo(() => figureModel(answer), [answer]);
   // A figure that cannot be drawn (the answer has no path) is left out, not shown broken.
   if (!model) return null;
@@ -61,8 +61,9 @@ export function JourneyUpClose({
   const assemblies = [...new Set(model.genes.flatMap((g) => g.node.assemblies))]
     .map((a) => graph.assemblies.find((x) => x.assembly === a)?.name ?? String(a))
     .join(", ");
+  const request = `GET /api/v1/organisms/${graph.organism}/showcase`;
   return (
-    <figure className="panel hero-figure" aria-describedby={captionId}>
+    <section className="hero-figure" aria-labelledby={`upclose-${result.query_id}`}>
       <div className={`hero-figure__head${letter ? "" : " hero-figure__head--plain"}`}>
         {letter ? (
           <span className="panel-letter" aria-hidden="true">
@@ -70,7 +71,7 @@ export function JourneyUpClose({
           </span>
         ) : null}
         <div className="hero-figure__title">
-          <H>One journey up close, with Ensembl&apos;s scores</H>
+          <H id={`upclose-${result.query_id}`}>One journey up close, with Ensembl&apos;s scores</H>
           <p className="hero-figure__query" aria-live="polite">
             <Mono strong>{result.query_id}</Mono>
             <span className="hero-figure__at"> at release {result.from_release}</span>
@@ -98,11 +99,21 @@ export function JourneyUpClose({
           />
         </div>
       ) : null}
-      <Suspense fallback={<FigureReserve height={() => figureHeight(model.lanes, history.length > 0)} />}>
-        <HistoryFigure model={model} description={graph} />
-      </Suspense>
-      <FigureLegend
-        entries={[
+      <Plate
+        claim={
+          <>
+            The best path&apos;s gene versions over their releases, Ensembl&apos;s score under each step.
+            {longest !== null && longest <= 1 ? (
+              <>
+                {" "}
+                No answer of this graph&apos;s showcase takes more than {longest === 1 ? "one step" : "a step"} of
+                Ensembl&apos;s history.
+              </>
+            ) : null}
+          </>
+        }
+        request={request}
+        legend={[
           { key: "gene", glyph: "gene", text: "A gene version, over the releases the path holds it" },
           { key: "version", glyph: "version", text: "A new version or a replacement" },
           { key: "event", glyph: "event", text: "A split or a merge" },
@@ -154,65 +165,52 @@ export function JourneyUpClose({
             text: "Ensembl's mapping score of the step (open: no score)",
           },
         ]}
-      />
-      <figcaption id={captionId} className="fig-caption">
-        <CaptionMore
-          lead={
-            <>
-              {letter ? <strong>{letter}</strong> : null} The best answer of this server to{" "}
-              <Mono>{result.query_id}</Mono> read at release {result.from_release} of the{" "}
-              <em>{organismName(graph.organism)}</em> graph and converted to release {result.to_release}:{" "}
-              <Mono>{model.answer.target}</Mono>, each gene version over the releases the path holds it, Ensembl&apos;s
-              score of each step under them.
-              {longest !== null && longest <= 1 ? (
-                <>
-                  {" "}
-                  No answer of this graph&apos;s showcase takes more than {longest === 1 ? "one step" : "a step"} of
-                  Ensembl&apos;s history.
-                </>
-              ) : null}
-            </>
-          }
-        >
-          Answered once when the server started; the answer&apos;s explained path, every candidate&apos;s, holds{" "}
-          {allStepsText(result)}, of which the best answer&apos;s path takes {journeyStepsText(result)}. Each bar is a
-          gene version over the releases at which the path holds it ({model.genes.length} versions on assemblies{" "}
-          {assemblies}); between the versions, {history.length} steps of Ensembl&apos;s id history (
-          {counts.map(([reason, n], i) => (
-            <span key={reason}>
-              {i ? ", " : ""}
-              {n} {spaced(reason)}
-            </span>
-          ))}
-          ), {handoffs === 0 ? "none" : handoffs} of them across an assembly change, drawn over the bands of the
-          assemblies that serve each release
-          {reading.length ? (
-            <>
-              ; before and after them, {plural(reading.length, "step")} of reading (
-              {readingCounts.map(([reason, n], i) => (
-                <span key={reason}>
-                  {i ? ", " : ""}
-                  {n} {spaced(reason)}
-                </span>
-              ))}
-              ), which are not Ensembl&apos;s history
-            </>
-          ) : null}
-          . Below, Ensembl&apos;s mapping score of each step, on an axis from {pythonFloat(1)} down to the value marked;
-          under it, the product of the scores so far, stepping down at each scored step to the candidate&apos;s score,{" "}
-          <Mono>{pythonFloat(model.answer.score)}</Mono>, which is{" "}
-          {scoreMeaning ? lowerFirst(prose(scoreMeaning)) : "its score"}. Replay walks the path step by step and writes
-          each step&apos;s score and the product so far (the page&apos;s own product, cut after six decimals: the
-          candidate&apos;s score is IDTrack&apos;s; the exact value, one press away). Focus the figure and use the arrow
-          keys for each element&apos;s exact values (on a touch screen, tap a mark). Source:{" "}
-          <Mono>GET /api/v1/organisms/{graph.organism}/showcase</Mono>, the answer{" "}
-          <a href={apiAddress(query)}>
-            <Mono>GET {apiAddress(query).replace(/\?.*/, "")}</Mono>
-          </a>{" "}
-          gives.
-        </CaptionMore>
-      </figcaption>
-    </figure>
+        more={
+          <>
+            Answered once when the server started; the answer&apos;s explained path, every candidate&apos;s, holds{" "}
+            {allStepsText(result)}, of which the best answer&apos;s path takes {journeyStepsText(result)}. Each bar is a
+            gene version over the releases at which the path holds it ({model.genes.length} versions on assemblies{" "}
+            {assemblies}); between the versions, {history.length} steps of Ensembl&apos;s id history (
+            {counts.map(([reason, n], i) => (
+              <span key={reason}>
+                {i ? ", " : ""}
+                {n} {spaced(reason)}
+              </span>
+            ))}
+            ), {handoffs === 0 ? "none" : handoffs} of them across an assembly change, drawn over the bands of the
+            assemblies that serve each release
+            {reading.length ? (
+              <>
+                ; before and after them, {plural(reading.length, "step")} of reading (
+                {readingCounts.map(([reason, n], i) => (
+                  <span key={reason}>
+                    {i ? ", " : ""}
+                    {n} {spaced(reason)}
+                  </span>
+                ))}
+                ), which are not Ensembl&apos;s history
+              </>
+            ) : null}
+            . Below, Ensembl&apos;s mapping score of each step, on an axis from {pythonFloat(1)} down to the value
+            marked; under it, the product of the scores so far, stepping down at each scored step to the
+            candidate&apos;s score, <Mono>{pythonFloat(model.answer.score)}</Mono>, which is{" "}
+            {scoreMeaning ? lowerFirst(prose(scoreMeaning)) : "its score"}. Replay walks the path step by step and
+            writes each step&apos;s score and the product so far (the page&apos;s own product, cut after six decimals:
+            the candidate&apos;s score is IDTrack&apos;s; the exact value, one press away). Focus the figure and use the
+            arrow keys for each element&apos;s exact values (on a touch screen, tap a mark). The same answer as{" "}
+            <a href={apiAddress(query)}>
+              <Mono>GET {apiAddress(query).replace(/\?.*/, "")}</Mono>
+            </a>{" "}
+            gives.
+          </>
+        }
+        summary={`The best answer of this server to ${result.query_id} read at release ${String(result.from_release)} of the ${organismName(graph.organism)} graph and converted to release ${String(result.to_release)}: ${model.answer.target}, through ${plural(model.genes.length, "gene version")} and ${plural(model.steps.length, "step")}.`}
+      >
+        <Suspense fallback={<FigureReserve height={() => figureHeight(model.lanes, history.length > 0)} />}>
+          <HistoryFigure model={model} description={graph} />
+        </Suspense>
+      </Plate>
+    </section>
   );
 }
 

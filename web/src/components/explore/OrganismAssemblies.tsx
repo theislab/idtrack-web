@@ -1,11 +1,12 @@
-// An organism's assemblies on its release axis (its page's first figure): each assembly one row, its name written
-// once, at its bar; the row is the expandable row of the assembly (a press opens what it serves and holds, the change
-// from the assembly before it and its external databases); on a phone the rows are one row ("3 assemblies"), its
-// strips the drawing and its press every assembly's facts. Drawn in the hairlines and ink weights of the home's
-// picture: the graph's releases a faint hairline, the releases at which the graph holds data of the assembly a
-// stronger hairline, the releases it serves a band between two ink hairlines, lightly filled, a diamond where it takes
-// over from the assembly before (filled where Ensembl publishes a mapping of the two, open where it publishes none).
-// One release axis under the rows. Every value is the api's.
+// An organism's assemblies (its page's head): the drawing of each assembly on the graph's release axis (its name once,
+// at its bar), and under the plate the assemblies as one row of quiet names with the releases each serves, each a
+// press that opens its facts (its key, the releases it serves and holds data at, the change from the assembly before
+// it with whether Ensembl maps it, its external databases whole) in one expandable under the row. Drawn in the
+// hairlines and ink weights of the home's picture: the graph's releases a faint hairline, the releases at which the
+// graph holds data of the assembly a stronger hairline, the releases it serves a band between two ink hairlines,
+// lightly filled, a diamond where it takes over from the assembly before (filled where Ensembl publishes a mapping of
+// the two, open where it publishes none). Every value is the api's.
+import { useId, useState } from "react";
 import type { AssemblyDescription, GraphDescription } from "../../api/types";
 import { databaseLabel } from "../../lib/databases";
 import { MAPPING_WORDS, type Handoff } from "../../lib/explore/handoffs";
@@ -17,9 +18,7 @@ import { ReleaseTicks } from "../figure/axis";
 import { textWidth } from "../figure/labels";
 import { releaseScale, type ReleaseScale } from "../figure/releases";
 import { useWidth } from "../figure/useWidth";
-import { Expandable } from "../v2/Expandable";
 import { Absent, Mono } from "../ui";
-import { usePhone } from "../../lib/usePhone";
 
 /** The strip's height, the y of its rule and the baseline of its name above the rule. */
 const STRIP = 34;
@@ -153,10 +152,10 @@ function AssemblyFacts({ a, handoff: h }: { a: AssemblyDescription; handoff: Han
   );
 }
 
-/** An assembly's row in words for a screen reader: its name and the releases it serves. */
-const servesWords = (a: AssemblyDescription) =>
-  `${a.name ?? String(a.assembly)}, ${a.serves.length ? `serves releases ${releaseRanges(a.serves)}` : "serves no release"}`;
+/** The releases an assembly serves, in a few characters ("48–54"), or that it serves none. */
+const servesText = (a: AssemblyDescription) => (a.serves.length ? releaseRanges(a.serves) : "no release");
 
+/** The assemblies on the graph's release axis, each named once at its bar, the axis under them: the drawing. */
 export function OrganismAssemblies({
   description: d,
   assemblies,
@@ -167,61 +166,63 @@ export function OrganismAssemblies({
   assemblies: AssemblyDescription[];
   handoffs: Handoff[];
 }) {
-  const phone = usePhone();
   const releases = d.releases;
   const scaleOf = (width: number) => releaseScale(releases, 6, width - 6);
   const { ref: axisRef, width: axisWidth } = useWidth<HTMLSpanElement>(600);
   const handoffOf = (a: AssemblyDescription) => handoffs.find((x) => x.to.assembly === a.assembly) ?? null;
-  const strip = (a: AssemblyDescription) => (
-    <Strip key={a.assembly} a={a} releases={releases} handoff={handoffOf(a)} scaleOf={scaleOf} />
-  );
   return (
-    <div className="astrips" role="region" aria-label="Assemblies">
-      {phone && assemblies.length > 1 ? (
-        // On a phone the assemblies are one row: their strips are its drawing, its press every assembly's facts.
-        <Expandable
-          className="astrips__row astrips__row--all"
-          summary={
-            <>
-              <span className="visually-hidden">{assemblies.map(servesWords).join("; ")}</span>
-              <span className="astrips__stack">{assemblies.map(strip)}</span>
-            </>
-          }
-          meta={`${String(assemblies.length)} assemblies`}
-        >
-          {assemblies.map((a) => (
-            <div key={a.assembly} className="astrips__facts">
-              <h3 className="astrips__facts-name">
-                {a.name ?? String(a.assembly)}
-                {a.assembly === d.primary_assembly ? <span className="tag">primary</span> : null}
-              </h3>
-              <AssemblyFacts a={a} handoff={handoffOf(a)} />
-            </div>
-          ))}
-        </Expandable>
-      ) : (
-        assemblies.map((a) => (
-          <Expandable
-            key={a.assembly}
-            className="astrips__row"
-            summary={
-              <>
-                <span className="visually-hidden">{servesWords(a)}</span>
-                {strip(a)}
-              </>
-            }
-            meta={a.assembly === d.primary_assembly ? <span className="tag">primary</span> : undefined}
-          >
-            <AssemblyFacts a={a} handoff={handoffOf(a)} />
-          </Expandable>
-        ))
-      )}
-      <div className="astrips__axis" aria-hidden="true">
-        <span className="astrips__axis-room" ref={axisRef}>
-          <svg width={axisWidth} height={26}>
-            <ReleaseTicks scale={scaleOf(axisWidth)} y={2} releases={releases} bounds={[0, axisWidth]} />
-          </svg>
-        </span>
+    <div className="astrips" aria-hidden="true">
+      {assemblies.map((a) => (
+        <Strip key={a.assembly} a={a} releases={releases} handoff={handoffOf(a)} scaleOf={scaleOf} />
+      ))}
+      <span className="astrips__axis" ref={axisRef}>
+        <svg width={axisWidth} height={26}>
+          <ReleaseTicks scale={scaleOf(axisWidth)} y={2} releases={releases} bounds={[0, axisWidth]} />
+        </svg>
+      </span>
+    </div>
+  );
+}
+
+/** The assemblies as one row of quiet names, each with the releases it serves ("primary" a word after the primary
+ *  one), each a press that opens its facts in one expandable under the row; a second press, or another name, closes
+ *  it. */
+export function AssemblyNames({
+  description: d,
+  assemblies,
+  handoffs,
+}: {
+  description: GraphDescription;
+  assemblies: AssemblyDescription[];
+  handoffs: Handoff[];
+}) {
+  const id = useId();
+  const [open, setOpen] = useState<number | null>(null);
+  const handoffOf = (a: AssemblyDescription) => handoffs.find((x) => x.to.assembly === a.assembly) ?? null;
+  const opened = assemblies.find((a) => a.assembly === open) ?? null;
+  return (
+    <div className="anames" role="region" aria-label="Assemblies">
+      <ul className="anames__row">
+        {assemblies.map((a) => (
+          <li key={a.assembly}>
+            <button
+              type="button"
+              className="anames__name"
+              aria-expanded={open === a.assembly}
+              aria-controls={`${id}-facts`}
+              onClick={() => {
+                setOpen((o) => (o === a.assembly ? null : a.assembly));
+              }}
+            >
+              <span className="anames__assembly mono">{a.name ?? String(a.assembly)}</span>{" "}
+              <span className="anames__serves mono">{servesText(a)}</span>
+              {a.assembly === d.primary_assembly ? <span className="anames__primary">, primary</span> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div id={`${id}-facts`} className="anames__facts" hidden={opened === null}>
+        {opened ? <AssemblyFacts a={opened} handoff={handoffOf(opened)} /> : null}
       </div>
     </div>
   );

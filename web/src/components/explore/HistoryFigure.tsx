@@ -3,9 +3,10 @@
 // the hue of the step's kind; a diamond where the step crosses from one assembly to the next; an arc for a re-mapping
 // of a gene to itself), over the assembly bands; under it, Ensembl's mapping score of each step, and under that the
 // product of the scores so far, falling step by step to the candidate's score (the score that ranks candidates). Every
-// element is focusable with its exact values, as the api sent them. The path draws itself once, left to right (not
-// under reduced motion).
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+// element is focusable with its exact values, as the api sent them. The pen draws the walk once when the figure comes
+// into view; the replay is the same pen, stopping at each step: the steps walked in full ink, those ahead in the
+// context's ink, the pen at the step in hand (under reduced motion, without the pen, each press of Next moves on).
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GraphDescription } from "../../api/types";
 import {
   figureHeight,
@@ -24,6 +25,8 @@ import { spaced } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { assemblyBands, releaseScale } from "../figure/releases";
 import { ReplayControls } from "../figure/Replay";
+import { Pen } from "../figure/Pen";
+import { penRole, usePen } from "../figure/usePen";
 import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { GeneBar, StepGlyph } from "../figure/glyphs";
@@ -36,12 +39,10 @@ import { useRoving } from "../figure/roving";
 import { useWidth } from "../figure/useWidth";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 
-let played = false;
-
 /** A step of the two sides of a bridge (IDTrack's inference: no Ensembl score). */
 const isBridge = (s: FigureStep) => s.step.kind === "bridge_near" || s.step.kind === "bridge_far";
 
-/** How long a step stays in view while the path replays (ms). */
+/** How long the replay stands at a step before the next (ms). */
 const REPLAY_STEP = 900;
 
 /** Whether the person asked for less motion (a test's DOM without matchMedia: no). */
@@ -52,6 +53,25 @@ function prefersLessMotion(): boolean {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
+
+/** A step's mark: its glyph and where it stands (a reading through another id above its lane), or none (the far side
+ *  of a bridge, marked where the bridge leaves). */
+function markOf(s: FigureStep, x: number, y: number): { glyph: Glyph; x: number; y: number; event: boolean } | null {
+  if (s.step.kind === "bridge_far") return null;
+  if (s.step.kind === "bridge_near") return { glyph: "bridge", x, y, event: false };
+  if (s.family === "cross") return { glyph: "read", x, y: y - 26, event: false };
+  const glyph: Glyph = s.handoff
+    ? "handoff"
+    : s.family === "self"
+      ? "loop"
+      : s.family === "event"
+        ? "event"
+        : "version";
+  return { glyph, x, y, event: glyph === "handoff" && isEvent(s.step) };
+}
+
+/** The hue of a step's family. */
+const hueOf = (s: FigureStep) => (s.family === "event" ? "event" : s.family === "cross" ? "external" : "history");
 
 interface Item {
   key: string;
@@ -70,10 +90,6 @@ function activeText(active: readonly [number, number | null][], last: number): s
 export function HistoryFigure({ model, description }: { model: FigureModel; description: GraphDescription }) {
   const vocabulary = useVocabulary();
   const { ref, width } = useWidth<HTMLDivElement>();
-  const [animate] = useState(() => !played);
-  useEffect(() => {
-    played = true;
-  }, []);
   const assemblyName = useMemo(() => {
     const names = new Map(description.assemblies.map((a) => [a.assembly, a.name ?? String(a.assembly)]));
     return (key: number | null) => (key === null ? "—" : `${names.get(key) ?? key} (${key})`);
@@ -297,12 +313,74 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
     setRunning(true);
   };
   const cursorStep = cursor !== null && cursor < total ? model.steps[cursor] : null;
-  const cursorX = cursor === null ? null : cursorStep ? jointX(cursorStep) : scale.x1 + scale.step / 2;
+
+  // The walk as the pen draws it: from the outer edge of the first gene's bar, along each lane to the joint of the next
+  // step and onto the lane that step enters, then on to the outer edge of the answer's bar. Segment k ends at step k
+  // (the last at the answer), so the replay stands the pen at a step by the share of the walk that ends there.
+  const back = model.result.from_release !== null && model.result.to_release < model.result.from_release;
+  const edge = (g: FigureModel["genes"][number] | undefined, start: boolean) => {
+    if (!g) return scale.x0;
+    const gap = Math.min(2.5, scale.step / 4);
+    const left = scale.x(g.first - 0.5) + gap;
+    const right = scale.x(g.last + 0.5) - gap;
+    return start !== back ? left : right;
+  };
+  const walk = useMemo(() => {
+    const geneOf = new Map(model.genes.map((g) => [g.node.id, g]));
+    const firstGene = model.genes[0];
+    let x = edge(firstGene, true);
+    let y = laneY(firstGene?.lane ?? 0);
+    const segments: { d: string; length: number; bridge: boolean }[] = [];
+    for (const st of model.steps) {
+      const jx = jointX(st);
+      const jy = laneY(stepLane(st));
+      // A bridge's far side is its crossing, dashed as the path draws it (IDTrack's inference, not a step of
+      // Ensembl's): straight from where the bridge leaves to the gene it enters.
+      const bridge = st.step.kind === "bridge_far";
+      segments.push({
+        d: bridge
+          ? `M${x.toFixed(1)},${y.toFixed(1)}L${jx.toFixed(1)},${jy.toFixed(1)}`
+          : `M${x.toFixed(1)},${y.toFixed(1)}L${jx.toFixed(1)},${y.toFixed(1)}L${jx.toFixed(1)},${jy.toFixed(1)}`,
+        length: bridge ? Math.hypot(jx - x, jy - y) : Math.abs(jx - x) + Math.abs(jy - y),
+        bridge,
+      });
+      [x, y] = [jx, jy];
+    }
+    const lastStep = model.steps[model.steps.length - 1];
+    const end = edge(geneOf.get(lastStep?.step.target ?? "") ?? model.genes[model.genes.length - 1], false);
+    segments.push({
+      d: `M${x.toFixed(1)},${y.toFixed(1)}L${end.toFixed(1)},${y.toFixed(1)}`,
+      length: Math.abs(end - x),
+      bridge: false,
+    });
+    const totalLength = segments.reduce((t, sg) => t + sg.length, 0) || 1;
+    let run = 0;
+    const shares = segments.map((sg) => (run += sg.length) / totalLength);
+    return { segments, shares };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the scale changes with the width only; the model fixes the rest
+  }, [model, width]);
+  const penRoot = useRef<SVGGElement>(null);
+  const pen = usePen(penRoot, {
+    key: `upclose|${model.result.query_id}|${String(model.result.from_release)}|${String(model.result.to_release)}`,
+    start: "view",
+  });
+  // The pen follows the replay: on to the step in hand (from where it stands), or back to it.
+  const before = useRef<number | null>(null);
+  useEffect(() => {
+    const was = before.current;
+    before.current = cursor;
+    if (cursor === null) return;
+    const share = cursor >= total ? 1 : (walk.shares[cursor] ?? 1);
+    if (was !== null && cursor < was) pen.seek(share);
+    else pen.play(share);
+  }, [cursor, total, walk, pen]);
+  // While the pen draws or the replay stands at a step, the path behind it is in the context's ink.
+  const walking = cursor !== null || pen.state !== "idle";
+  const ahead = (k: number) => (cursor !== null && k > cursor ? " is-ahead" : "");
   // Each step in words first (what Ensembl recorded, or what the walk did, in Ensembl's terms), then its ids and values
   // on a quieter line; at the end, the answer and the candidate's score, cut for reading with its exact value one press
   // away.
   const directions = useMemo(() => new Map(ensemblSteps(model.result).map((e) => [e.step, e.backward])), [model]);
-  const clipId = `${useId().replace(/:/g, "")}-plot`;
   const readout = (() => {
     if (cursor === null) return null;
     if (!cursorStep) {
@@ -352,6 +430,47 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
     };
   })();
 
+  // A step's mark as the path draws it (and the walk again over it, in full ink): its glyph, the dashed crossing of a
+  // bridge to the gene it enters, a reading's leader to its lane, a step joining releases apart, a split's or a
+  // merge's stubs.
+  const markNode = (s: FigureStep): ReactNode => {
+    const x = jointX(s);
+    const y = laneY(stepLane(s));
+    const at = markOf(s, x, y);
+    // The far side of a bridge: its target's lane, where the walk enters the other gene.
+    const far =
+      s.step.kind === "bridge_near"
+        ? model.steps.find((o) => o.number > s.number && o.step.kind === "bridge_far" && laneOf.has(o.step.target))
+        : undefined;
+    return s.step.kind === "bridge_far" ? null : s.step.kind === "bridge_near" ? (
+      <>
+        {far ? (
+          <line
+            x1={x}
+            x2={jointX(far)}
+            y1={y}
+            y2={laneY(laneOf.get(far.step.target) ?? 0)}
+            className="fig-cross fig-bridge"
+          />
+        ) : null}
+        {at ? <StepGlyph glyph={at.glyph} x={at.x} y={at.y} /> : null}
+      </>
+    ) : s.family === "cross" ? (
+      <>
+        <line x1={x} x2={x} y1={y - 22} y2={y - 5} className="fig-cross" />
+        {at ? <StepGlyph glyph={at.glyph} x={at.x} y={at.y} /> : null}
+      </>
+    ) : (
+      <>
+        {s.family !== "self" && s.hi - s.lo > 1 ? (
+          <line x1={scale.x(s.lo + 0.5)} x2={scale.x(s.hi - 0.5)} y1={y} y2={y} className="fig-link" />
+        ) : null}
+        <ForkStubs x={x} y={y} splits={s.step.splits} merges={s.step.merges} reach={1.5} />
+        {at ? <StepGlyph glyph={at.glyph} x={at.x} y={at.y} event={at.event} /> : null}
+      </>
+    );
+  };
+
   const svg = useCallback(() => ref.current?.querySelector("svg") ?? null, [ref]);
   const roving = useRoving(items.length, svg);
   const shown = roving.shown === null ? null : items[roving.shown];
@@ -359,20 +478,15 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
 
   return (
     <>
-      <div className={`hero-figure__plot fig${animate ? " fig-wipe" : ""}`} ref={ref} style={{ height }}>
+      <div className="hero-figure__plot fig" ref={ref} style={{ height }}>
         <svg
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="group"
           aria-label={`The path of ${model.result.query_id} from release ${model.result.from_release ?? "—"} to ${model.result.to_release}: ${model.steps.length} steps. Arrow keys move along its genes and steps.`}
-          className="hero-figure__svg"
+          className={`hero-figure__svg${walking ? " is-walking" : ""}`}
         >
-          <defs>
-            <clipPath id={clipId}>
-              <rect x={scale.x0} y={0} width={Math.max(0, scale.x1 - scale.x0)} height={axisY} />
-            </clipPath>
-          </defs>
           <Bands bands={bands} scale={scale} top={0} bottom={axisY} labelY={14} outerY={30} />
           {hasScores ? (
             <ScoreTrack
@@ -447,57 +561,13 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
               const y = laneY(stepLane(s));
               const index = itemIndex.get(`s${s.number}`) ?? 0;
               const item = items[index];
-              const hue = s.family === "event" ? "event" : s.family === "cross" ? "external" : "history";
-              const glyph: Glyph = s.handoff
-                ? "handoff"
-                : s.family === "self"
-                  ? "loop"
-                  : s.family === "event"
-                    ? "event"
-                    : s.family === "cross"
-                      ? "read"
-                      : "version";
-              // The far side of a bridge: its target's lane, where the walk enters the other gene.
-              const far =
-                s.step.kind === "bridge_near"
-                  ? model.steps.find(
-                      (o) => o.number > s.number && o.step.kind === "bridge_far" && laneOf.has(o.step.target),
-                    )
-                  : undefined;
-              const mark: ReactNode =
-                s.step.kind === "bridge_far" ? null : s.step.kind === "bridge_near" ? (
-                  <>
-                    {far ? (
-                      <line
-                        x1={x}
-                        x2={jointX(far)}
-                        y1={y}
-                        y2={laneY(laneOf.get(far.step.target) ?? 0)}
-                        className="fig-cross fig-bridge"
-                      />
-                    ) : null}
-                    <StepGlyph glyph="bridge" x={x} y={y} />
-                  </>
-                ) : s.family === "cross" ? (
-                  <>
-                    <line x1={x} x2={x} y1={y - 22} y2={y - 5} className="fig-cross" />
-                    <StepGlyph glyph="read" x={x} y={y - 26} />
-                  </>
-                ) : (
-                  <>
-                    {s.family !== "self" && s.hi - s.lo > 1 ? (
-                      <line x1={scale.x(s.lo + 0.5)} x2={scale.x(s.hi - 0.5)} y1={y} y2={y} className="fig-link" />
-                    ) : null}
-                    <ForkStubs x={x} y={y} splits={s.step.splits} merges={s.step.merges} reach={1.5} />
-                    <StepGlyph glyph={glyph} x={x} y={y} event={glyph === "handoff" && isEvent(s.step)} />
-                  </>
-                );
+              const mark = markNode(s);
               return (
                 <g
                   key={s.number}
                   role="img"
                   aria-label={item?.label}
-                  className={`fig-target fig-hue--${hue}`}
+                  className={`fig-target fig-hue--${hueOf(s)}`}
                   {...roving.bind(index)}
                 >
                   <rect x={x - 12} y={y - 30} width={24} height={42} className="fig-hit" />
@@ -507,19 +577,26 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
             })}
           </g>
 
-          {cursorX !== null ? (
-            // The cursor and its ring stand behind the gene labels (whose halos cut them), the veil over the releases
-            // ahead in front of everything, clipped to the plot; the three move as one, by one transform (an SVG
-            // line's ends are attributes, which do not move smoothly).
-            <g
-              className="replay__marks"
-              aria-hidden="true"
-              style={{ transform: `translateX(${cursorX.toFixed(1)}px)` }}
-            >
-              <line x1={0} x2={0} y1={18} y2={axisY} className="replay__cursor" />
-              {cursorStep ? <circle cx={0} cy={laneY(stepLane(cursorStep))} r={11} className="replay__ring" /> : null}
-            </g>
-          ) : null}
+          {/* The walk in full ink over the path, as the pen draws it: a segment to each step, its knot, then on to the
+              answer; the steps ahead of the replay's are left to the path in the context's ink beneath. */}
+          <g ref={penRoot} className="hist-walk" aria-hidden="true">
+            {walk.segments.map((sg, k) => (
+              <path
+                key={k}
+                d={sg.d}
+                className={`hist-walk__thread${sg.bridge ? " hist-walk__thread--bridge" : ""}${ahead(k)}`}
+                {...penRole("path", k)}
+              />
+            ))}
+            {model.steps.map((st, k) =>
+              st.step.kind === "bridge_far" ? null : (
+                <g key={st.number} className={`hist-walk__knot fig-hue--${hueOf(st)}${ahead(k)}`} {...penRole("knot")}>
+                  {markNode(st)}
+                </g>
+              ),
+            )}
+            <Pen />
+          </g>
           <g className="fig-labels" aria-hidden="true">
             {placed.map((p, i) =>
               p.y === null ? null : (
@@ -535,18 +612,6 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
               ),
             )}
           </g>
-          {cursorX !== null ? (
-            <g clipPath={`url(#${clipId})`} aria-hidden="true">
-              <rect
-                x={6}
-                y={0}
-                width={width}
-                height={axisY}
-                className="replay__veil replay__marks"
-                style={{ transform: `translateX(${cursorX.toFixed(1)}px)` }}
-              />
-            </g>
-          ) : null}
           {roving.focused !== null && items[roving.focused] ? (
             <circle
               cx={items[roving.focused]?.x}

@@ -1,4 +1,4 @@
-// Explore's stories, the page's first tab, for the organism chosen with the chips above them (`?organism=`), from the
+// Explore's stories, the page's first tab, for the organism in view (the masthead's chip, `?organism=`), from the
 // server's showcase of that graph (`GET /organisms/{organism}/showcase`, one answer computed when the server started:
 // the page converts nothing itself), under a folded primer for a reader new to gene ids (`GeneIdPrimer`, first in the
 // tab): the journeys of the graph (the first figure), what can happen to a gene id (the cases, each drawn from its answer: lib/explore/gallery.ts) and one
@@ -14,13 +14,10 @@ import { href } from "../../lib/router";
 import { Expandable } from "../v2/Expandable";
 import { Link } from "../ui";
 import { lazyPart } from "../../lib/lazyPart";
-import { chipName } from "../../lib/explore/chips";
 import { organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
-import { usePhone } from "../../lib/usePhone";
 import { useShowcase } from "../../lib/showcase";
 import { ErrorBoundary } from "../ErrorBoundary";
-import { OrganismChoice } from "../v2/OrganismChoice";
 import { JourneysStory } from "./Journeys";
 import { JourneyUpClose } from "./JourneyUpClose";
 import "../../styles/home.css";
@@ -29,41 +26,6 @@ import "../../styles/home.css";
 // showcase: neither waits for the other.
 const CaseGallery = lazyPart(() => import("./CaseGallery").then((m) => ({ default: m.CaseGallery })));
 void CaseGallery.preload();
-
-/** The organism whose stories are told: one chip per graph, one chosen (a radio group; the arrow keys move); on a
- *  phone, one menu of the graphs (a select), so that the first screen holds one control for it, not five. */
-export function StoriesOrganism() {
-  const { organisms, current, choose } = useOrganisms();
-  const phone = usePhone();
-  if (!current || organisms.length < 2) return null;
-  if (phone)
-    return (
-      <label className="stories-organism stories-organism--select">
-        <span className="visually-hidden">Stories of the graph</span>
-        <select
-          className="input"
-          value={current.organism}
-          onChange={(event) => {
-            choose(event.target.value);
-          }}
-        >
-          {organisms.map((o) => (
-            <option key={o.organism} value={o.organism}>
-              {chipName(o.organism)} ({organismName(o.organism)})
-            </option>
-          ))}
-        </select>
-      </label>
-    );
-  return (
-    <OrganismChoice
-      className="stories-organism"
-      label="Stories of the graph"
-      value={current.organism}
-      onChange={choose}
-    />
-  );
-}
 
 /** The room of the stories while the showcase or the gallery's code come: at least the window's height, so that what
  *  stands below it is out of view until it is drawn. */

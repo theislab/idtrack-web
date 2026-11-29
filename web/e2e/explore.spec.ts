@@ -286,14 +286,11 @@ test("Explore: the page's title says what it holds; the stories, then the graphs
   const graphsHeld = (await organisms(page)).length;
   await page.goto("/organisms");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stories from Ensembl's history");
-  // Two tabs: the stories first (the organism's chips above them), the graphs side by side.
-  // (on a phone, one menu of the graphs)
-  if (graphsHeld > 1)
-    await expect(
-      page
-        .getByRole("radiogroup", { name: "Stories of the graph" })
-        .or(page.getByRole("combobox", { name: "Stories of the graph" })),
-    ).toBeVisible();
+  // Two tabs: the stories first, the graphs side by side. The organism is the masthead's chip: the page has no chooser
+  // of its own.
+  expect(graphsHeld).toBeGreaterThan(0);
+  await expect(page.getByRole("radiogroup", { name: "Stories of the graph" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Stories of the graph" })).toHaveCount(0);
   await page.getByRole("tab", { name: /^The graphs/ }).click();
   await expect(page).toHaveURL(/tab=graphs/);
   // The tab's name is not said again as a heading; its sums in a few words each, on one line without a control each;

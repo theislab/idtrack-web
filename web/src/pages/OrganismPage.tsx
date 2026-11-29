@@ -5,14 +5,13 @@
 // with whether the benchmarks measured this very graph. Every value is the api's, IDTrack's documentation's or the
 // benchmarks' published results'.
 import { docsPage } from "../lib/links";
-import { Fragment, useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, TimeoutError, UnreachableError, type AnyRequestError } from "../api/client";
 import type { AssemblyDescription, GraphDescription, GraphVersion, HistoryResponse } from "../api/types";
 import { AssemblyRows } from "../components/explore/AssemblyRows";
 import { IdHistory } from "../components/explore/IdHistory";
 import { BenchmarkProvenance } from "../components/method/BenchmarkProvenance";
-import { ExploreStories, GeneIdPrimer, StoriesOrganism } from "../components/explore/Stories";
-import { CaptionMore } from "../components/v2/CaptionMore";
+import { ExploreStories, GeneIdPrimer } from "../components/explore/Stories";
 import { Segmented } from "../components/v2/Segmented";
 import { Tabs } from "../components/v2/Tabs";
 import { Expandable } from "../components/v2/Expandable";
@@ -21,9 +20,10 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LineageField } from "../components/explore/LineageField";
 import { fieldOption } from "../lib/explore/lineageView";
 import { useLineageLayout } from "../lib/explore/useLineageLayout";
-import { OrganismAssemblies } from "../components/explore/OrganismAssemblies";
+import { AssemblyNames, OrganismAssemblies } from "../components/explore/OrganismAssemblies";
 import { GraphDownload } from "../components/GraphDownload";
 import { FactsStrip } from "../components/explore/FactsStrip";
+import { Plate } from "../components/figure/Plate";
 import {
   caseMarks,
   fansCounted,
@@ -57,7 +57,7 @@ import {
   type DatabaseMatrix as DatabaseMatrixData,
 } from "../lib/explore/databaseMatrix";
 import { caseHref, caseQueryOf, releasesOf } from "../lib/home/links";
-import { byteSize, groupedInteger, releaseRanges } from "../lib/numbers";
+import { byteSize, groupedInteger, plural, releaseRanges } from "../lib/numbers";
 import { commonName, organismName } from "../lib/organismNames";
 import { useOrganisms } from "../lib/organisms";
 import { href, navigate, useLocation } from "../lib/router";
@@ -74,48 +74,13 @@ function chronological(assemblies: readonly AssemblyDescription[]): AssemblyDesc
   return [...assemblies].sort((a, b) => start(a) - start(b));
 }
 
-function PanelHead({
-  letter,
-  id,
-  title,
-  source,
-  level = 2,
-}: {
-  letter?: string;
-  id: string;
-  title: string;
-  /** The endpoint (or endpoints) the panel's values come from. */
-  source?: string | string[];
-  level?: 2 | 3;
-}) {
+/** A panel's heading, a section's (level 2) or a tab panel's (level 3): its figure's request is on the figure's
+ *  signature line. */
+function PanelHead({ id, title, level = 2 }: { id: string; title: string; level?: 2 | 3 }) {
   const H = level === 2 ? "h2" : "h3";
   return (
-    <div className={`explore-head${letter ? "" : " explore-head--plain"}`}>
-      {letter ? (
-        <span className="panel-letter" aria-hidden="true">
-          {letter}
-        </span>
-      ) : null}
+    <div className="explore-head explore-head--plain">
       <H id={id}>{title}</H>
-      {source ? (
-        <p className="explore-head__source">
-          {(Array.isArray(source) ? source : [source]).map((one, k) => (
-            <span key={one} className="mono">
-              {k ? " · " : ""}GET{" "}
-              {one.split("/").map((part, i) => (
-                <Fragment key={i}>
-                  {i ? (
-                    <>
-                      /<wbr />
-                    </>
-                  ) : null}
-                  {part}
-                </Fragment>
-              ))}
-            </span>
-          ))}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -335,13 +300,8 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
   if (!organisms.length) return null;
   const scale = releaseScale(releases, 4, width - 8);
   return (
-    <section className="panel explore-panel" aria-labelledby="graphs-history">
-      <PanelHead
-        letter="b"
-        id="graphs-history"
-        title="Ensembl's id history, release by release"
-        source="/api/v1/organisms/{organism}/history"
-      />
+    <section className="explore-panel" aria-labelledby="graphs-history">
+      <PanelHead id="graphs-history" title="Ensembl's id history, release by release" />
       <Segmented
         className="idh-mode"
         label="How the columns are measured"
@@ -357,66 +317,65 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
           ),
         }))}
       />
-      <p className="idh-rows__scale">
-        {share ? (
-          "Every row on one axis: 0 to 100 % of the gene ids active (the splits and merges on 0 to 10 %)"
-        ) : maxima ? (
+      <Plate
+        claim="For each graph, what Ensembl's id history did at each release."
+        request="GET /api/v1/organisms/{organism}/history"
+        keyExtra={<HistoryLegend genes={false} kept={false} />}
+        rule={
+          <div className="idh-rows__axis" ref={ref} aria-hidden="true">
+            <svg width={width} height={26}>
+              <ReleaseTicks scale={scale} y={2} releases={releases} />
+            </svg>
+          </div>
+        }
+        more={
           <>
-            Every row on one scale: <span className="mono">{groupedInteger(maxima.up)}</span> changed,{" "}
-            <span className="mono">{groupedInteger(maxima.down)}</span> created
-            {maxima.fan === null ? null : (
-              <>
-                , <span className="mono">{groupedInteger(maxima.fan)}</span> split or merged
-              </>
-            )}
+            On the release axis drawn once under the rows, as the server counted it from the graph when it started:
+            above the line, the history edges that end at the release and change or retire an id (a version followed by
+            another version of its id, by a version of another id, or an id retired); below it, the ids created there;
+            under them, the fan of Ensembl&apos;s mapping: the gene versions it maps to two or more (a split, upward)
+            and those that two or more are mapped to (a merge, downward).{" "}
+            {share
+              ? "As shares: what changed into a release over the gene ids active at the release before it, and the ids created over those active at the release, every graph on one axis from 0 to 100 % (the splits and merges on 0 to 10 %)."
+              : "As counts: every row on one scale, its largest values written above the rows, so that one height is one count in every row."}{" "}
+            The edges that keep an id and its version (a re-mapping to itself) are counted in each release&apos;s note
+            and drawn on each graph&apos;s page. The ids of a graph&apos;s first release are where the graph begins and
+            are not drawn. The tallest columns are not all changes of assembly: each graph&apos;s page names its tallest
+            and says which are. Focus a row and use the arrow keys for each release&apos;s exact counts; a press or
+            Enter on a column opens that release&apos;s counts on the graph&apos;s page.
           </>
-        ) : (
-          "\u00a0"
-        )}
-      </p>
-      <ul className="idh-rows">
-        {organisms.map((o) => (
-          <HistoryRow
-            key={o.organism}
-            graph={o}
-            releases={releases}
-            share={share}
-            maxima={share ? null : maxima}
-            onMaxima={onMaxima}
-          />
-        ))}
-      </ul>
-      <div className="idh-rows__axis" ref={ref} aria-hidden="true">
-        <svg width={width} height={26}>
-          <ReleaseTicks scale={scale} y={2} releases={releases} />
-        </svg>
-      </div>
-      <HistoryLegend genes={false} kept={false} />
-      <p className="fig-caption">
-        <CaptionMore
-          lead={
+        }
+      >
+        <p className="idh-rows__scale">
+          {share ? (
+            "Every row on one axis: 0 to 100 % of the gene ids active (the splits and merges on 0 to 10 %)"
+          ) : maxima ? (
             <>
-              <strong>b</strong> For each graph, what Ensembl&apos;s stable id history of genes did at each release:
-              above the line, the edges that change or retire an id; below it, the ids created; under them, the splits
-              and merges of Ensembl&apos;s mapping.
+              Every row on one scale: <span className="mono">{groupedInteger(maxima.up)}</span> changed,{" "}
+              <span className="mono">{groupedInteger(maxima.down)}</span> created
+              {maxima.fan === null ? null : (
+                <>
+                  , <span className="mono">{groupedInteger(maxima.fan)}</span> split or merged
+                </>
+              )}
             </>
-          }
-        >
-          On the axis of panel a (drawn once, under the rows), as the server counted it from the graph when it started:
-          above the line, the history edges that end at the release and change or retire an id (a version followed by
-          another version of its id, by a version of another id, or an id retired); below it, the ids created there;
-          under them, the fan of Ensembl&apos;s mapping: the gene versions it maps to two or more (a split, upward) and
-          those that two or more are mapped to (a merge, downward).{" "}
-          {share
-            ? "As shares: what changed into a release over the gene ids active at the release before it, and the ids created over those active at the release, every graph on one axis from 0 to 100 % (the splits and merges on 0 to 10 %)."
-            : "As counts: every row on one scale, its largest values written above the rows, so that one height is one count in every row."}{" "}
-          The edges that keep an id and its version (a re-mapping to itself) are counted in each release&apos;s note and
-          drawn on each graph&apos;s page. The ids of a graph&apos;s first release are where the graph begins and are
-          not drawn. The tallest columns are not all changes of assembly: each graph&apos;s page names its tallest and
-          says which are. Focus a row and use the arrow keys for each release&apos;s exact counts; a press or Enter on a
-          column opens that release&apos;s counts on the graph&apos;s page.
-        </CaptionMore>
-      </p>
+          ) : (
+            "\u00a0"
+          )}
+        </p>
+        <ul className="idh-rows">
+          {organisms.map((o) => (
+            <HistoryRow
+              key={o.organism}
+              graph={o}
+              releases={releases}
+              share={share}
+              maxima={share ? null : maxima}
+              onMaxima={onMaxima}
+            />
+          ))}
+        </ul>
+      </Plate>
     </section>
   );
 }
@@ -448,7 +407,6 @@ export function OrganismsIndex() {
             panel: () => (
               <>
                 <GeneIdPrimer />
-                <StoriesOrganism />
                 <ExploreStories />
               </>
             ),
@@ -465,8 +423,8 @@ export function OrganismsIndex() {
   );
 }
 
-/** Every graph of the server side by side: the sums of their builds, their releases and assemblies on one axis,
- *  Ensembl's id history of each, and their builds' counts. */
+/** Every graph of the server side by side: one sentence of their sums (every sum one gesture away), their releases and
+ *  assemblies on one axis, Ensembl's id history of each, and their builds' counts, each figure a plate. */
 function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
   const releases = releasesOf(organisms);
   const first = releases[0] ?? 0;
@@ -481,155 +439,137 @@ function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
   return (
     <>
       <section className="explore-graphs" aria-label="The graphs this server holds">
-        <p className="explore-graphs__lede">One graph per organism, built by IDTrack from Ensembl&apos;s own tables.</p>
         <FactsStrip organisms={organisms} />
       </section>
 
-      <section className="panel explore-panel" aria-labelledby="graphs-axis">
-        <PanelHead
-          letter="a"
-          id="graphs-axis"
-          title="Releases and assemblies, on one axis"
-          source="/api/v1/organisms"
-        />
-        <AssemblyRows
-          label={`The assemblies of ${organisms.length} graphs over releases ${first} to ${last}. Arrow keys move between the assemblies.`}
-          first={first}
-          last={last}
-          held={false}
-          rows={organisms.map((o) => ({
-            key: o.organism,
-            owner: organismName(o.organism),
-            primary: o.primary_assembly,
-            assemblies: chronological(o.assemblies),
-            handoffs: handoffsOf(o),
-            // The rows are named, not linked: figure b's rows lead to each graph's page.
-            label: (
-              <span className="arows__name-label">
-                <em>{organismName(o.organism)}</em>
-                {commonName(o.organism) ? <span className="arows__common">{commonName(o.organism)}</span> : null}
-              </span>
-            ),
-          }))}
-        />
-        <div className="fig-caption">
-          <CaptionMore
-            lead={
-              <>
-                <strong>a</strong> Every graph of this server on one axis of Ensembl releases ({releaseRanges(releases)}
-                ), each assembly a bar over the releases it serves, a diamond at each change of assembly.
-              </>
-            }
-          >
-            In each row, the assemblies of the organism in the order they serve releases (the assembly whose annotation
-            counts at the release). An earlier assembly can be held beside the one that serves, so that its identifiers
-            convert from it: each graph&apos;s page draws the releases at which it holds data of each assembly. A
-            diamond is filled where Ensembl publishes a mapping of the two assemblies, through which IDTrack compares
-            the places of genes across the change; open where it publishes none, and genes across the change are told
-            apart only by the names of their chromosomes, as IDTrack&apos;s documentation states (
-            <a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>). Focus the figure and use the arrow
-            keys for each assembly&apos;s exact releases and databases.
-          </CaptionMore>{" "}
-          <HoverCard
-            className="cases-key"
-            triggerClassName="cases-key__button"
-            label="Key: reading figure a"
-            trigger={<>Key</>}
-          >
-            <AssemblyLegend />
-          </HoverCard>
-        </div>
+      <section className="explore-panel" aria-label="Releases and assemblies, on one axis">
+        <Plate
+          claim="Every graph's assemblies on one axis of Ensembl releases, a diamond at each change."
+          request="GET /api/v1/organisms"
+          keyExtra={<AssemblyLegend />}
+          more={
+            <>
+              In each row, the assemblies of the organism in the order they serve releases ({releaseRanges(releases)};
+              the assembly whose annotation counts at the release). An earlier assembly can be held beside the one that
+              serves, so that its identifiers convert from it: each graph&apos;s page draws the releases at which it
+              holds data of each assembly. A diamond is filled where Ensembl publishes a mapping of the two assemblies,
+              through which IDTrack compares the places of genes across the change; open where it publishes none, and
+              genes across the change are told apart only by the names of their chromosomes, as IDTrack&apos;s
+              documentation states (<a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>
+              ). Focus the figure and use the arrow keys for each assembly&apos;s exact releases and databases.
+            </>
+          }
+        >
+          <AssemblyRows
+            label={`The assemblies of ${organisms.length} graphs over releases ${first} to ${last}. Arrow keys move between the assemblies.`}
+            first={first}
+            last={last}
+            held={false}
+            rows={organisms.map((o) => ({
+              key: o.organism,
+              owner: organismName(o.organism),
+              primary: o.primary_assembly,
+              assemblies: chronological(o.assemblies),
+              handoffs: handoffsOf(o),
+              // The rows are named, not linked: figure b's rows lead to each graph's page.
+              label: (
+                <span className="arows__name-label">
+                  <em>{organismName(o.organism)}</em>
+                  {commonName(o.organism) ? <span className="arows__common">{commonName(o.organism)}</span> : null}
+                </span>
+              ),
+            }))}
+          />
+        </Plate>
       </section>
 
       <HistoryIndexPanel organisms={organisms} releases={releases} />
 
-      <section className="panel explore-panel" aria-labelledby="graphs-counts">
-        <PanelHead letter="c" id="graphs-counts" title="The builds side by side" source="/api/v1/organisms" />
-        <TableFrame label="The graphs' builds" className="table-frame--cards">
-          <table className="table table--cards explore-table">
-            <thead>
-              <tr>
-                <th scope="col">Organism</th>
-                <th scope="col">Releases</th>
-                <th scope="col" className="num">
-                  Assemblies
-                </th>
-                {columns.map(([key, label]) => (
-                  <th key={key} scope="col" className="num">
-                    {label}
+      <section className="explore-panel" aria-labelledby="graphs-counts">
+        <PanelHead id="graphs-counts" title="The builds side by side" />
+        <Plate
+          claim="The counts each graph file records of its build, its assemblies and its databases."
+          request="GET /api/v1/organisms"
+          more={
+            <>
+              The counts are <span className="mono">counts</span> of the file, by IDTrack&apos;s names:{" "}
+              <span className="mono">nodes</span>, <span className="mono">history_edges</span>,{" "}
+              <span className="mono">cross_reference_edges</span>. Each hairline under a value is its share of the
+              largest in its column (a linear scale from zero).
+            </>
+          }
+        >
+          <TableFrame label="The graphs' builds" className="table-frame--cards">
+            <table className="table table--cards explore-table">
+              <thead>
+                <tr>
+                  <th scope="col">Organism</th>
+                  <th scope="col">Releases</th>
+                  <th scope="col" className="num">
+                    Assemblies
                   </th>
-                ))}
-                <th scope="col" className="num">
-                  External databases
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {organisms.map((o) => (
-                <tr key={o.organism}>
-                  <td data-label="Organism">
-                    <Link to={href(`/organisms/${o.organism}`)}>
-                      <em>{organismName(o.organism)}</em>
-                    </Link>
-                    {commonName(o.organism) ? (
-                      <span className="explore-table__common">{commonName(o.organism)}</span>
-                    ) : null}
-                  </td>
-                  <td data-label="Releases" className="cell-ranges">
-                    <Mono>{releaseRanges(o.releases)}</Mono>
-                  </td>
-                  <td data-label="Assemblies" className="num">
-                    <Mono>{o.assemblies.length}</Mono>
-                  </td>
-                  {columns.map(([key, label]) => {
-                    const value = o.counts[key];
-                    return (
-                      <td key={key} data-label={label} className="num">
-                        {value === undefined ? (
-                          <Absent meaning="The graph file records no such count" />
-                        ) : (
-                          <span className="bar-cell">
-                            <Mono>{groupedInteger(value)}</Mono>
-                            <span
-                              className="bar-cell__bar"
-                              style={{ width: `${(value / max(key)) * 100}%` }}
-                              aria-hidden="true"
-                            />
-                          </span>
-                        )}
-                      </td>
-                    );
-                  })}
-                  <td data-label="External databases" className="num">
-                    <span className="bar-cell">
-                      <Mono>{o.external_databases.length}</Mono>
-                      <span
-                        className="bar-cell__bar"
-                        style={{ width: `${(o.external_databases.length / maxDatabases) * 100}%` }}
-                        aria-hidden="true"
-                      />
-                    </span>
-                  </td>
+                  {columns.map(([key, label]) => (
+                    <th key={key} scope="col" className="num">
+                      {label}
+                    </th>
+                  ))}
+                  <th scope="col" className="num">
+                    External databases
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableFrame>
-        <p className="fig-caption">
-          <CaptionMore
-            lead={
-              <>
-                <strong>c</strong> The counts each graph file records of its build, the number of its assemblies and of
-                its external databases.
-              </>
-            }
-          >
-            The counts are <span className="mono">counts</span> of the file, by IDTrack&apos;s names:{" "}
-            <span className="mono">nodes</span>, <span className="mono">history_edges</span>,{" "}
-            <span className="mono">cross_reference_edges</span>. Each bar is the value&apos;s share of the largest in
-            its column (a linear scale from zero).
-          </CaptionMore>
-        </p>
+              </thead>
+              <tbody>
+                {organisms.map((o) => (
+                  <tr key={o.organism}>
+                    <td data-label="Organism">
+                      <Link to={href(`/organisms/${o.organism}`)}>
+                        <em>{organismName(o.organism)}</em>
+                      </Link>
+                      {commonName(o.organism) ? (
+                        <span className="explore-table__common">{commonName(o.organism)}</span>
+                      ) : null}
+                    </td>
+                    <td data-label="Releases" className="cell-ranges">
+                      <Mono>{releaseRanges(o.releases)}</Mono>
+                    </td>
+                    <td data-label="Assemblies" className="num">
+                      <Mono>{o.assemblies.length}</Mono>
+                    </td>
+                    {columns.map(([key, label]) => {
+                      const value = o.counts[key];
+                      return (
+                        <td key={key} data-label={label} className="num">
+                          {value === undefined ? (
+                            <Absent meaning="The graph file records no such count" />
+                          ) : (
+                            <span className="bar-cell">
+                              <Mono>{groupedInteger(value)}</Mono>
+                              <span
+                                className="bar-cell__bar"
+                                style={{ width: `${(value / max(key)) * 100}%` }}
+                                aria-hidden="true"
+                              />
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td data-label="External databases" className="num">
+                      <span className="bar-cell">
+                        <Mono>{o.external_databases.length}</Mono>
+                        <span
+                          className="bar-cell__bar"
+                          style={{ width: `${(o.external_databases.length / maxDatabases) * 100}%` }}
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableFrame>
+        </Plate>
       </section>
     </>
   );
@@ -700,47 +640,47 @@ function MatrixPanel({ description: d }: { description: GraphDescription }) {
   const placeholder = useMemo(() => matrixPlaceholder(d), [d]);
   return (
     <section className="explore-panel" aria-labelledby="matrix" aria-busy={matrix.state === "loading"}>
-      <PanelHead
-        id="matrix"
-        level={3}
-        title="What a conversion to each release can end in"
-        source={`/api/v1/organisms/${d.organism}/databases`}
-      />
+      <PanelHead id="matrix" level={3} title="What a conversion to each release can end in" />
       {matrix.state === "failed" ? (
         <p className="muted">The databases of each release could not be read: {matrix.error.message}</p>
       ) : (
-        <DatabaseMatrix
-          matrix={matrix.state === "done" ? matrix.answer.data : placeholder}
-          description={d}
-          waiting={matrix.state !== "done"}
-        />
-      )}
-      <p className="fig-caption">
-        <CaptionMore
-          lead={
+        <Plate
+          claim={
             <>
               A row per database (the names <span className="mono">final_database</span> takes), a column per release.
             </>
           }
+          request={`GET /api/v1/organisms/${d.organism}/databases`}
+          keyExtra={
+            <p className="fig-key">
+              <svg width="22" height="10" aria-hidden="true">
+                <rect x="1" y="3" width="20" height="4" rx="1" className="dbm__run" />
+              </svg>{" "}
+              A conversion to the release can end in the database;{" "}
+              <svg width="22" height="10" aria-hidden="true">
+                <rect x="1" y="0" width="20" height="10" className="fig-band--b" />
+              </svg>{" "}
+              the assembly that serves the release, alternately shaded.
+            </p>
+          }
+          more={
+            <>
+              As IDTrack&apos;s <span className="mono">API.final_databases(to_release)</span> gives them: the external
+              databases of the assembly that serves the release, and Ensembl&apos;s own gene ids with and without
+              version; the external databases of each assembly are listed with the assemblies above. The rows a
+              conversion can end in at some releases only come first, by their first release, above a rule; those of
+              every release after it, folded into one row whose name shows them. Focus the matrix and use the arrow keys
+              for each cell. Below, what each name holds, in IDTrack&apos;s words.
+            </>
+          }
         >
-          <span className="fig-key">
-            <svg width="22" height="10" aria-hidden="true">
-              <rect x="1" y="3" width="20" height="4" rx="1" className="dbm__run" />
-            </svg>{" "}
-            A conversion to the release can end in the database;{" "}
-            <svg width="22" height="10" aria-hidden="true">
-              <rect x="1" y="0" width="20" height="10" className="fig-band--b" />
-            </svg>{" "}
-            the assembly that serves the release, alternately shaded.
-          </span>{" "}
-          As IDTrack&apos;s <span className="mono">API.final_databases(to_release)</span> gives them: the external
-          databases of the assembly that serves the release, and Ensembl&apos;s own gene ids with and without version;
-          the external databases of each assembly are listed with the assemblies above. The rows a conversion can end in
-          at some releases only come first, by their first release, above a rule; those of every release after it,
-          folded into one row whose name shows them. Focus the matrix and use the arrow keys for each cell. Below, what
-          each name holds, in IDTrack&apos;s words.
-        </CaptionMore>
-      </p>
+          <DatabaseMatrix
+            matrix={matrix.state === "done" ? matrix.answer.data : placeholder}
+            description={d}
+            waiting={matrix.state !== "done"}
+          />
+        </Plate>
+      )}
       {matrix.state === "failed" ? null : (
         <DatabaseMeanings
           matrix={matrix.state === "done" ? matrix.answer.data : placeholder}
@@ -977,83 +917,79 @@ function HistoryCounts({
   const fan = data ? largestFan(historyColumns(data)) : null;
   return (
     <section className="explore-panel" aria-labelledby="history-counts" aria-busy={answer.state === "loading"}>
-      <PanelHead
-        id="history-counts"
-        level={3}
-        title="Ensembl's id history, release by release"
-        source={`/api/v1/organisms/${d.organism}/history`}
-      />
-      {data ? (
-        <IdHistory
-          history={data}
-          description={d}
-          marks={marks}
-          organism={d.organism}
-          focusRelease={focusRelease}
-          label={`Ensembl's id history of the ${organismName(d.organism)} graph, release by release. Arrow keys move between the releases; Enter opens a conversion through the release.`}
-        />
-      ) : answer.state === "failed" ? (
-        <p className="muted">
-          The history could not be read: {failureWords(answer.error)}. <Button onClick={answer.retry}>Try again</Button>
-        </p>
-      ) : (
-        <Skeleton height={historyHeight(false)} />
-      )}
-      <HistoryLegend
-        marks={marks.some((m) => m.release !== null)}
-        fans={data ? fansCounted(historyColumns(data)) : true}
-      />
-      <p className="fig-caption">
-        <CaptionMore
-          lead={
-            <>
-              What Ensembl&apos;s stable id history of genes did at each release of the graph, as the server counted it
-              when it started.
-            </>
-          }
-        >
-          Counted in {data ? <Mono>{String(data.compute_seconds)}</Mono> : "some"} seconds. From the top: the gene ids
-          with a version active at the release (every assembly and region the graph holds); the history edges that end
-          at the release and change or retire an id (a version followed by another version of its id, by a version of
-          another id, or an id retired); below that axis, the ids created there (those of the first release are where
-          the graph begins and are not drawn); the fan of Ensembl&apos;s mapping, the gene versions it maps to two or
-          more (a split, above its line) and those that two or more are mapped to (a merge, below); and the edges that
-          keep an id and its version with Ensembl&apos;s score (a re-mapping to itself). Each part has its own linear
-          scale, from 0 to the value written at its left.
-          {top.length ? (
-            <>
-              {" "}
-              The tallest columns of changed or retired ids:{" "}
-              {top.map((t, i) => (
-                <span key={t.release}>
-                  {i ? ", " : ""}
-                  <Mono>{t.release}</Mono> (<Mono>{groupedInteger(t.changed)}</Mono>
-                  {t.newAssembly ? ", the first release of a new assembly" : ""})
-                </span>
-              ))}
-              {top.every((t) => t.newAssembly)
-                ? "."
-                : `; ${top
-                    .filter((t) => !t.newAssembly)
-                    .map((t) => t.release)
-                    .join(
-                      ", ",
-                    )} ${top.filter((t) => !t.newAssembly).length === 1 ? "is a release" : "are releases"} within one assembly.`}
-            </>
-          ) : null}
-          {fan ? (
-            <>
-              {" "}
-              The largest fan is at release <Mono>{fan.release}</Mono>: <Mono>{groupedInteger(fan.fanOut ?? 0)}</Mono>{" "}
-              versions mapped to two or more, <Mono>{groupedInteger(fan.fanIn ?? 0)}</Mono> two or more mapped to one.
-            </>
-          ) : null}{" "}
-          These are plain facts of Ensembl&apos;s records, counted from the ends of its edges, not IDTrack&apos;s
-          reading of them: a conversion&apos;s path names its own steps a split or a merge by IDTrack&apos;s rules.
-          Focus the figure and use the arrow keys for each release&apos;s exact counts, the pairs of releases its edges
-          join and the conversions of this server through it.
-        </CaptionMore>
-      </p>
+      <PanelHead id="history-counts" level={3} title="Ensembl's id history, release by release" />
+      <Plate
+        claim="What Ensembl's stable id history of genes did at each release of the graph."
+        request={`GET /api/v1/organisms/${d.organism}/history`}
+        keyExtra={
+          <HistoryLegend
+            marks={marks.some((m) => m.release !== null)}
+            fans={data ? fansCounted(historyColumns(data)) : true}
+          />
+        }
+        more={
+          <>
+            Counted in {data ? <Mono>{String(data.compute_seconds)}</Mono> : "some"} seconds. From the top: the gene ids
+            with a version active at the release (every assembly and region the graph holds); the history edges that end
+            at the release and change or retire an id (a version followed by another version of its id, by a version of
+            another id, or an id retired); below that axis, the ids created there (those of the first release are where
+            the graph begins and are not drawn); the fan of Ensembl&apos;s mapping, the gene versions it maps to two or
+            more (a split, above its line) and those that two or more are mapped to (a merge, below); and the edges that
+            keep an id and its version with Ensembl&apos;s score (a re-mapping to itself). Each part has its own linear
+            scale, from 0 to the value written at its left.
+            {top.length ? (
+              <>
+                {" "}
+                The tallest columns of changed or retired ids:{" "}
+                {top.map((t, i) => (
+                  <span key={t.release}>
+                    {i ? ", " : ""}
+                    <Mono>{t.release}</Mono> (<Mono>{groupedInteger(t.changed)}</Mono>
+                    {t.newAssembly ? ", the first release of a new assembly" : ""})
+                  </span>
+                ))}
+                {top.every((t) => t.newAssembly)
+                  ? "."
+                  : `; ${top
+                      .filter((t) => !t.newAssembly)
+                      .map((t) => t.release)
+                      .join(
+                        ", ",
+                      )} ${top.filter((t) => !t.newAssembly).length === 1 ? "is a release" : "are releases"} within one assembly.`}
+              </>
+            ) : null}
+            {fan ? (
+              <>
+                {" "}
+                The largest fan is at release <Mono>{fan.release}</Mono>: <Mono>{groupedInteger(fan.fanOut ?? 0)}</Mono>{" "}
+                versions mapped to two or more, <Mono>{groupedInteger(fan.fanIn ?? 0)}</Mono> two or more mapped to one.
+              </>
+            ) : null}{" "}
+            These are plain facts of Ensembl&apos;s records, counted from the ends of its edges, not IDTrack&apos;s
+            reading of them: a conversion&apos;s path names its own steps a split or a merge by IDTrack&apos;s rules.
+            Focus the figure and use the arrow keys for each release&apos;s exact counts, the pairs of releases its
+            edges join and the conversions of this server through it.
+          </>
+        }
+      >
+        {data ? (
+          <IdHistory
+            history={data}
+            description={d}
+            marks={marks}
+            organism={d.organism}
+            focusRelease={focusRelease}
+            label={`Ensembl's id history of the ${organismName(d.organism)} graph, release by release. Arrow keys move between the releases; Enter opens a conversion through the release.`}
+          />
+        ) : answer.state === "failed" ? (
+          <p className="muted">
+            The history could not be read: {failureWords(answer.error)}.{" "}
+            <Button onClick={answer.retry}>Try again</Button>
+          </p>
+        ) : (
+          <Skeleton height={historyHeight(false)} />
+        )}
+      </Plate>
       {marks.length ? (
         <Expandable summary="Conversions of this server through this history" meta={`${marks.length}`}>
           <ol className="idh-cases">
@@ -1102,9 +1038,20 @@ function VersionWords({ text }: { text: string }) {
   );
 }
 
+/** A graph's facts in one line, each from the api: its releases, its assemblies and, once its lineages have come, its
+ *  gene ids ("68 releases, 3 assemblies, 127 247 gene ids."). */
+function graphFacts(d: GraphDescription, genes: number | null): string {
+  const parts = [plural(d.releases.length, "release"), plural(d.assemblies.length, "assembly", "assemblies")];
+  if (genes !== null) parts.push(plural(genes, "gene id"));
+  return `${parts.join(", ")}.`;
+}
+
 function OrganismDetail({ description: d, file }: { description: GraphDescription; file: GraphVersion | null }) {
-  const primary = d.assemblies.find((a) => a.assembly === d.primary_assembly);
   const handoffs = handoffsOf(d);
+  const assemblies = chronological(d.assemblies);
+  // The graph's count of gene ids, as its lineages give it (the request the strip draws from, shared).
+  const lineages = useRequest(`lineages|${d.organism}|1500`, (signal) => api.lineages(d.organism, 1500, { signal }));
+  const genes = lineages.state === "done" ? lineages.answer.data.genes : null;
   // An address that names a release of the history (`?release=`) opens on the History tab.
   const location = useLocation();
   const initial =
@@ -1117,32 +1064,35 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
         <h1>
           <em>{organismName(d.organism)}</em>, release by release
         </h1>
-        <p className="lede">
-          Its assemblies, its build and the history of its ids, up to{" "}
-          {primary?.name ?? <Mono>{d.primary_assembly}</Mono>}.
-        </p>
+        <p className="lede">{graphFacts(d, genes)}</p>
       </header>
 
-      <section className="explore-panel organism-figure" aria-labelledby="releases">
-        <PanelHead id="releases" title="Releases and assemblies" source={`/api/v1/organisms/${d.organism}`} />
-        <OrganismAssemblies description={d} assemblies={chronological(d.assemblies)} handoffs={handoffs} />
-        <p className="fig-caption">
-          <CaptionMore lead={<>Where each assembly serves (the band) and has data (the hairline); a press opens it.</>}>
-            The assemblies stand in the order they serve releases; the assembly that serves a release is the one whose
-            annotation counts there. Each is named by Ensembl&apos;s name; its row opens its key in IDTrack&apos;s
-            organism table, the releases it serves and holds, the change from the assembly before it and its external
-            databases. A diamond marks a change of assembly: filled where Ensembl publishes a mapping of the two
-            assemblies, through which IDTrack compares the places of genes across the change; open where it publishes
-            none. An identifier exists at a release only on the assembly that serves it; an identifier of an earlier
-            assembly converts to the gene of the assembly that serves the target release, through Ensembl&apos;s history
-            across the assembly change (
-            <a href={docsPage("concepts.html#concept-releases-assemblies")}>IDTrack&apos;s documentation</a>). Where
-            Ensembl&apos;s history ends, a bridge between two genes compares their places across a change only where
-            Ensembl publishes a mapping of the two assemblies; in IDTrack&apos;s words:{" "}
-            <Prose text={docs.assemblyMapping.lead} />{" "}
-            <a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>
-          </CaptionMore>
-        </p>
+      <section className="organism-figure" aria-label="Releases and assemblies">
+        <Plate
+          claim="Where each assembly serves (the band) and holds data (the hairline)."
+          request={`GET /api/v1/organisms/${d.organism}`}
+          more={
+            <>
+              The assemblies stand in the order they serve releases; the assembly that serves a release is the one whose
+              annotation counts there. Each is named by Ensembl&apos;s name; its name under the figure opens its key in
+              IDTrack&apos;s organism table, the releases it serves and holds, the change from the assembly before it
+              and its external databases. A diamond marks a change of assembly: filled where Ensembl publishes a mapping
+              of the two assemblies, through which IDTrack compares the places of genes across the change; open where it
+              publishes none. An identifier exists at a release only on the assembly that serves it; an identifier of an
+              earlier assembly converts to the gene of the assembly that serves the target release, through
+              Ensembl&apos;s history across the assembly change (
+              <a href={docsPage("concepts.html#concept-releases-assemblies")}>IDTrack&apos;s documentation</a>). Where
+              Ensembl&apos;s history ends, a bridge between two genes compares their places across a change only where
+              Ensembl publishes a mapping of the two assemblies; in IDTrack&apos;s words:{" "}
+              <Prose text={docs.assemblyMapping.lead} />{" "}
+              <a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>
+            </>
+          }
+          keyExtra={<AssemblyLegend />}
+        >
+          <OrganismAssemblies description={d} assemblies={assemblies} handoffs={handoffs} />
+        </Plate>
+        <AssemblyNames description={d} assemblies={assemblies} handoffs={handoffs} />
       </section>
 
       <Tabs
@@ -1156,26 +1106,25 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
             label: "Composition",
             panel: () => (
               <section className="explore-panel" aria-labelledby="composition">
-                {/* Its endpoint is the figure's above, on the same screen: said once there, and in the caption. */}
                 <PanelHead id="composition" level={3} title="Composition of the graph" />
-                <CountsFigure counts={d.counts} />
-                <p className="fig-caption">
-                  <CaptionMore
-                    lead={
-                      <>
-                        The counts of the build, as the graph file records them, largest first, each on a logarithmic
-                        axis beside its exact value.
-                      </>
-                    }
-                  >
-                    The counts are <span className="mono">counts</span> of the file, by IDTrack&apos;s names, from{" "}
-                    <span className="mono">GET /api/v1/organisms/{d.organism}</span>. Under the figure, what IDTrack
-                    says the counted things are: its page of concepts for the nodes and the two kinds of edge (
-                    <a href={docs.counts.concepts}>The graph</a>), the description its code gives of the part of the
-                    graph of the same name for the others (<a href={docs.counts.source}>where the build counts them</a>
-                    ); a count it says no more of is said to be named only.
-                  </CaptionMore>
-                </p>
+                <Plate
+                  claim="The counts of the build, as the graph file records them, largest first."
+                  request={`GET /api/v1/organisms/${d.organism}`}
+                  more={
+                    <>
+                      Each count on a logarithmic axis beside its exact value. The counts are{" "}
+                      <span className="mono">counts</span> of the file, by IDTrack&apos;s names, from{" "}
+                      <span className="mono">GET /api/v1/organisms/{d.organism}</span>. Under the figure, what IDTrack
+                      says the counted things are: its page of concepts for the nodes and the two kinds of edge (
+                      <a href={docs.counts.concepts}>The graph</a>), the description its code gives of the part of the
+                      graph of the same name for the others (
+                      <a href={docs.counts.source}>where the build counts them</a>
+                      ); a count it says no more of is said to be named only.
+                    </>
+                  }
+                >
+                  <CountsFigure counts={d.counts} />
+                </Plate>
               </section>
             ),
           },
@@ -1271,69 +1220,69 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
   const phone = usePhone();
   return (
     <section className="explore-panel build-panel" aria-labelledby="build">
-      <PanelHead
-        id="build"
-        level={3}
-        title="The graph and its build"
-        source={[`/api/v1/organisms/${d.organism}`, "/api/v1/version"]}
-      />
-      <dl className="readouts">
-        <Readout label="Content digest">
-          {d.content_digest ? (
-            <HoverCard
-              hover={false}
-              className="digest"
-              triggerClassName="digest__short mono"
-              label={`Content digest ${d.content_digest.slice(0, 12)}…: the whole digest`}
-              trigger={<>{d.content_digest.slice(0, 12)}…</>}
-            >
-              <p className="digest__whole">
-                <Mono>{d.content_digest}</Mono>
-              </p>
-              <p className="small muted">It names the graph: two files of the same content digest answer alike.</p>
-              <CopyButton text={d.content_digest} what="content digest" />
-            </HoverCard>
-          ) : (
-            <Absent meaning="Not recorded in the graph file" />
-          )}
-        </Readout>
-        <Readout label="Built">
-          {d.build_date ? <Mono>{d.build_date}</Mono> : <Absent meaning="Not recorded in the graph file" />}
-        </Readout>
-        <Readout label="Built by IDTrack" wide>
-          {d.package_commit ? (
-            <>
-              commit <Mono>{d.package_commit}</Mono>
-            </>
-          ) : (
-            <span className="muted">commit not recorded</span>
-          )}
-          {d.package_version ? (
-            <span className="readout__sub">
-              <VersionWords text={d.package_version} />
-            </span>
+      <PanelHead id="build" level={3} title="The graph and its build" />
+      <Plate
+        claim="The graph file this server loaded, and what it records of its build."
+        request={`GET /api/v1/organisms/${d.organism} · GET /api/v1/version`}
+      >
+        <dl className="readouts">
+          <Readout label="Content digest">
+            {d.content_digest ? (
+              <HoverCard
+                hover={false}
+                className="digest"
+                triggerClassName="digest__short mono"
+                label={`Content digest ${d.content_digest.slice(0, 12)}…: the whole digest`}
+                trigger={<>{d.content_digest.slice(0, 12)}…</>}
+              >
+                <p className="digest__whole">
+                  <Mono>{d.content_digest}</Mono>
+                </p>
+                <p className="small muted">It names the graph: two files of the same content digest answer alike.</p>
+                <CopyButton text={d.content_digest} what="content digest" />
+              </HoverCard>
+            ) : (
+              <Absent meaning="Not recorded in the graph file" />
+            )}
+          </Readout>
+          <Readout label="Built">
+            {d.build_date ? <Mono>{d.build_date}</Mono> : <Absent meaning="Not recorded in the graph file" />}
+          </Readout>
+          <Readout label="Built by IDTrack" wide>
+            {d.package_commit ? (
+              <>
+                commit <Mono>{d.package_commit}</Mono>
+              </>
+            ) : (
+              <span className="muted">commit not recorded</span>
+            )}
+            {d.package_version ? (
+              <span className="readout__sub">
+                <VersionWords text={d.package_version} />
+              </span>
+            ) : null}
+          </Readout>
+          <Readout label="File format">
+            {d.format_version === null ? (
+              <Absent meaning="A graph made in memory, not read from a file" />
+            ) : (
+              <Mono>{d.format_version}</Mono>
+            )}
+          </Readout>
+          <Readout label="Ensembl forms">{d.forms.join(", ")}</Readout>
+          {file ? (
+            <Readout label="Size">
+              <Mono>{groupedInteger(file.file.size)}</Mono> bytes{" "}
+              <span className="muted">({byteSize(file.file.size)})</span>
+            </Readout>
           ) : null}
-        </Readout>
-        <Readout label="File format">
-          {d.format_version === null ? (
-            <Absent meaning="A graph made in memory, not read from a file" />
-          ) : (
-            <Mono>{d.format_version}</Mono>
-          )}
-        </Readout>
-        <Readout label="Ensembl forms">{d.forms.join(", ")}</Readout>
-        {file ? (
-          <Readout label="Size">
-            <Mono>{groupedInteger(file.file.size)}</Mono> bytes{" "}
-            <span className="muted">({byteSize(file.file.size)})</span>
-          </Readout>
-        ) : null}
-        {file && !phone ? (
-          <Readout label="File" wide>
-            <GraphFile file={file} />
-          </Readout>
-        ) : null}
-      </dl>
+          {file && !phone ? (
+            <Readout label="File" wide>
+              <GraphFile file={file} />
+            </Readout>
+          ) : null}
+        </dl>
+      </Plate>
       <div className="build-panel__rows">
         {file ? <GraphDownload file={file} /> : null}
         {phone ? (

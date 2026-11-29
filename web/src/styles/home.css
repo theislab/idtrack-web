@@ -17,21 +17,13 @@
   margin-bottom: var(--space-4);
 }
 
-.home-section-head__aside {
-  margin-left: auto;
-  color: var(--ink-3);
-  font-size: var(--text-xs);
-}
-
-.home-section-head__aside .mono {
-  color: var(--ink-2);
-}
-
 /* ---- a: the figure ------------------------------------------------------------------------------------------- */
 
+/* One journey up close: a heading, the answer's cautions, then the plate on the bare paper, from the column's edge. */
 .hero-figure {
+  --fig-ground: var(--paper);
+
   margin: 0;
-  padding: var(--space-5) var(--space-5) var(--space-4);
 }
 
 .hero-figure__head {
@@ -78,10 +70,6 @@
   content: " →";
 }
 
-.hero-figure .hero-figure__plot {
-  --cover: var(--surface);
-}
-
 .hero-figure__plot {
   position: relative;
   width: 100%;
@@ -93,50 +81,12 @@
   overflow: visible;
 }
 
-.hero-figure .fig-caption {
-  min-height: 6.4em;
-}
-
-/* ---- b: the facts -------------------------------------------------------------------------------------------- */
-
-/* The sums: one line of figures over a hairline, each number before its few words; no tiles, no boxes. */
-.facts {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-6);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line);
-}
-
-.fact {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.facts .fact__value {
-  order: -1;
-  margin: 0;
-  font-size: var(--text-lg);
-  font-size-adjust: none;
-  font-weight: var(--weight-regular);
-  letter-spacing: -0.01em;
-  color: var(--ink-1);
-  line-height: 1.25;
-  white-space: nowrap;
-}
+/* ---- b: the facts (a list's head reads its label's type) -------------------------------------------------- */
 
 .fact__label {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-.facts__caption {
-  margin-top: var(--space-3);
 }
 
 /* ---- d: the cases --------------------------------------------------------------------------------------------- */
@@ -170,7 +120,7 @@
 }
 
 /* The sketch stands at the card's top; the kind's name 16 px under its axis, on one line in every card of a row. */
-.case > .case-sketch {
+.case > .case__drawing {
   margin-bottom: var(--space-2);
 }
 
@@ -280,112 +230,44 @@
   content: " →";
 }
 
-.case-sketch {
+/* A card's drawing: its answer's thread in miniature on the sheet's one axis of releases (the same box in every card,
+   so the sketches of a row share one baseline), a hairline of that axis under it. */
+.case__drawing {
   position: relative;
   width: 100%;
   min-width: 0;
-  margin-bottom: var(--space-1);
 }
 
-.case-sketch__svg {
+.case__drawing .sketch {
   display: block;
 }
 
-.case-sketch__weak .fig-gene,
-.case-sketch__branch {
-  opacity: 0.55;
+.case__rule {
+  display: block;
+  overflow: visible;
 }
 
-.case-sketch__branch {
-  stroke: var(--ink-2);
-  stroke-width: 1;
-}
-
-.case-sketch__end--weak {
-  fill: var(--surface);
-  stroke: var(--ink-2);
+.case__rule line {
+  stroke: var(--line-strong);
   stroke-width: var(--thread-1);
 }
 
-.case-sketch__empty {
-  fill: var(--surface);
+/* A gene that answers nothing: its life in the sketch's ink, a cap at its last release, a dotted wait (`jr-wait`) and
+   an empty square at the release asked. */
+.case-life__thread {
+  stroke: var(--sketch-ink);
+}
+
+.case-life__cap {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.case-life__empty {
+  fill: var(--paper);
   stroke: var(--ink-3);
   stroke-width: var(--thread-1);
   stroke-dasharray: 2 1.5;
-}
-
-.case-sketch__refused line {
-  stroke: var(--ink-2);
-  stroke-width: var(--thread-2);
-}
-
-/* The best path's change of stable id: a step from one lane to the next. */
-.case-sketch__stair {
-  stroke: var(--ink-2);
-  stroke-width: 1;
-}
-
-.case-sketch__cap {
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-2);
-}
-
-.case-sketch__stop {
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-2);
-}
-
-.case-sketch__gene {
-  fill: var(--fig-ground);
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-2);
-}
-
-/* A name with another meaning: the releases at which it names the answer's gene (ink), and, pale with an outline that
-   keeps 3:1, those at which it meant another gene. */
-.case-sketch__meant {
-  fill: var(--ink-1);
-}
-
-.case-sketch__other {
-  fill: color-mix(in srgb, var(--ink-3) 35%, var(--fig-ground));
-  stroke: var(--ink-3);
-  stroke-width: 1;
-}
-
-/* The words above a lane: the releases, then the gene. */
-.case-sketch__words {
-  fill: var(--ink-2);
-}
-
-.case-sketch__words--strong {
-  fill: var(--ink-1);
-}
-
-.case-sketch__more {
-  fill: var(--ink-3);
-}
-
-.case-key {
-  list-style: none;
-  margin: var(--space-1) 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2) var(--space-4);
-  font-size: var(--text-xs);
-  color: var(--ink-2);
-  line-height: 1.4;
-}
-
-.case-key li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.case-key .fig-swatch {
-  flex: none;
 }
 
 .case__title {
@@ -451,25 +333,16 @@
   min-height: 24px;
 }
 
-/* Forced colours: the marks of a sketch keep their shapes apart in the system's colours (the other meaning's lane an
-   outline with a gap from the ink lane, the stop and cap of a life in text colour). */
+/* Forced colours: a life's cap and its empty answer in the system's colours. */
 @media (forced-colors: active) {
-  .case-sketch__meant,
-  .case-sketch__words,
-  .case-sketch__words--strong,
-  .case-sketch__more {
-    fill: CanvasText;
-  }
-
-  .case-sketch__other {
-    fill: Canvas;
+  .case-life__thread,
+  .case-life__cap,
+  .case__rule line {
     stroke: CanvasText;
-    stroke-dasharray: 2 1.5;
   }
 
-  .case-sketch__stair,
-  .case-sketch__cap,
-  .case-sketch__stop {
+  .case-life__empty {
+    fill: Canvas;
     stroke: CanvasText;
   }
 }
@@ -488,10 +361,6 @@
     grid-auto-rows: auto;
   }
 
-  .hero-figure {
-    padding: var(--space-4) var(--space-3) var(--space-3);
-  }
-
   .hero-figure__head {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -506,11 +375,6 @@
 
   .hero-figure__head--plain .hero-figure__open {
     grid-column: 1;
-  }
-
-  .home-section-head__aside {
-    margin-left: 0;
-    flex-basis: 100%;
   }
 }
 
@@ -763,7 +627,27 @@
 }
 
 .journeys__svg.is-isolating .jr-row:not(.is-active) {
-  opacity: 0.16;
+  opacity: 0.45;
+}
+
+/* The journey lifted: its walk drawn over its row in full ink, the line the pen runs along once. */
+.jr-pen {
+  pointer-events: none;
+}
+
+.jr-pen__path {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A journey pressed: a copy of its row over the figure carries it into the answer's drawing (the view transition). */
+.journeys__lent {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
 }
 
 .journeys__svg.is-isolating .jr-names > g:not(.is-active) text,
@@ -795,20 +679,16 @@
   .jr-fork,
   .jr-event__tick,
   .jr-event__leader,
-  .jr-event__guide,
-  .case-sketch__branch,
-  .case-sketch__refused line {
-    stroke: CanvasText;
-  }
-
-  .case-sketch__empty,
-  .case-sketch__end--weak {
-    fill: Canvas;
+  .jr-event__guide {
     stroke: CanvasText;
   }
 
   .journeys__svg.is-isolating .jr-row:not(.is-active) {
-    opacity: 0.4;
+    opacity: 0.45;
+  }
+
+  .jr-pen__path {
+    stroke: CanvasText;
   }
 
   .jr-sets__name,
@@ -851,49 +731,55 @@
   fill: var(--ink-1);
 }
 
-.replay__veil {
-  fill: var(--fig-ground, var(--surface));
-  opacity: 0.78;
+/* The walk drawn over the journey up close by the pen (components/explore/HistoryFigure.tsx): the path followed in
+   full ink and its knots in their hues; while the pen draws or the replay stands at a step, the path beneath is in
+   the context's ink, so the steps walked are ink and those ahead the context's. */
+.hist-walk {
+  pointer-events: none;
 }
 
-.replay__cursor {
-  stroke: var(--ink-1);
-  stroke-width: 1;
-}
-
-.replay__ring {
+.hist-walk__thread {
   fill: none;
   stroke: var(--ink-1);
-  stroke-width: 1.5;
+  stroke-width: var(--thread-3);
+  stroke-linejoin: round;
 }
 
-/* The cursor, its ring and the veil move as one group along the time axis; between lanes the ring stands at once. */
-.replay__marks {
-  transition: transform 300ms var(--ease-in-out);
+.hist-walk__thread--bridge {
+  stroke: var(--hue-external);
+  stroke-width: var(--thread-2);
+  stroke-dasharray: 3 2;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .replay__marks {
-    transition: none;
-  }
+.hist-walk .is-ahead {
+  visibility: hidden;
+}
+
+.hero-figure__svg.is-walking .fig-path .fig-gene,
+.hero-figure__svg.is-walking .fig-path .fig-gene__thread,
+.hero-figure__svg.is-walking .fig-path .fig-link,
+.hero-figure__svg.is-walking .fig-path .fig-cross,
+.hero-figure__svg.is-walking .fig-path .jr-fork {
+  stroke: var(--thread-context);
+}
+
+.hero-figure__svg.is-walking .fig-path .fig-glyph {
+  --hue: var(--thread-context);
 }
 
 @media (forced-colors: active) {
-  .replay__veil {
-    fill: Canvas;
-  }
-
-  .replay__cursor,
-  .replay__ring {
-    stroke: Highlight;
-  }
-
-  .fig-product__line {
+  .fig-product__line,
+  .hist-walk__thread {
     stroke: CanvasText;
   }
 
   .fig-product__end {
     fill: CanvasText;
+  }
+
+  .hero-figure__svg.is-walking .fig-path .fig-gene,
+  .hero-figure__svg.is-walking .fig-path .fig-gene__thread {
+    stroke: GrayText;
   }
 }
 

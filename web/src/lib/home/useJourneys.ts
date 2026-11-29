@@ -267,6 +267,34 @@ export function setWords(
   return `${what} ${from} → ${backward ? "back to " : ""}${db} at ${to}`;
 }
 
+type SetParameters = { from: number | null; to: number | null; db: string | null };
+
+/** What sets one set apart from the others of its figure, in at most four words, the label drawn over its rows (its
+ *  whole wording, `setWords`, is in the key and in each of its journeys' notes): read in another database ("from
+ *  another database", "from 2 other databases"), else the way it walks and where to ("back to 48", "forward to
+ *  115"). Where two sets of the figure would read alike, each says the releases it joins instead ("from 64 to 115",
+ *  "inferred release to 115" where the release read is the one IDTrack infers). */
+export function setLabels(
+  sets: readonly { set: SetParameters; reading: SetReading; back: boolean }[],
+  snapshot: number,
+): string[] {
+  const to = (s: SetParameters) => s.to ?? snapshot;
+  const backward = (s: SetParameters, back: boolean) => back || (s.from !== null && to(s) < s.from);
+  const first = sets.map(({ set, reading, back }) => {
+    const n = reading.databases.length;
+    if (n && !reading.mixed) return n === 1 ? "from another database" : `from ${String(n)} other databases`;
+    return `${backward(set, back) ? "back" : "forward"} to ${String(to(set))}`;
+  });
+  return first.map((label, i) => {
+    if (first.indexOf(label) === first.lastIndexOf(label)) return label;
+    const set = sets[i]?.set;
+    if (!set) return label;
+    return set.from === null
+      ? `inferred release to ${String(to(set))}`
+      : `from ${String(set.from)} to ${String(to(set))}`;
+  });
+}
+
 /** A set's parameters with the databases named (the key's words of each set): "HGNC Symbol and NCBI gene at 50 →
  *  HGNC Symbol at 115", "or" between them where each journey is read in only some of them. */
 export function setDatabases(

@@ -1,13 +1,14 @@
 // Explore's stories against the real server: nothing the reader sees moves while the stories load (the layout shifts
-// summed, as the browser reports them); every case is a small figure as tall as what it draws, the cards standing on
-// rows of one height whose kinds' names share a line, its concept in its hover card, the key (a hover card over the
-// gallery) drawing every mark it names; the replay of the journey up close writes each step as a sentence, then its
-// ids, Ensembl's score and the product of the scores so far, and ends on the candidate's score as the api gives it.
+// summed, as the browser reports them); the cases are a specimen sheet, each its answer's thread in miniature in a box
+// of one height (one baseline a row), the kinds' names on one line, every caution of its answer in view, its concept
+// in its hover card, the sheet's key (the plate's Key) drawing every mark it names; the replay of the journey up close
+// walks the pen step by step, the steps walked in ink and those ahead left to the context's, nothing drawn outside
+// the plot, writes each step as a sentence, then its ids, Ensembl's score and the product of the scores so far, and
+// ends on the candidate's score as the api gives it.
 import { expect, test, type Page } from "@playwright/test";
 import type { ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
 import { storiesOf } from "../src/lib/explore/gallery";
-import { sketchLayout } from "../src/lib/explore/sketch";
 import { pythonFloat } from "../src/lib/numbers";
 import { data, expectAccessible, shot } from "./helpers";
 
@@ -41,7 +42,7 @@ test("Explore: nothing in view moves while the stories load", async ({ page }) =
   expect(cls).toBeLessThan(0.05);
 });
 
-test("Explore: every case is a small figure as tall as what it draws, the key draws its marks", async ({
+test("Explore: the cases are a specimen sheet: one sketch a card on one baseline a row, every caution in view", async ({
   page,
 }, info) => {
   const showcase = await showcaseOf(page, data.organism);
@@ -50,20 +51,19 @@ test("Explore: every case is a small figure as tall as what it draws, the key dr
   await page.goto(`/organisms?organism=${data.organism}`);
   const cards = page.locator(".case");
   await expect(cards).toHaveCount(cases.length);
-  await expect(page.locator(".case-sketch svg")).toHaveCount(cases.length);
-  // Every sketch stands in the room of the gallery's tallest, its release axis on that room's foot (one baseline).
+  // Each card one drawing (its answer's sketch, or the life of a gene that answers nothing), every one of one height.
+  await expect(page.locator(".case__drawing > svg.sketch")).toHaveCount(cases.length);
   const heights = await page
-    .locator(".case-sketch svg")
+    .locator(".case__drawing > svg.sketch")
     .evaluateAll((svgs) => svgs.map((s) => Number(s.getAttribute("height"))));
-  const room = Math.max(...cases.map((c) => (c.result ? sketchLayout(c.result).height : 0)));
-  expect(heights).toEqual(cases.map(() => room));
-  // The cards stand on rows of one height: the cards of a row start and end together, and their kinds' names share
-  // one line.
-  const rows = await page.locator(".case").evaluateAll((els) =>
+  expect(new Set(heights).size).toBe(1);
+  // The cards of a row start and end together; their sketches share one baseline and their kinds' names one line.
+  const rows = await cards.evaluateAll((els) =>
     els.map((e) => {
       const r = e.getBoundingClientRect();
       const t = e.querySelector(".case__title")?.getBoundingClientRect();
-      return [Math.round(r.top), Math.round(r.bottom), Math.round(t?.top ?? 0)];
+      const d = e.querySelector(".case__drawing > svg")?.getBoundingClientRect();
+      return [Math.round(r.top), Math.round(r.bottom), Math.round(t?.top ?? 0), Math.round(d?.bottom ?? 0)];
     }),
   );
   const byRow = new Map<number, number[][]>();
@@ -71,62 +71,37 @@ test("Explore: every case is a small figure as tall as what it draws, the key dr
   for (const row of byRow.values()) {
     expect(new Set(row.map((b) => b[1])).size).toBe(1);
     expect(new Set(row.map((b) => b[2])).size).toBe(1);
+    expect(new Set(row.map((b) => b[3])).size).toBe(1);
+  }
+  // No frame: a card is no box.
+  const framed = await cards.evaluateAll(
+    (els) =>
+      els.filter((e) => {
+        const st = getComputedStyle(e);
+        return st.borderTopWidth !== "0px" || st.boxShadow !== "none" || st.backgroundColor !== "rgba(0, 0, 0, 0)";
+      }).length,
+  );
+  expect(framed).toBe(0);
+  // Every caution of each card's answer stands on the card, none folded.
+  for (const [i, c] of cases.entries()) {
+    const cautions = (c.result?.cautions ?? []).filter((x) => x.tone !== "note");
+    await expect(cards.nth(i).locator(".case__evidence .evidence__mark--caution")).toHaveCount(cautions.length);
   }
   // A card is its sketch, its kind and one line; its concept is one gesture away, in its hover card.
   const first = cards.first();
   await expect(first.locator(".case__line")).toContainText(cases[0]?.query.identifier ?? "-");
   await expect(first.locator(".case__concept")).toHaveCount(0);
   await first.getByRole("button", { name: /^About this case/ }).click();
-  // The hover card is drawn over the page, named by its trigger.
   await expect(page.getByRole("region", { name: /^About this case/ }).locator(".case__concept")).toBeVisible();
   await page.keyboard.press("Escape");
-  // Every text of a sketch inside its drawing.
-  const outside = await page.locator(".case-sketch svg").evaluateAll((svgs) =>
-    svgs.flatMap((svg) => {
-      const b = svg.getBoundingClientRect();
-      return [...svg.querySelectorAll("text")]
-        .map((t) => ({ t: t.textContent, r: t.getBoundingClientRect() }))
-        .filter(
-          ({ r }) =>
-            r.width > 0 &&
-            (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1),
-        )
-        .map(({ t }) => t);
-    }),
-  );
-  expect(outside).toEqual([]);
-  // The hairlines that open from the overview to the view pass at least 4 px from every text of the sketch.
-  const near = await page.locator(".case-sketch svg").evaluateAll((svgs) =>
-    svgs.flatMap((svg) => {
-      const texts = [...svg.querySelectorAll("text")].map((t) => t.getBoundingClientRect());
-      return [...svg.querySelectorAll(".case-sketch__zoom")].flatMap((line) => {
-        const r = line.getBoundingClientRect();
-        const points = [...(line as SVGPolylineElement).points];
-        const box = svg.getBoundingClientRect();
-        const hits: string[] = [];
-        for (let p = 1; p < points.length; p++) {
-          const from = points[p - 1];
-          const to = points[p];
-          if (!from || !to) continue;
-          for (let k = 0; k <= 40; k++) {
-            const x = box.left + from.x + (to.x - from.x) * (k / 40);
-            const y = box.top + from.y + (to.y - from.y) * (k / 40);
-            for (const t of texts)
-              if (x > t.left - 4 && x < t.right + 4 && y > t.top - 4 && y < t.bottom + 4)
-                hits.push(`${Math.round(x)},${Math.round(y)} near text at ${Math.round(t.left)}`);
-          }
-        }
-        return r.width >= 0 ? hits.slice(0, 1) : [];
-      });
-    }),
-  );
-  expect(near).toEqual([]);
-  // The key, in a hover card over the gallery: each mark beside its word, and no reference to another figure.
-  await page.getByRole("button", { name: "Key: reading the sketches" }).click();
-  const key = page.locator(".cases-key .hovercard__card");
-  await expect(key.locator(".case-key li")).not.toHaveCount(0);
-  expect(await key.locator(".case-key li").count()).toBe(await key.locator(".case-key li svg").count());
-  await expect(key).not.toContainText("figure a");
+  // The sheet is one plate, its signature line the request it was drawn from; its Key each mark beside its word.
+  const plate = page.locator(".home-cases figure.plate");
+  await expect(plate.locator(".plate__request")).toHaveText(`GET /api/v1/organisms/${data.organism}/showcase`);
+  await plate.getByRole("button", { name: "Key" }).click();
+  const key = plate.locator(".plate-key .hovercard__card");
+  await expect(key.locator(".fig-legend li")).not.toHaveCount(0);
+  expect(await key.locator(".fig-legend li").count()).toBe(await key.locator(".fig-legend li svg").count());
+  await page.keyboard.press("Escape");
   await expectAccessible(page);
   await shot(page, info, "45-explore-cases");
 });
@@ -147,8 +122,16 @@ test("Explore: the replay writes the product of the scores so far and ends on th
   const next = page.getByRole("button", { name: "Next step" });
   const readout = page.locator(".replay__readout");
   let scored = false;
+  let at = 0;
+  // The steps walked are drawn in ink, those ahead are left to the path in the context's ink beneath.
+  const walk = page.locator(".hist-walk__thread");
+  const total = await walk.count();
+  await expect(page.locator(".hero-figure__svg.is-walking")).toHaveCount(1);
+  await expect(page.locator(".hist-walk__thread:not(.is-ahead)")).toHaveCount(1);
   while (await next.isEnabled()) {
     await next.click();
+    at += 1;
+    await expect(page.locator(".hist-walk__thread:not(.is-ahead)")).toHaveCount(Math.min(total, at + 1));
     // A sentence first, then the step's ids and values.
     // (the last press reaches the answer, said in its own sentence)
     await expect(readout.locator(".replay__words")).toContainText(/^(Step \d+ of \d+\. |The answer at release \d+)/);
@@ -169,4 +152,33 @@ test("Explore: the replay writes the product of the scores so far and ends on th
     await cut.click();
     await expect(page.locator(".replay__exact .hovercard__card")).toContainText(score);
   } else await expect(readout.locator(".replay__values")).toContainText(score);
+});
+
+test("Explore: the replay is the pen alone, at the step in hand, and draws nothing outside the plot", async ({
+  page,
+}) => {
+  const showcase = await showcaseOf(page, data.organism);
+  const lineage = showcase.cases.find((c) => c.kind === "lineage" && c.result);
+  test.skip(!lineage?.result, "the server's showcase holds no journey up close for this graph");
+  await page.goto(`/organisms?organism=${data.organism}`);
+  const play = page.getByRole("button", { name: "Replay the path" });
+  await play.scrollIntoViewIfNeeded();
+  await play.click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  const next = page.getByRole("button", { name: "Next step" });
+  for (let i = 0; i < 3 && (await next.isEnabled()); i++) await next.click();
+  await page.waitForTimeout(1800);
+  // One mark: no veil, no cursor, no ring.
+  await expect(page.locator(".replay__veil, .replay__cursor, .replay__ring")).toHaveCount(0);
+  const outside = await page.locator(".hero-figure__svg").evaluate((svg) => {
+    const box = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll(".hist-walk *")]
+      .map((e) => ({ e, r: e.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 0 || r.height > 0)
+      .filter(
+        ({ r }) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1,
+      )
+      .map(({ e }) => e.getAttribute("class") ?? e.tagName);
+  });
+  expect(outside).toEqual([]);
 });

@@ -1,61 +1,73 @@
-// What this server holds, summed from its graphs as /organisms describes them: the graphs, the releases they span,
-// their assemblies, and the counts of their builds (identifiers, steps of Ensembl's id history, links to other
-// databases: IDTrack's nodes, history edges and cross-reference edges, each said as what IDTrack counts, its markers
-// of an id's creation and retirement included), with the external databases. One line of figures over a hairline,
-// each number with a few words of what it counts; the caption under it names the endpoint, and one hover card ("How
-// each is summed") says what each counts in full and the field it is summed from.
-import { useId } from "react";
+// What this server holds, in one sentence summed from its graphs as /organisms describes them: how many graphs, over
+// which Ensembl releases, how many identifiers and history edges (IDTrack's nodes and history edges, the history's
+// markers of an id's creation and retirement among them). "All counts" is one hover card with every sum (the graphs,
+// the releases, the assemblies, the identifiers, the history edges, the links to other databases, the external
+// databases), each with what it counts in full and the field it is summed from.
 import type { GraphDescription } from "../../api/types";
 import { facts } from "../../lib/explore/facts";
+import { releasesOf } from "../../lib/home/links";
+import { groupedInteger, releaseRanges } from "../../lib/numbers";
 import { HoverCard } from "../v2/HoverCard";
 
-/** A field's words with its dotted names in the monospaced face. */
-function Source({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(\b[a-z_]+(?:\.[a-z_]+)?\b(?=,))/).map((part, k) =>
-        k % 2 ? (
-          <span key={k} className="mono">
-            {part}
-          </span>
-        ) : (
-          part
-        ),
-      )}
-    </>
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+/** A count of graphs at the head of a sentence: a word up to ten, else its digits. */
+function countWord(n: number): string {
+  return WORDS[n] ?? groupedInteger(n);
+}
+
+/** The releases the graphs hold, joined, as a sentence says them: "Ensembl 48 to 115", or its runs where it has gaps. */
+function releasesWords(graphs: readonly GraphDescription[]): string {
+  const releases = releasesOf(graphs);
+  const first = releases[0];
+  const last = releases[releases.length - 1];
+  if (first === undefined || last === undefined) return "no Ensembl release";
+  if (first === last) return `Ensembl ${String(first)}`;
+  const whole = releases.length === last - first + 1;
+  return whole ? `Ensembl ${String(first)} to ${String(last)}` : `Ensembl ${releaseRanges(releases)}`;
+}
+
+/** The sentence's parts, each from the api's answer: the graphs, their releases, and the identifiers and history
+ *  edges summed where every graph records them. */
+export function graphsSentence(graphs: readonly GraphDescription[]): string {
+  const n = graphs.length;
+  const list = facts(graphs);
+  const nodes = list.find((f) => f.key === "nodes");
+  const edges = list.find((f) => f.key === "history_edges");
+  const counts = [nodes ? `${nodes.value} identifiers` : null, edges ? `${edges.value} history edges` : null].filter(
+    (c): c is string => c !== null,
   );
+  const head = `${countWord(n)} graph${n === 1 ? "" : "s"} over ${releasesWords(graphs)}`;
+  return counts.length ? `${head}: ${counts.join(" and ")}.` : `${head}.`;
 }
 
 export function FactsStrip({ organisms }: { organisms: readonly GraphDescription[] }) {
-  const id = useId();
   if (!organisms.length) return null;
   const list = facts(organisms);
   return (
-    <section className="home-facts" aria-label="What this server holds">
-      <dl className="facts" aria-describedby={`${id}-caption`}>
-        {list.map((f) => (
-          <div key={f.key} className="fact">
-            <dt className="fact__label">{f.label}</dt>
-            <dd className="fact__value mono">{f.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="fig-caption facts__caption" id={`${id}-caption`}>
-        Summed from <span className="mono">GET /api/v1/organisms</span>.{" "}
-        <HoverCard className="facts__how" triggerClassName="caption-more__toggle" trigger="How each is summed">
-          <ul className="facts__sources">
-            {list.map((f) => (
-              <li key={f.key}>
-                <strong>{f.label}</strong>
-                {f.definition ? <span className="fact__definition"> · {f.definition}</span> : null}{" "}
+    <p className="graphs-sum">
+      <span className="graphs-sum__line">{graphsSentence(organisms)}</span>{" "}
+      <HoverCard className="graphs-sum__all" triggerClassName="caption-more__toggle" trigger="All counts">
+        <dl className="graphs-sum__list">
+          {list.map((f) => (
+            <div key={f.key} className="graphs-sum__fact">
+              <dt>
+                <span className="mono">{f.value}</span> {f.label}
+              </dt>
+              <dd>
+                {f.definition ? <span>{f.definition} </span> : null}
                 <span className="muted">
-                  (<Source text={f.source} />)
+                  (<span className="mono">{f.source.split(",")[0]}</span>
+                  {f.source.includes(",") ? `,${f.source.split(",").slice(1).join(",")}` : ""})
                 </span>
-              </li>
-            ))}
-          </ul>
-        </HoverCard>
-      </p>
-    </section>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="small muted">
+          Summed from <span className="mono">GET /api/v1/organisms</span>.
+        </p>
+      </HoverCard>
+    </p>
   );
 }
