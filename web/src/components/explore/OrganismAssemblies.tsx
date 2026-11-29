@@ -181,10 +181,10 @@ export function OrganismAssemblies({
         >
           {assemblies.map((a) => (
             <div key={a.assembly} className="astrips__facts">
-              <h4 className="astrips__facts-name">
+              <h3 className="astrips__facts-name">
                 {a.name ?? String(a.assembly)}
                 {a.assembly === d.primary_assembly ? <span className="tag">primary</span> : null}
-              </h4>
+              </h3>
               <AssemblyFacts a={a} handoff={handoffOf(a)} />
             </div>
           ))}

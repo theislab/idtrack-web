@@ -222,9 +222,9 @@ test("Explore: a graph whose history fails says so in its row, with a way to ask
   await expect(rows).toHaveCount(graphs.length);
   await expect(rows.first()).toContainText("could not be read");
   await expect(rows.first().getByRole("button", { name: "Try again" })).toBeVisible();
-  // Shares: every row on one axis, no row's own scale written.
+  // Shares: every row on one axis, said once above the rows.
   await page.getByRole("radio", { name: /^Share of the gene ids active/ }).click();
-  await expect(page.locator(".idh-rows__scale")).toHaveCount(0);
+  await expect(page.locator(".idh-rows__scale")).toHaveText(/^Every row on one axis: 0 to 100 %/);
   await expect(page.getByRole("radio", { name: /^Share of the gene ids active/ })).toHaveAttribute(
     "aria-checked",
     "true",
@@ -551,7 +551,8 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
   // At rest, no id is written on the rows; pointing at one names it.
   await expect(page.locator(".jr-names text")).toHaveCount(0);
   const drawn = await figure.locator(".jr-row").count();
-  await figure.locator(".jr-row").first().focus();
+  // The first row with an answer to draw (its name says the release read) is named on focus.
+  await figure.locator(".jr-row[aria-label*=', read at release ']").first().focus();
   await expect(page.locator(".jr-names text").first()).toBeVisible();
   // Its key is a hover card.
   await page.getByRole("button", { name: "Key: reading the journeys" }).click();
@@ -642,7 +643,7 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
   };
   const id = lineages.ids[0];
   if (id) {
-    await page.getByRole("searchbox", { name: "An id of this graph" }).fill(id.toLowerCase());
+    await page.getByRole("combobox", { name: "An id of this graph" }).fill(id.toLowerCase());
     await page.getByRole("button", { name: "Find" }).click();
     await expect(page.locator(".lineage-field__readout")).toContainText(id);
     // The id found is kept in the address, and its family lit over the veiled field.
@@ -650,8 +651,8 @@ test("Organism: the tabs start on the first screen; the lineage field moves by b
     await expect(page.locator(".lineage-field__veil")).toHaveCount(1);
     // A search that misses after a find says the id searched is not drawn, never the id found before.
     const missing = `${id.replace(/\.\d+$/, "")}0`;
-    await page.getByRole("searchbox", { name: "An id of this graph" }).fill(missing);
-    await page.getByRole("searchbox", { name: "An id of this graph" }).press("Enter");
+    await page.getByRole("combobox", { name: "An id of this graph" }).fill(missing);
+    await page.getByRole("combobox", { name: "An id of this graph" }).press("Enter");
     await expect(page.locator(".lineage-field__readout")).toContainText(`${missing} is not among`);
     await expect(page.locator(".lineage-field__readout")).not.toContainText("active at");
     await page.goto(`/organisms/${data.organism}?tab=history&id=${id}`);

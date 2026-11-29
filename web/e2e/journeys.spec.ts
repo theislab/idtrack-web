@@ -268,9 +268,16 @@ test("the journeys: no two rows drawn alike; a row of one shape counts its journ
 });
 
 test("the journeys: a set's words stay inside the figure under a reader's own text spacing (WCAG 1.4.12)", async ({
-  page,
+  browser,
+  baseURL,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  // The reader's own style sheet, as a browser extension applies it (the page's policy allows no inline style of its own).
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    bypassCSP: true,
+    ...(baseURL ? { baseURL } : {}),
+  });
+  const page = await context.newPage();
   await page.goto(`/organisms?organism=${data.organism}`);
   await figureDrawn(page);
   await page.addStyleTag({
@@ -288,4 +295,5 @@ test("the journeys: a set's words stay inside the figure under a reader's own te
       }),
     )
     .toBeLessThanOrEqual(0.5);
+  await context.close();
 });

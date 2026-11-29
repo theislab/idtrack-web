@@ -178,7 +178,9 @@ function AlikeList({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
-  close.current = onClose;
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
   // Escape closes the list and gives the focus back to its row; the focus leaving the list closes it.
   useEffect(() => {
     const element = ref.current;

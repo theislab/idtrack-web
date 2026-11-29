@@ -1484,9 +1484,13 @@
 
 /* ---- The History tab: the lineage field (components/explore/LineageField.tsx) or the counts ----------------------- */
 
+/* The History tab holds at least a screen under its tab list, so that an address that opens on it (the page brought
+   to the tab list) never shows the footer while the field is laid out. */
 .history-tab {
   display: grid;
+  align-content: start;
   gap: var(--space-5);
+  min-height: calc(100svh - var(--masthead-height));
   scroll-margin-top: calc(var(--masthead-height) + var(--space-4));
 }
 
