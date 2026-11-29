@@ -395,14 +395,14 @@ interface DrawingProps {
   database: string | null;
 }
 
-/** The focusable items in reading order (the path's own elements, its answers, then the relatives of its events), and
+/** The focusable items in reading order (the path's own elements, the relatives of its events, then its answers), and
  *  the keyboard and pointer state over them. */
 function useItems(
   layout: PathLayout,
   model: PathModel,
   names: AssemblyNames,
   toXY: (t: number, s: number) => [number, number],
-  fans: readonly PlacedFan[] = [],
+  fans: readonly PlacedFan[] = NO_FANS,
 ) {
   const vocabulary = useVocabulary();
   const items = useMemo(() => {
@@ -456,18 +456,7 @@ function useItems(
       }
       addNode(candidate.api.gene);
     }
-    for (const answer of layout.answers) {
-      const [x, y] = toXY(layout.answerT, answer.s);
-      const facts = candidateFacts(answer.candidate, model, vocabulary);
-      list.push({
-        key: `a:${answer.candidate.index}`,
-        x,
-        y,
-        title: candidateTitle(answer.candidate),
-        facts,
-        label: spoken(candidateTitle(answer.candidate), facts, ["Score", "Decided by"]),
-      });
-    }
+    // The relatives of the path's events, after the path's own elements; the answers last.
     for (const fan of fans)
       for (const thread of fan.threads) {
         const [x, y] = toXY(thread.at.t, thread.at.s);
@@ -485,6 +474,18 @@ function useItems(
           ),
         });
       }
+    for (const answer of layout.answers) {
+      const [x, y] = toXY(layout.answerT, answer.s);
+      const facts = candidateFacts(answer.candidate, model, vocabulary);
+      list.push({
+        key: `a:${answer.candidate.index}`,
+        x,
+        y,
+        title: candidateTitle(answer.candidate),
+        facts,
+        label: spoken(candidateTitle(answer.candidate), facts, ["Score", "Decided by"]),
+      });
+    }
     return list;
   }, [layout, model, names, toXY, vocabulary, fans]);
   return items;
@@ -1007,7 +1008,7 @@ function HorizontalPath({
   // stands at the end of its lane, at the release answered. Several candidates, or targets in another database, keep
   // the column, ranked.
   const only = model.candidates.length === 1 ? model.candidates[0] : undefined;
-  const columnless = only !== undefined && only.api.final_path.length === 0 && only.api.target === only.api.gene;
+  const columnless = only?.api.final_path.length === 0 && only.api.target === only.api.gene;
   const answerWidth = columnless ? 0 : Math.min(280, Math.max(200, width * 0.18));
   const metrics = HORIZONTAL_METRICS;
   // Room left of the plot for the identifier and the forms it is read through, which stand in a staircase before the
@@ -1045,7 +1046,7 @@ function HorizontalPath({
   const answerT = useMemo(() => {
     if (!columnless) return width - answerWidth;
     // The answer's mark: just past its gene's bar, on the side of the release answered.
-    const gene = only ? model.nodeById.get(only.api.gene) : undefined;
+    const gene = model.nodeById.get(only.api.gene);
     if (!gene) return width - 28;
     const half = Math.abs(scale(1) - scale(0.5));
     const back = model.result.to_release < (model.result.from_release ?? model.result.to_release);
@@ -1069,7 +1070,14 @@ function HorizontalPath({
   const height = plotBottom + BOTTOM;
   const toXY = useCallback((t: number, s: number): [number, number] => [t, s + TOP], []);
   const fans = useMemo(
-    () => (relatives ? placeFans(layout.edges, relatives, isStrong, scale, [r0, rN], laneIds(layout), false) : []),
+    () =>
+      relatives
+        ? placeFans(layout.edges, relatives, isStrong, scale, {
+            range: [r0, rN],
+            drawn: laneIds(layout),
+            vertical: false,
+          })
+        : [],
     [relatives, layout, isStrong, scale, r0, rN],
   );
   const items = useItems(layout, model, names, toXY, fans);
@@ -1190,7 +1198,6 @@ function HorizontalPath({
   // a gene of the same id on its lane (or under the lane's name) by its version.
   const laneTitles = useMemo(() => (gutter > 40 ? laneNames(layout) : new Map<number, string>()), [layout, gutter]);
   const labels = useMemo(() => pathLabels(layout, [left, plotR + 4], laneTitles), [layout, left, plotR, laneTitles]);
-
   const laneY = useMemo(() => {
     const map = new Map<number, number>();
     for (const place of layout.nodes.values()) {
@@ -1202,6 +1209,26 @@ function HorizontalPath({
     const [laneText = "0", offset = "a0"] = row.split(":");
     return (laneY.get(Number(laneText)) ?? 0) + (ROW_OFFSET[offset] ?? 0) + TOP;
   };
+  // Every label's box on the drawing (the genes' ids in their rows; the identifier's forms and the ids bridges pass
+  // through beside their marks, with the room their databases may take), for a tuft's count to keep clear of.
+  const labelBoxes = useMemo(() => {
+    const boxes: [number, number, number, number][] = [];
+    for (const label of labels.values()) {
+      const y = rowY(label.row);
+      const w = textWidth(label.text);
+      const x0 = label.anchor === "end" ? label.x - w : label.anchor === "middle" ? label.x - w / 2 : label.x;
+      boxes.push([x0 - 2, y - 9, x0 + w + 2, y + 3]);
+    }
+    for (const place of layout.nodes.values()) {
+      if (place.node.role === "gene" || place.node.role === "target") continue;
+      const [x, y] = toXY(place.t0, place.s);
+      const reach = textWidth(place.node.label) + (place.node.isQuery ? 260 : 16);
+      boxes.push([x - reach - 10, y - 8, x + reach + 10, y + 8]);
+    }
+    return boxes;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rowY follows laneY, read from the layout
+  }, [labels, layout, toXY, laneY]);
+
   const candidatesOfNode = useNodeCandidates(model);
 
   // The axis's labelled releases: every `step`-th, with light grid lines behind the drawing.
@@ -1373,6 +1400,7 @@ function HorizontalPath({
                 fans={fans}
                 relatives={relatives}
                 columnless={columnless}
+                avoid={labelBoxes}
               />
               {columnless ? (
                 <AnswerColumn
@@ -1691,6 +1719,8 @@ function VerticalPath({
   summaryId,
   revealKey: revealOf,
   lead,
+  relatives,
+  database,
 }: DrawingProps) {
   const releases = description.releases;
   const r0 = releases[0] ?? 0;
@@ -1770,9 +1800,21 @@ function VerticalPath({
   }, [model.steps]);
   const gutter = Math.max(trackX + (scored.length ? 58 : 4), left + layout.stackSize + countRoom + 4);
   const height = answerT + layout.answers.length * 4 + 40;
-  const items = useItems(layout, model, names, toXY);
+  const fans = useMemo(
+    () =>
+      relatives
+        ? placeFans(layout.edges, relatives, isStrong, scale, {
+            range: [a, b],
+            drawn: laneIds(layout),
+            vertical: true,
+          })
+        : [],
+    [relatives, layout, isStrong, scale, a, b],
+  );
+  const items = useItems(layout, model, names, toXY, fans);
   const keysOf = useMemo(() => nextKeys(model, true), [model]);
-  const focus = useFocus(items, tipId, keysOf);
+  const opens = useRelativeOpens(fans, model, description.organism, database);
+  const focus = useFocus(items, tipId, keysOf, opens);
   const shownItem = items.find((i) => i.key === focus.shown) ?? null;
   useStepShown(focus.shown, onStepShown);
   const bands = useMemo(() => assemblyBands(description), [description]);
@@ -1955,6 +1997,8 @@ function VerticalPath({
               range={[a, b]}
               vertical
               across={[0, drawWidth]}
+              fans={fans}
+              relatives={relatives}
             />
           </g>
           <PenTrack layout={layout} toXY={toXY} scale={(r) => scale(r)} vertical />
@@ -2083,6 +2127,8 @@ interface MarksProps {
   relatives?: ReadonlyMap<number, EventRelatives> | null;
   /** The answer has no column (its mark at its lane's end): no leader runs to a column. */
   columnless?: boolean;
+  /** The boxes of the drawing's labels, which a tuft's count keeps clear of. */
+  avoid?: readonly [number, number, number, number][];
 }
 
 /** Tell the step the drawing shows (pointed at or focused), and that none is shown when it goes. */
@@ -2242,6 +2288,10 @@ const FAN_CAP_PHONE = 4;
 /** How far along time a relative's thread leaves its knot before it runs level. */
 const FAN_REACH = 12;
 
+/** No fans and no label boxes (the defaults of the marks, one value each). */
+const NO_FANS: readonly PlacedFan[] = [];
+const NO_BOXES: readonly [number, number, number, number][] = [];
+
 /** The side of time a relative's thread leaves its knot toward: later releases for those passed to, earlier for those
  *  merged in. */
 const along = (side: Relative["side"]) => (side === "passed" ? 1 : -1);
@@ -2276,9 +2326,7 @@ function placeFans(
   relatives: ReadonlyMap<number, EventRelatives>,
   isStrong: (candidates: number[], best: boolean) => boolean,
   scale: (r: number) => number,
-  range: [number, number],
-  drawn: ReadonlySet<string>,
-  vertical: boolean,
+  { range, drawn, vertical }: { range: [number, number]; drawn: ReadonlySet<string>; vertical: boolean },
 ): PlacedFan[] {
   const pitch = vertical ? FAN_PITCH_PHONE : FAN_PITCH;
   const cap = vertical ? FAN_CAP_PHONE : FAN_CAP;
@@ -2359,24 +2407,32 @@ function RelativeFans({
   focus,
   toXY,
   swap,
+  avoid = NO_BOXES,
 }: {
   fans: readonly PlacedFan[];
   focus: ReturnType<typeof useFocus>;
   toXY: (t: number, s: number) => [number, number];
   swap: string;
+  /** The boxes of the drawing's labels (x0, y0, x1, y1): a tuft's count that would meet one is left out (its count
+   *  stays in its event's note and the words). */
+  avoid?: readonly [number, number, number, number][];
 }) {
   return (
     <g className="pv-relatives" {...penRole("context")}>
       {fans.map((fan) => (
-        <g key={fan.step}>
+        <g key={fan.step} data-fan={fan.step} data-on-drawing={fan.onDrawing}>
           {fan.threads.map((thread) => (
             <RelativeThread key={thread.key} thread={thread} focus={focus} toXY={toXY} swap={swap} />
           ))}
           {fan.tufts.map((tuft) => {
             const [x, y] = toXY(tuft.at.t, tuft.at.s);
             const dir = along(tuft.side);
+            const w = textWidth(`+${String(tuft.n)}`, 10);
+            const box: [number, number, number, number] =
+              dir > 0 ? [x + 4, y - 6, x + 8 + w, y + 6] : [x - 8 - w, y - 6, x - 4, y + 6];
+            const clear = !avoid.some((b) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3]);
             return (
-              <g key={tuft.side} className="pv-relatives__tuft" aria-hidden="true">
+              <g key={tuft.side} className="pv-relatives__tuft" data-n={tuft.n} aria-hidden="true">
                 <g transform={swap}>
                   {[-1.5, 0, 1.5].map((k) => (
                     <path
@@ -2385,14 +2441,16 @@ function RelativeFans({
                     />
                   ))}
                 </g>
-                <text
-                  className="pv-relatives__count"
-                  x={x + (dir > 0 ? 6 : -6)}
-                  y={y + 3.5}
-                  textAnchor={dir > 0 ? "start" : "end"}
-                >
-                  +{tuft.n}
-                </text>
+                {clear ? (
+                  <text
+                    className="pv-relatives__count"
+                    x={x + (dir > 0 ? 6 : -6)}
+                    y={y + 3.5}
+                    textAnchor={dir > 0 ? "start" : "end"}
+                  >
+                    +{tuft.n}
+                  </text>
+                ) : null}
               </g>
             );
           })}
@@ -2422,6 +2480,8 @@ function RelativeThread({
       className={`pv-relative pv-relative--${thread.relative.side} ${focus.shown === thread.key ? "pv-active" : ""}`}
       data-lit={lit ? "" : undefined}
       data-relative={id}
+      data-side={thread.relative.side}
+      data-active={thread.relative.active.map(([a, b]) => `${String(a)}-${String(b)}`).join(",")}
       onPointerEnter={() => {
         light(id);
       }}
@@ -2566,9 +2626,10 @@ function PathMarks({
   plot,
   lit = null,
   across,
-  fans = [],
+  fans = NO_FANS,
   relatives = null,
   columnless = false,
+  avoid = NO_BOXES,
 }: MarksProps) {
   const swap = vertical ? `translate(${toXY(0, 0)[0]},0) matrix(0,1,1,0,0,0)` : `translate(0,${toXY(0, 0)[1]})`;
   const candidatesOfNode = useNodeCandidates(model);
@@ -2628,7 +2689,7 @@ function PathMarks({
   return (
     <g className="pv-marks">
       {/* The other ids of the path's splits and merges, as threads over their lives, under every mark of the path. */}
-      <RelativeFans fans={fans} focus={focus} toXY={toXY} swap={swap} />
+      <RelativeFans fans={fans} focus={focus} toXY={toXY} swap={swap} avoid={avoid} />
       {/* Life of each gene (the releases it exists, from the api's `active`): a faint track with a cap where it ends. */}
       <g transform={swap} aria-hidden="true">
         {[...layout.nodes.values()]

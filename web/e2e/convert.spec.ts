@@ -1,5 +1,8 @@
 // Converting one identifier, and the path view with real data: what is drawn and read is what the api returned.
 import { expect, test } from "@playwright/test";
+import type { GraphDescription, ShowcaseResponse } from "../src/api/types";
+import { examplesOf } from "../src/lib/home/examples";
+import { sketchOf } from "../src/lib/path/sketch";
 import { apiConvertUrl, convertUrl, data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
 
 interface Step {
@@ -437,4 +440,117 @@ test("a link that names a target keeps it: the page starts at its top, and an ex
   const asked = new URL(page.url()).searchParams;
   expect(asked.get("db")).toBe(target.get("db"));
   if (target.get("to")) expect(asked.get("to")).toBe(target.get("to"));
+});
+
+test("the examples are one plate under the form: the showcase's most convoluted, each at its true releases on one rule", async ({
+  page,
+}, info) => {
+  const showcase = (await (
+    await page.request.get(`/api/v1/organisms/${data.organism}/showcase`)
+  ).json()) as ShowcaseResponse;
+  const graph = (await (await page.request.get(`/api/v1/organisms/${data.organism}`)).json()) as GraphDescription;
+  const examples = examplesOf(showcase, data.organism);
+  await page.goto(`/convert?organism=${data.organism}`);
+  const group = page.getByRole("group", { name: "Examples from this graph's showcase", exact: true });
+  if (!examples.length) {
+    await expect(group).toHaveCount(0);
+    return;
+  }
+  // Its order is its description: the most convoluted first, by the stated measure.
+  await expect(group).toHaveAccessibleDescription(/^The most convoluted first: ranked by /);
+  // One plate: one figure, its drawing on the paper, one release rule, its signature line naming its request.
+  const plate = group.locator("figure.plate");
+  await expect(plate).toHaveCount(1);
+  await expect(plate.locator("figcaption")).toContainText("of the most convoluted answers of the");
+  await expect(plate.locator("figcaption")).toContainText(`GET /api/v1/organisms/${data.organism}/showcase`);
+  await expect(plate.locator(".plate__rule .fig-axis")).toHaveCount(1);
+  const buttons = group.locator(".convert-example");
+  await expect(buttons).toHaveCount(examples.length);
+  // The rule's first and last labels give the plate's one scale on the screen.
+  const labelX = async (release: number) => {
+    const box = await plate.locator(".plate__rule .fig-axis__label", { hasText: new RegExp(`^${String(release)}$`) }).boundingBox();
+    return box ? box.x + box.width / 2 : null;
+  };
+  const first = graph.releases[0] ?? 0;
+  const last = graph.releases[graph.releases.length - 1] ?? 0;
+  const [x0, x1] = [await labelX(first), await labelX(last)];
+  expect(x0).not.toBeNull();
+  expect(x1).not.toBeNull();
+  const xOf = (r: number) => (x0 ?? 0) + (((x1 ?? 0) - (x0 ?? 0)) * (graph.releases.indexOf(r) / Math.max(1, graph.releases.length - 1)));
+  for (const [k, e] of examples.entries()) {
+    expect(e.from).not.toBe(e.to);
+    const button = buttons.nth(k);
+    // Its identifier and its kind stand in the gutter; the clause of its path and its releases are in its name.
+    await expect(button.locator(".convert-example__id")).toHaveText(e.query.identifier);
+    await expect(button.locator(".convert-example__kind")).toHaveText(e.title);
+    await expect(button).toHaveAccessibleName(new RegExp(`${e.query.identifier}.*${e.clause}.*release ${String(e.from)}.*release ${String(e.to)}`));
+    // No fact of its answer and no clause on the surface: each is in the description and the row's card.
+    const visible = await button.evaluate((b) => (b instanceof HTMLElement ? b.innerText : ""));
+    expect(visible).not.toContain(e.clause);
+    for (const fact of e.facts) expect(visible.replace(e.title, "")).not.toContain(fact.text);
+    for (const fact of e.facts) await expect(button).toHaveAccessibleDescription(new RegExp(`${fact.text}: `));
+    // One lane per stable id of the best path, every knot at its true release on the plate's one scale.
+    const sketch = sketchOf(e.result);
+    await expect(button.locator(".sketch__lane")).toHaveCount(sketch?.lanes.length ?? 0);
+    const knots = await button.locator(".sketch__knot").evaluateAll((gs) =>
+      gs.map((g) => {
+        const r = g.getBoundingClientRect();
+        return { step: Number(g.getAttribute("data-step")), x: r.x + r.width / 2 };
+      }),
+    );
+    expect(knots.length).toBe(sketch?.knots.length ?? 0);
+    for (const knot of knots) {
+      const at = sketch?.knots.find((kn) => kn.index === knot.step)?.release ?? 0;
+      // A step of Ensembl's history stands between its two releases (at a half release).
+      const lo = Math.floor(at);
+      const x = Number.isInteger(at) ? xOf(at) : (xOf(lo) + xOf(lo + 1)) / 2;
+      expect(Math.abs(knot.x - x), `${e.query.identifier} knot ${String(knot.step)}`).toBeLessThan(2.5);
+    }
+    // At most 56 px a group (44 on a phone); no release number written on the drawing.
+    const box = await button.locator(".sketch").boundingBox();
+    expect(box?.height).toBeLessThanOrEqual(isPhone(info) ? 44 : 56);
+    expect(await button.locator(".sketch text").count()).toBe(0);
+  }
+  // Pointing at an example brings it to full ink, the others to 40 %, and shows its card: its releases and each fact
+  // with its meaning.
+  const head = examples[0];
+  if (head && !isPhone(info) && examples.length > 1) {
+    await buttons.nth(0).hover();
+    await expect.poll(async () => buttons.nth(1).evaluate((b) => getComputedStyle(b).opacity)).toBe("0.4");
+    expect(await buttons.nth(0).evaluate((b) => getComputedStyle(b).opacity)).toBe("1");
+    const card = page.locator(".convert-example-card .hovercard__card");
+    await expect(card).toBeVisible();
+    await expect(card).toContainText(head.query.identifier);
+    await expect(card).toContainText(`Read at release ${String(head.from)}, answered at ${String(head.to)}.`);
+    for (const fact of head.facts) await expect(card).toContainText(fact.meaning);
+    await page.mouse.move(0, 0);
+  }
+  await expectAccessible(page);
+  await shot(page, info, "02b-convert-plate");
+  if (!head) return;
+  await buttons.nth(0).click();
+  await waitForResult(page);
+  await expect(page).toHaveURL(new RegExp(`id=${encodeURIComponent(head.query.identifier)}`));
+  if (head.query.from !== undefined) await expect(page).toHaveURL(new RegExp(`from=${String(head.query.from)}`));
+});
+
+test("Convert's settings line says the target and what differs from a default; the defaults are one press away", async ({
+  page,
+}) => {
+  const graph = (await (await page.request.get(`/api/v1/organisms/${data.organism}`)).json()) as GraphDescription;
+  await page.goto(`/convert?organism=${data.organism}`);
+  const line = page.locator(".convert-form__settings-toggle");
+  await expect(line).toContainText(`to release ${String(graph.snapshot_release)} · Ensembl gene`);
+  // The defaults (each identifier read at its own release, in any database, bridges allowed) are not on the line...
+  await expect(line).not.toContainText("read in any database");
+  await expect(line).not.toContainText("bridges allowed");
+  await expect(line).not.toContainText("own release");
+  // ...and are one press away, in their fields.
+  await line.click();
+  await expect(page.getByRole("switch", { name: "Allow bridges" })).toBeChecked();
+  await expect(page.getByLabel("Source database")).toHaveValue("");
+  await expect(page.getByLabel("From release")).toHaveValue("");
+  // A choice that differs from its default is on the line.
+  await page.getByRole("switch", { name: "Allow bridges" }).uncheck();
+  await expect(line).toContainText("no bridges");
 });

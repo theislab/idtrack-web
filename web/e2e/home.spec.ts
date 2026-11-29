@@ -8,9 +8,7 @@ import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
 import { convolutedAnswers } from "../src/lib/hero/cordsModel";
-import { examplesOf } from "../src/lib/home/examples";
-import { sketchOf } from "../src/lib/path/sketch";
-import { convertUrl, data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
+import { convertUrl, data, expectAccessible, shot, waitForResult } from "./helpers";
 
 async function showcaseOf(page: Page, organism: string): Promise<ShowcaseResponse> {
   return (await (await page.request.get(`/api/v1/organisms/${organism}/showcase`)).json()) as ShowcaseResponse;
@@ -235,72 +233,6 @@ test("a link to an answer opens on the answer: the form folded into its query", 
   expect(top).toBeLessThan(height * 0.6);
   await expectAccessible(page);
   await shot(page, info, "03b-link-opens-on-answer");
-});
-
-test("the examples are journeys of the showcase that travel, each named by what it shows", async ({ page }, info) => {
-  const showcase = await showcaseOf(page, data.organism);
-  const examples = examplesOf(showcase, data.organism);
-  await page.goto(`/convert?organism=${data.organism}`);
-  const group = page.getByRole("group", { name: "Examples from this graph's showcase", exact: true });
-  if (!examples.length) {
-    await expect(group).toHaveCount(0);
-    return;
-  }
-  // Its order is its description: the most convoluted first, by the stated measure.
-  await expect(group).toHaveAccessibleDescription(/^The most convoluted first: ranked by /);
-  const buttons = group.getByRole("button");
-  await expect(buttons).toHaveCount(examples.length);
-  for (const [k, e] of examples.entries()) {
-    expect(e.from).not.toBe(e.to);
-    const button = buttons.nth(k);
-    // What its answer shows and one plain clause of its path; the identifier and the releases in its name.
-    await expect(button).toContainText(e.title);
-    await expect(button).toContainText(e.clause);
-    await expect(button).toHaveAccessibleName(new RegExp(e.query.identifier));
-    // The terms of its answer's facts are not on the surface (beside its kind's name): each is said with its meaning
-    // in the description and in the row's hover card.
-    const visible = await button.evaluate((b) => (b instanceof HTMLElement ? b.innerText : ""));
-    for (const fact of e.facts) expect(visible.replace(e.title, "")).not.toContain(fact.text);
-    for (const fact of e.facts) await expect(button).toHaveAccessibleDescription(new RegExp(`${fact.text}: `));
-    // The sketch: one lane per stable id of the best path, about 240 by 60 px, its two end releases written.
-    const sketch = sketchOf(e.result);
-    await expect(button.locator(".sketch__lane")).toHaveCount(sketch?.lanes.length ?? 0);
-    const box = await button.locator(".sketch").boundingBox();
-    expect(box?.width).toBeGreaterThanOrEqual(isPhone(info) ? 200 : 236);
-    expect(box?.height).toBeGreaterThanOrEqual(isPhone(info) ? 50 : 58);
-    if (sketch) await expect(button.locator(".convert-example__ends")).toHaveText(`${sketch.first}${sketch.last}`);
-  }
-  // Three side by side on a wide screen, one under another on a phone.
-  const boxes = await buttons.evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect()));
-  for (let k = 1; k < boxes.length; k++) {
-    const [a, b] = [boxes[k - 1], boxes[k]];
-    if (!a || !b) continue;
-    // (each row's hover ground reaches 8 px past its content, so neighbours' grounds may touch)
-    if (isPhone(info)) expect(b.top).toBeGreaterThan(a.top + a.height / 2);
-    else {
-      expect(Math.abs(b.top - a.top)).toBeLessThan(1);
-      expect(b.left).toBeGreaterThan(a.left + a.width / 2);
-    }
-  }
-  // Pointing at an example shows its card: the identifier and each fact with its meaning.
-  const head = examples[0];
-  if (head && !isPhone(info)) {
-    await buttons.nth(0).hover();
-    const card = page.locator(".convert-example-card .hovercard__card");
-    await expect(card).toBeVisible();
-    await expect(card).toContainText(head.query.identifier);
-    for (const fact of head.facts) await expect(card).toContainText(fact.meaning);
-    await page.mouse.move(0, 0);
-  }
-  const first = examples[0];
-  if (!first) return;
-  await buttons.nth(0).click();
-  await waitForResult(page);
-  await expect(page).toHaveURL(new RegExp(`id=${encodeURIComponent(first.query.identifier)}`));
-  if (first.query.from !== undefined) await expect(page).toHaveURL(new RegExp(`from=${first.query.from}`));
-  const { top, height } = await answerTop(page);
-  expect(top).toBeLessThan(height * 0.6);
-  await shot(page, info, "03c-example-answer");
 });
 
 test("a case's answer: the strip above it names the case and steps to the next", async ({ page }) => {
