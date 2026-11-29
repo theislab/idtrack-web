@@ -254,15 +254,19 @@ function RatesKey() {
       {judgedBy.length ? <li>{judgedBy.join("; ")}: the judge its document says to read</li> : null}
       {same ? (
         <li>
-          Measured on IDTrack {TREE.answers.release}; this server&apos;s {server} gives the same answers, as{" "}
-          <a href={same.source}>IDTrack&apos;s changes page</a> records
+          <span>
+            Measured on IDTrack {TREE.answers.release}; this server&apos;s {server} gives the same answers, as{" "}
+            <a href={same.source}>IDTrack&apos;s changes page</a> records
+          </span>
         </li>
       ) : null}
       {range ? (
         <li>
-          The lede&apos;s ends: <span className="mono">{rateText(range.low.row.rate, range.low.row).text}</span>{" "}
-          {at(range.low)}; <span className="mono">{rateText(range.high.row.rate, range.high.row).text}</span>{" "}
-          {at(range.high)}
+          <span>
+            The lede&apos;s ends: <span className="mono">{rateText(range.low.row.rate, range.low.row).text}</span>{" "}
+            {at(range.low)}; <span className="mono">{rateText(range.high.row.rate, range.high.row).text}</span>{" "}
+            {at(range.high)}
+          </span>
         </li>
       ) : null}
     </ul>
