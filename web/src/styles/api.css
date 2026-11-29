@@ -34,13 +34,22 @@
   flex: none;
 }
 
-/* Contents beside the reference. */
+/* Contents beside the reference, on the page's grid (DESIGN.md, "Tidiness"): the rail on three of the twelve
+   columns, the reference on the other nine. */
 .api-layout {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
-  gap: var(--space-7);
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--grid-gap);
   margin-top: var(--space-7);
   align-items: start;
+}
+
+.api-layout > .api-toc {
+  grid-column: 1 / span 3;
+}
+
+.api-layout > .api-main {
+  grid-column: 4 / -1;
 }
 
 .api-toc {
@@ -509,25 +518,19 @@
   transform: rotate(45deg);
 }
 
+/* A method is a tag of text (DESIGN.md, "Tidiness": a tag is never a box), in a column as wide as POST. */
 .method {
   flex: none;
   display: inline-block;
   min-width: 4.4em;
-  text-align: center;
+  text-align: left;
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   font-weight: var(--weight-strong);
   letter-spacing: 0.08em;
   line-height: 1;
-  padding: 5px 7px 4px;
-  border-radius: 3px;
-  border: 1px solid var(--ink-1);
+  padding: 5px 0 4px;
   color: var(--ink-1);
-}
-
-.method--post {
-  background: var(--ink-1);
-  color: var(--paper);
 }
 
 .endpoint__path {
@@ -1526,6 +1529,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .api-layout > .api-main {
+    grid-column: 1 / -1;
+  }
+
   .api-toc {
     display: none;
   }
@@ -1563,15 +1570,14 @@
   overflow-wrap: anywhere;
 }
 
-/* A first request, at the head of the reference: its words and its button, the code one press away. */
+/* A first request, at the head of the reference: on the paper between two hairlines (no card), its words and its
+   button, the code one press away, then its answer as text and as drawn. */
 .api-first {
   display: grid;
   gap: var(--space-3);
   align-content: start;
-  padding: var(--space-5);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  padding: var(--space-5) 0;
+  border-block: 1px solid var(--line);
   min-width: 0;
 }
 
@@ -1800,7 +1806,7 @@
 
 @media (max-width: 640px) {
   .api-first {
-    padding: var(--space-4);
+    padding: var(--space-4) 0;
   }
 
   .api-first__sentence {
@@ -2030,4 +2036,152 @@
   .endpoint__tabs .tabs__tab {
     padding: 0 var(--space-2);
   }
+}
+
+/* ---- An answer as text and as drawn (components/api/DrawnAnswer.tsx): the JSON's first lines beside the best
+   path's sketch, set in a plate. A knot pointed at marks its step's lines with a bar of ink at their left; the
+   marked knot wears a ring of the accent, the others step back. The text's room is twelve lines; it scrolls. ---- */
+
+.drawn {
+  margin-top: var(--space-2);
+}
+
+.drawn__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: var(--space-5) var(--space-6);
+  align-items: start;
+}
+
+.drawn__json {
+  max-height: calc(12lh + 2 * var(--space-3));
+  padding-left: 0;
+  scroll-behavior: auto;
+}
+
+/* Each line a block, its own room at the left for the bar: a step's lines marked carry it. */
+.drawn__line {
+  display: block;
+  padding-left: var(--space-3);
+}
+
+.drawn__line[data-marked] {
+  box-shadow: inset 2px 0 0 0 var(--ink-1);
+}
+
+.drawn__figure {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.drawn__sketch {
+  position: relative;
+  width: 280px;
+  padding-bottom: var(--space-4);
+  border-radius: var(--radius);
+  cursor: crosshair;
+}
+
+.drawn__sketch:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.drawn__mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.drawn__ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: var(--thread-2);
+}
+
+/* While a step is marked, the other knots and the lanes step back to 45 %. */
+.drawn__pair--marking .sketch__knot:not([data-marked]),
+.drawn__pair--marking .sketch__lane,
+.drawn__pair--marking .sketch__link {
+  opacity: 0.45;
+}
+
+.drawn__pair .sketch__knot,
+.drawn__pair .sketch__lane,
+.drawn__pair .sketch__link {
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+/* The sketch's two ends: its earliest and its latest release, under them. */
+.drawn__ends {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-2xs);
+  color: var(--ink-3);
+  line-height: 1;
+}
+
+.drawn__note {
+  min-height: 2lh;
+  font-size: var(--text-xs);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+}
+
+@media (forced-colors: active) {
+  .drawn__line[data-marked] {
+    border-left: 2px solid CanvasText;
+    padding-left: calc(var(--space-3) - 2px);
+  }
+
+  .drawn__ring {
+    stroke: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawn__pair .sketch__knot,
+  .drawn__pair .sketch__lane,
+  .drawn__pair .sketch__link {
+    transition: none;
+  }
+}
+
+/* On a phone the picture comes first, the text under it at the full width. */
+@media (max-width: 720px) {
+  .drawn__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drawn__figure {
+    order: -1;
+  }
+}
+
+/* ---- An answer of this server in the convert endpoint's Response (components/api/AnswerSample.tsx) ------------ */
+
+.answer-sample {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.answer-sample__request {
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.answer-sample .segmented {
+  justify-self: start;
 }

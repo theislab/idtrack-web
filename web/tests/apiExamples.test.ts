@@ -11,6 +11,7 @@ import {
   EXAMPLES,
   exampleOrganism,
   exampleRequest,
+  firstRequest,
   javascript,
   recordedRequest,
   sameRequest,
@@ -23,6 +24,7 @@ import {
   shellQuote,
   type RequestSpec,
 } from "../src/lib/apiExamples";
+import { showcaseResponse } from "./fixtures";
 import { anchorOf, endpoints, fieldsOf, grouped, tocPath, typeText, type OpenApiDocument } from "../src/lib/openapi";
 
 const DOCUMENT = JSON.parse(
@@ -189,6 +191,32 @@ describe("the examples", () => {
     expect(shellWords(shellQuote("a'b'c"))).toEqual(["a'b'c"]);
     const post: RequestSpec = { ...spec, method: "POST", body: '{"identifiers": ["it\'s"]}' };
     expect(curlRequest(curl(ORIGIN, post)).body).toBe('{"identifiers": ["it\'s"]}');
+  });
+
+  it("the first request is the graph's first showcase case with its path, its curl line the request sent", async () => {
+    const convert = list.find((e) => e.key === "GET /api/v1/organisms/{organism}/convert");
+    if (!convert) throw new Error("no convert endpoint");
+    const made = exampleRequest(convert, organism, example);
+    const first = showcaseResponse().cases[0]?.query;
+    if (!first) throw new Error("no showcase case");
+    const spec = firstRequest(made, "homo_sapiens", first);
+    const url = new URL(requestUrl(ORIGIN, spec));
+    expect(url.pathname).toBe("/api/v1/organisms/homo_sapiens/convert");
+    // Exactly the case's conversion, its path asked for; every other parameter left to the API's defaults.
+    const expected: Record<string, string> = { identifier: first.identifier, explain: "true" };
+    if (first.from_release !== null) expected["from_release"] = String(first.from_release);
+    if (first.to_release !== null) expected["to_release"] = String(first.to_release);
+    if (first.final_database !== null) expected["final_database"] = first.final_database;
+    expect(Object.fromEntries(url.searchParams)).toEqual(expected);
+    const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
+      Promise.resolve(new Response("{}", { status: 200, headers: { "content-type": "application/json" } })),
+    );
+    vi.stubGlobal("fetch", fetch);
+    await send(spec.method, requestUrl(ORIGIN, spec), spec.body);
+    expect(curlRequest(curl(ORIGIN, spec)).url).toBe(fetch.mock.calls[0]?.[0]);
+    // Without a case, the endpoint's example with its path.
+    const plain = firstRequest(made, null, null);
+    expect(plain.values).toEqual({ ...made.values, explain: "true" });
   });
 
   it("are the request the document recorded an answer of, where the server holds its organism", () => {

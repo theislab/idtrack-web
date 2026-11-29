@@ -25,6 +25,7 @@ import {
 import { Button, Mono, Prose } from "../ui";
 import { HoverCard, Hint } from "../v2/HoverCard";
 import { Tabs } from "../v2/Tabs";
+import { AnswerSample, type Sample } from "./AnswerSample";
 import { CodeTabs } from "./CodeTabs";
 import { ExchangeView, JsonText, TsvTable } from "./Exchange";
 
@@ -806,6 +807,7 @@ export function EndpointSection({
   releases = null,
   batchMax = null,
   raw = null,
+  sample = null,
 }: {
   document: OpenApiDocument;
   endpoint: Endpoint;
@@ -829,6 +831,8 @@ export function EndpointSection({
   batchMax?: number | null;
   /** The document's text as sent (its recorded answers are read from it exactly). */
   raw?: string | null;
+  /** An answer of this server shown in Response, as JSON or drawn (the convert endpoint's: the first request). */
+  sample?: Sample | null;
 }) {
   // The console starts from the example (a new example is drawn as a new endpoint: the page keys it by its request).
   const [spec, setSpec] = useState(preset ?? example);
@@ -998,6 +1002,7 @@ export function EndpointSection({
                         </LazyDetails>
                       ) : null,
                     )}
+                    {sample ? <AnswerSample origin={origin} sample={sample} /> : null}
                   </div>
                 ),
               },

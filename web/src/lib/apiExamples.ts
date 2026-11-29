@@ -118,6 +118,34 @@ export function exampleRequest(
   return specOf(endpoint, values, endpoint.body ? exampleBatchBody(example) : null);
 }
 
+/** A conversion of the graph's showcase as `GET …/convert` takes it (`ShowcaseQuery`; null: the API's default). */
+export interface ShowcaseConversion {
+  identifier: string;
+  from_release: number | null;
+  to_release: number | null;
+  final_database: string | null;
+}
+
+/** The API page's first request (DESIGN.md, "The API page"): the convert endpoint's request `convert` asked with its
+ *  path (`explain=true`), and where the graph in view has a showcase case, that case's conversion in that graph in
+ *  place of the example's values (every other parameter left to the API's defaults). */
+export function firstRequest(
+  convert: RequestSpec,
+  organism: string | null,
+  conversion: ShowcaseConversion | null,
+): RequestSpec {
+  const values: Record<string, string> = { ...convert.values, explain: "true" };
+  if (conversion && organism) {
+    for (const name of Object.keys(values)) if (name !== "organism" && name !== "explain") values[name] = "";
+    values["organism"] = organism;
+    values["identifier"] = conversion.identifier;
+    values["from_release"] = conversion.from_release === null ? "" : String(conversion.from_release);
+    values["to_release"] = conversion.to_release === null ? "" : String(conversion.to_release);
+    values["final_database"] = conversion.final_database ?? "";
+  }
+  return { ...convert, values };
+}
+
 /** Whether two requests are the same request (method, address and body). */
 export function sameRequest(a: RequestSpec, b: RequestSpec): boolean {
   return a.method === b.method && requestUrl("", a) === requestUrl("", b) && a.body === b.body;

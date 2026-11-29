@@ -12,12 +12,15 @@ import type { LimitsResponse } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { CodeBlock, CodeChoice, CodeTabs, LanguageProvider } from "../components/api/CodeTabs";
 import { EndpointSection } from "../components/api/EndpointSection";
+import { conversionOf } from "../components/api/answerLines";
+import { DrawnAnswer } from "../components/api/DrawnAnswer";
 import { ExchangeView } from "../components/api/Exchange";
 import { Button, CopyButton, Mono, Prose, Skeleton } from "../components/ui";
 import { Expandable } from "../components/v2/Expandable";
 import {
   exampleOrganism,
   exampleRequest,
+  firstRequest,
   recordedRequest,
   requestUrl,
   type OrganismExample,
@@ -39,7 +42,10 @@ import {
   type Header,
   type OpenApiDocument,
 } from "../lib/openapi";
+import { isCaseKind } from "../lib/home/caseKinds";
 import { useOrganisms } from "../lib/organisms";
+import { beginWait } from "../lib/pending";
+import { useShowcaseQueries } from "../lib/showcase";
 import { parseServerTiming, TIMING_METRICS } from "../lib/serverTiming";
 import { usePhone } from "../lib/usePhone";
 import { useRequest } from "../lib/useRequest";
@@ -447,33 +453,39 @@ interface FirstOrganisms {
   status: "loading" | "done" | "failed";
   held: number;
   retry: () => void;
-  /** The organism the examples ask, and whether the document has come (an example could be read from it). */
+  /** The organism the first request asks, and what the page still reads to ask it (the API's document, for the
+   *  convert endpoint's parameters; the graph's showcase, for its first case), or null. */
   organism: string;
-  ready: boolean;
+  reading: "document" | "showcase" | null;
 }
 
-/** A first request, above everything else: the example conversion of this server in a sentence and a button, its code
- *  (in the language the page shows) one press away, and its answer on a press, trimmed to what it says, the whole
- *  answer one press away. Where the request names the release it is read at, the same request without it is asked
- *  beside it, and where its answer differs, a line says what it answers and opens it in the console. While the page
- *  still reads what it asks with, the card is drawn at its size, its buttons inert; without a request it can ask (the
- *  organisms not read, none held) it says why, never a request that cannot answer. */
+/** A first request, above everything else: a conversion of the graph in view with its path (the first case of its
+ *  showcase) in a sentence and a button, its code (in the language the page shows) one press away, and its answer on
+ *  a press: its status and best targets in a line, then the answer as text and as drawn (components/api/
+ *  DrawnAnswer.tsx), the whole answer one press away. Where the request names the release it is read at, the same
+ *  request without it is asked beside it, and where its answer differs, a line says what it answers and opens it in
+ *  the console. While the page still reads what it asks with, the section is drawn at its size, its buttons inert;
+ *  without a request it can ask (the organisms not read, none held) it says why, never a request that cannot answer. */
 function FirstRequest({
   origin,
   spec,
   organisms,
   onOther,
+  onAnswer,
 }: {
   origin: string;
-  /** The convert endpoint's example request; null while it is not known. */
+  /** The first request (`firstRequest` of lib/apiExamples.ts); null while it is not known. */
   spec: RequestSpec | null;
   organisms: FirstOrganisms;
   /** Open a request in the convert endpoint's console (null: the page has no console of it). */
   onOther: ((spec: RequestSpec) => void) | null;
+  /** Told each answer that comes (the convert endpoint's Response draws the same answer). */
+  onAnswer: (answer: { spec: RequestSpec; exchange: Exchange }) => void;
 }) {
   const [answer, setAnswer] = useState<Exchange | "asking" | "failed" | null>(null);
   const [other, setOther] = useState<{ spec: RequestSpec; exchange: Exchange } | null>(null);
   const [shown, setShown] = useState(false);
+  const [sent, setSent] = useState(0);
   const asking = useRef(false);
   const run = () => {
     // A press while the first is out sends nothing more; the button keeps the focus all along.
@@ -482,23 +494,31 @@ function FirstRequest({
     setAnswer("asking");
     setOther(null);
     const alone = withoutRelease(spec);
+    // The wait is the site's one sign of a wait: the masthead's pen, after 150 ms.
+    const done = beginWait();
     Promise.all([
       send("GET", requestUrl(origin, spec), null),
       alone ? send("GET", requestUrl(origin, alone), null).catch(() => null) : null,
     ]).then(
       ([exchange, without]) => {
+        done();
         asking.current = false;
         setAnswer(exchange);
+        setSent((n) => n + 1);
         setOther(alone && without ? { spec: alone, exchange: without } : null);
+        onAnswer({ spec, exchange });
       },
       () => {
+        done();
         asking.current = false;
         setAnswer("failed");
       },
     );
   };
-  const summary = typeof answer === "object" && answer !== null ? firstSummary(answer.raw) : null;
+  const exchange = typeof answer === "object" && answer !== null ? answer : null;
+  const summary = exchange ? firstSummary(exchange.raw) : null;
   const otherSummary = other?.exchange.status === 200 ? firstSummary(other.exchange.raw) : null;
+  const drawn = exchange && spec ? conversionOf(exchange.raw) : null;
   return (
     <section className="api-first" id="first-request" aria-labelledby="first-request-title">
       <h2 id="first-request-title" className="api-first__title">
@@ -560,10 +580,19 @@ function FirstRequest({
               <CodeTabs origin={origin} spec={spec} what="A first request" />
             </div>
           ) : null}
-          {typeof answer === "object" && answer !== null ? (
+          {exchange && drawn ? (
+            <DrawnAnswer
+              raw={exchange.raw}
+              result={drawn}
+              request={`GET ${requestUrl("", spec)}`}
+              penKey={`first-request|${String(sent)}|${requestUrl("", spec)}`}
+              what="The first request's answer: its JSON"
+            />
+          ) : null}
+          {exchange ? (
             <details className="schema__nested api-first__whole">
               <summary>The whole answer, as sent</summary>
-              <ExchangeView exchange={answer} what="The first request's answer" />
+              <ExchangeView exchange={exchange} what="The first request's answer" />
             </details>
           ) : null}
         </>
@@ -574,7 +603,8 @@ function FirstRequest({
   );
 }
 
-/** The first request in a sentence: what it converts, from and to where, in which graph. */
+/** The first request in a sentence: what it converts, from and to where, in which graph, and that its path comes
+ *  with it. */
 function FirstSentence({ spec }: { spec: RequestSpec }) {
   const value = (name: string) => spec.values[name] ?? "";
   return (
@@ -593,7 +623,8 @@ function FirstSentence({ spec }: { spec: RequestSpec }) {
           at release <Mono>{value("to_release")}</Mono>
         </>
       ) : null}{" "}
-      in this server&apos;s <Mono>{value("organism")}</Mono> graph: one <Mono>GET</Mono>, JSON back.
+      in the <Mono>{value("organism")}</Mono> graph{value("explain") === "true" ? ", with its path" : ""}: one{" "}
+      <Mono>GET</Mono>, JSON back.
     </p>
   );
 }
@@ -603,14 +634,16 @@ function FirstSentence({ spec }: { spec: RequestSpec }) {
  *  held; no identifier of the graph). */
 function NoFirstRequest({ organisms }: { organisms: FirstOrganisms }) {
   const loading =
-    organisms.status === "loading" || (organisms.status === "done" && organisms.held > 0 && !organisms.ready);
+    organisms.status === "loading" || (organisms.status === "done" && organisms.held > 0 && organisms.reading !== null);
   if (loading)
     return (
       <>
         <p className="api-card__text api-first__sentence" role="status">
           {organisms.status === "loading"
             ? "Reading this server's organisms, to ask with an identifier of one of its graphs…"
-            : "Reading the API's document, to ask with its example…"}
+            : organisms.reading === "showcase"
+              ? "Reading this graph's showcase, to ask with its first case…"
+              : "Reading the API's document, to ask with its example…"}
         </p>
         <div className="api-first__run" inert>
           <Button variant="primary">Send it</Button>
@@ -1486,7 +1519,7 @@ export function ApiPage() {
   const document = useRequest("openapi", (signal, fresh) => api.openapi({ signal, fresh }));
   const limits = useLimits();
   const vocabulary = useVocabulary();
-  const { organisms, facts, status: organismsStatus, retry: retryOrganisms } = useOrganisms();
+  const { organisms, facts, status: organismsStatus, retry: retryOrganisms, current } = useOrganisms();
   const heldKey = organisms.map((o) => o.organism).join(" ");
   const held = useMemo(() => (heldKey ? heldKey.split(" ") : []), [heldKey]);
   const { organism, example } = exampleOrganism(held);
@@ -1523,21 +1556,33 @@ export function ApiPage() {
   const complete = doc !== null;
   const openapi = doc?.openapi ?? null;
 
-  // The first request: the convert endpoint's example (the document's recorded request where this server can answer
-  // it); without the document, the page's own example of the organism, so the first request does not wait on it.
+  // The first request: a conversion of the graph in view with its path, the first case of its showcase, asked with
+  // the convert endpoint's parameters (the document's); without a case (a graph whose showcase holds none, or whose
+  // showcase cannot be read), the convert endpoint's example (the document's recorded request where this server can
+  // answer it) with its path; without the document, the page's own example of the organism, so the first request does
+  // not wait on it.
   const convert = list.find((e) => e.key === `GET ${API_BASE}/organisms/{organism}/convert`);
   const convertExample = convert ? (examples.get(convert.anchor)?.example ?? null) : null;
+  const inView = current && held.includes(current.organism) ? current.organism : null;
+  const queries = useShowcaseQueries(inView);
+  const firstCase =
+    queries.state === "done" ? (queries.answer.data.cases.find((c) => isCaseKind(c.kind))?.query ?? null) : null;
+  const caseSettled = inView === null || queries.state === "done" || queries.state === "failed";
+  const asked: RequestSpec | null = convertExample
+    ? convertExample
+    : document.state === "failed" && example
+      ? fallbackFirst(organism, example)
+      : null;
   // Asked only of an organism this server holds, with an identifier to ask.
   const firstSpec: RequestSpec | null =
-    organismsStatus !== "done"
+    organismsStatus !== "done" || !asked || !caseSettled
       ? null
-      : convertExample
-        ? held.includes(convertExample.values["organism"] ?? "") && convertExample.values["identifier"]
-          ? convertExample
-          : null
-        : document.state === "failed" && example
-          ? fallbackFirst(organism, example)
+      : firstCase
+        ? firstRequest(asked, inView, firstCase)
+        : held.includes(asked.values["organism"] ?? "") && asked.values["identifier"]
+          ? firstRequest(asked, null, null)
           : null;
+  const [firstAnswer, setFirstAnswer] = useState<{ spec: RequestSpec; exchange: Exchange } | null>(null);
 
   const anchors = useMemo(() => new Set(list.map((e) => e.anchor)), [list]);
   const reference = useReference(anchors, phone, complete);
@@ -1595,9 +1640,10 @@ export function ApiPage() {
                 status: organismsStatus,
                 held: held.length,
                 retry: retryOrganisms,
-                organism,
-                ready: document.state !== "loading",
+                organism: inView ?? organism,
+                reading: document.state === "loading" ? "document" : caseSettled ? null : "showcase",
               }}
+              onAnswer={setFirstAnswer}
               onOther={
                 convert
                   ? (other) => {
@@ -1662,6 +1708,7 @@ export function ApiPage() {
                           releases={releases}
                           batchMax={limits?.batch_max ?? null}
                           raw={raw}
+                          sample={e === convert && firstSpec ? { spec: firstSpec, answer: firstAnswer } : null}
                         />
                       );
                     })}
@@ -1777,8 +1824,14 @@ function fallbackFirst(organism: string, example: OrganismExample): RequestSpec 
     method: "GET",
     path: `${API_BASE}/organisms/{organism}/convert`,
     values: { organism, identifier: example.identifier },
-    kinds: { identifier: "string" },
-    order: ["identifier"],
+    kinds: {
+      identifier: "string",
+      from_release: "integer",
+      to_release: "integer",
+      final_database: "string",
+      explain: "boolean",
+    },
+    order: ["identifier", "from_release", "to_release", "final_database", "explain"],
     pathNames: ["organism"],
     body: null,
   };

@@ -293,6 +293,114 @@ test("the API page: a first request above all, its code one press away, the rule
   }
 });
 
+interface Step {
+  kind: string;
+}
+interface Answer {
+  candidates: { best: boolean; path: number[]; final_path: number[] }[];
+  path: { steps: Step[] } | null;
+}
+
+/** The graph's first showcase case as the first request asks it; where the graph's showcase holds none (the cut
+ *  graph's: its showcase was checked on another graph), a case of this graph is put in its place, so that the first
+ *  request has a path to draw. */
+async function firstCase(page: Page): Promise<{ identifier: string }> {
+  const queries = (await (await page.request.get(`/api/v1/organisms/${data.organism}/showcase/queries`)).json()) as {
+    cases: { query: { identifier: string } }[];
+  };
+  const held = queries.cases[0]?.query;
+  if (held) return held;
+  const query = {
+    identifier: data.backward.identifier,
+    from_release: null,
+    to_release: data.backward.to ?? null,
+    final_database: null,
+    explain: true,
+  };
+  await page.route(`**/api/v1/organisms/${data.organism}/showcase/queries`, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, body: JSON.stringify({ ...body, cases: [{ query, kind: "split", cautions: [] }] }) });
+  });
+  return query;
+}
+
+test("the first request's answer is drawn: a knot for each step, each knot marks exactly its step's lines", async ({
+  page,
+}, info) => {
+  const asked = await firstCase(page);
+  await page.goto(`/developers?organism=${data.organism}`);
+  const first = page.locator("#first-request");
+  await expect(first.locator(".api-first__sentence")).toContainText(`Convert ${asked.identifier}`);
+  await expect(first.locator(".api-first__sentence")).toContainText("with its path");
+  // The request the page shows is the request it sends.
+  await first.getByRole("button", { name: "Show the request" }).click();
+  const sent = page.waitForResponse((r) => r.url().includes("/convert?") && r.url().includes("explain=true"));
+  await first.getByRole("button", { name: "Send it" }).click();
+  const response = await sent;
+  const url = response.url();
+  expect(new URL(url).searchParams.get("identifier")).toBe(asked.identifier);
+  const shown = await first.getByRole("region", { name: /A first request in / }).innerText();
+  expect(shown.replace(/\\\n\s*/g, "")).toContain(url);
+  // The sketch's knots are the steps of the answer shown: the best candidate's path, then its final path.
+  const answer = (await response.json()) as Answer;
+  const best = answer.candidates.find((c) => c.best);
+  const order = best ? [...best.path, ...best.final_path] : [];
+  expect(order.length).toBeGreaterThan(1);
+  const knots = first.locator(".drawn__sketch .sketch__knot[data-step]");
+  await expect(knots).toHaveCount(order.length);
+  // Pointing at a knot marks exactly its step's lines (those lines are its step's object as sent), and lights it.
+  await first.locator(".drawn__sketch").scrollIntoViewIfNeeded();
+  for (let k = 0; k < order.length; k++) {
+    const box = await knots.nth(k).boundingBox();
+    if (!box) throw new Error(`knot ${String(k)} not drawn`);
+    // A pointer points; on a phone a finger touches.
+    if (isPhone(info)) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    else await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(first.locator(".sketch__knot[data-marked]")).toHaveCount(1);
+    // Knots of one release may stand on one place: the pointer marks the knot nearest it.
+    const marked = Number(await first.locator(".sketch__knot[data-marked]").getAttribute("data-step"));
+    // A step the path takes twice is one object of the JSON, whose lines are its first knot's.
+    if (order.indexOf(order[marked] ?? -1) !== marked) continue;
+    const lines = first.locator(".drawn__line[data-marked]");
+    await expect(lines.first()).toBeVisible();
+    const text = (await lines.allInnerTexts()).join("\n").replace(/,\s*$/, "");
+    expect(JSON.parse(text)).toEqual(answer.path?.steps[order[marked] ?? -1]);
+  }
+  // A step's lines pointed at light its knot.
+  if (!isPhone(info)) {
+    await first.locator(".drawn__line[data-marked]").first().hover();
+    await expect(first.locator(".sketch__knot[data-marked]")).toHaveCount(1);
+    await page.mouse.move(0, 0);
+    await expect(first.locator(".sketch__knot[data-marked]")).toHaveCount(0);
+  }
+  // By keyboard the sketch is one tab stop; the arrow keys move the mark, Escape clears it.
+  const sketch = first.locator(".drawn__sketch");
+  await sketch.focus();
+  await page.keyboard.press("Home");
+  await expect(first.locator(".sketch__knot[data-marked]")).toHaveAttribute("data-step", "0");
+  await page.keyboard.press("ArrowRight");
+  await expect(first.locator(".sketch__knot[data-marked]")).toHaveAttribute("data-step", "1");
+  await expect(first.locator(".drawn__note")).toContainText(`Step 2 of ${String(order.length)}`);
+  await expect(first.locator(".drawn__line[data-marked]").first()).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(first.locator(".sketch__knot[data-marked]")).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test("the convert endpoint's Response shows an answer of this server, as JSON or drawn", async ({ page }) => {
+  const asked = await firstCase(page);
+  await page.goto(`/developers?organism=${data.organism}#get-organisms-organism-convert/response`);
+  const endpoint = page.locator("#get-organisms-organism-convert");
+  const sample = endpoint.locator(".answer-sample");
+  await expect(sample.locator(".answer-sample__request")).toContainText(`identifier=${asked.identifier}`);
+  await expect(sample.getByRole("radio", { name: "JSON" })).toBeChecked();
+  await expect(sample.getByRole("region", { name: /its JSON/ })).toBeVisible();
+  await sample.getByRole("radio", { name: "Drawn" }).check();
+  await expect(sample.locator(".drawn__sketch .sketch__knot[data-step]").first()).toBeVisible();
+  await expectAccessible(page);
+});
+
 test("the API page's contents mark the entry just followed, and open it", async ({ page }, info) => {
   test.skip(isPhone(info), "the contents beside the reference are a wide screen's");
   await page.goto("/developers");
@@ -475,8 +583,14 @@ test("an endpoint's Response opens on the fields of its answer, and names every 
 });
 
 test("the first request's reading without its release, where it differs, opens in the console", async ({ page }) => {
-  // The document's recorded request of convert set to one this server answers, read at the graph's last release; the
-  // same request without from_release is answered here as a tie, so that the line has something to say.
+  // The document's recorded request of convert set to one this server answers, read at the graph's last release (the
+  // first request of a graph whose showcase holds no case); the same request without from_release is answered here as
+  // a tie, so that the line has something to say.
+  await page.route(`**/api/v1/organisms/${data.organism}/showcase/queries`, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, body: JSON.stringify({ ...body, cases: [] }) });
+  });
   const organism = (
     (await (await page.request.get(`/api/v1/organisms/${data.organism}`)).json()) as { releases: number[] }
   ).releases;
@@ -505,7 +619,7 @@ test("the first request's reading without its release, where it differs, opens i
     ];
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
-  await page.goto("/developers");
+  await page.goto(`/developers?organism=${data.organism}`);
   const first = page.locator("#first-request");
   await expect(first).toContainText(`as of release ${release}`);
   await first.getByRole("button", { name: "Send it" }).click();
