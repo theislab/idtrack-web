@@ -40,7 +40,16 @@ import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { href, navigate, useViewName } from "../../lib/router";
 import { readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../hero/canvas";
-import { createField, fanSampling, fieldAt, placeOf, sampledGaps, type Field, type FieldFrame } from "../hero/field";
+import {
+  createField,
+  fanSampling,
+  fieldAt,
+  LINES_DRAWN,
+  placeOf,
+  sampledGaps,
+  type Field,
+  type FieldFrame,
+} from "../hero/field";
 import { sampledWords } from "../../lib/hero/words";
 import { FIG_TEXT, textWidth } from "../figure/labels";
 import { assemblyBands } from "../figure/releases";
@@ -647,7 +656,7 @@ function FieldView({
           {sampled.length
             ? ` Where a gap holds more fan curves than the field has pixels, each fan's two outer curves are drawn and one in so many of the others: ${sampled.map(sampledWords).join("; ")}.`
             : ""}{" "}
-          These are Ensembl&apos;s edges, not IDTrack&apos;s reading of a path. Source:{" "}
+          {LINES_DRAWN} These are Ensembl&apos;s edges, not IDTrack&apos;s reading of a path. Source:{" "}
           <Mono>GET /api/v1/organisms/{organism}/lineages</Mono>.
         </CaptionMore>
       </figcaption>

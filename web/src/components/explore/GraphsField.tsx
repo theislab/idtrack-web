@@ -22,7 +22,16 @@ import { href, nameView, navigate } from "../../lib/router";
 import { useRequest } from "../../lib/useRequest";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { exposeClock, readInks, reducedMotion, STEPPED, watchTheme, watchVisible } from "../hero/canvas";
-import { bandAt, bandLift, bandsPlace, createBands, fieldAt, type Bands, type FieldPlace } from "../hero/field";
+import {
+  bandAt,
+  bandLift,
+  bandsPlace,
+  createBands,
+  fieldAt,
+  LINES_DRAWN,
+  type Bands,
+  type FieldPlace,
+} from "../hero/field";
 import { ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { Plate } from "../figure/Plate";
@@ -125,17 +134,20 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
       keyExtra={
         <ul className="fig-legend">
           <li>A line: a gene id, over the releases at which a version of it is active; its family beside it</li>
-          <li>Dense ink: many ids at once; a fan of lines: a split or a merge of Ensembl&apos;s mapping</li>
+          <li>
+            A band&apos;s height: the ids alive at a release; a fan of curves: a split or a merge of Ensembl&apos;s
+            mapping
+          </li>
           <li>A dashed hairline: the first release of another serving assembly, named over it</li>
         </ul>
       }
       more={
         <>
           Each band is one graph&apos;s lineages as this server holds them ready (its first {groupedInteger(BAND_LIMIT)}{" "}
-          gene ids, whole families), laid out as the home&apos;s picture lays them out and seen square on; every band
-          stands on the one axis of releases under it, from its graph&apos;s first release to its last. Point at a line
-          for its id, its releases and its family; a press opens that graph&apos;s page. Focus the figure: ← → along a
-          line, ↑ ↓ to the lines beside it and on to the next band, Enter opens the graph.
+          gene ids, whole families), each id a line at its own row from its first release, seen square on. {LINES_DRAWN}{" "}
+          Every band stands on the one axis of releases under it, from its graph&apos;s first release to its last. Point
+          at a line for its id, its releases and its family; a press opens that graph&apos;s page. Focus the figure: ← →
+          along a line, ↑ ↓ to the lines beside it and on to the next band, Enter opens the graph.
         </>
       }
       rule={

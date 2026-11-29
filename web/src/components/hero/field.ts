@@ -283,7 +283,10 @@ void main() {
   float r = u_shape.z;
   float den = r - (r - 1.0) * x;
   v_pxPer = (u_ends.y - u_ends.x) * r / (den * den);
-  vec2 clip = (p.xy + vec2(0.0, u_offset)) / u_res * 2.0 - 1.0;
+  // A level run of a line on a whole row of device pixels (a hairline, never shared by two rows).
+  vec2 at = p.xy + vec2(0.0, u_offset);
+  if (!edge && abs(a_seg.w - a_seg.y) < 1e-6) at.y = floor(at.y) + 0.5;
+  vec2 clip = at / u_res * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
 }`;
 
@@ -349,14 +352,10 @@ ${PLACE}
 ${PULSE}
 out float v_alpha;
 out float v_flare;
-float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 void main() {
   vec3 p = place(a_dot.xy);
-  float h = hash(float(gl_VertexID));
-  // A grain: a little to one side of its line or the other, of a weight of its own (a column of new versions reads as
-  // grains, never a bar).
-  vec2 jitter = u_flare > 0.5 ? vec2(0.0) : vec2((h - 0.5) * 2.4 * u_size / 2.0, 0.0);
-  vec2 clip = (p.xy + jitter) / u_res * 2.0 - 1.0;
+  // A grain on its line (the lines drawn lie a pitch apart: a column of new versions reads as grains, never a bar).
+  vec2 clip = p.xy / u_res * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
   float phase = fract(a_dot.z);
   // The light reaching it: a flare of about 300 ms as the head passes.
@@ -365,8 +364,7 @@ void main() {
   v_flare = u_flare > 0.5 ? exp(-pow(d / width, 2.0)) : 0.0;
   // Most grains faint and a few strong, all lighter where they lie deep (a release that re-versions many ids is a
   // column of grains, never a bar).
-  float weight = 0.25 + 1.75 * pow(hash(float(gl_VertexID) * 1.7 + 3.1), 3.0);
-  v_alpha = u_flare > 0.5 ? v_flare : weight / max(1.0, u_crowd / p.z);
+  v_alpha = u_flare > 0.5 ? v_flare : 1.0 / max(1.0, u_crowd / p.z);
   gl_PointSize = u_flare > 0.5 ? u_size * 3.2 * (0.6 + 0.4 * v_flare) : u_size;
 }`;
 
@@ -455,12 +453,90 @@ function spreadOf(frame: FieldFrame, dpr: number): number {
   return (frame.near.bottom - frame.near.top) * dpr;
 }
 
-/** A line's weight in the density: where the lines lie thickest they add up to about 1 (the composite's gain then
- *  sets how deep that is), and a line alone keeps a visible weight. */
-function lineAlpha(layout: LineageLayout, spread: number): number {
-  const perPixel = layout.widest / Math.max(1, spread);
-  return Math.min(0.5, Math.max(0.02, 1 / perPixel));
+/** The device pixels between two lines of a field drawn, at least: a field has room for one line in so many of its
+ *  height, so that its lines stay lines, the paper between them, never a grey mass. */
+const LINE_PITCH = 3;
+
+/** The rows of the field a pitch spans in a frame (`LINE_PITCH`): the ids of the widest release per `LINE_PITCH`
+ *  device pixels of the field's height, rounded up (1: every id has room). Where it is more than one, the field draws
+ *  the ids that keep that many rows from one another (`linesDrawn`). */
+export function lineSampling(layout: LineageLayout, frame: FieldFrame, dpr: number): number {
+  return Math.max(1, Math.ceil((layout.widest * LINE_PITCH) / Math.max(1, spreadOf(frame, dpr))));
 }
+
+/** The rule of the lines drawn, in words, for a figure's notes. */
+export const LINES_DRAWN = `Where a figure has room for fewer lines than its ids, the lines drawn are those that keep at least ${String(LINE_PITCH)} device pixels from one another at every release, the longest-lived first, so that the lines' outline follows the count of every id alive to within a few device pixels.`;
+
+/** The lines, the grains and the ids a layout draws where a pitch spans `k` rows (`lineSampling`), made once for
+ *  each k: the ids taken one by one, those active at the most releases first (then in the layout's order), each drawn
+ *  where at every release it is active at it lies `k` rows or more from every id already drawn, so that no two lines
+ *  drawn come within a pitch of each other and the field is a hatch of real ids, never a grey mass. */
+interface DrawnLines {
+  lines: Lines;
+  dots: Float32Array;
+  ids: Uint8Array;
+  count: number;
+}
+const sampledLines = new WeakMap<LineageLayout, Map<number, DrawnLines>>();
+export function linesDrawn(layout: LineageLayout, k: number): DrawnLines {
+  let byK = sampledLines.get(layout);
+  if (!byK) {
+    byK = new Map();
+    sampledLines.set(layout, byK);
+  }
+  const held = byK.get(k);
+  if (held) return held;
+  const ids = new Uint8Array(layout.shown);
+  const chosen: number[] = [];
+  const n = layout.releases.length;
+  const half = Math.ceil(layout.widest / 2);
+  const width = 2 * half + 1;
+  // Per release, the rows taken (a row: the line's place in lines from the centre line, signed).
+  const taken = new Uint8Array(n * width);
+  const rowOf = (i: number, r: number) => {
+    const y = layout.y[i * n + r] ?? Number.NaN;
+    return Number.isNaN(y) ? null : Math.round(y * layout.widest - 0.5) + half;
+  };
+  const alive = new Int32Array(layout.shown);
+  for (let r = 0; r < n; r++) for (const i of layout.columns[r] ?? []) alive[i] = (alive[i] ?? 0) + 1;
+  const order = Array.from({ length: layout.shown }, (_, i) => i).sort(
+    (p, q) => (alive[q] ?? 0) - (alive[p] ?? 0) || p - q,
+  );
+  for (const i of order) {
+    let free = true;
+    for (let r = 0; r < n && free; r++) {
+      const row = rowOf(i, r);
+      if (row === null) continue;
+      for (let d = Math.max(0, row - k + 1); d <= Math.min(width - 1, row + k - 1); d++)
+        if (taken[r * width + d]) {
+          free = false;
+          break;
+        }
+    }
+    if (!free) continue;
+    ids[i] = 1;
+    chosen.push(i);
+    for (let r = 0; r < n; r++) {
+      const row = rowOf(i, r);
+      if (row !== null) taken[r * width + row] = 1;
+    }
+  }
+  chosen.sort((p, q) => p - q);
+  const dots: number[] = [];
+  for (let r = 0; r < layout.dotOwners.length; r++)
+    if (ids[layout.dotOwners[r] ?? -1]) dots.push(...layout.dots.subarray(r * DOT_FLOATS, (r + 1) * DOT_FLOATS));
+  const made = {
+    lines: k === 1 ? layout.lines.all : simplified(layout, chosen, layout.tolerance),
+    dots: Float32Array.from(dots),
+    ids,
+    count: chosen.length,
+  };
+  byK.set(k, made);
+  return made;
+}
+
+/** A line's weight in the density: one line drawn (at most one in `LINE_PITCH` device px) at its full weight. */
+const LINE_WEIGHT = 1;
 
 /** An edge's weight in the density (every curve drawn is a curve at its full weight), and the weight of a fan's outer
  *  curves where a gap's inner curves are sampled (`fanSampling`): hairlines, so that the sheaf's outline reads and the
@@ -557,7 +633,7 @@ const lighten = (rgb: Rgb, by: number): Rgb => rgb.map((v) => v + (1 - v) * by) 
 
 /** The light theme's ramp of ink (an engraving in neutral ink, mostly paper): the faintest line at 6 % of the ink, a
  *  line reaching it at this density of the still, the ink growing as 1 − e^(−gain · density) toward at most 88 %. */
-export const LIGHT_RAMP = { floor: 0.06, cap: 0.88, faint: 0.02, gain: 0.17 } as const;
+export const LIGHT_RAMP = { floor: 0.06, cap: 0.88, faint: 0.02, gain: 1.1 } as const;
 
 /** The inks of each theme. Dark: light on the night (pale steel lines, the younger eras a neutral silver and lighter,
  *  added up with a bloom; most threads faint, a few bright; the sparse field deep indigo). Light: ink on the paper, an
@@ -585,8 +661,8 @@ export function paletteOf(inks: Inks) {
       cap: 1,
       ramp: [0, 0] as [number, number],
       bloom: 0.7,
-      fibre: [0.25, 3.0, 5.0, 0.55] as [number, number, number, number],
-      eraFade: 0.38,
+      fibre: [1, 0, 1, 1] as [number, number, number, number],
+      eraFade: 0,
     };
   return {
     line: inks.ink,
@@ -638,9 +714,7 @@ function strokesOf(
   const dark = inks.dark;
   return {
     strong: { offsets: strokeOffsets(3, dpr), rgb: inks.ink, alpha: 3, halo: halo(3, 1), clear: 1 },
-    thread: dark
-      ? { offsets: strokeOffsets(1.25, dpr), rgb: palette.thread, alpha: 0.3, halo: halo(1.25, 2), clear: 0.5 }
-      : null,
+    thread: null,
     followed: { offsets: strokeOffsets(1.5, dpr), rgb: inks.ink, alpha: 1, halo: halo(1.5, 1), clear: 1 },
     family: { offsets: strokeOffsets(1, dpr), rgb: inks.context, alpha: 1, halo: [], clear: 0 },
     journey: dark
@@ -1076,13 +1150,16 @@ function layerGpu(kit: Kit, { layout, marked }: Layer) {
   const edgeDraws: { kind: number; weight: number; curves: Curves }[] = [];
   let sampledAs = "";
   let litAs = -1;
+  let linesAs = -1;
   const pulses = kit.drawn({ straight: empty, curved: empty });
   const pulseEdges = kit.curves(empty, EDGE_FLOATS);
   const flares = kit.dotArray(empty);
+  const all = kit.drawn({ straight: empty, curved: empty });
+  const grains = kit.dotArray(empty);
   return {
     layout,
     everyId: kit.curves(layout.segments, SEGMENT_FLOATS),
-    all: kit.drawn(layout.lines.all),
+    all,
     threads: kit.drawn(marked.threads),
     followed: marked.followed ? kit.drawn(marked.followed) : null,
     family: marked.family ? kit.drawn(marked.family) : null,
@@ -1090,9 +1167,19 @@ function layerGpu(kit: Kit, { layout, marked }: Layer) {
     journey: marked.focal ? kit.drawn(marked.focal) : null,
     allEdges: kit.curves(layout.edges, EDGE_FLOATS),
     pulseEdges,
-    grains: kit.dotArray(layout.dots),
+    grains,
     flares,
     edgeDraws,
+    /** The lines drawn at this frame's size (`lineSampling`) and their grains, loaded where the sampling changes. */
+    loadLines(frame: FieldFrame, dpr: number) {
+      const k = lineSampling(layout, frame, dpr);
+      if (k === linesAs) return;
+      linesAs = k;
+      const drawn = linesDrawn(layout, k);
+      all.straight.load(drawn.lines.straight);
+      all.curved.load(drawn.lines.curved);
+      grains.load(drawn.dots);
+    },
     /** The lines that carry the light at this frame's size (`litCount`), loaded where their count changes. */
     loadLight(frame: FieldFrame) {
       const most = litCount(layout, frame);
@@ -1363,12 +1450,14 @@ function createWebgl<P>(
     gl.useProgram(dotsProgram);
     setPlace(du, maps[i] ?? axisMap);
     gl.uniform2f(du("u_res"), width, height);
-    gl.uniform1f(du("u_size"), 2 * dpr);
+    gl.uniform1f(du("u_size"), Math.max(1, Math.round(dpr)));
     gl.uniform1f(du("u_time"), time);
     gl.uniform1f(du("u_flare"), flare ? 1 : 0);
-    // How many grains deep a column of new versions lies at the near end: the ids' spacing against a grain's size.
-    const spread = spreadOf(place.frames[i] ?? NO_FRAME, dpr);
-    gl.uniform1f(du("u_crowd"), (2 * dpr) / Math.max(0.05, spread / (layout?.widest ?? 1)));
+    // How many grains deep a column of new versions lies: the lines' spacing against a grain's size.
+    const frame = place.frames[i] ?? NO_FRAME;
+    const k = layout ? lineSampling(layout, frame, dpr) : 1;
+    const spacing = (spreadOf(frame, dpr) * k) / (layout?.widest ?? 1);
+    gl.uniform1f(du("u_crowd"), (2 * dpr) / Math.max(0.05, spacing));
     gl.uniform4f(du("u_colour"), ...colour);
   }
 
@@ -1390,11 +1479,9 @@ function createWebgl<P>(
 
   /** One layer's density: every id's line, its strong threads and journey, its edges and its grains. */
   function stillLayer(layer: LayerGpu, i: number) {
-    const frame = place.frames[i] ?? NO_FRAME;
     const at = { map: maps[i] ?? axisMap, eras: layer.layout.eras };
-    const a = lineAlpha(layer.layout, spreadOf(frame, dpr));
     const palette = paletteOf(inks);
-    applyLines([...palette.line, a], { still: true }, 0, at);
+    applyLines([...palette.line, LINE_WEIGHT], { still: true }, 0, at);
     kit.drawLines(layer.all);
     // The strong threads, then the journey this visit follows, the strongest of all.
     const strokes = strokesOf(inks, dpr);
@@ -1428,6 +1515,7 @@ function createWebgl<P>(
     layers.forEach((layer, i) => {
       layer.loadEdges(place.frames[i] ?? NO_FRAME, dpr);
       layer.loadLight(place.frames[i] ?? NO_FRAME);
+      layer.loadLines(place.frames[i] ?? NO_FRAME, dpr);
     });
     target.open("field", width, height);
     // Density: everything is added up here (the composite maps it to ink).
@@ -1778,8 +1866,7 @@ function shiftOf(a: FieldPlace, b: FieldPlace): number | null {
  *  frame (the clock read inside each unit of work, and the pixels written by bands of rows), so that no long task
  *  holds the page: first the whole field coarsely (at `COARSE` of its resolution) then again at its own, in
  *  place. Held once drawn: a field given no size (its tab hidden) or the same size and place keeps its
- *  bitmap; a pan along time moves the bitmap and draws again once the pan rests. On a device of four cores or fewer,
- *  1,500 of the lines of each layer (an even share of them). No light, no lift; the axis's words are shown with the
+ *  bitmap; a pan along time moves the bitmap and draws again once the pan rests. No light, no lift; the axis's words are shown with the
  *  first pixels. */
 function createStill<P>(
   canvas: HTMLCanvasElement,
@@ -1797,7 +1884,6 @@ function createStill<P>(
   let size: { w: number; h: number; place: FieldPlace } = { w: 0, h: 0, place: { frames: [], axis: NO_FRAME } };
   let inks: Inks = LIGHT_INKS;
   let inked = false;
-  const slow = typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 4;
   const stop = () => {
     if (job) cancelAnimationFrame(job);
     job = 0;
@@ -1814,12 +1900,8 @@ function createStill<P>(
     });
     // Not yet placed (inked before its room is measured): nothing to draw.
     if (!placed.length) return;
-    const share = (layout: LineageLayout) => (slow ? Math.min(1, 1500 / Math.max(1, layout.shown)) : 1);
     const view = { width: size.w, height: size.h };
-    const passes = [
-      stillWork(placed, dpr, inks, { share, scale: COARSE }, view),
-      stillWork(placed, dpr, inks, { share }, view),
-    ];
+    const passes = [stillWork(placed, dpr, inks, { scale: COARSE }, view), stillWork(placed, dpr, inks, {}, view)];
     let pass = 0;
     let before: Rect | null = null;
     const step = () => {
@@ -1972,11 +2054,10 @@ interface Rect {
   height: number;
 }
 
-/** How a still is drawn: the share of each layout's lines drawn (`share`), its resolution against the canvas's
+/** How a still is drawn: its resolution against the canvas's
  *  (`scale`), its tone ("field": the density mapped as the home maps it; "context": every line one hairline of the
  *  context ink at one weight), and ids drawn as the strongest thread (3 px of ink with a margin of the paper). */
 interface StillHow {
-  share: (layout: LineageLayout) => number;
   scale?: number;
   tone?: "field" | "context";
   strong?: Lines | null;
@@ -2162,11 +2243,11 @@ function layerTasks(
 ): void {
   const place = placer(frame);
   const { farHalf, nearHalf, depth, flare } = shapeOf(frame);
-  const base = tone === "context" ? 1 : lineAlpha(layout, spreadOf(frame, dpr));
+  const k = lineSampling(layout, frame, dpr);
+  const drawn = linesDrawn(layout, k);
   const strokes = strokesOf(inks, dpr);
   const every = fanSampling(layout, frame, dpr);
   const eras = layout.eras;
-  const share = how.share(layout);
   /** A curve of the field as the shaders draw it (x along, y by a smooth step), its points in device px. */
   const trace = (data: Float32Array, o: number, offset: number, draw: (a: Point, b: Point, x: number) => void) => {
     const x0 = data[o] ?? 0;
@@ -2175,10 +2256,13 @@ function layerTasks(
     const y1 = data[o + 3] ?? 0;
     const n = stepsOf(frame, layout.releases.length, x0, x1, y0, y1, 8);
     let last: Point | null = null;
+    const level = Math.abs(y1 - y0) < 1e-6;
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const p = place(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t * t * (3 - 2 * t));
-      const at = { x: p.x * dpr, y: p.y * dpr + offset };
+      const y = p.y * dpr + offset;
+      // A level run on a whole row of device pixels (a hairline, never shared by two rows).
+      const at = { x: p.x * dpr, y: level ? Math.floor(y) + 0.5 : y };
       if (last) draw(last, at, x0 + (x1 - x0) * t);
       last = at;
     }
@@ -2191,11 +2275,10 @@ function layerTasks(
       }),
     );
   };
-  for (const data of [layout.lines.all.straight, layout.lines.all.curved])
+  for (const data of [drawn.lines.straight, drawn.lines.curved])
     rowsOf(data, SEGMENT_FLOATS, (o) => {
       const meta = data[o + 5] ?? 0;
       const phase = meta - Math.floor(meta);
-      if (share < 1 && (phase * 7.77) % 1 > share) return;
       const era = eras > 1 ? Math.floor(meta) / (eras - 1) : 0;
       const weight =
         tone === "context" ? 1 : palette.fibre[0] + palette.fibre[1] * ((phase * 13.731) % 1) ** palette.fibre[2];
@@ -2210,7 +2293,7 @@ function layerTasks(
           tone === "context"
             ? 1
             : (1 - palette.eraFade * era) * scale * (palette.fibre[3] + (1 - palette.fibre[3]) * x);
-        line(field, p, q, rgb, base * weight * kept * faded);
+        line(field, p, q, rgb, LINE_WEIGHT * weight * kept * faded);
       });
     });
   const strokeOf = (set: Lines, s: Stroke) => {
@@ -2242,15 +2325,11 @@ function layerTasks(
       line(fan || !inks.dark ? fans : field, p, q, fan ? inks.event : inks.history, weight);
     });
   });
-  // The grains of the new versions, each lighter where they lie deep (a column of grains, never a bar).
-  const crowd = Math.max(1, (2 * dpr) / Math.max(0.05, spreadOf(frame, dpr) / layout.widest));
-  rowsOf(layout.dots, DOT_FLOATS, (o) => {
-    const p = place(layout.dots[o] ?? 0, layout.dots[o + 1] ?? 0);
-    const jitter = ((((o * 0.618034) % 1) + 1) % 1) - 0.5;
-    // Most grains faint and a few strong, as the shader weighs them.
-    const weight = 0.25 + 1.75 * ((((o * 0.7548776662) % 1) + 1) % 1) ** 3;
-    const at = { x: p.x * dpr + jitter * 1.2 * dpr, y: p.y * dpr };
-    grain(field, at, Math.max(1, Math.round(2 * dpr)), palette.dots, (palette.dotAlpha * weight) / crowd);
+  // The grains of the new versions of the ids drawn, each on its line.
+  rowsOf(drawn.dots, DOT_FLOATS, (o) => {
+    const p = place(drawn.dots[o] ?? 0, drawn.dots[o + 1] ?? 0);
+    const at = { x: p.x * dpr, y: p.y * dpr };
+    grain(field, at, Math.max(1, Math.round(dpr)), palette.dots, palette.dotAlpha);
   });
 }
 
@@ -2316,7 +2395,7 @@ export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, op
       [{ layout, marked, frame: size.frame }],
       dpr,
       printing ? PRINT_INKS : inks,
-      { share: () => 1, tone: options.tone ?? "field", strong },
+      { tone: options.tone ?? "field", strong },
       { width: size.w, height: size.h },
     );
     if (printing || atOnce) {

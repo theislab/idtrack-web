@@ -24,6 +24,7 @@ import { GraphDownload } from "../components/GraphDownload";
 import { OrganismStrip } from "../components/explore/OrganismStrip";
 import { stripScale } from "../lib/explore/strip";
 import { loadLineageLayout } from "../lib/hero/lineageLoad";
+import { LINES_DRAWN } from "../components/hero/field";
 import { FactsStrip } from "../components/explore/FactsStrip";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Plate } from "../components/figure/Plate";
@@ -1067,14 +1068,14 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
                   ? `${groupedInteger(layout.shown)} of the graph's ${groupedInteger(layout.genes)} gene ids are drawn: `
                   : ""}
                 the graph&apos;s lineages as this server holds them ready (its first {groupedInteger(STRIP_LIMIT)} gene
-                ids, whole families), laid out as the home&apos;s picture lays them out and seen square on. The
-                assemblies stand in the order they serve releases; the assembly that serves a release is the one whose
-                annotation counts there. An identifier exists at a release only on the assembly that serves it; an
-                identifier of an earlier assembly converts to the gene of the assembly that serves the target release,
-                through Ensembl&apos;s history across the assembly change (
-                <a href={docsPage("concepts.html#concept-releases-assemblies")}>IDTrack&apos;s documentation</a>). Each
-                name under the rule opens its assembly&apos;s facts: its key, the releases it serves and holds, the
-                change from the assembly before it with whether Ensembl maps it, and its external databases. In
+                ids, whole families), each id a line at its own row from its first release, so that the outline at a
+                release is the count alive there. {LINES_DRAWN} The assemblies stand in the order they serve releases;
+                the assembly that serves a release is the one whose annotation counts there. An identifier exists at a
+                release only on the assembly that serves it; an identifier of an earlier assembly converts to the gene
+                of the assembly that serves the target release, through Ensembl&apos;s history across the assembly
+                change (<a href={docsPage("concepts.html#concept-releases-assemblies")}>IDTrack&apos;s documentation</a>
+                ). Each name under the rule opens its assembly&apos;s facts: its key, the releases it serves and holds,
+                the change from the assembly before it with whether Ensembl maps it, and its external databases. In
                 IDTrack&apos;s words: <Prose text={docs.assemblyMapping.lead} />{" "}
                 <a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>
               </>
