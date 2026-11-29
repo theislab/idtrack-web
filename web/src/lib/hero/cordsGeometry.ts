@@ -494,11 +494,10 @@ function endMarks(
   const rootY = at.y + (at.down ? knot.along * 0.6 : 0);
   for (let i = 0; i < shown; i++) {
     const [least, most] = THREAD.end;
-    const length = (least + (most - least) * hash01(`${cord.identifier}|answer|${cord.answers[i] ?? ""}`)) * where.scale;
+    const length =
+      (least + (most - least) * hash01(`${cord.identifier}|answer|${cord.answers[i] ?? ""}`)) * where.scale;
     const side = at.down ? (i - (shown - 1) / 2 < 0 ? -1 : 1) : i % 2 === 0 ? 1 : -1;
-    const angle = at.down
-      ? Math.abs(i - (shown - 1) / 2) * 0.3
-      : 0.5 + 0.14 * Math.floor(i / 2);
+    const angle = at.down ? Math.abs(i - (shown - 1) / 2) * 0.3 : 0.5 + 0.14 * Math.floor(i / 2);
     const root = { x: at.x + (at.down ? (i - (shown - 1) / 2) * 0.7 : side * knot.half * 0.7), y: rootY };
     const points = hangingThread(root, side, angle, length, where.reach);
     threadMarks(
@@ -545,13 +544,7 @@ function endMarks(
 
 /** One cord's marks, in the order they are drawn: its leader, its rope, its whipping and knots with their threads,
  *  its end, its ring; its hitch on the primary cord comes after the primary cord (`hitches`). */
-function cordMarks(
-  model: Cords,
-  layout: CordsLayout,
-  i: number,
-  out: Mark[],
-  hitches: Mark[],
-): CordParts {
+function cordMarks(model: Cords, layout: CordsLayout, i: number, out: Mark[], hitches: Mark[]): CordParts {
   const j = layout.chosen[i] ?? 0;
   const cord = model.cords[j] ?? model.cords[0];
   if (!cord) throw new Error("no cord to draw");
@@ -830,12 +823,7 @@ export function stillAir(layout: CordsLayout, geometry: CordsGeometry, model: Co
 /** Each cord's swing: its length from tie to foot, the most its foot moves (lighter cords more) and its lag behind
  *  the wave (the wave crosses the cords from left to right, `waves` of it across them at once; each cord a little
  *  early or late by a hash of its id). */
-function swingsOf(
-  layout: CordsLayout,
-  geometry: CordsGeometry,
-  model: Cords,
-  air: Pick<Air, "waves" | "salt">,
-) {
+function swingsOf(layout: CordsLayout, geometry: CordsGeometry, model: Cords, air: Pick<Air, "waves" | "salt">) {
   const left = layout.x[0] ?? 0;
   const width = Math.max(1, (layout.x[layout.x.length - 1] ?? left) - left);
   return geometry.parts.map((p, i) => {
@@ -920,7 +908,9 @@ export function cordsMotion(
   });
   const primaryX = at.still
     ? Infinity
-    : layout.primary.left - 12 + (layout.primary.end + 24 - layout.primary.left) * smooth(0, ARRIVAL.primary, at.seconds);
+    : layout.primary.left -
+      12 +
+      (layout.primary.end + 24 - layout.primary.left) * smooth(0, ARRIVAL.primary, at.seconds);
   return { cords, primaryX, scale: at.still ? 1 : smooth(0, ARRIVAL.primary, at.seconds) };
 }
 

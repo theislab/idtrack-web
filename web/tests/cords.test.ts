@@ -147,7 +147,9 @@ describe("the cords, read from the showcase", () => {
         expect(passed.size).toBe(fans.reduce((n, k) => n + Math.min(MOST_THREADS, k.splits), 0));
         // A tuft for each side with more than six; the rest are said on the pointer's card.
         const tufts = new Set(
-          geometry.marks.filter((m) => m.cord === i && m.extra[2] === THREAD_TAG.tuft && m.extra[3] >= 0).map((m) => m.extra[3]),
+          geometry.marks
+            .filter((m) => m.cord === i && m.extra[2] === THREAD_TAG.tuft && m.extra[3] >= 0)
+            .map((m) => m.extra[3]),
         );
         expect(tufts.size).toBe(fans.reduce((n, k) => n + (k.merges > 6 ? 1 : 0) + (k.splits > 6 ? 1 : 0), 0));
         const parts = geometry.parts[i];
@@ -297,7 +299,9 @@ describe("the cords' hang", () => {
       // The parts say where each knot stands: at its release.
       geometry.parts.forEach((p) => {
         const cord = model.cords[p.model];
-        p.knots.forEach((k, n) => expect(Math.abs(k.y - yOf(layout, model, cord?.knots[n]?.at ?? 0))).toBeLessThan(1e-9));
+        p.knots.forEach((k, n) =>
+          expect(Math.abs(k.y - yOf(layout, model, cord?.knots[n]?.at ?? 0))).toBeLessThan(1e-9),
+        );
       });
     }
   });
@@ -347,7 +351,9 @@ describe("the cords' hang", () => {
         });
         const angles = motion.cords.map((c) => (Math.atan2(offsetAt(c, c.foot), c.foot - c.tie) * 180) / Math.PI);
         for (let i = 1; i < angles.length; i++)
-          expect(Math.abs((angles[i] ?? 0) - (angles[i - 1] ?? 0)), `${organism} ${String(i)}`).toBeGreaterThanOrEqual(0.3);
+          expect(Math.abs((angles[i] ?? 0) - (angles[i - 1] ?? 0)), `${organism} ${String(i)}`).toBeGreaterThanOrEqual(
+            0.3,
+          );
       }
     }
   });
@@ -425,8 +431,10 @@ describe("the cords' hang", () => {
 
   it("keep the plies undyed: the cord's body under 0.02 of chroma in both themes", () => {
     const tokens = readFileSync(join(import.meta.dirname, "..", "src", "styles", "tokens.css"), "utf8");
-    const values = (name: string) => [...tokens.matchAll(new RegExp(`${name}: (#[0-9a-f]{6});`, "g"))].map((x) => x[1] ?? "");
-    const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as [number, number, number];
+    const values = (name: string) =>
+      [...tokens.matchAll(new RegExp(`${name}: (#[0-9a-f]{6});`, "g"))].map((x) => x[1] ?? "");
+    const rgb = (hex: string): [number, number, number] =>
+      [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as [number, number, number];
     const [ink1, ink3, paper] = ["--ink-1", "--ink-3", "--paper"].map(values);
     for (let t = 0; t < 2; t++) {
       const [a, b] = plyInks(rgb(ink1?.[t] ?? ""), rgb(ink3?.[t] ?? ""), rgb(paper?.[t] ?? ""));
@@ -451,9 +459,17 @@ describe("the cords in the hero", () => {
     const caption = { left: 104, top: 860, right: 1336, bottom: 880 };
     const wide = cordsRoom(1440, 900, blocks, caption, column);
     expect(wide).toEqual({ left: 718, top: 36, right: 1336, bottom: 848 });
-    const phone = cordsRoom(390, 780, [{ left: 16, top: 80, right: 374, bottom: 400 }], { left: 16, top: 740, right: 374, bottom: 770 }, { left: 16, right: 374 });
+    const phone = cordsRoom(
+      390,
+      780,
+      [{ left: 16, top: 80, right: 374, bottom: 400 }],
+      { left: 16, top: 740, right: 374, bottom: 770 },
+      { left: 16, right: 374 },
+    );
     expect(phone).toEqual({ left: 16, top: 408, right: 374, bottom: 728 });
-    expect(cordsRoom(320, 300, [{ left: 16, top: 16, right: 304, bottom: 250 }], null, { left: 16, right: 304 })).toBeNull();
+    expect(
+      cordsRoom(320, 300, [{ left: 16, top: 16, right: 304, bottom: 250 }], null, { left: 16, right: 304 }),
+    ).toBeNull();
     for (const { organism, span } of GRAPHS) {
       const m = cordsOf(showcaseOf(organism), 18, span);
       for (const [room, reach] of [
@@ -473,7 +489,10 @@ describe("the cords in the hero", () => {
         // The farthest every mark reaches over 36 moments, with and without the pointer.
         const far = { left: Infinity, right: -Infinity, down: -Infinity };
         for (let s = 0; s < 36; s++) {
-          const point = s % 2 ? { x: layout.x[s % layout.x.length] ?? 0, y: room.top + ((s * 37) % (room.bottom - room.top)) } : null;
+          const point =
+            s % 2
+              ? { x: layout.x[s % layout.x.length] ?? 0, y: room.top + ((s * 37) % (room.bottom - room.top)) }
+              : null;
           const lifted = point ? layout.chosen.indexOf(nearestCord(layout, point)) : -1;
           const motion = cordsMotion(m, layout, geometry, {
             seconds: s * 0.25,
@@ -495,7 +514,10 @@ describe("the cords in the hero", () => {
               const depth = depthAt(c, y) * c.lift;
               far.left = Math.min(far.left, x - k.half);
               far.right = Math.max(far.right, x + k.half + SHADOW.offset[0] * depth + SHADOW.blur * c.blur);
-              far.down = Math.max(far.down, y + k.half + Math.max(0, c.stretch) + SHADOW.offset[1] * depth + SHADOW.blur * c.blur);
+              far.down = Math.max(
+                far.down,
+                y + k.half + Math.max(0, c.stretch) + SHADOW.offset[1] * depth + SHADOW.blur * c.blur,
+              );
             }
           }
         }
@@ -503,7 +525,9 @@ describe("the cords in the hero", () => {
         expect(far.right, `${organism} right`).toBeLessThanOrEqual(reach + 0.5);
         // The cords' ink above the caption; only the soft edge of a lifted cord's shadow may reach into the 12 px
         // the room keeps above it.
-        expect(far.down, `${organism} foot`).toBeLessThanOrEqual(room.bottom + SHADOW.offset[1] + SHADOW.blur * SHADOW.liftBlur);
+        expect(far.down, `${organism} foot`).toBeLessThanOrEqual(
+          room.bottom + SHADOW.offset[1] + SHADOW.blur * SHADOW.liftBlur,
+        );
       }
     }
   });
@@ -534,7 +558,8 @@ describe("the cords in the hero", () => {
     const at = cardPlace(layout, 0, { x: layout.x[0] ?? 0, y: 400 }, card, [label]);
     expect(at.x).toBeGreaterThanOrEqual(layout.scale);
     expect(at.x + card.width).toBeLessThanOrEqual(WIDE.right);
-    const clear = (y: number) => !(at.x < label.right && at.x + card.width > label.left && y < label.bottom && y + card.height > label.top);
+    const clear = (y: number) =>
+      !(at.x < label.right && at.x + card.width > label.left && y < label.bottom && y + card.height > label.top);
     expect(clear(at.y)).toBe(true);
     const assemblies = new Map([
       [55, "GRCh37"],

@@ -1045,7 +1045,7 @@ function stillRope(context: CanvasRenderingContext2D, m: Mark, look: Look): void
         path();
         context.stroke();
       }
-      context.strokeStyle = css(look.dark && !front ? tone.map((v) => v * 0.66) as Rgb : tone);
+      context.strokeStyle = css(look.dark && !front ? (tone.map((v) => v * 0.66) as Rgb) : tone);
       context.lineWidth = yarn;
       path();
       context.stroke();
@@ -1227,7 +1227,15 @@ function stillShadows(geometry: CordsGeometry, look: Look, size: { w: number; h:
       const cy = (m.y0 + m.y1) / 2;
       const [x, y] = shift(m.x0, cy);
       context.beginPath();
-      context.ellipse(x, y, m.half + SHADOW.blur / 2, Math.max(0.6, (m.y1 - m.y0) / 2) + SHADOW.blur / 2, 0, 0, Math.PI * 2);
+      context.ellipse(
+        x,
+        y,
+        m.half + SHADOW.blur / 2,
+        Math.max(0.6, (m.y1 - m.y0) / 2) + SHADOW.blur / 2,
+        0,
+        0,
+        Math.PI * 2,
+      );
       context.fill();
     }
   }
@@ -1236,12 +1244,7 @@ function stillShadows(geometry: CordsGeometry, look: Look, size: { w: number; h:
 
 /** The still cords on a 2D canvas: the marks at rest (the wave at t = 0), drawn once (in slices of about 6 ms a frame),
  *  over their shadows in the light theme. */
-function createStill(
-  canvas: HTMLCanvasElement,
-  model: Cords,
-  state: CordsState,
-  labels: Labels,
-): CordsView {
+function createStill(canvas: HTMLCanvasElement, model: Cords, state: CordsState, labels: Labels): CordsView {
   const context = stillContext(canvas);
   let job = 0;
   let painted = 0;
@@ -1315,4 +1318,3 @@ function createStill(
     },
   };
 }
-

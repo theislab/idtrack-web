@@ -453,7 +453,10 @@ export function cordsLayout(
   // shadow at rest (the sway as the pitch first found allows it).
   const from = left + FIRST;
   const band = (sway: number) => Math.min(room.right - 4, reach - sway - 26) - from;
-  const estimate = Math.min(48, band(SWAY.most) / Math.max(1, Math.min(model.cords.length, Math.floor(band(SWAY.most) / LEAST_PITCH))));
+  const estimate = Math.min(
+    48,
+    band(SWAY.most) / Math.max(1, Math.min(model.cords.length, Math.floor(band(SWAY.most) / LEAST_PITCH))),
+  );
   const sway = Math.min(SWAY.most, SWAY.share * estimate);
   const to = from + band(sway);
   const chosen = cordsChosen(model, to - from, options.visit ?? null);

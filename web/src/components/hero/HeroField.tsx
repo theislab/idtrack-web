@@ -589,7 +589,11 @@ export function HeroField({
   );
 
   // The cords.
-  const { cords, drawn: cordsDrawn, state: cordsState } = useCords({
+  const {
+    cords,
+    drawn: cordsDrawn,
+    state: cordsState,
+  } = useCords({
     choice,
     ready,
     showcase: showcaseBody,
