@@ -17,6 +17,7 @@ import { assemblyBands, releaseScale } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
 import { Plate } from "./figure/Plate";
 import { usePhone } from "../lib/usePhone";
+import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Mono } from "./ui";
 
 /** The genes of a life drawn at most (an identifier that named more is said by count). */
@@ -233,6 +234,8 @@ export function GeneThread({
   );
   const phone = usePhone();
   const { ref, width: measured } = useWidth<HTMLDivElement>(1232);
+  const plotW = Math.max(96, Math.max(240, measured) - (phone ? 0 : THREAD_GUTTER));
+  const years = useYearRow(description.releases, plotW);
   if (lineage.state === "failed") return <>{fallback}</>;
   if (lineage.state !== "done") return <div className="gene-thread gene-thread--waiting" ref={ref} />;
   const family = lineage.answer.data;
@@ -242,7 +245,6 @@ export function GeneThread({
   const versions = family.versions[index] ?? [];
   const width = Math.max(240, measured);
   const left = phone ? 0 : THREAD_GUTTER;
-  const plotW = Math.max(96, width - left);
   const scale = releaseScale(description.releases, 6, plotW - 6);
   const half = scale.step / 2;
   const at = result.from_release ?? result.to_release;
@@ -268,9 +270,15 @@ export function GeneThread({
             : []),
         ]}
         rule={
-          <svg className="gene-thread__rule" width={width} height={26} aria-hidden="true" focusable="false">
+          <svg
+            className="gene-thread__rule"
+            width={width}
+            height={26 + (years.length ? YEAR_ROW : 0)}
+            aria-hidden="true"
+            focusable="false"
+          >
             <g transform={`translate(${String(left)},0)`}>
-              <ReleaseTicks scale={scale} y={0.5} releases={description.releases} bounds={[0, plotW]} />
+              <ReleaseTicks scale={scale} y={0.5} releases={description.releases} bounds={[0, plotW]} years={years} />
             </g>
           </svg>
         }

@@ -69,7 +69,8 @@ import { Pen } from "./figure/Pen";
 import { penRole, usePen } from "./figure/usePen";
 import { isEvent, type Glyph } from "./figure/glyph";
 import { FigureLegend, type LegendEntry } from "./figure/Legend";
-import { middleCut, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
+import { middleCut, placeLabels, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
+import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { assemblyBands, bandRange, scaleOf, shortNames, type Band } from "./figure/releases";
 import { useDismiss, useHover } from "./figure/roving";
 import { ScoreTrack } from "./figure/ScoreTrack";
@@ -1067,7 +1068,26 @@ function HorizontalPath({
   const lanesBottom = TOP + layout.stackSize;
   const trackTop = lanesBottom + 12;
   const plotBottom = scored.length ? lanesBottom + SCORE_TRACK : lanesBottom;
-  const height = plotBottom + BOTTOM;
+  // The row of years under the release numbers (lib/useYearRow.ts), each at the first release in view published in
+  // it, placed where it touches no year placed before it; the rule is a row taller where it is drawn.
+  const years = useYearRow(releases, width);
+  const yearsPlaced = useMemo(
+    () =>
+      placeLabels(
+        years
+          .filter((m) => scale(m.release) >= left && scale(m.release) <= plotR)
+          .map((m) => ({
+            key: String(m.year),
+            anchor: scale(m.release),
+            forms: [String(m.year)],
+            align: "start" as const,
+            rows: ["years"],
+          })),
+        { bounds: [left, plotR + 20], gap: 12 },
+      ),
+    [years, scale, left, plotR],
+  );
+  const height = plotBottom + BOTTOM + (yearsPlaced.size ? YEAR_ROW : 0);
   const toXY = useCallback((t: number, s: number): [number, number] => [t, s + TOP], []);
   const fans = useMemo(
     () =>
@@ -1493,7 +1513,17 @@ function HorizontalPath({
                 </g>
               );
             })}
-            <text className="pv-axis__title" x={(left + plotR) / 2} y={plotBottom + 40} textAnchor="middle">
+            {[...yearsPlaced.values()].map((p) => (
+              <text key={`year-${p.key}`} className="pv-axis__year" x={p.x} y={plotBottom + 33} textAnchor={p.anchor}>
+                {p.text}
+              </text>
+            ))}
+            <text
+              className="pv-axis__title"
+              x={(left + plotR) / 2}
+              y={plotBottom + 40 + (yearsPlaced.size ? YEAR_ROW : 0)}
+              textAnchor="middle"
+            >
               Ensembl release
             </text>
           </g>

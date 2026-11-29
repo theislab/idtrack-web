@@ -14,6 +14,7 @@ import { sketchOf } from "../lib/path/sketch";
 import type { Example } from "../lib/home/examples";
 import { nameView } from "../lib/router";
 import { usePhone } from "../lib/usePhone";
+import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { ReleaseTicks } from "./figure/axis";
 import type { Glyph } from "./figure/glyph";
 import type { LegendEntry } from "./figure/Legend";
@@ -109,6 +110,8 @@ export function ConvertExamples({
   const plotX = phone ? 0 : GUTTER;
   const plotW = Math.max(96, width - plotX);
   const scale = releaseScale(description.releases, GROUP_PAD, plotW - GROUP_PAD);
+  const years = useYearRow(description.releases, plotW);
+  const ruleHeight = 26 + (years.length ? YEAR_ROW : 0);
   // Each sketch's pen and svg, by its example's identifier: pointing at an example or focusing it draws its path once
   // more; a press names its svg for the view transition.
   const pens = useRef(new Map<string, PenControl>());
@@ -183,13 +186,13 @@ export function ConvertExamples({
             <svg
               className="convert-plate__rule"
               width={width}
-              height={26}
-              viewBox={`0 0 ${String(width)} 26`}
+              height={ruleHeight}
+              viewBox={`0 0 ${String(width)} ${String(ruleHeight)}`}
               aria-hidden="true"
               focusable="false"
             >
               <g transform={`translate(${String(plotX)},0)`}>
-                <ReleaseTicks scale={scale} y={0.5} releases={description.releases} bounds={[0, plotW]} />
+                <ReleaseTicks scale={scale} y={0.5} releases={description.releases} bounds={[0, plotW]} years={years} />
               </g>
             </svg>
           }

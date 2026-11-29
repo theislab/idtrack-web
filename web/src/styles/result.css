@@ -908,6 +908,12 @@ a.anatomy__link:hover .anatomy__go {
   font-variant-numeric: tabular-nums;
 }
 
+/* The row of years under the release numbers: quiet, in the text's face (as every axis's row of years). */
+.pv-axis .pv-axis__year {
+  font-family: var(--font-sans);
+  fill: var(--ink-3);
+}
+
 .pv-axis .pv-axis__title {
   font-family: var(--font-sans);
   font-size: var(--text-xs);
