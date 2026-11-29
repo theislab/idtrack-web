@@ -640,8 +640,9 @@ a.anatomy__link:hover {
   color: var(--ink-2);
 }
 
+/* A converted answer is ink, as on the verdict (the ok ink is the server's dot alone). */
 .anatomy__status--ok {
-  color: var(--state-ok);
+  color: var(--ink-1);
 }
 
 .anatomy__status--warn {

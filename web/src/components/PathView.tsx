@@ -348,19 +348,19 @@ export function PathView({
         request={request}
         legend={key.local}
         keyExtra={
-          key.rest.length ? (
-            <>
-              <p className="pv-key__lead">The other marks of the path view:</p>
-              <FigureLegend label="The other marks of the path view" entries={key.rest} />
-            </>
-          ) : undefined
-        }
-        more={
           <>
-            Time runs along Ensembl&apos;s releases (down the page on a narrow screen), over the assemblies that serve
-            them; the chosen path is drawn strong, the other ids of its splits and merges as threads over the releases
-            they are active at. Every element holds its exact values: tab to the drawing, then the arrow keys, or point
-            at it. “In words” says every step.
+            <p className="pv-key__lead">
+              Time runs along Ensembl&apos;s releases (down the page on a narrow screen), over the assemblies that serve
+              them; the chosen path is drawn strong, the other ids of its splits and merges as threads over the releases
+              they are active at. Every element holds its exact values: tab to the drawing, then the arrow keys, or
+              point at it. “In words” says every step.
+            </p>
+            {key.rest.length ? (
+              <>
+                <p className="pv-key__lead">The other marks of the path view:</p>
+                <FigureLegend label="The other marks of the path view" entries={key.rest} />
+              </>
+            ) : null}
           </>
         }
       >
