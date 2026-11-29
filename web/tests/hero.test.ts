@@ -1452,7 +1452,7 @@ describe("the lineages' still on a 2D canvas", () => {
     field.destroy();
   });
 
-  it("bounds each slice of its work by the clock inside its units, the coarse drawing in one slice", async () => {
+  it("bounds each slice of its work by the clock inside its units, the coarse drawing as the fine", async () => {
     vi.resetModules();
     vi.useFakeTimers();
     const rafs = frames();
@@ -1461,16 +1461,18 @@ describe("the lineages' still on a 2D canvas", () => {
     let now = 0;
     vi.spyOn(performance, "now").mockImplementation(() => (now += 2));
     const { createField: make } = await import("../src/components/hero/field");
-    const field = make(document.createElement("canvas"), layoutLineages(lineages), { reduced: true });
+    const painted = vi.fn();
+    const field = make(document.createElement("canvas"), layoutLineages(lineages), { reduced: true, painted });
     field.setColours(lightInks);
     field.resize(800, 400, flatFrame(10, 790, 10, 390));
-    vi.advanceTimersByTime(16);
-    const coarse = rafs();
-    // The first frame drew the whole coarse picture (the stats count only whole drawings at their own resolution).
-    expect(field.stats().frames).toBe(0);
+    vi.advanceTimersByTime(16 * 8);
+    // The coarse drawing too is drawn over several frames.
+    expect(painted).not.toHaveBeenCalled();
     vi.advanceTimersByTime(60_000);
+    expect(painted).toHaveBeenCalledTimes(1);
     expect(field.stats().frames).toBe(1);
-    expect(rafs() - coarse).toBeGreaterThan(20);
+    expect(rafs()).toBeGreaterThan(20);
     field.destroy();
   });
+
 });

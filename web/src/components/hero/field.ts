@@ -1733,12 +1733,10 @@ function createWebgl<P>(
  *  pixel is drawn at the device's own pixels; a field larger than this on the screen is drawn at fewer and scaled. */
 const STILL_PIXELS = 3_600_000;
 /** The resolution of the still's first, coarse drawing, against its own: a whole picture at a ninth of the pixels,
- *  drawn in one slice and faded in, refined in place when the drawing at its own resolution is done. */
+ *  refined in place when the drawing at its own resolution is done. */
 const COARSE = 1 / 3;
 /** The longest slice of a still's work in one frame (ms), checked inside each unit of work. */
 const SLICE_MS = 6;
-/** How long the first pixels of a still take to fade in (ms; `--dur-2`). */
-const ARRIVE_MS = 200;
 /** How long a still waits after the last pan before it is drawn again in place of the bitmap it moved (ms). */
 const PAN_SETTLE_MS = 160;
 
@@ -1778,8 +1776,8 @@ function shiftOf(a: FieldPlace, b: FieldPlace): number | null {
  *  keeps its lines; the fans laid over the field in the event hue after it; the marked threads (the visit's journey,
  *  the threads followed) stroked over it as vectors (`strokeMarked`). Drawn in slices of at most `SLICE_MS` one a
  *  frame (the clock read inside each unit of work, and the pixels written by bands of rows), so that no long task
- *  holds the page: first the whole field coarsely (at `COARSE` of its resolution) in one slice, faded in, then again
- *  at its own, in place. Held once drawn: a field given no size (its tab hidden) or the same size and place keeps its
+ *  holds the page: first the whole field coarsely (at `COARSE` of its resolution) then again at its own, in
+ *  place. Held once drawn: a field given no size (its tab hidden) or the same size and place keeps its
  *  bitmap; a pan along time moves the bitmap and draws again once the pan rests. On a device of four cores or fewer,
  *  1,500 of the lines of each layer (an even share of them). No light, no lift; the axis's words are shown with the
  *  first pixels. */
@@ -1787,7 +1785,7 @@ function createStill<P>(
   canvas: HTMLCanvasElement,
   layers: readonly Layer[],
   placeOf: (place: P) => FieldPlace,
-  options: Pick<FieldOptions, "layer" | "painted" | "reduced">,
+  options: Pick<FieldOptions, "layer" | "painted">,
 ): Picture<P> {
   const context = stillContext(canvas);
   let job = 0;
@@ -1829,8 +1827,7 @@ function createStill<P>(
       if (ended) return;
       const work = passes[pass];
       if (!work) return;
-      // The coarse pass in one slice: its whole picture at once.
-      const until = pass === 0 ? Infinity : performance.now() + SLICE_MS;
+      const until = performance.now() + SLICE_MS;
       if (!work.next(until)) {
         job = requestAnimationFrame(step);
         return;
@@ -1851,8 +1848,6 @@ function createStill<P>(
       drawn = true;
       if (!firstPixels) {
         firstPixels = true;
-        if (!options.reduced)
-          canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ARRIVE_MS, easing: "ease-out" });
         revealWords(options.layer, null);
         options.painted?.();
       }
