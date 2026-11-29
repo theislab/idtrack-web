@@ -73,7 +73,7 @@
 /* The figure's room is held from the first drawing (the motif, then the thread that ends in its plate), so nothing
    under it moves when the lineages come. */
 .notfound__figure-room {
-  min-height: calc(128px + 26px + var(--space-2) + var(--space-3) + 2lh);
+  min-height: calc(128px + 26px + 15px + var(--space-2) + var(--space-3) + 2lh);
   margin: var(--space-6) 0 var(--space-5);
 }
 
@@ -139,7 +139,7 @@
 
 @media (max-width: 640px) {
   .notfound__figure-room {
-    min-height: calc(88px + 26px + var(--space-2) + var(--space-3) + 3lh);
+    min-height: calc(88px + 26px + 15px + var(--space-2) + var(--space-3) + 3lh);
   }
 
   .notfound__sections {
