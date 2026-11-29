@@ -38,6 +38,7 @@
   margin: 0;
 }
 
+/* The picture fades in; the words set over it wait for the fade to end and then stand whole (rings.ts). */
 .hero2__field {
   position: absolute;
   inset: 0;
@@ -171,8 +172,9 @@
 }
 
 /* The rings' labels, each on its ring, on a scrap of the paper as wide as its text: the rings run on unbroken beside
-   it (no plate across them). Each appears as its ring grows in (rings.ts sets its opacity on the picture's own
-   clock). */
+   it (no plate across them). Each appears whole once its ring has grown in (rings.ts shows it on the picture's own
+   clock): a label is never drawn at part of its ink, so that it holds its contrast (4.5:1 on its scrap) from the
+   first moment it stands. */
 .hero2__ring-labels {
   position: absolute;
   inset: 0;
@@ -198,7 +200,11 @@
   color: var(--ink-1);
   white-space: nowrap;
   transform: translate(3px, -50%);
-  opacity: 0;
+  visibility: hidden;
+}
+
+.hero2__ring-label--shown {
+  visibility: visible;
 }
 
 .hero2__ring-label--under {
@@ -336,7 +342,7 @@
 }
 
 /* While a WebGL context is lost the words set over the picture wait for it to be drawn again. */
-.hero2__field--lost :is(.hero2__ring-labels, .hero2__lift) {
+.hero2__field--lost :is(.hero2__ring-labels, .hero2__ring-label, .hero2__lift) {
   visibility: hidden;
 }
 

@@ -420,7 +420,7 @@ async function heroFaults(page: Page): Promise<string[]> {
   for (const text of differing) found.push(`the picture is drawn under "${text}"`);
   const past = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>(".hero2__field span")]
-      .filter((s) => Number(getComputedStyle(s).opacity) > 0 && getComputedStyle(s).display !== "none")
+      .filter((s) => getComputedStyle(s).visibility !== "hidden" && getComputedStyle(s).display !== "none")
       .map((s) => ({ r: s.getBoundingClientRect(), t: s.textContent }))
       .filter(({ r }) => r.width > 0 && (r.left < -0.5 || r.right > innerWidth + 0.5))
       .map(({ t }) => t),

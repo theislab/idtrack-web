@@ -986,6 +986,18 @@ function createLabels(layer: HTMLElement) {
   scale.className = "hero2__year-axis";
   layer.append(box);
   let spans: { k: number; span: HTMLSpanElement }[] = [];
+  // A label is shown whole or not at all, never at part of its ink: so it waits for the field's own fade-in (the
+  // picture's arrival, CSS `hero2-in`; none under reduced motion) to end, and for its ring to have grown in.
+  let arrived = false;
+  let grown = -Infinity;
+  const apply = () => {
+    for (const { k, span } of spans)
+      span.classList.toggle("hero2__ring-label--shown", arrived && grownOf(grown, k) >= 1);
+  };
+  void Promise.allSettled(("getAnimations" in layer ? layer.getAnimations() : []).map((a) => a.finished)).then(() => {
+    arrived = true;
+    apply();
+  });
   return {
     set(labels: readonly RingLabel[]) {
       box.replaceChildren(scale);
@@ -1010,9 +1022,11 @@ function createLabels(layer: HTMLElement) {
         (l.year ? scale : box).append(span);
         return { k: l.k, span };
       });
+      apply();
     },
     show(grow: number) {
-      for (const { k, span } of spans) span.style.opacity = grownOf(grow, k).toFixed(3);
+      grown = grow;
+      apply();
     },
     remove() {
       box.remove();
