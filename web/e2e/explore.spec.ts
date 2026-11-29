@@ -924,11 +924,12 @@ test("History: the field holds its drawing while another tab is shown, and a ret
     const w = window as unknown as { painted: number };
     w.painted = 0;
     const proto = CanvasRenderingContext2D.prototype;
-    const put = Object.getOwnPropertyDescriptor(proto, "putImageData")?.value as (...args: unknown[]) => void;
-    Object.defineProperty(proto, "putImageData", {
+    // A drawing reaches the field's canvas whole, by one drawImage (WebGL draws by its own context).
+    const draw = Object.getOwnPropertyDescriptor(proto, "drawImage")?.value as (...args: unknown[]) => void;
+    Object.defineProperty(proto, "drawImage", {
       value(this: CanvasRenderingContext2D, ...args: unknown[]) {
         if (this.canvas.classList.contains("lineage-field__canvas")) w.painted += 1;
-        put.apply(this, args);
+        draw.apply(this, args);
       },
     });
   });
