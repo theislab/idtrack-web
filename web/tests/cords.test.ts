@@ -470,6 +470,8 @@ describe("the cords in the hero", () => {
         expect(box.top).toBeGreaterThanOrEqual(room.top);
         expect(box.bottom).toBeLessThanOrEqual(room.bottom);
         expect(box.right).toBeLessThanOrEqual(reach);
+        // The farthest every mark reaches over 36 moments, with and without the pointer.
+        const far = { left: Infinity, right: -Infinity, down: -Infinity };
         for (let s = 0; s < 36; s++) {
           const point = s % 2 ? { x: layout.x[s % layout.x.length] ?? 0, y: room.top + ((s * 37) % (room.bottom - room.top)) } : null;
           const lifted = point ? layout.chosen.indexOf(nearestCord(layout, point)) : -1;
@@ -485,16 +487,23 @@ describe("the cords in the hero", () => {
           for (const k of geometry.marks) {
             const c = motion.cords[k.cord];
             if (!c) continue;
-            for (const y of [k.y0, k.y1]) {
-              const x = (y === k.y0 ? k.x0 : k.x1) + offsetAt(c, y);
-              const shadow = SHADOW.offset[0] * depthAt(c, y) * c.lift + SHADOW.blur * c.blur;
-              const down = y + k.half + Math.max(0, c.stretch) + SHADOW.offset[1] * depthAt(c, y) * c.lift + SHADOW.blur * c.blur;
-              expect(x - k.half, `${organism} left`).toBeGreaterThanOrEqual(room.left);
-              expect(x + k.half + shadow, `${organism} right`).toBeLessThanOrEqual(reach + 0.5);
-              expect(down, `${organism} foot`).toBeLessThanOrEqual(room.bottom + SHADOW.offset[1] + SHADOW.blur * SHADOW.liftBlur);
+            for (const [x0, y] of [
+              [k.x0, k.y0],
+              [k.x1, k.y1],
+            ] as const) {
+              const x = x0 + offsetAt(c, y);
+              const depth = depthAt(c, y) * c.lift;
+              far.left = Math.min(far.left, x - k.half);
+              far.right = Math.max(far.right, x + k.half + SHADOW.offset[0] * depth + SHADOW.blur * c.blur);
+              far.down = Math.max(far.down, y + k.half + Math.max(0, c.stretch) + SHADOW.offset[1] * depth + SHADOW.blur * c.blur);
             }
           }
         }
+        expect(far.left, `${organism} left`).toBeGreaterThanOrEqual(room.left);
+        expect(far.right, `${organism} right`).toBeLessThanOrEqual(reach + 0.5);
+        // The cords' ink above the caption; only the soft edge of a lifted cord's shadow may reach into the 12 px
+        // the room keeps above it.
+        expect(far.down, `${organism} foot`).toBeLessThanOrEqual(room.bottom + SHADOW.offset[1] + SHADOW.blur * SHADOW.liftBlur);
       }
     }
   });

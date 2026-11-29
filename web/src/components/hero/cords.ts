@@ -281,7 +281,7 @@ float offsetAt(int j, float y) {
 float depthAt(int j, float y) {
   vec4 c0 = u_c0[j];
   float q = clamp((y - c0.x) / max(1.0, c0.y - c0.x), 0.0, 1.0);
-  return (0.3 + 0.7 * q) * (1.0 + 0.12 * u_c2[j].w * q);
+  return (0.3 + 0.7 * q) * (1.0 + 0.05 * u_c2[j].w * q);
 }
 `;
 

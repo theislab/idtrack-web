@@ -349,7 +349,7 @@ export const SWAY = { most: 15, share: 0.55, period: 9, heavy: 6 } as const;
 export const LEAN = { reach: 80, most: 10 } as const;
 
 /** The least pitch between two cords (CSS px): where the room gives less, the most convoluted that fit are drawn. */
-export const LEAST_PITCH = 18;
+const LEAST_PITCH = 18;
 
 /** The length of a loose thread (CSS px): a subsidiary 14 to 30, an end thread 10 to 22, from a hash of what it is. */
 export const THREAD = { subsidiary: [14, 30], end: [10, 22] } as const;
@@ -549,7 +549,7 @@ export function cordWords(cord: Cord): { title: string; line: string } {
 }
 
 /** The lay in words: "one turn: one release" (or two, or five). */
-export const layWords = (turn: number) => `one turn: ${turn === 1 ? "one release" : `${String(turn)} releases`}`;
+const layWords = (turn: number) => `one turn: ${turn === 1 ? "one release" : `${String(turn)} releases`}`;
 
 /** The cords' claim: "The 18 most convoluted answers"; where fewer fit, "The 12 most convoluted answers", or, where
  *  the journey this visit follows takes the last place, "12 of the most convoluted answers" (`chosen`: the cords

@@ -99,7 +99,7 @@ export interface Mark {
 /** What a cord's marks say, for the tests that compare them with the answer: each knot by kind at its height; each
  *  length of whipping; the loose threads of each split or merge (drawn on each side, and the rest in a tuft); the end
  *  threads (drawn, and the rest in a tuft); each stretch of rope with its plies and width; the ring. */
-export interface CordParts {
+interface CordParts {
   /** The cord's index in the model. */
   model: number;
   knots: { kind: KnotKind; y: number; release: number }[];
@@ -771,7 +771,7 @@ export function offsetAt(m: CordMotion, y: number): number {
 /** The shadow's depth at height `y` of a cord: 0.3 at its tie, 1 at its foot. */
 export function depthAt(m: Pick<CordMotion, "tie" | "foot" | "toward">, y: number): number {
   const q = Math.min(1, Math.max(0, (y - m.tie) / Math.max(1, m.foot - m.tie)));
-  return (0.3 + 0.7 * q) * (1 + 0.12 * m.toward * q);
+  return (0.3 + 0.7 * q) * (1 + 0.05 * m.toward * q);
 }
 
 /** The shadow on the light paper: the geometry in ink at 10 %, 4 px of blur beyond its edge, offset down and right by
@@ -787,10 +787,10 @@ export function shadowAt(distance: number, blur: number = SHADOW.blur): number {
 /** The arrival, then life: the primary cord drawn left to right (600 ms); the cords drop from it one after another
  *  (2.0 s in all), each overshooting by 3 % of its length (in its loose end threads) and settling, a knot tied as the
  *  front passes it; then the pen runs the visit's cord once. */
-export const ARRIVAL = { primary: 0.6, start: 0.45, all: 2.0, drop: 0.85, over: 0.03, pen: 0.15 } as const;
+const ARRIVAL = { primary: 0.6, start: 0.45, all: 2.0, drop: 0.85, over: 0.03, pen: 0.15 } as const;
 
 /** When the drops are over (s). */
-export const DROPPED = ARRIVAL.start + ARRIVAL.all;
+const DROPPED = ARRIVAL.start + ARRIVAL.all;
 
 /** The air: its phase at t = 0 (radians), how many of its waves span the cords at once, and the salt of each cord's
  *  own small lag behind the wave (a hash of its id: gusts are never quite even). */
@@ -830,7 +830,7 @@ export function stillAir(layout: CordsLayout, geometry: CordsGeometry, model: Co
 /** Each cord's swing: its length from tie to foot, the most its foot moves (lighter cords more) and its lag behind
  *  the wave (the wave crosses the cords from left to right, `waves` of it across them at once; each cord a little
  *  early or late by a hash of its id). */
-export function swingsOf(
+function swingsOf(
   layout: CordsLayout,
   geometry: CordsGeometry,
   model: Cords,
