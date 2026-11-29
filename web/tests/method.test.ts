@@ -95,11 +95,15 @@ describe("each act of the plate draws the api's answer", () => {
 
       it("Walk and Bridge: the best path's steps in the order walked, each knot its kind, the scores as sent", () => {
         // The steps drawn are the best candidate's path, in its order, and only they.
-        const drawn = g.threads.filter((t) => t.step !== null && t.act !== "read" && t.act !== "answer").map((t) => t.step);
+        const drawn = g.threads
+          .filter((t) => t.step !== null && t.act !== "read" && t.act !== "answer")
+          .map((t) => t.step);
         expect(drawn).toEqual(best.path.filter((i) => steps[i]?.kind !== "entry"));
         // The genes drawn in ink are the genes of the best path.
         const genes = new Set(
-          best.path.flatMap((i) => [steps[i]?.source, steps[i]?.target]).filter((id) => id && /^ENS[A-Z]*G\d+\.\d+$/.test(id)),
+          best.path
+            .flatMap((i) => [steps[i]?.source, steps[i]?.target])
+            .filter((id) => id && /^ENS[A-Z]*G\d+\.\d+$/.test(id)),
         );
         expect(new Set(g.threads.filter((t) => t.gene).map((t) => t.gene?.id))).toEqual(genes);
         for (const k of g.knots.filter((x) => x.act === "walk" || x.act === "bridge")) {
@@ -120,7 +124,9 @@ describe("each act of the plate draws the api's answer", () => {
         expect(bridge).not.toBeNull();
         if (!bridge) return;
         expect(g.knots.find((k) => k.glyph === "bridge")?.id).toBe(bridge.near.target);
-        const checked = result.path?.bridges.find((b) => b.source === bridge.near.source && b.target === bridge.far.target);
+        const checked = result.path?.bridges.find(
+          (b) => b.source === bridge.near.source && b.target === bridge.far.target,
+        );
         const line = lineText(actLine("bridge", result, v));
         expect(line).toContain(bridge.near.target);
         expect(line).toContain(checked?.taken ? "allowed" : "refused");

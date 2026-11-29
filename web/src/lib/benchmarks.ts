@@ -477,3 +477,25 @@ export function taskClaim(c: ReturnType<typeof taskComparison>): string {
   const of = `${groupedInteger(c.more)} of ${groupedInteger(c.compared)} ${c.compared === 1 ? unit : `${unit}s`}`;
   return `In ${of}, the tool disagrees with the truth more often than IDTrack${rest.length ? ` (${rest.join(", ")})` : ""}.`;
 }
+
+/** A dot of the plate: a family's row of one organism. */
+export interface RateDot {
+  family: Family;
+  organism: string;
+  row: FamilyRow;
+  /** Its place on the axis, 0 to 1 (null: no answer wrong, a ring at the axis's left end). */
+  at: number | null;
+}
+
+/** The dots of each family, in the site's order of the organisms (a family without a set of an organism has none). */
+export function rateDots(order: readonly string[]): { family: Family; dots: RateDot[] }[] {
+  return BENCHMARKS.families.flatMap((family) => {
+    const [first] = familyRows(family);
+    if (!first) return [];
+    const dots = order.flatMap((organism) => {
+      const row = first.rows.get(organism);
+      return row ? [{ family, organism, row, at: wrongPosition(judged(row).wrongShare) }] : [];
+    });
+    return [{ family, dots }];
+  });
+}

@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import benchmarks from "../src/generated/benchmarks.json";
 import {
+  BENCHMARK_ORGANISMS,
   BENCHMARKS,
   comparable,
   familyRows,
@@ -22,6 +23,7 @@ import {
   judged,
   measuredGraph,
   intervalText,
+  rateDots,
   rateText,
   strataByRate,
   toolWrongShare,
@@ -427,5 +429,25 @@ describe("what a rate's words and marks say, no wider than its lines", () => {
     expect(html).toContain("wrong-mark__whisker");
     expect(html).not.toMatch(/stem/);
     expect(html.match(/wrong-axis__grid/g)?.length).toBe(7);
+  });
+});
+
+describe("the plate of the families' rates", () => {
+  it("draws every organism's dot of every family at log10 of its wrong share, one per measured organism", () => {
+    const dots = rateDots(BENCHMARK_ORGANISMS);
+    expect(dots.map((d) => d.family.key)).toEqual(
+      BENCHMARKS.families.filter((f) => familyRows(f).length).map((f) => f.key),
+    );
+    for (const { family, dots: own } of dots) {
+      const [first] = familyRows(family);
+      expect(own.map((d) => d.organism).sort()).toEqual([...(first?.rows.keys() ?? [])].sort());
+      for (const d of own) {
+        const share = d.row.wrong / (d.row.right + d.row.wrong);
+        if (d.row.wrong === 0) expect(d.at).toBeNull();
+        else expect(d.at).toBeCloseTo(Math.min(1, Math.max(0, (Math.log10(share) + 6) / 6)), 10);
+      }
+    }
+    // Every organism the benchmarks asked has a dot on some track.
+    expect(new Set(dots.flatMap((f) => f.dots.map((d) => d.organism)))).toEqual(new Set(BENCHMARK_ORGANISMS));
   });
 });

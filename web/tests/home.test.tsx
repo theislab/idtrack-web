@@ -656,12 +656,12 @@ describe("the Method figure", () => {
         </VocabularyContext.Provider>
       </OrganismsProvider>,
     );
-    // One stage at a time: each tab chosen in turn, every folded row of its panel opened, the words gathered.
+    // One act at a time: each knot chosen in turn, every folded row under it opened, the words gathered.
     let text = "";
     let order: (string | null)[] = [];
-    for (const tab of screen.getAllByRole("tab")) {
-      fireEvent.click(tab);
-      for (const row of screen.getByRole("tabpanel").querySelectorAll<HTMLElement>('button[aria-expanded="false"]'))
+    for (const knot of document.querySelectorAll<HTMLElement>(".acts__knot")) {
+      fireEvent.click(knot);
+      for (const row of document.querySelectorAll<HTMLElement>('.act__rows button[aria-expanded="false"]'))
         if (row.classList.contains("expandable__summary")) fireEvent.click(row);
       text += document.body.textContent;
       const ladder = screen.queryByRole("list", { name: "The criteria, in the order they decide" });
@@ -711,7 +711,8 @@ describe("the Method figure", () => {
         </VocabularyContext.Provider>
       </OrganismsProvider>,
     );
-    expect(screen.getByRole("status").textContent).toContain("could not be read");
+    // The notice is one status among the page's (the play's readout is another).
+    expect(screen.getAllByRole("status").some((s) => s.textContent.includes("could not be read"))).toBe(true);
   });
 
   it("says nothing of a failure while the vocabulary is still being read, nor once it is read", () => {

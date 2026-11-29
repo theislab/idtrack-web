@@ -21,6 +21,7 @@ import { GeneBar, StepGlyph } from "../figure/glyphs";
 import { Pen } from "../figure/Pen";
 import { assemblyBands } from "../figure/releases";
 import { useRoving } from "../figure/roving";
+import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { penRole, type PenRole } from "../figure/usePen";
 
 const at = (act: Stage) => ACTS.indexOf(act);
@@ -39,6 +40,7 @@ function role(act: Stage, drawing: Stage | null, kind: PenRole): PenRole | undef
 }
 
 function hueOf(knot: PlateKnot): string {
+  if (knot.ink) return "ink";
   if (knot.glyph === "bridge" || knot.glyph === "read" || knot.glyph === "final") return "external";
   if (knot.glyph === "handoff") return "handoff";
   if (knot.glyph === "event") return "event";
@@ -96,43 +98,55 @@ function Knot({ knot, pen, ahead = false }: { knot: PlateKnot; pen?: PenRole | u
   );
 }
 
-/** The notes of the plate's elements, in the order a reader meets them (only what is drawn by the act in hand). */
-function useItems(result: ConversionResult, geometry: PlateGeometry, act: Stage, graph: GraphDescription): Item[] {
-  const vocabulary = useVocabulary();
-  return useMemo(() => {
-    const steps = result.path?.steps ?? [];
-    const nodes = new Map((result.path?.nodes ?? []).map((n) => [n.id, n]));
-    const last = graph.releases[graph.releases.length - 1] ?? result.to_release;
-    const items: Item[] = [];
-    const shown = (a: Stage) => at(a) <= at(act);
-    const read = geometry.knots.find((k) => k.key === "read");
-    if (read)
-      items.push({
-        key: "read",
-        x: read.x,
-        y: read.y,
-        label: `${result.query_id}, read at release ${String(result.from_release ?? "")} as ${result.graph_id ?? ""}`,
-        note: () => (
-          <>
-            <p className="fig-note__title mono">{result.query_id}</p>
-            <p>
-              Read at release <span className="mono">{result.from_release ?? "—"}</span> as{" "}
-              <span className="mono">{result.graph_id ?? "—"}</span>
-            </p>
-            {result.match ? <p className="fig-note__quiet">match: {spaced(result.match)}</p> : null}
-          </>
-        ),
-      });
-    for (const th of geometry.threads) {
-      if (!th.gene || !shown(th.act)) continue;
-      const g = th.gene;
-      const node = nodes.get(g.id);
-      const active = (node?.active ?? [])
-        .map(([a, b]) =>
-          b === null ? `${String(a)}–${String(last)}` : a === b ? `${String(a)}` : `${String(a)}–${String(b)}`,
-        )
-        .join(", ");
-      items.push({
+type Steps = NonNullable<ConversionResult["path"]>["steps"];
+
+/** The releases a step joins, in words. */
+function releasesOf(step: Steps[number] | undefined, to: number): string {
+  const [a, b] = [step?.old_release ?? null, step?.new_release ?? null];
+  if (a !== null && b !== null) return `${String(a)} → ${String(b)}`;
+  return `release ${String(step?.release ?? to)}`;
+}
+
+function readItem(result: ConversionResult, geometry: PlateGeometry): Item[] {
+  const read = geometry.knots.find((k) => k.key === "read");
+  if (!read) return [];
+  return [
+    {
+      key: "read",
+      x: read.x,
+      y: read.y,
+      label: `${result.query_id}, read at release ${String(result.from_release ?? "")} as ${result.graph_id ?? ""}`,
+      note: () => (
+        <>
+          <p className="fig-note__title mono">{result.query_id}</p>
+          <p>
+            Read at release <span className="mono">{result.from_release ?? "—"}</span> as{" "}
+            <span className="mono">{result.graph_id ?? "—"}</span>
+          </p>
+          {result.match ? <p className="fig-note__quiet">match: {spaced(result.match)}</p> : null}
+        </>
+      ),
+    },
+  ];
+}
+
+function geneItems(
+  result: ConversionResult,
+  geometry: PlateGeometry,
+  shown: (a: Stage) => boolean,
+  last: number,
+): Item[] {
+  const nodes = new Map((result.path?.nodes ?? []).map((n) => [n.id, n]));
+  return geometry.threads.flatMap((th) => {
+    if (!th.gene || !shown(th.act)) return [];
+    const g = th.gene;
+    const active = (nodes.get(g.id)?.active ?? [])
+      .map(([a, b]) =>
+        b === null ? `${String(a)}–${String(last)}` : a === b ? String(a) : `${String(a)}–${String(b)}`,
+      )
+      .join(", ");
+    return [
+      {
         key: th.key,
         x: (g.x0 + g.x1) / 2,
         y: g.y,
@@ -145,73 +159,87 @@ function useItems(result: ConversionResult, geometry: PlateGeometry, act: Stage,
             </p>
           </>
         ),
-      });
-    }
-    for (const k of geometry.knots) {
-      if (k.key === "read" || !shown(k.act)) continue;
-      const step = k.step === null ? undefined : steps[k.step];
-      const meaning = step ? (vocabulary.stepReasons.get(step.reason) ?? null) : null;
-      const releases =
-        step && step.old_release !== null && step.new_release !== null
-          ? `${String(step.old_release)} → ${String(step.new_release)}`
-          : step?.release !== undefined && step.release !== null
-            ? `release ${String(step.release)}`
-            : `release ${String(result.to_release)}`;
-      const score = step?.weight === null || step?.weight === undefined ? null : pythonFloat(step.weight);
-      const title =
-        k.key === "answer"
-          ? `The answer, in ${databaseLabel(result.final_database ?? "ensembl_gene")}`
-          : spaced(step?.reason ?? "");
-      items.push({
-        key: k.key,
-        x: k.x,
-        y: k.y,
-        label: `${title}: ${k.id ?? `${step?.source ?? ""} to ${step?.target ?? ""}`}, ${releases}${score ? `, score ${score}` : ""}`,
-        note: () => (
-          <>
-            <p className="fig-note__title">{title}</p>
-            {meaning && k.key !== "answer" ? <p className="fig-note__quiet">{prose(meaning)}</p> : null}
-            <p className="mono">{k.id ?? `${step?.source ?? "—"} → ${step?.target ?? "—"}`}</p>
-            <p>
-              <span className="mono">{releases}</span>
-              {score ? (
-                <>
-                  {" · "}
-                  <span className="mono">score {score}</span>
-                </>
-              ) : null}
-            </p>
-            {step && (step.splits || step.merges) ? (
-              <p className="fig-note__quiet">
-                {step.splits} other split, {step.merges} other merged
-              </p>
-            ) : null}
-            {step?.databases.length ? <p className="fig-note__quiet">{step.databases.join(", ")}</p> : null}
-          </>
-        ),
-      });
-    }
-    if (shown("rank"))
-      for (const r of geometry.ranks) {
-        const c = result.candidates[r.candidate];
-        items.push({
-          key: `rank:${String(r.candidate)}`,
-          x: r.x,
-          y: r.y,
-          label: `Candidate ${String(r.rank)}${r.best ? ", the best" : ""}: ${r.target}`,
-          note: () => (
+      },
+    ];
+  });
+}
+
+function knotItem(result: ConversionResult, k: PlateKnot, meaningOf: (reason: string) => string | null): Item {
+  const step = k.step === null ? undefined : result.path?.steps[k.step];
+  const meaning = step && k.key !== "answer" ? meaningOf(step.reason) : null;
+  const releases = releasesOf(step, result.to_release);
+  const weight = step?.weight ?? null;
+  const score = weight === null ? null : pythonFloat(weight);
+  const title =
+    k.key === "answer"
+      ? `The answer, in ${databaseLabel(result.final_database ?? "ensembl_gene")}`
+      : spaced(step?.reason ?? "");
+  const ids = k.id ?? `${step?.source ?? "—"} → ${step?.target ?? "—"}`;
+  return {
+    key: k.key,
+    x: k.x,
+    y: k.y,
+    label: `${title}: ${ids}, ${releases}${score ? `, score ${score}` : ""}`,
+    note: () => (
+      <>
+        <p className="fig-note__title">{title}</p>
+        {meaning ? <p className="fig-note__quiet">{prose(meaning)}</p> : null}
+        <p className="mono">{ids}</p>
+        <p>
+          <span className="mono">{releases}</span>
+          {score ? (
             <>
-              <p className="fig-note__title">
-                Candidate {r.rank} of {groupedInteger(result.candidates.length)}
-                {r.best ? ", the best" : ""}
-              </p>
-              <p className="mono">{r.target}</p>
-              {c ? <p className="fig-note__quiet mono">score {pythonFloat(c.score)}</p> : null}
+              {" · "}
+              <span className="mono">score {score}</span>
             </>
-          ),
-        });
-      }
-    return items;
+          ) : null}
+        </p>
+        {step && (step.splits || step.merges) ? (
+          <p className="fig-note__quiet">
+            {step.splits} other split, {step.merges} other merged
+          </p>
+        ) : null}
+        {step?.databases.length ? <p className="fig-note__quiet">{step.databases.join(", ")}</p> : null}
+      </>
+    ),
+  };
+}
+
+function rankItems(result: ConversionResult, geometry: PlateGeometry): Item[] {
+  return geometry.ranks.map((r) => {
+    const c = result.candidates[r.candidate];
+    return {
+      key: `rank:${String(r.candidate)}`,
+      x: r.x,
+      y: r.y,
+      label: `Candidate ${String(r.rank)}${r.best ? ", the best" : ""}: ${r.target}`,
+      note: () => (
+        <>
+          <p className="fig-note__title">
+            Candidate {r.rank} of {groupedInteger(result.candidates.length)}
+            {r.best ? ", the best" : ""}
+          </p>
+          <p className="mono">{r.target}</p>
+          {c ? <p className="fig-note__quiet mono">score {pythonFloat(c.score)}</p> : null}
+        </>
+      ),
+    };
+  });
+}
+
+/** The notes of the plate's elements, in the order a reader meets them (only what is drawn by the act in hand). */
+function useItems(result: ConversionResult, geometry: PlateGeometry, act: Stage, graph: GraphDescription): Item[] {
+  const vocabulary = useVocabulary();
+  return useMemo(() => {
+    const shown = (a: Stage) => at(a) <= at(act);
+    const last = graph.releases[graph.releases.length - 1] ?? result.to_release;
+    const meaningOf = (reason: string) => vocabulary.stepReasons.get(reason) ?? null;
+    return [
+      ...readItem(result, geometry),
+      ...geneItems(result, geometry, shown, last),
+      ...geometry.knots.filter((k) => k.key !== "read" && shown(k.act)).map((k) => knotItem(result, k, meaningOf)),
+      ...(shown("rank") ? rankItems(result, geometry) : []),
+    ];
   }, [result, geometry, act, graph, vocabulary]);
 }
 
@@ -392,15 +420,23 @@ export function StageDrawing({ result, graph, geometry, act, drawing, svgRef, su
 
 /** The plate's release rule: the window's releases, on the drawing's scale. */
 export function StageRule({ geometry }: { geometry: PlateGeometry }) {
+  const years = useYearRow(geometry.window, geometry.width);
+  const height = 30 + YEAR_ROW;
   return (
     <svg
       width={geometry.width}
-      height={30}
-      viewBox={`0 0 ${String(geometry.width)} 30`}
+      height={height}
+      viewBox={`0 0 ${String(geometry.width)} ${String(height)}`}
       className="play__rule"
       aria-hidden="true"
     >
-      <ReleaseTicks scale={geometry.scale} y={4} releases={geometry.window} bounds={[0, geometry.width]} />
+      <ReleaseTicks
+        scale={geometry.scale}
+        y={4}
+        releases={geometry.window}
+        bounds={[0, geometry.width]}
+        years={years}
+      />
     </svg>
   );
 }

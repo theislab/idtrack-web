@@ -5,24 +5,22 @@
 // zero); a dot appears at its true place by opacity, the rows 40 ms apart, and none moves. The plate is one tab stop:
 // the arrow keys move along the dots (up and down between families), each dot's note names its organism and its
 // counts. Under it, every family in every organism, one press away.
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useCallback, useRef, type CSSProperties } from "react";
 import {
   BENCHMARK_ORGANISMS,
   BENCHMARKS,
   familyRows,
-  judged,
   organismWord,
+  rateDots,
   rateText,
   wrongInterval,
   wrongPosition,
-  type Family,
-  type FamilyRow,
+  type RateDot,
 } from "../../lib/benchmarks";
 import { groupedInteger } from "../../lib/numbers";
 import { useOrganisms } from "../../lib/organisms";
 import { useSiteOrder } from "../../lib/siteOrder";
 import { useInView } from "../../lib/useInView";
-import { FigureNote } from "../figure/FigureNote";
 import { Plate } from "../figure/Plate";
 import { useRoving } from "../figure/roving";
 import { Expandable } from "../v2/Expandable";
@@ -31,28 +29,6 @@ import { FamilyName, Judged, Mark, RateValue } from "./AccuracyParts";
 import { WrongAxis, WrongMark } from "./WrongAxis";
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** A dot of the plate: a family's row of one organism. */
-export interface RateDot {
-  family: Family;
-  organism: string;
-  row: FamilyRow;
-  /** Its place on the axis, 0 to 1 (null: no answer wrong, a ring at the axis's left end). */
-  at: number | null;
-}
-
-/** The dots of each family, in the site's order of the organisms (a family without a set of an organism has none). */
-export function rateDots(order: readonly string[]): { family: Family; dots: RateDot[] }[] {
-  return BENCHMARKS.families.flatMap((family) => {
-    const [first] = familyRows(family);
-    if (!first) return [];
-    const dots = order.flatMap((organism) => {
-      const row = first.rows.get(organism);
-      return row ? [{ family, organism, row, at: wrongPosition(judged(row).wrongShare) }] : [];
-    });
-    return [{ family, dots }];
-  });
-}
 
 /** Every family's rate in every organism (the matrix), each cell's mark on the axis labelled at its column's head. */
 function AllOrganisms() {
@@ -154,10 +130,13 @@ function Track({
   dots,
   inView,
   bind,
+  note,
 }: {
   dots: RateDot[];
   inView: string;
   bind: (dot: RateDot) => Record<string, unknown>;
+  /** The dot whose note is shown (pointed at or focused), with the note's pointer props. */
+  note: { dot: RateDot; pointer: { onPointerEnter: () => void; onPointerLeave: () => void } } | null;
 }) {
   const own = dots.find((d) => d.organism === inView);
   const interval = own?.row.wrong ? wrongInterval(own.row) : null;
@@ -179,6 +158,17 @@ function Track({
           {...bind(d)}
         />
       ))}
+      {note ? (
+        // The note stands under the track at the dot's place, inside the column: nothing to measure.
+        <span
+          className="fig-note rates__note"
+          role="tooltip"
+          style={{ "--at": note.dot.at ?? 0 } as CSSProperties}
+          {...note.pointer}
+        >
+          <DotNote dot={note.dot} />
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -232,22 +222,6 @@ function RatesKey() {
   );
 }
 
-/** Where a shown dot stands in the plate's frame (for its note). */
-function useNotePlace(frame: RefObject<HTMLDivElement | null>, index: number | null) {
-  const [place, setPlace] = useState<{ x: number; y: number; width: number } | null>(null);
-  useLayoutEffect(() => {
-    const element = index === null ? null : frame.current?.querySelector(`[data-index="${String(index)}"]`);
-    const box = frame.current?.getBoundingClientRect();
-    if (!element || !box) {
-      setPlace(null);
-      return;
-    }
-    const r = element.getBoundingClientRect();
-    setPlace({ x: r.left - box.left + r.width / 2, y: r.bottom - box.top + 6, width: box.width });
-  }, [frame, index]);
-  return place;
-}
-
 export function Rates() {
   const order = useSiteOrder(BENCHMARK_ORGANISMS);
   const { current } = useOrganisms();
@@ -261,7 +235,6 @@ export function Rates() {
   const container = useCallback(() => frame.current, []);
   const roving = useRoving(dots.length, container);
   const shown = roving.shown === null ? null : (dots[roving.shown] ?? null);
-  const place = useNotePlace(frame, roving.shown);
   const { ref: seenRef, seen } = useInView("-20% 0px");
   const bind = (dot: RateDot) => {
     const index = dots.indexOf(dot);
@@ -325,18 +298,18 @@ export function Rates() {
                       </td>
                     )}
                     <td className="accuracy__axis-col">
-                      <Track dots={own} inView={inView} bind={bind} />
+                      <Track
+                        dots={own}
+                        inView={inView}
+                        bind={bind}
+                        note={shown?.family === family ? { dot: shown, pointer: roving.note } : null}
+                      />
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          {shown && place ? (
-            <FigureNote x={place.x} y={place.y} width={place.width} pointer={roving.note}>
-              <DotNote dot={shown} />
-            </FigureNote>
-          ) : null}
         </div>
       </Plate>
       <Expandable summary="Every family in every organism" className="rates__all">

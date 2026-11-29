@@ -70,7 +70,13 @@ export function showcaseResponse(): ShowcaseResponse {
 }
 
 /** The graphs whose showcase is recorded: every graph the server holds. */
-export const SHOWCASE_ORGANISMS = ["homo_sapiens", "sus_scrofa", "mus_musculus", "macaca_mulatta", "macaca_fascicularis"];
+export const SHOWCASE_ORGANISMS = [
+  "homo_sapiens",
+  "sus_scrofa",
+  "mus_musculus",
+  "macaca_mulatta",
+  "macaca_fascicularis",
+];
 
 /** A graph's showcase as the api sent it. */
 export function showcaseOf(organism: string): ShowcaseResponse {

@@ -18,13 +18,13 @@ import type { ConversionResult, GraphDescription } from "../../api/types";
 import { releaseScale, type ReleaseScale } from "../../components/figure/releases";
 import { textWidth } from "../../components/figure/labels";
 import { HORIZONTAL_METRICS, layoutPath, type LayoutMetrics, type PathLayout } from "../pathLayout";
-import { buildModel, type ModelStep, type PathModel } from "../pathModel";
+import { buildModel, type ModelCandidate, type ModelStep, type PathModel } from "../pathModel";
 import type { Stage } from "./cases";
 import { actsOf } from "./play";
 import { windowOf } from "./stageFigure";
 
 /** The glyphs of the plate's knots (components/figure/glyph.ts). */
-export type KnotGlyph = "version" | "event" | "loop" | "handoff" | "bridge" | "form" | "read" | "final";
+type KnotGlyph = "version" | "event" | "loop" | "handoff" | "bridge" | "form" | "read" | "final";
 
 /** A thread of the best path: a gene over the releases the path holds it, or a step between two places. */
 export interface PlateThread {
@@ -57,9 +57,11 @@ export interface PlateKnot {
   step: number | null;
   /** The id it names (a bridge's id, the answer's id). */
   id: string | null;
+  /** The answer in Ensembl's genes: its mark in ink (an id of another database takes the external hue). */
+  ink?: boolean;
 }
 
-export interface PlateLabel {
+interface PlateLabel {
   key: string;
   act: Stage;
   text: string;
@@ -69,7 +71,7 @@ export interface PlateLabel {
 }
 
 /** A candidate at the target release: its rank (its place in the api's order, 1 the first) and where it stands. */
-export interface PlateRank {
+interface PlateRank {
   candidate: number;
   rank: number;
   best: boolean;
@@ -201,6 +203,243 @@ function placeBoxes(
   return out;
 }
 
+/** What every part of the plate is laid on: the answer's model and lanes, its scale, its sides. */
+interface Frame {
+  result: ConversionResult;
+  model: PathModel;
+  best: ModelCandidate;
+  layout: PathLayout;
+  scale: ReleaseScale;
+  window: number[];
+  phone: boolean;
+  backward: boolean;
+  gutter: number;
+  typedWidth: number;
+  answerX: number;
+  stepAct: Map<number, Stage>;
+}
+
+/** The plate's elements in the order walked, each with its act. */
+class Drawing {
+  threads: PlateThread[] = [];
+  knots: PlateKnot[] = [];
+  genes = new Set<string>();
+  private order = 0;
+
+  constructor(private readonly f: Frame) {}
+
+  private place(id: string) {
+    return this.f.layout.nodes.get(id);
+  }
+
+  thread(t: Omit<PlateThread, "order">): void {
+    this.threads.push({ ...t, order: this.order++ });
+  }
+
+  gene(id: string | null, act: Stage): void {
+    if (id === null || this.genes.has(id)) return;
+    const p = this.place(id);
+    if (p?.node.role !== "gene") return;
+    this.genes.add(id);
+    const gene = { id, x0: Math.min(p.t0, p.t1), x1: Math.max(p.t0, p.t1), y: p.s };
+    this.thread({ key: `gene:${id}`, act, gene, dashed: false, step: null });
+  }
+
+  /** Read: the lead from the typed string, along the identifier's row, through each form read, down to its gene. */
+  read(rowY: number): string | null {
+    const { result, best, model, scale, phone, gutter, typedWidth } = this.f;
+    const steps = model.steps;
+    const read = best.steps.filter((i) => steps[i]?.api.kind === "entry");
+    const entryGene = steps[read[read.length - 1] ?? -1]?.api.target ?? result.graph_id;
+    const entryPlace = entryGene === null ? undefined : this.place(entryGene);
+    if (!entryPlace || result.from_release === null) return entryGene;
+    const xr = scale.x(result.from_release);
+    const start = phone ? typedWidth + 8 : gutter - 12;
+    const via = read
+      .map((i) => steps[i]?.api.target)
+      .filter((id): id is string => id !== undefined && id !== entryGene)
+      .map((id) => this.place(id))
+      .filter((p) => p !== undefined);
+    let d = `M${start.toFixed(1)},${rowY.toFixed(1)}`;
+    for (const p of via) d += `L${xr.toFixed(1)},${p.s.toFixed(1)}`;
+    d += `L${xr.toFixed(1)},${rowY.toFixed(1)}L${xr.toFixed(1)},${(entryPlace.s - 6).toFixed(1)}`;
+    // A read through an external database is a crossing (dashed, the external hue); an Ensembl form, ink.
+    const external = read.some((i) => steps[i]?.kind === "entry_external");
+    this.thread({ key: "lead", act: "read", d, dashed: true, step: read[0] ?? null, ink: !external });
+    this.knots.push({
+      key: "read",
+      act: "read",
+      glyph: external ? "read" : "form",
+      x: xr,
+      y: entryPlace.s,
+      event: false,
+      step: read[read.length - 1] ?? null,
+      id: null,
+    });
+    return entryGene;
+  }
+
+  /** One step of the walk: its line in its family's hue, its knot, the gene it enters. */
+  step(index: number): void {
+    const step = this.f.model.steps[index];
+    const edge = this.f.layout.edges.find((e) => e.step.index === index);
+    const act = this.f.stepAct.get(index) ?? "walk";
+    if (!step || !edge) return;
+    const hue = step.handoff
+      ? "handoff"
+      : step.kind === "split_merge"
+        ? "event"
+        : step.hue === "external"
+          ? "external"
+          : "history";
+    if (edge.d)
+      this.thread({ key: `step:${index}`, act, d: edge.d, dashed: dashedKinds.has(step.kind), step: index, hue });
+    if (step.api.kind === "history" || step.api.kind === "self_loop")
+      this.knots.push({
+        key: `knot:${index}`,
+        act,
+        glyph: glyphOf(step),
+        x: edge.mid.t,
+        y: edge.mid.s,
+        event: step.handoff !== null && step.kind === "split_merge",
+        step: index,
+        id: null,
+      });
+    const p = step.api.kind === "bridge_near" ? this.place(step.api.target) : undefined;
+    if (p)
+      this.knots.push({
+        key: `bridge:${index}`,
+        act,
+        glyph: "bridge",
+        x: p.t0,
+        y: p.s,
+        event: false,
+        step: index,
+        id: step.api.target,
+      });
+    this.gene(step.api.target, act);
+  }
+
+  /** Answer: the best answer's last steps into the database asked and its mark; a gene that is its own answer is
+   *  joined to its mark by a short line. */
+  answer(): void {
+    const { result, best, layout, scale, answerX, backward, model } = this.f;
+    const row = layout.answers.find((a) => a.candidate.index === best.index);
+    const finals = best.api.final_path.filter((i) => model.steps[i] !== undefined);
+    for (const index of finals) {
+      const edge = layout.edges.find((e) => e.step.index === index);
+      if (edge?.d) this.thread({ key: `step:${index}`, act: "answer", d: edge.d, dashed: false, step: index });
+    }
+    const gene = this.place(best.api.gene);
+    if (!row || !gene) return;
+    if (!finals.length) {
+      const xg = scale.x(result.to_release);
+      const xe = answerX + (backward ? 5 : -5);
+      const d = `M${xg.toFixed(1)},${gene.s.toFixed(1)}L${xe.toFixed(1)},${row.s.toFixed(1)}`;
+      this.thread({ key: "answer-lead", act: "answer", d, dashed: false, step: null });
+    }
+    const mark = this.place(row.nodeId);
+    this.knots.push({
+      key: "answer",
+      act: "answer",
+      glyph: "final",
+      x: mark && mark.node.role !== "gene" ? mark.t0 : answerX,
+      y: row.s,
+      event: false,
+      step: finals[finals.length - 1] ?? null,
+      id: best.api.target,
+      ink: (result.final_database ?? "ensembl_gene") === "ensembl_gene",
+    });
+  }
+}
+
+/** The other candidates: every gene, step and bridge's id of a drawn candidate that the best path does not hold. */
+function contextOf(f: Frame, drawn: ReadonlySet<string>): PlateGeometry["context"] {
+  const context: PlateGeometry["context"] = { genes: [], steps: [], bridges: [] };
+  const own = new Set(f.best.steps);
+  for (const [id, p] of f.layout.nodes) {
+    if (drawn.has(id)) continue;
+    if (p.node.role === "gene")
+      context.genes.push({ key: id, x0: Math.min(p.t0, p.t1), x1: Math.max(p.t0, p.t1), y: p.s });
+    else if (p.node.role === "bridge") context.bridges.push({ key: id, x: p.t0, y: p.s });
+  }
+  for (const edge of f.layout.edges)
+    if (!own.has(edge.step.index) && edge.d)
+      context.steps.push({
+        key: `step:${String(edge.step.index)}`,
+        d: edge.d,
+        dashed: dashedKinds.has(edge.step.kind),
+      });
+  return context;
+}
+
+/** Each candidate drawn at the answers' column with its rank; a numeral stands where it is 11 px or more from the
+ *  last written, in rank order, so none touches another. */
+function ranksOf(f: Frame): PlateRank[] {
+  const ranks: PlateRank[] = f.layout.answers.map((a) => ({
+    candidate: a.candidate.index,
+    rank: a.candidate.index + 1,
+    best: a.candidate.best,
+    gene: a.candidate.api.gene,
+    target: a.candidate.api.target,
+    x: f.answerX + (f.backward ? -12 : 12),
+    y: a.s,
+    written: true,
+  }));
+  const written: number[] = [];
+  for (const r of [...ranks].sort((p, q) => p.rank - q.rank)) {
+    r.written = written.every((y) => Math.abs(y - r.y) >= 11);
+    if (r.written) written.push(r.y);
+  }
+  return ranks;
+}
+
+/** The labels: the best path's genes by their ids, the id a bridge passes through, the answer's id where it is not its
+ *  gene's; none on a phone, where a column of ids would cover the drawing (they are on focus and in its sentence). */
+function labelsOf(f: Frame, d: Drawing): PlateLabel[] {
+  if (f.phone) return [];
+  const requests: { act: Stage; key: string; y: number; anchor: number; text: string }[] = [];
+  for (const th of d.threads)
+    if (th.gene)
+      requests.push({
+        act: th.act,
+        key: th.key,
+        y: th.gene.y - 7,
+        anchor: f.backward ? th.gene.x1 : th.gene.x0,
+        text: th.gene.id,
+      });
+  for (const k of d.knots) {
+    if (k.glyph === "bridge" && k.id)
+      requests.push({ act: k.act, key: k.key, y: k.y + 4, anchor: k.x + 9, text: k.id });
+    if (k.glyph === "final" && k.id && k.id !== f.best.api.gene)
+      requests.push({ act: k.act, key: k.key, y: k.y - 9, anchor: k.x, text: k.id });
+  }
+  return placeBoxes(requests, f.backward, [f.gutter, f.scale.x1 + 44]);
+}
+
+/** The frame of an answer's plate at a width and a height, or null where the answer holds no path or no best answer. */
+function frameOf(
+  result: ConversionResult,
+  graph: Pick<GraphDescription, "releases">,
+  width: number,
+  height: number,
+): Frame | null {
+  const model = buildModel(result);
+  const best = model.candidates.find((c) => c.best);
+  if (!model.span || !best) return null;
+  const phone = width < 640;
+  const window = windowOf(model.span, graph.releases);
+  const backward = result.from_release !== null && result.to_release < result.from_release;
+  const typedWidth = textWidth(result.query_id, TYPED_SIZE);
+  const gutter = phone ? 8 : Math.max(120, typedWidth + 28);
+  // Room for the answers' column and the ranks on the side the walk ends.
+  const scale = releaseScale(window, gutter + (backward ? 44 : 0), width - (backward ? 12 : 44));
+  const answerX = scale.x(result.to_release) + (backward ? -1 : 1) * Math.max(16, scale.step);
+  const layout = fitted(model, (r) => scale.x(r), answerX, height);
+  const stepAct = actOfStep(result);
+  return { result, model, best, layout, scale, window, phone, backward, gutter, typedWidth, answerX, stepAct };
+}
+
 /** The plate's geometry for one answer at a width and a height (see the head of this file). */
 export function plateGeometry(
   result: ConversionResult,
@@ -208,225 +447,31 @@ export function plateGeometry(
   width: number,
   height: number,
 ): PlateGeometry | null {
-  const model = buildModel(result);
-  if (!model.span) return null;
-  const best = model.candidates.find((c) => c.best);
-  if (!best) return null;
-  const phone = width < 640;
-  const window = windowOf(model.span, graph.releases);
-  const backward = result.from_release !== null && result.to_release < result.from_release;
-  const typedWidth = textWidth(result.query_id, TYPED_SIZE);
-  const gutter = phone ? 8 : Math.max(120, typedWidth + 28);
-  // Room for the answers' column and the ranks on the side the walk ends.
-  const x0 = gutter + (backward ? 44 : 0);
-  const x1 = width - (backward ? 12 : 44);
-  const scale = releaseScale(window, x0, x1);
-  const answerX = scale.x(result.to_release) + (backward ? -1 : 1) * Math.max(16, scale.step);
-  const layout = fitted(model, (r) => scale.x(r), answerX, height);
-  const steps = model.steps;
-  const stepAct = actOfStep(result);
-  const bestSteps = new Set(best.steps);
-
-  const threads: PlateThread[] = [];
-  const knots: PlateKnot[] = [];
-  let order = 0;
-  const genesDrawn = new Set<string>();
-  const edgeOf = new Map(layout.edges.map((e) => [e.step.index, e]));
-  const placeOf = (id: string) => layout.nodes.get(id);
-
+  const f = frameOf(result, graph, width, height);
+  if (!f) return null;
+  const d = new Drawing(f);
   // The identifier's row: the typed string at the left; the lead along it to the release read, then down to its gene.
-  const rowY = layout.rows[0]?.s ?? NAMES + 22;
-  const typed = { text: result.query_id, x: phone ? 0 : 4, y: rowY };
-  const read = best.steps.filter((i) => steps[i]?.api.kind === "entry");
-  const entryGene = steps[read[read.length - 1] ?? -1]?.api.target ?? result.graph_id;
-  const entryPlace = entryGene ? placeOf(entryGene) : undefined;
-  if (entryPlace && result.from_release !== null) {
-    const xr = scale.x(result.from_release);
-    const start = phone ? typedWidth + 8 : gutter - 12;
-    // Through each form the string is read as (an external id, a transcript: the layout's upper rows), in order.
-    const via = read
-      .map((i) => steps[i]?.api.target)
-      .filter((id): id is string => !!id && id !== entryGene)
-      .map((id) => placeOf(id))
-      .filter((p) => p !== undefined);
-    let d = `M${start.toFixed(1)},${rowY.toFixed(1)}`;
-    for (const p of via) d += `L${xr.toFixed(1)},${p.s.toFixed(1)}`;
-    d += `L${xr.toFixed(1)},${rowY.toFixed(1)}L${xr.toFixed(1)},${(entryPlace.s - 6).toFixed(1)}`;
-    // A read through an external database is a crossing (dashed, the external hue); an Ensembl form, ink.
-    const external = read.some((i) => steps[i]?.kind === "entry_external");
-    threads.push({ key: "lead", act: "read", order: order++, d, dashed: true, step: read[0] ?? null, ink: !external });
-    knots.push({
-      key: "read",
-      act: "read",
-      glyph: read.some((i) => steps[i]?.kind === "entry_external") ? "read" : "form",
-      x: xr,
-      y: entryPlace.s,
-      event: false,
-      step: read[read.length - 1] ?? null,
-      id: null,
-    });
-  }
-
-  const pushGene = (id: string | null, act: Stage) => {
-    if (!id || genesDrawn.has(id)) return;
-    const p = placeOf(id);
-    if (p?.node.role !== "gene") return;
-    genesDrawn.add(id);
-    threads.push({
-      key: `gene:${id}`,
-      act,
-      order: order++,
-      gene: { id, x0: Math.min(p.t0, p.t1), x1: Math.max(p.t0, p.t1), y: p.s },
-      dashed: false,
-      step: null,
-    });
-  };
-
+  const rowY = f.layout.rows[0]?.s ?? NAMES + 22;
+  const entryGene = d.read(rowY);
   // The walk, in its order: the entry gene, then each step and the gene it enters.
-  const walked = best.api.path.filter((i) => steps[i]?.api.kind !== "entry");
-  pushGene(entryGene, stepAct.get(walked[0] ?? -1) ?? "walk");
-  for (const index of walked) {
-    const step = steps[index];
-    const edge = edgeOf.get(index);
-    const act = stepAct.get(index) ?? "walk";
-    if (!step || !edge) continue;
-    if (edge.d)
-      threads.push({
-        key: `step:${index}`,
-        act,
-        order: order++,
-        d: edge.d,
-        dashed: dashedKinds.has(step.kind),
-        step: index,
-      });
-    if (step.api.kind === "history" || step.api.kind === "self_loop")
-      knots.push({
-        key: `knot:${index}`,
-        act,
-        glyph: glyphOf(step),
-        x: edge.mid.t,
-        y: edge.mid.s,
-        event: !!step.handoff && step.kind === "split_merge",
-        step: index,
-        id: null,
-      });
-    if (step.api.kind === "bridge_near") {
-      const p = placeOf(step.api.target);
-      if (p)
-        knots.push({
-          key: `bridge:${index}`,
-          act,
-          glyph: "bridge",
-          x: p.t0,
-          y: p.s,
-          event: false,
-          step: index,
-          id: step.api.target,
-        });
-    }
-    pushGene(step.api.target, act);
-  }
-
-  // The answer: the best answer's last steps into the database asked, and its mark; a gene that is its own answer is
-  // joined to its mark by a short line.
-  const answerRow = layout.answers.find((a) => a.candidate.index === best.index);
-  const finals = best.api.final_path.filter((i) => steps[i] !== undefined);
-  for (const index of finals) {
-    const edge = edgeOf.get(index);
-    if (edge?.d)
-      threads.push({ key: `step:${index}`, act: "answer", order: order++, d: edge.d, dashed: false, step: index });
-  }
-  const gene = placeOf(best.api.gene);
-  if (answerRow && gene) {
-    if (!finals.length) {
-      const xg = scale.x(result.to_release);
-      const xe = answerX + (backward ? 5 : -5);
-      threads.push({
-        key: "answer-lead",
-        act: "answer",
-        order: order++,
-        d: `M${xg.toFixed(1)},${gene.s.toFixed(1)}L${xe.toFixed(1)},${answerRow.s.toFixed(1)}`,
-        dashed: false,
-        step: null,
-      });
-    }
-    const mark = placeOf(answerRow.nodeId);
-    knots.push({
-      key: "answer",
-      act: "answer",
-      glyph: "final",
-      x: mark && mark.node.role !== "gene" ? mark.t0 : answerX,
-      y: answerRow.s,
-      event: false,
-      step: finals[finals.length - 1] ?? null,
-      id: best.api.target,
-    });
-  }
-
-  // The other candidates: every gene, step and bridge's id of a drawn candidate that the best path does not hold.
-  const context: PlateGeometry["context"] = { genes: [], steps: [], bridges: [] };
-  for (const [id, p] of layout.nodes) {
-    if (genesDrawn.has(id)) continue;
-    if (p.node.role === "gene")
-      context.genes.push({ key: id, x0: Math.min(p.t0, p.t1), x1: Math.max(p.t0, p.t1), y: p.s });
-    else if (p.node.role === "bridge") context.bridges.push({ key: id, x: p.t0, y: p.s });
-  }
-  for (const edge of layout.edges)
-    if (!bestSteps.has(edge.step.index) && edge.d)
-      context.steps.push({ key: `step:${edge.step.index}`, d: edge.d, dashed: dashedKinds.has(edge.step.kind) });
-
-  const ranks: PlateRank[] = layout.answers.map((a) => ({
-    candidate: a.candidate.index,
-    rank: a.candidate.index + 1,
-    best: a.candidate.best,
-    gene: a.candidate.api.gene,
-    target: a.candidate.api.target,
-    x: answerX + (backward ? -12 : 12),
-    y: a.s,
-    written: true,
-  }));
-  // A numeral stands where it is 11 px or more from the last written, in rank order, so none touches another.
-  const written: number[] = [];
-  for (const r of [...ranks].sort((p, q) => p.rank - q.rank)) {
-    r.written = written.every((y) => Math.abs(y - r.y) >= 11);
-    if (r.written) written.push(r.y);
-  }
-
-  // Labels: the best path's genes by their ids, the id a bridge passes through, the answer's id where it is not its
-  // gene's; each placed by the one label placer on its own row, left out where it has no room.
-  const requests: { act: Stage; key: string; y: number; anchor: number; text: string }[] = [];
-  for (const th of threads)
-    if (th.gene)
-      requests.push({
-        act: th.act,
-        key: th.key,
-        y: th.gene.y - 7,
-        anchor: backward ? th.gene.x1 : th.gene.x0,
-        text: th.gene.id,
-      });
-  for (const k of knots)
-    if (k.glyph === "bridge" && k.id)
-      requests.push({ act: k.act, key: k.key, y: k.y + 4, anchor: k.x + 9, text: k.id });
-  for (const k of knots)
-    if (k.glyph === "final" && k.id && k.id !== best.api.gene)
-      requests.push({ act: k.act, key: k.key, y: k.y - 9, anchor: k.x, text: k.id });
-  // On a phone the ids are left to focus and the plate's sentence: a column of ids would cover the drawing.
-  const labels = phone ? [] : placeBoxes(requests, backward, [gutter, width - 2]);
-
+  const walked = f.best.api.path.filter((i) => f.model.steps[i]?.api.kind !== "entry");
+  d.gene(entryGene, f.stepAct.get(walked[0] ?? -1) ?? "walk");
+  for (const index of walked) d.step(index);
+  d.answer();
   return {
     width,
     height,
-    scale,
-    window,
+    scale: f.scale,
+    window: f.window,
     bandsTop: NAMES,
-    typed,
-    threads,
-    knots,
-    labels,
-    context,
-    ranks,
-    candidates: { total: result.candidates.length, drawn: layout.shown.length },
-    answerX,
-    backward,
+    typed: { text: result.query_id, x: f.phone ? 0 : 4, y: rowY },
+    threads: d.threads,
+    knots: d.knots,
+    labels: labelsOf(f, d),
+    context: contextOf(f, d.genes),
+    ranks: ranksOf(f),
+    candidates: { total: result.candidates.length, drawn: f.layout.shown.length },
+    answerX: f.answerX,
+    backward: f.backward,
   };
 }

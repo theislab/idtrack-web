@@ -64,7 +64,7 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
     "method",
     "/method",
     async (page) => {
-      await expect(page.locator(".play__svg").first()).toBeVisible();
+      await expect(page.locator("figure.play").first()).toBeVisible();
     },
   ],
   [
@@ -651,7 +651,6 @@ test.describe("tab lists", () => {
     `${convertUrl(data.long)}&tab=record`,
     `/organisms/${data.organism}?tab=history`,
     "/method?accuracy=tools",
-    "/method?stage=rank",
   ];
 
   test("the chosen tab is always in view; a list wider than its room says so at its edges", async ({ page }, info) => {

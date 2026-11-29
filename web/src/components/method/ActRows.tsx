@@ -205,7 +205,7 @@ const HOW: Record<Stage, { docs: string; text: ReactNode }> = {
         Before anything is looked up, the typed string is read as a person who pasted it meant it: where it is read (the
         starting release), what is cleaned from it, how it is matched against the identifiers of the graph. The steps of
         a match are tried in IDTrack&apos;s order, each on names, then on synonyms, before the next; the match a result
-        names is the step that matched, after the prefixes that applied.
+        names is the step that matched, after the prefixes that applied. <ReleaseDefinition />
       </>
     ),
   },
@@ -258,7 +258,10 @@ function Criteria({ v }: { v: Vocabulary }) {
   return (
     <div className="method-termlist">
       <h4 className="method-sub">The criteria, in the order they decide</h4>
-      <ol className="method-terms method-terms--full method-criteria">
+      <ol
+        className="method-terms method-terms--full method-criteria"
+        aria-label="The criteria, in the order they decide"
+      >
         {v.criteria.map((c) => (
           <li key={c.code}>
             <code className="mono method-criteria__code">{c.code}</code>

@@ -15,7 +15,16 @@ import type { ConversionResult, GraphDescription } from "../../api/types";
 import type { CaseQuery } from "../../lib/home/cases";
 import { apiAddress, caseHref, caseQueryOf } from "../../lib/home/links";
 import { CASE_RULES, type Stage } from "../../lib/method/cases";
-import { ACT_GAP_MS, ACTS, actLine, lineText, PLAY_RULE, playable, type Played } from "../../lib/method/play";
+import {
+  ACT_GAP_MS,
+  ACT_NAMES,
+  ACTS,
+  actLine,
+  lineText,
+  PLAY_RULE,
+  playable,
+  type Played,
+} from "../../lib/method/play";
 import { plateGeometry } from "../../lib/method/stagePlate";
 import { useActCase } from "../../lib/method/useActCase";
 import { reducedMotion } from "../../lib/motion";
@@ -30,7 +39,7 @@ import type { LegendEntry } from "../figure/Legend";
 import { usePen } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
 import { Link, Mono } from "../ui";
-import { ACT_NAMES, ActThread } from "./ActThread";
+import { ActThread } from "./ActThread";
 import { ActRows } from "./ActRows";
 import { StageDrawing, StageRule } from "./StagePlate";
 import "../../styles/evidence.css";
@@ -47,7 +56,7 @@ interface ActInfo {
 }
 
 /** Each act's words. */
-export const ACT_INFO: Record<Stage, ActInfo> = {
+const ACT_INFO: Record<Stage, ActInfo> = {
   read: {
     heading: "Read the identifier",
     claim: "The typed string is matched to an identifier of the graph, at a release.",
@@ -186,11 +195,16 @@ function usePlay(
       window.clearTimeout(timer);
     };
   }, [state, act, pen, pen.state, choose]);
-  // Another answer or a reload stands finished.
+  // Another answer stands finished: its state is reset as it is drawn (React's reset of state on a changed key), and
+  // the pen's draw of the one before ends.
+  const [drawnKey, setDrawnKey] = useState(key);
+  if (drawnKey !== key) {
+    setDrawnKey(key);
+    setState(REST);
+  }
   useEffect(() => {
     pen.finish();
     started.current = false;
-    setState(REST);
   }, [key, pen]);
   const stop = () => {
     pen.finish();
@@ -270,10 +284,15 @@ function StagePlateView({
   );
   const organism = graph?.organism ?? "";
   const request = drawn.documented && query ? `GET ${apiAddress(query)}` : `GET /api/v1/organisms/${organism}/showcase`;
+  // Each claim holds one line at a phone's width, so the signature line keeps its height as the answer comes.
   const claim =
     drawn.played && result
-      ? `${result.query_id}, from release ${String(result.from_release ?? "")} to ${String(result.to_release)}, played in five acts`
-      : `Each act on its own case: no answer of this graph passes all five`;
+      ? `${result.query_id}, played in five acts`
+      : drawn.waiting
+        ? "A real answer, played in five acts"
+        : drawn.none
+          ? "Nothing to play at this act"
+          : "Each act on its own case";
   const more = drawn.played ? (
     <>
       The answer played is, {PLAY_RULE};{" "}
@@ -299,7 +318,7 @@ function StagePlateView({
       {...(result ? { summary: drawingSummary(result, act) } : {})}
       className="play"
     >
-      <div ref={ref} className={`play__room${height === HEIGHT_PHONE ? " play__room--phone" : ""}`}>
+      <div ref={ref} className="play__room">
         {geometry && result && graph ? (
           <StageDrawing
             result={result}
@@ -315,7 +334,7 @@ function StagePlateView({
             {drawn.failed ? (
               <>The server did not answer: {drawn.failed.message}</>
             ) : drawn.none ? (
-              <>This server holds no case of this act.</>
+              <>No checked case of this act here: nothing is drawn.</>
             ) : null}
           </p>
         )}
@@ -362,12 +381,12 @@ function ActPanel({ act, drawn, panelId }: { act: Stage; drawn: Drawn; panelId: 
   const info = ACT_INFO[act];
   const { result } = drawn;
   return (
-    <div className="act" role="tabpanel" id={panelId} aria-labelledby={`act-${act}`}>
+    <section className="act" id={panelId} aria-label={`Act ${String(ACTS.indexOf(act) + 1)}: ${info.heading}`}>
       <h3 className="act__title">{info.heading}</h3>
       <p className="act__claim">{info.claim}</p>
       {result ? <ActLine result={result} act={act} /> : <p className="act__line act__line--waiting" />}
       {result ? <ActCautions result={result} query={drawn.query} /> : null}
-    </div>
+    </section>
   );
 }
 
@@ -490,7 +509,7 @@ export function MethodStages() {
             }}
             onStep={choose}
           />
-          {drawn.played === null && drawn.graph ? (
+          {drawn.played === null && drawn.graph && !drawn.none ? (
             <p className="play__own">
               The showcase of the <em>{organismName(drawn.graph.organism)}</em> graph holds no answer that passes every
               act: each act is drawn on its own case.

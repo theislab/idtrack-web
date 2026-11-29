@@ -38,8 +38,11 @@
   height: 380px;
 }
 
-.play__room--phone {
-  height: 300px;
+/* On a phone the drawing is 300 px tall: set by the window's width (as the drawing is), before any is measured. */
+@media (max-width: 639px) {
+  .play__room {
+    height: 300px;
+  }
 }
 
 .play__svg {
@@ -52,8 +55,17 @@
   overflow: visible;
 }
 
+/* The rule's room: its releases and the row of years under them (lib/useYearRow.ts, YEAR_ROW). */
 .play__rule-room {
-  height: 30px;
+  height: 45px;
+}
+
+/* On a phone the claim stands on a line of its own, Key and More on the next: the line keeps its height whatever the
+   claim. */
+@media (max-width: 640px) {
+  .play .plate__claim {
+    flex-basis: 100%;
+  }
 }
 
 .play__waiting {
@@ -192,9 +204,6 @@
   min-width: 76px;
   min-height: 44px;
   padding: 6px 0 0;
-  border: 0;
-  background: none;
-  font: inherit;
   font-size: var(--text-sm);
   color: var(--ink-3);
   cursor: pointer;
@@ -244,7 +253,7 @@
   font-weight: var(--weight-medium);
 }
 
-.acts__knot:focus-visible {
+.acts:focus-visible {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--focus-offset);
 }

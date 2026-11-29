@@ -24,6 +24,15 @@ export const ACT_GAP_MS = 600;
 /** The five acts, in the order they play (the stages of an answer). */
 export const ACTS: readonly Stage[] = ["read", "walk", "bridge", "rank", "answer"];
 
+/** The words of each act's knot (its tab). */
+export const ACT_NAMES: Record<Stage, string> = {
+  read: "Read",
+  walk: "Walk",
+  bridge: "Bridge",
+  rank: "Rank",
+  answer: "Answer",
+};
+
 /** The rule that chooses the answer played, in words (the plate's "More" says it). */
 export const PLAY_RULE = `of the showcase's answers whose best path takes a bridge, passes a split or merge and was ranked among two or more candidates, the most convoluted (${CONVOLUTION_WORDS})`;
 
@@ -89,7 +98,10 @@ export function actsOf(result: ConversionResult): Acts {
 }
 
 /** A piece of an act's line: words, or a value as the api sent it (an identifier, a release, a score, a count). */
-export type Piece = { text: string; value?: boolean };
+export interface Piece {
+  text: string;
+  value?: boolean;
+}
 
 const v = (text: string | number): Piece => ({ text: String(text), value: true });
 const t = (text: string): Piece => ({ text });
@@ -110,13 +122,18 @@ function readLine(result: ConversionResult, acts: Acts, vocabulary: Vocabulary):
   const gene = last?.target ?? result.graph_id ?? "";
   const match = result.match ? matchParts(vocabulary, result.match) : [];
   const step = match.find((p) => p.role === "step")?.code;
+  // The prefixes of the match that applied, in IDTrack's words for them (their codes spaced).
+  const prefixes = match.filter((p) => p.role === "prefix").map((p) => spaced(p.code));
+  const after = prefixes.length
+    ? `, after the ${noun(prefixes.length, "prefix", "prefixes")} ${prefixes.join(" and ")}`
+    : "";
   const given = result.from_release_inferred ? ", inferred" : result.from_release_given !== null ? ", as given" : "";
   return [
     t("Read at release "),
     v(result.from_release ?? "—"),
     t(`${given}, as `),
     v(gene),
-    t(step ? `: ${step === "exact" ? "an exact match" : `a match by ${spaced(step)}`}.` : "."),
+    t(step ? `: ${step === "exact" ? "an exact match" : `a match by ${spaced(step)}`}${after}.` : "."),
   ];
 }
 
@@ -163,7 +180,7 @@ function bridgeLine(result: ConversionResult, acts: Acts): Piece[] {
     v(near.source ?? ""),
     t(" through "),
     v(near.target),
-    t(", carried by both genes, for "),
+    t(" for "),
     v(far.target),
   ];
   if (taken !== null) pieces.push(t(`: ${taken ? "allowed" : "refused"}${rule ? `, ${spaced(rule)}` : ""}`));

@@ -1402,10 +1402,15 @@
 /* The key of the mark of a truth read from Ensembl's history, on the surface over the tabs, in the benchmarks' own
    sentence. */
 .rates__history {
+  min-inline-size: 0;
   margin: 0 0 var(--space-5);
   max-inline-size: var(--measure-caption);
   font-size: var(--text-sm);
   color: var(--ink-2);
+}
+
+.rates__history .history-key {
+  white-space: normal;
 }
 
 .rates__all {
@@ -1427,4 +1432,13 @@
   .rates__track::before {
     border-top-color: GrayText;
   }
+}
+
+/* A dot's note: under its track, at the dot's place, held inside the column. */
+.rates__note {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 22px;
+  inset-inline-start: clamp(0px, calc(var(--at) * 100% - 160px), calc(100% - 320px));
+  inline-size: min(320px, 100%);
 }

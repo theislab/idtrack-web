@@ -272,8 +272,11 @@ const VIEWS: [string, string, string][] = [
   ["/method?stage=bridge", "How IDTrack bridges through an id two genes carried", "method stage bridge"],
   ["/method?stage=rank", "How IDTrack ranks the candidates", "method stage rank criteria"],
   ["/method?stage=answer", "How IDTrack gives its answer", "method stage answer tie"],
-  ["/method?accuracy=organism", "Accuracy for one organism", "benchmarks how often right"],
-  ["/method?accuracy=all", "Accuracy in every organism", "benchmarks matrix"],
+  [
+    "/method#accuracy",
+    "How often IDTrack is right, family by family",
+    "benchmarks accuracy how often right organisms matrix",
+  ],
   ["/method?accuracy=family", "Accuracy: each benchmark family whole", "benchmarks families"],
   [
     "/method?accuracy=family",

@@ -528,11 +528,9 @@ test("Explore: the graphs side by side, then one graph: assemblies, composition,
   await shot(page, info, "25-organism");
 });
 
-test("Method: the five acts one at a time, the citation in a drawer, the data, the limits", async ({
-  page,
-}, info) => {
+test("Method: the five acts one at a time, the citation in a drawer, the data, the limits", async ({ page }, info) => {
   await page.goto("/method");
-  const acts = page.getByRole("tablist", { name: "The acts of the play" });
+  const acts = page.getByRole("slider", { name: "The act of the play" });
   for (const [tab, name] of [
     ["Read", "Read the identifier"],
     ["Walk", "Walk Ensembl's history"],
@@ -540,12 +538,13 @@ test("Method: the five acts one at a time, the citation in a drawer, the data, t
     ["Rank", "Rank the candidates"],
     ["Answer", "Answer in the database asked"],
   ] as const) {
-    await acts.getByRole("tab", { name: new RegExp(`${tab}$`) }).click();
+    await acts.locator(`[data-act="${tab.toLowerCase()}"]`).click();
+    await expect(acts).toHaveAttribute("aria-valuetext", new RegExp(`${tab}$`));
     await expect(page.getByRole("heading", { name })).toBeVisible();
     // One act at a time: the address keeps it.
     if (tab !== "Read") await expect(page).toHaveURL(new RegExp(`stage=${tab.toLowerCase()}`));
   }
-  await acts.getByRole("tab", { name: /Rank$/ }).click();
+  await acts.locator('[data-act="rank"]').click();
   const vocabulary = (await (await page.request.get("/api/v1/vocabulary")).json()) as { criteria: { code: string }[] };
   // Every criterion in IDTrack's full words, in the order they decide: one press away, in the act's terms.
   await page.getByRole("button", { name: "Its terms" }).click();
@@ -553,9 +552,9 @@ test("Method: the five acts one at a time, the citation in a drawer, the data, t
   await expect(ladder).toHaveCount(vocabulary.criteria.length);
   await expect(ladder.locator(".method-criteria__code")).toHaveText(vocabulary.criteria.map((c) => c.code));
   // The arrow keys move along the acts' thread, choosing each.
-  await acts.getByRole("tab", { name: /Rank$/ }).focus();
+  await acts.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(acts.getByRole("tab", { name: /Answer$/ })).toBeFocused();
+  await expect(acts).toHaveAttribute("aria-valuetext", "Act 5 of 5: Answer");
   await expect(page).toHaveURL(/stage=answer/);
   // The citation: a drawer, opened and closed by keyboard, focus back on its opener.
   const version = (await (await page.request.get("/api/v1/version")).json()) as { idtrack_version: string };
