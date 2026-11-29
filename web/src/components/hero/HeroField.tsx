@@ -50,6 +50,7 @@ import {
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { useShowcase } from "../../lib/showcase";
+import { useReleaseDates } from "../../lib/releaseDatesContext";
 import { useRequest, type RequestState } from "../../lib/useRequest";
 import { assemblyBands } from "../figure/releases";
 import {
@@ -495,6 +496,7 @@ export function HeroField({
   const visitSaid = useMemo(() => visitOf(journey?.result ?? null, showcaseBody), [journey, showcaseBody]);
   const box = useRef<HTMLDivElement>(null);
   const [lifted, setLifted] = useState<Lifted | null>(null);
+  const { dates } = useReleaseDates();
   const [frame, setFrame] = useState<FieldFrame | null>(null);
   const [captionTop, setCaptionTop] = useState(0);
   const [ringsHalf, setRingsHalf] = useState(false);
@@ -577,7 +579,7 @@ export function HeroField({
     (picture, p) => {
       if (!rings) return null;
       const k = picture.setPointer(p, -1);
-      return k >= 0 ? ringLifted(rings, k, p) : null;
+      return k >= 0 ? ringLifted(rings, k, p, dates) : null;
     },
     setLifted,
   );

@@ -20,6 +20,7 @@
 /* The date written after the number: secondary text, never louder than the number. */
 .release-date__quiet {
   color: var(--ink-3);
+  font-family: var(--font-sans);
   font-weight: var(--weight-regular);
   white-space: nowrap;
 }
@@ -30,6 +31,55 @@
 
 @media (forced-colors: active) {
   .release-date__quiet {
+    color: GrayText;
+  }
+}
+
+/* A typed year's releases under a release field, each a press that sets the field. */
+.release-year {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.release-year__release {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-family: var(--font-mono);
+  color: var(--ink-1);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-block-size: 24px;
+}
+
+/* The chosen release's date in its field's hint card: a line of its own. */
+.release-hint {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--ink-1);
+}
+
+/* The row of years under a release scale drawn in HTML (components/ReleaseScale.tsx). */
+.rscale__years {
+  position: relative;
+  height: 15px;
+}
+
+.rscale__year {
+  position: absolute;
+  top: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  line-height: 15px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .rscale__year {
     color: GrayText;
   }
 }

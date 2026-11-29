@@ -39,6 +39,8 @@ import { glyphOf } from "../figure/glyph";
 import { StepGlyph } from "../figure/glyphs";
 import { useRoving } from "../figure/roving";
 import { useWidth } from "../figure/useWidth";
+import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
+import { ReleaseDate } from "../ReleaseDate";
 
 const LEFT = 64;
 const RIGHT = 12;
@@ -165,7 +167,8 @@ export function IdHistory({
   const keptTop = fanMid + (fans ? fanH : 0) + keptGap;
   const keptBase = keptTop + keptH;
   const axisY = (compact ? fanMid + fanH : keptBase) + 6;
-  const height = axis ? axisY + 26 : axisY + 2;
+  const years = useYearRow(axis ? axisReleases : [], width);
+  const height = axis ? axisY + 26 + (years.length ? YEAR_ROW : 0) : axisY + 2;
   const drawn = columns.filter((c) => !c.first);
   const upMax = share ? 1 : (maxima?.up ?? niceMax(Math.max(0, ...columns.map(changed))));
   const downMax = share ? 1 : (maxima?.down ?? niceMax(Math.max(0, ...drawn.map((c) => c.created))));
@@ -367,12 +370,15 @@ export function IdHistory({
             />
           );
         })}
-        {axis ? <ReleaseTicks scale={scale} y={axisY} releases={axisReleases} /> : null}
+        {axis ? <ReleaseTicks scale={scale} y={axisY} releases={axisReleases} years={years} /> : null}
       </svg>
       {shown && shownIndex !== null ? (
         <FigureNote x={scale.x(shown.release)} y={Math.min(height - 40, base + 10)} width={width} pointer={roving.note}>
           <p className="fig-note__title">
-            Release <span className="mono">{shown.release}</span>
+            Release{" "}
+            <span className="mono">
+              <ReleaseDate release={shown.release} variant="quiet" />
+            </span>
           </p>
           <p>
             <span className="mono">{groupedInteger(shown.genes)}</span> gene ids active

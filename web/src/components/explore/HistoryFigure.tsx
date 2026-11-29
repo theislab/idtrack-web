@@ -34,6 +34,7 @@ import { ForkStubs } from "./JourneysFigure";
 import { ScoreTrack } from "../figure/ScoreTrack";
 import { useRoving } from "../figure/roving";
 import { useWidth } from "../figure/useWidth";
+import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 
 let played = false;
 
@@ -95,7 +96,8 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
   const productFloor = Math.max(0, Math.min(0.9, Math.floor(Math.min(1, ...products.values()) * 10) / 10));
   const productY = (p: number) => productTop + ((1 - p) / (1 - productFloor || 1)) * (productBottom - productTop);
   const axisY = hasScores ? productBottom + 18 : scoreBottom + 18;
-  const height = figureHeight(model.lanes, hasScores);
+  const years = useYearRow(releases, width);
+  const height = figureHeight(model.lanes, hasScores) + (years.length ? YEAR_ROW : 0);
   const bands = assemblyBands(description);
 
   const laneOf = useMemo(() => new Map(model.genes.map((g) => [g.node.id, g.lane])), [model]);
@@ -424,7 +426,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
               />
             </g>
           ) : null}
-          <ReleaseTicks scale={scale} y={axisY} releases={releases} bounds={[0, width]} />
+          <ReleaseTicks scale={scale} y={axisY} releases={releases} bounds={[0, width]} years={years} />
 
           <g className="fig-path">
             {model.genes.map((g, i) => {

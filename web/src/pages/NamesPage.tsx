@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState, type ReactNode, type RefObject, typ
 import { api, ApiError } from "../api/client";
 import type { ConversionResult, GraphDescription, NamesResponse } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
+import { ReleaseHint, YearOffer } from "../components/ReleaseField";
 import { NameMatches as Matches } from "../components/NameMatches";
 import { Button, Field, Mono, Skeleton, Switch, TextInput } from "../components/ui";
 import { Expandable } from "../components/v2/Expandable";
@@ -646,20 +647,38 @@ function useFocusOnOpen(focus: boolean) {
 
 /** The field of the release a question is asked at (empty: every release). */
 function ReleaseInput({ value, onChange, hint }: { value: string; onChange: (value: string) => void; hint: string }) {
+  const releases = useOrganisms().current?.releases ?? [];
   return (
-    <Field label="At release" hint={hint} className="names-form__release">
+    <Field
+      label="At release"
+      hint={
+        <ReleaseHint value={value} releases={releases}>
+          {hint}
+        </ReleaseHint>
+      }
+      className="names-form__release"
+    >
       {({ id, describedBy }) => (
-        <TextInput
-          id={id}
-          inputMode="numeric"
-          className="input--mono input--release"
-          value={value}
-          placeholder="all"
-          aria-describedby={describedBy}
-          onChange={(e) => {
-            onChange(e.target.value);
-          }}
-        />
+        <>
+          <TextInput
+            id={id}
+            inputMode="numeric"
+            className="input--mono input--release"
+            value={value}
+            placeholder="all"
+            aria-describedby={describedBy}
+            onChange={(e) => {
+              onChange(e.target.value);
+            }}
+          />
+          <YearOffer
+            value={value}
+            releases={releases}
+            onChoose={(r) => {
+              onChange(String(r));
+            }}
+          />
+        </>
       )}
     </Field>
   );

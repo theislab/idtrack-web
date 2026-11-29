@@ -74,3 +74,38 @@ export function yearRow(dates: ReleaseDates, releases: readonly number[]): YearM
   }
   return row;
 }
+
+/** A release with its date after it, for a list of releases to choose from: `67 · May 2012`; the number alone where
+ *  the api states no date. */
+export function withDate(dates: ReleaseDates, release: number): string {
+  const date = dates.get(release);
+  return date ? `${String(release)} · ${monthYear(date)}` : String(release);
+}
+
+/** A number typed in a release field read as a year: the releases of the graph Ensembl published in it, where the
+ *  number is no release of the graph and names a year with some (else none). Nothing is chosen from it: a page offers
+ *  them, each a press. */
+export function typedYear(
+  dates: ReleaseDates,
+  releases: readonly number[],
+  typed: string,
+): { year: number; releases: number[] } | null {
+  const text = typed.trim();
+  if (!/^\d{4}$/.test(text)) return null;
+  const year = Number(text);
+  if (releases.includes(year)) return null;
+  const found = releasesOfYear(dates, releases, year);
+  return found.length ? { year, releases: found } : null;
+}
+
+/** The width under which an axis is a phone's, in pixels. */
+const PHONE_AXIS = 480;
+
+/** The labels of a row of years that an axis of `width` pixels shows: every one where the axis is wide, the first
+ *  and the last where it is a phone's (narrower than `PHONE_AXIS`). */
+export function yearsShown(row: readonly YearMark[], width: number): YearMark[] {
+  if (width >= PHONE_AXIS || row.length <= 2) return [...row];
+  const first = row[0];
+  const last = row[row.length - 1];
+  return first && last ? [first, last] : [];
+}

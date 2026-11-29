@@ -5,6 +5,7 @@
 import { docsPage } from "../lib/links";
 import { useState } from "react";
 import { Absent, Button, CopyButton, Link, Mono, Prose, TableFrame } from "../components/ui";
+import { ReleaseSpan } from "../components/ReleaseDate";
 import { CiteReference } from "../components/CiteReference";
 import { Drawer } from "../components/v2/Drawer";
 import { Expandable } from "../components/v2/Expandable";
@@ -234,6 +235,7 @@ function ServerData() {
                       {d ? `${d.releases[0] ?? ""}–` : ""}
                       {g.snapshot_release}
                     </Mono>
+                    {d ? <ReleaseSpan releases={d.releases} /> : null}
                   </td>
                   <td data-label="Built">
                     {g.build_date ? <Mono>{g.build_date}</Mono> : <Absent meaning="Not recorded in the graph file" />}

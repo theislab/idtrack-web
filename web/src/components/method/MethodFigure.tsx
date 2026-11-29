@@ -13,6 +13,7 @@ import { firstWords } from "../../lib/values";
 import { spaced, type Vocabulary } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { Term } from "../ResultParts";
+import { ReleaseDefinition } from "../ReleaseDate";
 import type { ReactNode } from "react";
 import { navigate } from "../../lib/router";
 import { Expandable } from "../v2/Expandable";
@@ -185,7 +186,7 @@ function ReadPanel({ v }: { v: Vocabulary }) {
           Before anything is looked up, the typed string is read as a person who pasted it meant it: where it is read
           (the starting release), what is cleaned from it, how it is matched against the identifiers of the graph. The
           steps of a match are tried in IDTrack&apos;s order, each on names, then on synonyms, before the next; the
-          match a result names is the step that matched, after the prefixes that applied.
+          match a result names is the step that matched, after the prefixes that applied. <ReleaseDefinition />
         </StageAbout>
       </StageMore>
     </section>

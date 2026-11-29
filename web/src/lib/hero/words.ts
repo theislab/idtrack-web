@@ -6,6 +6,7 @@ import type { ConversionResult, HistoryResponse } from "../../api/types";
 import type { RingsModel } from "../../components/hero/rings";
 import { holdsKind, type CaseKind } from "../home/caseKinds";
 import { groupedInteger } from "../numbers";
+import { dateOf, monthYear, NO_DATES, type ReleaseDates } from "../releaseDates";
 import { journeyStepsText } from "../path/steps";
 import { runsOf, type LineageLayout } from "./lineageLayout";
 
@@ -47,15 +48,18 @@ export function liftedOf(layout: LineageLayout, id: number, p: Point, onJourney:
   };
 }
 
-/** The words beside a ring under the pointer: its release, its assembly and what the history counts there. */
-export function ringLifted(rings: RingsModel, k: number, p: Point): Lifted {
+/** The words beside a ring under the pointer: its release, the month Ensembl published it (where `dates` has it), its
+ *  assembly and what the history counts there. */
+export function ringLifted(rings: RingsModel, k: number, p: Point, dates: ReleaseDates = NO_DATES): Lifted {
   const n = (values: number[]) => groupedInteger(values[k] ?? 0);
   const assembly = rings.assemblies[k];
   const fans = rings.fans[k] ?? 0;
+  const release = rings.releases[k];
+  const date = release === undefined ? null : dateOf(dates, release);
   return {
     x: p.x,
     y: p.y,
-    title: `Release ${String(rings.releases[k] ?? "")}${assembly ? ` · ${assembly}` : ""}`,
+    title: `Release ${String(release ?? "")}${date ? ` · ${monthYear(date)}` : ""}${assembly ? ` · ${assembly}` : ""}`,
     line:
       k === 0
         ? `${n(rings.active)} gene ids active · the graph begins here`

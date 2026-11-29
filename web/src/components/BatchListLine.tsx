@@ -33,6 +33,7 @@ import { href, navigate } from "../lib/router";
 import { useRequest, waitsToRetry } from "../lib/useRequest";
 import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { Button, Mono } from "./ui";
+import { ReleaseDate } from "./ReleaseDate";
 import { Toggletip } from "./Toggletip";
 import { HoverCard } from "./v2/HoverCard";
 
@@ -132,7 +133,11 @@ function InferenceLine({
         </>
       ) : (
         <>
-          Your list looks like release <Mono>{reading.release}</Mono>.{" "}
+          Your list looks like release{" "}
+          <Mono>
+            <ReleaseDate release={reading.release} variant="quiet" />
+          </Mono>
+          .{" "}
         </>
       )}
       <HoverCard

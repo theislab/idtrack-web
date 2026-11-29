@@ -50,6 +50,7 @@ import { useRequest, type RequestState } from "../lib/useRequest";
 import { useLimits } from "../lib/vocabularyContext";
 import { examplesOf, placeholderOf } from "../lib/home/examples";
 import { useShowcase } from "../lib/showcase";
+import { ReleaseHint, ReleaseOptions, YearOffer } from "../components/ReleaseField";
 import "../styles/convert.css";
 
 const isRelease = (text: string) => text.trim() === "" || /^\d+$/.test(text.trim());
@@ -72,7 +73,15 @@ function ReleaseField({
   const listId = useId();
   const invalid = !isRelease(value);
   return (
-    <Field label={label} hint={hint} error={invalid ? "A release is a whole number." : null}>
+    <Field
+      label={label}
+      hint={
+        <ReleaseHint value={value} releases={description.releases}>
+          {hint}
+        </ReleaseHint>
+      }
+      error={invalid ? "A release is a whole number." : null}
+    >
       {({ id, describedBy }) => (
         <>
           <TextInput
@@ -88,11 +97,14 @@ function ReleaseField({
               onChange(e.target.value);
             }}
           />
-          <datalist id={listId}>
-            {description.releases.map((r) => (
-              <option key={r} value={r} />
-            ))}
-          </datalist>
+          <ReleaseOptions id={listId} releases={description.releases} />
+          <YearOffer
+            value={value}
+            releases={description.releases}
+            onChoose={(release) => {
+              onChange(String(release));
+            }}
+          />
         </>
       )}
     </Field>

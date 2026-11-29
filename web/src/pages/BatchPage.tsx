@@ -19,6 +19,7 @@ import {
 import { api, ApiError } from "../api/client";
 import type { BatchRequest, ConversionResult, GraphDescription } from "../api/types";
 import { BatchInference } from "../components/BatchInference";
+import { ReleaseHint, YearOffer } from "../components/ReleaseField";
 import { BatchResults, type BatchAnswer } from "../components/BatchResults";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { SettingsLine } from "../components/SettingsLine";
@@ -1165,7 +1166,7 @@ function SettingFields({
         <Field
           label="From release"
           hint={
-            <>
+            <ReleaseHint value={fromRelease} releases={description.releases}>
               For a dataset, the Ensembl release of its annotation (the release of its GTF, for instance). Empty: each
               identifier is read at the release IDTrack infers for it alone, a symbol with its meaning there
               {otherRelease ? (
@@ -1181,37 +1182,62 @@ function SettingFields({
                 </>
               ) : null}
               .
-            </>
+            </ReleaseHint>
           }
         >
           {({ id, describedBy }) => (
-            <TextInput
-              id={id}
-              inputMode="numeric"
-              className="input--mono"
-              value={fromRelease}
-              placeholder="each at its own release"
-              aria-describedby={describedBy}
-              onChange={(e) => {
-                setting("fromRelease")(e.target.value);
-              }}
-            />
+            <>
+              <TextInput
+                id={id}
+                inputMode="numeric"
+                className="input--mono"
+                value={fromRelease}
+                placeholder="each at its own release"
+                aria-describedby={describedBy}
+                onChange={(e) => {
+                  setting("fromRelease")(e.target.value);
+                }}
+              />
+              <YearOffer
+                value={fromRelease}
+                releases={description.releases}
+                onChoose={(r) => {
+                  setting("fromRelease")(String(r));
+                }}
+              />
+            </>
           )}
         </Field>
-        <Field label="To release" hint={`Empty: the graph's last, ${description.snapshot_release}.`}>
+        <Field
+          label="To release"
+          hint={
+            <ReleaseHint value={to} releases={description.releases}>
+              Empty: the graph&apos;s last, {description.snapshot_release}.
+            </ReleaseHint>
+          }
+        >
           {({ id, describedBy }) => (
-            <TextInput
-              id={id}
-              data-release="to"
-              inputMode="numeric"
-              className="input--mono"
-              value={to}
-              placeholder={String(description.snapshot_release)}
-              aria-describedby={describedBy}
-              onChange={(e) => {
-                setting("toRelease")(e.target.value);
-              }}
-            />
+            <>
+              <TextInput
+                id={id}
+                data-release="to"
+                inputMode="numeric"
+                className="input--mono"
+                value={to}
+                placeholder={String(description.snapshot_release)}
+                aria-describedby={describedBy}
+                onChange={(e) => {
+                  setting("toRelease")(e.target.value);
+                }}
+              />
+              <YearOffer
+                value={to}
+                releases={description.releases}
+                onChoose={(r) => {
+                  setting("toRelease")(String(r));
+                }}
+              />
+            </>
           )}
         </Field>
       </div>

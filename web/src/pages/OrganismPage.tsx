@@ -22,6 +22,7 @@ import { LineageField } from "../components/explore/LineageField";
 import { fieldOption } from "../lib/explore/lineageView";
 import { useLineageLayout } from "../lib/explore/useLineageLayout";
 import { OrganismAssemblies } from "../components/explore/OrganismAssemblies";
+import { GraphDownload } from "../components/GraphDownload";
 import { FactsStrip } from "../components/explore/FactsStrip";
 import {
   caseMarks,
@@ -1334,6 +1335,7 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
         ) : null}
       </dl>
       <div className="build-panel__rows">
+        {file ? <GraphDownload file={file} /> : null}
         {phone ? (
           // On a phone the file and the checks are one row: the first screen holds the tabs, the digest and it.
           <Expandable summary="The file and how it was checked">

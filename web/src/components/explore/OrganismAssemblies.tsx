@@ -12,6 +12,7 @@ import { MAPPING_WORDS, type Handoff } from "../../lib/explore/handoffs";
 import { namePlace } from "../../lib/explore/names";
 import { runs } from "../../lib/explore/runs";
 import { releaseRanges } from "../../lib/numbers";
+import { ReleaseSpan } from "../ReleaseDate";
 import { ReleaseTicks } from "../figure/axis";
 import { textWidth } from "../figure/labels";
 import { releaseScale, type ReleaseScale } from "../figure/releases";
@@ -109,7 +110,16 @@ function AssemblyFacts({ a, handoff: h }: { a: AssemblyDescription; handoff: Han
       </div>
       <div>
         <dt>Serves releases</dt>
-        <dd>{a.serves.length ? <Mono>{releaseRanges(a.serves)}</Mono> : <Absent meaning="It serves no release" />}</dd>
+        <dd>
+          {a.serves.length ? (
+            <>
+              <Mono>{releaseRanges(a.serves)}</Mono>
+              <ReleaseSpan releases={a.serves} />
+            </>
+          ) : (
+            <Absent meaning="It serves no release" />
+          )}
+        </dd>
       </div>
       <div>
         <dt>Holds data at</dt>

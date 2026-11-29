@@ -75,6 +75,7 @@ import { FIG_TEXT, middleCut, placeLabels, textWidth, wrapWords } from "../figur
 import { assemblyBands, releaseScale } from "../figure/releases";
 import { useDismiss, useHover } from "../figure/roving";
 import { useWidth } from "../figure/useWidth";
+import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { Link } from "../ui";
 
 /** The journeys travel once a page session, the first time the figure is drawn. */
@@ -505,7 +506,8 @@ export function JourneysFigure({
 
   // Until the journeys arrive, the frame fills the room: the bands from their names to the axis.
   const bottom = waiting ? Math.max(g.bottom, fit - 34) : g.bottom;
-  const height = waiting ? bottom + 34 : g.height;
+  const years = useYearRow(releases, width);
+  const height = (waiting ? bottom + 34 : g.height) + (years.length ? YEAR_ROW : 0);
   const axisY = bottom + 4;
 
   const marks = legendMarks(list);
@@ -898,7 +900,7 @@ export function JourneysFigure({
       >
         {/* The assembly bands, one column each from their names down to the axis */}
         <Bands bands={bands} scale={scale} top={0} bottom={bottom} labelY={13} outerY={27} ranges={false} />
-        <ReleaseTicks scale={scale} y={axisY} releases={releases} bounds={[0, width]} />
+        <ReleaseTicks scale={scale} y={axisY} releases={releases} bounds={[0, width]} years={years} />
         {/* Release-wide events: a mark over the rows, each a link to that release of the graph's history; on pointing
             at its column or focusing it, its leader and its guides through the sets whose journeys take it, and its
             words in a note. */}

@@ -6,6 +6,10 @@ import { groupedInteger, releaseRanges } from "../lib/numbers";
 import { placeLabels as place, textWidth, type PlacedLabel } from "./figure/labels";
 import { bandRange, shortNames, tickLabels, type Axis, type AxisBand as Band, type Run } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
+import { spanOf } from "../lib/releaseDates";
+import { useReleaseDates } from "../lib/releaseDatesContext";
+import { useYearRow } from "../lib/useYearRow";
+import "../styles/release-date.css";
 
 const pct = (fraction: number) => `${(fraction * 100).toFixed(4)}%`;
 
@@ -55,6 +59,10 @@ export function ReleaseScale({
         ],
   );
   const at = (release: number) => ((axis.index.get(release) ?? 0) + 0.5) / n;
+  // The row of years under the ticks (DESIGN.md, "Release dates"), and the span said with the scale.
+  const { dates } = useReleaseDates();
+  const span = spanOf(dates, axis.releases);
+  const years = yearLabels(useYearRow(axis.releases, width), at, width);
   const shorts = shortNames(bands.map((b) => b.name));
   const placed = width
     ? placeLabels(
@@ -82,7 +90,12 @@ export function ReleaseScale({
       )
     : [];
   return (
-    <div className={`rscale rscale--${position}`} ref={ref} role="img" aria-label={label ?? scaleWords(axis, bands)}>
+    <div
+      className={`rscale rscale--${position} release-axis`}
+      ref={ref}
+      role="img"
+      aria-label={`${label ?? scaleWords(axis, bands)}${span ? ` (${span})` : ""}`}
+    >
       <div className="rscale__bands" aria-hidden="true">
         {bands.map((band) => {
           const px = band.width * width;
@@ -121,8 +134,38 @@ export function ReleaseScale({
           </span>
         ))}
       </div>
+      {years.length ? (
+        <div className="rscale__years" aria-hidden="true">
+          {years.map((y) => (
+            <span key={y.key} className="rscale__year" style={{ left: `${y.left.toFixed(2)}px` }}>
+              {y.text}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
+}
+
+/** The years of the row placed by the figure grammar's placer, each starting at its first release, left out where it
+ *  would touch one placed before it. */
+function yearLabels(
+  row: readonly { release: number; year: number }[],
+  at: (release: number) => number,
+  width: number,
+): { key: string; text: string; left: number }[] {
+  if (!width || !row.length) return [];
+  const placed = place(
+    row.map((m) => ({
+      key: String(m.year),
+      anchor: at(m.release) * width,
+      forms: [String(m.year)],
+      align: "start" as const,
+      rows: ["years"],
+    })),
+    { bounds: [0, width], gap: 12 },
+  );
+  return [...placed.values()].map((p) => ({ key: p.key, text: p.text, left: p.t0 }));
 }
 
 interface LabelItem {

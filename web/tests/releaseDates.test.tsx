@@ -7,8 +7,11 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, type Answer } from "../src/api/client";
-import type { ReleasesResponse } from "../src/api/types";
-import { ReleaseDate } from "../src/components/ReleaseDate";
+import type { GraphVersion, ReleasesResponse } from "../src/api/types";
+import { GraphDownload } from "../src/components/GraphDownload";
+import { ReleaseDate, ReleaseSpan } from "../src/components/ReleaseDate";
+import { ReleaseHint, ReleaseOptions, YearOffer } from "../src/components/ReleaseField";
+import { ringLifted } from "../src/lib/hero/words";
 import {
   datesOf,
   dateOf,
@@ -16,12 +19,15 @@ import {
   NO_DATES,
   releasesOfYear,
   spanOf,
+  typedYear,
+  withDate,
   yearOf,
   yearRow,
+  yearsShown,
   type ReleaseDates,
 } from "../src/lib/releaseDates";
 import { ReleaseDatesContext, ReleaseDatesProvider, useReleaseDates } from "../src/lib/releaseDatesContext";
-import { description, releasesResponse } from "./fixtures";
+import { description, fixture, releasesResponse } from "./fixtures";
 
 afterEach(() => {
   cleanup();
@@ -176,8 +182,8 @@ describe("a release with its date", () => {
 
   it("writes the date after the number as quiet text where asked", () => {
     const { container } = withDates("done", <ReleaseDate release={67} variant="quiet" />);
-    expect(container.textContent).toBe(`67 · ${monthYear(sent(67))}`);
-    expect(container.querySelector(".release-date__quiet")?.textContent).toBe(` · ${monthYear(sent(67))}`);
+    expect(container.textContent).toBe(`67 (${monthYear(sent(67))})`);
+    expect(container.querySelector(".release-date__quiet")?.textContent).toBe(` (${monthYear(sent(67))})`);
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -193,5 +199,130 @@ describe("a release with its date", () => {
         unmount();
       }
     }
+  });
+});
+
+describe("a release field", () => {
+  const year = sent(67).year;
+  const ofYear = answer.releases.filter((d) => d.year === year && pig.includes(d.release)).map((d) => d.release);
+
+  it("lists each release with its date after it", () => {
+    expect(withDate(dates, 67)).toBe(`67 · ${monthYear(sent(67))}`);
+    expect(withDate(NO_DATES, 67)).toBe("67");
+    const { container } = withDates("done", <ReleaseOptions id="r" releases={pig} />);
+    const options = [...container.querySelectorAll("option")];
+    expect(options.map((o) => o.value)).toEqual(pig.map(String));
+    expect(options.find((o) => o.value === "67")?.label).toBe(withDate(dates, 67));
+  });
+
+  it("says the chosen release's date as a line of its hint, and nothing for a value that is no dated release", () => {
+    const { container, unmount } = withDates(
+      "done",
+      <ReleaseHint value=" 67 " releases={pig}>
+        The hint.
+      </ReleaseHint>,
+    );
+    expect(container.textContent).toBe(`The hint.Release 67: ${monthYear(sent(67))}`);
+    unmount();
+    for (const value of ["", "x", "999", String(year)]) {
+      const { container: other, unmount: done } = withDates(
+        "done",
+        <ReleaseHint value={value} releases={pig}>
+          The hint.
+        </ReleaseHint>,
+      );
+      expect(other.textContent).toBe("The hint.");
+      done();
+    }
+  });
+
+  it("offers the releases of a typed year, each a press, and chooses none by itself", () => {
+    expect(typedYear(dates, pig, ` ${String(year)} `)).toEqual({ year, releases: ofYear });
+    expect(typedYear(dates, pig, "67")).toBeNull();
+    expect(typedYear(dates, pig, String(sent(3).year))).toBeNull();
+    expect(typedYear(NO_DATES, pig, String(year))).toBeNull();
+    const chosen: number[] = [];
+    withDates(
+      "done",
+      <YearOffer
+        value={String(year)}
+        releases={pig}
+        onChoose={(r) => {
+          chosen.push(r);
+        }}
+      />,
+    );
+    expect(chosen).toEqual([]);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(ofYear.map(String));
+    expect(document.querySelector(".release-year")?.textContent).toMatch(
+      new RegExp(`^Ensembl published .* in ${String(year)}$`),
+    );
+    const [, second] = buttons;
+    if (second) fireEvent.click(second);
+    expect(chosen).toEqual([ofYear[1]]);
+  });
+
+  it("offers nothing, and draws nothing, for a release, a number of no year and without the dates", () => {
+    for (const [state, value] of [
+      ["done", "67"],
+      ["done", "1999"],
+      ["loading", String(year)],
+      ["failed", String(year)],
+    ] as const) {
+      const { container, unmount } = withDates(
+        state,
+        <YearOffer value={value} releases={pig} onChoose={() => undefined} />,
+      );
+      expect(container.innerHTML).toBe("");
+      unmount();
+    }
+  });
+});
+
+describe("a row of years on a phone's axis", () => {
+  it("keeps the first and the last year only", () => {
+    const row = yearRow(dates, pig);
+    expect(yearsShown(row, 900)).toEqual(row);
+    expect(yearsShown(row, 390)).toEqual([row[0], row[row.length - 1]]);
+  });
+});
+
+describe("a span of releases and the words beside a ring", () => {
+  it("writes the span after the numbers, or nothing", () => {
+    const { container, unmount } = withDates("done", <ReleaseSpan releases={pig} />);
+    expect(container.textContent).toBe(` (${String(spanOf(dates, pig))})`);
+    unmount();
+    const { container: none } = withDates("loading", <ReleaseSpan releases={pig} />);
+    expect(none.innerHTML).toBe("");
+  });
+
+  it("names a ring's release with its date where the dates are read", () => {
+    const rings = { releases: [67], assemblies: ["Sscrofa10.2"], active: [1], created: [0], retired: [0], fans: [0] };
+    const at = { x: 0, y: 0 };
+    expect(ringLifted(rings as never, 0, at, dates).title).toBe(`Release 67 · ${monthYear(sent(67))} · Sscrofa10.2`);
+    expect(ringLifted(rings as never, 0, at).title).toBe("Release 67 · Sscrofa10.2");
+  });
+});
+
+describe("the graph file to download", () => {
+  const version = JSON.parse(fixture("sus_scrofa", "version").raw) as { graphs: GraphVersion[] };
+  const graph = version.graphs.find((g) => g.organism === "sus_scrofa");
+
+  it("is offered only where the server names its address", () => {
+    if (!graph) throw new Error("no pig graph in the recorded versions");
+    expect(graph.download ?? null).toBeNull();
+    const { container, unmount } = render(<GraphDownload file={graph} />);
+    expect(container.innerHTML).toBe("");
+    unmount();
+    const download = "https://example.org/graphs/v0/graph_sus_scrofa_assembly111_min56_max115.npz";
+    render(<GraphDownload file={{ ...graph, download }} />);
+    fireEvent.click(screen.getByRole("button", { name: /Download the graph file/ }));
+    const link = screen.getByRole("link", { name: "graph_sus_scrofa_assembly111_min56_max115.npz" });
+    expect(link.getAttribute("href")).toBe(download);
+    expect(screen.getByLabelText("The commands that check the file").textContent).toBe(
+      "sha256sum graph_sus_scrofa_assembly111_min56_max115.npz\nidtrack verify graph_sus_scrofa_assembly111_min56_max115.npz",
+    );
+    expect(screen.getByText(graph.file.sha256)).toBeTruthy();
   });
 });

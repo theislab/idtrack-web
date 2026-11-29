@@ -43,6 +43,7 @@ import { spaced, statusTitle } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { readerText, statusTone } from "../lib/resultWords";
 import { EvidenceCard } from "./Evidence";
+import { ReleaseDate } from "./ReleaseDate";
 import { lowerFirst, sentenceCase, standingClaim, verdictOrder } from "../lib/evidenceWords";
 import { pathEvents } from "../lib/answerWords";
 import { IdMenu, SymbolOf, type IdContext } from "./IdMenu";
@@ -1530,7 +1531,8 @@ function AnatomyStrip({
                 </span>
               ) : null}
               <span className="anatomy__line">
-                at release <Mono>{read.release ?? "—"}</Mono>
+                at release{" "}
+                <Mono>{read.release === null ? "—" : <ReleaseDate release={read.release} variant="quiet" />}</Mono>
                 {read.fallback ? ` (${read.given ?? ""} given)` : read.inferred ? ", inferred" : ", as given"}
               </span>
             </>
@@ -1588,7 +1590,12 @@ function AnatomyStrip({
               {answered.noTarget ? `no ${databaseLabel(database)} id` : "no answer"}
             </span>
           )}
-          <span className="anatomy__line">in {databaseLabel(database)}</span>
+          <span className="anatomy__line">
+            in {databaseLabel(database)} at release{" "}
+            <Mono>
+              <ReleaseDate release={result.to_release} variant="quiet" />
+            </Mono>
+          </span>
           <span className={`anatomy__status anatomy__status--${statusTone(answered.status)}`}>
             {statusTitle(answered.status)}
           </span>
