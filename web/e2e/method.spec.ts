@@ -433,14 +433,13 @@ test("other tools: the caution first, then panel g; the comparison's limits as I
   await expect(caution).toBeVisible();
   const [a, b] = await Promise.all([caution.boundingBox(), panel.boundingBox()]);
   expect((a?.y ?? 0) < (b?.y ?? 0)).toBe(true);
-  for (const row of [
-    "The limits of this comparison",
-    "When another tool is the better choice",
-    "Where IDTrack was wrong on these lines",
-  ])
-    await expect(page.getByRole("button", { name: new RegExp(`^${row}`) })).toBeVisible();
-  await page.getByRole("button", { name: /^Where IDTrack was wrong on these lines/ }).click();
-  await expect(page.getByRole("table", { name: /causes/ }).or(page.getByText("1,015").first())).toBeVisible();
+  // How g is read and the comparison's limits as IDTrack's documentation states them: one fold, flat inside.
+  await page.getByRole("button", { name: "How it is read, and its limits" }).click();
+  const limits = page.getByRole("region", { name: "How it is read, and its limits" });
+  for (const head of ["The limits of this comparison", "When another tool is the better choice"])
+    await expect(limits.getByRole("heading", { name: head })).toBeVisible();
+  await expect(limits.getByRole("table", { name: /causes/ })).toBeVisible();
+  await expect(limits.locator(".expandable__summary, summary")).toHaveCount(0);
   // The tasks are five rows that open; under a tool's name, what the reading found truly wrong; one gesture from it,
   // IDTrack's own wrong lines on the same row.
   await expect(page.locator(".tool-tasks > li")).toHaveCount(5);

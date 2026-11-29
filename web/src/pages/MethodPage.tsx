@@ -24,7 +24,6 @@ import { limitationBody } from "../lib/method/limitations";
 import { MethodStages } from "../components/method/MethodFigure";
 import { benchmarkFile, measuredGraph } from "../lib/benchmarks";
 import "../styles/method.css";
-import { Menu } from "../components/v2/Menu";
 
 /** The bounds of this server as it reports them (`/limits`), in words. */
 function limitRows(l: LimitsResponse): [string, string, string | undefined][] {
@@ -112,6 +111,13 @@ function Limitations() {
               </li>
             ))}
           </ol>
+          <p className="method-using__sources small">
+            Read from <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> at{" "}
+            <Mono>{docs.docsCommit.slice(0, 12)}</Mono>. Across species, IDTrack&apos;s{" "}
+            <a href={docsPage("_notebooks/05_tutorial_humanization_mouse_pig_to_human.html")}>tutorial</a>; what the
+            benchmarks measure IDTrack answers wrongly:{" "}
+            <a href={benchmarkFile("results/limitations/limitations.tsv")}>their known limitations</a>.
+          </p>
         </Expandable>
       ) : null}
     </>
@@ -288,31 +294,10 @@ function KnownLimitations() {
   return (
     <>
       <p className="method-scope" role="note">
-        <strong>Within one organism.</strong> IDTrack converts between the releases and databases of one organism&apos;s
-        graph, and computes no orthology between species (
-        <a href={docsPage("_notebooks/05_tutorial_humanization_mouse_pig_to_human.html")}>across species</a>).
+        <strong>Within one organism.</strong> IDTrack converts within one organism&apos;s graph and computes no
+        orthology between species.
       </p>
       <Limitations />
-      <p className="method-using__sources small">
-<<<<<<< HEAD
-        <Menu className="method-sources" triggerClassName="method-sources__button" trigger={<>Sources</>}>
-          <span className="method-sources__card">
-            Each limitation of <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> by its lead, read at{" "}
-            <Mono>{docs.docsCommit.slice(0, 12)}</Mono>, whose changes since the release{" "}
-            <Mono>{docs.commit.slice(0, 7)}</Mono> are to its documentation only. What the benchmarks measure that
-            IDTrack answers wrongly or cannot decide:{" "}
-            <a href={benchmarkFile("results/limitations/limitations.tsv")}>
-              the benchmark repository&apos;s known limitations
-            </a>{" "}
-            (at <Mono>{BENCHMARKS.commit.slice(0, 12)}</Mono>).
-          </span>
-        </Menu>
-=======
-        From <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> at{" "}
-        <Mono>{docs.docsCommit.slice(0, 12)}</Mono>; what the benchmarks measure IDTrack answers wrongly:{" "}
-        <a href={benchmarkFile("results/limitations/limitations.tsv")}>their known limitations</a>.
->>>>>>> 32c524f (Update)
-      </p>
     </>
   );
 }
@@ -368,7 +353,6 @@ export function MethodPage() {
         <div className="method-section__head method-section__head--row">
           <div>
             <h2 id="method-using-title">Using its answers</h2>
-            <p className="method-section__lede">Its limitations, the data of this server, and its bounds.</p>
           </div>
           <Button
             variant="secondary"

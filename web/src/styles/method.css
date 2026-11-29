@@ -38,8 +38,9 @@
   height: 380px;
 }
 
-/* On a phone the drawing is 300 px tall: set by the window's width (as the drawing is), before any is measured. */
-@media (max-width: 639px) {
+/* On a phone and in a window under 820 px tall the drawing is 300 px tall: set by the window (as the drawing is),
+   before any is measured, so that at 1366x768 the plate, the transport and the act's title stand on the first screen. */
+@media (max-width: 639px), (max-height: 819px) {
   .play__room {
     height: 300px;
   }

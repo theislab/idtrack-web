@@ -29,7 +29,6 @@ import {
 import { groupedInteger } from "../../lib/numbers";
 import docs from "../../generated/idtrack_docs.json";
 import { Prose, TableFrame } from "../ui";
-import { CaptionMore } from "../v2/CaptionMore";
 import { Expandable } from "../v2/Expandable";
 import { HoverCard } from "../v2/HoverCard";
 import { PanelHead } from "./Benchmarks";
@@ -280,36 +279,12 @@ function ToolsTable({ task, captionId }: { task: string; captionId: string }) {
   );
 }
 
-/** Panel g's caption: its claim, the rest on a press, and its key. */
+/** Panel g's caption: its claim and its Key (how it is read is in the fold under it). */
 function ToolsCaption({ id }: { id: string }) {
-  const tools = BENCHMARKS.tools;
   return (
     <div className="fig-caption bench-caption" id={id}>
       <p>
-        <CaptionMore
-          lead={
-            <>
-              <strong>g</strong> The rate of right answers of each tool and IDTrack&apos;s on the same kept lines, and
-              their disagreement shares on the axis of panel f.
-            </>
-          }
-        >
-          The reading of the input <span className="mono">best</span>, the view <span className="mono">all</span> (in
-          the document&apos;s words, <Prose text={tools.viewAll} />
-          ), from{" "}
-          <a href={benchmarkFile(tools.source)}>
-            <span className="mono">{tools.source}</span>
-          </a>{" "}
-          as the family&apos;s document shows it, every rate to 4 decimals as published; drawn as the wrong share (one
-          minus the rate: the disagreement share), the tool&apos;s from its counts, IDTrack&apos;s from its published
-          rate. Their ratio is the range that half a unit of IDTrack&apos;s last decimal leaves, or one value
-          (&quot;about&quot;) where that range is narrow. Coverage, in the document&apos;s words:{" "}
-          <Prose text={tools.coverage} />; a right line may hold no answer where the truth is nothing, so a tool whose
-          kept lines hold no answer is not compared. The lines kept of those posed, the coverage and the lines the
-          service did not answer are under each tool's name. The lines a service did not answer on the dates asked are
-          never scored. &quot;Not posed&quot;: the tool cannot pose the task for the organism. In the repository&apos;s
-          words: <Prose text={tools.reading} />
-        </CaptionMore>{" "}
+        <strong>g</strong> Each tool&apos;s and IDTrack&apos;s disagreement shares on the same lines, on f&apos;s axis.{" "}
         <FigureKey what="reading panel g">
           <ul className="fig-legend" aria-label="The marks of panel g">
             <li>The numbers: right / judged, the tool&apos;s · IDTrack&apos;s, to four decimals</li>
@@ -362,15 +337,9 @@ function TaskBody({ task, captionId }: { task: string; captionId: string }) {
 
 export function ToolsPanel() {
   const captionId = useId();
-  const tools = BENCHMARKS.tools;
   return (
     <section className="method-panel" aria-labelledby="method-tools">
-      <PanelHead
-        letter="g"
-        id="method-tools"
-        title="The same lines asked of other tools"
-        href={benchmarkFile(tools.table)}
-      />
+      <PanelHead letter="g" id="method-tools" title="The same lines asked of other tools" />
       <p className="tools__headline">{toolsHeadline()}</p>
       <ul className="tool-tasks" aria-label="The tasks of the lines">
         {TASKS.map(([code, words]) => (
@@ -386,14 +355,30 @@ export function ToolsPanel() {
   );
 }
 
-/** What IDTrack's documentation says of the comparison, where the comparison is shown: its limits, when another tool
- *  is the better choice, and where IDTrack was wrong on these lines (the table of causes). */
+/** How panel g is read, then what IDTrack's documentation says of the comparison, in one fold, flat: its limits, when
+ *  another tool is the better choice, and where IDTrack was wrong on these lines (the table of causes). */
 export function ComparisonLimits() {
   const c = docs.comparison;
+  const tools = BENCHMARKS.tools;
   return (
     <div className="tools-limits">
-      <Expandable summary="The limits of this comparison" meta={`${String(c.limits.length + 1)} items`}>
-        <p className="small muted">In IDTrack&apos;s documentation:</p>
+      <Expandable summary="How it is read, and its limits">
+        <p className="small">
+          The reading of the input <span className="mono">best</span>, the view <span className="mono">all</span> (in
+          the document&apos;s words, <Prose text={tools.viewAll} />
+          ), from{" "}
+          <a href={benchmarkFile(tools.source)}>
+            <span className="mono">{tools.source}</span>
+          </a>{" "}
+          as the family&apos;s document shows it, every rate to 4 decimals as published; drawn as the disagreement share
+          (one minus the rate), the tool&apos;s from its counts, IDTrack&apos;s from its published rate. Their ratio is
+          the range that half a unit of IDTrack&apos;s last decimal leaves, or one value (&quot;about&quot;) where that
+          range is narrow. Coverage, in the document&apos;s words: <Prose text={tools.coverage} />; a right line may
+          hold no answer where the truth is nothing, so a tool whose kept lines hold no answer is not compared. The
+          lines a service did not answer on the dates asked are never scored. &quot;Not posed&quot;: the tool cannot
+          pose the task for the organism. In the repository&apos;s words: <Prose text={tools.reading} />
+        </p>
+        <h4 className="tools-limits__head">The limits of this comparison</h4>
         <ul className="tools-limits__list">
           <li>
             <Prose text={c.asked} />
@@ -404,12 +389,7 @@ export function ComparisonLimits() {
             </li>
           ))}
         </ul>
-        <a className="small" href={c.limitsSource}>
-          The limits of the comparison, in IDTrack&apos;s documentation
-        </a>
-      </Expandable>
-      <Expandable summary="When another tool is the better choice" meta={`${String(c.better.items.length)} cases`}>
-        <p className="small muted">In IDTrack&apos;s documentation:</p>
+        <h4 className="tools-limits__head">When another tool is the better choice</h4>
         <ul className="tools-limits__list">
           {c.better.items.map((item) => (
             <li key={item}>
@@ -422,15 +402,10 @@ export function ComparisonLimits() {
             <Prose text={c.better.after} />
           </p>
         ) : null}
-        <a className="small" href={c.betterSource}>
-          When another tool is the better choice, in IDTrack&apos;s documentation
-        </a>
-      </Expandable>
-      <Expandable
-        summary="Where IDTrack was wrong on these lines"
-        meta={`${groupedInteger(c.wrong.causes.reduce((t, x) => t + x.lines, 0))} lines`}
-      >
-        <p className="small muted">In IDTrack&apos;s documentation:</p>
+        <h4 className="tools-limits__head">
+          Where IDTrack was wrong on these lines ({groupedInteger(c.wrong.causes.reduce((t, x) => t + x.lines, 0))}{" "}
+          lines)
+        </h4>
         <p>
           <Prose text={c.wrong.lead} />
         </p>
@@ -465,9 +440,10 @@ export function ComparisonLimits() {
             <Prose text={c.wrong.after} />
           </p>
         ) : null}
-        <a className="small" href={c.wrongSource}>
-          Where IDTrack was wrong on these lines, in IDTrack&apos;s documentation
-        </a>
+        <p className="small">
+          In IDTrack&apos;s documentation: <a href={c.limitsSource}>the limits</a>,{" "}
+          <a href={c.betterSource}>when another tool is better</a>, <a href={c.wrongSource}>where IDTrack was wrong</a>.
+        </p>
       </Expandable>
     </div>
   );

@@ -743,6 +743,12 @@
     margin: 0 0 var(--space-2);
   }
 
+  /* The axis is one for every family: on cards it is labelled once, under the first family's first organism. */
+  .bench > tbody:not(:first-of-type) .bench__axis-phone,
+  .bench > tbody > tr > td:not(:nth-child(2)) .bench__axis-phone {
+    display: none;
+  }
+
   .bench-strata {
     min-width: 0;
   }

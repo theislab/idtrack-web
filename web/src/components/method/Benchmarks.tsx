@@ -50,16 +50,18 @@ const ANSWERS = TREE.answers;
 
 /** A figure panel's head, as in a paper's figure: its letter and its title together at the left, the link to its
  *  source at the right (under the title where there is no room). */
-export function PanelHead({ letter, id, title, href }: { letter: string; id: string; title: string; href: string }) {
+export function PanelHead({ letter, id, title, href }: { letter: string; id: string; title: string; href?: string }) {
   return (
     <div className="bench-panel__head">
       <span className="panel-letter" aria-hidden="true">
         {letter}
       </span>
       <h3 id={id}>{title}</h3>
-      <a className="bench-panel__docs" href={href}>
-        The benchmarks
-      </a>
+      {href ? (
+        <a className="bench-panel__docs" href={href}>
+          The benchmarks
+        </a>
+      ) : null}
     </div>
   );
 }
