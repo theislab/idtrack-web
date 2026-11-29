@@ -15,7 +15,7 @@ import type {
 } from "../src/api/types";
 import { databaseLabel } from "../src/lib/databases";
 import { readMatrix } from "../src/lib/explore/databaseMatrix";
-import { BENCHMARKS, comparable, familyRows, measuredGraph, rateText } from "../src/lib/benchmarks";
+import { BENCHMARKS, comparable, familyRows, historyOf, measuredGraph, rateText } from "../src/lib/benchmarks";
 import { handoffsOf, MAPPING_WORDS } from "../src/lib/explore/handoffs";
 import { historyColumns } from "../src/lib/explore/history";
 import { ensemblSteps } from "../src/lib/path/steps";
@@ -82,12 +82,15 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
     await one.getByRole("button", { name: `What ${family.title} is judged against` }).click();
     // The card is drawn over the page, outside the table that holds its trigger.
     const card = page.locator(".accuracy__measures");
-    await expect(card).toContainText("Judged against:");
+    await expect(card).toContainText("Truth:");
     if (family.truth.history) await expect(card).toContainText("stable_id_event");
     await page.keyboard.press("Escape");
     await expect(card).toHaveCount(0);
   }
-  await expect(one.locator(".accuracy__tag")).toHaveCount(BENCHMARKS.families.filter((f) => f.truth.history).length);
+  // The history's keyed glyph after the name of each family whose truth walks it, wholly or in some of its parts.
+  await expect(one.locator(".accuracy__family .history-mark")).toHaveCount(
+    BENCHMARKS.families.filter((f) => historyOf(f).reads).length,
+  );
   // The organism chosen is kept in the address.
   await chips.last().click();
   await expect(page).toHaveURL(/organism=/);
@@ -99,16 +102,18 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
     for (const row of first?.rows.values() ?? []) await expect(summary).toContainText(rateText(row.rate, row).text);
   }
   await page.getByRole("tab", { name: "Each family whole" }).click();
-  // What each family is judged against, and the one source a truth shares with idtrack, are on the page.
+  // What the benchmarks judge against, the one source a truth shares with IDTrack and the provenance stand in one row
+  // over the table; each family's own truth is a row of its own.
+  await page.getByRole("button", { name: "What it is judged against" }).click();
   await expect(page.locator(".bench-caveat").first()).toContainText("stable_id_event");
-  await expect(table.getByText("What it is judged against")).toHaveCount(BENCHMARKS.families.length);
+  await expect(table.getByText("Its truth", { exact: true })).toHaveCount(BENCHMARKS.families.length);
   const all = graphs.every((g) => measuredGraph(g.organism, g.content_digest));
   await expect(page.locator(".bench__graphs")).toContainText(
     all ? "Measured on the graphs this server holds" : "Measured on other graphs",
   );
   // The tools: each task's rows as the generated file holds them.
   await page.getByRole("tab", { name: "Other tools" }).click();
-  const tools = page.getByRole("region", { name: "Tools against idtrack on the same lines" });
+  const tools = page.getByRole("region", { name: "Tools against IDTrack on the same lines" });
   for (const task of Object.keys(BENCHMARKS.tools.tasks)) {
     await page.getByRole("radio", { name: new RegExp(`^${task} `) }).click();
     await expect(tools.locator("tbody tr")).toHaveCount(BENCHMARKS.tools.tools.filter((t) => t.task === task).length);
@@ -425,13 +430,22 @@ test("Method: each stage's path on one lane per stable id, the answer's last ste
   await page.getByRole("button", { name: /^And \d+ more/ }).click();
   const items = page.locator(".limitations-list > li");
   await expect.poll(() => items.count()).toBeGreaterThanOrEqual(26);
-  // Each limitation a row by its title; opened, its whole first sentence, never cut short, and its section.
+  // Each limitation a row by its lead sentence; opened, its whole section (every paragraph, the lead not repeated),
+  // never cut short, and the link to it.
   for (const row of await items.all()) {
     await row.locator(".expandable__summary").click();
-    await expect(row.locator(".limitations-list__lead")).toBeVisible();
+    await expect(row.locator(".limitations-list__body p").first()).toBeVisible();
     await expect(row.locator(".limitations-list__link")).toHaveAttribute("href", /#/);
+    // Nothing is cut short: a lead that is the start of its sentence ends with "…" and its section goes on from it
+    // with "…"; no other text is shortened.
+    const lead = ((await row.locator(".expandable__summary").textContent()) ?? "").trim();
+    const first = ((await row.locator(".limitations-list__body p").first().textContent()) ?? "").trim();
+    const marks = (((await row.textContent()) ?? "").match(/…/g) ?? []).length;
+    if (lead.endsWith("…")) {
+      expect(first.startsWith("…"), lead).toBe(true);
+      expect(marks, lead).toBe(2);
+    } else expect(marks, lead).toBe(0);
   }
-  for (const text of await items.allTextContents()) expect(text).not.toMatch(/…/);
   // A criterion's meaning is read for a person: an aside of code is left out of the figure's cards.
   await page.goto("/method?stage=rank");
   await scrollThrough(page);

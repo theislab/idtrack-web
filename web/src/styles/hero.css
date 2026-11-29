@@ -442,6 +442,13 @@
   color: var(--ink-3);
 }
 
+/* From 1,366 px the caption keeps to one line: where its words would wrap, the journey's steps go first, then the
+   endpoint (HeroField.tsx, `useOneLine`; both are in the sentence for screen readers). */
+.hero2__caption[data-fit] .hero2__wide,
+.hero2__caption[data-fit="source"] .hero2__source {
+  display: none;
+}
+
 /* The journey of this visit: its words beside the picture's strongest stroke. */
 .hero2__visit {
   display: inline-flex;

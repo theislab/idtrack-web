@@ -219,6 +219,33 @@ function mark(element: HTMLElement, name: string, value: string | undefined): vo
   else element.dataset[name] = value;
 }
 
+/** From 1,366 px the caption is one line: where its words would wrap, the journey's steps go first, then the endpoint
+ *  (both are said in the sentence for screen readers), measured again whenever the caption or the window changes. */
+const ONE_LINE = "(min-width: 1366px)";
+function useOneLine(caption: React.RefObject<HTMLElement | null>): void {
+  useLayoutEffect(() => {
+    const element = caption.current;
+    if (!element || typeof window.matchMedia !== "function") return;
+    const fit = () => {
+      mark(element, "fit", undefined);
+      if (!window.matchMedia(ONE_LINE).matches) return;
+      const line = parseFloat(getComputedStyle(element).lineHeight) || 18;
+      for (const step of ["steps", "source"]) {
+        if (element.getBoundingClientRect().height <= line * 1.5) return;
+        mark(element, "fit", step);
+      }
+    };
+    fit();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    for (const child of element.children) observer?.observe(child);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  });
+}
+
 /** A picture whose data hold nothing to draw says so on its field (`data-mode="none"`), where a drawn one names its
  *  renderer (`webgl2`, `canvas2d`); its caption says it in words. */
 function useNothingToDraw(box: React.RefObject<HTMLDivElement | null>, nothing: boolean): void {
@@ -576,10 +603,13 @@ export function HeroField({
   else if (state.state === "loading" && late)
     status = `${note ? `${note} ` : ""}${waitingWords(choice, organismName(organism))}`;
   else if (nothing)
-    status = `${note ? `${note} ` : ""}The showcase of the ${organismName(organism)} graph holds no answer with a path to draw.`;
+    status = `${note ? `${note} ` : ""}The showcase of the ${organismName(organism)} graph (GET /api/v1/organisms/${organism}/showcase) holds no answer with a path to draw.`;
 
   const ids = { claim: `${organism}-${choice}-claim`, counts: `${organism}-${choice}-counts` };
-  const described = ready && drawn !== false;
+  const captionRef = useRef<HTMLElement>(null);
+  useOneLine(captionRef);
+  // A picture not drawn (no room, or nothing to draw) is not described: its caption says only why.
+  const described = ready && drawn !== false && !nothing;
   return (
     <figure
       className="hero2__figure"
@@ -608,7 +638,7 @@ export function HeroField({
           </div>
         ) : null}
       </div>
-      <figcaption className="hero2__caption">
+      <figcaption className="hero2__caption" ref={captionRef}>
         <span className="hero2__state" role="status">
           {status}
         </span>

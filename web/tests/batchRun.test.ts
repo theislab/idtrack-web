@@ -13,6 +13,7 @@ import { batchRun, cancelBatch, resetBatchRuns, retryBatch, setBatchAsker, start
 import { batchRows, crossedOf, eventsWords, filterRows, summaryOf } from "../src/lib/batchTable";
 import { useFocusMove } from "../src/lib/focus";
 import { groupByGene, turnsOf } from "../src/lib/nameGroups";
+import { nextAskOf } from "../src/lib/useRequest";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { conversions, fixture, vocabularyResponse } from "./fixtures";
 
@@ -112,7 +113,10 @@ describe("a batch's run", () => {
     });
     startBatch("sus_scrofa", body(["A"]), null);
     await settle();
-    expect(batchRun("sus_scrofa").run.state).toBe("failed");
+    const failed = batchRun("sus_scrofa").run;
+    expect(failed.state).toBe("failed");
+    // Its statement says what will happen (components/ErrorPanel.tsx reads the plan kept with the failure).
+    if (failed.state === "failed") expect(nextAskOf(failed.error)).toEqual({ by: "connection" });
     expect(calls).toBe(1);
     window.dispatchEvent(new Event("online"));
     await settle();

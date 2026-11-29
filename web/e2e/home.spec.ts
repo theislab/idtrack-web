@@ -145,7 +145,7 @@ test("the convoluted journeys: the showcase's answers as knotted cords, inside t
   // the showcase's most convoluted answers.
   const words = (await page.locator(".hero2__figure > p.visually-hidden").textContent()) ?? "";
   expect(words.trim().split(/\s+/).length).toBeLessThanOrEqual(120);
-  expect(answers.some((r) => words.includes(`follows ${r.query_id} `))).toBe(true);
+  expect(answers.some((r) => words.includes(`journey this visit follows is ${r.query_id} `))).toBe(true);
   // The scale's words stand inside the content column and clear of the headline, the sentence and the two actions.
   await page.waitForTimeout(500);
   const clashes = await page.evaluate(() => {

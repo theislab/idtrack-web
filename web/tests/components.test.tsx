@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, UnreachableError } from "../src/api/client";
+import { keepPlan } from "../src/lib/useRequest";
 import type { ConversionResult, ErrorBody } from "../src/api/types";
 import { ErrorPanel } from "../src/components/ErrorPanel";
 import { ResultView } from "../src/components/ResultView";
@@ -522,5 +523,14 @@ describe("ErrorPanel", () => {
     expect(screen.getByText("The API cannot be reached")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(tried).toBe(1);
+  });
+
+  it("says what its plan does next: asked again when the browser is back online, where that is its rule", () => {
+    const failure = new UnreachableError("down");
+    keepPlan(failure, { by: "connection" });
+    render(<ErrorPanel error={failure} context="The batch" />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "It is asked again when the browser is back online or the tab is shown again.",
+    );
   });
 });

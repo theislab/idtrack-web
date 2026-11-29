@@ -684,21 +684,43 @@ test.describe("tab lists", () => {
     }
   });
 
-  test("an address that names a tab brings its list under the masthead", async ({ page }, info) => {
+  test("an address that names a tab shows its list with its context, or brings a low list under the masthead", async ({
+    page,
+  }, info) => {
     test.skip(!info.project.name.startsWith("desktop-light"), "the place is the same in every theme");
     for (const path of NAMED) {
       await page.goto(path);
       const chosen = page.locator('[role="tab"][aria-selected="true"]').first();
       await expect(chosen).toBeVisible({ timeout: 30_000 });
-      await page.waitForTimeout(1500);
-      const top = await page.evaluate(() => {
-        const named = [...document.querySelectorAll('[role="tab"][aria-selected="true"]')].find(
-          (t) => t.getBoundingClientRect().top >= 0 && t.getBoundingClientRect().bottom <= innerHeight,
-        );
-        return named ? named.getBoundingClientRect().top : -1;
-      });
+      // The page holds the place it chose while what stands above the list is drawn: read it once it is still.
+      const place = () =>
+        page.evaluate(() => {
+          const named = [...document.querySelectorAll('[role="tab"][aria-selected="true"]')].find(
+            (t) => t.getBoundingClientRect().top >= 0 && t.getBoundingClientRect().bottom <= innerHeight,
+          );
+          const list = named?.closest('[role="tablist"]');
+          return {
+            top: list ? Math.round(list.getBoundingClientRect().top) : -1,
+            scrolled: Math.round(window.scrollY),
+            low: Math.round(innerHeight * 0.6),
+          };
+        });
+      let last = await place();
+      await expect
+        .poll(async () => {
+          const now = await place();
+          const still = now.top === last.top && now.scrolled === last.scrolled;
+          last = now;
+          return still;
+        })
+        .toBe(true);
+      const { top, scrolled, low } = last;
       expect(top, `${path}: a chosen tab in the first screen`).toBeGreaterThanOrEqual(0);
-      expect(top, `${path}: near the top`).toBeLessThan(400);
+      // The rule (components/v2/overflow.ts, addressedScroll): a list in the upper 60 % of the window at the page's
+      // top keeps the page at its top, its context in view; a lower one is brought up under the masthead.
+      if (scrolled === 0)
+        expect(top, `${path}: at the page's top, the list in its upper 60 %`).toBeLessThanOrEqual(low);
+      else expect(top, `${path}: brought up, near the top`).toBeLessThan(400);
     }
   });
 
@@ -732,6 +754,9 @@ test.describe("the organism in view", () => {
     ).organisms.map((o) => o.organism);
     const other = organisms[organisms.length - 1] ?? data.organism;
     await page.goto(`/convert?organism=${other}`);
+    // Once the page knows the organism in view (its chip names it; the page's frame, drawn before the organisms are
+    // known, has none to carry).
+    await expect(page.locator(".org-chip__button")).toHaveAccessibleName(new RegExp(other.replace(/_/g, " "), "i"));
     for (const href of await page
       .locator(".mast__nav .mast__link:not(.mast__link--out)")
       .evaluateAll((links) => links.map((l) => l.getAttribute("href") ?? "")))

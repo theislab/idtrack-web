@@ -24,10 +24,12 @@ test("a bridge across assemblies is counted once per bridge the best answer's pa
   test.skip(!pig, "the pig graph's bridges");
   await open(page, "id=ENSSSCP00000069370.1&to=56");
   // Each caution's line leads with its label, in sentence case.
-  await expect(page.locator(".answer__cautions")).toContainText(/places not compared across assemblies/i);
+  await expect(page.locator(".answer__cautions")).toContainText(/a bridge across assemblies, places not compared/i);
   await expect(page.locator(".answer__cautions")).not.toContainText(/steps across assemblies/i);
+  // Ensembl's own steps across assemblies whose mapping the graph's record holds are no caution: only the bridge.
   await open(page, "id=XM_001925116&to=56");
-  await expect(page.locator(".answer__cautions")).toContainText(/2 steps across assemblies, places not compared/i);
+  await expect(page.locator(".answer__cautions")).toContainText(/a bridge across assemblies, places not compared/i);
+  await expect(page.locator(".answer__cautions")).not.toContainText(/steps across assemblies/i);
 });
 
 test("a branch that outranks the id's own continuation is said beside the status", async ({ page }) => {
@@ -238,7 +240,7 @@ test.describe("the answer's panels say each fact once", () => {
     test.skip(!human, "the human graph's merge of ENSG00000258574");
     await open(page, "id=ENSG00000258574&from=64&to=48&tab=evidence");
     const list = page.getByRole("list", { name: "Evidence to weigh" });
-    const claim = "no record of Ensembl states it";
+    const claim = "IDTrack's inference, not Ensembl's record";
     // The verdict states the bridge's claim on its line, in view; the Evidence tab opens with what it adds.
     await expect(page.locator(".answer__cautions")).toContainText(claim);
     await expect(list.locator(".evidence-list__item--caution")).toContainText("BLID");

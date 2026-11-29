@@ -454,6 +454,19 @@ test.describe("the masthead's tools", () => {
         const r = document.querySelector(s)?.getBoundingClientRect();
         return r?.width ? Math.round(r.left) : null;
       }, sel);
+    // The load monitor says the server's state in a word where it is not ok (busy, late, memory high), and the word
+    // takes room in the cluster: every page is measured with one reading of the server, answered at once, so that the
+    // pages are compared at one state.
+    const status = await page.request.get("/api/v1/status");
+    const reading = { body: await status.body(), headers: status.headers() };
+    await page.route("**/api/v1/status", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "x-request-id": reading.headers["x-request-id"] ?? "status" },
+        body: reading.body,
+      }),
+    );
     const wrong: string[] = [];
     for (const width of [1440, 1280, 1100, 1024, 900]) {
       await page.setViewportSize({ width, height: 800 });
@@ -583,7 +596,10 @@ test.describe("the masthead's tools", () => {
     });
     await page.clock.install();
     await page.goto(`/convert?organism=${data.organism}`);
-    await page.locator(".load-monitor__trigger--ok, .load-monitor__trigger--busy").waitFor();
+    // Its first reading answered, whatever the server's state (a loaded server is busy or saturated).
+    await page
+      .locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting):not(.load-monitor__trigger--unreachable)")
+      .waitFor();
     await page.clock.runFor(16_000);
     const trigger = page.locator(".load-monitor__trigger--unreachable");
     await expect(trigger).toBeVisible();

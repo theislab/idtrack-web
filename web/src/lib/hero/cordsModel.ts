@@ -446,7 +446,7 @@ export function cordsSentence(
     `${String(model.cords.length)} cords hang from one line: the most convoluted answers of the ${words.name} showcase, the most convoluted first, over Ensembl ${String(model.first)} at the top to ${String(model.last)} at the foot${changes ? `; hairlines mark ${changes}` : ""}.`,
     `Each cord twists a ply for each gene id of its best path and marks each step: ${plural(c.fans, "knot")} where Ensembl's mapping splits or merges, threads for their ${plural(c.others, "other id")}; ${plural(c.handoffs, "knot")} across an assembly change; ${plural(c.changes, "knot")} to another id; ${plural(c.versions, "grain")} for new versions; ${plural(c.external, "step")} through another database, in green.`,
     "Rings mark each id asked for and each answer.",
-    visit ? `This visit follows ${visit.identifier} to ${answer}, ${visit.stepsText}.` : "",
+    visit ? `The journey this visit follows is ${visit.identifier} to ${answer}, ${visit.stepsText}.` : "",
     `From ${words.endpoint}.`,
   ]
     .filter(Boolean)

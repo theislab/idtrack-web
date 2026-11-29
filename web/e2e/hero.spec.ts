@@ -4,7 +4,7 @@
 // that lays out the lineages failing to load changes nothing a visitor sees; a WebGL context the browser takes away is
 // built again when it comes back, and the still drawn where it does not; and at every size the picture lies in the
 // room the words leave, or is not drawn, its caption then saying nothing of it.
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { data, isPhone, withoutPreload } from "./helpers";
 
 /** The graphs the server holds. */
@@ -186,12 +186,16 @@ test("the server unreachable, no graph, an organism not held: each said in the c
   page,
 }) => {
   await withoutPreload(page);
+  // The server unreachable: no answer to the organisms nor to the load monitor (an answer of /status would ask the
+  // read again at once, and the first wait said would not be the one seen).
   await page.route("**/api/v1/organisms", (route) => route.abort());
+  await page.route("**/api/v1/status", (route) => route.abort());
   await page.goto("/");
   const state = page.locator(".hero2__state");
   await expect(state).toHaveText(
     "The picture could not be drawn: GET /api/v1/organisms: no answer; it is asked again in 5 s.",
   );
+  await page.unroute("**/api/v1/status");
   const box = await state.boundingBox();
   expect((box?.y ?? 1e6) + (box?.height ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
   await page.unroute("**/api/v1/organisms");
@@ -279,6 +283,23 @@ async function inked(page: Page): Promise<number> {
   );
 }
 
+/** The picture's ink once it is still: read until two readings in a row agree (within 1 %). */
+async function steadyInk(page: Page): Promise<number> {
+  let last = -1;
+  let now = await inked(page);
+  await expect
+    .poll(
+      async () => {
+        last = now;
+        now = await inked(page);
+        return now > 0 && Math.abs(now - last) <= now * 0.01;
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+  return now;
+}
+
 for (const picture of ["lineages", "rings", "cords"] as const) {
   test(`${picture}: a lost WebGL context is built again when it comes back; where it does not, the still is drawn`, async ({
     browser,
@@ -293,10 +314,16 @@ for (const picture of ["lineages", "rings", "cords"] as const) {
     }, picture);
     await page.goto(`/?organism=${data.organism}`);
     const field = page.locator(".hero2__field");
+    // Where the showcase holds no answer to draw (the small test graph), the cords make no context to lose.
+    if (picture === "cords" && (await showcaseJourneys(page.request)) === 0) {
+      await noCords(page);
+      await context.close();
+      return;
+    }
     await expect(field).toHaveAttribute("data-mode", "webgl2", { timeout: 90_000 });
     await drawn(page);
-    await page.waitForTimeout(1500);
-    const before = await inked(page);
+    // The still frame finished: its ink no longer changes between two readings.
+    const before = await steadyInk(page);
     expect(before).toBeGreaterThan(1000);
     // Lost, then given back.
     await page.evaluate(() => {
@@ -305,8 +332,7 @@ for (const picture of ["lineages", "rings", "cords"] as const) {
       (window as unknown as { lose: unknown }).lose = lose;
       lose?.loseContext();
     });
-    await page.waitForTimeout(500);
-    expect(await inked(page)).toBeLessThan(before / 3);
+    await expect.poll(() => inked(page), { timeout: 30_000 }).toBeLessThan(before / 3);
     await page.evaluate(() => {
       (window as unknown as { lose: { restoreContext(): void } }).lose.restoreContext();
     });
@@ -454,21 +480,26 @@ for (const picture of ["lineages", "rings", "cords"] as const) {
       [320, 568],
       [320, 256],
     ];
+    const nothing = (await showcaseJourneys(page.request)) === 0;
     for (const [width, height] of windows) {
       await page.setViewportSize({ width, height });
       await page.goto(`/?organism=${data.organism}`);
       await expect(page.locator(".hero2__figure")).toHaveCount(1, { timeout: 30_000 });
-      await expect
-        .poll(
-          async () =>
-            Number((await page.locator(".hero2__field").getAttribute("data-frames")) ?? 0) > 0 ||
-            ((await page.locator(".hero2__state").textContent()) === "" &&
-              (await page.locator(".hero2__field canvas").count()) === 1 &&
-              (await page.locator(".hero2__field canvas").evaluate((c) => getComputedStyle(c).visibility)) ===
-                "hidden"),
-          { timeout: 90_000 },
-        )
-        .toBe(true);
+      // Drawn; or given no room, not drawn and its caption silent; or (the cords of a showcase with no answer to draw)
+      // nothing to draw, which the caption says.
+      if (picture === "cords" && nothing) await noCords(page);
+      else
+        await expect
+          .poll(
+            async () =>
+              Number((await page.locator(".hero2__field").getAttribute("data-frames")) ?? 0) > 0 ||
+              ((await page.locator(".hero2__state").textContent()) === "" &&
+                (await page.locator(".hero2__field canvas").count()) === 1 &&
+                (await page.locator(".hero2__field canvas").evaluate((c) => getComputedStyle(c).visibility)) ===
+                  "hidden"),
+            { timeout: 90_000 },
+          )
+          .toBe(true);
       await page.evaluate(async () => {
         await document.fonts.ready;
       });
@@ -495,20 +526,29 @@ async function drawJourney(page: Page, value: number): Promise<void> {
   }, value);
 }
 
-/** How many answers of the showcase of the graph in view have a path (the journeys a drawing may follow). */
-async function showcaseJourneys(browser: Browser): Promise<number> {
-  const context = await browser.newContext();
-  const body = (await (await context.request.get(`/api/v1/organisms/${data.organism}/showcase`)).json()) as {
+/** How many answers of the showcase of the graph in view have a path (the journeys a drawing may follow; none on the
+ *  small test graph, whose showcase's journeys, found on the whole graph, reach nothing in it). */
+async function showcaseJourneys(request: APIRequestContext): Promise<number> {
+  const body = (await (await request.get(`/api/v1/organisms/${data.organism}/showcase`)).json()) as {
     cases: { result: { query_id: string; path: { steps: unknown[] } | null } | null }[];
     journeys: { result: { query_id: string; path: { steps: unknown[] } | null } | null }[];
   };
-  await context.close();
   const ids = new Set(
     [...body.cases, ...body.journeys].flatMap((item) =>
       item.result?.path?.steps.length ? [item.result.query_id] : [],
     ),
   );
   return ids.size;
+}
+
+/** The cords where the showcase holds no answer to draw: no cord, `data-mode="none"` on the field, and the caption's
+ *  sentence that says so, describing no picture (no claim, no counts). */
+async function noCords(page: Page): Promise<void> {
+  await expect(page.locator(".hero2__field")).toHaveAttribute("data-mode", "none", { timeout: 30_000 });
+  await expect(page.locator(".hero2__state")).toContainText("holds no answer with a path to draw.");
+  await expect(page.locator(".hero2__field canvas")).toHaveCount(0);
+  await expect(page.locator(".hero2__claim")).toHaveCount(0);
+  await expect(page.locator(".hero2__figure")).not.toHaveAttribute("aria-describedby", /./);
 }
 
 for (const picture of ["lineages", "rings", "cords"] as const) {
@@ -518,6 +558,11 @@ for (const picture of ["lineages", "rings", "cords"] as const) {
     test.skip(isPhone(info), "the caption's journey is the same on every window");
     test.setTimeout(240_000);
     const journeys: string[] = [];
+    // A showcase with no answer to draw (the small test graph) gives the visit no journey: the caption names none, and
+    // the cords draw none and say so.
+    const probe = await browser.newContext();
+    const followed = await showcaseJourneys(probe.request);
+    await probe.close();
     for (const value of [0, 1]) {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const page = await context.newPage();
@@ -526,21 +571,30 @@ for (const picture of ["lineages", "rings", "cords"] as const) {
         if (p !== "lineages") localStorage.setItem("idtrack-hero", p);
       }, picture);
       await page.goto(`/?organism=${data.organism}`);
-      await drawn(page);
       const figure = page.locator(".hero2__figure");
-      const claim = await page.locator(".hero2__claim").innerText();
-      await expect(figure).toHaveAccessibleName(claim.replace(/\s+/g, " ").trim());
-      await expect(figure).toHaveAccessibleDescription(/journey this visit follows/);
+      if (picture === "cords" && followed === 0) await noCords(page);
+      else {
+        await drawn(page);
+        const claim = await page.locator(".hero2__claim").innerText();
+        await expect(figure).toHaveAccessibleName(claim.replace(/\s+/g, " ").trim());
+      }
       const visit = page.locator(".hero2__visit");
-      await expect(visit).toBeVisible();
-      journeys.push((await visit.textContent()) ?? "");
+      if (followed === 0) {
+        await expect(figure).not.toHaveAccessibleDescription(/journey this visit follows/);
+        await expect(visit).toHaveCount(0);
+      } else {
+        await expect(figure).toHaveAccessibleDescription(/journey this visit follows/);
+        await expect(visit).toBeVisible();
+        journeys.push((await visit.textContent()) ?? "");
+      }
       // Nothing is kept in the browser to choose it.
       expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k === "idtrack-visit"))).toEqual([]);
       await context.close();
     }
+    if (followed === 0) return;
     expect(journeys[0]).toMatch(/^this visit: /);
-    // Another journey at the next drawing, where the showcase holds more than one with a path (the cut graph: one).
-    if ((await showcaseJourneys(browser)) > 1) expect(journeys[0]).not.toBe(journeys[1]);
+    // Another journey at the next drawing, where the showcase holds more than one with a path.
+    if (followed > 1) expect(journeys[0]).not.toBe(journeys[1]);
   });
 }
 

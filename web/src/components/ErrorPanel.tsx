@@ -32,6 +32,7 @@ function unreachableNext(error: UnreachableError): string {
   const next = nextAskOf(error);
   if (next?.by === "wait") return `It is asked again in ${String(next.seconds)} s, or when the server answers.`;
   if (next?.by === "server") return "It is asked again when the server answers.";
+  if (next?.by === "connection") return "It is asked again when the browser is back online or the tab is shown again.";
   return "Try again when it is back.";
 }
 

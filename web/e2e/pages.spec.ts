@@ -65,7 +65,7 @@ test("a batch: results in order with each status, exported as the api returned t
   const comments = exported.filter((l) => l.startsWith("#")).join("\n");
   const digest = version.graphs.find((g) => g.organism === data.organism)?.content_digest ?? "";
   expect(comments).toContain(digest);
-  expect(comments).toContain(`idtrack ${version.idtrack_version}`);
+  expect(comments).toContain(`IDTrack ${version.idtrack_version}`);
   expect(comments).toContain(`/organisms/${data.organism}/convert/batch`);
   const rowsOut = exported.filter((l) => !l.startsWith("#"));
   expect(rowsOut).toHaveLength(data.batch.length + 1);
@@ -361,22 +361,30 @@ test("the batch before a list: what will appear, and an example to try", async (
 test("a list over the server's bound is asked in parts, each name with its copies; one group over it is refused", async ({
   page,
 }, info) => {
+  // The requests of the list itself (the answer's own later requests, the names of the genes it found, ask genes, not
+  // the list's identifiers).
   const sent: number[] = [];
+  const given = new Set<string>();
   await page.route("**/convert/batch?*", (route) => {
-    sent.push((route.request().postDataJSON() as { identifiers: string[] }).identifiers.length);
+    const identifiers = (route.request().postDataJSON() as { identifiers: string[] }).identifiers;
+    if (identifiers.every((id) => given.has(id))) sent.push(identifiers.length);
     return route.continue();
   });
   const limits = (await (await page.request.get("/api/v1/limits")).json()) as { batch_max: number };
   await page.goto(`/batch?organism=${data.organism}`);
   const field = page.getByLabel("Identifiers", { exact: true });
   // One name with more copies than one request takes: refused in words, nothing sent.
-  await field.fill(["X", ...Array.from({ length: limits.batch_max }, (_, i) => `X-${String(i + 1)}`)].join("\n"));
+  const copies = ["X", ...Array.from({ length: limits.batch_max }, (_, i) => `X-${String(i + 1)}`)];
+  for (const id of copies) given.add(id);
+  await field.fill(copies.join("\n"));
   await page.getByRole("button", { name: /^Convert/ }).click();
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText(/read as copies of one another/).first()).toBeVisible();
   expect(sent).toEqual([]);
   // More different identifiers than one request takes: asked one request after another, without the paths.
-  await field.fill(Array.from({ length: limits.batch_max + 1 }, (_, i) => `ID${String(i)}`).join("\n"));
+  const many = Array.from({ length: limits.batch_max + 1 }, (_, i) => `ID${String(i)}`);
+  for (const id of many) given.add(id);
+  await field.fill(many.join("\n"));
   await expect(page.locator(".batch-form__once")).toContainText("Asked in 2 requests");
   await page.getByRole("button", { name: /^Convert/ }).click();
   await expect(page.locator(".batch-figure-head__parts")).toContainText("in 2 requests");

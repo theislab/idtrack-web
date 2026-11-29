@@ -2,12 +2,12 @@
 // layout shift under 0.05 at a laptop's and a phone's size), the notice that the api's vocabulary could not be read
 // never shows while it is being read, the index under the title leads to the sections below the stepper, and on a phone
 // the stepper is five dots. Its figures of accuracy say no more than their lines and keep every target accessible.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { ConversionResult, GraphDescription, ShowcaseResponse, VocabularyResponse } from "../src/api/types";
 import { apiQuery } from "../src/lib/home/links";
 import { holdsStage, showcaseCase, STAGE_CASES, stageCase } from "../src/lib/method/cases";
 import { readVocabulary } from "../src/lib/vocabulary";
-import { expectAccessible } from "./helpers";
+import { data, expectAccessible } from "./helpers";
 
 const VIEWS = [
   "/method",
@@ -94,6 +94,8 @@ test("the accuracy's matrix and the server's data are accessible: targets of 24 
     ".accuracy__table--all .accuracy__rate--rounded, .accuracy__table--all .accuracy__judged-button",
   );
   await expect(rates.first()).toBeVisible();
+  // Measured once the tab's panel has settled (its entrance moves it, and a box read mid-way is scaled).
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   for (const box of await rates.evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height)))
     expect(box).toBeGreaterThanOrEqual(24);
   await expectAccessible(page);
@@ -215,10 +217,36 @@ test("how each stage works and its terms are one closed row under the figure, an
   await expectAccessible(page);
 });
 
+/** Whether the stage has a case on this server for the graph under test, by the page's one rule: the showcase's answer
+ *  its rule chooses, else a documented case of a graph the server holds with its digest. Where it has none (the small
+ *  test graph: its showcase reaches nothing in it), the figure's place says so; the drawing is checked where it has. */
+async function stageHasCase(page: Page, stage: "walk" | "bridge"): Promise<boolean> {
+  const graphs = ((await (await page.request.get("/api/v1/organisms")).json()) as { organisms: GraphDescription[] })
+    .organisms;
+  const digests = new Map(graphs.map((g) => [g.organism, g.content_digest]));
+  const vocabulary = readVocabulary(
+    (await (await page.request.get("/api/v1/vocabulary")).json()) as VocabularyResponse,
+  );
+  const showcase = (await (
+    await page.request.get(`/api/v1/organisms/${data.organism}/showcase`)
+  ).json()) as ShowcaseResponse;
+  return showcaseCase(stage, showcase, vocabulary) !== null || stageCase(stage, digests) !== null;
+}
+
+/** The figure's place where the stage has no case on this server: its statement, and no figure. */
+async function noStageCase(page: Page): Promise<void> {
+  const figure = page.locator("figure.stage-case");
+  await figure.scrollIntoViewIfNeeded();
+  await expect(figure.locator(".stage-case__failed")).toContainText("holds no answer of this stage");
+  await expect(figure.locator(".stage-fig svg")).toHaveCount(0);
+  await expectAccessible(page);
+}
+
 test("a stage figure keeps two marks beside it and every other in its Key; the replay is one button at rest", async ({
   page,
 }) => {
-  await page.goto("/method?stage=walk&organism=homo_sapiens");
+  await page.goto(`/method?stage=walk&organism=${data.organism}`);
+  if (!(await stageHasCase(page, "walk"))) return noStageCase(page);
   const figure = page.locator("figure.stage-case");
   await figure.scrollIntoViewIfNeeded();
   await expect(figure.locator(".stage-fig svg")).toBeVisible();
@@ -250,7 +278,8 @@ test("a stage figure keeps two marks beside it and every other in its Key; the r
 test("the bridge list leads with the bridge the answer's path takes, through the id it passes, allowed or refused", async ({
   page,
 }, info) => {
-  await page.goto("/method?stage=bridge&organism=homo_sapiens");
+  await page.goto(`/method?stage=bridge&organism=${data.organism}`);
+  if (!(await stageHasCase(page, "bridge"))) return noStageCase(page);
   const figure = page.locator("figure.stage-case");
   await figure.scrollIntoViewIfNeeded();
   const first = figure.locator(".bridge-checks li").first();

@@ -925,6 +925,8 @@ describe("the cords", () => {
     const counts = cordCounts(model);
     expect(sentence).toContain(`${String(counts.versions)} grain`);
     expect(sentence).toContain(model.cords[0]?.identifier ?? "?");
+    // The journey of the visit, named in the words every picture names it in.
+    expect(sentence).toContain(`The journey this visit follows is ${model.cords[0]?.identifier ?? "?"} to `);
   });
 });
 

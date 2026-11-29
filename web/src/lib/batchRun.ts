@@ -34,7 +34,7 @@ import type { BatchRequest, BatchResponse } from "../api/types";
 import type { BatchSource } from "./batchExport";
 import { halves, mergeParts, planParts } from "./batchParts";
 import { isRecord, readDraft, writeDraft } from "./drafts";
-import { waitsToRetry } from "./useRequest";
+import { keepPlan, waitsToRetry } from "./useRequest";
 
 /** The longest wait of `Retry-After` after which a batch is asked again by itself (longer: the person decides). */
 const AUTO_RETRY_MAX_SECONDS = 120;
@@ -566,6 +566,8 @@ function recover({
     ...(plan ? { resume: plan } : {}),
   });
   if (failure instanceof UnreachableError) {
+    // Said by the failure's statement: asked again when the browser is back online or the tab is shown again.
+    keepPlan(failure, { by: "connection" });
     const again = () => {
       if (document.visibilityState === "visible" && navigator.onLine && stillFailed()) {
         stop();

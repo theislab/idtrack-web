@@ -70,6 +70,12 @@ export function nextAskOf(error: AnyRequestError): NextAsk {
   return plans.get(error) ?? null;
 }
 
+/** Keep the plan of a failure that is asked again by a rule of its own (a batch, lib/batchRun.ts), so that what its
+ *  statement says will happen next is what happens. */
+export function keepPlan(error: AnyRequestError, next: NextAsk): void {
+  plans.set(error, next);
+}
+
 /** "it is asked again in 10 s", and the like: what happens next, in words (the subject is the read). */
 export function nextAskWords(next: NextAsk): string {
   if (next === null) return "reload the page to ask again";
