@@ -193,7 +193,8 @@ function bridgeLine(result: ConversionResult, acts: Acts): Piece[] {
 function rankLine(result: ConversionResult, vocabulary: Vocabulary): Piece[] {
   const n = result.candidates.length;
   const best = result.candidates.filter((c) => c.best).length;
-  const pieces: Piece[] = [v(groupedInteger(n)), t(` ${noun(n, "candidate")} reach release `), v(result.to_release)];
+  // The target release is the rule's end, under the answers' column: the line does not write it again.
+  const pieces: Piece[] = [v(groupedInteger(n)), t(` ${noun(n, "candidate")} reach the target release`)];
   if (best > 1) pieces.push(t("; "), v(best), t(" are equal best: a tie."));
   else if (result.decided_by) {
     const criterion = vocabulary.criteria.find((c) => c.code === result.decided_by);

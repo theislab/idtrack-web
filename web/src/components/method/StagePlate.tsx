@@ -362,7 +362,9 @@ export function StageDrawing({ result, graph, geometry, act, drawing, svgRef, su
         {ranked ? (
           <g className="play__ranks">
             {g.ranks
-              .filter((r) => r.written)
+              // Each rank is written while the act in hand is Rank; then the best answers' alone stay beside their
+              // marks (every rank on focus, and at Rank).
+              .filter((r) => r.written && (act === "rank" || r.best))
               .map((r) => (
                 <text
                   key={r.candidate}

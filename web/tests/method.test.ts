@@ -139,7 +139,9 @@ describe("each act of the plate draws the api's answer", () => {
           expect(r.best).toBe(result.candidates[r.candidate]?.best);
           expect(r.target).toBe(result.candidates[r.candidate]?.target);
         }
-        expect(lineText(actLine("rank", result, v))).toContain(`${String(result.candidates.length)} candidates`);
+        expect(lineText(actLine("rank", result, v))).toContain(
+          `${String(result.candidates.length)} candidates reach the target release`,
+        );
       });
 
       it("Answer: the best answer's id in the database asked", () => {

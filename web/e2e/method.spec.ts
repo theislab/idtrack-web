@@ -146,9 +146,14 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
       await expect(page.locator("svg.play__svg")).not.toHaveAttribute("data-pen-state", /./);
       const ahead = await page.locator(".play__ahead-layer > *").count();
       if (act === "answer") expect(ahead).toBe(0);
-      await expect(page.locator(".play__ranks text")).toHaveCount(
-        ACTS.indexOf(act) >= ACTS.indexOf("rank") ? (await page.locator(".play__ranks text").count()) || 1 : 0,
-      );
+      // The ranks are written at Rank (each that has room); at Answer the best answers' alone stay.
+      const written = await page.locator(".play__ranks text").count();
+      if (act === "rank") expect(written).toBeGreaterThan(0);
+      else if (act === "answer") {
+        // At Answer only the best answers' ranks stay (one, or every one of a tie).
+        expect(written).toBeGreaterThan(0);
+        await expect(page.locator(".play__ranks text.play__rank--best")).toHaveCount(written);
+      } else expect(written).toBe(0);
       if (played) {
         await expect(plate.locator("figcaption")).toContainText(played.result.query_id);
         await expect(page.locator(".play__own")).toHaveCount(0);
