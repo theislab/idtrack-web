@@ -32,33 +32,18 @@
 
 /* ---- The play: one answer, five acts, one plate ------------------------------------------------------------------ */
 
-/* The plate's drawing keeps its height before its answer comes and while it is drawn: nothing below it moves. */
+/* The plate's room keeps a height before its answer comes, so nothing below it jumps when the drawing (its own height,
+   the path drawing's) arrives. */
 .play__room {
   position: relative;
-  height: 380px;
+  min-height: 160px;
 }
 
-/* On a phone and in a window under 820 px tall the drawing is 300 px tall: set by the window (as the drawing is),
-   before any is measured, so that at 1366x768 the plate, the transport and the act's title stand on the first screen. */
-@media (max-width: 639px), (max-height: 819px) {
-  .play__room {
-    height: 300px;
-  }
-}
-
-.play__svg {
-  display: block;
-  overflow: visible;
-}
-
-.play__rule {
-  display: block;
-  overflow: visible;
-}
-
-/* The rule's room: its releases and the row of years under them (lib/useYearRow.ts, YEAR_ROW). */
-.play__rule-room {
-  height: 45px;
+/* The typed string, in the plate's gutter above the drawing (a phone: above it, at the column's edge). */
+.play__typed {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--ink-1);
 }
 
 /* On a phone the claim stands on a line of its own, Key and More on the next: the line keeps its height whatever the
@@ -71,87 +56,9 @@
 
 .play__waiting {
   margin: 0;
-  padding-top: var(--space-7);
+  padding-top: var(--space-5);
   color: var(--ink-3);
 }
-
-/* Rank's pen ties the ranks down the answers' column: it inks no thread there, so it leaves no wet ink. */
-.play__svg--ranking .pen__wet {
-  display: none;
-}
-
-/* What the acts ahead draw: the context's thread, its knots without their hue. */
-.play__ahead,
-.play__step.play__ahead {
-  stroke: var(--thread-context);
-  stroke-width: var(--thread-1);
-  fill: none;
-}
-
-.play__ahead-layer .play__ahead-knot {
-  --hue: var(--thread-context);
-}
-
-.play__ahead-layer .fig-glyph--form,
-.play__ahead-layer .fig-glyph--identity {
-  stroke: var(--thread-context);
-}
-
-/* The read of an Ensembl form as its gene: a dashed lead in ink (a crossing of another database keeps its hue). */
-.play__lead {
-  stroke: var(--ink-1);
-}
-
-/* A step of the best path: a line in its hue (a crossing dashed, `fig-cross`). */
-.play__step {
-  fill: none;
-}
-
-/* The other candidates (Rank): their threads, steps and ids in the context's ink. */
-.play__other {
-  fill: none;
-  stroke: var(--thread-context);
-  stroke-width: var(--thread-1);
-}
-
-.play__other--dashed {
-  stroke-dasharray: 3 2;
-}
-
-.play__other-id {
-  fill: var(--fig-ground);
-  stroke: var(--thread-context);
-  stroke-width: var(--thread-1);
-}
-
-.play__typed {
-  font-size: var(--text-sm);
-  fill: var(--ink-1);
-}
-
-.play__label {
-  fill: var(--ink-2);
-}
-
-.play__rank {
-  fill: var(--ink-3);
-}
-
-.play__rank--best {
-  fill: var(--ink-1);
-  font-weight: var(--weight-strong);
-}
-
-.play__rank-swatch {
-  display: inline-block;
-  width: 30px;
-  text-align: center;
-  font-size: var(--text-2xs);
-  color: var(--ink-1);
-}
-
-/* Under the plate, on the grid: at the left the acts' thread with the transport under it, at the right the act in
-   hand (its title, claim and line), so the play and what it says are seen together; one column below 900 px. */
 
 /* Under the plate, on the grid: the acts' thread across columns 1 to 4 and the transport beside it in one row (columns
    5 and 6), the act's text from column 7 (x 732 at 1440). */
@@ -372,28 +279,11 @@
   }
 }
 
-/* Forced colours: what is drawn in ink takes the text's colour, what is ahead and the other candidates the grey text's;
-   the act in hand is the highlight. */
+/* Forced colours: the typed string and the acts in the text's colour, the thread ahead the grey text's; the act in
+   hand is the highlight (the drawing's own forced colours are the path drawing's). */
 @media (forced-colors: active) {
-  .play__ahead,
-  .play__step.play__ahead,
-  .play__other,
-  .play__other-id {
-    stroke: GrayText;
-  }
-
-  .play__ahead-layer .play__ahead-knot {
-    --hue: GrayText;
-  }
-
-  .play__lead {
-    stroke: CanvasText;
-  }
-
-  .play__rank,
-  .play__typed,
-  .play__label {
-    fill: CanvasText;
+  .play__typed {
+    color: CanvasText;
   }
 
   .acts__thread {
@@ -542,8 +432,8 @@
   overflow-wrap: anywhere;
 }
 
-/* b: the kinds of history step, each drawn as a small schematic beside what Ensembl recorded; a row of the
-   documentation that names several kinds keeps its schematics together, each named under it. */
+/* b: the kinds of history step, each by its mark on a short thread beside what Ensembl recorded; a row of the
+   documentation that names several kinds keeps its marks together, each named under it. */
 .method-kinds {
   list-style: none;
   margin: 0 0 var(--space-5);
@@ -597,30 +487,6 @@
 
 .method-kind__words {
   margin-top: var(--space-1) !important;
-}
-
-.kind-fig {
-  display: block;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-
-  --fig-ground: var(--surface);
-}
-
-.kind-fig__refused {
-  font-size: var(--text-md);
-  font-weight: var(--weight-strong);
-  fill: var(--state-danger);
-  paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 4px;
-}
-
-.kind-fig__refused-line {
-  stroke: var(--line-strong);
-  stroke-width: var(--thread-1);
-  stroke-dasharray: 2 2;
 }
 
 @media (max-width: 560px) {
@@ -737,52 +603,13 @@
   justify-items: start;
 }
 
-.read-fig__about-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-3);
-}
-
-.read-fig__meanings {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  width: min(380px, calc(100vw - 48px));
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-
-.read-fig__meanings dt {
-  color: var(--ink-1);
-}
-
-.read-fig__meanings dd {
-  margin: 0;
-  color: var(--ink-2);
-}
-
 .read-fig__steps {
-  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 14px max-content minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   column-gap: var(--space-3);
-}
-
-/* The ladder's hairline, through the dots' centres. */
-.read-fig__steps::before {
-  content: "";
-  position: absolute;
-  inset-block: 14px;
-  inset-inline-start: 6.5px;
-  inline-size: 1px;
-  background: var(--line-strong);
 }
 
 .read-fig__step {
@@ -792,17 +619,6 @@
   align-items: center;
   min-block-size: 30px;
   color: var(--ink-3);
-}
-
-.read-fig__mark {
-  position: relative;
-  z-index: 1;
-  justify-self: center;
-  inline-size: 10px;
-  block-size: 10px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink-3);
-  background: var(--surface);
 }
 
 .read-fig__code {
@@ -818,40 +634,12 @@
   color: var(--ink-1);
 }
 
-.read-fig__step--matched .read-fig__mark {
-  inline-size: 12px;
-  block-size: 12px;
-  border-color: var(--ink-1);
-  background: var(--ink-1);
-}
-
 .read-fig__step--matched .defined__trigger {
   font-weight: var(--weight-strong);
 }
 
 .read-fig__step--matched .read-fig__state {
   font-size: var(--text-sm);
-}
-
-/* The thread out of the ladder to what matched. */
-.read-fig__step--matched .read-fig__state::before {
-  content: "";
-  display: inline-block;
-  inline-size: var(--space-5);
-  block-size: 1px;
-  margin-inline-end: var(--space-2);
-  vertical-align: middle;
-  background: var(--ink-1);
-}
-
-/* Not needed: the words stay legible (the quiet ink); the faintness is the dot's. */
-.read-fig__step--unneeded {
-  color: var(--ink-3);
-}
-
-.read-fig__step--unneeded .read-fig__mark {
-  border-style: dotted;
-  border-color: var(--line-strong);
 }
 
 .read-fig__out {
@@ -918,13 +706,8 @@
 }
 
 .bridge-checks li {
-  padding: var(--space-2) var(--space-3);
-  border-left: 2px solid var(--hue-external);
-  background: var(--surface-sunk);
-}
-
-.bridge-checks__refused {
-  border-left-color: var(--state-danger) !important;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
 }
 
 .bridge-checks p {
@@ -970,72 +753,10 @@
   color: var(--ink-1);
 }
 
-/* The thread beside the ladder: one line while the two are equal, two dots where the criterion decides (the best
-   answer's filled, the runner-up's open), a faint dashed line below, where nothing is compared. */
 .rank-fig__reached {
   margin: 0 0 var(--space-2);
   font-size: var(--text-sm);
   color: var(--ink-3);
-}
-
-.rank-fig__table .rank-fig__rail,
-.rank-fig__table .rank-fig__rail-head {
-  position: relative;
-  inline-size: 34px;
-  padding: 0;
-  border-bottom: 0;
-}
-
-.rank-fig__rail::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 12px;
-  inline-size: 2px;
-  background: var(--hue-history);
-}
-
-.rank-fig__row--after .rank-fig__rail::before,
-.rank-fig__rail--after::before {
-  inline-size: 0;
-  border-inline-start: 1px dashed var(--line-strong);
-  background: none;
-}
-
-.rank-fig__row--last .rank-fig__rail::before {
-  inset-block-end: 50%;
-}
-
-.rank-fig__dot {
-  position: absolute;
-  inset-block-start: calc(50% - 4px);
-  inset-inline-start: 9px;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 50%;
-  background: var(--hue-history);
-}
-
-.rank-fig__row--after .rank-fig__dot {
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-}
-
-.rank-fig__row--decides .rank-fig__dot--a {
-  inset-inline-start: 4px;
-  inline-size: 10px;
-  block-size: 10px;
-  inset-block-start: calc(50% - 5px);
-  background: var(--ink-1);
-}
-
-.rank-fig__row--decides .rank-fig__dot--b {
-  inset-inline-start: 19px;
-  inline-size: 10px;
-  block-size: 10px;
-  inset-block-start: calc(50% - 5px);
-  background: var(--surface);
-  border: 1.5px solid var(--ink-1);
 }
 
 .rank-fig__group th {
@@ -1116,7 +837,7 @@
   }
 
   .read-fig__steps {
-    grid-template-columns: 14px max-content minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
   }
 
   .rank-fig__table th,
@@ -1126,67 +847,23 @@
 }
 
 @media (forced-colors: active) {
-  .read-fig__step--matched .read-fig__mark {
-    background: CanvasText;
-    forced-color-adjust: none;
-  }
-
   .rank-fig__row--decides {
     outline: 2px solid CanvasText;
   }
-
-  .rank-fig__rail::before,
-  .rank-fig__dot,
-  .read-fig__steps::before,
-  .read-fig__step--matched .read-fig__state::before {
-    background: CanvasText;
-    forced-color-adjust: none;
-  }
 }
 
-/* e: the last steps of an answer, at the target release, in columns by Ensembl form. */
+/* e: the last steps of an answer, at the target release: a line, a table, the status. */
 .answer-fig {
-  position: relative;
+  display: grid;
+  gap: var(--space-3);
 }
 
-.answer-fig svg {
-  display: block;
-  overflow: visible;
-}
-
-.answer-fig__head {
-  font-size: var(--text-2xs);
-  fill: var(--ink-3);
-}
-
-.answer-fig__edge {
-  fill: none;
-  stroke: var(--ink-1);
-  stroke-width: var(--thread-1);
-  stroke-dasharray: 4 3;
-}
-
-.answer-fig__edge--entry {
-  stroke: var(--ink-3);
-}
-
+.answer-fig__lead,
 .answer-fig__status {
-  margin: var(--space-2) 0 0;
+  margin: 0;
+  max-width: var(--measure);
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-@media (forced-colors: active) {
-  .answer-fig__edge,
-  .answer-fig__edge--entry,
-  .kind-fig__refused-line {
-    stroke: CanvasText;
-  }
-
-  .answer-fig__head,
-  .kind-fig__refused {
-    fill: CanvasText;
-  }
 }
 
 /* IDTrack's limitations: each limitation a row by its lead sentence; opened, its whole section of the
@@ -1246,61 +923,6 @@
   font-size: var(--text-sm);
 }
 
-/* A stage figure's key: the two marks the stage is about, inline, and the Key that holds every mark. */
-.stage-key {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  margin-top: var(--space-2);
-}
-
-.stage-key > .fig-legend {
-  margin: 0;
-}
-
-/* On a phone the Key alone: every mark is one press away, the figure has the width to itself. */
-@media (max-width: 640px) {
-  .stage-key > .fig-legend {
-    display: none;
-  }
-}
-
-.answer-tree,
-.answer-tree ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.answer-tree ul {
-  margin-left: var(--space-4);
-  padding-left: var(--space-3);
-  border-left: 1px dashed var(--hue-external);
-}
-
-.answer-tree li {
-  padding: var(--space-1) 0;
-}
-
-.answer-tree__node {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  margin-right: var(--space-1);
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
-.answer-tree__node .fig-swatch {
-  width: 18px;
-}
-
-.answer-tree__best {
-  font-weight: var(--weight-strong);
-}
-
 /* The ranking on a phone: one block per criterion, its name and outcome on one line, the two values under it, each
    named; the genes' ids in the head as a line of their own. */
 @media (max-width: 560px) {
@@ -1319,11 +941,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-2);
-    padding-inline-start: calc(30px + var(--space-3));
   }
 
   .rank-fig__table thead th:first-child,
-  .rank-fig__table thead th:nth-child(2),
   .rank-fig__table thead th:last-child {
     display: none;
   }
@@ -1335,7 +955,7 @@
 
   .rank-fig__table tbody tr {
     display: grid;
-    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px var(--space-3);
     padding: var(--space-2) 0;
   }
@@ -1351,23 +971,13 @@
     border: 0;
   }
 
-  .rank-fig__table .rank-fig__rail {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    margin-block: calc(-1 * var(--space-2));
-  }
-
-  .rank-fig__table .rank-fig__group .rank-fig__rail {
-    margin-block: 0;
-  }
-
   .rank-fig__table .rank-fig__group th {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     padding-top: var(--space-3);
   }
 
   .rank-fig__table .rank-fig__code {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 1;
   }
 
@@ -1376,7 +986,7 @@
   }
 
   .rank-fig__table .rank-fig__value {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     font-size: var(--text-sm);
   }
 
@@ -1387,7 +997,7 @@
   }
 
   .rank-fig__table .rank-fig__state {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
   }
 }
@@ -1413,57 +1023,3 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- A figure's key, folded (components/method/FigureKey.tsx): a quiet "Key" button whose card holds the legend --- */
-
-.figure-key {
-  position: relative;
-  display: inline-block;
-}
-
-.figure-key:has(.hovercard__card) {
-  z-index: 41;
-}
-
-.figure-key__button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink-1) 6%, transparent);
-  color: var(--ink-3);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  transition:
-    background var(--dur-1),
-    color var(--dur-1);
-}
-
-.figure-key__button[aria-expanded="true"] {
-  color: var(--ink-1);
-  background: color-mix(in srgb, var(--ink-1) 8%, transparent);
-}
-
-@media (hover: hover) {
-  .figure-key__button:hover {
-    color: var(--ink-1);
-    background: color-mix(in srgb, var(--ink-1) 8%, transparent);
-  }
-}
-
-.figure-key .hovercard__card {
-  width: min(420px, calc(100vw - 32px));
-}
-
-.figure-key__body {
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-
-.figure-key__body .fig-legend {
-  margin: 0;
-}

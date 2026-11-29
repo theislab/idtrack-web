@@ -10,15 +10,13 @@ import type { ConversionResult } from "../../api/types";
 import { docsPage } from "../../lib/links";
 import type { Stage } from "../../lib/method/cases";
 import { actsOf, bridgeOf } from "../../lib/method/play";
-import { firstSentence, readerText } from "../../lib/method/readerText";
 import { pythonFloat } from "../../lib/numbers";
 import { ensemblSteps } from "../../lib/path/steps";
 import { firstWords } from "../../lib/values";
 import { spaced, type Vocabulary } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { ReleaseDefinition } from "../ReleaseDate";
-import { Term } from "../ResultParts";
-import { Disclosure, Mono, Prose, StatusBadge, TableFrame } from "../ui";
+import { Mono, Prose, StatusBadge, TableFrame } from "../ui";
 import { Expandable } from "../v2/Expandable";
 import { AnswerFigure } from "./AnswerFigure";
 import { BridgeChecks } from "./BridgeChecks";
@@ -31,35 +29,8 @@ function Meaning({ text }: { text: string | null | undefined }) {
   return <Prose text={text} />;
 }
 
-/** Every term of a list with its meaning in IDTrack's full words, the code as IDTrack writes it: one press away. */
-function FullWords({
-  entries,
-  summary = "In IDTrack's full words",
-}: {
-  entries: [string, string | null | undefined][];
-  summary?: string;
-}) {
-  return (
-    <Disclosure summary={summary}>
-      <dl className="method-terms method-terms--full">
-        {entries.map(([code, meaning]) => (
-          <div key={code}>
-            <dt>
-              {spaced(code)} <code className="mono">{code}</code>
-            </dt>
-            <dd>
-              <Meaning text={meaning} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Disclosure>
-  );
-}
-
-/** A list of terms, each a code in words (IDTrack's meaning and the code on a press) and the first sentence of its
- *  meaning read for a person (lib/method/readerText.ts); the list flows in balanced columns, and every meaning in
- *  IDTrack's full words is one press away. */
+/** A list of terms, flat: each a code in words with the code as IDTrack writes it, and its meaning in IDTrack's full
+ *  words; the list flows in balanced columns. Nothing opens further inside an act's row. */
 function TermList({
   title,
   entries,
@@ -75,12 +46,15 @@ function TermList({
       <dl className="method-terms">
         {entries.map(([code, meaning]) => (
           <div key={code}>
-            <dt>{status ? <StatusBadge status={code} /> : <Term code={code} meaning={meaning} />}</dt>
-            <dd>{meaning ? <Prose text={readerText(firstSentence(meaning))} /> : <Meaning text={meaning} />}</dd>
+            <dt>
+              {status ? <StatusBadge status={code} /> : spaced(code)} <code className="mono">{code}</code>
+            </dt>
+            <dd>
+              <Meaning text={meaning} />
+            </dd>
           </div>
         ))}
       </dl>
-      <FullWords entries={entries} />
     </div>
   );
 }
@@ -93,8 +67,14 @@ function Glossary({ children }: { children: ReactNode }) {
       <p className="method-source">
         Meanings: <span className="mono">GET /api/v1/vocabulary</span> (IDTrack&apos;s own tables; the statuses in the
         API&apos;s words, marked by it as such), and IDTrack&apos;s documentation,{" "}
-        <a href={docsPage("concepts.html")}>How IDTrack Answers</a> and{" "}
-        <a href={docsPage("reading.html")}>How an Identifier Is Read</a>.
+        <a href={docsPage("concepts.html")}>
+          How IDTrack Answers<span aria-hidden="true">&nbsp;↗</span>
+        </a>{" "}
+        and{" "}
+        <a href={docsPage("reading.html")}>
+          How an Identifier Is Read<span aria-hidden="true">&nbsp;↗</span>
+        </a>
+        .
       </p>
     </div>
   );
@@ -115,7 +95,10 @@ function BridgePlaces({ result }: { result: ConversionResult }) {
       <strong>Places not compared.</strong> This bridge joins genes on two assemblies ({spaced(bridge.places)}), so
       their places are not compared; in IDTrack&apos;s words:{" "}
       <Prose text={limitation.paragraphs[0] ?? limitation.lead} />{" "}
-      <a href={`${docs.limitations.source.replace(/#.*$/, "")}#${limitation.anchor}`}>{limitation.title}</a>
+      <a href={`${docs.limitations.source.replace(/#.*$/, "")}#${limitation.anchor}`}>
+        {limitation.title}
+        <span aria-hidden="true">&nbsp;↗</span>
+      </a>
     </p>
   );
 }
@@ -176,7 +159,7 @@ function WalkSteps({ result }: { result: ConversionResult }) {
 }
 
 /** The act's own figure on the answer drawn. */
-function UpClose({ act, result }: { act: Stage; result: ConversionResult }) {
+function UpClose({ act, result, href }: { act: Stage; result: ConversionResult; href: string | null }) {
   switch (act) {
     case "read":
       return <ReadFigure result={result} />;
@@ -186,13 +169,13 @@ function UpClose({ act, result }: { act: Stage; result: ConversionResult }) {
       return (
         <>
           <BridgePlaces result={result} />
-          <BridgeChecks result={result} />
+          <BridgeChecks result={result} href={href} />
         </>
       );
     case "rank":
       return <RankFigure result={result} />;
     case "answer":
-      return <AnswerFigure result={result} />;
+      return <AnswerFigure result={result} href={href} />;
   }
 }
 
@@ -287,7 +270,10 @@ function Terms({ act, v }: { act: Stage; v: Vocabulary }) {
     case "read":
       return (
         <Glossary>
-          <FullWords entries={[...v.matchSteps.entries()]} summary="The steps of a match, in IDTrack's full words" />
+          <TermList
+            title="The steps of a match, in the order IDTrack tries them"
+            entries={[...v.matchSteps.entries()]}
+          />
           <div className="method-columns">
             <TermList title="Prefixes of a match" entries={[...v.matchPrefixes.entries()]} />
             <TermList title="Other readings, reported beside the answer" entries={[...v.readingReasons.entries()]} />
@@ -298,7 +284,8 @@ function Terms({ act, v }: { act: Stage; v: Vocabulary }) {
       return (
         <Glossary>
           <HistoryKinds v={v} />
-          <FullWords
+          <TermList
+            title="Each kind of step, in IDTrack's words"
             entries={[
               "new_version",
               "replaced",
@@ -308,7 +295,6 @@ function Terms({ act, v }: { act: Stage; v: Vocabulary }) {
               "self_loop",
               "mitochondrial_genome",
             ].map((code) => [code, v.stepReasons.get(code)])}
-            summary="Each kind of step in IDTrack's full words"
           />
           <TermList
             title="Where the later gene lies, for a step between two genes"
@@ -357,18 +343,32 @@ function Terms({ act, v }: { act: Stage; v: Vocabulary }) {
 }
 
 /** The three rows under an act. */
-export function ActRows({ act, result }: { act: Stage; result: ConversionResult | null }) {
+export function ActRows({
+  act,
+  result,
+  href,
+}: {
+  act: Stage;
+  result: ConversionResult | null;
+  /** The answer drawn on the Convert page. */
+  href: string | null;
+}) {
   const v = useVocabulary();
   const how = HOW[act];
   return (
     <div className="act__rows">
       <Expandable summary="This act up close" className="act__row">
-        {result ? <UpClose act={act} result={result} /> : <p className="muted">The answer is being read.</p>}
+        {result ? (
+          <UpClose act={act} result={result} href={href} />
+        ) : (
+          <p className="muted">The answer is being read.</p>
+        )}
       </Expandable>
       <Expandable summary="How it works" className="act__row">
         <p className="act__how">{how.text}</p>
         <a className="method-panel__docs" href={how.docs}>
           This stage in IDTrack&apos;s documentation
+          <span aria-hidden="true">&nbsp;↗</span>
         </a>
       </Expandable>
       <Expandable summary="Its terms" className="act__row">

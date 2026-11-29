@@ -77,6 +77,7 @@ function LimitationItem({ item, n }: { item: LimitationSection; n: number }) {
           ))}
           <a href={`${docs.limitations.source.replace(/#.*$/, "")}#${item.anchor}`} className="limitations-list__link">
             {item.title}, in IDTrack&apos;s documentation
+            <span aria-hidden="true">&nbsp;↗</span>
           </a>
         </div>
       </Expandable>
@@ -186,7 +187,10 @@ function Cite({ open, onClose }: { open: boolean; onClose: () => void }) {
     >
       <div className="method-cite">
         <p>
-          IDTrack&apos;s citation, as its documentation gives it (<a href={docs.citation.source}>Citing IDTrack</a>
+          IDTrack&apos;s citation, as its documentation gives it (
+          <a href={docs.citation.source}>
+            Citing IDTrack<span aria-hidden="true">&nbsp;↗</span>
+          </a>
           ). For answers of this site, the version to cite is the IDTrack that answered them on this server
           {idtrackVersion ? (
             <>

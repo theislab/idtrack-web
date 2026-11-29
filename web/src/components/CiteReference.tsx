@@ -1,14 +1,9 @@
 // IDTrack's reference, one block wherever the site gives it (an answer's Cite, a list's Download and cite, Method's
 // Cite IDTrack): the entry as plain text first, for a reader without a reference manager, then as BibTeX and as RIS,
-// each with its copy, all three written from the BibTeX entry of IDTrack's documentation (lib/answerProvenance.ts).
-import { useState } from "react";
+// one under another, each with its own copy button, all three written from the BibTeX entry of IDTrack's documentation
+// (lib/answerProvenance.ts). Flat: a drawer holds no switch of views.
 import { referenceRis, referenceText } from "../lib/answerProvenance";
 import { CopyButton } from "./ui";
-import { Segmented } from "./v2/Segmented";
-
-type Form = "text" | "bibtex" | "ris";
-
-const FORM_NAMES: Record<Form, string> = { text: "text", bibtex: "BibTeX", ris: "RIS" };
 
 export function CiteReference({
   bibtex,
@@ -16,27 +11,24 @@ export function CiteReference({
   /** The entry in BibTeX, with the version that answered. */
   bibtex: string;
 }) {
-  const [form, setForm] = useState<Form>("text");
-  const reference = form === "text" ? referenceText(bibtex) : form === "ris" ? referenceRis(bibtex) : bibtex;
-  const name = FORM_NAMES[form];
+  const forms: [string, string][] = [
+    ["text", referenceText(bibtex)],
+    ["BibTeX", bibtex],
+    ["RIS", referenceRis(bibtex)],
+  ];
   return (
     <div className="cite-reference">
-      <div className="cite-reference__head">
-        <Segmented
-          label="The reference as"
-          value={form}
-          onChange={setForm}
-          options={[
-            { value: "text", label: "Text" },
-            { value: "bibtex", label: "BibTeX" },
-            { value: "ris", label: "RIS" },
-          ]}
-        />
-        <CopyButton text={reference} what={`the citation in ${name}`} />
-      </div>
-      <pre className="raw raw--cite" role="region" aria-label={`Citation in ${name}`} tabIndex={0}>
-        {reference}
-      </pre>
+      {forms.map(([name, reference]) => (
+        <section key={name} className="cite-reference__form" aria-label={`Citation in ${name}`}>
+          <div className="cite-reference__head">
+            <h4 className="cite-reference__name">{name === "text" ? "As text" : `As ${name}`}</h4>
+            <CopyButton text={reference} what={`the citation in ${name}`} />
+          </div>
+          <pre className="raw raw--cite" tabIndex={0}>
+            {reference}
+          </pre>
+        </section>
+      ))}
     </div>
   );
 }

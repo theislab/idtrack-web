@@ -48,6 +48,8 @@ export interface PenControl {
   seek: (share: number) => void;
   /** End the draw at once: the figure stands finished. */
   finish: () => void;
+  /** Be told each time `state` changes (a page that plays a drawing in parts: Method's acts). */
+  subscribe: (listener: () => void) => () => void;
 }
 
 /** The keys drawn to their end in this page session (a figure seen drawn stands finished when it is drawn again; one

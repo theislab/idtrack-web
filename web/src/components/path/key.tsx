@@ -34,8 +34,8 @@ function swatch(scale: PathScale, children: ReactNode): ReactNode {
   );
 }
 
-/** A mark on its thread, as the drawing draws it. */
-function onThread(kind: KnotKind, scale: PathScale, { framed = false, thread = true } = {}) {
+/** A mark on its thread, as the drawing draws it (also a list of the kinds of step: Method's terms). */
+export function onThread(kind: KnotKind, scale: PathScale, { framed = false, thread = true } = {}) {
   return swatch(
     scale,
     <>

@@ -8,7 +8,7 @@
 // tool is the better choice and where IDTrack was wrong on these lines, as IDTrack's documentation states them
 // (src/generated/idtrack_docs.json). Every rate is the repository's, to four decimals; a cell leads with the two
 // rates, their ratio second.
-import { useId, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   BENCHMARKS,
   benchmarkFile,
@@ -31,7 +31,8 @@ import docs from "../../generated/idtrack_docs.json";
 import { Prose, TableFrame } from "../ui";
 import { Expandable } from "../v2/Expandable";
 import { HoverCard } from "../v2/HoverCard";
-import { FigureKey } from "./FigureKey";
+import { Plate } from "../figure/Plate";
+import type { LegendEntry } from "../figure/legendEntries";
 import { HistoryKey, TaskHistoryGlyph } from "./HistoryMark";
 import { WrongAxis } from "./WrongAxis";
 
@@ -154,7 +155,9 @@ function NotComparable({ cell }: { cell: ToolCell }) {
       Not compared: no kept line has an answer, so its right lines (
       <Rate published={cell.rate} counts={{ right: cell.right, wrong: cell.wrong + cell.error }} className="" />) are
       those whose truth is nothing.{" "}
-      <a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>Why, in the family&apos;s reading</a>
+      <a href={benchmarkFile(BENCHMARKS.tools.readingSource)}>
+        Why, in the family&apos;s reading<span aria-hidden="true">&nbsp;↗</span>
+      </a>
     </span>
   );
 }
@@ -209,12 +212,12 @@ function TaskName({ code, words }: { code: string; words: string }) {
 }
 
 /** The table of the tools of one task: per tool its reading under its name, per organism its cell. */
-function ToolsTable({ task, captionId }: { task: string; captionId: string }) {
+function ToolsTable({ task }: { task: string }) {
   const tools = BENCHMARKS.tools;
   const rows = tools.tools.filter((t) => t.task === task);
   return (
     <TableFrame label="Tools against IDTrack on the same lines" className="bench-frame table-frame--cards">
-      <table className="tools table--cards" aria-describedby={captionId}>
+      <table className="tools table--cards">
         <thead>
           <tr>
             <th scope="col">Tool</th>
@@ -271,77 +274,78 @@ function ToolsTable({ task, captionId }: { task: string; captionId: string }) {
   );
 }
 
-/** Panel g's caption: its claim and its Key (how it is read is in the fold under it). */
-function ToolsCaption({ id }: { id: string }) {
-  return (
-    <div className="fig-caption bench-caption" id={id}>
-      <p>
-        <strong>g</strong> Each tool&apos;s and IDTrack&apos;s disagreement shares on the same lines, on f&apos;s axis.{" "}
-        <FigureKey what="reading panel g">
-          <ul className="fig-legend" aria-label="The marks of panel g">
-            <li>The numbers: right / judged, the tool&apos;s · IDTrack&apos;s, to four decimals</li>
-            <li>
-              <span className="bench__track bench__track--legend" aria-hidden="true">
-                <WrongAxis />
-                <span className="tools__tool" style={{ "--at": 0.5 } as CSSProperties} />
-              </span>
-              The tool&apos;s disagreement share (an open circle)
-            </li>
-            <li>
-              <span className="bench__track bench__track--legend" aria-hidden="true">
-                <WrongAxis />
-                <span className="tools__idtrack" style={{ "--at": 0.5 } as CSSProperties} />
-              </span>
-              IDTrack&apos;s on the same lines (a filled dot)
-            </li>
-            <li>
-              <span className="bench__track bench__track--legend" aria-hidden="true">
-                <WrongAxis />
-                <span className="tools__idtrack tools__idtrack--none" style={{ "--at": 0 } as CSSProperties} />
-              </span>
-              IDTrack with no disagreement (a ring at the left end); where a published 1 only bounds it, the ring stands
-              at that bound
-            </li>
-            <li>
-              Under a tool&apos;s name: of its disagreements read, the share the family&apos;s reading finds truly wrong
-            </li>
-            <li>
-              <HistoryKey /> (after a task: of the families its lines are drawn from)
-            </li>
-          </ul>
-        </FigureKey>
-      </p>
-    </div>
-  );
-}
+/** Panel g's Key: the marks of its cells. */
+const PANEL_G_LEGEND: LegendEntry[] = [
+  { key: "rates", text: "The numbers: right / judged, the tool's · IDTrack's, to four decimals" },
+  {
+    key: "tool",
+    swatch: (
+      <span className="bench__track bench__track--legend" aria-hidden="true">
+        <WrongAxis />
+        <span className="tools__tool" style={{ "--at": 0.5 } as CSSProperties} />
+      </span>
+    ),
+    text: "The tool's disagreement share (an open circle)",
+  },
+  {
+    key: "idtrack",
+    swatch: (
+      <span className="bench__track bench__track--legend" aria-hidden="true">
+        <WrongAxis />
+        <span className="tools__idtrack" style={{ "--at": 0.5 } as CSSProperties} />
+      </span>
+    ),
+    text: "IDTrack's on the same lines (a filled dot)",
+  },
+  {
+    key: "none",
+    swatch: (
+      <span className="bench__track bench__track--legend" aria-hidden="true">
+        <WrongAxis />
+        <span className="tools__idtrack tools__idtrack--none" style={{ "--at": 0 } as CSSProperties} />
+      </span>
+    ),
+    text: "IDTrack with no disagreement (a ring at the left end); where a published 1 only bounds it, the ring stands at that bound",
+  },
+  {
+    key: "truly",
+    text: "Under a tool's name: of its disagreements read, the share the family's reading finds truly wrong",
+  },
+  { key: "history", swatch: <HistoryKey />, text: "After a task: of the families its lines are drawn from" },
+];
 
 /** One task's row, opened: its claim, its numbers in words and its table. */
-function TaskBody({ task, captionId }: { task: string; captionId: string }) {
+function TaskBody({ task }: { task: string }) {
   const c = taskComparison(task);
   return (
     <div className="tool-tasks__body">
       <p className="tools__claim">{taskClaim(c)}</p>
       <p className="tools__task-words small">{taskWords(c)}</p>
-      <ToolsTable task={task} captionId={captionId} />
+      <ToolsTable task={task} />
     </div>
   );
 }
 
 export function ToolsPanel() {
-  const captionId = useId();
   return (
     <section className="method-panel" aria-label="g, the same lines asked of other tools">
       <p className="tools__headline">{toolsHeadline()}</p>
-      <ul className="tool-tasks" aria-label="The tasks of the lines">
-        {TASKS.map(([code, words]) => (
-          <li key={code}>
-            <Expandable summary={<TaskName code={code} words={words} />} className="tool-tasks__row">
-              <TaskBody task={code} captionId={captionId} />
-            </Expandable>
-          </li>
-        ))}
-      </ul>
-      <ToolsCaption id={captionId} />
+      <Plate
+        claim="g Each tool's and IDTrack's disagreement shares on the same lines, on f's axis"
+        request={`idtrack-reproducibility ${BENCHMARKS.commit.slice(0, 7)}: ${BENCHMARKS.tools.table}`}
+        legend={PANEL_G_LEGEND}
+        className="tools-plate"
+      >
+        <ul className="tool-tasks" aria-label="The tasks of the lines">
+          {TASKS.map(([code, words]) => (
+            <li key={code}>
+              <Expandable summary={<TaskName code={code} words={words} />} className="tool-tasks__row">
+                <TaskBody task={code} />
+              </Expandable>
+            </li>
+          ))}
+        </ul>
+      </Plate>
     </section>
   );
 }
@@ -360,6 +364,7 @@ export function ComparisonLimits() {
           ), from{" "}
           <a href={benchmarkFile(tools.source)}>
             <span className="mono">{tools.source}</span>
+            <span aria-hidden="true">&nbsp;↗</span>
           </a>{" "}
           as the family&apos;s document shows it, every rate to 4 decimals as published; drawn as the disagreement share
           (one minus the rate), the tool&apos;s from its counts, IDTrack&apos;s from its published rate. Their ratio is

@@ -226,13 +226,8 @@
   margin-top: var(--space-1);
 }
 
-.bench-lede,
-.bench-caption p {
+.bench-lede {
   max-width: var(--measure);
-}
-
-.bench-caption p + p {
-  margin-top: var(--space-2);
 }
 
 .bench__counts,

@@ -1,86 +1,30 @@
-// The kinds of history step, each drawn as what it is (a small schematic in the figure grammar: the genes as bars on
-// lanes, the step's glyph where the old id ends and the new one begins) beside what Ensembl recorded, in IDTrack's
-// documentation's words (its table of version events, src/generated/idtrack_docs.json), and the code a result names
-// the step by, with IDTrack's meaning of it on request. The schematics draw no real ids: they show the shape of each
-// kind; the panel's figure above draws a real one.
+// The kinds of history step, each by its mark as every drawing of a lineage draws it (the path drawing's own `Mark` on
+// a short thread: a new version's or a replacement's tick, a split's or a merge's disc, a re-mapping's arc, a step
+// across an assembly change framed) beside what Ensembl recorded, in IDTrack's documentation's words (its table of
+// version events, src/generated/idtrack_docs.json), and the code a result names the step by. The list names each mark
+// beside it: it is its own key.
 import type { ReactNode } from "react";
 import docs from "../../generated/idtrack_docs.json";
+import type { KnotKind } from "../../lib/path/lineage";
 import type { Vocabulary } from "../../lib/vocabulary";
-import { GeneBar, StepGlyph } from "../figure/glyphs";
-import type { Glyph } from "../figure/glyph";
+import { onThread } from "../path/key";
 import { Prose } from "../ui";
 import { Term } from "../ResultParts";
 
-const W = 132;
-const H = 56;
-const MID = W / 2;
-
-/** A schematic: bars on lanes (y), joined at the middle by the kind's glyph. */
-function Schematic({
-  left,
-  right,
-  glyph,
-  children,
-}: {
-  left: number[];
-  right: number[];
-  glyph: Glyph;
-  children?: ReactNode;
-}) {
-  const hue = glyph === "event" ? "event" : glyph === "handoff" ? "handoff" : "history";
-  return (
-    <svg className="kind-fig" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-      {children}
-      {left.map((y) => (
-        <GeneBar key={`l${y}`} x0={8} x1={MID - 3} y={y} />
-      ))}
-      {right.map((y) => (
-        <GeneBar key={`r${y}`} x0={MID + 3} x1={W - 8} y={y} />
-      ))}
-      <g className={`fig-hue--${hue}`}>
-        {[...new Set([...left, ...right])].length > 1 && glyph !== "loop"
-          ? (() => {
-              const all = [...left, ...right];
-              return <line x1={MID} x2={MID} y1={Math.min(...all)} y2={Math.max(...all)} className="fig-link" />;
-            })()
-          : null}
-        <StepGlyph glyph={glyph} x={MID} y={glyph === "loop" ? (left[0] ?? H / 2) : H / 2} />
-      </g>
-    </svg>
-  );
-}
-
-const C = H / 2;
-const KIND_FIGURES: Record<string, ReactNode> = {
-  new_version: <Schematic left={[C]} right={[C]} glyph="version" />,
-  replaced: <Schematic left={[C - 12]} right={[C + 12]} glyph="version" />,
-  split: <Schematic left={[C]} right={[C - 16, C + 16]} glyph="event" />,
-  merge: <Schematic left={[C - 16, C + 16]} right={[C]} glyph="event" />,
-  split_and_merge: <Schematic left={[C - 16, C + 16]} right={[C - 16, C + 16]} glyph="event" />,
-  self_loop: <Schematic left={[C + 8]} right={[C + 8]} glyph="loop" />,
+/** Each kind's mark, as the drawings draw it. */
+const KIND_MARKS: Record<string, KnotKind> = {
+  new_version: "version",
+  replaced: "replacement",
+  split: "event",
+  merge: "event",
+  split_and_merge: "event",
+  self_loop: "loop",
 };
 
-const HANDOFF = (
-  <svg className="kind-fig" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-    <line x1={MID} x2={MID} y1={0} y2={H} className="fig-band__edge" />
-    <GeneBar x0={8} x1={MID - 3} y={C} />
-    <GeneBar x0={MID + 3} x1={W - 8} y={C} />
-    <g className="fig-hue--handoff">
-      <StepGlyph glyph="handoff" x={MID} y={C} />
-    </g>
-  </svg>
-);
-
-const REFUSED = (
-  <svg className="kind-fig" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-    <GeneBar x0={8} x1={MID - 6} y={C - 12} />
-    <GeneBar x0={MID + 6} x1={W - 8} y={C + 12} weight={1} strong={false} />
-    <line x1={MID - 6} x2={MID + 6} y1={C - 12} y2={C + 12} className="kind-fig__refused-line" />
-    <text x={MID} y={C + 4} textAnchor="middle" className="kind-fig__refused">
-      ×
-    </text>
-  </svg>
-);
+const markOf = (code: string): ReactNode => {
+  const kind = KIND_MARKS[code];
+  return kind ? onThread(kind, "full") : null;
+};
 
 function Kind({
   figures,
@@ -132,25 +76,28 @@ export function HistoryKinds({ v }: { v: Vocabulary }) {
           // one, or both at one release") stays one row: a schematic per kind, the sentence once.
           <Kind
             key={event.reasons.join("-")}
-            figures={event.reasons.map((code) => KIND_FIGURES[code] ?? null)}
+            figures={event.reasons.map(markOf)}
             codes={event.reasons}
             v={v}
             words={<Prose text={event.recorded} />}
           />
         ))}
       <Kind
-        figures={[HANDOFF]}
+        figures={[onThread("version", "full", { framed: true })]}
         codes={[]}
         v={v}
         words={
           <>
             <strong>Across an assembly change.</strong> <Prose text={docs.assemblyMapping.lead} />{" "}
-            <a href={docs.assemblyMapping.source}>{docs.assemblyMapping.title}</a>
+            <a href={docs.assemblyMapping.source}>
+              {docs.assemblyMapping.title}
+              <span aria-hidden="true">&nbsp;↗</span>
+            </a>
           </>
         }
       />
       <Kind
-        figures={[REFUSED]}
+        figures={[]}
         codes={["mitochondrial_genome"]}
         v={v}
         words={

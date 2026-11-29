@@ -2,13 +2,14 @@
 // rules, with where the two genes lie relative to each other (a place relation) and, for each id they shared, the rule
 // that allowed or refused it, by their codes in words; their meanings (the api's vocabulary) are the terms of the
 // panel. The bridges the answer's best path takes stand first, each marked with the id it passes through, so the list
-// confirms what the figure draws; then the others in the api's order, a few at once and the rest on request.
+// confirms what the drawing draws; then the others in the api's order: the first few, by a stated cut, and every one in
+// the answer itself, one link away (nothing opens further here).
 import type { ConversionResult } from "../../api/types";
 import { pathBridges } from "../../lib/method/stageFigure";
 import { spaced } from "../../lib/vocabulary";
-import { Disclosure, Mono } from "../ui";
+import { Link, Mono } from "../ui";
 
-const SHOWN = 3;
+const SHOWN = 5;
 
 type Bridge = NonNullable<ConversionResult["path"]>["bridges"][number];
 
@@ -39,26 +40,35 @@ function Check({ b, through }: { b: Bridge; through: string | null }) {
   );
 }
 
-export function BridgeChecks({ result }: { result: ConversionResult }) {
+export function BridgeChecks({ result, href }: { result: ConversionResult; href: string | null }) {
   const bridges = result.path?.bridges ?? [];
   if (!bridges.length) return null;
   const key = (b: Bridge) => `${b.source}>${b.target}`;
   // The bridges of the best path, by the two genes each joins, with the id it passes through.
   const onPath = new Map(pathBridges(result).map((p) => [`${p.source}>${p.target}`, p.through]));
   const ordered = [...bridges.filter((b) => onPath.has(key(b))), ...bridges.filter((b) => !onPath.has(key(b)))];
-  const check = (b: Bridge) => <Check key={key(b)} b={b} through={onPath.get(key(b)) ?? null} />;
+  const shown = ordered.slice(0, SHOWN);
   return (
     <div className="bridge-checks">
-      <h3 className="label">The bridges the search considered ({bridges.length})</h3>
-      <ul>{ordered.slice(0, SHOWN).map(check)}</ul>
-      {ordered.length > SHOWN ? (
-        <Disclosure summary={`and ${ordered.length - SHOWN} more`}>
-          <ul>{ordered.slice(SHOWN).map(check)}</ul>
-        </Disclosure>
-      ) : null}
+      <h3 className="label">
+        {shown.length < bridges.length
+          ? `The first ${String(shown.length)} of the ${String(bridges.length)} bridges the search considered`
+          : `The bridges the search considered (${String(bridges.length)})`}
+      </h3>
+      <ul>
+        {shown.map((b) => (
+          <Check key={key(b)} b={b} through={onPath.get(key(b)) ?? null} />
+        ))}
+      </ul>
       <p className="small muted">
         Allowed or refused by the rules of the ids the two genes shared; the place relations and the rules are defined
-        in this panel&apos;s terms.
+        in this act&apos;s terms.
+        {shown.length < bridges.length && href ? (
+          <>
+            {" "}
+            Every one: <Link to={href}>open this answer</Link>.
+          </>
+        ) : null}
       </p>
     </div>
   );

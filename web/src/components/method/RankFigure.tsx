@@ -1,7 +1,6 @@
-// Stage d on a real answer, drawn: IDTrack's criteria as a ladder in the order they decide (the api's vocabulary), the
-// best answer and the runner-up side by side on each rung, a thread beside the ladder that runs as one while the two are
-// equal, parts at the rung that decides (`decided_by`: the best answer's dot filled, the runner-up's open) and runs on
-// faint below it, where nothing is compared, as IDTrack's ranking defines it. The runner-up is the first candidate that
+// Stage d on a real answer: IDTrack's criteria as a table in the order they decide (the api's vocabulary), the best
+// answer and the runner-up side by side on each row, each row saying whether the two are equal, whether it decides
+// (`decided_by`) or whether it is not compared, as IDTrack's ranking defines it (no mark to key: the words say it). The runner-up is the first candidate that
 // is not best (IDTrack's results name no runner-up); the values are the api's, by their type. The rungs are grouped as
 // IDTrack's documentation groups them (the gene's own version; the lineage: which entry gene; the successors of one
 // entry gene); each criterion's name opens what it compares (a hover card).
@@ -45,9 +44,6 @@ export function RankFigure({ result }: { result: ConversionResult }) {
         </caption>
         <thead>
           <tr>
-            <th scope="col" className="rank-fig__rail-head">
-              <span className="visually-hidden">The thread of the two</span>
-            </th>
             <th scope="col">Criterion</th>
             <th scope="col">
               Best answer <Mono strong>{best.gene}</Mono>
@@ -72,20 +68,12 @@ export function RankFigure({ result }: { result: ConversionResult }) {
               <Fragment key={c.code}>
                 {opens ? (
                   <tr className="rank-fig__group">
-                    <td
-                      aria-hidden="true"
-                      className={`rank-fig__rail rank-fig__rail--${i <= at ? "equal" : "after"}`}
-                    />
                     <th scope="rowgroup" colSpan={4}>
                       {group.words}
                     </th>
                   </tr>
                 ) : null}
                 <tr className={`rank-fig__row rank-fig__row--${state}${last ? " rank-fig__row--last" : ""}`}>
-                  <td className="rank-fig__rail" aria-hidden="true">
-                    <span className="rank-fig__dot rank-fig__dot--a" />
-                    {state === "decides" ? <span className="rank-fig__dot rank-fig__dot--b" /> : null}
-                  </td>
                   <th scope="row" className="rank-fig__code">
                     <Defined code={c.code} meaning={c.meaning}>
                       {c.fields.length ? (

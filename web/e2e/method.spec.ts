@@ -10,6 +10,7 @@ import type { GraphDescription, ShowcaseResponse, VocabularyResponse } from "../
 import { BENCHMARKS, familyRows, judged, wrongPosition } from "../src/lib/benchmarks";
 import { showcaseCase } from "../src/lib/method/cases";
 import { ACT_GAP_MS, ACTS, playOrder } from "../src/lib/method/play";
+import { actPlaces } from "../src/lib/method/stageActs";
 import { organismName } from "../src/lib/organismNames";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { data, expectAccessible } from "./helpers";
@@ -37,8 +38,8 @@ async function showcaseOf(page: Page, organism: string): Promise<ShowcaseRespons
 /** Whether the plate draws an answer on this server (the small test graph's showcase reaches nothing in it: the plate
  *  then says that nothing is drawn, and draws nothing). */
 async function drawsAnAnswer(page: Page): Promise<boolean> {
-  await expect(page.locator("svg.play__svg").or(page.locator(".play__waiting:not(:empty)"))).toBeVisible();
-  if (await page.locator("svg.play__svg").count()) return true;
+  await expect(page.locator("svg.pd--full").or(page.locator(".play__waiting:not(:empty)"))).toBeVisible();
+  if (await page.locator("svg.pd--full").count()) return true;
   await expect(page.locator(".play__waiting")).toContainText(
     "No answer of this graph's showcase travels between two releases: nothing is drawn.",
   );
@@ -50,7 +51,7 @@ async function drawsAnAnswer(page: Page): Promise<boolean> {
 /** The animations of the play's plate (the pen's), and the moment the last of them ends. */
 async function plateAnimations(page: Page): Promise<{ count: number; end: number }> {
   return page.evaluate(() => {
-    const svg = document.querySelector("svg.play__svg");
+    const svg = document.querySelector("svg.pd--full");
     const own = document.getAnimations().filter((a) => {
       const target = (a.effect as KeyframeEffect | null)?.target;
       return target instanceof Element && svg?.contains(target);
@@ -147,17 +148,14 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
         new RegExp(`${act}$`, "i"),
       );
       expect((await plateAnimations(page)).count, `${graph.organism} ${act}: nothing plays on arrival`).toBe(0);
-      await expect(page.locator("svg.play__svg")).not.toHaveAttribute("data-pen-state", /./);
-      const ahead = await page.locator(".play__ahead-layer > *").count();
-      if (act === "answer") expect(ahead).toBe(0);
-      // The ranks are written at Rank (each that has room); at Answer the best answers' alone stay.
-      const written = await page.locator(".play__ranks text").count();
-      if (act === "rank") expect(written).toBeGreaterThan(0);
-      else if (act === "answer") {
-        // At Answer only the best answers' ranks stay (one, or every one of a tie).
-        expect(written).toBeGreaterThan(0);
-        await expect(page.locator(".play__ranks text.play__rank--best")).toHaveCount(written);
-      } else expect(written).toBe(0);
+      await expect(page.locator("svg.pd--full")).not.toHaveAttribute("data-pen-state", /./);
+      // The act's step is ringed (where it names one), and at Rank the runner-up is drawn strong.
+      const drawnResult = played?.result ?? showcaseCase(act, showcase, vocabulary)?.result;
+      const place = drawnResult ? actPlaces(drawnResult)?.[act] : undefined;
+      if (place?.step !== null && place?.step !== undefined)
+        await expect(page.locator("svg.pd--full .pd-ring")).toHaveCount(1);
+      if (place?.candidate !== null && place?.candidate !== undefined)
+        await expect(page.locator("svg.pd--full .pd-candidate--strong")).toHaveCount(1);
       if (played) {
         await expect(plate.locator("figcaption")).toContainText(played.result.query_id);
         await expect(page.locator(".play__own")).toHaveCount(0);
@@ -167,7 +165,7 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
         // Every act's case is of the graph in view: its request is that graph's showcase, and no other graph is named.
         const own = showcaseCase(act, showcase, vocabulary);
         if (own)
-          await expect(page.locator("svg.play__svg")).toHaveAttribute("aria-label", new RegExp(own.query.identifier));
+          await expect(page.locator("svg.pd--full")).toHaveAttribute("aria-label", new RegExp(own.query.identifier));
         await expect(plate.locator(".plate__request")).toContainText(`/organisms/${graph.organism}/showcase`);
         for (const other of graphs.filter((g) => g.organism !== graph.organism))
           await expect(page.locator(".method-play")).not.toContainText(organismName(other.organism));
@@ -220,7 +218,7 @@ test("Play runs only on a press, act after act, within 14 s by its own timing; a
   const transport = page.getByRole("group", { name: "Play the answer" });
   await expect(transport.getByRole("button")).toHaveCount(1);
   await transport.getByRole("button", { name: "Play", exact: true }).click();
-  // Each act's draw, from its animations' own timing; then the pause between acts.
+  // One draw of the walk, held at each act's place, from its animations' own timing; then the pause between acts.
   const lengths: number[] = [];
   for (const act of ACTS) {
     await expect(page).toHaveURL(act === "read" ? /\/method(\?(?!.*stage=)|$)/ : new RegExp(`stage=${act}`));
@@ -235,7 +233,7 @@ test("Play runs only on a press, act after act, within 14 s by its own timing; a
     }
     if (act !== "answer") await expect(page).not.toHaveURL(new RegExp(`stage=${act}\\b`), { timeout: 5000 });
   }
-  const whole = lengths.reduce((a, b) => a + b, 0) + (ACTS.length - 1) * ACT_GAP_MS;
+  const whole = Math.max(...lengths) + (ACTS.length - 1) * ACT_GAP_MS;
   expect(whole, `the play's whole length (${lengths.join(", ")} ms of draws)`).toBeLessThanOrEqual(14_000);
   // At the end the transport stands at rest; another answer that fits the rule is offered where there is one.
   await expect(transport.getByRole("button", { name: "Play", exact: true })).toBeVisible({ timeout: 5000 });
@@ -281,11 +279,11 @@ test("the plate is one tab stop whose arrow keys move along what is drawn; the f
   page,
 }, info) => {
   await page.goto(`/method?stage=answer&organism=${data.organism}`);
-  const svg = page.locator("svg.play__svg");
+  const svg = page.locator("svg.pd--full");
   const drawn = await drawsAnAnswer(page);
   if (drawn) {
-    await expect(svg.locator('[tabindex="0"]')).toHaveCount(1);
-    await svg.locator('[tabindex="0"]').focus();
+    await expect(svg).toHaveAttribute("tabindex", "0");
+    await svg.focus();
     await expect(page.getByRole("tooltip")).toBeVisible();
     const first = await page.getByRole("tooltip").innerText();
     await page.keyboard.press("ArrowRight");

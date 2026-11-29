@@ -2,19 +2,16 @@
 // hairline, in IDTrack's order (the api's vocabulary, `match_steps`), each tried on names, then on synonyms, before the
 // next (IDTrack's documentation, "How an Identifier Is Read"): the steps before the one that matched found nothing
 // (hollow), the one the answer names (`match`) found the identifier of the graph (`graph_id`, filled, the thread turning
-// out of the ladder to it), the later ones were not needed (faint); the prefixes that applied before it; at the right,
-// the release it was read at, whether that release was given or inferred, the databases that attach it there and its
-// entry genes. What each step compares is one hover card over the ladder (one control for the six); the states are
-// drawn (the caption's claim keys them) and said in words to assistive technology.
+// out of the ladder to it), the later ones were not needed; the prefixes that applied before it; at the right, the
+// release it was read at, whether that release was given or inferred, the databases that attach it there and its
+// entry genes. Each step's state is said in words beside it (no mark to key); what each step compares is the act's
+// terms.
 import type { ConversionResult } from "../../api/types";
 import { databaseLabel } from "../../lib/databases";
-import { firstSentence, readerText } from "../../lib/method/readerText";
 import { matchParts, spaced } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
-import { Mono, Prose } from "../ui";
-import { HoverCard } from "../v2/HoverCard";
+import { Mono } from "../ui";
 import { Defined } from "./Defined";
-import { InfoMark } from "../v2/InfoMark";
 
 export function ReadFigure({ result }: { result: ConversionResult }) {
   const vocabulary = useVocabulary();
@@ -40,32 +37,12 @@ export function ReadFigure({ result }: { result: ConversionResult }) {
         ) : null}
       </div>
       <div className="read-fig__ladder">
-        <HoverCard
-          className="read-fig__about"
-          triggerClassName="read-fig__about-button"
-          label="Steps of a match: what each compares"
-          trigger={
-            <>
-              <span className="read-fig__label">Steps of a match</span>
-              <InfoMark size={14} />
-            </>
-          }
-        >
-          <dl className="read-fig__meanings">
-            {steps.map(([code, meaning]) => (
-              <div key={code}>
-                <dt className="mono">{spaced(code)}</dt>
-                <dd>{meaning ? <Prose text={readerText(firstSentence(meaning))} /> : "The API gives no meaning."}</dd>
-              </div>
-            ))}
-          </dl>
-        </HoverCard>
+        <p className="read-fig__label">Steps of a match, in the order IDTrack tries them (their meanings: Its terms)</p>
         <ol className="read-fig__steps" aria-label="The steps of a match, in the order IDTrack tries them">
           {steps.map(([code], i) => {
             const state = at < 0 ? "unknown" : i < at ? "missed" : i === at ? "matched" : "unneeded";
             return (
               <li key={code} className={`read-fig__step read-fig__step--${state}`}>
-                <span className="read-fig__mark" aria-hidden="true" />
                 <span className="read-fig__code mono">{spaced(code)}</span>
                 <span className="read-fig__state">
                   {state === "matched" ? (
@@ -73,9 +50,9 @@ export function ReadFigure({ result }: { result: ConversionResult }) {
                       matched <Mono strong>{result.graph_id ?? "—"}</Mono>
                     </>
                   ) : state === "missed" ? (
-                    <span className="visually-hidden">no match</span>
+                    "found nothing"
                   ) : state === "unneeded" ? (
-                    <span className="visually-hidden">not needed</span>
+                    "not needed"
                   ) : (
                     ""
                   )}

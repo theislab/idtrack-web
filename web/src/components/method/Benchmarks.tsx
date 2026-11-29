@@ -7,7 +7,6 @@
 // panel g (Tools.tsx). Every number is the generated file's, which is the repository's; nothing is rounded here but in
 // a drawing's place and in an interval computed from the counts where the published one has no width (said so), and a
 // rate the source rounded to 1 while some answer is wrong is never written as 1.
-import { useId } from "react";
 import {
   BENCHMARK_ORGANISMS,
   BENCHMARKS,
@@ -36,10 +35,10 @@ import {
 import { groupedInteger } from "../../lib/numbers";
 import { useOrganisms } from "../../lib/organisms";
 import { Mono, Prose, TableFrame } from "../ui";
-import { CaptionMore } from "../v2/CaptionMore";
 import { Expandable } from "../v2/Expandable";
 import { HoverCard } from "../v2/HoverCard";
-import { FigureKey } from "./FigureKey";
+import { Plate } from "../figure/Plate";
+import type { LegendEntry } from "../figure/legendEntries";
 import { TruthInFull } from "./AccuracyParts";
 import { HistoryGlyph, HistoryKey } from "./HistoryMark";
 import { WrongAxis, WrongMark } from "./WrongAxis";
@@ -60,6 +59,7 @@ export function PanelHead({ letter, id, title, href }: { letter: string; id: str
       {href ? (
         <a className="bench-panel__docs" href={href}>
           The benchmarks
+          <span aria-hidden="true">&nbsp;↗</span>
         </a>
       ) : null}
     </div>
@@ -100,8 +100,11 @@ function Provenance() {
       <div>
         <dt>Results</dt>
         <dd>
-          published by <a href={`${BENCHMARKS.repository}/tree/${BENCHMARKS.commit}`}>idtrack-reproducibility</a>, the
-          totals each family&apos;s document states for the code of the release:
+          published by{" "}
+          <a href={`${BENCHMARKS.repository}/tree/${BENCHMARKS.commit}`}>
+            idtrack-reproducibility<span aria-hidden="true">&nbsp;↗</span>
+          </a>
+          , the totals each family&apos;s document states for the code of the release:
           <ul className="bench-commits small">
             <li>
               Results: idtrack-reproducibility at <Mono>{BENCHMARKS.commit}</Mono>
@@ -427,8 +430,28 @@ function JudgeLabel({ judge, read }: { judge: string; read: boolean }) {
   );
 }
 
+/** Panel f's Key: the marks of its cells. */
+const PANEL_F_LEGEND: LegendEntry[] = [
+  { key: "rate", text: "The number: right / judged, as published" },
+  {
+    key: "dot",
+    swatch: <WrongMark share={1e-3} interval={[4e-4, 2.5e-3]} className="wrong-mark--legend" />,
+    text: "The wrong share of the answers judged (wrong / judged), its 95 % interval as a whisker, on a logarithmic axis from one in a million (left) to all (right), a line at every decade",
+  },
+  {
+    key: "none",
+    swatch: <WrongMark share={0} interval={null} className="wrong-mark--legend" />,
+    text: "No wrong answer",
+  },
+  {
+    key: "below",
+    swatch: <WrongMark share={1e-8} interval={null} className="wrong-mark--legend" />,
+    text: "A wrong share below one in a million: an arrow at the axis's left end",
+  },
+  { key: "history", swatch: <HistoryKey />, text: "After a family's name" },
+];
+
 export function AccuracyPanel() {
-  const captionId = useId();
   const intervals = BENCHMARKS.intervals;
   return (
     <section className="method-panel" aria-labelledby="method-evidence">
@@ -441,8 +464,10 @@ export function AccuracyPanel() {
       <Expandable summary="What it is judged against" className="bench-against">
         <p className="bench-lede">
           IDTrack&apos;s answers are measured by the benchmarks of{" "}
-          <a href={BENCHMARKS.repository}>idtrack-reproducibility</a>, each family a kind of question asked of every
-          line its sets hold. In the repository&apos;s words:{" "}
+          <a href={BENCHMARKS.repository}>
+            idtrack-reproducibility<span aria-hidden="true">&nbsp;↗</span>
+          </a>
+          , each family a kind of question asked of every line its sets hold. In the repository&apos;s words:{" "}
           <q>
             <Prose text={BENCHMARKS.truth} />
           </q>
@@ -457,87 +482,12 @@ export function AccuracyPanel() {
         </p>
         <Provenance />
       </Expandable>
-      <TableFrame label="Accuracy of the benchmark families" className="bench-frame table-frame--cards">
-        <table className="bench table--cards" aria-describedby={captionId}>
-          <thead>
-            <tr>
-              <th scope="col">Family</th>
-              {BENCHMARK_ORGANISMS.map((o) => (
-                <th key={o} scope="col">
-                  {organismWord(o)}
-                </th>
-              ))}
-            </tr>
-            <tr className="bench__axis-row">
-              <td>
-                <span className="accuracy__axis-name">Wrong / judged, log scale</span>
-              </td>
-              {BENCHMARK_ORGANISMS.map((o) => (
-                <td key={o}>
-                  <WrongAxis labels />
-                </td>
-              ))}
-            </tr>
-          </thead>
-          {BENCHMARKS.families.map((family) => {
-            const [first] = familyRows(family);
-            const parts = familyParts(family);
-            return (
-              <tbody key={family.key} className="bench__family">
-                <tr>
-                  <th scope="row" className="bench__name">
-                    <span className="bench__title-line">
-                      <a href={benchmarkFile(family.source)} className="bench__title">
-                        {family.title}
-                      </a>
-                      <HistoryGlyph family={family} />
-                    </span>
-                    <span className="bench__measures">
-                      <Prose text={family.measures} />
-                    </span>
-                    {first?.judge ? <JudgeLabel judge={first.judge} read={family.readJudge === first.judge} /> : null}
-                    {parts.length ? (
-                      <span className="bench__parts">
-                        {parts.length === 1 ? "One part" : `${parts.length} parts`} measured apart: in its document
-                      </span>
-                    ) : null}
-                  </th>
-                  {BENCHMARK_ORGANISMS.map((o) => (
-                    <RateCell key={o} row={first?.rows.get(o)} label={organismWord(o)} />
-                  ))}
-                </tr>
-                <tr className="bench__strata">
-                  <td colSpan={BENCHMARK_ORGANISMS.length + 1}>
-                    <div className="bench__folds">
-                      <Expandable summary="Counts and the weakest parts" className="bench__fold">
-                        <div className="bench__counts-grid">
-                          {BENCHMARK_ORGANISMS.map((o) => (
-                            <Counts key={o} family={family} organism={o} />
-                          ))}
-                        </div>
-                        <Strata family={family} />
-                      </Expandable>
-                      <Expandable summary="Its truth" className="bench__fold">
-                        <Truth family={family} />
-                      </Expandable>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            );
-          })}
-        </table>
-      </TableFrame>
-      <div className="fig-caption bench-caption" id={captionId}>
-        <p>
-          <CaptionMore
-            lead={
-              <>
-                <strong>f</strong> Each family&apos;s totals on the code of the release, per organism, as its methods
-                document states them: the rate of right answers among those judged, and the wrong share as a dot.
-              </>
-            }
-          >
+      <Plate
+        claim="Each family's rate of right answers per organism, and its wrong share"
+        request={`idtrack-reproducibility ${BENCHMARKS.commit.slice(0, 7)}: results/index.tsv, tree ${BENCHMARKS.tree.name}`}
+        legend={PANEL_F_LEGEND}
+        more={
+          <>
             The number is the rate of right answers among those judged right or wrong (linked by the family&apos;s name
             to its document), with its Wilson 95 % interval; the dot is the other share, wrong / judged, on a
             logarithmic axis with a line at every decade, its whisker the same interval from the counts; its counts are
@@ -556,30 +506,83 @@ export function AccuracyPanel() {
             the result files it sums (<span className="mono">results/index.tsv</span>, B&apos;s{" "}
             <span className="mono">report_b.tsv</span>, E&apos;s <span className="mono">e_summary.tsv</span>). &quot;No
             such set&quot;: the family has no set for the organism.
-          </CaptionMore>{" "}
-          <FigureKey what="reading panel f">
-            <ul className="fig-legend" aria-label="The marks of panel f">
-              <li>The number: right / judged, its 95 % interval per line</li>
-              <li>
-                <WrongMark share={1e-3} interval={[4e-4, 2.5e-3]} className="wrong-mark--legend" />
-                The wrong share of the answers judged (wrong / judged), its 95 % interval as a whisker, on a logarithmic
-                axis from one in a million (left) to all (right), a line at every decade
-              </li>
-              <li>
-                <WrongMark share={0} interval={null} className="wrong-mark--legend" />
-                No wrong answer
-              </li>
-              <li>
-                <WrongMark share={1e-8} interval={null} className="wrong-mark--legend" />A wrong share below one in a
-                million: an arrow at the axis&apos;s left end
-              </li>
-              <li>
-                <HistoryKey />
-              </li>
-            </ul>
-          </FigureKey>
-        </p>
-      </div>
+          </>
+        }
+        className="bench-plate"
+      >
+        <TableFrame label="Accuracy of the benchmark families" className="bench-frame table-frame--cards">
+          <table className="bench table--cards">
+            <thead>
+              <tr>
+                <th scope="col">Family</th>
+                {BENCHMARK_ORGANISMS.map((o) => (
+                  <th key={o} scope="col">
+                    {organismWord(o)}
+                  </th>
+                ))}
+              </tr>
+              <tr className="bench__axis-row">
+                <td>
+                  <span className="accuracy__axis-name">Wrong / judged, log scale</span>
+                </td>
+                {BENCHMARK_ORGANISMS.map((o) => (
+                  <td key={o}>
+                    <WrongAxis labels />
+                  </td>
+                ))}
+              </tr>
+            </thead>
+            {BENCHMARKS.families.map((family) => {
+              const [first] = familyRows(family);
+              const parts = familyParts(family);
+              return (
+                <tbody key={family.key} className="bench__family">
+                  <tr>
+                    <th scope="row" className="bench__name">
+                      <span className="bench__title-line">
+                        <a href={benchmarkFile(family.source)} className="bench__title">
+                          {family.title}
+                          <span aria-hidden="true">&nbsp;↗</span>
+                        </a>
+                        <HistoryGlyph family={family} />
+                      </span>
+                      <span className="bench__measures">
+                        <Prose text={family.measures} />
+                      </span>
+                      {first?.judge ? <JudgeLabel judge={first.judge} read={family.readJudge === first.judge} /> : null}
+                      {parts.length ? (
+                        <span className="bench__parts">
+                          {parts.length === 1 ? "One part" : `${parts.length} parts`} measured apart: in its document
+                        </span>
+                      ) : null}
+                    </th>
+                    {BENCHMARK_ORGANISMS.map((o) => (
+                      <RateCell key={o} row={first?.rows.get(o)} label={organismWord(o)} />
+                    ))}
+                  </tr>
+                  <tr className="bench__strata">
+                    <td colSpan={BENCHMARK_ORGANISMS.length + 1}>
+                      <div className="bench__folds">
+                        <Expandable summary="Counts and the weakest parts" className="bench__fold">
+                          <div className="bench__counts-grid">
+                            {BENCHMARK_ORGANISMS.map((o) => (
+                              <Counts key={o} family={family} organism={o} />
+                            ))}
+                          </div>
+                          <Strata family={family} />
+                        </Expandable>
+                        <Expandable summary="Its truth" className="bench__fold">
+                          <Truth family={family} />
+                        </Expandable>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              );
+            })}
+          </table>
+        </TableFrame>
+      </Plate>
     </section>
   );
 }
