@@ -773,7 +773,7 @@ const contextsInPage = (page: Page) =>
         .length,
   );
 
-test("The graphs: one field a graph on one release axis, each its graph's lineages, one WebGL context at most", async ({
+test("The graphs: one field a graph on one release axis, each its graph's lineages, on a 2D canvas", async ({
   page,
 }, info) => {
   await countContexts(page);
@@ -794,12 +794,12 @@ test("The graphs: one field a graph on one release axis, each its graph's lineag
   // Each change of a graph's serving assembly a dashed hairline in its band, named.
   const changes = graphs.reduce((t, g) => t + Math.max(0, new Set(Object.values(g.serving_assembly)).size - 1), 0);
   await expect(page.locator(".gfield__change")).toHaveCount(changes);
-  // The figure is one plate signed by its request; the tiles are gone; one WebGL context at most.
+  // The figure is one plate signed by its request; the tiles are gone; drawn on a 2D canvas, no WebGL context.
   await expect(page.locator(".explore-panel figure.plate .plate__request").first()).toHaveText(
     "GET /api/v1/organisms/{organism}/lineages?limit=1500",
   );
   await expect(page.locator(".facts, .fact")).toHaveCount(0);
-  expect(await contextsInPage(page)).toBeLessThanOrEqual(1);
+  expect(await contextsInPage(page)).toBe(0);
   // The keyboard: the figure is one stop; an arrow names a line, Enter opens its band's graph.
   await page.locator(".gfield__layer").focus();
   await page.keyboard.press("ArrowRight");
@@ -924,7 +924,7 @@ test("History: the field holds its drawing while another tab is shown, and a ret
     const w = window as unknown as { painted: number };
     w.painted = 0;
     const proto = CanvasRenderingContext2D.prototype;
-    // A drawing reaches the field's canvas whole, by one drawImage (WebGL draws by its own context).
+    // A drawing reaches the field's canvas by drawImage, from the canvas it is drawn on.
     const draw = Object.getOwnPropertyDescriptor(proto, "drawImage")?.value as (...args: unknown[]) => void;
     Object.defineProperty(proto, "drawImage", {
       value(this: CanvasRenderingContext2D, ...args: unknown[]) {
@@ -935,7 +935,7 @@ test("History: the field holds its drawing while another tab is shown, and a ret
   });
   await page.goto(`/organisms/${data.organism}?tab=history`);
   const field = page.locator(".lineage-field__box");
-  await expect(field).toHaveAttribute("data-mode", /webgl2|canvas2d/, { timeout: 30_000 });
+  await expect(field).toHaveAttribute("data-mode", "canvas2d", { timeout: 30_000 });
   const painted = () => page.evaluate(() => (window as unknown as { painted: number }).painted);
   // Drawn whole: painted, and the count no longer grows for three seconds.
   let before = -1;

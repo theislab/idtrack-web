@@ -320,36 +320,6 @@ test("a lost WebGL context is built again when it comes back; where it does not,
   await context.close();
 });
 
-test("the History tab's lineage field: a lost WebGL context is built again when it comes back", async ({
-  browser,
-}, info) => {
-  test.skip(isPhone(info), "the same on every window");
-  test.setTimeout(240_000);
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
-  const page = await context.newPage();
-  await pretendGpu(page);
-  await page.goto(`/organisms/${data.organism}?tab=history`);
-  const field = page.locator(".lineage-field__canvas").first();
-  await expect(field).toBeVisible({ timeout: 90_000 });
-  await page.waitForTimeout(4000);
-  const shot = async () => (await field.screenshot()).length;
-  const before = await shot();
-  const lost = await page.evaluate(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>(".lineage-field__canvas");
-    const gl = canvas?.getContext("webgl2");
-    if (!gl) return false;
-    const lose = gl.getExtension("WEBGL_lose_context");
-    lose?.loseContext();
-    setTimeout(() => lose?.restoreContext(), 500);
-    return true;
-  });
-  test.skip(!lost, "the field draws without WebGL here");
-  await page.waitForTimeout(4000);
-  // The field is drawn again: as much in it as before (a blank canvas compresses to far fewer bytes).
-  expect(await shot()).toBeGreaterThan(before * 0.8);
-  await context.close();
-});
-
 /** The failures, in words, of the hero at one window: a text box of the words or the caption over the picture's ink
  *  (the same pixels with the canvas and without it), a label of the picture past the window, the hero taller than the
  *  window (where its words fit), and a caption that describes a picture not drawn. */
