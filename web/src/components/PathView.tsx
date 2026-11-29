@@ -69,7 +69,7 @@ import { Pen } from "./figure/Pen";
 import { penRole, usePen } from "./figure/usePen";
 import { isEvent, type Glyph } from "./figure/glyph";
 import { FigureLegend, type LegendEntry } from "./figure/Legend";
-import { middleCut, placeLabels, placeYears, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
+import { middleCut, placeYears, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { assemblyBands, bandRange, scaleOf, shortNames, type Band } from "./figure/releases";
 import { useDismiss, useHover } from "./figure/roving";

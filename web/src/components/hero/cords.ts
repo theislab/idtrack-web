@@ -218,6 +218,10 @@ export interface CordsOptions {
   changed?: () => void;
   /** Told the cords drawn (indices into the model) and the lay's releases a turn, each time they change. */
   drawn?: (drawn: CordsDrawn) => void;
+  /** Told each time the still has finished a drawing (the picture menu's thumbnail waits for it). */
+  painted?: () => void;
+  /** The still on a 2D canvas whatever the page's graphics (a thumbnail: never a second WebGL context). */
+  still?: boolean;
 }
 
 /** The cords drawn (indices into the model) and the lay's releases a turn. */
@@ -668,6 +672,16 @@ export function createCords(
 ): CordsView {
   const labels = createLabels(layer, model, options.names);
   const state = cordsState(model, labels, options);
+  if (options.still) {
+    const view = createStill(canvas, model, state, labels, options.painted);
+    return {
+      ...view,
+      destroy() {
+        view.destroy();
+        labels.remove();
+      },
+    };
+  }
   const host = hostPicture<CordsPlace>(
     canvas,
     {
@@ -680,7 +694,7 @@ export function createCords(
         };
       },
     },
-    (target) => createStill(target, model, state, labels),
+    (target) => createStill(target, model, state, labels, options.painted),
     options.stepped,
     options.changed,
   );
@@ -1245,7 +1259,13 @@ function stillShadows(geometry: CordsGeometry, look: Look, size: { w: number; h:
 
 /** The still cords on a 2D canvas: the marks at rest (the wave at t = 0), drawn once (in slices of about 6 ms a frame),
  *  over their shadows in the light theme; the cord nearest the pointer named, as on the moving cords. */
-function createStill(canvas: HTMLCanvasElement, model: Cords, state: CordsState, labels: Labels): CordsView {
+function createStill(
+  canvas: HTMLCanvasElement,
+  model: Cords,
+  state: CordsState,
+  labels: Labels,
+  done: () => void = () => undefined,
+): CordsView {
   const context = stillContext(canvas);
   let job = 0;
   let painted = 0;
@@ -1290,7 +1310,10 @@ function createStill(canvas: HTMLCanvasElement, model: Cords, state: CordsState,
         for (; i < end; i++) queue[i]?.(context);
       }
       if (i < queue.length) job = requestAnimationFrame(slice);
-      else painted++;
+      else {
+        painted++;
+        done();
+      }
     };
     job = requestAnimationFrame(slice);
   };

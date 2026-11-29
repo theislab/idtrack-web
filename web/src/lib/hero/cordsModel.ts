@@ -256,6 +256,9 @@ export function cordOf(r: ConversionResult, first: number, last: number): Cord {
 
 /** The `most` most convoluted answers of a showcase as cords over the graph's releases (`span`: its first and last
  *  release and the first release of each later assembly), most convoluted first. */
+/** The most journeys the cords hang (the home's picture and the picture menu's thumbnail of it). */
+export const JOURNEYS = 18;
+
 export function cordsOf(
   showcase: ShowcaseResponse,
   most: number,

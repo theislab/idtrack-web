@@ -135,6 +135,48 @@ test("the home's caption keeps its request: where its one line would wrap, the j
   }
 });
 
+test("in forced colours of a dark scheme the pictures take the system's colours, not the dark theme's own", async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith("desktop-light"), "the scheme is set here");
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark", reducedMotion: "reduce" });
+  for (const picture of ["lineages", "rings"] as const) {
+    await page.goto("/privacy");
+    await page.evaluate((p) => {
+      if (p === "lineages") window.localStorage.removeItem("idtrack-hero");
+      else window.localStorage.setItem("idtrack-hero", p);
+    }, picture);
+    await page.goto(`/?organism=${data.organism}`);
+    const field = page.locator(".hero2__field");
+    await expect(field).toHaveAttribute("data-picture", picture);
+    await expect.poll(async () => field.getAttribute("data-frames"), { timeout: 60_000 }).toMatch(/^[1-9]/);
+    test.skip((await field.getAttribute("data-mode")) !== "canvas2d", "the pixels are read from a 2D still");
+    // Every inked pixel is the system's text colour laid on its ground, or its grey text (a thread of the context, the
+    // rings' retirements): none of the dark theme's indigo ramp or silver.
+    const seen = await field.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const probe = document.body.appendChild(document.createElement("span"));
+      probe.style.color = "GrayText";
+      const grey = getComputedStyle(probe).color.match(/\d+/g)?.map(Number);
+      probe.remove();
+      const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+      let inked = 0;
+      let coloured = 0;
+      let greyText = 0;
+      for (let i = 0; i < data.length; i += 16) {
+        if ((data[i + 3] ?? 0) < 30) continue;
+        inked++;
+        const rgb = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
+        if (grey && rgb.every((v, k) => Math.abs(v - (grey[k] ?? 0)) < 24)) greyText++;
+        else if (Math.max(...rgb) - Math.min(...rgb) > 24) coloured++;
+      }
+      return { inked, coloured, greyText };
+    });
+    expect(seen.inked, picture).toBeGreaterThan(1000);
+    expect(seen.coloured / seen.inked, `${picture}: pixels of a colour of the site`).toBeLessThan(0.01);
+    if (picture === "rings") expect(seen.greyText, "the rings' retirements in the grey text").toBeGreaterThan(0);
+  }
+});
+
 test("the home's picture menu offers three pictures and keeps the choice", async ({ page }) => {
   // The home of the graph under test (a server of several graphs shows the first by default).
   await page.goto(`/?organism=${data.organism}`);

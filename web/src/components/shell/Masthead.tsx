@@ -6,11 +6,13 @@
 // palette (⌘K / Ctrl K) and the theme. Glass over the page. Its lower hairline is where the site answers a press: while
 // the page waits (lib/pending.ts) the pen travels it across the content column. Where the row cannot hold the sections
 // beside the whole tools, and on a phone, a menu button opens the sections in a drawer (with the home's pictures as a
-// row of sketches below 360 px); on a phone the organisms open as a sheet from the bottom, and the masthead slides back
+// row of its thumbnails below 360 px); on a phone the organisms open as a sheet from the bottom, and the masthead slides back
 // in when the page is scrolled up. Every link carries the organism in view.
 import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { announce } from "../../lib/announce";
+import type { GraphDescription } from "../../api/types";
 import { chooseHero, HERO_CHOICES, useHeroChoice } from "../../lib/hero/choice";
+import { useThumbnails } from "../../lib/hero/thumbnails";
 import { whenIdle } from "../../lib/idle";
 import { lazyPart } from "../../lib/lazyPart";
 import { PEN_PACE, WET_PX } from "../../lib/motion";
@@ -153,10 +155,20 @@ function OrganismChip() {
 const PICTURE_CLOSE_MS = 200;
 
 /** The home's picture in the phone's drawer (below 360 px, where the masthead has no room for its button): one row of
- *  the menu's sketches, each a button named by its picture and pressed for the picture shown; a press shows its
+ *  the menu's thumbnails, each a button named by its picture and pressed for the picture shown; a press shows its
  *  picture and closes the drawer soon after, so that the new picture is seen drawing. */
-function PictureChoice({ onChosen }: { onChosen: () => void }) {
+function PictureChoice({
+  onChosen,
+  description,
+  open,
+}: {
+  onChosen: () => void;
+  description: GraphDescription | null;
+  open: boolean;
+}) {
   const choice = useHeroChoice();
+  // The stills of the graph in view, as the menu's, drawn once the drawer is first opened.
+  const stills = useThumbnails(description, open);
   const id = useId();
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -178,7 +190,7 @@ function PictureChoice({ onChosen }: { onChosen: () => void }) {
               timer.current = window.setTimeout(onChosen, PICTURE_CLOSE_MS);
             }}
           >
-            <Sketch picture={c.value} />
+            <Sketch picture={c.value} still={stills[c.value]} />
             <span className="visually-hidden">{c.label}</span>
           </button>
         ))}
@@ -422,6 +434,8 @@ export function Masthead() {
         </nav>
         {page === "home" ? (
           <PictureChoice
+            description={current}
+            open={menu}
             onChosen={() => {
               setMenu(false);
             }}

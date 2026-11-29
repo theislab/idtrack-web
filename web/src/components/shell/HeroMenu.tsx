@@ -3,7 +3,7 @@
 // checked. A menu of radio items: the arrow keys, Home and End move; Enter or Space chooses; Escape closes and returns
 // the focus to the button; Tab closes. The button stands first in the masthead's tools, so that the tools after it keep
 // their places on every page; on a phone the menu spans the masthead's width inside its 16 px edges. Below 360 px the
-// choice is in the drawer of the sections instead (Masthead.tsx), the same sketches in a row.
+// choice is in the drawer of the sections instead (Masthead.tsx), the same thumbnails in a row.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { chooseHero, HERO_CHOICES, useHeroChoice, type HeroChoice } from "../../lib/hero/choice";
 import { THUMB, useThumbnails } from "../../lib/hero/thumbnails";

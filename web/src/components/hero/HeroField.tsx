@@ -29,6 +29,7 @@ import {
   cordsOf,
   cordsSentence,
   cordWords,
+  JOURNEYS,
   cordsRoom,
   convolutedAnswers,
   pathGenes,
@@ -91,8 +92,6 @@ import { createRings, ringLabels, ringsOf, ringsPlace, type RingsLayout, type Ri
 const WIDE_LIMIT = 4_000;
 const NARROW_LIMIT = 1_500;
 const SMALL = "(max-width: 719px), (max-height: 559px)";
-/** The journeys the cords draw. */
-const JOURNEYS = 18;
 /** How long a picture may be on its way before the caption says so. */
 const SAY_WAITING_MS = 1000;
 /** A phone's width: the caption says its claim and its key only. */

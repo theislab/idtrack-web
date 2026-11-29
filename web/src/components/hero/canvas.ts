@@ -58,11 +58,12 @@ function systemColour(name: string, fallback: Rgb): Rgb {
 }
 
 /** The inks of forced colours: every mark in the system's text colour (its kinds told apart by shape), a thread of
- *  the context in its grey text, on the system's ground (DIRECTION3, section 11). */
+ *  the context in its grey text, on the system's ground (DIRECTION3, section 11). Whatever the system's scheme, a
+ *  picture is drawn by the light theme's grammar (the text colour laid on the ground by density): the dark theme's
+ *  own ramp, glow and silver are colours of the site, which forced colours replace. */
 function forcedInks(fallback: Inks): Inks {
   const text = systemColour("CanvasText", fallback.ink);
   const ground = systemColour("Canvas", fallback.paper);
-  const luminance = 0.2126 * ground[0] + 0.7152 * ground[1] + 0.0722 * ground[2];
   return {
     ink: text,
     context: systemColour("GrayText", fallback.context),
@@ -72,7 +73,7 @@ function forcedInks(fallback: Inks): Inks {
     event: text,
     handoff: text,
     external: text,
-    dark: luminance < 0.5,
+    dark: false,
   };
 }
 
