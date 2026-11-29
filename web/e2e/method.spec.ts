@@ -11,6 +11,7 @@ import { BENCHMARKS, familyRows, judged, wrongPosition } from "../src/lib/benchm
 import { holdsStage, showcaseCase, STAGE_CASES, stageCase } from "../src/lib/method/cases";
 import { ACT_GAP_MS, ACTS, playable } from "../src/lib/method/play";
 import { apiQuery } from "../src/lib/home/links";
+import { organismName } from "../src/lib/organismNames";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { data, expectAccessible } from "./helpers";
 
@@ -214,6 +215,26 @@ test("Play runs only on a press, act after act, within 14 s by its own timing; a
   const fits = playable(await showcaseOf(page, data.organism)).length;
   await expect(page.getByRole("button", { name: "Play another answer" })).toHaveCount(fits > 1 ? 1 : 0);
   await expectAccessible(page);
+});
+
+test("where each act has its own case, Play plays every act and the line names the graph in view", async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith("desktop-light"), "the rule is the same at every size");
+  test.setTimeout(180_000);
+  for (const graph of await graphsOf(page)) {
+    if (playable(await showcaseOf(page, graph.organism)).length) continue;
+    await page.goto(`/method?organism=${graph.organism}`);
+    if (!(await drawsAnAnswer(page))) continue;
+    // The line names the graph in view, whichever graph an act's case is of.
+    const line = `The showcase of the ${organismName(graph.organism)} graph`;
+    await expect(page.locator(".play__own")).toContainText(line);
+    const transport = page.getByRole("group", { name: "Play the answer" });
+    await transport.getByRole("button", { name: "Play", exact: true }).click();
+    for (const act of ACTS.slice(1)) await expect(page).toHaveURL(new RegExp(`stage=${act}`), { timeout: 15_000 });
+    await expect(transport.getByRole("button", { name: "Play", exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".play__own")).toContainText(line);
+  }
 });
 
 test("under reduced motion Play reads Next act and each press shows the next act finished", async ({ page }) => {

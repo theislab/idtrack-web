@@ -98,7 +98,10 @@ function useAct(): [Stage, (act: Stage) => void] {
 interface Drawn {
   result: ConversionResult | null;
   query: CaseQuery | null;
+  /** The graph the drawn answer is of (another graph's for a documented case). */
   graph: GraphDescription | null;
+  /** The graph in view (the masthead's chip): the one whose showcase the play is chosen from. */
+  inView: GraphDescription | null;
   /** The showcase of the graph in view holds an answer that passes every act (the answers that do, the one shown). */
   played: { all: Played[]; at: number } | null;
   /** The act's own case is a documented case (another graph's, by its digest). */
@@ -117,7 +120,7 @@ function useDrawn(act: Stage, pick: number): Drawn {
   const digests = useMemo(() => new Map(organisms.map((o) => [o.organism, o.content_digest])), [organisms]);
   const own = useActCase(act, organism, data, digests, data !== null && all.length === 0);
   const graphOf = (o: string | undefined) => organisms.find((g) => g.organism === o) ?? null;
-  const base = { documented: false, failed: null, none: false };
+  const base = { documented: false, failed: null, none: false, inView: graphOf(organism ?? undefined) };
   if (showcase.state === "failed")
     return {
       ...base,
@@ -143,6 +146,7 @@ function useDrawn(act: Stage, pick: number): Drawn {
     result: own.result,
     query: own.query,
     graph: graphOf(own.query?.organism ?? organism),
+    inView: base.inView,
     played: null,
     documented: own.from === "documented",
     waiting: !own.none && !own.failed && !own.result,
@@ -168,16 +172,18 @@ function usePlay(
   choose: (act: Stage) => void,
   svgRef: RefObject<SVGSVGElement | null>,
   key: string | null,
+  ready: boolean,
 ) {
   const pen = usePen(svgRef, { key, start: "call" });
   const [state, setState] = useState<PlayState>(REST);
   const started = useRef(false);
-  // A play's act, drawn once its elements carry their roles (after React has drawn them).
+  // A play's act, drawn once its case stands drawn and its elements carry their roles (after React has drawn them):
+  // where each act has its own case, the next act's may still be on its way.
   useLayoutEffect(() => {
-    if (!state.playing || state.paused || state.drawing !== act || started.current) return;
+    if (!ready || !state.playing || state.paused || state.drawing !== act || started.current) return;
     started.current = true;
     pen.play();
-  }, [state, act, pen]);
+  }, [state, act, pen, ready]);
   // The draw has ended (or there was nothing to draw): the next act after the pause, or the end.
   useEffect(() => {
     if (!state.playing || state.paused || !started.current || pen.state !== "idle") return;
@@ -286,13 +292,19 @@ function StagePlateView({
   const request = drawn.documented && query ? `GET ${apiAddress(query)}` : `GET /api/v1/organisms/${organism}/showcase`;
   // Each claim holds one line at a phone's width, so the signature line keeps its height as the answer comes.
   const claim =
-    drawn.played && result
-      ? `${result.query_id}, played in five acts`
-      : drawn.waiting
-        ? "A real answer, played in five acts"
-        : drawn.none
-          ? "Nothing to play at this act"
-          : "Each act on its own case";
+    drawn.played && result ? (
+      `${result.query_id}, played in five acts`
+    ) : drawn.waiting ? (
+      "A real answer, played in five acts"
+    ) : drawn.none ? (
+      "Nothing to play at this act"
+    ) : drawn.documented ? (
+      <>
+        This act on a case of the <em>{organismName(organism)}</em> graph
+      </>
+    ) : (
+      "Each act on its own case"
+    );
   const more = drawn.played ? (
     <>
       The answer played is, {PLAY_RULE};{" "}
@@ -302,9 +314,12 @@ function StagePlateView({
   ) : (
     <>
       Each act&apos;s case is, {CASE_RULES[act]}
-      {drawn.documented
-        ? `; this graph's showcase holds none, so IDTrack's documented case from the ${organismName(organism)} graph`
-        : ""}
+      {drawn.documented ? (
+        <>
+          ; the showcase of the <em>{organismName(drawn.inView?.organism ?? "")}</em> graph holds none, so
+          IDTrack&apos;s documented case from the <em>{organismName(organism)}</em> graph
+        </>
+      ) : null}
       .
     </>
   );
@@ -476,8 +491,12 @@ export function MethodStages() {
   const [pick, setPick] = useState(0);
   const drawn = useDrawn(act, pick);
   const svgRef = useRef<SVGSVGElement>(null);
-  const key = drawn.result ? `play|${drawn.graph?.organism ?? ""}|${drawn.result.query_id}` : null;
-  const play = usePlay(act, choose, svgRef, key);
+  // What a play plays: the answer played of the graph in view, or (where each act has its own case) the graph in
+  // view's acts together, so that the play goes on from act to act while each act's case changes.
+  const key = drawn.inView
+    ? `play|${drawn.inView.organism}|${drawn.played ? (drawn.result?.query_id ?? "") : "each act"}`
+    : null;
+  const play = usePlay(act, choose, svgRef, key, !drawn.waiting);
   const panelId = `${useId().replace(/:/g, "")}-act`;
   // "Play another answer" plays the next answer that fits the rule at once (it is a press).
   const asked = useRef(pick);
@@ -509,9 +528,9 @@ export function MethodStages() {
             }}
             onStep={choose}
           />
-          {drawn.played === null && drawn.graph && !drawn.none ? (
+          {drawn.played === null && drawn.graph && drawn.inView && !drawn.none ? (
             <p className="play__own">
-              The showcase of the <em>{organismName(drawn.graph.organism)}</em> graph holds no answer that passes every
+              The showcase of the <em>{organismName(drawn.inView.organism)}</em> graph holds no answer that passes every
               act: each act is drawn on its own case.
             </p>
           ) : null}
