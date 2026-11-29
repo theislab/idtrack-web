@@ -18,6 +18,7 @@ import {
   type RateDot,
 } from "../../lib/benchmarks";
 import { groupedInteger } from "../../lib/numbers";
+import { organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
 import { useSiteOrder } from "../../lib/siteOrder";
 import { useInView } from "../../lib/useInView";
@@ -245,10 +246,15 @@ export function Rates() {
     };
   };
   const word = organismWord(inView);
+  // The organism in view where the benchmarks did not measure it: said, beside the one drawn in its place.
+  const unmeasured = current && !BENCHMARK_ORGANISMS.includes(current.organism) ? current.organism : null;
+  const apart = unmeasured
+    ? ` (the benchmarks did not measure the ${organismWord(unmeasured)}, ${organismName(unmeasured)})`
+    : "";
   return (
     <div className="rates-section">
       <Plate
-        claim={`Each family's wrong share in five organisms, the ${word} in ink`}
+        claim={`Each family's wrong share in five organisms, the ${word} in ink${apart}`}
         request={`idtrack-reproducibility ${BENCHMARKS.commit.slice(0, 7)}: results/index.tsv`}
         keyExtra={<RatesKey />}
         summary={`Each family's wrong share of the lines judged, on one logarithmic axis, in the ${String(order.length)} organisms the benchmarks asked; the ${word}'s rate and judged share in the columns.`}

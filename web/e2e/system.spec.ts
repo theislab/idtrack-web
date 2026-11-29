@@ -43,14 +43,16 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
     "explore, the graphs",
     "/organisms?tab=graphs",
     async (page) => {
-      await expect(page.locator(".arows svg")).toBeVisible();
+      // The five graphs as five fields on one axis (explore's plate): its release rule drawn.
+      await expect(page.locator(".gfield__axis")).toBeVisible();
     },
   ],
   [
     "organism",
     `/organisms/${data.organism}`,
     async (page) => {
-      await expect(page.locator(".astrip svg").first()).toBeVisible();
+      // The organism's strip (the engraved still and its bands).
+      await expect(page.locator(".ostrip__bands").first()).toBeVisible();
     },
   ],
   [

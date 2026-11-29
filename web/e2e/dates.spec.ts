@@ -2,7 +2,7 @@
 // (`GET /api/v1/releases`, read here), the number stays the datum, a typed year offers its releases and sends nothing
 // until one is pressed, and with the dates unread every page works and writes numbers alone.
 import { expect, test, type Page } from "@playwright/test";
-import { convertUrl, data, expectAccessible, shot, waitForResult, withoutPreload } from "./helpers";
+import { apiConvertUrl, convertUrl, data, expectAccessible, shot, waitForResult, withoutPreload } from "./helpers";
 
 interface ReleaseDate {
   release: number;
@@ -34,11 +34,11 @@ test("an answer writes the api's dates of its two releases once, in its anatomy;
   const { words } = await datesOf(page);
   await page.goto(convertUrl(data.long));
   await waitForResult(page);
-  const result = (await (
-    await page.request.get(
-      `/api/v1/organisms/${data.organism}/convert?identifier=${data.long.identifier}&to_release=${String(data.long.to)}`,
-    )
-  ).json()) as { from_release: number; to_release: number };
+  // The conversion the page asked (each graph's test data name their own options: a target release, a database).
+  const result = (await (await page.request.get(apiConvertUrl(data.long))).json()) as {
+    from_release: number;
+    to_release: number;
+  };
   // The head: the numbers alone, as before (nothing new at first sight).
   const arrow = page.locator(".answer__arrow-text");
   await expect(arrow).not.toContainText(words(result.to_release));

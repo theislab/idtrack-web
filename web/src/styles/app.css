@@ -163,8 +163,10 @@ h4,
   font-weight: var(--weight-strong);
 }
 
+/* The browser's bold (700) is no weight of the site's three: what it would set bold takes the strong weight. */
 strong,
-b {
+b,
+th {
   font-weight: var(--weight-strong);
 }
 

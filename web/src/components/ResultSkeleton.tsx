@@ -14,12 +14,15 @@ export function ResultSkeleton({
   description,
   identifier = null,
   asked = null,
+  edit = null,
 }: {
   description: GraphDescription;
   /** The identifier asked (the verdict's query, drawn where the verdict will draw it). */
   identifier?: string | null;
-  /** The settings it was asked with and Edit, as under the verdict's query. */
+  /** The settings it was asked with, as under the verdict's query. */
   asked?: ReactNode;
+  /** Edit, the first of the verdict's quiet actions: the form unfolds while the conversion is on its way too. */
+  edit?: ReactNode;
 }) {
   // While the answer is computed, the organism's databases are asked (held for the session): the answer's symbols and
   // evidence need them, and so do not wait for a second round trip after it comes.
@@ -44,6 +47,7 @@ export function ResultSkeleton({
                 </span>
               </p>
               {asked}
+              {edit}
             </div>
             <Skeleton width="12%" height={2} />
             <Skeleton width="38%" height={36} />

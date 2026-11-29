@@ -657,7 +657,7 @@ test.describe("the masthead's tools", () => {
       ["download", /^Download a list's table/],
       ["picture", /^Home page picture: /],
       ["examples", /^Convert an identifier/],
-      ["accuracy pig", /^Accuracy for one organism.*in Sus scrofa/],
+      ["accuracy pig", /^Accuracy: each benchmark family whole.*in Sus scrofa/],
     ];
     for (const [query, label] of found) {
       await field.fill(query);

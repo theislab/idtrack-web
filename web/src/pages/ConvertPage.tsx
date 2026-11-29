@@ -385,7 +385,7 @@ function ConvertForOrganism({
               }}
             />
             {shown.stale ? null : (
-              <ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} />
+              <ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} edit={edit} />
             )}
           </>
         ) : null}
@@ -407,7 +407,7 @@ function ConvertForOrganism({
           />
         ) : null}
         {result.state === "done" && query && !tour.settled ? (
-          <ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} />
+          <ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} edit={edit} />
         ) : null}
         {shown.answer && (shown.stale || (query && tour.settled)) ? (
           <ShownAnswerView
@@ -418,7 +418,9 @@ function ConvertForOrganism({
             tour={tourLine}
             description={description}
             linkedGraph={linkedGraph}
-            skeleton={<ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} />}
+            skeleton={
+              <ResultSkeleton description={description} identifier={parameters.identifier} asked={asked} edit={edit} />
+            }
           />
         ) : null}
       </section>
