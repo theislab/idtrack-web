@@ -6,7 +6,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
-import { answerText, conversionOf } from "../src/components/api/answerLines";
+import { answerText, claimOf, conversionOf } from "../src/components/api/answerLines";
 import { DrawnAnswer } from "../src/components/api/DrawnAnswer";
 import { journeySteps } from "../src/lib/path/steps";
 import { ORGANISMS, recorded, showcaseAnswers } from "./fixtures";
@@ -109,49 +109,68 @@ describe("the drawn answer", () => {
   it("marks exactly a knot's lines from the keyboard, says which, and clears with Escape", () => {
     const { container } = drawn();
     const text = answerText(a.raw, a.result);
-    const sketch = container.querySelector<HTMLElement>(".drawn__sketch");
-    if (!sketch || !text) throw new Error("no sketch");
-    expect(sketch.tabIndex).toBe(0);
-    act(() => {
-      sketch.focus();
-    });
+    // The drawing is one tab stop; its arrow keys go along the walk.
+    const drawing = container.querySelector<SVGSVGElement>(".drawn__figure svg.pd");
+    if (!drawing || !text) throw new Error("no drawing");
+    expect(drawing.getAttribute("tabindex")).toBe("0");
     const lines = () => [...container.querySelectorAll("[data-marked]")].filter((e) => e.matches(".drawn__line"));
-    const knotOf = () => container.querySelector(".pd-knot[data-marked]")?.getAttribute("data-steps")?.split(" ");
     const range = (k: number) => text.knots.find((r) => r.knot === k);
-    expect(knotOf()).toContain("0");
-    expect(lines().length).toBe((range(0)?.last ?? 0) - (range(0)?.first ?? 0) + 1);
+    act(() => {
+      drawing.focus();
+    });
+    // Along the walk to the first knot that holds a step of the path (the mark of the release read holds none where
+    // the walk has no entry step): its lines are marked and brought into the text's view.
+    const knots = [...container.querySelectorAll(".pd-knot")];
+    const at = knots.findIndex((k) => (k.getAttribute("data-step") ?? "") !== "");
+    expect(at).toBeGreaterThanOrEqual(0);
+    fireEvent.keyDown(drawing, { key: "Home" });
     const before = scrolled.length;
-    fireEvent.keyDown(sketch, { key: "ArrowRight" });
-    expect(knotOf()).toContain("1");
-    // The step's lines are brought into the text's view.
-    expect(scrolled.length).toBe(before + 1);
-    const r1 = range(1);
+    for (let i = 0; i < at; i++) fireEvent.keyDown(drawing, { key: "ArrowRight" });
+    const step = Number(knots[at]?.getAttribute("data-step"));
+    const r = range(step);
+    if (at > 0) expect(scrolled.length).toBeGreaterThan(before);
     expect(lines().map((l) => Number(l.getAttribute("data-line")))).toEqual(
-      Array.from({ length: (r1?.last ?? 0) - (r1?.first ?? 0) + 1 }, (_, i) => (r1?.first ?? 0) + i),
+      Array.from({ length: (r?.last ?? 0) - (r?.first ?? 0) + 1 }, (_, i) => (r?.first ?? 0) + i),
     );
     expect(container.querySelector(".drawn__note")?.textContent).toContain(
-      `Step 2 of ${String(journeySteps(a.result).length)}`,
+      `Step ${String(step + 1)} of ${String(journeySteps(a.result).length)}`,
     );
     expect(container.querySelector(".drawn__note")?.textContent).toContain(
-      `lines ${String((r1?.first ?? 0) + 1)} to ${String((r1?.last ?? 0) + 1)}`,
+      `lines ${String((r?.first ?? 0) + 1)} to ${String((r?.last ?? 0) + 1)}`,
     );
-    fireEvent.keyDown(sketch, { key: "End" });
-    expect(knotOf()).toContain(String(journeySteps(a.result).length - 1));
-    fireEvent.keyDown(sketch, { key: "Escape" });
-    expect(knotOf()).toBeUndefined();
+    fireEvent.keyDown(drawing, { key: "Escape" });
     expect(lines()).toEqual([]);
   });
 
-  it("lights a step's knot when its lines are pointed at", () => {
+  it("rings a step's knot when its lines are pointed at, and only then", () => {
     const { container } = drawn();
     const text = answerText(a.raw, a.result);
     const k = text?.knots[1];
     if (!k) throw new Error("no second knot");
+    expect(container.querySelectorAll(".pd-ring")).toHaveLength(0);
     const line = container.querySelector(`.drawn__line[data-line="${String(k.first + 1)}"]`);
     if (!line) throw new Error("no line");
     fireEvent.pointerDown(line);
-    const marked = container.querySelector(".pd-knot[data-marked]")?.getAttribute("data-steps") ?? "";
-    expect(marked.split(" ")).toContain(String(k.knot));
+    expect(container.querySelectorAll(".pd-ring")).toHaveLength(1);
+  });
+
+  it("before the request is sent, draws the recorded answer alone, still, in the context's ink", () => {
+    const { container } = render(
+      <DrawnAnswer raw={null} result={a.result} request="GET /x?explain=true" penKey="still" what="JSON" />,
+    );
+    expect(container.querySelector(".drawn__json")).toBeNull();
+    expect(container.querySelector("svg.pd")?.classList.contains("pd--context")).toBe(true);
+    expect(container.querySelector("svg.pd")?.getAttribute("tabindex")).toBeNull();
+    expect(container.querySelector("figcaption")?.textContent).toContain("Its answer, drawn");
+  });
+
+  it("says, on a tie, which of the tied best paths it draws", () => {
+    const tie = answers().find((x) => x.result.tie && x.result.candidates.filter((c) => c.best).length > 1);
+    if (!tie) throw new Error("no tie among the answers");
+    const n = tie.result.candidates.filter((c) => c.best).length;
+    expect(claimOf(tie.result, true)).toContain(`the first of ${String(n)} tied best paths`);
+    const single = answers().find((x) => !x.result.tie);
+    if (single) expect(claimOf(single.result, true)).toContain("its best path");
   });
 
   it("is set in a plate that signs the request it was drawn from", () => {

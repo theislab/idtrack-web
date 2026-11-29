@@ -135,12 +135,9 @@
   font-weight: var(--weight-strong);
 }
 
-/* An entry of the contents' first level that is a link (Recipes): its words start where its siblings' do, after
-   their chevron (its width and gap). */
-.api-toc__link--top {
+/* The links inside a group of the contents start where the group's name does, after its chevron. */
+.api-toc__group > .api-toc__link {
   padding-left: calc(2 * var(--space-2) + 6px);
-  font-weight: var(--weight-medium);
-  color: var(--ink-1);
 }
 
 /* A group's name over its links where the group is flat (in the bar, itself a fold). */
@@ -195,15 +192,21 @@
   }
 }
 
-/* The conventions: each one line that opens to its rules. */
+/* The conventions: five headed parts, one under another (the row of Using the API is the one fold). */
 .api-conventions {
   display: grid;
-  border-top: 1px solid var(--line);
+  gap: var(--space-6);
 }
 
-.api-convention .expandable__body {
+.api-convention {
   display: grid;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+/* A headed part inside an opened row (a convention, the annotated answer, a recipe's steps): a panel's title. */
+.api-part__title {
+  margin: 0;
 }
 
 .api-convention .api-timing {
@@ -256,9 +259,9 @@
   font-size: var(--text-sm);
 }
 
-/* The bounds: each a line (its name, its value, a quiet tag where it is an allowance this server does not apply)
-   that opens to its meaning. Two columns where there is room, filled top to bottom. Nothing is struck through: a
-   value is the server's configuration, stated as it is. */
+/* The bounds: each its name, its value, a quiet tag where it is an allowance this server does not apply, and its
+   meaning under them. Two columns where there is room, filled top to bottom. Nothing is struck through: a value is the
+   server's configuration, stated as it is. */
 .api-bounds {
   margin: 0;
   padding: 0;
@@ -271,23 +274,16 @@
   font-size: var(--text-sm);
 }
 
-.api-bounds__row summary {
+.api-bounds__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px var(--space-3);
-  padding: var(--space-2) 0;
-  cursor: pointer;
-  list-style: none;
-  position: relative;
-  padding-left: var(--space-4);
+  margin: 0;
+  padding: var(--space-2) 0 var(--space-1);
 }
 
-.api-bounds__row summary::-webkit-details-marker {
-  display: none;
-}
-
-.api-bounds__row summary > .mono:first-child {
+.api-bounds__head > .mono:first-child {
   font-weight: var(--weight-strong);
   white-space: nowrap;
 }
@@ -307,28 +303,11 @@
   color: var(--ink-3);
   line-height: 1.45;
   max-width: var(--measure);
-  padding-left: var(--space-4);
 }
 
 .api-bounds__state {
   color: var(--ink-3);
   font-style: italic;
-}
-
-.api-bounds__row summary::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: calc(var(--space-2) + 0.4em);
-  width: 5px;
-  height: 5px;
-  border-right: 1.5px solid var(--ink-3);
-  border-bottom: 1.5px solid var(--ink-3);
-  transform: rotate(-45deg);
-}
-
-.api-bounds__row details[open] summary::before {
-  transform: rotate(45deg);
 }
 
 .api-timing {
@@ -382,21 +361,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.api-rules .api-rule > summary::before {
-  top: 0.6em;
-}
-
-.api-rules .api-rule > p {
-  margin-top: var(--space-1);
-}
-
 .api-rules strong {
   color: var(--ink-1);
   font-weight: var(--weight-strong);
 }
 
 /* The endpoints of a group: a list of rows, each one line of its method and path (and its counts beside them on a
-   wide screen) over its summary; a press anywhere on the row opens it to its tabs. */
+   wide screen) over its summary; a press anywhere on the row opens it to its reference, flat. */
 .endpoints {
   display: grid;
   border-top: 1px solid var(--line);
@@ -412,10 +383,10 @@
 .endpoint__row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "title counts anchor"
-    "summary summary summary";
+    "title counts"
+    "summary summary";
   align-items: center;
   column-gap: var(--space-3);
   padding: var(--space-2) 0 var(--space-3);
@@ -437,7 +408,7 @@
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-1) var(--space-2);
   min-height: 36px;
   padding: 0;
   border: 0;
@@ -461,21 +432,6 @@
 .endpoint__toggle:focus-visible::after {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: calc(-1 * var(--focus-width));
-}
-
-.endpoint__chevron {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin: 0 2px;
-  border-right: 1.5px solid var(--ink-3);
-  border-bottom: 1.5px solid var(--ink-3);
-  transform: rotate(-45deg);
-  transition: transform var(--dur-2) var(--ease-out);
-}
-
-.endpoint--open .endpoint__chevron {
-  transform: rotate(45deg);
 }
 
 /* A method is a tag of text (DESIGN.md, "Tidiness": a tag is never a box), in a column as wide as POST. */
@@ -516,30 +472,12 @@
   white-space: nowrap;
 }
 
-.endpoint__anchor {
-  grid-area: anchor;
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  min-height: 24px;
-  font-family: var(--font-mono);
-  color: var(--ink-3);
-  text-decoration: none;
-  padding: 0 var(--space-1);
-}
-
-.endpoint__anchor:hover {
-  color: var(--ink-1);
-}
-
-/* The summary, under the path and aligned with the method: one line while the row is folded, whole once it opens. */
+/* The summary, under the path and aligned with the method (after the fold's chevron): one line while the row is
+   folded, whole once it opens. */
 .endpoint__summary {
   grid-area: summary;
   margin: 0;
-  padding-left: calc(12px + var(--space-3));
+  padding-left: calc(6px + var(--space-2));
   font-size: var(--text-sm);
   color: var(--ink-2);
   line-height: 1.45;
@@ -556,18 +494,25 @@
   white-space: nowrap;
 }
 
+/* An opened endpoint: one flat reference, its parts headed one under another (About, Try it, Response, the recorded
+   answer), each a panel's title over a hairline. */
 .endpoint__body {
-  padding: 0 0 var(--space-6) calc(12px + var(--space-3));
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-2) 0 var(--space-7) calc(6px + var(--space-2));
   min-width: 0;
 }
 
-/* An endpoint's description: its first two lines, "More" opening the rest in place (the block's height moves). */
-.endpoint__about {
+.endpoint__part {
   display: grid;
-  justify-items: start;
-  gap: 2px;
-  overflow: clip;
-  overflow-clip-margin: 4px;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.endpoint__part-title {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
 }
 
 .endpoint__description {
@@ -575,41 +520,46 @@
   color: var(--ink-2);
   font-size: var(--text-sm);
   max-width: var(--measure);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
-.endpoint__description--whole {
-  display: block;
-  -webkit-line-clamp: unset;
-  line-clamp: none;
-}
-
-/* A description's fold is the site's chevron word (v2.css, `.caption-more__toggle`), on a line of its own. */
-.endpoint__more {
-  display: block;
-  margin-left: 0;
-  font-size: var(--text-sm);
 }
 
 .api-first__open {
-  min-height: 24px;
-  padding: 0;
+  margin-left: var(--space-2);
+}
+
+/* The choice of the language every request's code is written in: one menu, before the endpoints. */
+.api-language {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.code-language__list {
+  display: grid;
+  min-width: 10rem;
+}
+
+.code-language__choice {
+  min-height: 32px;
+  padding: 0 var(--space-3);
   border: 0;
   background: none;
   font: inherit;
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-align: left;
+  color: var(--ink-1);
   cursor: pointer;
 }
 
-.api-first__open:hover {
-  color: var(--ink-1);
+.code-language__choice[aria-pressed="true"] {
+  font-weight: var(--weight-strong);
+}
+
+@media (hover: hover) {
+  .code-language__choice:hover {
+    background: var(--surface-sunk);
+  }
 }
 
 /* The graph an example asks, where it is not the one in view: one quiet line above its code. */
@@ -631,144 +581,15 @@
   overflow: auto;
 }
 
-/* An endpoint's tabs: Try it, Parameters, Response, Examples. */
-.endpoint__tabs .tabs__tab {
-  min-height: 40px;
+/* Parameters: one table (the site's), each its name, type, where it goes, and its whole text with its default and
+   the values it takes. */
+.params th[scope="row"] {
+  white-space: nowrap;
+  font-weight: var(--weight-regular);
 }
 
-.endpoint__tabs .tabs__panel {
-  padding-top: var(--space-4);
-}
-
-.endpoint__spec,
-.endpoint__run {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  min-width: 0;
-  align-content: start;
-}
-
-/* Parameters: each a line (its name, type, whether required, where it goes, and its text's first sentence) that opens
-   to the rest of its text, its default and the values it takes. */
-.params {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-}
-
-.params__row {
-  border-bottom: 1px solid var(--line);
-}
-
-.params__fold > summary,
-.params__optional > summary,
-.params__plain {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-2) 0 var(--space-2) var(--space-4);
-  position: relative;
-}
-
-.params__fold > summary,
-.params__optional > summary {
-  cursor: pointer;
-  list-style: none;
-}
-
-.params__fold > summary::-webkit-details-marker,
-.params__optional > summary::-webkit-details-marker {
-  display: none;
-}
-
-/* The optional parameters, folded under their count below the required ones. */
-.params__optional > summary {
+.params td {
   font-size: var(--text-sm);
-  color: var(--ink-2);
-  border-top: 1px solid var(--line);
-}
-
-.params__optional > .params {
-  padding-left: var(--space-4);
-}
-
-/* The disclosure's mark: a small chevron in the ink scale, turned when open. */
-.params__fold > summary::before,
-.params__optional > summary::before,
-.answers-fold > summary::before,
-.api-rule > summary::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: calc(var(--space-2) + 0.45em);
-  width: 5px;
-  height: 5px;
-  border-right: 1.5px solid var(--ink-3);
-  border-bottom: 1.5px solid var(--ink-3);
-  transform: rotate(-45deg);
-  transition: transform 150ms var(--ease);
-}
-
-.params__fold[open] > summary::before,
-.params__optional[open] > summary::before,
-.answers-fold[open] > summary::before,
-.api-rule[open] > summary::before {
-  transform: rotate(45deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .params__fold > summary::before,
-  .params__optional > summary::before,
-  .answers-fold > summary::before,
-  .api-rule > summary::before {
-    transition: none;
-  }
-}
-
-/* Closed, a parameter's first sentence is one line (cut with an ellipsis); open, it is whole, the rest below it. */
-.params__first {
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-  line-height: 1.5;
-  max-width: var(--measure);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-  overflow: hidden;
-}
-
-.params__fold[open] .params__first,
-.params__plain .params__first {
-  display: block;
-  -webkit-line-clamp: unset;
-  line-clamp: none;
-}
-
-.params__fold > .params__text {
-  margin: 0 0 var(--space-3) var(--space-4);
-}
-
-.params__row:last-child {
-  border-bottom: 0;
-}
-
-.params__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px var(--space-3);
-}
-
-.params__head > .mono {
-  font-size: var(--text-sm);
-  font-size-adjust: none;
-}
-
-.params__type .mono {
-  font-size: var(--text-2xs);
-  font-size-adjust: none;
   color: var(--ink-2);
 }
 
@@ -777,65 +598,11 @@
   color: var(--ink-3);
 }
 
-.params__flag--required {
-  color: var(--ink-1);
-  font-weight: var(--weight-strong);
-}
-
-.params__in {
-  margin-left: auto;
-  font-size: var(--text-sm);
-  color: var(--ink-3);
-}
-
-.params__text {
-  margin: 3px 0 0;
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-  line-height: 1.55;
-  max-width: var(--measure);
-}
-
 .params__meta {
   display: block;
   color: var(--ink-3);
   font-size: var(--text-sm);
   margin-top: 2px;
-}
-
-/* Answers and their fields: one line (the success, the statuses of the refusals) that opens to each status's codes. */
-.answers-fold {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-}
-
-.answers-fold > summary {
-  position: relative;
-  padding: var(--space-2) 0 var(--space-2) var(--space-4);
-  cursor: pointer;
-  list-style: none;
-}
-
-.answers-fold > summary::-webkit-details-marker {
-  display: none;
-}
-
-.answers-fold__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
-  margin-right: var(--space-2);
-}
-
-.answers-fold__refusals {
-  color: var(--ink-3);
-}
-
-.answers-fold > .answers,
-.answers-fold > .answers__note {
-  margin: 0 0 var(--space-3) var(--space-4);
 }
 
 .answers {
@@ -866,7 +633,7 @@
   font-size: var(--text-sm);
 }
 
-/* The headers a status carries, each its name with the document's description on a hover card. */
+/* The headers a status carries, by name (what each says is written once, under Conventions, Headers). */
 .answers__headers {
   display: block;
   margin-top: 2px;
@@ -876,27 +643,6 @@
 
 .api-headers__item {
   white-space: nowrap;
-}
-
-.api-header__trigger {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-
-.api-header__trigger .mono {
-  font-size: var(--text-2xs);
-  font-size-adjust: none;
-}
-
-.api-header__trigger:hover {
-  color: var(--ink-1);
 }
 
 /* Conventions, Headers: each header, which answers carry it, and what it says. */
@@ -919,31 +665,17 @@
   color: var(--ink-3);
 }
 
-.schema__nested {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  margin-top: var(--space-2);
+/* A schema in the reference: its name and count, its description whole, its fields. */
+.schema {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.schema__nested > summary {
-  cursor: pointer;
-  padding: var(--space-2) var(--space-3);
+.schema__title {
+  margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
   color: var(--ink-2);
-  padding-left: calc(var(--space-3) + var(--space-4));
-}
-
-.schema__nested[open] > summary {
-  border-bottom: 1px solid var(--line);
-}
-
-.schema__nested--top {
-  background: var(--surface-sunk);
-}
-
-.schema__nested .schema {
-  padding: 0 var(--space-3) var(--space-3);
 }
 
 .schema__count {
@@ -956,7 +688,6 @@
 .schema__about {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) 0;
   font-size: var(--text-sm);
   color: var(--ink-3);
   max-width: var(--measure);
@@ -985,10 +716,6 @@
   color: var(--ink-3);
   text-transform: none;
   letter-spacing: 0;
-}
-
-.schema__nested .table-wrap {
-  margin: var(--space-2) var(--space-3) var(--space-3);
 }
 
 .schema__fields {
@@ -1031,63 +758,7 @@
   line-height: 1.55;
 }
 
-/* Code in four languages. */
-.code-tabs {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-sunk);
-  min-width: 0;
-}
-
-.code-tabs__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 var(--space-2);
-  border-bottom: 1px solid var(--line);
-  padding: 0 var(--space-1) 0 var(--space-2);
-}
-
-.code-tabs__list {
-  display: flex;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.code-tabs__tab {
-  position: relative;
-  font: inherit;
-  font-size: var(--text-2xs);
-  font-size-adjust: none;
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
-  background: none;
-  border: 0;
-  padding: 9px var(--space-2) 8px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.code-tabs__tab:hover {
-  color: var(--ink-1);
-}
-
-.code-tabs__tab[aria-selected="true"] {
-  color: var(--ink-1);
-}
-
-.code-tabs__tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  left: var(--space-2);
-  right: var(--space-2);
-  bottom: -1px;
-  height: 2px;
-  background: var(--ink-1);
-}
-
+/* A request's code and the recipes' programs: a sunk block, its language above it, its copy at its top right. */
 .code-block__pre {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -1123,15 +794,9 @@
   right: 4px;
 }
 
-/* Code never breaks inside a word: a long line scrolls sideways in its own box (the page itself never does). */
-.code-tabs .code-block__pre {
-  white-space: pre;
-  overflow-wrap: normal;
-  overflow-x: auto;
-}
-
 /* The console. */
 .tryit {
+  min-width: 0;
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
@@ -1394,39 +1059,6 @@
   font-weight: var(--weight-medium);
 }
 
-/* A rule of reading an answer: its lead, which opens to the whole rule. */
-.api-rule > summary {
-  position: relative;
-  padding-left: var(--space-4);
-  cursor: pointer;
-  list-style: none;
-}
-
-.api-rule > summary::-webkit-details-marker {
-  display: none;
-}
-
-.api-rule > summary::before {
-  top: 0.55em;
-}
-
-.api-rule > p {
-  margin: var(--space-1) 0 0 var(--space-4);
-  max-width: var(--measure);
-}
-
-/* The feature list's steps, one press from its one line. */
-.api-recipe__how {
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-}
-
-.api-recipe__how > .api-list {
-  margin: var(--space-2) 0 0 var(--space-4);
-  max-width: var(--measure);
-}
-
 /* Two choices as one control. */
 .segmented {
   display: inline-flex;
@@ -1475,18 +1107,6 @@
 }
 
 /* The error codes and the package. */
-.api-errors details > summary {
-  cursor: pointer;
-  color: var(--ink-1);
-  padding-left: var(--space-4);
-}
-
-.api-errors details > div {
-  margin-top: var(--space-1);
-  max-width: var(--measure);
-  color: var(--ink-2);
-}
-
 .api-errors td:nth-child(3) {
   white-space: nowrap;
 }
@@ -1529,10 +1149,6 @@
   .exchange__fact--wide {
     grid-column: 1 / -1;
   }
-
-  .params__in {
-    margin-left: 0;
-  }
 }
 
 .tryit__answer-title {
@@ -1542,20 +1158,70 @@
 }
 
 /* A curl line wraps in place (its address is long); copying takes it as written. */
-.code-tabs .code-block__pre--wrap {
+.code-block__pre--wrap {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-/* A first request, at the head of the reference: on the paper between two hairlines (no card), its words and its
-   button, the code one press away, then its answer as text and as drawn. */
+/* A first request, at the head of the reference: on the paper between two hairlines (no card). Its words and its
+   button in the column's left four of nine parts, its answer drawn in the right five, the answer's JSON under the
+   words beside the drawing, the whole answer one press away under both. One column below 900 px: the words, the
+   drawing, the JSON. */
 .api-first {
   display: grid;
-  gap: var(--space-3);
-  align-content: start;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  grid-template-areas:
+    "head plate"
+    "json plate"
+    "whole whole";
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-4) var(--grid-gap);
+  align-items: start;
   padding: var(--space-5) 0;
   border-block: 1px solid var(--line);
   min-width: 0;
+}
+
+.api-first:not(.api-first--drawn) {
+  grid-template-areas:
+    "head head"
+    "whole whole";
+  grid-template-rows: auto auto;
+}
+
+.api-first__head {
+  grid-area: head;
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+
+.api-first__json {
+  grid-area: json;
+  min-width: 0;
+}
+
+.api-first__plate {
+  grid-area: plate;
+  min-width: 0;
+}
+
+.api-first__whole {
+  grid-area: whole;
+}
+
+@media (max-width: 900px) {
+  .api-first,
+  .api-first:not(.api-first--drawn) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "plate"
+      "json"
+      "whole";
+    grid-template-rows: auto;
+  }
 }
 
 .api-first__title {
@@ -1565,7 +1231,7 @@
   letter-spacing: -0.01em;
 }
 
-.api-first > .api-card__text {
+.api-first__head > .api-card__text {
   max-width: var(--measure);
 }
 
@@ -1598,11 +1264,6 @@
   color: var(--ink-1);
 }
 
-.api-first__code {
-  display: grid;
-  min-width: 0;
-}
-
 /* A button that is asking keeps its place and its focus; a press does nothing until the answer comes. */
 .api-page .button[aria-disabled="true"] {
   cursor: progress;
@@ -1633,11 +1294,6 @@
 
 .api-reading__figure {
   border-top: 1px solid var(--line);
-}
-
-.api-reading__query {
-  font-size: var(--text-sm);
-  color: var(--ink-3);
 }
 
 .api-annotated {
@@ -1810,7 +1466,7 @@
     text-overflow: clip;
   }
 
-  /* On a phone the first request's two buttons are a thumb's width each, one above the other. */
+  /* On a phone the first request's button is a thumb's width. */
   .api-first__run {
     flex-direction: column;
     align-items: stretch;
@@ -1879,98 +1535,12 @@
   }
 }
 
-/* A long value of the annotated answer: its first character, opening to the whole value as written. */
-.api-annotated__long {
-  display: inline;
-}
-
-.api-annotated__long > summary {
-  display: inline;
-  cursor: pointer;
-}
-
-.api-annotated__long[open] > .mono {
-  display: block;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-/* A wide screen: a parameter is one line (its head, then its first sentence cut to the room left); open, its text is
-   whole below its head. */
-@media (min-width: 1181px) {
-  .params__fold:not([open]) > summary,
-  .params__plain {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: baseline;
-    column-gap: var(--space-3);
-  }
-
-  .params__fold:not([open]) .params__first {
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    display: block;
-    overflow: hidden;
-  }
-}
-
 .api-rule__plain {
   margin: 0;
   padding-left: var(--space-4);
 }
 
-/* Every disclosure of the page wears the one chevron (no browser triangle). */
-.schema__nested > summary,
-.api-errors details > summary,
-.api-annotated__long > summary {
-  position: relative;
-  list-style: none;
-}
-
-.schema__nested > summary::-webkit-details-marker,
-.api-errors details > summary::-webkit-details-marker,
-.api-annotated__long > summary::-webkit-details-marker {
-  display: none;
-}
-
-.schema__nested > summary::before,
-.api-errors details > summary::before {
-  content: "";
-  position: absolute;
-  left: calc(var(--space-3) + 2px);
-  top: calc(var(--space-2) + 0.45em);
-  width: 5px;
-  height: 5px;
-  border-right: 1.5px solid var(--ink-3);
-  border-bottom: 1.5px solid var(--ink-3);
-  transform: rotate(-45deg);
-}
-
-.api-errors details > summary::before {
-  left: 2px;
-  top: 0.5em;
-}
-
-.schema__nested[open] > summary::before,
-.api-errors details[open] > summary::before {
-  transform: rotate(45deg);
-}
-
-/* Every control of the reference is at least 24 px each way (WCAG 2.2, 2.5.8), and a finger's height on a phone. */
-.schema__nested > summary,
-.answers-fold > summary,
-.params__fold > summary,
-.api-rule > summary,
-.api-bounds__row summary,
-.api-errors details > summary {
-  min-height: 24px;
-}
-
 @media (max-width: 640px) {
-  .endpoint__anchor {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
   .endpoint__body {
     padding-left: 0;
   }
@@ -1988,47 +1558,41 @@
   .api-recipes .code-block__pre {
     max-height: 18rem;
   }
-
-  .schema__nested > summary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: var(--space-1);
-    min-height: 44px;
-  }
 }
 
-/* The tabs of an endpoint and the recipes never widen the page. */
-.endpoint__tabs,
+/* The recipes never widen the page. */
 .api-recipes {
   min-width: 0;
 }
 
-/* ---- An answer as text and as drawn (components/api/DrawnAnswer.tsx): the JSON's first lines beside the best
-   path's sketch, set in a plate. A knot pointed at marks its step's lines with a bar of ink at their left; the
-   marked knot wears a ring of the accent, the others step back. The text's room is twelve lines; it scrolls. ---- */
-
-.drawn {
-  margin-top: var(--space-2);
-}
-
-.drawn__pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: var(--space-5) var(--space-6);
-  align-items: start;
-}
+/* ---- An answer as text and as drawn (components/api/DrawnAnswer.tsx): the JSON, its lines numbered in a gutter of
+   the context's ink, beside the best path drawn at the scale of a row, set in a plate. A knot pointed at marks its
+   step's lines with a bar of ink at their left. The text's room is twelve lines; it scrolls. ---- */
 
 .drawn__json {
   max-height: calc(12lh + 2 * var(--space-3));
   padding-left: 0;
   scroll-behavior: auto;
+  counter-reset: line;
 }
 
-/* Each line a block, its own room at the left for the bar: a step's lines marked carry it. */
+/* Each line a block: its number in the gutter (not part of the text a copy takes), then its own room for the bar. */
 .drawn__line {
   display: block;
-  padding-left: var(--space-3);
+  padding-left: var(--space-2);
+  counter-increment: line;
+}
+
+.drawn__line::before {
+  content: counter(line);
+  display: inline-block;
+  width: 4ch;
+  margin-right: var(--space-2);
+  padding-right: var(--space-1);
+  border-right: 1px solid var(--line);
+  text-align: right;
+  color: var(--thread-context);
+  user-select: none;
 }
 
 .drawn__line[data-marked] {
@@ -2036,62 +1600,27 @@
 }
 
 .drawn__figure {
+  position: relative;
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
 }
 
-.drawn__sketch {
-  position: relative;
-  width: 280px;
-  padding-bottom: var(--space-4);
-  border-radius: var(--radius);
-  cursor: crosshair;
-}
-
-.drawn__sketch:focus-visible {
-  outline: var(--focus-width) solid var(--focus-color);
-  outline-offset: var(--focus-offset);
-}
-
-.drawn__mark {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.drawn__ring {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: var(--thread-2);
-}
-
-/* While a step is marked, the other knots and the lanes step back to 45 %. */
-.drawn__pair--marking .pd-knot:not([data-marked]),
-.drawn__pair--marking .pd-thread,
-.drawn__pair--marking .pd-bridge {
-  opacity: 0.45;
-}
-
-.drawn__pair .pd-knot,
-.drawn__pair .pd-thread,
-.drawn__pair .pd-bridge {
-  transition: opacity var(--dur-1) var(--ease-out);
-}
-
-/* The sketch's two ends: its earliest and its latest release, under them. */
+/* The drawing's two ends: the release read and the release answered, each under its mark. */
 .drawn__ends {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  justify-content: space-between;
+  position: relative;
+  display: block;
+  height: 1lh;
   font-size: var(--text-2xs);
   color: var(--ink-3);
   line-height: 1;
+}
+
+.drawn__end {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 
 .drawn__note {
@@ -2104,66 +1633,19 @@
 @media (forced-colors: active) {
   .drawn__line[data-marked] {
     border-left: 2px solid CanvasText;
-    padding-left: calc(var(--space-3) - 2px);
+    padding-left: calc(var(--space-2) - 2px);
   }
-
-  .drawn__ring {
-    stroke: Highlight;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .drawn__pair .pd-knot,
-  .drawn__pair .pd-thread,
-  .drawn__pair .pd-bridge {
-    transition: none;
-  }
-}
-
-/* On a phone the picture comes first, the text under it at the full width. */
-@media (max-width: 720px) {
-  .drawn__pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .drawn__figure {
-    order: -1;
-  }
-}
-
-/* ---- An answer of this server in the convert endpoint's Response (components/api/AnswerSample.tsx) ------------ */
-
-.answer-sample {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-  min-width: 0;
-}
-
-.answer-sample .segmented {
-  justify-self: start;
 }
 
 /* The first request's whole answer, one press away: a row on the paper, its chevron at the column's edge. */
-.api-first__whole.schema__nested {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  margin-top: 0;
+.api-first__whole > summary {
+  min-height: 24px;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
 }
 
-.api-first__whole.schema__nested > summary {
-  padding-left: var(--space-5);
-}
-
-.api-first__whole.schema__nested > summary::before {
-  left: 2px;
-}
-
-.api-first__whole.schema__nested[open] > summary {
-  border-bottom: 0;
+.api-first__whole[open] > summary {
+  margin-bottom: var(--space-3);
 }
 
 /* A quiet button of the page is a word on the paper, never a box, even at rest with a transparent frame (the frame's

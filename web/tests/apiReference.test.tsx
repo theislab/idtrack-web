@@ -1,28 +1,22 @@
 // @vitest-environment jsdom
-// The API page's reference, read from the OpenAPI document: a schema's description stands whole where its part is
-// opened, every paragraph and no fold of its own; a phone opens an endpoint's Response with the fields folded; the
-// console never sends two parameters the document gives alone; an example asking another graph than the one in view
-// says which.
+// The API page's reference, read from the OpenAPI document: an endpoint's row opens to one flat reference (its parts
+// headed one under another, nothing in them folded again); a schema's description stands whole, every paragraph; the
+// schemas an answer holds are links to the page's Schemas; the console never sends two parameters the document gives
+// alone; an example asking another graph than the one in view says which.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { EndpointSection, SchemaAbout } from "../src/components/api/EndpointSection";
 import { exampleRequest, recordedRequest } from "../src/lib/apiExamples";
-import {
-  endpoints,
-  schemaDescription,
-  type Endpoint,
-  type EndpointTab,
-  type OpenApiDocument,
-} from "../src/lib/openapi";
+import { endpoints, schemaDescription, schemasOf, type Endpoint, type OpenApiDocument } from "../src/lib/openapi";
 
 const TEXT = readFileSync(join(import.meta.dirname, "..", "..", "api", "openapi.json"), "utf8");
 const DOCUMENT = JSON.parse(TEXT) as OpenApiDocument;
 const LIST = endpoints(DOCUMENT);
 const HELD = ["homo_sapiens", "mus_musculus"];
 
-function draw(endpoint: Endpoint, tab: EndpointTab, inView: string | null = null) {
+function draw(endpoint: Endpoint, inView: string | null = null) {
   return render(
     <EndpointSection
       document={DOCUMENT}
@@ -33,26 +27,17 @@ function draw(endpoint: Endpoint, tab: EndpointTab, inView: string | null = null
       organisms={HELD}
       open
       onToggle={() => undefined}
-      tab={tab}
-      onTab={() => undefined}
       raw={TEXT}
       inView={inView}
     />,
   );
 }
 
-/** Open every folded schema of the tab (each is made on its first opening), to the depth drawn. */
-function openAll(root: HTMLElement) {
-  for (let round = 0; round < 8; round++) {
-    const closed = [...root.querySelectorAll<HTMLDetailsElement>("details.schema__nested:not([open])")];
-    if (!closed.length) return;
-    for (const details of closed)
-      act(() => {
-        details.open = true;
-        details.dispatchEvent(new Event("toggle"));
-      });
-  }
-}
+const find = (operation: string): Endpoint => {
+  const found = LIST.find((e) => e.operationId === operation);
+  if (!found) throw new Error(`no endpoint ${operation}`);
+  return found;
+};
 
 /** The last sentence of a text. */
 function lastSentence(text: string): string {
@@ -62,10 +47,6 @@ function lastSentence(text: string): string {
 
 /** A text as the page writes it (the code spans' backticks are the page's code, not text). */
 const plain = (text: string) => text.replace(/`/g, "").replace(/\s+/g, " ");
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("a schema's description", () => {
   const many = Object.keys(DOCUMENT.components?.schemas ?? {}).filter(
@@ -85,53 +66,39 @@ describe("a schema's description", () => {
     }
   });
 
-  it("is the one an answer's fields show: the releases' Response holds its schema's whole description", () => {
-    const releases = LIST.find((e) => e.operationId === "list_releases");
-    if (!releases) throw new Error("no releases endpoint");
-    const { container } = draw(releases, "response");
-    openAll(container);
+  it("stands whole in an answer's fields, and the schemas the answer holds are links to the page's Schemas", () => {
+    const { container } = draw(find("list_releases"));
     const whole = schemaDescription(DOCUMENT, "ReleasesResponse");
     expect(whole.split("\n\n").length).toBeGreaterThan(1);
     expect(plain(container.textContent)).toContain(plain(lastSentence(whole)));
-    // The schema it holds (ReleaseDate), opened, is whole too.
-    expect(plain(container.textContent)).toContain(plain(lastSentence(schemaDescription(DOCUMENT, "ReleaseDate"))));
+    expect(container.querySelector('a[href="#schema-ReleaseDate"]')).not.toBeNull();
+  });
+
+  it("each schema an endpoint holds, at any depth, is one of the page's Schemas, once", () => {
+    const names = schemasOf(DOCUMENT, LIST);
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of ["ConversionResult", "Candidate", "BridgeCheck", "ReleaseDate", "SourceInference"])
+      expect(names).toContain(name);
   });
 });
 
-describe("an endpoint on a phone", () => {
-  const convert = LIST.find((e) => e.operationId === "convert");
-  if (!convert) throw new Error("no convert endpoint");
-  const phone = (matches: boolean) => {
-    vi.stubGlobal(
-      "matchMedia",
-      (query: string) =>
-        ({
-          matches: matches && query === "(max-width: 640px)",
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
-  };
-
-  it("opens Response with the fields of its answer folded; a wide screen opens them", () => {
-    phone(true);
-    const narrow = draw(convert, "response");
-    const fields = (root: HTMLElement) =>
-      [...root.querySelectorAll<HTMLDetailsElement>("details.schema__nested--top")].find((d) =>
-        d.querySelector("summary")?.textContent.startsWith("Fields of the answer"),
-      );
-    expect(fields(narrow.container)?.open).toBe(false);
-    narrow.unmount();
-    phone(false);
-    const wide = draw(convert, "response");
-    expect(fields(wide.container)?.open).toBe(true);
+describe("an endpoint opened", () => {
+  it("is one flat reference: About, Try it, Response, its recorded answer; no fold, tabs or menu inside", () => {
+    for (const endpoint of LIST) {
+      const { container, unmount } = draw(endpoint);
+      const body = container.querySelector(".endpoint__body");
+      const parts = [...(body?.querySelectorAll(".endpoint__part-title") ?? [])].map((h) => h.textContent);
+      expect(parts.slice(0, 3), endpoint.key).toEqual(["About", "Try it", "Response"]);
+      expect(
+        body?.querySelector('details, [role="tablist"], [role="tab"], button[aria-expanded], .menu__trigger'),
+      ).toBeNull();
+      unmount();
+    }
   });
 });
 
 describe("the console", () => {
-  const lineages = LIST.find((e) => e.operationId === "lineages");
-  if (!lineages) throw new Error("no lineages endpoint");
+  const lineages = find("lineages");
 
   it("reads the parameters the document gives alone", () => {
     const by = new Map(lineages.parameters.map((p) => [p.name, p.excludes]));
@@ -141,9 +108,9 @@ describe("the console", () => {
   });
 
   it("empties a parameter given alone as another is set, so it never sends both", () => {
-    const { container } = draw(lineages, "try");
+    const { container } = draw(lineages);
     const field = (name: string) => screen.getByLabelText<HTMLInputElement>(new RegExp(`^${name}`));
-    const curl = () => container.querySelector(".endpoint__run")?.textContent ?? "";
+    const curl = () => container.querySelector(".code-block__pre")?.textContent ?? "";
     fireEvent.change(field("limit"), { target: { value: "50" } });
     expect(field("id").value).toBe("");
     fireEvent.change(field("id"), { target: { value: "ENSG00000141510" } });
@@ -157,16 +124,15 @@ describe("the console", () => {
 });
 
 describe("an example", () => {
-  const convert = LIST.find((e) => e.operationId === "convert");
-  if (!convert) throw new Error("no convert endpoint");
+  const convert = find("convert");
 
   it("says which graph it asks where the organism in view is another", () => {
-    const other = draw(convert, "examples", "mus_musculus");
+    const other = draw(convert, "mus_musculus");
     expect(other.container.querySelector(".endpoint__for")?.textContent).toBe(
       "For Homo sapiens, as the document records it.",
     );
     other.unmount();
-    const same = draw(convert, "examples", "homo_sapiens");
+    const same = draw(convert, "homo_sapiens");
     expect(same.container.querySelector(".endpoint__for")).toBeNull();
   });
 });

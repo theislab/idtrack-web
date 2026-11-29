@@ -8,6 +8,9 @@ import { RESPONSES } from "../../api/shapes";
 import { shapeProblem } from "../../api/shape";
 import type { ConversionResult } from "../../api/types";
 import { indentJson, type Token } from "../../lib/jsonView";
+import { plural } from "../../lib/numbers";
+import { lineageOf } from "../../lib/path/lineage";
+import { journeySteps } from "../../lib/path/steps";
 
 /** One line of the indented answer: its tokens, and the knot (the index in `journeySteps`) it belongs to, or null. */
 export interface AnswerLine {
@@ -136,4 +139,19 @@ export function answerText(raw: string, result: ConversionResult): AnswerText | 
   }
   const knots = [...ranges.entries()].map(([knot, r]) => ({ knot, ...r })).sort((a, b) => a.knot - b.knot);
   return { lines, knots };
+}
+
+/** What the drawing's claim says: its best path and its steps, or, on a tie, which of the tied paths it draws (the
+ *  tied answers' own paths are drawn on an answer's full figure; a row draws the best path alone). */
+export function claimOf(result: ConversionResult, sent: boolean): string {
+  const steps = plural(journeySteps(result).length, "step");
+  const tied = result.tie ? result.candidates.filter((c) => c.best).length : 0;
+  const what = tied > 1 ? `the first of ${String(tied)} tied best paths, ${steps}` : `its best path, ${steps}`;
+  return `${sent ? "The same answer, drawn" : "Its answer, drawn"}: ${what}`;
+}
+
+/** Whether an answer holds a history worth drawing: two releases or two genes (else it is its text alone). */
+export function drawable(result: ConversionResult): boolean {
+  const lineage = lineageOf(result);
+  return lineage !== null && (lineage.first !== lineage.last || lineage.lanes.length > 1);
 }

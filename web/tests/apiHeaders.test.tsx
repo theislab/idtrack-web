@@ -41,7 +41,7 @@ describe("the headers of the answers", () => {
     for (const endpoint of list) {
       const { container, unmount } = render(<Answers endpoint={endpoint} />);
       const named = new Set(
-        [...container.querySelectorAll(".api-header__trigger")].map((b) => b.getAttribute("aria-label") ?? ""),
+        [...container.querySelectorAll(".api-headers__item .mono")].map((b) => `${b.textContent}: the header`),
       );
       for (const [status, headers] of Object.entries(declared(endpoint.path, endpoint.method.toLowerCase()))) {
         // Each status's row names its own headers; those every refusal carries are named once, under the list.

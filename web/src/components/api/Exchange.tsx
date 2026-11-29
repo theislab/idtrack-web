@@ -1,12 +1,13 @@
-// An answer of the api as it came: its status, the server's times (`Server-Timing`) and the browser's, its size, its
-// request id, and its body as sent, or indented for reading with every value's text kept (lib/jsonView.ts).
-import { useId, useState } from "react";
+// An answer of the api as it came: its status, the server's times (`Server-Timing`, each metric's meaning a hint) and
+// the browser's, its size, its request id, and its body: JSON indented for reading with every value's text kept
+// (lib/jsonView.ts), a table as a table, anything else as sent; Copy gives the body as sent.
 import type { Exchange } from "../../api/client";
 import { indentJson, rawValueAt } from "../../lib/jsonView";
 import { groupedInteger } from "../../lib/numbers";
 import { parseServerTiming, TIMING_METRICS } from "../../lib/serverTiming";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { CopyButton, Mono, Prose } from "../ui";
+import { HoverCard } from "../v2/HoverCard";
 
 /** Above this size the indented view is drawn as plain text (no colour per token), to stay quick. */
 const TOKENS_MAX = 300_000;
@@ -86,7 +87,7 @@ export function TsvTable({ raw, what }: { raw: string; what: string }) {
       </table>
       {rows.length > TABLE_ROWS ? (
         <p className="exchange__note">
-          The first {TABLE_ROWS} of {groupedInteger(rows.length)} rows; the whole table is in &quot;As sent&quot;.
+          The first {TABLE_ROWS} of {groupedInteger(rows.length)} rows; Copy gives the whole table as sent.
         </p>
       ) : null}
     </div>
@@ -94,11 +95,6 @@ export function TsvTable({ raw, what }: { raw: string; what: string }) {
 }
 
 export function ExchangeView({ exchange, what }: { exchange: Exchange; what: string }) {
-  // JSON opens indented (every value's text kept); a table opens as sent.
-  const [view, setView] = useState<"raw" | "indented" | "table">(() =>
-    (exchange.contentType ?? "").startsWith("application/json") ? "indented" : "raw",
-  );
-  const id = useId();
   const vocabulary = useVocabulary();
   const timing = parseServerTiming(exchange.serverTiming);
   const ok = exchange.status >= 200 && exchange.status < 300;
@@ -107,7 +103,8 @@ export function ExchangeView({ exchange, what }: { exchange: Exchange; what: str
   const error = ok ? null : errorOf(exchange.raw);
   const code = error?.code ?? null;
   const meaning = code ? vocabulary.errors.get(code)?.meaning : undefined;
-  const indented = view === "indented" && isJson;
+  // JSON is indented where its text can be (every value's text kept); else it stands as sent.
+  const indented = isJson && indentJson(exchange.raw) !== null;
   return (
     <div className="exchange" aria-label={what} role="region">
       <dl className="exchange__facts">
@@ -128,12 +125,14 @@ export function ExchangeView({ exchange, what }: { exchange: Exchange; what: str
           <dd>
             {timing.length ? (
               timing.map((m, i) => (
-                <span
-                  key={`${m.name}-${i}`}
-                  className="exchange__timing"
-                  title={(TIMING_METRICS[m.name] ?? m.desc ?? "").replace(/`/g, "")}
-                >
-                  {m.name}{" "}
+                <span key={`${m.name}-${i}`} className="exchange__timing">
+                  {(TIMING_METRICS[m.name] ?? m.desc) ? (
+                    <HoverCard trigger={m.name}>
+                      <Prose text={TIMING_METRICS[m.name] ?? m.desc ?? ""} literal />
+                    </HoverCard>
+                  ) : (
+                    m.name
+                  )}{" "}
                   {m.dur !== null ? (
                     <>
                       <Mono>{m.dur}</Mono> ms
@@ -199,33 +198,16 @@ export function ExchangeView({ exchange, what }: { exchange: Exchange; what: str
         </p>
       ) : null}
       <div className="exchange__bar">
-        <div className="segmented" role="radiogroup" aria-label={`${what}: view`}>
-          {(isTsv ? (["raw", "table"] as const) : (["raw", "indented"] as const)).map((v) => (
-            <label key={v} className="segmented__option">
-              <input
-                type="radio"
-                name={`${id}-view`}
-                value={v}
-                checked={view === v}
-                disabled={v === "indented" && !isJson}
-                onChange={() => {
-                  setView(v);
-                }}
-              />
-              <span>{v === "raw" ? "As sent" : v === "table" ? "Table" : "Indented"}</span>
-            </label>
-          ))}
-        </div>
         <span className="exchange__type">
           <Mono>{exchange.contentType ?? "no content type"}</Mono>
         </span>
         <CopyButton text={exchange.raw} what={`${what}, the body as sent`} />
       </div>
-      {view === "table" && isTsv ? (
+      {isTsv ? (
         <TsvTable raw={exchange.raw} what={what} />
       ) : (
         <pre
-          className={`exchange__body ${indented ? "exchange__body--indented" : ""} ${isTsv ? "exchange__body--tsv" : ""}`}
+          className={`exchange__body ${indented ? "exchange__body--indented" : ""}`}
           role="region"
           tabIndex={0}
           aria-label={`${what}: body`}

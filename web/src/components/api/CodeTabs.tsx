@@ -1,9 +1,10 @@
-// One request written in four languages: tabs (one tab stop, the arrow keys move between them), the code, a copy
-// button. The language chosen is the page's: choosing it on one endpoint chooses it on all.
-import { createContext, use, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+// A request's code in the page's language (curl, Python, R or JavaScript: one menu chooses it for every request of the
+// page, the choice kept in the browser), and blocks of code, each with its copy button.
+import { createContext, use, useMemo, useState, type ReactNode } from "react";
 import { LANGUAGES, type RequestSpec } from "../../lib/apiExamples";
 import { codeTokens, type CodeLanguage } from "../../lib/codeTokens";
 import { CopyButton } from "../ui";
+import { Menu } from "../v2/Menu";
 
 export type LanguageKey = (typeof LANGUAGES)[number]["key"];
 
@@ -42,7 +43,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   return <LanguageContext value={value}>{children}</LanguageContext>;
 }
 
-/** The language each tab's code is read in. */
+/** The language each choice's code is read in. */
 const TAB_LANGUAGE: Record<LanguageKey, CodeLanguage> = {
   curl: "bash",
   python: "python",
@@ -94,119 +95,58 @@ export function CodeBlock({
   );
 }
 
-export function CodeTabs({ origin, spec, what }: { origin: string; spec: RequestSpec; what: string }) {
+/** The page's choice of language for its requests' code: a menu (a box ending in ▾), the choice kept in the browser and
+ *  followed by every request's code on the page. */
+export function LanguageMenu() {
   const { language, choose } = use(LanguageContext);
-  const id = useId();
   const current = LANGUAGES.find((l) => l.key === language) ?? LANGUAGES[0];
-  const code = current.write(origin, spec);
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const index = LANGUAGES.findIndex((l) => l.key === language);
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    let next: number | null = step ? (index + step + LANGUAGES.length) % LANGUAGES.length : null;
-    if (event.key === "Home") next = 0;
-    if (event.key === "End") next = LANGUAGES.length - 1;
-    if (next === null) return;
-    event.preventDefault();
-    const l = LANGUAGES[next];
-    if (!l) return;
-    choose(l.key);
-    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-key="${l.key}"]`)?.focus();
-  };
   return (
-    <div className="code-tabs">
-      <div className="code-tabs__bar">
-        <div className="code-tabs__list" role="tablist" aria-label={`${what}: language`}>
+    <Menu
+      className="code-language"
+      label={`The requests' code in ${current.label}; choose another language`}
+      trigger={current.label}
+    >
+      {(close) => (
+        <div className="code-language__list" role="group" aria-label="The language of the requests' code">
           {LANGUAGES.map((l) => (
             <button
               key={l.key}
               type="button"
-              role="tab"
-              id={`${id}-${l.key}`}
-              data-key={l.key}
-              aria-selected={l.key === language}
-              aria-controls={`${id}-panel`}
-              tabIndex={l.key === language ? 0 : -1}
-              className="code-tabs__tab"
+              className="code-language__choice"
+              aria-pressed={l.key === language}
               onClick={() => {
                 choose(l.key);
+                close();
               }}
-              onKeyDown={onKeyDown}
             >
               {l.label}
             </button>
           ))}
         </div>
-        <CopyButton text={code} what={`${what} in ${current.label}`} />
-      </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${current.key}`} className="code-tabs__panel">
-        {/* A curl line is one command: its long address wraps in place rather than run out of view. */}
-        <pre
-          className={`code-block__pre${current.key === "curl" ? " code-block__pre--wrap" : ""}`}
-          role="region"
-          tabIndex={0}
-          aria-label={`${what} in ${current.label}`}
-        >
-          <Code code={code} language={TAB_LANGUAGE[current.key]} />
-        </pre>
-      </div>
-    </div>
+      )}
+    </Menu>
   );
 }
 
-/** One program written in several languages, one shown at a time (tabs as above), with its copy button. */
-export function CodeChoice({
-  items,
-  what,
-}: {
-  items: readonly { key: string; label: string; code: string; language: CodeLanguage }[];
-  what: string;
-}) {
-  const [chosen, setChosen] = useState(0);
-  const id = useId();
-  const current = items[chosen] ?? items[0];
-  if (!current) return null;
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    let next: number | null = step ? (chosen + step + items.length) % items.length : null;
-    if (event.key === "Home") next = 0;
-    if (event.key === "End") next = items.length - 1;
-    if (next === null) return;
-    event.preventDefault();
-    setChosen(next);
-    event.currentTarget.parentElement
-      ?.querySelector<HTMLButtonElement>(`[data-key="${items[next]?.key ?? ""}"]`)
-      ?.focus();
-  };
+/** One request's code, in the language the page shows (its menu, `LanguageMenu`), with its copy button. */
+export function RequestCode({ origin, spec, what }: { origin: string; spec: RequestSpec; what: string }) {
+  const { language } = use(LanguageContext);
+  const current = LANGUAGES.find((l) => l.key === language) ?? LANGUAGES[0];
+  const code = current.write(origin, spec);
   return (
-    <div className="code-tabs">
-      <div className="code-tabs__bar">
-        <div className="code-tabs__list" role="tablist" aria-label={`${what}: language`}>
-          {items.map((item, i) => (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              id={`${id}-${item.key}`}
-              data-key={item.key}
-              aria-selected={i === chosen}
-              aria-controls={`${id}-panel`}
-              tabIndex={i === chosen ? 0 : -1}
-              className="code-tabs__tab"
-              onClick={() => {
-                setChosen(i);
-              }}
-              onKeyDown={onKeyDown}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <CopyButton text={current.code} what={`${what} in ${current.label}`} />
-      </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${current.key}`} className="code-tabs__panel">
-        <pre className="code-block__pre" role="region" tabIndex={0} aria-label={`${what} in ${current.label}`}>
-          <Code code={current.code} language={current.language} />
-        </pre>
+    <div className="code-block">
+      <p className="code-block__label">{current.label}</p>
+      {/* A curl line is one command: its long address wraps in place rather than run out of view. */}
+      <pre
+        className={`code-block__pre${current.key === "curl" ? " code-block__pre--wrap" : ""}`}
+        role="region"
+        tabIndex={0}
+        aria-label={`${what} in ${current.label}`}
+      >
+        <Code code={code} language={TAB_LANGUAGE[current.key]} />
+      </pre>
+      <div className="code-block__copy">
+        <CopyButton text={code} what={`${what} in ${current.label}`} />
       </div>
     </div>
   );

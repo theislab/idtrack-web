@@ -1,22 +1,24 @@
-// The HTTP API: its base address with its copy, a first request (its code one press away), then how to use the API as
-// rows (the conventions every endpoint shares, how to read an answer, the rules for programs, the error codes), every
-// endpoint read live from the server's OpenAPI document (`/api/v1/openapi.json`), each folded to one row that opens to
-// its tabs (About, Try it, Response, Examples), and recipes: the same answers from the Python package, and a whole
-// feature list over HTTP. The contents (a column beside the reference, a bar on a narrower screen) hold the texts for
-// programs and agents (llms.txt, llms-full.txt, the OpenAPI document, the API's index). Every row opened and every tab
-// chosen is written into the address (`#get-organisms-organism-convert/examples`), which opens it again.
+// The HTTP API: its base address with its copy, a first request (its answer drawn still beside it, then sent, as text
+// and in ink), then how to use the API as rows (the conventions every endpoint shares, how to read an answer, the rules
+// for programs, the error codes), every endpoint read live from the server's OpenAPI document (`/api/v1/openapi.json`),
+// each folded to one row that opens to its flat reference (About, Try it, Response, its recorded answer), the schemas
+// those hold, each written once, and recipes: the same answers from the Python package, and a whole feature list over
+// HTTP. Every row is a fold whose content holds no further fold. The contents (a column beside the reference, a bar on
+// a narrower screen) hold the texts for programs and agents (llms.txt, llms-full.txt, the OpenAPI document, the API's
+// index). Every row opened is written into the address (`#get-organisms-organism-convert`), which opens it again.
 import { docsPage } from "../lib/links";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { API_BASE, TimeoutError, api, isAbort, send, type Exchange } from "../api/client";
-import type { LimitsResponse } from "../api/types";
+import type { ConversionResult, LimitsResponse } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
-import { CodeBlock, CodeChoice, CodeTabs, LanguageProvider } from "../components/api/CodeTabs";
-import { EndpointSection } from "../components/api/EndpointSection";
+import { CodeBlock, LanguageMenu, LanguageProvider } from "../components/api/CodeTabs";
+import { EndpointSection, SchemaAbout, SchemaFields } from "../components/api/EndpointSection";
 import { conversionOf } from "../components/api/answerLines";
 import { DrawnAnswer } from "../components/api/DrawnAnswer";
 import { ExchangeView } from "../components/api/Exchange";
 import { Button, CopyButton, Mono, Prose, Skeleton } from "../components/ui";
 import { Expandable } from "../components/v2/Expandable";
+import { FoldChevron } from "../components/v2/fold";
 import {
   exampleOrganism,
   exampleRequest,
@@ -34,11 +36,12 @@ import {
   fieldsOf,
   firstSentence,
   grouped,
-  isEndpointTab,
+  schemaAnchor,
+  schemaDescription,
+  schemasOf,
   sharedHeaders,
   tocPath,
   type Endpoint,
-  type EndpointTab,
   type Header,
   type OpenApiDocument,
 } from "../lib/openapi";
@@ -46,7 +49,7 @@ import { isCaseKind } from "../lib/home/caseKinds";
 import { commonName, organismName } from "../lib/organismNames";
 import { useOrganisms } from "../lib/organisms";
 import { beginWait } from "../lib/pending";
-import { useShowcaseQueries } from "../lib/showcase";
+import { fromShowcase, useShowcase, useShowcaseQueries } from "../lib/showcase";
 import { parseServerTiming, TIMING_METRICS } from "../lib/serverTiming";
 import { usePhone } from "../lib/usePhone";
 import { useRequest } from "../lib/useRequest";
@@ -64,17 +67,16 @@ function bringIntoView(place: { current: string | null }) {
 /** A focus moved without its ring (`focusVisible`, not yet in TypeScript's list of the browser's options). */
 const QUIET_FOCUS: FocusOptions & { focusVisible?: boolean } = { preventScroll: true, focusVisible: false };
 
-/** Write a part of the page into the address (`#errors`, `#get-organisms-organism-convert/examples`; About, an
- *  endpoint's first tab, is not named), replacing the address: a reload or a shared link opens it again. */
-function writeAddress(id: string, tab?: EndpointTab): void {
-  const fragment = tab && tab !== "about" ? `${id}/${tab}` : id;
+/** Write a part of the page into the address (`#errors`, `#get-organisms-organism-convert`), replacing the address:
+ *  a reload or a shared link opens it again. */
+function writeAddress(id: string): void {
   const { pathname, search } = window.location;
-  window.history.replaceState(window.history.state, "", `${pathname}${search}#${fragment}`);
+  window.history.replaceState(window.history.state, "", `${pathname}${search}#${id}`);
 }
 
 /** A part folded: the address no longer names it (where it named it). */
 function forgetAddress(id: string): void {
-  const named = decodeURIComponent(window.location.hash.slice(1)).split("/")[0];
+  const named = decodeURIComponent(window.location.hash.slice(1));
   if (named !== id) return;
   const { pathname, search } = window.location;
   window.history.replaceState(window.history.state, "", `${pathname}${search}`);
@@ -152,9 +154,9 @@ function ProgramTexts({ openapi }: { openapi: string | null }) {
   );
 }
 
-/** The page's contents: four entries, how to use the API (its rows), the endpoints (one entry that opens to their
- *  groups, each a link to its section, the group whose endpoint is read marked), the recipes, and the texts for
- *  programs. One level deep: a group opened holds links alone (in the bar, itself a fold, every group is flat). The
+/** The page's contents: three entries, how to use the API (its rows), the endpoints (one entry that opens to their
+ *  groups, each a link to its section, the group whose endpoint is read marked, and the schemas), and for programs
+ *  (the recipes and the texts for programs). One level deep: a group opened holds links alone (in the bar, itself a fold, every group is flat). The
  *  entries do not wait for the document: before it has come, the endpoints' entry holds nothing yet. */
 function ContentsLinks({
   groups,
@@ -201,15 +203,18 @@ function ContentsLinks({
         flat={programs === "row"}
       >
         {groups.map((g) => link(`group-${g.tag}`, g.title, active !== null && readsIn(g, active)))}
+        {groups.length ? link("schemas", "Schemas", active?.startsWith("schema") === true) : null}
       </TocGroup>
-      {link("recipes", "Recipes", active === "recipes", "api-toc__link--top")}
+      {/* The recipes are for programs too: their entry stands with the texts for programs. */}
       {programs === "group" ? (
-        <TocGroup title="For programs" holds={false}>
+        <TocGroup title="For programs" holds={active === "recipes"}>
+          {link("recipes", "Recipes", active === "recipes")}
           <ProgramTexts openapi={openapi} />
         </TocGroup>
       ) : (
         <div className="api-contents__programs" role="group" aria-label="For programs">
           <span className="api-contents__programs-name">For programs</span>
+          {link("recipes", "Recipes", active === "recipes")}
           <ProgramTexts openapi={openapi} />
         </div>
       )}
@@ -435,31 +440,31 @@ interface FirstOrganisms {
 }
 
 /** A first request, above everything else: a conversion of the graph in view with its path (the first case of its
- *  showcase) in a sentence and a button, its code (in the language the page shows) one press away, and its answer on
- *  a press: its status and best targets in a line, then the answer as text and as drawn (components/api/
- *  DrawnAnswer.tsx), the whole answer one press away. Where the request names the release it is read at, the same
- *  request without it is asked beside it, and where its answer differs, a line says what it answers and opens it in
- *  the console. While the page still reads what it asks with, the section is drawn at its size, its buttons inert;
- *  without a request it can ask (the organisms not read, none held) it says why, never a request that cannot answer. */
+ *  showcase) in a sentence and a button, and beside them its answer as this server recorded it (the showcase), drawn
+ *  still, the plate's signature line naming the request. On a press its answer comes: its status and best targets in
+ *  a line, then the answer as text beside the same drawing, now in ink (components/api/DrawnAnswer.tsx), the whole
+ *  answer one press away. Where the request names the release it is read at, the same request without it is asked
+ *  beside it, and where its answer differs, a line says what it answers and opens it in the console. While the page
+ *  still reads what it asks with, the section is drawn at its size, its button inert; without a request it can ask
+ *  (the organisms not read, none held) it says why, never a request that cannot answer. */
 function FirstRequest({
   origin,
   spec,
+  recorded,
   organisms,
   onOther,
-  onAnswer,
 }: {
   origin: string;
   /** The first request (`firstRequest` of lib/apiExamples.ts); null while it is not known. */
   spec: RequestSpec | null;
+  /** The answer this server recorded for it (its showcase's case), drawn before it is sent; null: none. */
+  recorded: ConversionResult | null;
   organisms: FirstOrganisms;
   /** Open a request in the convert endpoint's console (null: the page has no console of it). */
   onOther: ((spec: RequestSpec) => void) | null;
-  /** Told each answer that comes (the convert endpoint's Response draws the same answer). */
-  onAnswer: (answer: { spec: RequestSpec; exchange: Exchange }) => void;
 }) {
   const [answer, setAnswer] = useState<Exchange | "asking" | "unreachable" | "late" | null>(null);
   const [other, setOther] = useState<{ spec: RequestSpec; exchange: Exchange } | null>(null);
-  const [shown, setShown] = useState(false);
   const [sent, setSent] = useState(0);
   // The request out, if one is: a press while it is out sends nothing more, and leaving the page cancels it (its wait
   // ends with it, so the next page never shows a wait of this one).
@@ -496,7 +501,6 @@ function FirstRequest({
         setAnswer(exchange);
         setSent((n) => n + 1);
         setOther(alone && without ? { spec: alone, exchange: without } : null);
-        onAnswer({ spec, exchange });
       },
       (error: unknown) => {
         settle();
@@ -509,88 +513,85 @@ function FirstRequest({
   const summary = exchange ? firstSummary(exchange) : null;
   const otherSummary = other?.exchange.status === 200 ? firstSummary(other.exchange) : null;
   const drawn = exchange && spec ? conversionOf(exchange.raw) : null;
+  // The drawing: the answer that came (in ink, beside its JSON), else the one this server recorded (still).
+  const pictured = drawn ?? (exchange ? null : recorded);
   return (
-    <section className="api-first" id="first-request" aria-labelledby="first-request-title">
-      <h2 id="first-request-title" className="api-first__title">
-        A first request
-      </h2>
-      {spec ? (
-        <>
-          <FirstSentence spec={spec} />
-          <div className="api-first__run">
-            <Button
-              variant="primary"
-              onClick={run}
-              aria-disabled={answer === "asking" ? true : undefined}
-              className={answer === "asking" ? "is-busy" : ""}
-            >
-              {answer === "asking" ? "Asking…" : "Send it"}
-            </Button>
-            <Button
-              aria-expanded={shown}
-              aria-controls="first-request-code"
-              onClick={() => {
-                setShown(!shown);
-              }}
-            >
-              {shown ? "Hide the request" : "Show the request"}
-            </Button>
-            {answer !== null && answer !== "asking" ? (
-              <p className="api-first__summary" role="status">
-                {exchange ? (
-                  <FirstStatus exchange={exchange} summary={summary} />
-                ) : answer === "late" ? (
-                  "No answer came in time; press Send it to ask again."
-                ) : (
-                  "No answer came from the server; press Send it to ask again."
-                )}
-              </p>
-            ) : null}
-          </div>
-          {other && summary && otherSummary && otherSummary !== summary ? (
-            <p className="api-first__other">
-              Without <Mono>from_release</Mono>: {otherSummary}.
-              {onOther ? (
-                <>
-                  {" "}
-                  <button
-                    type="button"
-                    className="api-first__open"
-                    onClick={() => {
-                      onOther(other.spec);
-                    }}
-                  >
-                    Open it in Try it
-                  </button>
-                </>
-              ) : null}
-            </p>
-          ) : null}
-          {shown ? (
-            <div className="api-first__code" id="first-request-code">
-              <CodeTabs origin={origin} spec={spec} what="A first request" />
+    <section
+      className={`api-first${spec && pictured ? " api-first--drawn" : ""}`}
+      id="first-request"
+      aria-labelledby="first-request-title"
+    >
+      <div className="api-first__head">
+        <h2 id="first-request-title" className="api-first__title">
+          A first request
+        </h2>
+        {spec ? (
+          <>
+            <FirstSentence spec={spec} />
+            <div className="api-first__run">
+              <Button
+                variant="primary"
+                onClick={run}
+                aria-disabled={answer === "asking" ? true : undefined}
+                className={answer === "asking" ? "is-busy" : ""}
+              >
+                {answer === "asking" ? "Asking…" : "Send it"}
+              </Button>
+              {answer !== null && answer !== "asking" ? <FirstStatus answer={answer} summary={summary} /> : null}
             </div>
-          ) : null}
-          {exchange && drawn ? (
-            <DrawnAnswer
-              raw={exchange.raw}
-              result={drawn}
-              request={`GET ${requestUrl("", spec)}`}
-              penKey={`first-request|${String(sent)}|${requestUrl("", spec)}`}
-              what="The first request's answer: its JSON"
-            />
-          ) : null}
-          {exchange ? (
-            <details className="schema__nested api-first__whole">
-              <summary>The whole answer, as sent</summary>
-              <ExchangeView exchange={exchange} what="The first request's answer" />
-            </details>
-          ) : null}
-        </>
-      ) : (
-        <NoFirstRequest organisms={organisms} />
-      )}
+            {other && summary && otherSummary && otherSummary !== summary ? (
+              <OtherReading
+                summary={otherSummary}
+                onOpen={
+                  onOther
+                    ? () => {
+                        onOther(other.spec);
+                      }
+                    : null
+                }
+              />
+            ) : null}
+          </>
+        ) : (
+          <NoFirstRequest organisms={organisms} />
+        )}
+      </div>
+      {spec && pictured ? (
+        <DrawnAnswer
+          raw={drawn && exchange ? exchange.raw : null}
+          result={pictured}
+          request={`GET ${requestUrl("", spec)}`}
+          penKey={`first-request|${String(sent)}|${requestUrl("", spec)}`}
+          what="The first request's answer: its JSON"
+        />
+      ) : null}
+      {spec && exchange ? (
+        <details className="api-first__whole">
+          <summary>
+            <FoldChevron />
+            The whole answer, as sent
+          </summary>
+          <ExchangeView exchange={exchange} what="The first request's answer" />
+        </details>
+      ) : null}
     </section>
+  );
+}
+
+/** What the same request answers without the release it is read at, where it differs; it opens in the console. */
+function OtherReading({ summary, onOpen }: { summary: string; onOpen: (() => void) | null }) {
+  return (
+    <p className="api-first__other">
+      Without <Mono>from_release</Mono>: {summary}.
+      {onOpen ? (
+        <>
+          {" "}
+          <Button className="api-first__open" onClick={onOpen}>
+            Open it in Try it
+          </Button>
+        </>
+      ) : null}
+    </p>
   );
 }
 
@@ -638,7 +639,6 @@ function NoFirstRequest({ organisms }: { organisms: FirstOrganisms }) {
         </p>
         <div className="api-first__run" inert>
           <Button variant="primary">Send it</Button>
-          <Button>Show the request</Button>
         </div>
       </>
     );
@@ -664,7 +664,21 @@ function withoutRelease(spec: RequestSpec): RequestSpec | null {
 
 /** The first request's status line: what its answer says (a refusal with its status first), or, where the answer
  *  cannot be read, what came and where to see it. */
-function FirstStatus({ exchange, summary }: { exchange: Exchange; summary: string | null }) {
+function FirstStatus({ answer, summary }: { answer: Exchange | "unreachable" | "late"; summary: string | null }) {
+  return (
+    <p className="api-first__summary" role="status">
+      {answer === "late" ? (
+        "No answer came in time; press Send it to ask again."
+      ) : answer === "unreachable" ? (
+        "No answer came from the server; press Send it to ask again."
+      ) : (
+        <FirstStatusWords exchange={answer} summary={summary} />
+      )}
+    </p>
+  );
+}
+
+function FirstStatusWords({ exchange, summary }: { exchange: Exchange; summary: string | null }) {
   if (summary === null)
     return (
       <>
@@ -731,6 +745,9 @@ const READ_FIELDS: { path: string[]; schema: string }[] = [
   { path: ["other_readings"], schema: "ConversionResult" },
   { path: ["cautions"], schema: "ConversionResult" },
 ];
+
+/** The characters of a recorded value written in the annotated answer (a longer one is cut there, its length said). */
+const LONG_VALUE = 80;
 
 /** Inline marks of a rule's text: `code` and **strong**. */
 function Marked({ text }: { text: string }) {
@@ -835,20 +852,17 @@ function ReadingAnAnswer({
             const { lead, rest } = ruleParts(rule);
             return (
               <li key={i}>
-                {rest ? (
-                  <details className="api-rule">
-                    <summary>
-                      <Marked text={lead} />
-                    </summary>
-                    <p>
-                      <Marked text={rest} />
-                    </p>
-                  </details>
-                ) : (
-                  <p className="api-rule__plain">
+                <p className="api-rule__plain">
+                  <strong>
                     <Marked text={lead} />
-                  </p>
-                )}
+                  </strong>
+                  {rest ? (
+                    <>
+                      {" "}
+                      <Marked text={rest} />
+                    </>
+                  ) : null}
+                </p>
               </li>
             );
           })}
@@ -862,20 +876,10 @@ function ReadingAnAnswer({
       )}
       <p className="api-card__source">
         From <a href="/llms-full.txt">/llms-full.txt</a>, section &quot;Reading an answer&quot;: the same rules the API
-        gives language models; each opens to the whole rule.
+        gives language models.
       </p>
-      <Expandable
-        className="api-reading__figure"
-        summary="A recorded answer, annotated"
-        meta={
-          recorded !== null ? (
-            <span className="api-reading__query">
-              <Mono>{plain(["query_id"])}</Mono> at release <Mono>{plain(["from_release"])}</Mono> to{" "}
-              <Mono>{plain(["final_database"])}</Mono>
-            </span>
-          ) : undefined
-        }
-      >
+      <div className="api-reading__figure">
+        <h3 className="api-part__title">A recorded answer, annotated</h3>
         {recorded !== null && doc ? (
           <dl className="api-annotated">
             {READ_FIELDS.map(({ path, schema }) => {
@@ -887,14 +891,13 @@ function ReadingAnAnswer({
                 <div key={key} className="api-annotated__row">
                   <dt>
                     <Mono>{key}</Mono>{" "}
-                    {value.length > 80 ? (
-                      <details className="api-annotated__long">
-                        <summary>
-                          <Mono strong>{value.slice(0, 1)}…</Mono>{" "}
-                          <span className="schema__count">{value.length} characters as written</span>
-                        </summary>
-                        <Mono strong>{value}</Mono>
-                      </details>
+                    {value.length > LONG_VALUE ? (
+                      // A long value (a list of objects) is cut at its first characters, its length said: it is whole
+                      // in the convert endpoint's recorded answer.
+                      <>
+                        <Mono strong>{value.slice(0, LONG_VALUE)}…</Mono>{" "}
+                        <span className="schema__count">{value.length} characters as written</span>
+                      </>
                     ) : (
                       <Mono strong>{value}</Mono>
                     )}
@@ -917,7 +920,7 @@ function ReadingAnAnswer({
           <Mono>{plain(["final_database"])}</Mono> at release <Mono>{plain(["to_release"])}</Mono> (strings in their
           JSON quotes), each value as written there, each meaning the document&apos;s description of its field.
         </p>
-      </Expandable>
+      </div>
     </div>
   );
 }
@@ -1020,7 +1023,17 @@ function listed(items: ReactNode[]): ReactNode {
   ));
 }
 
-/** The conventions every endpoint shares, each an expandable row with its gist on one line. */
+/** A part of the conventions: its heading and what it says, flat (the row of Conventions is the one fold). */
+function Convention({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="api-convention" aria-label={title}>
+      <h3 className="api-part__title">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** The conventions every endpoint shares, each a headed part. */
 function Conventions({
   limits,
   limitFields,
@@ -1054,7 +1067,7 @@ function Conventions({
   const allowancesOff = limits !== null && !limits.allowances_enforced;
   return (
     <div className="api-conventions">
-      <Expandable className="api-convention" summary="Requests and answers" meta="JSON under /api/v1; no key">
+      <Convention title="Requests and answers">
         <ul className="api-list">
           <li>
             Every endpoint is under <Mono>{API_BASE}</Mono> and answers JSON (<Mono>application/json</Mono>); a batch
@@ -1102,12 +1115,9 @@ function Conventions({
             by a <Mono>POST</Mono> or by a refusal (Headers, below; an endpoint&apos;s own: its Response tab).
           </li>
         </ul>
-      </Expandable>
-      <Expandable
-        className="api-convention"
-        summary="Headers"
-        meta={headers ? everyAnswerCarries(headers, list) : "the headers of the answers"}
-      >
+      </Convention>
+      <Convention title="Headers">
+        {headers ? <p className="api-card__text">{everyAnswerCarries(headers, list)}.</p> : null}
         {headers ? (
           <HeadersOfAnswers shared={headers} list={list} />
         ) : docFailed ? (
@@ -1115,8 +1125,8 @@ function Conventions({
         ) : (
           <Skeleton height={160} />
         )}
-      </Expandable>
-      <Expandable className="api-convention" summary="Errors" meta="one envelope, a stable code">
+      </Convention>
+      <Convention title="Errors">
         <p className="api-card__text">
           Every answer that is not a success is one object, <Mono>{`{"error": {...}}`}</Mono>, with a stable{" "}
           <Mono>code</Mono> (Error codes), a <Mono>message</Mono> that says what to change, the <Mono>argument</Mono> it
@@ -1147,12 +1157,8 @@ function Conventions({
             {errorExample === "asking" ? "Asking…" : "Ask this server"}
           </Button>
         )}
-      </Expandable>
-      <Expandable
-        className="api-convention"
-        summary="Bounds of this server"
-        meta={limitFields.length ? `${limitFields.length} bounds, GET /api/v1/limits` : "GET /api/v1/limits"}
-      >
+      </Convention>
+      <Convention title="Bounds of this server">
         {limits && limitFields.length ? (
           <ul className="api-bounds">
             {limitFields.map((f) => {
@@ -1160,38 +1166,36 @@ function Conventions({
               const allowance = allowances.has(f.name);
               return (
                 <li key={f.name} className={`api-bounds__row${allowance ? " api-bounds__row--allowance" : ""}`}>
-                  <details>
-                    <summary>
-                      <Mono>{f.name}</Mono>{" "}
-                      <span className="api-bounds__value">
-                        <Mono strong>
-                          {typeof value === "number"
-                            ? boundValue(f.name, value)
-                            : Array.isArray(value)
-                              ? `${value.length} names`
-                              : String(value)}
-                        </Mono>
-                      </span>
-                      {allowance && allowancesOff ? (
-                        <span className="api-bounds__state">configured, not applied on this server</span>
-                      ) : null}
-                    </summary>
-                    <p className="api-bounds__meaning">
-                      <Prose text={f.description} literal />
-                      {Array.isArray(value) ? (
-                        <>
-                          {" "}
-                          {value.map((v, i) => (
-                            <span key={String(v)}>
-                              {i ? ", " : ""}
-                              <Mono>{String(v)}</Mono>
-                            </span>
-                          ))}
-                          .
-                        </>
-                      ) : null}
-                    </p>
-                  </details>
+                  <p className="api-bounds__head">
+                    <Mono>{f.name}</Mono>{" "}
+                    <span className="api-bounds__value">
+                      <Mono strong>
+                        {typeof value === "number"
+                          ? boundValue(f.name, value)
+                          : Array.isArray(value)
+                            ? `${value.length} names`
+                            : String(value)}
+                      </Mono>
+                    </span>
+                    {allowance && allowancesOff ? (
+                      <span className="api-bounds__state">configured, not applied on this server</span>
+                    ) : null}
+                  </p>
+                  <p className="api-bounds__meaning">
+                    <Prose text={f.description} literal />
+                    {Array.isArray(value) ? (
+                      <>
+                        {" "}
+                        {value.map((v, i) => (
+                          <span key={String(v)}>
+                            {i ? ", " : ""}
+                            <Mono>{String(v)}</Mono>
+                          </span>
+                        ))}
+                        .
+                      </>
+                    ) : null}
+                  </p>
                 </li>
               );
             })}
@@ -1202,13 +1206,13 @@ function Conventions({
           <Skeleton height={160} />
         )}
         <p className="api-card__source">
-          <Mono>GET /api/v1/limits</Mono>, each bound opening to the document&apos;s description of it; the per-client
+          <Mono>GET /api/v1/limits</Mono>, each bound with the document&apos;s description of it; the per-client
           allowances are those <Mono>allowance_fields</Mono> names
           {allowancesOff ? ", configured but not applied on this server (allowances_enforced is false)" : ""}. A
           parameter&apos;s fixed bounds (a length, a range) stand with the parameter.
         </p>
-      </Expandable>
-      <Expandable className="api-convention" summary="Timing" meta="Server-Timing on every answer">
+      </Convention>
+      <Convention title="Timing">
         <p className="api-card__text">
           Every answer carries <Mono>Server-Timing</Mono>, in milliseconds measured by the server, readable by any page
           (it is exposed to every origin). Its metrics, in the API&apos;s words (<Mono>x-metrics</Mono> of the header in
@@ -1232,7 +1236,7 @@ function Conventions({
             {parseServerTiming(timing).length ? null : " (not read)"}
           </p>
         ) : null}
-      </Expandable>
+      </Convention>
     </div>
   );
 }
@@ -1249,137 +1253,97 @@ function ForPrograms({
   return (
     <ol className="api-rules">
       <li>
-        <details className="api-rule">
-          <summary>
-            <strong>Read the document.</strong>
-          </summary>
-          <p>
-            <a href={`${API_BASE}/openapi.json`}>/api/v1/openapi.json</a> describes every endpoint, parameter and field
-            (with the meaning of each), every closed set of codes as an enumeration, the error codes of each endpoint
-            and a recorded answer of each, with the request it answers; <a href="/llms-full.txt">/llms-full.txt</a> says
-            the rules in one text, and <Mono>GET {API_BASE}</Mono> names every endpoint.
-          </p>
-        </details>
+        <p className="api-rule__plain">
+          <strong>Read the document.</strong> <a href={`${API_BASE}/openapi.json`}>/api/v1/openapi.json</a> describes
+          every endpoint, parameter and field (with the meaning of each), every closed set of codes as an enumeration,
+          the error codes of each endpoint and a recorded answer of each, with the request it answers;{" "}
+          <a href="/llms-full.txt">/llms-full.txt</a> says the rules in one text, and <Mono>GET {API_BASE}</Mono> names
+          every endpoint.
+        </p>
       </li>
       <li>
-        <details className="api-rule">
-          <summary>
-            <strong>Send and read JSON.</strong>
-          </summary>
-          <p>
-            Ask with <Mono>Accept: application/json</Mono>; send a body as <Mono>application/json</Mono>, typed strictly
-            (a release is a number, never <Mono>&quot;115&quot;</Mono>).
-          </p>
-        </details>
+        <p className="api-rule__plain">
+          <strong>Send and read JSON.</strong> Ask with <Mono>Accept: application/json</Mono>; send a body as{" "}
+          <Mono>application/json</Mono>, typed strictly (a release is a number, never <Mono>&quot;115&quot;</Mono>).
+        </p>
       </li>
       <li>
-        <details className="api-rule">
-          <summary>
-            <strong>Branch on the code, not the message.</strong>
-          </summary>
-          <p>
-            <Mono>error.code</Mono> is stable; the message is for people and may change. A code that is not retryable
-            (Error codes) will not change on a retry: change the request.
-          </p>
-        </details>
+        <p className="api-rule__plain">
+          <strong>Branch on the code, not the message.</strong> <Mono>error.code</Mono> is stable; the message is for
+          people and may change. A code that is not retryable (Error codes) will not change on a retry: change the
+          request.
+        </p>
       </li>
       <li>
-        <details className="api-rule">
-          <summary>
-            <strong>Wait when told to.</strong>
-          </summary>
-          <p>
-            {waitCodes.length ? (
-              <>
-                On{" "}
-                {listed(
-                  waitCodes.map(([code, e]) => (
-                    <Mono key={code}>
-                      {e.status} {code}
-                    </Mono>
-                  )),
-                )}
-                , the answer carries <Mono>Retry-After</Mono>: wait that many seconds, then retry; wait longer each time
-                it repeats.
-              </>
-            ) : (
-              <>
-                Where an answer carries <Mono>Retry-After</Mono>, wait that many seconds, then retry; wait longer each
-                time it repeats.
-              </>
-            )}{" "}
-            How to go on after each code is the vocabulary&apos;s <Mono>retry</Mono> (Error codes); the recipe below
-            follows it.
-          </p>
-        </details>
+        <p className="api-rule__plain">
+          <strong>Wait when told to.</strong>{" "}
+          {waitCodes.length ? (
+            <>
+              On{" "}
+              {listed(
+                waitCodes.map(([code, e]) => (
+                  <Mono key={code}>
+                    {e.status} {code}
+                  </Mono>
+                )),
+              )}
+              , the answer carries <Mono>Retry-After</Mono>: wait that many seconds, then retry; wait longer each time
+              it repeats.
+            </>
+          ) : (
+            <>
+              Where an answer carries <Mono>Retry-After</Mono>, wait that many seconds, then retry; wait longer each
+              time it repeats.
+            </>
+          )}{" "}
+          How to go on after each code is the vocabulary&apos;s <Mono>retry</Mono> (Error codes); the recipe below
+          follows it.
+        </p>
       </li>
       <li>
-        <details className="api-rule">
-          <summary>
-            <strong>Many identifiers, one request.</strong>
-          </summary>
-          <p>
-            Send up to {limits ? <Mono>{groupedInteger(limits.batch_max)}</Mono> : "the bound of"} identifiers in one{" "}
-            <Mono>POST …/convert/batch</Mono> rather than one request each: the results come in input order, each with
-            its own status, and an identifier whose conversion fails is that item&apos;s error (with its{" "}
-            <Mono>code</Mono>). An identifier the API refuses at its boundary (too long, control characters) refuses the
-            whole batch, with every such index in <Mono>details</Mono>: correct it and send again. An item that is
-            another item of the same batch with <Mono>-</Mono>, <Mono>.</Mono> or <Mono>_</Mono> and a number appended (
-            <Mono>TP53-1</Mono>, <Mono>TP53_10</Mono>) can be answered as its copy; send{" "}
-            <Mono>&quot;read_copies&quot;: false</Mono> to convert every item alone.
-          </p>
-        </details>
+        <p className="api-rule__plain">
+          <strong>Many identifiers, one request.</strong> Send up to{" "}
+          {limits ? <Mono>{groupedInteger(limits.batch_max)}</Mono> : "the bound of"} identifiers in one{" "}
+          <Mono>POST …/convert/batch</Mono> rather than one request each: the results come in input order, each with its
+          own status, and an identifier whose conversion fails is that item&apos;s error (with its <Mono>code</Mono>).
+          An identifier the API refuses at its boundary (too long, control characters) refuses the whole batch, with
+          every such index in <Mono>details</Mono>: correct it and send again. An item that is another item of the same
+          batch with <Mono>-</Mono>, <Mono>.</Mono> or <Mono>_</Mono> and a number appended (<Mono>TP53-1</Mono>,{" "}
+          <Mono>TP53_10</Mono>) can be answered as its copy; send <Mono>&quot;read_copies&quot;: false</Mono> to convert
+          every item alone.
+        </p>
       </li>
       <li>
-        <details className="api-rule">
-          <summary>
-            <strong>Ask for the path only when you read it.</strong>
-          </summary>
-          <p>
-            <Mono>explain=true</Mono> adds every candidate&apos;s path; an answer over{" "}
-            {limits ? <Mono>{groupedInteger(limits.response_max_bytes)}</Mono> : "the bound of"} bytes is refused (
-            <Mono>response_too_large</Mono>), never cut.
-          </p>
-        </details>
+        <p className="api-rule__plain">
+          <strong>Ask for the path only when you read it.</strong> <Mono>explain=true</Mono> adds every candidate&apos;s
+          path; an answer over {limits ? <Mono>{groupedInteger(limits.response_max_bytes)}</Mono> : "the bound of"}{" "}
+          bytes is refused (<Mono>response_too_large</Mono>), never cut.
+        </p>
       </li>
       <li>
-        <details className="api-rule">
-          <summary>
-            <strong>Keep to the bounds of /limits.</strong>
-          </summary>
-          <p>
-            They are under Conventions, Bounds of this server: at most{" "}
-            {limits ? <Mono>{limits.identifier_max_length}</Mono> : "the bound of"} characters per identifier,{" "}
-            {limits ? <Mono>{pythonFloat(limits.request_seconds)}</Mono> : "the budget of"} s of search per request
-            (from when its search begins),{" "}
-            {limits ? <Mono>{pythonFloat(limits.search_seconds)}</Mono> : "the budget of"} s per identifier&apos;s
-            search, and at most {limits ? <Mono>{pythonFloat(limits.queue_seconds)}</Mono> : "the bound of"} s waiting
-            for a worker (longer is <Mono>503 server_busy</Mono>, unsearched); the rate is {rateWords(limits)}.
-          </p>
-        </details>
+        <p className="api-rule__plain">
+          <strong>Keep to the bounds of /limits.</strong> They are under Conventions, Bounds of this server: at most{" "}
+          {limits ? <Mono>{limits.identifier_max_length}</Mono> : "the bound of"} characters per identifier,{" "}
+          {limits ? <Mono>{pythonFloat(limits.request_seconds)}</Mono> : "the budget of"} s of search per request (from
+          when its search begins), {limits ? <Mono>{pythonFloat(limits.search_seconds)}</Mono> : "the budget of"} s per
+          identifier&apos;s search, and at most{" "}
+          {limits ? <Mono>{pythonFloat(limits.queue_seconds)}</Mono> : "the bound of"} s waiting for a worker (longer is{" "}
+          <Mono>503 server_busy</Mono>, unsearched); the rate is {rateWords(limits)}.
+        </p>
       </li>
       <li>
-        <details className="api-rule">
-          <summary>
-            <strong>Read meanings from the server.</strong>
-          </summary>
-          <p>
-            <Mono>/vocabulary</Mono> gives the meaning of every status, reason, criterion and error code; it,{" "}
-            <Mono>/organisms</Mono> and <Mono>/version</Mono> change only when the server&apos;s graphs or versions do (
-            <Mono>/version</Mono> names each graph&apos;s content digest), so they can be kept between runs.
-          </p>
-        </details>
+        <p className="api-rule__plain">
+          <strong>Read meanings from the server.</strong> <Mono>/vocabulary</Mono> gives the meaning of every status,
+          reason, criterion and error code; it, <Mono>/organisms</Mono> and <Mono>/version</Mono> change only when the
+          server&apos;s graphs or versions do (<Mono>/version</Mono> names each graph&apos;s content digest), so they
+          can be kept between runs.
+        </p>
       </li>
       <li>
-        <details className="api-rule">
-          <summary>
-            <strong>Quote the request id</strong>
-          </summary>
-          <p>
-            (<Mono>error.request_id</Mono>, also the <Mono>X-Request-ID</Mono> header of every answer) when reporting an{" "}
-            <Mono>internal_error</Mono>.
-          </p>
-        </details>
+        <p className="api-rule__plain">
+          <strong>Quote the request id</strong> (<Mono>error.request_id</Mono>, also the <Mono>X-Request-ID</Mono>{" "}
+          header of every answer) when reporting an <Mono>internal_error</Mono>.
+        </p>
       </li>
     </ol>
   );
@@ -1397,7 +1361,7 @@ function ErrorCodes({ errors }: { errors: [string, ErrorEntry][] }) {
               Status
             </th>
             <th scope="col">Retry</th>
-            <th scope="col">What it says (each opens to when, and how to go on)</th>
+            <th scope="col">What it says, and how to go on</th>
           </tr>
         </thead>
         <tbody>
@@ -1417,12 +1381,9 @@ function ErrorCodes({ errors }: { errors: [string, ErrorEntry][] }) {
                 </td>
                 <td data-label="When" className="cell-wrap">
                   {/* One child: in the cards of a phone, prose with code wraps as one paragraph. */}
-                  <details className="cell-value">
-                    <summary>{e.title}</summary>
-                    <div>
-                      <Prose text={e.meaning} literal /> <Prose text={e.retry} literal />
-                    </div>
-                  </details>
+                  <span className="cell-value">
+                    <strong>{e.title}</strong> <Prose text={e.meaning} literal /> <Prose text={e.retry} literal />
+                  </span>
                 </td>
               </tr>
             );
@@ -1476,42 +1437,38 @@ export function ApiHead() {
   );
 }
 
-/** What of the reference is open, kept in the address: which endpoints are open (on a phone one at a time) and on
- *  which tab, which rows of "Using the API" are, and the requests set into consoles from elsewhere on the page. An
- *  address of the page (`#errors`, `#get-organisms-organism-convert`, `…-convert/examples`) opens what it names on
- *  arrival (once the document is drawn) and on every change; every row opened or tab chosen writes it. */
-function useReference(anchors: ReadonlySet<string>, phone: boolean, settled: boolean) {
+/** What of the reference is open, kept in the address: which endpoints are open (on a phone one at a time), which
+ *  rows of "Using the API" and which schemas are, and the requests set into consoles from elsewhere on the page. An
+ *  address of the page (`#errors`, `#get-organisms-organism-convert`, `#schema-Candidate`) opens what it names on
+ *  arrival (once the document is drawn) and on every change; every row opened writes it. */
+function useReference(anchors: ReadonlySet<string>, schemas: ReadonlySet<string>, phone: boolean, settled: boolean) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const [tabs, setTabs] = useState<ReadonlyMap<string, EndpointTab>>(() => new Map());
   const [guide, setGuide] = useState<ReadonlySet<GuideTab>>(() => new Set());
+  const [schemasOpen, setSchemasOpen] = useState<ReadonlySet<string>>(() => new Set());
   // A request set into an endpoint's console from elsewhere on the page (the first request's other reading).
   const [presets, setPresets] = useState<ReadonlyMap<string, RequestSpec>>(() => new Map());
   // Where to bring the window once the page is drawn with the change a press made, and the entry followed last.
   const scrollTo = useRef<string | null>(null);
   const followed = useRef<string | null>(null);
-  /** Follow an address of the page: a row of "Using the API" is opened, an endpoint opened (on a phone, the only one
-   *  open) on the tab named, and either brought into view once drawn, an endpoint's heading button focused. False
-   *  where the address is none of these. */
+  /** Follow an address of the page: a row of "Using the API" or a schema opened, an endpoint opened (on a phone, the
+   *  only one open), and brought into view once drawn (or the part of it named by `place`), its row's button focused.
+   *  False where the address is none of these. */
   const follow = useCallback(
-    (address: string): boolean => {
-      const [id = "", tab] = address.split("/");
-      const target = isGuideTab(id) || anchors.has(id) ? id : null;
-      if (target === null) return false;
+    (id: string, place: string = id): boolean => {
+      if (!isGuideTab(id) && !anchors.has(id) && !schemas.has(id)) return false;
       if (isGuideTab(id)) setGuide((now) => (now.has(id) ? now : new Set(now).add(id)));
-      else {
+      else if (schemas.has(id)) setSchemasOpen((now) => (now.has(id) ? now : new Set(now).add(id)));
+      else
         setOpen((now) =>
           now.has(id) && (!phone || now.size === 1) ? now : phone ? new Set([id]) : new Set(now).add(id),
         );
-        if (tab !== undefined && isEndpointTab(tab)) setTabs((now) => new Map(now).set(id, tab));
-      }
-      scrollTo.current = target;
-      followed.current = target;
-      // Where nothing changed (the row already open), no drawing follows: the next frame. The endpoint's own button
-      // takes the focus (after the page's move of the focus to the address's element, which runs before frames).
+      scrollTo.current = place;
+      followed.current = id;
+      // Where nothing changed (the row already open), no drawing follows: the next frame. The row's own button takes
+      // the focus (after the page's move of the focus to the address's element, which runs before frames).
       requestAnimationFrame(() => {
         bringIntoView(scrollTo);
-        // Its ring is not drawn (the arrival looks as a press leaves it); the keys go on from it. A row of Using the
-        // API arrives the same way, its summary focused.
+        // Its ring is not drawn (the arrival looks as a press leaves it); the keys go on from it.
         document
           .getElementById(id)
           ?.querySelector<HTMLElement>(anchors.has(id) ? ".endpoint__toggle" : ".expandable__summary")
@@ -1519,7 +1476,7 @@ function useReference(anchors: ReadonlySet<string>, phone: boolean, settled: boo
       });
       return true;
     },
-    [anchors, phone],
+    [anchors, schemas, phone],
   );
   const toggle = (id: string) => {
     const opening = !open.has(id);
@@ -1532,21 +1489,29 @@ function useReference(anchors: ReadonlySet<string>, phone: boolean, settled: boo
       // On a phone one endpoint is open at a time: its console is the one on the screen.
       return phone ? new Set([id]) : new Set(now).add(id);
     });
-    if (opening) writeAddress(id, tabs.get(id));
+    if (opening) writeAddress(id);
     else forgetAddress(id);
   };
-  const chooseTab = (id: string, tab: EndpointTab) => {
-    setTabs((now) => new Map(now).set(id, tab));
-    writeAddress(id, tab);
-  };
-  /** An endpoint's console set to a request and opened (the first request's reading without its release). */
+  /** An endpoint's console set to a request, its row opened on its Try it (the first request's reading without its
+   *  release). */
   const openInConsole = (id: string, spec: RequestSpec) => {
     setPresets((now) => new Map(now).set(id, spec));
-    follow(`${id}/try`);
-    writeAddress(id, "try");
+    follow(id, `${id}-try`);
+    writeAddress(id);
   };
+  /** A row of Using the API, or a schema, opened or folded by a press. */
   const setGuideRow = (id: GuideTab, opened: boolean) => {
     setGuide((now) => {
+      const next = new Set(now);
+      if (opened) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+    if (opened) writeAddress(id);
+    else forgetAddress(id);
+  };
+  const setSchemaRow = (id: string, opened: boolean) => {
+    setSchemasOpen((now) => {
       const next = new Set(now);
       if (opened) next.add(id);
       else next.delete(id);
@@ -1573,7 +1538,7 @@ function useReference(anchors: ReadonlySet<string>, phone: boolean, settled: boo
       window.removeEventListener("hashchange", read);
     };
   }, [settled, follow]);
-  return { open, tabs, guide, presets, followed, follow, toggle, chooseTab, openInConsole, setGuideRow };
+  return { open, guide, schemasOpen, presets, followed, follow, toggle, openInConsole, setGuideRow, setSchemaRow };
 }
 
 export function ApiPage() {
@@ -1629,11 +1594,12 @@ export function ApiPage() {
     inView: current?.organism ?? null,
   });
   const firstSpec = first.spec;
-  const [firstAnswer, setFirstAnswer] = useState<{ spec: RequestSpec; exchange: Exchange } | null>(null);
 
   const anchors = useMemo(() => new Set(list.map((e) => e.anchor)), [list]);
-  const reference = useReference(anchors, phone, complete || document.state === "failed");
-  const { open, tabs, guide, presets, followed, toggle, chooseTab, openInConsole, setGuideRow } = reference;
+  const schemaNames = useMemo(() => (doc ? schemasOf(doc, list) : []), [doc, list]);
+  const schemaAnchors = useMemo(() => new Set(schemaNames.map(schemaAnchor)), [schemaNames]);
+  const reference = useReference(anchors, schemaAnchors, phone, complete || document.state === "failed");
+  const { open, guide, schemasOpen, presets, followed, toggle, openInConsole, setGuideRow, setSchemaRow } = reference;
 
   const errors = [...vocabulary.errors.entries()];
   const waitCodes = errors.filter(([, e]) => e.retryable && e.retryAfter);
@@ -1684,6 +1650,7 @@ export function ApiPage() {
             <FirstRequest
               origin={origin}
               spec={firstSpec}
+              recorded={first.recorded}
               organisms={{
                 status: organismsStatus,
                 held: held.length,
@@ -1691,7 +1658,6 @@ export function ApiPage() {
                 organism: first.organism ?? organism,
                 reading: document.state === "loading" ? "document" : first.settled ? null : "showcase",
               }}
-              onAnswer={setFirstAnswer}
               onOther={
                 convert
                   ? (other) => {
@@ -1719,6 +1685,12 @@ export function ApiPage() {
                 ))}
               </div>
             </Section>
+
+            {doc ? (
+              <p className="api-language">
+                The requests are written in <LanguageMenu />
+              </p>
+            ) : null}
 
             {document.state === "failed" ? (
               <ErrorPanel error={document.error} onRetry={document.retry} context="The OpenAPI document" />
@@ -1748,15 +1720,10 @@ export function ApiPage() {
                           onToggle={() => {
                             toggle(e.anchor);
                           }}
-                          tab={tabs.get(e.anchor) ?? "about"}
-                          onTab={(tab) => {
-                            chooseTab(e.anchor, tab);
-                          }}
                           preset={presets.get(e.anchor) ?? null}
                           releases={releases}
                           batchMax={limits?.batch_max ?? null}
                           raw={raw}
-                          sample={e === convert && firstSpec ? { spec: firstSpec, answer: firstAnswer } : null}
                           inView={current?.organism ?? null}
                         />
                       );
@@ -1766,6 +1733,28 @@ export function ApiPage() {
               ))
             )}
 
+            {doc && schemaNames.length ? (
+              <Section id="schemas" title="Schemas" aside="Every object the answers and the bodies hold, written once.">
+                <div className="api-guide api-schemas">
+                  {schemaNames.map((name) => (
+                    <div key={name} id={schemaAnchor(name)} className="api-guide__item">
+                      <Expandable
+                        summary={<Mono>{name}</Mono>}
+                        meta={`${String(fieldsOf(doc, name).length)} fields`}
+                        expanded={schemasOpen.has(schemaAnchor(name))}
+                        onExpandedChange={(opened) => {
+                          setSchemaRow(schemaAnchor(name), opened);
+                        }}
+                      >
+                        {schemaDescription(doc, name) ? <SchemaAbout text={schemaDescription(doc, name)} /> : null}
+                        <SchemaFields document={doc} name={name} />
+                      </Expandable>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            ) : null}
+
             <Section id="recipes" title="Recipes">
               <div className="api-guide api-recipes">
                 <Expandable summary="Locally, in Python" meta="IDTrack itself: the same answers without a server">
@@ -1773,33 +1762,28 @@ export function ApiPage() {
                     <p className="api-card__text">
                       The API answers with IDTrack, the Python package (Python 3.12 to 3.15). Installed, it builds an
                       organism&apos;s graph once from Ensembl and answers offline, with the same results as this server
-                      for the same graph. Its <a href={docsPage()}>documentation</a> has the quickstart, how it answers
-                      and its limitations.
+                      for the same graph. Its <a href={docsPage()}>documentation&nbsp;↗</a> has the quickstart, how it
+                      answers and its limitations.
                     </p>
                     <p className="api-card__text" id="harmonizing">
                       For single-cell and other count matrices, IDTrack&apos;s <Mono>HarmonizeFeatures</Mono> converts
                       the features of several <Mono>.h5ad</Mono> datasets to one Ensembl release and merges them into
                       one AnnData, with a report of every feature&apos;s conversion, nothing dropped or rewritten
-                      silently (<a href={docsPage("harmonization.html")}>Harmonizing Datasets</a>, where the example
-                      makes its own toy datasets).
+                      silently (<a href={docsPage("harmonization.html")}>Harmonizing Datasets&nbsp;↗</a>, where the
+                      example makes its own toy datasets).
                     </p>
                     <CodeBlock code={INSTALL} what="the install commands" label="Install" language="bash" />
-                    <CodeChoice
-                      what="IDTrack in Python"
-                      items={[
-                        {
-                          key: "convert",
-                          label: "Convert (IDTrack's README)",
-                          code: PYTHON_EXAMPLE,
-                          language: "python",
-                        },
-                        {
-                          key: "harmonize",
-                          label: "Harmonize (IDTrack's documentation)",
-                          code: HARMONIZE_EXAMPLE,
-                          language: "python",
-                        },
-                      ]}
+                    <CodeBlock
+                      code={PYTHON_EXAMPLE}
+                      what="Convert in Python (IDTrack's README)"
+                      label="Convert (IDTrack's README)"
+                      language="python"
+                    />
+                    <CodeBlock
+                      code={HARMONIZE_EXAMPLE}
+                      what="Harmonize in Python (IDTrack's documentation)"
+                      label="Harmonize (IDTrack's documentation)"
+                      language="python"
                     />
                   </div>
                 </Expandable>
@@ -1812,51 +1796,44 @@ export function ApiPage() {
                       A list of any length, read as it was made, in requests of at most <Mono>batch_max</Mono>, written
                       with its provenance above the table.
                     </p>
-                    <details className="api-rule api-recipe__how">
-                      <summary>What it does, step by step</summary>
-                      <ul className="api-list">
-                        <li>
-                          <strong>Dates the list</strong> by the release you give (<Mono>FROM_RELEASE</Mono>), or by one{" "}
-                          <Mono>POST …/source-inference</Mono> of at most <Mono>batch_max</Mono> of its distinct
-                          identifiers, evenly spaced through the list (never only its first ones). Where the{" "}
-                          <Mono>margin</Mono> is a number, every batch is read at the inferred <Mono>from_release</Mono>
-                          ; where it is <Mono>null</Mono> the list does not date itself, no <Mono>from_release</Mono> is
-                          sent, and each identifier is read at its own release (with a warning).
-                        </li>
-                        <li>
-                          <strong>Waits as the vocabulary says</strong> (<Mono>retryable</Mono> of{" "}
-                          <Mono>GET /vocabulary</Mono>): after <Mono>Retry-After</Mono>, after a few seconds for a fault
-                          of the server&apos;s own, at once for a request that came too slowly; a batch goes in halves
-                          when <Mono>request_budget_exceeded</Mono> comes again.
-                        </li>
-                        <li>
-                          <strong>Keeps a name with its copies</strong> (<Mono>-</Mono>, <Mono>.</Mono> or{" "}
-                          <Mono>_</Mono> and a number appended, IDTrack&apos;s rule) in one request, and only the
-                          answers in the database asked (<Mono>converted</Mono>, <Mono>tie</Mono>) with{" "}
-                          <Mono>match</Mono>, <Mono>bridges</Mono>, <Mono>decided_by</Mono> and the{" "}
-                          <Mono>cautions</Mono> of tone <Mono>caution</Mono> (the notes are left out).
-                        </li>
-                        <li>
-                          <strong>Writes the first line:</strong> the versions of the API and of IDTrack (
-                          <Mono>GET /version</Mono>), the graph (<Mono>Idtrack-Graph-Digest</Mono>, checked to be one),
-                          both releases with the month Ensembl published each (<Mono>GET /releases</Mono>), and how many
-                          identifiers dated the list with its band and margin. A batch&apos;s own table names the same
-                          with <Mono>provenance=true</Mono>.
-                        </li>
-                      </ul>
-                    </details>
-                    <CodeChoice
-                      what="The pipeline"
-                      items={[
-                        {
-                          key: "python",
-                          label: "Python (requests)",
-                          code: pipelinePython(base),
-                          language: "python",
-                        },
-                        { key: "r", label: "R (httr2)", code: pipelineR(base), language: "r" },
-                      ]}
+                    <h3 className="api-part__title">What it does, step by step</h3>
+                    <ul className="api-list">
+                      <li>
+                        <strong>Dates the list</strong> by the release you give (<Mono>FROM_RELEASE</Mono>), or by one{" "}
+                        <Mono>POST …/source-inference</Mono> of at most <Mono>batch_max</Mono> of its distinct
+                        identifiers, evenly spaced through the list (never only its first ones). Where the{" "}
+                        <Mono>margin</Mono> is a number, every batch is read at the inferred <Mono>from_release</Mono>
+                        {"; "}where it is <Mono>null</Mono> the list does not date itself, no <Mono>from_release</Mono>{" "}
+                        is sent, and each identifier is read at its own release (with a warning).
+                      </li>
+                      <li>
+                        <strong>Waits as the vocabulary says</strong> (<Mono>retryable</Mono> of{" "}
+                        <Mono>GET /vocabulary</Mono>): after <Mono>Retry-After</Mono>, after a few seconds for a fault
+                        of the server&apos;s own, at once for a request that came too slowly; a batch goes in halves
+                        when <Mono>request_budget_exceeded</Mono> comes again.
+                      </li>
+                      <li>
+                        <strong>Keeps a name with its copies</strong> (<Mono>-</Mono>, <Mono>.</Mono> or <Mono>_</Mono>{" "}
+                        and a number appended, IDTrack&apos;s rule) in one request, and only the answers in the database
+                        asked (<Mono>converted</Mono>, <Mono>tie</Mono>) with <Mono>match</Mono>, <Mono>bridges</Mono>,{" "}
+                        <Mono>decided_by</Mono> and the <Mono>cautions</Mono> of tone <Mono>caution</Mono> (the notes
+                        are left out).
+                      </li>
+                      <li>
+                        <strong>Writes the first line:</strong> the versions of the API and of IDTrack (
+                        <Mono>GET /version</Mono>), the graph (<Mono>Idtrack-Graph-Digest</Mono>, checked to be one),
+                        both releases with the month Ensembl published each (<Mono>GET /releases</Mono>), and how many
+                        identifiers dated the list with its band and margin. A batch&apos;s own table names the same
+                        with <Mono>provenance=true</Mono>.
+                      </li>
+                    </ul>
+                    <CodeBlock
+                      code={pipelinePython(base)}
+                      what="The pipeline in Python"
+                      label="Python (requests)"
+                      language="python"
                     />
+                    <CodeBlock code={pipelineR(base)} what="The pipeline in R" label="R (httr2)" language="r" />
                   </>
                 </Expandable>
               </div>
@@ -1886,17 +1863,34 @@ function useFirstRequest({
   held: readonly string[];
   ready: boolean;
   inView: string | null;
-}): { spec: RequestSpec | null; organism: string | null; settled: boolean } {
+}): {
+  spec: RequestSpec | null;
+  organism: string | null;
+  settled: boolean;
+  recorded: ConversionResult | null;
+} {
   const organism = inView && held.includes(inView) ? inView : null;
   const queries = useShowcaseQueries(organism);
   const firstCase =
     queries.state === "done" ? (queries.answer.data.cases.find((c) => isCaseKind(c.kind))?.query ?? null) : null;
+  // The case's answer as this server computed it (the showcase, shared with the pages that draw it): drawn still
+  // before the request is sent.
+  const showcase = useShowcase(firstCase ? organism : null);
+  const recorded =
+    firstCase && showcase.state === "done"
+      ? fromShowcase(showcase.answer.data, {
+          identifier: firstCase.identifier,
+          from: firstCase.from_release,
+          to: firstCase.to_release,
+          db: firstCase.final_database,
+        })
+      : null;
   const settled = organism === null || queries.state === "done" || queries.state === "failed";
   const asked = convertExample ?? fallback;
-  if (!ready || !asked || !settled) return { spec: null, organism, settled };
-  if (firstCase) return { spec: firstRequest(asked, organism, firstCase), organism, settled };
+  if (!ready || !asked || !settled) return { spec: null, organism, settled, recorded: null };
+  if (firstCase) return { spec: firstRequest(asked, organism, firstCase), organism, settled, recorded };
   const answers = held.includes(asked.values["organism"] ?? "") && asked.values["identifier"];
-  return { spec: answers ? firstRequest(asked, null, null) : null, organism, settled };
+  return { spec: answers ? firstRequest(asked, null, null) : null, organism, settled, recorded: null };
 }
 
 /** The first request without the document: convert the page's example identifier of the organism, at the graph's

@@ -367,14 +367,6 @@ export function endpoints(document: OpenApiDocument): Endpoint[] {
   return out;
 }
 
-/** The tabs of an endpoint on the page, in order; About is the first (an address that names no tab names it). */
-const ENDPOINT_TABS = ["about", "try", "response", "examples"] as const;
-export type EndpointTab = (typeof ENDPOINT_TABS)[number];
-
-export function isEndpointTab(id: string): id is EndpointTab {
-  return (ENDPOINT_TABS as readonly string[]).includes(id);
-}
-
 /** The groups of the page, in this order; a tag the page does not know is a group of its own after them. */
 const GROUPS: { tag: string; title: string; about: string }[] = [
   { tag: "conversion", title: "Conversion", about: "One identifier, or a batch, to a release and a database." },
@@ -417,6 +409,30 @@ export function fieldsOf(document: OpenApiDocument, name: string): Field[] {
     description: s.description ?? resolve(document, s).description ?? "",
     refs: refsOf(s),
   }));
+}
+
+/** The anchor of a schema in the page's Schemas (`#schema-Candidate`). */
+export function schemaAnchor(name: string): string {
+  return `schema-${name}`;
+}
+
+/** The named schemas the endpoints' answers and bodies hold, at any depth, each once, by name. */
+export function schemasOf(document: OpenApiDocument, list: readonly Endpoint[]): string[] {
+  const seen = new Set<string>();
+  const roots = list.flatMap((e) => [
+    ...(e.body?.schema ? [e.body.schema] : []),
+    ...e.answers
+      .filter((a) => a.status.startsWith("2"))
+      .flatMap((a) => a.media.flatMap((m) => (m.schema ? [m.schema] : []))),
+  ]);
+  const queue = [...roots];
+  while (queue.length) {
+    const name = queue.shift() ?? "";
+    if (seen.has(name) || !document.components?.schemas?.[name]) continue;
+    seen.add(name);
+    for (const f of fieldsOf(document, name)) queue.push(...f.refs);
+  }
+  return [...seen].sort((a, b) => a.localeCompare(b));
 }
 
 /** A named schema's own description. */
