@@ -2,17 +2,22 @@
 // bookmarked and reloaded.
 //
 // A change of page is one view transition where the browser has the View Transitions API (DESIGN.md, "How the page
-// behaves"): the new page fades in over the old (200 ms), and at most two elements are carried from the old page to
-// the new by their names, besides the root: the release rule of a page's first plate (`release-rule`, the line that
-// continues: time stays, the view of it changes) and the drawing a press opened (`path`: a sketch that grows into the
-// answer's drawing; `field`: a strip that becomes its field), 320 ms. One helper gives the names (`useViewName`,
-// `nameView`), to one element each. Without the API, under reduced motion, or in a hidden tab, the page changes at
-// once, and nothing depends on the transition.
+// behaves"): the page that leaves fades out (120 ms) under the new one fading in (200 ms), and at most two elements are
+// carried from the old page to the new by their names, besides the root: the release rule of a page's first plate
+// (`release-rule`, the line that continues: time stays, the view of it changes) and the drawing a press opened (`path`:
+// a sketch that grows into the answer's drawing; `field`: a strip that becomes its field), 320 ms. One helper gives the
+// names (`useViewName`, `nameView`), to one element each; a name whose partner the new page does not hold leaves with
+// the old page, in its 120 ms (app.css). A press, Back and Forward are one transition alike: one listener of the
+// browser's history changes the page inside it, so the old page is the one pictured. Before a page turns, the cards
+// that pointing opened close and the identifier lit goes out (a page that arrives has nothing pointed at). Without the
+// API, under reduced motion, or in a hidden tab, the page changes at once, and nothing depends on the transition.
 import { useCallback, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { reducedMotion } from "./motion";
 
-const CHANGE = "idtrack:navigate";
+/** The event a page turn sends first, before the old page is pictured: the identifier lit goes out (lib/lit.ts) and
+ *  the cards over the page close at once (components/v2/HoverCard.tsx, Toggletip.tsx). */
+export const PAGE_TURN = "idtrack:page-turn";
 
 /** The names a view transition carries from one page to the next. */
 export type ViewName = "release-rule" | "path" | "field";
@@ -59,6 +64,12 @@ export function useViewName(name: ViewName, active = true): (element: HTMLElemen
 
 type Transitioning = Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } };
 
+/** What a page turn does before the old page is pictured: the identifier lit goes out, and every card over the page
+ *  closes (and, while the page turns, is not drawn: app.css), so neither is carried into the old page's picture. */
+function turning(): void {
+  window.dispatchEvent(new Event(PAGE_TURN));
+}
+
 /** Run a change of page as a view transition where it can be one; at once otherwise. While it runs the root is
  *  marked (`page-turning`), so the page's own crossfade (app.css) is told from the theme's (masthead.css). */
 function asTransition(update: () => void): void {
@@ -82,20 +93,30 @@ function asTransition(update: () => void): void {
 /** Whether a change of address is another page (its path), not another state of the same page. */
 let pathBefore = typeof window === "undefined" ? "" : window.location.pathname;
 
+/** Every view that follows the address (`useLocation`): told together, inside the page's one transition. */
+const views = new Set<() => void>();
+
+function tell(): void {
+  for (const view of [...views]) view();
+}
+
+/** Back and Forward: the browser has changed the address; the page follows it in the same transition as a press, by
+ *  one listener for every view, so that no view draws the new page before the old one is pictured. */
+function onHistory(): void {
+  const now = window.location.pathname;
+  const otherPage = now !== pathBefore;
+  pathBefore = now;
+  turning();
+  if (otherPage) asTransition(tell);
+  else tell();
+}
+
 function subscribe(callback: () => void): () => void {
-  // Back and Forward: the browser has changed the address; the page follows it in the same transition as a press.
-  const onPop = () => {
-    const now = window.location.pathname;
-    const otherPage = now !== pathBefore;
-    pathBefore = now;
-    if (otherPage) asTransition(callback);
-    else callback();
-  };
-  window.addEventListener("popstate", onPop);
-  window.addEventListener(CHANGE, callback);
+  if (views.size === 0) window.addEventListener("popstate", onHistory);
+  views.add(callback);
   return () => {
-    window.removeEventListener("popstate", onPop);
-    window.removeEventListener(CHANGE, callback);
+    views.delete(callback);
+    if (views.size === 0) window.removeEventListener("popstate", onHistory);
   };
 }
 
@@ -129,8 +150,11 @@ export function navigate(to: string, options: { replace?: boolean; transition?: 
     pathBefore = after.pathname;
     if (after.pathname !== before && !after.hash && window.scrollY > 0)
       window.scrollTo({ top: 0, behavior: "instant" });
-    window.dispatchEvent(new Event(CHANGE));
+    tell();
   };
+  // A view kept in its place (a tab, an act: `replace`) keeps what is pointed at; any other address is a page that
+  // arrives.
+  if (!options.replace) turning();
   if (after.pathname !== before || options.transition) asTransition(go);
   else go();
 }

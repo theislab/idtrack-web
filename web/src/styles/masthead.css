@@ -76,12 +76,14 @@
   visibility: hidden;
 }
 
-/* The column: the light enters at its left edge and leaves at its right, never past them. */
+/* The column: the light enters at its left edge and leaves at its right, never past them. Clipped at the column's
+   edges (the light's glow above and below kept), so that its travel never widens the page. */
 .mast__wait-track {
   position: relative;
   display: block;
   height: 100%;
   container-type: inline-size;
+  overflow-x: clip;
   clip-path: inset(-12px 0);
 }
 
@@ -264,22 +266,10 @@
   gap: var(--space-2);
 }
 
-/* Every tool keeps its size, the organism's chip its whole common name; only on a phone, where the row is short, the
-   chip gives way (its name then ends in an ellipsis on one line; the whole name is in its accessible name and its
-   sheet). */
+/* Every tool keeps its size, the organism's chip its whole name: on a phone a name that fits the row (a common name of
+   one word, else the binomial with its genus abbreviated; Masthead.tsx, `chipName`). */
 .mast__tools > * {
   flex: none;
-}
-
-@media (max-width: 640px) {
-  .mast__tools {
-    min-width: 0;
-  }
-
-  .mast__tools > .org-chip {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
 }
 
 /* The organism in view: its name and a chevron, set like the sections' words (a word that opens, not a box: the
@@ -322,9 +312,7 @@
 }
 
 .org-chip__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .org-chip__button svg {
@@ -515,9 +503,8 @@
   }
 }
 
-/* The narrowest phones (up to 360 px): the tools a little tighter, so that the organism, the server's dot, the
-   palette, the theme and the menu stand inside the page's 16 px edges (each still a target of 36 px); the home's
-   picture is chosen in the drawer of the sections instead of by its button. */
+/* The narrowest phones (up to 360 px): the tools a little tighter, so that the server's dot, the organism, the palette,
+   the theme and the menu stand inside the page's 16 px edges (each still a target of 36 px). */
 @media (max-width: 360px) {
   .org-chip__button {
     padding: 0 var(--space-2);
@@ -527,6 +514,30 @@
   .mast__menu {
     width: 36px;
     height: 36px;
+  }
+}
+
+/* Below 360 px the theme is chosen in the drawer of the sections (Masthead.tsx, `ThemeRow`), so that the row keeps the
+   organism's whole name ("M. fascicularis"); the button stays on the page, unseen, and makes the change. */
+.mast__theme-row {
+  display: none;
+}
+
+@media (max-width: 359px) {
+  .mast__tools > .theme-button {
+    display: none;
+  }
+
+  .mast__theme-row {
+    display: inline-flex;
+    width: 100%;
+    min-height: 48px;
+    margin-top: var(--space-3);
+    font-size: var(--text-lg);
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
   }
 }
 
@@ -581,109 +592,173 @@
   }
 }
 
-/* The footer: two quiet rows, each its words at the column's left edge and its links at its right (SiteFooter.tsx):
-   the versions and the ways out; who develops IDTrack and the site's own pages. A row too narrow for both wraps
-   inside itself, never into a third. */
+/* The footer: one quiet row at the site's smallest step (SiteFooter.tsx): the mark, IDTrack and its version (a fold
+   that opens the rest in place, under the row), then the ways out and the site's own pages, each a word. At most 48 px tall on a screen; on a
+   phone two short lines (the version and the ways out; the site's own pages), never a stack of blocks. */
 .foot {
   border-top: 1px solid var(--line);
   color: var(--ink-3);
-  font-size: var(--text-sm);
+  font-size: var(--text-2xs);
+  line-height: 1.5;
 }
 
 .foot__inner {
   max-width: var(--content);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-5);
-  display: grid;
-  gap: var(--space-4);
-}
-
-.foot__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-6);
-}
-
-.foot__brand {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-2);
-}
-
-.foot__mark {
-  width: 18px;
-  height: auto;
-  color: var(--ink-2);
-}
-
-.foot__quiet {
-  color: var(--ink-3);
-}
-
-.foot__links {
+  padding: var(--space-2) var(--space-5);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-5);
 }
 
-.foot__links a {
+.foot__brand {
+  margin: 0 auto 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+}
+
+.foot__mark {
+  width: 14px;
+  height: auto;
+  color: var(--ink-2);
+}
+
+.foot__links,
+.foot__legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+
+.foot__legal:empty {
+  display: none;
+}
+
+/* Every word of the row is a link in the quiet ink, plain (it is a list of links, not running text); pointing
+   underlines it. */
+.foot a,
+.foot__button {
   color: var(--ink-2);
   text-decoration: none;
 }
 
-.foot__links .foot__quiet a {
-  color: var(--ink-3);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
+.foot__button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 
 @media (hover: hover) {
-  .foot__links a:hover {
+  .foot a:hover,
+  .foot__button:hover {
     color: var(--ink-1);
     text-decoration: underline;
   }
 }
 
-@media (max-width: 640px) {
-  .foot__inner {
-    padding: var(--space-5) var(--space-4);
+/* The version: a fold (a leading chevron, turned down while open) that opens the rest in place, under the row, flat. */
+.foot__fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.foot__chevron {
+  flex: none;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+
+.foot__fold[aria-expanded="true"] .foot__chevron {
+  transform: rotate(90deg);
+}
+
+@media (hover: hover) {
+  .foot__fold:hover {
+    color: var(--ink-1);
   }
 }
 
-/* A finger's height for every link of the footer on a touch screen (44 px): each row's links wrap inside it, the two
-   rows apart by more than a row's lines. */
-@media (pointer: coarse) {
+.foot__open {
+  flex-basis: 100%;
+  padding: var(--space-2) 0 var(--space-3);
+  animation: arrive var(--dur-2) var(--ease-out);
+}
+
+.foot__about {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  max-width: 68ch;
+}
+
+.foot__about > div {
+  display: contents;
+}
+
+.foot__about dt {
+  color: var(--ink-3);
+}
+
+.foot__about dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* Inside the fold the links stand in running text: underlined, solid. */
+.foot__about a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* A phone: the row as two lines, the version with the ways out, then the site's own pages. */
+@media (max-width: 640px) {
   .foot__inner {
-    gap: var(--space-5);
+    padding: var(--space-2) var(--space-4);
+    column-gap: var(--space-3);
   }
 
-  .foot__row {
+  .foot__brand {
+    margin-right: 0;
+  }
+
+  .foot__links,
+  .foot__legal {
+    gap: 0 var(--space-3);
+  }
+
+  .foot__legal {
+    flex-basis: 100%;
+  }
+}
+
+/* A finger's height for every word of the row on a touch screen (44 px). */
+@media (pointer: coarse) {
+  .foot__inner {
+    padding-block: 0;
     row-gap: 0;
   }
 
-  .foot__links {
-    gap: 0 var(--space-5);
-  }
-
-  .foot__links a,
-  .foot__legal a,
-  .foot__origin a,
-  .foot__button {
+  .foot a,
+  .foot__button,
+  .foot__fold {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-  }
-
-  .foot__links .foot__quiet {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: var(--space-2);
   }
 }
 
@@ -707,46 +782,6 @@
 
 .theme-button:active {
   transform: rotate(-20deg);
-}
-
-.foot__origin {
-  margin: 0;
-  color: var(--ink-3);
-}
-
-.foot__origin a {
-  color: inherit;
-}
-
-/* "(credits)." is never split across lines. */
-.foot__keep {
-  display: inline-block;
-}
-
-.foot__legal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-}
-
-.foot__legal:empty {
-  display: none;
-}
-
-.foot__button {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--ink-2);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .foot__button:hover {
-    color: var(--ink-1);
-    text-decoration: underline;
-  }
 }
 
 /* A change of theme (ThemeSwitch.tsx): one crossfade of the whole page, 240 ms; none under reduced motion (the

@@ -1,100 +1,24 @@
 // The server's load, shown quietly in the masthead (built on `GET /api/v1/status`): a state dot, its shape and colour
 // the state; from 1280 px its subject, "Server", and the two readings at rest beside it in the quiet ink (CPU against
-// the workers' capacity, "full" from 100 %, and the server's memory), with no box, line or motion; from 641 px the
-// state's word whenever it is not ok. The trigger is as wide as what it shows, no room held for another state; a value
-// changes in place, in a figure of fixed width. Pointing or focus unfolds the readings with a line of this session's
-// samples (up to the last ten minutes) where they are not at rest, in a pill under the masthead's row, so that nothing
-// of the row is covered. Pressing it opens the panel "Server load" (loaded on first open, fetched beforehand once the
-// page is idle). A reading that is not current (the request of /status is late, refused, unreadable or unanswered) is
+// the workers' capacity, "full" from 100 %, and the server's memory; a dash at their widths until the first answer),
+// with no box, line or motion; from 641 px the state's word whenever it is not ok. The trigger is as wide as what it
+// shows, no room held for another state; a value changes in place, in a figure of fixed width; it is the first of the
+// masthead's tools, so that its word, coming or going, moves no other tool. It is a button: pointing shows nothing
+// more, and a press opens the panel "Server load" (loaded on first open, fetched beforehand once the page is idle),
+// which holds the readings at every width. A reading that is not current (the request of /status is late, refused, unreadable or unanswered) is
 // drawn in the quiet ink and says since when it is old.
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { whenIdle } from "../lib/idle";
 import { lazyPart } from "../lib/lazyPart";
-import {
-  capacityShare,
-  clock,
-  gib,
-  isStale,
-  monitorState,
-  percent,
-  runs,
-  seriesPath,
-  seriesScale,
-  sparkSpan,
-  STATE_WORDS,
-  type LoadState,
-  type Sample,
-} from "../lib/load";
+import { capacityShare, clock, gib, isStale, monitorState, percent, STATE_WORDS, type LoadState } from "../lib/load";
 import { loadStore, useLoad, type LoadSnapshot } from "../lib/loadStore";
 import type { StatusResponse } from "../api/types";
 import { useLocation } from "../lib/router";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { useExit } from "./v2/useExit";
 import "../styles/load.css";
 
 const LoadPanel = lazyPart(() => import("./LoadPanel"));
-
-/** The masthead's lines span the session's samples, at most the last ten minutes. */
-const SPARK_MOST_MS = 10 * 60 * 1000;
-const SPARK_W = 40;
-const SPARK_H = 12;
-/** The line and its end dot are drawn this far inside the band, so that a value of 0 or of the top stays inside it. */
-const SPARK_INSET = 2;
-
-function Spark({
-  samples,
-  value,
-  top,
-  now,
-  span,
-}: {
-  samples: Sample[];
-  value: (s: Sample) => number | null;
-  top: number;
-  now: number;
-  span: number;
-}) {
-  const series = runs(samples, value);
-  const from = now - span;
-  const box = { from, to: now, top, width: SPARK_W, height: SPARK_H, inset: SPARK_INSET };
-  const path = seriesPath(series, box);
-  const { x, y } = seriesScale(box);
-  const lastRun = series[series.length - 1];
-  const last = lastRun?.[lastRun.length - 1];
-  const end = last && last.at >= from ? { x: x(last.at), y: y(last.v) } : null;
-  // A line of the samples and a dot at the latest, over a faint band of the axis's range: data, never a blank rule.
-  return (
-    <svg
-      className="load-spark"
-      width={SPARK_W}
-      height={SPARK_H}
-      viewBox={`0 0 ${SPARK_W} ${SPARK_H}`}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <rect className="load-spark__band" x="0" y="0" width={SPARK_W} height={SPARK_H} rx="1.5" />
-      {path ? <path className="load-spark__line" d={path} /> : null}
-      {end ? <circle className="load-spark__end" cx={end.x} cy={end.y} r="1.6" /> : null}
-    </svg>
-  );
-}
-
-/** The browser's clock, ticking every second while `active` (the age of a late reading is counted in place). */
-function useClock(active: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    const tick = () => {
-      setNow(Date.now());
-    };
-    const first = window.setTimeout(tick, 0);
-    const timer = window.setInterval(tick, 1000);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(timer);
-    };
-  }, [active]);
-  return now;
-}
 
 /** The readings in words: in the masthead (from 100 % of the workers' capacity CPU reads "full": the master's and the
  *  workers' other threads can take the share past 100 % for a moment) and in the button's name (the exact share). */
@@ -113,34 +37,27 @@ function readingWords(status: StatusResponse | null) {
   };
 }
 
-/** The state's word in the masthead: short ("memory high"; how long a late reading has waited, in figures of one
- *  width). */
-function StateWord({ state, lateSeconds }: { state: LoadState; lateSeconds: number }) {
-  if (state === "late")
-    return (
-      <>
-        late <span className="load-monitor__age">{lateSeconds}</span> s
-      </>
-    );
-  if (state === "memory") return "memory high";
-  return state === "waiting" ? "reading" : STATE_WORDS[state].toLowerCase();
+/** The state's word in the masthead: the panel's word for it. No figure counts in it (a late reading says since when
+ *  in the button's name and the panel). */
+function stateWord(state: LoadState): string {
+  return STATE_WORDS[state].toLowerCase();
 }
 
 /** The button's name and title: the state and both readings at every width (the visible text, whatever of it a width
  *  shows, is part of the name), and how old a reading that is not current is. */
-function monitorWords(state: LoadState, { latest, failure }: LoadSnapshot, lateSeconds: number) {
-  const said = state === "waiting" ? "reading" : STATE_WORDS[state].toLowerCase();
+function monitorWords(state: LoadState, { latest, failure, late }: LoadSnapshot) {
+  const said = stateWord(state);
   const { readings } = readingWords(latest?.status ?? null);
   const name = !latest
     ? `Server load: ${said}.`
     : isStale(state)
-      ? `Server load: ${state === "late" ? `late, no answer from /status for ${String(lateSeconds)} s` : said}; the last reading, at ${clock(latest.receivedAt)}: ${readings}.`
+      ? `Server load: ${state === "late" && late ? `late, no answer from /status since ${clock(late.since)}` : said}; the last reading, at ${clock(latest.receivedAt)}: ${readings}.`
       : `Server load: ${said}. ${readings}.`;
   const title =
     state === "unreachable" || state === "unreadable" || state === "refused"
       ? `Server load: ${failure?.message ?? said}`
       : state === "late"
-        ? `Server load: /status has not answered for ${String(lateSeconds)} s; the values are the last answer, received at ${latest ? clock(latest.receivedAt) : ""}.`
+        ? `Server load: /status has not answered since ${late ? clock(late.since) : ""}; the values are the last answer, received at ${latest ? clock(latest.receivedAt) : ""}.`
         : "Server load, as measured by the server (GET /api/v1/status). Open for every process and how it is measured.";
   return { name, title };
 }
@@ -159,14 +76,15 @@ export function LoadMonitor() {
     [path],
   );
   const [opened, setOpened] = useState(false);
+  // The panel's place stays shown while the drawer leaves (160 ms), so that its exit runs: a closing under a hidden
+  // ancestor would not move.
+  const { shown: placed } = useExit(open);
   const trigger = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
-  const { latest, failure, samples, late } = snapshot;
+  const { latest, failure, late } = snapshot;
   const state = monitorState(latest, failure?.kind ?? null, late !== null);
   const status = latest?.status ?? null;
-  const ticking = useClock(state === "late");
-  const lateSeconds = late ? Math.max(0, Math.round((ticking - late.since) / 1000)) : 0;
 
   useEffect(() => {
     loadStore.setOpen(open);
@@ -203,20 +121,10 @@ export function LoadMonitor() {
     };
   }, [open]);
 
-  const now = latest?.receivedAt ?? failure?.at ?? 0;
-  const firstAt = samples.find((s) => !s.failed)?.at ?? null;
-  const span = sparkSpan(firstAt, now, SPARK_MOST_MS);
-  // Each line is drawn against the largest value of its span (CPU: at least a tenth of the cores), so a change is
-  // seen; the panel's charts carry the axes.
-  const recent = samples.filter((s) => s.at >= now - span && !s.failed);
-  const pssTop = Math.max(1, ...recent.map((s) => s.pssBytes ?? 0)) * 1.15;
-  const cpuTop = Math.max(0.1, ...recent.map((s) => s.capacityShare ?? 0)) * 1.15;
-
   const { cpuText, pssText } = readingWords(status);
-  const { name, title } = monitorWords(state, snapshot, lateSeconds);
+  const { name, title } = monitorWords(state, snapshot);
   const stale = isStale(state);
-  const hasReading = latest !== null;
-  const word = <StateWord state={state} lateSeconds={lateSeconds} />;
+  const word = stateWord(state);
 
   return (
     <div className="load-monitor" ref={root}>
@@ -234,48 +142,24 @@ export function LoadMonitor() {
         }}
       >
         <span className="visually-hidden">{name}</span>
-        {/* At rest: the subject and the readings (from 1280 px), the state's word where it is not ok (from 641 px),
-            then the dot. */}
+        {/* At rest: the subject and the readings (from 1280 px; a dash until the first answer, at their widths), the
+            state's word where it is not ok (from 641 px), then the dot. */}
         <span className="load-monitor__rest" aria-hidden="true">
-          {hasReading ? <span className="load-monitor__subject load-monitor__wide">Server</span> : null}
+          <span className="load-monitor__subject load-monitor__wide">Server</span>
           {state !== "ok" ? <span className="load-monitor__word">{word}</span> : null}
-          {hasReading ? (
-            <span className="load-monitor__readings load-monitor__wide">
-              <span className="load-monitor__label">CPU</span>
-              <span className="load-monitor__value load-monitor__value--cpu">{cpuText}</span>
-              <span className="load-monitor__label">Memory</span>
-              <span className="load-monitor__value load-monitor__value--mem">{pssText}</span>
-            </span>
-          ) : null}
+          <span className="load-monitor__readings load-monitor__wide">
+            <span className="load-monitor__label">CPU</span>
+            <span className="load-monitor__value load-monitor__value--cpu">{cpuText}</span>
+            <span className="load-monitor__label">Memory</span>
+            <span className="load-monitor__value load-monitor__value--mem">{pssText}</span>
+          </span>
         </span>
         <span className={`load-dot load-dot--${state}`} aria-hidden="true" />
-        {/* On pointing or focus, where the readings are not at rest: under the masthead's row, covering none of it. */}
-        <span className="load-monitor__shown" aria-hidden="true">
-          <span className="load-monitor__who">
-            <span className="load-monitor__subject">Server</span>
-            {state !== "ok" ? <span className="load-monitor__word">{word}</span> : null}
-          </span>
-          {hasReading ? (
-            // Each reading with the line of its samples: in a row, or below 861 px stacked, each after its name.
-            <span className="load-monitor__pair">
-              <span className="load-monitor__reading">
-                <span className="load-monitor__label">CPU</span>
-                <span className="load-monitor__value load-monitor__value--cpu">{cpuText}</span>
-                <Spark samples={samples} value={(s) => s.capacityShare} top={cpuTop} now={now} span={span} />
-              </span>
-              <span className="load-monitor__reading">
-                <span className="load-monitor__label">Memory</span>
-                <span className="load-monitor__value load-monitor__value--mem">{pssText}</span>
-                <Spark samples={samples} value={(s) => s.pssBytes} top={pssTop} now={now} span={span} />
-              </span>
-            </span>
-          ) : null}
-        </span>
       </button>
       {opened ? (
         // The panel's own boundary: if its code cannot be fetched, the reading above stays and the statement stands
         // under it, over the page, without moving the masthead; while the panel is not asked for, nothing of it shows.
-        <div className="load-monitor__slot" hidden={!open}>
+        <div className="load-monitor__slot" hidden={!placed}>
           <ErrorBoundary part="The load panel" size="inline">
             <Suspense fallback={null}>
               <LoadPanel
@@ -284,7 +168,6 @@ export function LoadMonitor() {
                 onClose={close}
                 snapshot={snapshot}
                 state={state}
-                lateSeconds={lateSeconds}
               />
             </Suspense>
           </ErrorBoundary>

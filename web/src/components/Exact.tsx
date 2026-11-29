@@ -5,7 +5,16 @@
 import { useId } from "react";
 import type { Reading } from "../lib/load";
 
-export function Exact({ reading, className = "" }: { reading: Reading; className?: string }) {
+export function Exact({
+  reading,
+  note,
+  className = "",
+}: {
+  reading: Reading;
+  /** What the reading's figure has beside it (its other measure, its bound), said in the tip after the exact value. */
+  note?: string;
+  className?: string;
+}) {
   const id = useId();
   /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- a hint is reached by the keyboard's focus to show what it
      explains (the WAI-ARIA tooltip pattern); it is no control: a press does nothing */
@@ -15,7 +24,7 @@ export function Exact({ reading, className = "" }: { reading: Reading; className
         <span className="mono">{reading.text}</span>
       </span>
       <span role="tooltip" id={id} className="exact__tip">
-        {reading.exact}
+        {note ? `${reading.exact}; ${note}` : reading.exact}
       </span>
     </span>
   );

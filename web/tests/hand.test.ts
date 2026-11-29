@@ -112,7 +112,7 @@ const LAYOUT_SELECTOR = /^\.(tabs__bar|segmented__pill)\b/;
  *  pill, an arrow that nudges, and a journeys row that unfolds into its lanes (the unfold the direction keeps, a
  *  disclosure, as an opened row's height is). */
 const CONTROL_SELECTOR =
-  /chevron|__mark\b|::before|::after|^\.button\b|switch__thumb|^\.mast\b|^\.mast__palette|theme-button|load-monitor__shown|hero2__primary|anatomy__go|^\.jr-lane$/;
+  /chevron|__mark\b|::before|::after|^\.button\b|switch__thumb|^\.mast\b|^\.mast__palette|theme-button|hero2__primary|anatomy__go|^\.jr-lane$/;
 
 /** The properties a rule's transitions move. */
 function transitioned(body: string): string[] {

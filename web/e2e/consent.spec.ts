@@ -25,14 +25,14 @@ const ID = (TAG && /"vtp_instanceDestinationId":"(G-[A-Z0-9]+)"/.exec(TAG)?.[1])
 const NEEDS_TAG = "needs E2E_GTAG, a recorded copy of Google's tag";
 
 /** What counting adds to the page's policy (api/idtrack_web_api/guard.py, `page_policy`): Google's script folder, the
- *  hosts it sends to (never as an image's source) and its two policies of Trusted Types. */
+ *  collection path it may send to (never an image of its hosts) and its two policies of Trusted Types. */
 function counted(policy: string): string {
   if (policy.includes("https://www.googletagmanager.com/gtag/")) return policy;
   return policy
     .replace(/(script-src [^;]*)/, "$1 https://www.googletagmanager.com/gtag/")
     .replace(
       "connect-src 'self'",
-      "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+      "connect-src 'self' https://*.google-analytics.com/g/collect https://*.analytics.google.com/g/collect",
     )
     .replace("trusted-types idtrack-worker", "trusted-types idtrack-worker idtrack-analytics goog#html");
 }
@@ -148,7 +148,7 @@ test("after Accept then Decline, a page change sends nothing to Google, and its 
     { name: `_ga_${ID.slice(2)}`, value: "GS1.1.1", url: page.url() },
   ]);
   // Withdrawn: the footer asks again (and gives the notice the focus), and the visitor declines.
-  await page.getByRole("button", { name: "Cookie settings" }).click();
+  await page.getByRole("button", { name: "Cookies" }).click();
   await expect(notice(page).getByRole("button", { name: "Decline" })).toBeFocused();
   await notice(page).getByRole("button", { name: "Decline" }).click();
   expect(await flag(page)).toBe(true);
@@ -177,7 +177,7 @@ test("a consent withdrawn in one tab stops the others", async ({ context, baseUR
   await expect.poll(async () => (await events(second)).length).toBe(1);
   expect(await flag(second)).toBe(false);
   // The first tab withdraws: the second stops at once, asks again, and counts no page after.
-  await first.getByRole("button", { name: "Cookie settings" }).click();
+  await first.getByRole("button", { name: "Cookies" }).click();
   await notice(first).getByRole("button", { name: "Decline" }).click();
   await expect.poll(() => flag(second)).toBe(true);
   await expect(notice(second)).toHaveCount(0);
@@ -258,8 +258,8 @@ test("whatever the tag measures, only the site's page views leave, by path and n
     for (const value of Object.values(hit)) for (const word of words) expect(value ?? "", about).not.toContain(word);
   }
   expect(new Set(hits.map((h) => h.dl))).toEqual(new Set(["convert", "batch", "names"].map((p) => `${origin}/${p}`)));
-  // Declined (Cookie settings, then Decline): nothing leaves after, not even what the tag holds.
-  await page.getByRole("button", { name: "Cookie settings" }).click();
+  // Declined (Cookies, then Decline): nothing leaves after, not even what the tag holds.
+  await page.getByRole("button", { name: "Cookies" }).click();
   await notice(page).getByRole("button", { name: "Decline" }).click();
   const before = asked.length;
   await page.getByRole("navigation", { name: "Convert" }).getByRole("link", { name: "A list" }).click();
@@ -329,7 +329,7 @@ test.describe("Google's cookies on the site's host alone", () => {
       expect(await kept()).toEqual(all);
       if (TAG) {
         // Counted: the tag's cookies are the host's alone; withdrawn: the host's go, theirs stay.
-        await page.getByRole("button", { name: "Cookie settings" }).click();
+        await page.getByRole("button", { name: "Cookies" }).click();
         await notice(page).getByRole("button", { name: "Accept" }).click();
         await expect
           .poll(async () =>
@@ -340,7 +340,7 @@ test.describe("Google's cookies on the site's host alone", () => {
           )
           .toEqual(["_ga", `_ga_${ID.slice(2)}`]);
         expect(await kept()).toEqual(all);
-        await page.getByRole("button", { name: "Cookie settings" }).click();
+        await page.getByRole("button", { name: "Cookies" }).click();
         expect((await context.cookies(server)).filter((c) => c.domain === host)).toEqual([]);
         expect(await kept()).toEqual(all);
       }
@@ -469,10 +469,20 @@ test.describe("the notice", () => {
     }
     await shot(page, info, "consent-german");
     await page.getByRole("region", { name: "Besuche zählen" }).getByRole("button", { name: "Ablehnen" }).click();
-    await expect(page.getByRole("button", { name: "Cookie-Einstellungen" })).toHaveAttribute("lang", "de");
+    // The footer's way back to the choice is a word of both languages, marked German on a German page, beside the
+    // legal notice under its German name.
+    await expect(page.locator("footer.foot").getByRole("button", { name: "Cookies" })).toHaveAttribute("lang", "de");
+    await expect(page.locator("footer.foot").getByRole("link", { name: "Impressum" })).toHaveAttribute(
+      "href",
+      "/legal/de",
+    );
     // The English pages keep their English words.
     await page.goto("/privacy");
-    await expect(page.getByRole("button", { name: "Cookie settings" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cookies" })).toHaveAttribute("lang", "en");
+    await expect(page.locator("footer.foot").getByRole("link", { name: "Legal notice" })).toHaveAttribute(
+      "href",
+      "/legal",
+    );
   });
 
   test("is accessible on the home and an answer, in this project's theme and width", async ({

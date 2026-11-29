@@ -1,11 +1,9 @@
 /* The panel "Server load" (LoadPanel.tsx, its code fetched once the page is idle, with this stylesheet): its
    sections, charts, processes, latency strip and exact values. The masthead's reading is styled in load.css. */
 
-/* ---- The panel: a drawer (v2.css), a little wider than the default for its charts and table of processes ---- */
+/* ---- The panel: a drawer (v2.css), as wide as every drawer ---- */
 
-.drawer.load-panel {
-  width: min(680px, 100vw);
-}
+
 
 .load-panel__body {
   display: grid;
@@ -36,11 +34,11 @@
 
 .load-panel__state--busy strong,
 .load-panel__state--memory strong,
+.load-panel__state--saturated strong,
 .load-panel__state--late strong {
   color: var(--state-warn);
 }
 
-.load-panel__state--saturated strong,
 .load-panel__state--refused strong,
 .load-panel__state--unreadable strong,
 .load-panel__state--unreachable strong {
@@ -86,13 +84,11 @@
   transform: rotate(45deg) scale(0.9);
 }
 
-.load-panel__failure {
+/* A reading that is not current: one quiet line under the state's, no box (the state's line is the statement). */
+.load-panel__notice {
   margin: 0;
-}
-
-.notice.load-panel__late {
-  border-color: var(--state-warn);
-  background: var(--state-warn-surface);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
 }
 
 /* The panel's figures and values. While they are the last answer's and not current (late, refused, unreadable,
@@ -138,7 +134,7 @@
   max-width: 70ch;
 }
 
-/* One value and its share at the size of a figure, a second line in the quiet ink, a hint beside the label. */
+/* One reading at the size of a figure, its share beside it; its other figures in its tip. */
 .load-figure {
   display: flex;
   flex-wrap: wrap;
@@ -155,21 +151,6 @@
   font-weight: var(--weight-medium);
   letter-spacing: -0.02em;
   color: var(--ink-1);
-}
-
-.load-figure__more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 6px;
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--ink-3);
-}
-
-.load-figure .hint,
-.load-figure__more .hint {
-  align-self: center;
 }
 
 .load-caption {

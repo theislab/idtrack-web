@@ -154,7 +154,12 @@ def test_analytics_id(tmp_path: Path) -> None:
     counted = page_policy(["abc"], analytics=True).decode()
     assert "google" not in plain and "trusted-types idtrack-worker" in plain
     assert "script-src 'self' 'sha256-abc' https://www.googletagmanager.com/gtag/;" in counted
-    assert "connect-src 'self' https://*.google-analytics.com" in counted
+    # A request may reach Google Analytics' collection path alone: no other path, and not the tag's own host.
+    assert (
+        "connect-src 'self' https://*.google-analytics.com/g/collect https://*.analytics.google.com/g/collect;"
+        in counted
+    )
+    assert "googletagmanager.com" not in counted.split("connect-src")[1].split(";")[0]
     assert "img-src 'self' data:;" in counted  # no hit can leave as an image, past the page's gate
     assert "trusted-types idtrack-worker idtrack-analytics goog#html" in counted
     # No hit can leave as an image (the page's gate sees only what is sent by its code): Google's hosts are no image's.

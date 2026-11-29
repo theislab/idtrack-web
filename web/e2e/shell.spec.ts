@@ -489,13 +489,17 @@ test.describe("the masthead's tools", () => {
           expect(clipped, `${organism} on ${path} at ${width} px: the name whole`).toBeLessThanOrEqual(0);
         }
       }
-    // The readings name their subject at rest on a wide screen and in the pill narrower.
+    // The readings name their subject at rest on a wide screen; narrower, pointing opens nothing (the panel holds them).
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/convert?organism=${data.organism}`);
     await expect(page.locator(".load-monitor__rest")).toContainText(/^Server\s*CPU/);
     await page.setViewportSize({ width: 1100, height: 900 });
+    const box = await page.locator(".load-monitor").boundingBox();
     await page.locator(".load-monitor__trigger").hover();
-    await expect(page.locator(".load-monitor__shown")).toContainText(/^Server/);
+    await page.waitForTimeout(400);
+    expect(await page.locator(".load-monitor").boundingBox()).toEqual(box);
+    await expect(page.getByRole("dialog", { name: "Server load" })).toHaveCount(0);
+    await expect(page.locator(".load-monitor__trigger")).toHaveAttribute("aria-haspopup", "dialog");
   });
 
   test("on a phone the load drawer keeps to its words: each chart's caption is read, not shown", async ({
@@ -512,52 +516,6 @@ test.describe("the masthead's tools", () => {
         captions.map((c) => c.getBoundingClientRect().width * c.getBoundingClientRect().height),
       );
     expect(shown.every((area) => area <= 1)).toBe(true);
-  });
-
-  test("the load pill opens under the masthead's row and covers none of it", async ({ page }, info) => {
-    test.skip(!info.project.name.startsWith("desktop-light"), "the widths are set here");
-    // The server's reading as it is, and the same with the longest state's word in the pill (memory near its bound).
-    const status = await page.request.get("/api/v1/status");
-    const body = (await status.json()) as { memory: { pss_bytes: number | null; limit_bytes: number | null } };
-    const high = { ...body, memory: { ...body.memory, pss_bytes: body.memory.limit_bytes } };
-    const readings = body.memory.limit_bytes === null ? [body] : [body, high];
-    const cases = [320, 390, 900, 1100].flatMap((width) => readings.map((reading) => ({ width, reading })));
-    for (const { width, reading } of cases) {
-      await page.unroute("**/api/v1/status");
-      await page.route("**/api/v1/status", (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          headers: { "x-request-id": status.headers()["x-request-id"] ?? "status" },
-          body: JSON.stringify(reading),
-        }),
-      );
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(`/convert?organism=${data.organism}`);
-      const trigger = page.locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting)");
-      await trigger.focus();
-      await page.keyboard.press("Shift+Tab");
-      await page.keyboard.press("Tab");
-      const pill = page.locator(".load-monitor__shown");
-      await expect(pill).toHaveCSS("opacity", "1");
-      const m = await pill.evaluate((element) => {
-        const r = element.getBoundingClientRect();
-        const row = document.querySelector(".mast__inner")?.getBoundingClientRect();
-        const covered = [...document.querySelectorAll(".mast__inner a, .mast__inner button")]
-          .filter((e) => !element.closest("button")?.contains(e))
-          .map((e) => ({ e, q: e.getBoundingClientRect() }))
-          .filter(({ q }) => q.width && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom)
-          .map(({ e }) => e.textContent);
-        return { top: r.top, left: r.left, right: r.right, row: row?.bottom ?? 0, covered };
-      });
-      expect(m.top, `${width} px: under the row`).toBeGreaterThanOrEqual(m.row);
-      expect(m.covered, `${width} px`).toEqual([]);
-      expect(m.left, `${width} px: inside the window`).toBeGreaterThanOrEqual(15.5);
-      expect(m.right, `${width} px: inside the window`).toBeLessThanOrEqual(width - 15.5);
-      // At every width each reading stands with the line of its samples.
-      await expect(pill.locator(".load-spark"), `${width} px: two lines`).toHaveCount(2);
-      for (const spark of await pill.locator(".load-spark").all()) await expect(spark).toBeVisible();
-    }
   });
 
   test("the monitor reads CPU full from 100 %, each state a shape of its own, a chart's readout only while pointed", async ({
@@ -769,6 +727,35 @@ test.describe("the masthead's wait", () => {
     expect(await waitShown(page)).toBe(0);
   });
 
+  test("the pen's travel never widens the page, from 320 to 768 px", async ({ browser }, info) => {
+    test.skip(info.project.name !== "desktop-light", "one run over the widths");
+    for (const width of [320, 390, 412, 640, 768]) {
+      const context = await browser.newContext({ viewport: { width, height: 800 } });
+      const page = await context.newPage();
+      await page.goto(`/convert?organism=${data.organism}`);
+      await page.waitForLoadState("networkidle");
+      await page.route("**/api/v1/organisms/*/convert?*", async (route) => {
+        await new Promise((r) => setTimeout(r, 1800));
+        await route.continue();
+      });
+      const field = page.getByRole("textbox", { name: /Identifier/ }).first();
+      await field.fill(data.symbol.identifier);
+      await field.press("Enter");
+      await expect(page.locator(".mast__wait")).toHaveAttribute("data-wait", "on", { timeout: 1000 });
+      // Sampled over more than one pass of the pen (a pass is the column's width at 900 px a second).
+      let most = 0;
+      for (let i = 0; i < 12; i++) {
+        most = Math.max(
+          most,
+          await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        );
+        await page.waitForTimeout(80);
+      }
+      expect(most, `sideways scroll at ${String(width)} px while the pen travels`).toBe(0);
+      await context.close();
+    }
+  });
+
   test("under reduced motion the wait is a still rule of ink over the column", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -886,32 +873,78 @@ function organismLabel(organism: string): string {
 }
 
 test.describe("the footer", () => {
-  test("is two rows, every link kept", async ({ page }) => {
+  test("is one quiet row of single words; the version's fold holds the rest, every link kept", async ({
+    page,
+  }, info) => {
     await page.goto(`/legal`);
-    const rows = page.locator("footer.foot .foot__row");
-    await expect(rows).toHaveCount(2);
-    const names = await page.locator("footer.foot a").evaluateAll((links) => links.map((a) => a.textContent.trim()));
-    expect(names).toEqual([
-      "Documentation",
-      "PyPI",
-      "GitHub",
-      "API",
-      "llms.txt",
-      "this site",
-      "the benchmarks",
-      "credits",
-      "Legal notice",
-      "Privacy",
-      "Licences",
-      "Accessibility",
-    ]);
-    // On a wide screen each row is one line: its words at the left, its links at the right.
-    const size = page.viewportSize();
-    if (size && size.width >= 1280)
-      for (const row of await rows.all()) {
-        const tops = await row.evaluate((r) => [...r.children].map((c) => Math.round(c.getBoundingClientRect().top)));
-        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(4);
-      }
+    const footer = page.locator("footer.foot");
+    await expect(footer.locator(".foot__brand")).toContainText(/IDTrack\s*\d+\.\d+/);
+    // At rest: the mark, IDTrack and its version, and the links as single words; no sentence.
+    const words = await footer.locator("a, button").evaluateAll((links) =>
+      links.filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.textContent.trim()),
+    );
+    expect(words.slice(1)).toEqual(["Docs", "PyPI", "GitHub", "API", "Legal", "Privacy", "Licences", "Accessibility"]);
+    await expect(footer).not.toContainText(/Developed|Sources|BSD|Ensembl|credits|llms/);
+    const hrefs = Object.fromEntries(
+      await footer
+        .locator("a")
+        .evaluateAll((links) => links.map((a) => [a.textContent.trim(), a.getAttribute("href") ?? ""])),
+    );
+    expect(hrefs["Docs"]).toMatch(/^https:\/\/idtrack\.readthedocs\.io/);
+    expect(hrefs["PyPI"]).toBe("https://pypi.org/project/idtrack/");
+    expect(hrefs["GitHub"]).toBe("https://github.com/theislab/idtrack");
+    expect(hrefs["API"]).toMatch(/^\/developers/);
+    // One row of at most 48 px on a screen; two short lines on a phone, never wider than the window.
+    const shape = await footer.evaluate((f) => {
+      const tops = [...f.querySelectorAll(".foot__brand, .foot a, .foot button")]
+        .map((e) => e.getBoundingClientRect())
+        .filter((r) => r.width > 0)
+        .map((r) => Math.round(r.top + r.height / 2));
+      const lines = tops.filter((t, i) => tops.findIndex((u) => Math.abs(u - t) <= 4) === i).length;
+      return {
+        height: f.getBoundingClientRect().height,
+        lines,
+        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(shape.sideways).toBe(0);
+    if (isPhone(info)) expect(shape.lines).toBeLessThanOrEqual(2);
+    else {
+      expect(shape.lines).toBe(1);
+      expect(shape.height).toBeLessThanOrEqual(48);
+    }
+    // The version is a fold: pointing opens nothing; a press opens, in place under the row, the build, the data, the
+    // licence, who develops IDTrack with its credits, llms.txt, and the two repositories for reference, flat.
+    const version = footer.getByRole("button", { name: /^IDTrack \d/ });
+    await expect(version).toHaveAttribute("aria-expanded", "false");
+    const card = footer.locator(".foot__open");
+    if (!isPhone(info)) {
+      await version.hover();
+      await page.waitForTimeout(500);
+      await expect(card).toBeHidden();
+    }
+    await version.click();
+    await expect(version).toHaveAttribute("aria-expanded", "true");
+    await expect(card).toBeVisible();
+    await expect(card.locator("button, details, [aria-expanded]")).toHaveCount(0);
+    await expect(card).toContainText(/IDTrack\s*\d+\.\d+\S*, commit [0-9a-f]{7}/);
+    await expect(card).toContainText(/Graphs\s*Ensembl \d+/);
+    await expect(card).toContainText(/API\s*\d+\.\d+/);
+    await expect(card).toContainText("BSD 3-Clause");
+    await expect(card).toContainText("the Theis Lab, Institute of Computational Biology, Helmholtz Munich");
+    const inCard = Object.fromEntries(
+      await card
+        .locator("a")
+        .evaluateAll((links) => links.map((a) => [a.textContent.trim(), a.getAttribute("href") ?? ""])),
+    );
+    expect(Object.keys(inCard)).toEqual(["credits", "this site", "the benchmarks", "llms.txt"]);
+    expect(inCard["this site"]).toBe("https://github.com/theislab/idtrack-web");
+    expect(inCard["the benchmarks"]).toBe("https://github.com/theislab/idtrack-reproducibility");
+    expect(inCard["llms.txt"]).toBe("/llms.txt");
+    expect(inCard["credits"]).toMatch(/authors\.html#institutional-support$/);
+    await expectAccessible(page);
+    await version.click();
+    await expect(card).toBeHidden();
   });
 });
 

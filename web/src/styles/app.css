@@ -1350,15 +1350,27 @@ code {
   }
 }
 
-/* ---- A change of page (lib/router.ts): the new page fades in over the old, 200 ms; the release rule of a page's
-   first plate and the drawing a press opened are carried across by their names, 320 ms. The masthead and the footer,
-   alike on both pages, stand still under the fade. Nothing of it under reduced motion (the router runs none). ---- */
+/* ---- A change of page (lib/router.ts): the page that leaves fades out in 120 ms under the new one fading in over
+   200 ms; the release rule of a page's first plate and the drawing a press opened are carried across by their names,
+   320 ms. A name whose partner the new page does not hold (its picture stands alone in its pair) leaves or arrives with
+   its page, never as a ghost over the other. The masthead, alike on both pages, is pictured apart and stands still. A
+   card over the page is not pictured. Nothing of it under reduced motion (the router runs none). ----------------- */
 
-:root.page-turning::view-transition-old(root) {
-  animation: none;
+:root.page-turning .mast {
+  view-transition-name: masthead;
 }
 
-:root.page-turning::view-transition-new(root) {
+:root.page-turning::view-transition-old(root),
+:root.page-turning::view-transition-old(release-rule):only-child,
+:root.page-turning::view-transition-old(path):only-child,
+:root.page-turning::view-transition-old(field):only-child {
+  animation: v2-fade-out var(--dur-1) var(--ease-in-out) both;
+}
+
+:root.page-turning::view-transition-new(root),
+:root.page-turning::view-transition-new(release-rule):only-child,
+:root.page-turning::view-transition-new(path):only-child,
+:root.page-turning::view-transition-new(field):only-child {
   animation: arrive var(--dur-2) var(--ease-out) both;
 }
 
@@ -1367,6 +1379,10 @@ code {
 ::view-transition-group(field) {
   animation-duration: var(--dur-3);
   animation-timing-function: var(--ease-in-out);
+}
+
+:root.page-turning :is(.hovercard__card, .toggletip__card) {
+  visibility: hidden;
 }
 
 /* ---- The grid (DESIGN.md, "Tidiness"): the content column as twelve columns with 24 px between, everything from the

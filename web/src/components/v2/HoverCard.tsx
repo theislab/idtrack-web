@@ -23,6 +23,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { PAGE_TURN } from "../../lib/router";
 import { InfoMark } from "./InfoMark";
 import { placeCard, roomOf } from "./placeCard";
 import { useExit } from "./useExit";
@@ -94,12 +95,18 @@ export function HoverCard({
       if (event.target instanceof Node && root.current?.contains(event.target)) return;
       setShown(false);
     };
+    // A page that turns hides the note before the old page is pictured (lib/router.ts).
+    const turn = () => {
+      setShown(false);
+    };
     document.addEventListener("keydown", escape);
     document.addEventListener("pointerdown", elsewhere);
+    window.addEventListener(PAGE_TURN, turn);
     return () => {
       shownNow = null;
       document.removeEventListener("keydown", escape);
       document.removeEventListener("pointerdown", elsewhere);
+      window.removeEventListener(PAGE_TURN, turn);
     };
   }, [shown, setShown]);
   useEffect(

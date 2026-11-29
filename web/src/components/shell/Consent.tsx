@@ -17,12 +17,14 @@ import {
   useConsent,
   type Consent as Choice,
 } from "../../lib/analytics";
+import { api } from "../../api/client";
 import { useOrganisms } from "../../lib/organisms";
+import { useRequest } from "../../lib/useRequest";
 import { routeOf } from "../../lib/routes";
 import { useLocation } from "../../lib/router";
 import { Button, Link } from "../ui";
 
-/** Whether the bar takes the focus when it next shows: when the visitor asked for it again ("Cookie settings"), never
+/** Whether the bar takes the focus when it next shows: when the visitor asked for it again ("Cookies" in the footer), never
  *  when it asks of its own accord. */
 let focusWhenShown = false;
 
@@ -39,7 +41,7 @@ const WORDS = {
     details: "/privacy#statistics",
     decline: "Decline",
     accept: "Accept",
-    settings: "Cookie settings",
+    settings: "Cookies",
   },
   de: {
     region: "Besuche zählen",
@@ -50,7 +52,7 @@ const WORDS = {
     details: "/privacy/de#statistik",
     decline: "Ablehnen",
     accept: "Zustimmen",
-    settings: "Cookie-Einstellungen",
+    settings: "Cookies",
   },
 } as const;
 
@@ -69,18 +71,24 @@ export function Consent() {
   const id = version?.analytics_id ?? null;
   const consent = useConsent();
   const location = useLocation();
+  // The graphs the server holds, with each one's names: a graph's page is counted under its own name only where the
+  // server holds it (lib/analytics.ts); until they are known, such a page waits to be counted.
+  const listed = useRequest("organisms", (signal, fresh) => api.organisms({ signal, fresh }));
+  const graphs = listed.state === "done" ? listed.answer.data : null;
+  const known = graphs !== null || listed.state === "failed" || routeOf(location.path).page !== "organism";
   const bar = useRef<HTMLElement>(null);
   const shown = Boolean(id) && consent === null;
   useEffect(() => {
     if (!id) return;
-    if (consent === "granted") startAnalytics(id, location.path);
+    if (consent === "granted") startAnalytics(id, location.path, graphs);
     else stopAnalytics(id);
     // The tag starts with the page shown when consent is given; later pages are counted below.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a change of page alone neither starts nor stops the tag.
   }, [id, consent]);
   useEffect(() => {
-    if (id && consent === "granted") countPage(location.path);
-  }, [id, consent, location.path]);
+    if (id && consent === "granted" && known) countPage(location.path, graphs);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a page is counted once, when its graphs are known.
+  }, [id, consent, location.path, known]);
   // While the bar shows, the page knows its height (it reserves that room); when it goes, the room is given back.
   useLayoutEffect(() => {
     const element = bar.current;

@@ -21,10 +21,11 @@ function arrowsStepCases(target: EventTarget | null): boolean {
   return target.matches("h1, h2") && target.closest(".result-area") !== null;
 }
 
-/** An arrow of the tour: a 44 px target, named by where it leads. */
+/** An arrow of the tour: a 44 px target, named by where it leads; the next case arrives in a view transition, as
+ *  another page does (lib/router.ts). */
 function Arrow({ to, rel, name }: { to: string; rel: "prev" | "next"; name: string }) {
   return (
-    <Link to={to} className={`case-tour__arrow case-tour__arrow--${rel}`} label={name}>
+    <Link to={to} className={`case-tour__arrow case-tour__arrow--${rel}`} label={name} transition>
       <span aria-hidden="true" title={name}>
         {rel === "prev" ? "←" : "→"}
       </span>
@@ -49,7 +50,7 @@ export function CaseTour({ place }: { place: CaseTourPlace }) {
       const to = event.key === "ArrowLeft" ? prevHref : nextHref;
       if (!to) return;
       event.preventDefault();
-      navigate(to);
+      navigate(to, { transition: true });
     };
     document.addEventListener("keydown", key);
     return () => {

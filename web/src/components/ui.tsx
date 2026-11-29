@@ -36,6 +36,7 @@ export function Link({
   className,
   current,
   label,
+  transition = false,
 }: {
   to: string;
   children: ReactNode;
@@ -43,6 +44,8 @@ export function Link({
   current?: boolean;
   /** The link's accessible name, when its content is not text (a logo). */
   label?: string;
+  /** Another state of the same page that arrives in a view transition, as another page does (lib/router.ts). */
+  transition?: boolean;
 }) {
   return (
     <a
@@ -55,7 +58,7 @@ export function Link({
         event.preventDefault();
         const target = new URL(to, window.location.href);
         const samePage = target.pathname === window.location.pathname;
-        navigate(to);
+        navigate(to, { transition });
         if (!target.hash) window.scrollTo({ top: 0 });
         else if (samePage) {
           const place = fragmentTarget(target.hash);

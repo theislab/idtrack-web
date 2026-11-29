@@ -216,6 +216,9 @@ def test_security_headers_on_every_answer(client: TestClient) -> None:
         assert response.headers["cross-origin-opener-policy"] == "same-origin"
         assert response.headers["cross-origin-resource-policy"] == "cross-origin"
         assert "geolocation=()" in response.headers["permissions-policy"]
+        # The browser's advertising interfaces are closed, so nothing of them can ride on a counted page view.
+        for feature in ("browsing-topics", "attribution-reporting", "join-ad-interest-group", "run-ad-auction"):
+            assert f"{feature}=()" in response.headers["permissions-policy"]
     assert client.get(f"{P}/organisms/cow").headers["cache-control"] == "no-store"
 
 

@@ -350,7 +350,7 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
         </p>
         <p>
           Rechtsgrundlage ist Ihre Einwilligung: Art. 6 Abs. 1 lit. a DSGVO und für die Cookies § 25 Abs. 1 TDDDG. Sie
-          können sie jederzeit über „Cookie-Einstellungen“ am Fuß jeder Seite widerrufen, das erneut fragt; der Widerruf
+          können sie jederzeit über „Cookies“ am Fuß jeder Seite widerrufen, das erneut fragt; der Widerruf
           gilt in allen offenen Tabs der Website, und die bis dahin erfolgte Zählung bleibt rechtmäßig (Art. 7 Abs. 3
           DSGVO). Das <DocLink href={GA.optout}>Browser-Add-on</DocLink> von Google schaltet Google Analytics auf allen
           Websites ab.
@@ -397,7 +397,7 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
       </p>
       <p>
         The legal basis is your consent: Art. 6(1)(a) GDPR, and § 25(1) TDDDG for the cookies. You can withdraw it at
-        any time with “Cookie settings” at the foot of every page, which asks again; a withdrawal holds in every open
+        any time with “Cookies” at the foot of every page, which asks again; a withdrawal holds in every open
         tab of the site, and the counting already done stays lawful (Art. 7(3) GDPR). Google&apos;s{" "}
         <DocLink href={GA.optout}>browser add-on</DocLink> turns Google Analytics off on every site.
       </p>

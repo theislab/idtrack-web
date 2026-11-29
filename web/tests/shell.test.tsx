@@ -15,6 +15,8 @@ import type { ConversionResult } from "../src/api/types";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { ErrorPanel } from "../src/components/ErrorPanel";
 import { Link } from "../src/components/ui";
+import { light, litProps, useLit } from "../src/lib/lit";
+import { navigate, PAGE_TURN, useLocation } from "../src/lib/router";
 import { NO_VOCABULARY } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { useWidth } from "../src/components/figure/useWidth";
@@ -832,5 +834,159 @@ describe("the organism in view", () => {
     expect(url.pathname + url.search).toBe("/organisms/homo_sapiens?tab=history");
     expect(url.hash).toBe("#history");
     at("/");
+  });
+});
+
+describe("a change of page", () => {
+  /** A view of the address that writes, when it is drawn, which page it shows. */
+  function Shown({ log, name }: { log: string[]; name: string }) {
+    const { path } = useLocation();
+    log.push(`${name}:${path}`);
+    return <p>{path}</p>;
+  }
+
+  /** A browser with the View Transitions API: the update runs a frame later, as a browser pictures the old page
+   *  first; what was drawn when it was asked and when its update ran is written down. */
+  function transitions(log: string[]) {
+    const started: (() => void)[] = [];
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    Reflect.set(document, "startViewTransition", (update: () => void) => {
+      log.push(`start:${document.querySelector("p")?.textContent ?? ""}`);
+      started.push(() => {
+        log.push(`pictured:${document.querySelector("p")?.textContent ?? ""}`);
+        update();
+      });
+      return { finished: Promise.resolve() };
+    });
+    return {
+      run: () => {
+        for (const update of started.splice(0)) act(update);
+      },
+    };
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, "startViewTransition");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("on Back and Forward is one transition over every view, which pictures the old page", () => {
+    window.history.replaceState(null, "", "/method");
+    const log: string[] = [];
+    const browser = transitions(log);
+    const listen = vi.spyOn(window, "addEventListener");
+    render(
+      <>
+        <Shown log={log} name="a" />
+        <Shown log={log} name="b" />
+        <Shown log={log} name="c" />
+      </>,
+    );
+    // One listener of the browser's history for every view.
+    expect(listen.mock.calls.filter(([type]) => type === "popstate")).toHaveLength(1);
+    act(() => {
+      navigate("/organisms");
+    });
+    browser.run();
+    log.length = 0;
+    act(() => {
+      window.history.back();
+      // jsdom changes the address and then sends popstate; the address is set here as Back sets it.
+      window.history.replaceState(null, "", "/method");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    // No view drew the new page before the old one was pictured.
+    expect(log[0]).toBe("start:/organisms");
+    expect(log.filter((l) => l.endsWith(":/method") && !l.startsWith("start"))).toEqual([]);
+    browser.run();
+    expect(log).toContain("pictured:/organisms");
+    expect(log.filter((l) => /^[abc]:\/method$/.test(l)).sort()).toEqual(["a:/method", "b:/method", "c:/method"]);
+    listen.mockRestore();
+  });
+
+  it("closes the cards and puts out the identifier lit before the old page is pictured", () => {
+    window.history.replaceState(null, "", "/convert");
+    const log: string[] = [];
+    const browser = transitions(log);
+    const turns = vi.fn();
+    window.addEventListener(PAGE_TURN, turns);
+    const view = render(
+      <span data-testid="mark" {...litProps("ENSG00000141510.20", false)}>
+        ENSG00000141510
+      </span>,
+    );
+    act(() => {
+      light("ENSG00000141510.20", view.getByTestId("mark"));
+    });
+    act(() => {
+      navigate("/convert?id=TP53", { transition: true });
+    });
+    expect(turns).toHaveBeenCalledTimes(1);
+    expect(log[0]).toBe("start:");
+    browser.run();
+    let lit: boolean | null = null;
+    function Probe() {
+      lit = useLit("ENSG00000141510");
+      return null;
+    }
+    render(<Probe />);
+    expect(lit).toBe(false);
+    // A view kept in place (a tab: `replace`) keeps what is pointed at.
+    act(() => {
+      light("ENSG00000141510");
+    });
+    act(() => {
+      navigate("/convert?id=TP53&tab=path", { replace: true });
+    });
+    expect(turns).toHaveBeenCalledTimes(1);
+    expect(lit).toBe(true);
+    window.removeEventListener(PAGE_TURN, turns);
+  });
+
+  it("puts out the light of an element that leaves the page while it holds it", async () => {
+    function Mark({ shown }: { shown: boolean }) {
+      return shown ? <span data-testid="mark">ENSG00000258606</span> : <em>gone</em>;
+    }
+    let lit: boolean | null = null;
+    function Probe() {
+      lit = useLit("ENSG00000258606");
+      return null;
+    }
+    const view = render(
+      <>
+        <Mark shown />
+        <Probe />
+      </>,
+    );
+    act(() => {
+      light("ENSG00000258606", view.getByTestId("mark"));
+    });
+    expect(lit).toBe(true);
+    view.rerender(
+      <>
+        <Mark shown={false} />
+        <Probe />
+      </>,
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(lit).toBe(false);
+  });
+
+  it("fades the old page out in 120 ms under the new one, and lets no unpaired name stand as a ghost", () => {
+    const css = readFileSync(join(import.meta.dirname, "..", "src", "styles", "app.css"), "utf8");
+    const rule = (selector: string) => {
+      const at = css.indexOf(selector);
+      expect(at, selector).toBeGreaterThan(-1);
+      return css.slice(at, css.indexOf("}", at));
+    };
+    expect(rule(":root.page-turning::view-transition-old(root)")).toMatch(/v2-fade-out var\(--dur-1\)/);
+    expect(rule(":root.page-turning::view-transition-new(root)")).toMatch(/arrive var\(--dur-2\)/);
+    for (const name of ["release-rule", "path", "field"]) {
+      expect(css).toContain(`:root.page-turning::view-transition-old(${name}):only-child`);
+      expect(css).toContain(`:root.page-turning::view-transition-new(${name}):only-child`);
+    }
+    expect(rule(":root.page-turning .mast")).toMatch(/view-transition-name: masthead/);
   });
 });

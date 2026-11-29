@@ -1,7 +1,7 @@
 // The panel "Server load" (its code fetched once the page is idle): at first view the state in a sentence, then CPU and
-// memory, each one value with its share and a chart of this session's samples under a one-line caption; every
-// definition beside its label in a hint or in "How it is measured"; every process, the requests and their latency,
-// and the answer as sent, each an expandable row. A drawer (DIRECTION.md, "Load panel"): from the right on a wide
+// memory, each one reading (its exact value and its other figures in the reading's tip) and a chart of the span its
+// samples cover under a one-line caption that names that span; every definition in "How it is measured"; every
+// process, the requests and their latency, and the answer as sent, each an expandable row. A drawer (DIRECTION.md, "Load panel"): from the right on a wide
 // screen, from the bottom on a phone; focus moves to its title, Escape (after a shown value's tip), its close button or
 // a press beside it closes it, and focus returns to the monitor.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
@@ -28,6 +28,8 @@ import {
   sampleAges,
   seconds,
   seriesPath,
+  spanWords,
+  chartSpan,
   STATE_ORDER,
   STATE_RULES,
   STATE_SENTENCES,
@@ -45,11 +47,16 @@ import { useWidth } from "./figure/useWidth";
 import { Absent, Mono, TableFrame } from "./ui";
 import { Drawer } from "./v2/Drawer";
 import { Expandable } from "./v2/Expandable";
-import { Hint } from "./v2/HoverCard";
 import "../styles/load-panel.css";
 
 const CHART_H = 104;
-const PAD = { left: 44, right: 8, top: 10, bottom: 20 };
+const PAD = { right: 8, top: 10, bottom: 20 };
+/** The advance of a figure of the axes' labels (the monospaced face at 11 px), so that the labels stand in a gutter
+ *  of their own width, inside the drawer's edge. */
+const TICK_ADVANCE = 6.7;
+/** The room between a label and the chart's area. */
+const TICK_GAP = 8;
+
 
 interface ChartProps {
   label: string;
@@ -67,7 +74,7 @@ interface ChartProps {
   tone?: "warn" | null;
 }
 
-/** A trace of this session's samples (a hairline, no fill; the bound a dashed hairline where it lies on the axis; the
+/** A trace of the samples (a hairline, no fill; the bound a dashed hairline where it lies on the axis; the
  *  latest reading a dot), with a cursor that the pointer or the arrow keys move along them. A new reading redraws the
  *  trace at once: nothing of it moves between two readings. */
 function LoadChart({ label, samples, value, top, tick, read, reference, tone = null }: ChartProps) {
@@ -75,7 +82,10 @@ function LoadChart({ label, samples, value, top, tick, read, reference, tone = n
   const [cursor, setCursor] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
   const known = samples.filter((s) => !s.failed && value(s) !== null);
-  const w = Math.max(0, width - PAD.left - PAD.right);
+  const ticks = [0, top / 2, top];
+  // The value axis's labels, right-aligned in a gutter as wide as the widest of them.
+  const left = Math.ceil(Math.max(...ticks.map((t) => tick(t).length)) * TICK_ADVANCE + TICK_GAP);
+  const w = Math.max(0, width - left - PAD.right);
   const h = CHART_H - PAD.top - PAD.bottom;
   const first = samples[0]?.at ?? 0;
   const last = samples[samples.length - 1]?.at ?? 0;
@@ -116,14 +126,13 @@ function LoadChart({ label, samples, value, top, tick, read, reference, tone = n
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!known.length || !w) return;
     const box = event.currentTarget.getBoundingClientRect();
-    const at = from + ((event.clientX - box.left - PAD.left) / w) * (last - from);
+    const at = from + ((event.clientX - box.left - left) / w) * (last - from);
     let best = 0;
     for (let i = 1; i < known.length; i++) {
       if (Math.abs((known[i]?.at ?? 0) - at) < Math.abs((known[best]?.at ?? 0) - at)) best = i;
     }
     setCursor(best);
   };
-  const ticks = [0, top / 2, top];
   const refY = reference && reference.value <= top ? yOf(reference.value) : null;
   return (
     <div className={`load-chart${tone ? ` load-chart--${tone}` : ""}`}>
@@ -131,7 +140,7 @@ function LoadChart({ label, samples, value, top, tick, read, reference, tone = n
         className="load-chart__frame"
         ref={frame}
         role="slider"
-        aria-label={`${label}: the samples of this session (arrow keys)`}
+        aria-label={`${label}: its samples (arrow keys)`}
         aria-valuemin={0}
         aria-valuemax={Math.max(0, known.length - 1)}
         aria-valuenow={cursor ?? Math.max(0, known.length - 1)}
@@ -155,7 +164,7 @@ function LoadChart({ label, samples, value, top, tick, read, reference, tone = n
       >
         {width > 0 ? (
           <svg width={width} height={CHART_H} aria-hidden="true" focusable="false" className="load-chart__svg">
-            <g transform={`translate(${PAD.left},${PAD.top})`}>
+            <g transform={`translate(${String(left)},${String(PAD.top)})`}>
               {ticks.map((t) => (
                 <g key={t} transform={`translate(0,${yOf(t).toFixed(2)})`}>
                   <line className="load-chart__grid" x1="0" x2={w} />
@@ -209,8 +218,18 @@ function LoadChart({ label, samples, value, top, tick, read, reference, tone = n
   );
 }
 
-function Value({ reading, strong }: { reading: Reading; strong?: boolean }) {
-  return <Exact reading={reading} className={strong ? "exact--strong" : ""} />;
+function Value({ reading, strong, note }: { reading: Reading; strong?: boolean; note?: string }) {
+  return <Exact reading={reading} className={strong ? "exact--strong" : ""} {...(note ? { note } : {})} />;
+}
+
+/** The CPU reading's other figures, for its tip: the cores used and their share of the machine's cores. */
+function cpuNote(status: StatusResponse): string {
+  const used = status.cpu.cores_used === null ? "" : `${cores(status.cpu.cores_used).text} cores used`;
+  const machine =
+    status.cpu.share_of_available === null
+      ? ""
+      : `${percent(status.cpu.share_of_available).text} of the ${groupedInteger(status.cpu.cores_available)} cores available`;
+  return [used, machine].filter(Boolean).join(", ");
 }
 
 function Missing({ field }: { field: string }) {
@@ -492,38 +511,19 @@ function CpuSection({ status, samples, top, titleId }: SectionProps) {
       <p className="load-figure">
         {status.cpu.cores_used === null ? (
           <Missing field="cpu.cores_used" />
-        ) : (
+        ) : share === null ? (
           <>
             <Value reading={cores(status.cpu.cores_used)} strong /> cores
-            {share === null ? null : (
-              <>
-                {" "}
-                · <Value reading={percent(share)} strong /> of the workers&apos; capacity
-              </>
-            )}
-            <Hint descriptionId={`${titleId}-capacity`} label="the workers' capacity">
-              One core for each of the {groupedInteger(status.workers_alive)} workers alive: a worker runs one search at
-              a time, and a search holds Python&apos;s interpreter lock. The master and each worker&apos;s other threads
-              use the cores too, so the share can pass 100 % for a moment.
-            </Hint>
           </>
-        )}
-      </p>
-      <p className="load-figure__more">
-        {status.cpu.share_of_available === null ? (
-          <Missing field="cpu.share_of_available" />
         ) : (
+          // One reading: the share of the workers' capacity; the cores and the machine's share in its tip.
           <>
-            <Value reading={percent(status.cpu.share_of_available)} /> of the{" "}
-            {groupedInteger(status.cpu.cores_available)} cores available
-            <Hint descriptionId={`${titleId}-cores`} label="the cores available">
-              The cores available: {coresSource(status)}.
-            </Hint>
+            <Value reading={percent(share)} strong note={cpuNote(status)} /> of the workers&apos; capacity
           </>
         )}
       </p>
       <LoadChart
-        label="Cores used over this session"
+        label={`Cores used, ${spanWords(chartSpan(samples))}`}
         samples={samples}
         value={(s) => s.coresUsed}
         top={top}
@@ -538,7 +538,7 @@ function CpuSection({ status, samples, top, titleId }: SectionProps) {
           label: `${groupedInteger(status.workers_alive)} workers' capacity`,
         }}
       />
-      <p className="load-caption">Cores the server&apos;s processes use, this session.</p>
+      <p className="load-caption">Cores the server&apos;s processes use, {spanWords(chartSpan(samples))}.</p>
     </section>
   );
 }
@@ -556,25 +556,21 @@ function MemorySection({ status, samples, top, titleId, state }: SectionProps & 
         {status.memory.pss_bytes === null ? (
           <Missing field="memory.pss_bytes" />
         ) : (
+          // One reading: the footprint; its share of the limit beside it, the limit in its tip.
           <>
-            <Value reading={gib(status.memory.pss_bytes)} strong />
-            {share === null || status.memory.limit_bytes === null ? null : (
-              <>
-                {" "}
-                · <Value reading={percent(share)} strong /> of its limit,{" "}
-                <Value reading={gib(status.memory.limit_bytes)} />
-              </>
-            )}
-            <Hint descriptionId={`${titleId}-pss`} label="the server's memory">
-              The server&apos;s own footprint: its processes&apos; PSS summed, each resident page divided by the number
-              of processes sharing it, so the graphs, loaded once by the master before it forks the workers, count once
-              in all. The limit: {memorySource(status)}.
-            </Hint>
+            <Value
+              reading={gib(status.memory.pss_bytes)}
+              strong
+              {...(status.memory.limit_bytes === null
+                ? {}
+                : { note: `the limit ${gib(status.memory.limit_bytes).text}, ${memorySource(status)}` })}
+            />
+            {share === null ? null : <> · {percent(share).text} of its limit</>}
           </>
         )}
       </p>
       <LoadChart
-        label="Footprint (PSS) over this session"
+        label={`Footprint, ${spanWords(chartSpan(samples))}`}
         samples={samples}
         value={(s) => s.pssBytes}
         top={top}
@@ -587,39 +583,30 @@ function MemorySection({ status, samples, top, titleId, state }: SectionProps & 
         }
         tone={state === "memory" ? "warn" : null}
       />
-      <p className="load-caption">The server&apos;s footprint (PSS summed), this session.</p>
+      <p className="load-caption">The server&apos;s footprint, {spanWords(chartSpan(samples))}.</p>
     </section>
   );
 }
 
-/** Under the state's line, which says what: when /status was asked, the server's or the browser's words, since when the
- *  values are old and when the page asks again. */
-function StaleNotice({ snapshot, lateSeconds }: { snapshot: LoadSnapshot; lateSeconds: number }) {
+/** Under the state's line, which says what, one quiet line: when /status was asked, the server's words where they add
+ *  to the state's (a refusal's, an answer this page cannot read), when the last answer came, and when the page asks
+ *  again. No box: the state's line is the statement. */
+function StaleNotice({ snapshot }: { snapshot: LoadSnapshot }) {
   const { latest, failure, late } = snapshot;
-  return failure ? (
-    <div className="notice notice--danger load-panel__failure" role="status">
-      <p className="notice__title">
-        Asked at <Mono>{clock(failure.at)}</Mono>
-      </p>
-      <p>{failure.message}</p>
-      <p>
-        {latest
-          ? `The values below are the last answer, received at ${clock(latest.receivedAt)}; they are not current.`
-          : "Nothing is shown in place of a measurement: no answer has come yet."}{" "}
-        {failure.retryAt !== null
-          ? `The page asks again after the wait the server named (Retry-After), at ${clock(failure.retryAt)}.`
-          : "The page asks again in a few seconds."}
-      </p>
-    </div>
-  ) : late && latest ? (
-    <div className="notice load-panel__failure load-panel__late" role="status">
-      <p className="notice__title">
-        Asked at <Mono>{clock(late.since)}</Mono>, {lateSeconds} s ago
-      </p>
-      <p>
-        {`The request is still on its way. The values below are the last answer, received at ${clock(latest.receivedAt)}; they are not current. The charts have a gap until an answer comes.`}
-      </p>
-    </div>
+  const parts = failure
+    ? [
+        `Asked at ${clock(failure.at)}`,
+        failure.kind === "unreachable" ? null : failure.message,
+        latest ? `the last answer at ${clock(latest.receivedAt)}` : null,
+        `asks again at ${clock(failure.retryAt ?? failure.at + OPEN_INTERVAL_MS)}`,
+      ]
+    : late && latest
+      ? [`Asked at ${clock(late.since)}`, `the last answer at ${clock(latest.receivedAt)}`]
+      : [];
+  return parts.length ? (
+    <p className="load-panel__notice" role="status">
+      {parts.filter(Boolean).join(" · ")}
+    </p>
   ) : null;
 }
 
@@ -629,15 +616,12 @@ export default function LoadPanel({
   onClose,
   snapshot,
   state,
-  lateSeconds,
 }: {
   id: string;
   open: boolean;
   onClose: () => void;
   snapshot: LoadSnapshot;
   state: LoadState;
-  /** How long the request of /status on its way has waited, while the reading is late. */
-  lateSeconds: number;
 }) {
   const drawer = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -722,7 +706,7 @@ export default function LoadPanel({
           </div>
         </div>
 
-        <StaleNotice snapshot={snapshot} lateSeconds={lateSeconds} />
+        <StaleNotice snapshot={snapshot} />
 
         {status ? (
           // The exact values are one tab stop: the arrow keys move between them (useRovingValues).
@@ -878,6 +862,17 @@ export default function LoadPanel({
             <Expandable summary="How it is measured" className="load-panel__expand">
               <ul className="load-method">
                 <li>
+                  The workers&apos; capacity: one core for each of the {groupedInteger(status.workers_alive)} workers
+                  alive, since a worker runs one search at a time and a search holds Python&apos;s interpreter lock. The
+                  master and each worker&apos;s other threads use the cores too, so the share can pass 100 % for a
+                  moment. The cores available: {coresSource(status)}.
+                </li>
+                <li>
+                  The server&apos;s memory is its own footprint: its processes&apos; PSS summed, each resident page
+                  divided by the number of processes sharing it, so the graphs, loaded once by the master before it
+                  forks the workers, count once in all. The limit: {memorySource(status)}.
+                </li>
+                <li>
                   Each worker writes its own facts into a table of shared memory made before the fork; a thread of each
                   samples its process&apos;s CPU every {status.sample_interval_seconds}&nbsp;s and its memory every{" "}
                   {status.memory_sample_interval_seconds}&nbsp;s, and the master is sampled by whichever worker comes
@@ -916,8 +911,7 @@ export default function LoadPanel({
                 </li>
                 <li>
                   Nothing that identifies the machine is in the answer (no host name, path, user or process id; workers
-                  are numbered by their row). The charts are this page&apos;s own samples: the server reports its latest
-                  sample only.
+                  are numbered by their row).
                 </li>
               </ul>
             </Expandable>

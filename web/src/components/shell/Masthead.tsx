@@ -1,13 +1,15 @@
 // The masthead (DESIGN.md, "Focus, the masthead and the page's edges"): the mark and IDTrack; four sections and the
-// documentation; at the right one cluster of tools, in one order on every page: the organism in view (its common name and a chevron,
-// opening the organisms, whole from 641 px; on every page that works in one graph), the server's state (a dot, with
-// its readings at rest on a wide screen and its word whenever it is not ok; the load panel on a press), the command
-// palette (⌘K / Ctrl K) and the theme. Glass over the page. Its lower hairline is where the site answers a press: while
+// documentation; at the right one cluster of tools, in one order on every page: the server's state (a dot, with its
+// readings at rest on a wide screen and its word whenever it is not ok; the load panel on a press), the organism in view
+// (its common name and a chevron, opening the organisms; on every page that works in one graph), the command palette
+// (⌘K / Ctrl K) and the theme. Glass over the page. Its lower hairline is where the site answers a press: while
 // the page waits (lib/pending.ts) the pen travels it across the content column. Where the row cannot hold the sections
 // beside the whole tools, and on a phone, a menu button opens the sections in a drawer; on a phone the organisms open as a sheet from the bottom, and the masthead slides back
 // in when the page is scrolled up. Every link carries the organism in view.
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { api } from "../../api/client";
 import { announce } from "../../lib/announce";
+import { organismNamed } from "../../lib/explore/organismAddress";
 import { whenIdle } from "../../lib/idle";
 import { lazyPart } from "../../lib/lazyPart";
 import { PEN_PACE, WET_PX } from "../../lib/motion";
@@ -20,10 +22,12 @@ import { useRecentConversions } from "../../lib/recent";
 import { routeOf } from "../../lib/routes";
 import { href, useLocation } from "../../lib/router";
 import { usePhone } from "../../lib/usePhone";
+import { useRequest } from "../../lib/useRequest";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { LoadMonitor } from "../LoadMonitor";
 import { LogoMark } from "../Logo";
 import { ThemeSwitch } from "../ThemeSwitch";
+import { isTheme, nextTheme, requestTheme, themeLabel, type Theme } from "../../lib/theme";
 import { Link } from "../ui";
 import { Drawer } from "../v2/Drawer";
 import { PaletteFailure } from "../v2/PaletteFailure";
@@ -73,6 +77,16 @@ function OrganismOptions({ onChoose, current }: { onChoose: (organism: string) =
   );
 }
 
+/** The organism's name in the chip: its common name; below 641 px, where the row is short, a common name of more than
+ *  one word gives way to the binomial with its genus abbreviated ("M. mulatta"), so that every name stands whole. */
+export function chipName(organism: string, phone: boolean): string {
+  const common = commonName(organism);
+  if (common && (!phone || !/\s/.test(common))) return capital(common);
+  const binomial = organismName(organism);
+  const [genus, ...rest] = binomial.split(" ");
+  return phone && genus && rest.length > 0 ? `${genus.charAt(0)}. ${rest.join(" ")}` : binomial;
+}
+
 function OrganismChip() {
   const { organisms, current, choose, status } = useOrganisms();
   const phone = usePhone();
@@ -80,8 +94,8 @@ function OrganismChip() {
   // While the organisms come, the chip's room is held, so nothing beside it moves.
   if (status === "loading") return <span className="org-chip org-chip--waiting" aria-hidden="true" />;
   if (!current || organisms.length === 0) return null;
-  const short = capital(commonName(current.organism) ?? organismName(current.organism));
-  const name = `${short}: the organism in view (${organismName(current.organism)}); choose another`;
+  const short = chipName(current.organism, phone);
+  const name = `${capital(commonName(current.organism) ?? organismName(current.organism))}: the organism in view (${organismName(current.organism)}); choose another`;
   const pick = (organism: string) => {
     choose(organism);
     const common = commonName(organism);
@@ -255,11 +269,46 @@ export function MastWait() {
   );
 }
 
+/** The theme in force, as the root states it (set by the theme button, ThemeSwitch.tsx). */
+function themeInForce(): Theme {
+  const set = document.documentElement.getAttribute("data-theme");
+  return isTheme(set) ? set : "light";
+}
+
+/** On the narrowest phones (below 360 px), where the row keeps its room for the organism's name, the theme is chosen
+ *  in the drawer of the sections, by the theme button's own rule (it stays on the page, unseen, and does the change). */
+function ThemeRow() {
+  const [theme, setTheme] = useState(themeInForce);
+  return (
+    <button
+      type="button"
+      className="mast__link mast__theme-row"
+      onClick={() => {
+        const next = nextTheme(theme);
+        requestTheme(next);
+        setTheme(next);
+      }}
+    >
+      Theme: {themeLabel(theme)}
+    </button>
+  );
+}
+
 const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
+
+/** Whether the masthead shows the organism in view at `path`: on every page that works in one graph, but not on a
+ *  graph's own address that names no graph of the server (its page lists the graphs; components/shell/graphPages.ts). */
+function useChipShown(path: string): boolean {
+  const route = routeOf(path);
+  const listed = useRequest("organisms", (signal, fresh) => api.organisms({ signal, fresh }));
+  if (!IN_ONE_GRAPH.has(route.page)) return false;
+  return !(route.page === "organism" && listed.state === "done" && organismNamed(route.organism, listed.answer.data) === null);
+}
 
 export function Masthead() {
   const { current } = useOrganisms();
   const location = useLocation();
+  const chip = useChipShown(location.path);
   const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
   const away = useHeadroom();
@@ -293,7 +342,6 @@ export function Masthead() {
     setShownPath(location.path);
     if (menu) setMenu(false);
   }
-  const page = routeOf(location.path).page;
   const keep = current ? { organism: current.organism } : {};
   const links = (
     <>
@@ -324,10 +372,12 @@ export function Masthead() {
           {links}
         </nav>
         <div className="mast__tools">
-          {IN_ONE_GRAPH.has(page) ? <OrganismChip /> : null}
+          {/* The load monitor first: its state's word grows it to the left, into the row's free room, and moves no
+              other tool. */}
           <ErrorBoundary part="The load monitor" size="inline">
             <LoadMonitor />
           </ErrorBoundary>
+          {chip ? <OrganismChip /> : null}
           <button
             type="button"
             className="mast__palette"
@@ -377,6 +427,7 @@ export function Masthead() {
         <nav className="mast__drawer-nav" aria-label="Sections">
           {links}
         </nav>
+        <ThemeRow />
       </Drawer>
       {palette ? (
         <ErrorBoundary

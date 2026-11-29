@@ -61,21 +61,35 @@ export const STATE_ORDER: LoadState[] = [
 /** What each state says of the server now, in one clause after its word (the times and the retry are the notice's
  *  under it). */
 export const STATE_SENTENCES: Record<LoadState, string> = {
-  ok: `Fewer than ${share(BUSY_SHARE)} of the workers search, the footprint is below ${share(MEMORY_SHARE)} of the memory limit, and no work waits.`,
-  busy: `${share(BUSY_SHARE)} or more of the workers are searching; the next searches may wait for one to be free.`,
-  memory: `The server's footprint is at ${share(MEMORY_SHARE)} or more of its memory limit: little room is left before a worker is ended.`,
-  saturated: "Work waits for a worker; new work queues until one is free.",
-  late: "The server has not answered /status for a while (a busy server answers it late too).",
-  refused: "The server answered /status with a refusal (too many requests from this address, or busy).",
-  unreadable: "The server answered /status with something this page cannot read.",
-  unreachable: "This page gets no answer from /status.",
+  ok: "No work waits.",
+  busy: "Most workers are searching; the next searches may wait.",
+  memory: "Little room is left before a worker is ended.",
+  saturated: "Work waits for a free worker.",
+  late: "/status has not answered yet.",
+  refused: "/status answered with a refusal.",
+  unreadable: "/status answered with something this page cannot read.",
+  unreachable: "No answer from /status.",
   waiting: "The first answer of /status is on its way.",
 };
+
+/** The span the panel's chart draws: from the first sample to the last, at least a minute. */
+export function chartSpan(samples: readonly { at: number }[]): number {
+  const first = samples[0]?.at ?? 0;
+  const last = samples[samples.length - 1]?.at ?? 0;
+  return Math.max(60_000, last - first);
+}
+
+/** The span a chart draws, in words ("the last 15 minutes"): whole minutes, whole hours from 90 minutes. */
+export function spanWords(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  if (minutes >= 90) return `the last ${String(Math.round(minutes / 60))} hours`;
+  return minutes === 1 ? "the last minute" : `the last ${String(minutes)} minutes`;
+}
 
 export const STATE_WORDS: Record<LoadState, string> = {
   ok: "OK",
   busy: "Busy",
-  memory: "Memory near its bound",
+  memory: "Memory high",
   saturated: "Saturated",
   late: "Late",
   refused: "Refused",
@@ -331,7 +345,7 @@ export function seriesPath(series: { at: number; v: number }[][], box: SeriesBox
 }
 
 /** The scales of `seriesPath`: a time to x, a value to y. */
-export function seriesScale({ from, to, top, width, height, inset = 0 }: SeriesBox) {
+function seriesScale({ from, to, top, width, height, inset = 0 }: SeriesBox) {
   const span = Math.max(1, to - from);
   const scale = top > 0 ? top : 1;
   const w = Math.max(0, width - 2 * inset);
@@ -365,13 +379,6 @@ export function monitorState(
   if (!latest) return "waiting";
   if (late) return "late";
   return loadState(latest.status);
-}
-
-/** A span of the session's samples for the masthead's lines: from the first sample to the latest, at least one
- *  closed interval (so that two samples already span the line) and at most `most` (ten minutes). */
-export function sparkSpan(first: number | null, latest: number, most: number): number {
-  if (first === null) return most;
-  return Math.min(most, Math.max(CLOSED_INTERVAL_MS, latest - first));
 }
 
 /** A time of the browser's clock, hours to seconds. */

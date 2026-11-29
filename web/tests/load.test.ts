@@ -32,7 +32,6 @@ import {
   sampleAges,
   sampleOf,
   seriesPath,
-  sparkSpan,
   STATE_ORDER,
   STATE_RULES,
   STATE_SENTENCES,
@@ -558,15 +557,7 @@ describe("the store asks /status", () => {
   });
 });
 
-describe("the masthead's lines and the latency strip", () => {
-  it("span the session's samples: at least one closed interval, at most ten minutes", () => {
-    const most = 10 * 60 * 1000;
-    expect(sparkSpan(null, 5_000, most)).toBe(most);
-    expect(sparkSpan(1_000, 1_000, most)).toBe(CLOSED_INTERVAL_MS);
-    expect(sparkSpan(0, 45_000, most)).toBe(45_000);
-    expect(sparkSpan(0, 3_600_000, most)).toBe(most);
-  });
-
+describe("the panel's lines and the latency strip", () => {
   it("keep a value of 0 and of the top inside the band when inset", () => {
     const path = seriesPath(
       [

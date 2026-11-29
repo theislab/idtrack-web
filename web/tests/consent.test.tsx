@@ -17,6 +17,18 @@ async function fresh(): Promise<typeof Analytics> {
   return import("../src/lib/analytics");
 }
 
+/** The graphs a server holds, with the names each takes (`GET /organisms`). */
+const GRAPHS = {
+  organisms: [{ organism: "sus_scrofa" }, { organism: "homo_sapiens" }] as Analytics.Graphs["organisms"],
+  names: [{ organism: "sus_scrofa", aliases: ["pig"] }] as Analytics.Graphs["names"],
+};
+
+/** The mark of the page view counted last (the event's own parameter, as the data layer holds it). */
+function lastMark(): string {
+  const views = layer().filter((a) => a[0] === "event" && a[1] === "page_view");
+  return String((views[views.length - 1]?.[2] as Record<string, unknown> | undefined)?.["idtrack_view"] ?? "");
+}
+
 /** Google's switch that stops the tag of the test's id (a property of the window named after the id). */
 const FLAG = "ga-disable-G-TEST1234";
 
@@ -47,8 +59,8 @@ describe("what Google is told", () => {
   it("loads the tag once, configured with the page's path and name, host-only cookies, signals and ads off", async () => {
     const { startAnalytics } = await fresh();
     document.title = "TP53 → ENSG00000141510.20 · Convert · IDTrack";
-    startAnalytics("G-TEST1234", "/convert");
-    startAnalytics("G-TEST1234", "/convert");
+    startAnalytics("G-TEST1234", "/convert", GRAPHS);
+    startAnalytics("G-TEST1234", "/convert", GRAPHS);
     const scripts = [...document.head.querySelectorAll("script")].filter((s) => s.src.includes("googletagmanager"));
     expect(scripts.map((s) => s.src)).toEqual(["https://www.googletagmanager.com/gtag/js?id=G-TEST1234"]);
     const fields = {
@@ -72,10 +84,10 @@ describe("what Google is told", () => {
 
   it("sets the page's fields again before it counts each page, whatever the tab's title", async () => {
     const { countPage, startAnalytics } = await fresh();
-    startAnalytics("G-TEST1234", "/convert");
+    startAnalytics("G-TEST1234", "/convert", GRAPHS);
     document.title = "Q304W3 → ENSSSCG00000052950.1 · Convert · IDTrack";
-    countPage("/convert");
-    countPage("/organisms/sus_scrofa");
+    countPage("/convert", GRAPHS);
+    countPage("/organisms/sus_scrofa", GRAPHS);
     const after = layer().slice(3);
     expect(after.map((a) => (a[0] === "event" ? `event ${String(a[1])}` : String(a[0])))).toEqual([
       "set",
@@ -87,8 +99,12 @@ describe("what Google is told", () => {
       page_location: `${window.location.origin}/convert`,
       page_title: "Convert · IDTrack",
       page_referrer: "",
-      idtrack_view: "1",
+      idtrack_view: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
     });
+    // Each page view's mark is drawn at random: no script of the page can guess the next one.
+    expect((after[3]?.[2] as { idtrack_view: string }).idtrack_view).not.toBe(
+      (after[1]?.[2] as { idtrack_view: string }).idtrack_view,
+    );
     expect(after[2]?.[1]).toMatchObject({ page_location: `${window.location.origin}/organisms/sus_scrofa` });
     expect(after[3]?.[2]).toMatchObject({ page_title: "Sus scrofa · IDTrack" });
     expect(JSON.stringify(after)).not.toContain("Q304W3");
@@ -104,14 +120,26 @@ describe("what Google is told", () => {
     expect(pageNameOf("/organisms/PIG")).toBe("PIG");
   });
 
-  it("counts an address that is no page as /404, never as typed", async () => {
-    const { countedPath } = await fresh();
-    expect(countedPath("/convert")).toBe("/convert");
-    expect(countedPath("/batch/")).toBe("/batch");
-    expect(countedPath("/organisms/homo_sapiens")).toBe("/organisms/homo_sapiens");
-    expect(countedPath("/organisms/ENSG00000141510")).toBe("/404");
-    expect(countedPath("/ENSG00000141510")).toBe("/404");
-    expect(countedPath("/convert/TP53")).toBe("/404");
+  it("counts every address whose page is the page of no such thing as /404, never as typed", async () => {
+    const { countedPath, pageFields } = await fresh();
+    expect(countedPath("/convert", GRAPHS)).toBe("/convert");
+    expect(countedPath("/batch/", GRAPHS)).toBe("/batch");
+    expect(countedPath("/organisms/homo_sapiens", GRAPHS)).toBe("/organisms/homo_sapiens");
+    // Another name of a graph is counted under the graph's own address, the page the site shows for it.
+    expect(countedPath("/organisms/PIG", GRAPHS)).toBe("/organisms/sus_scrofa");
+    expect(countedPath("/organisms/ENSG00000141510", GRAPHS)).toBe("/404");
+    // A word shaped like an organism's name that names no graph of the server (a gene's symbol) is never sent.
+    expect(countedPath("/organisms/KRAS", GRAPHS)).toBe("/404");
+    expect(countedPath("/organisms/nothing", GRAPHS)).toBe("/404");
+    expect(countedPath("/organisms/mus_musculus", GRAPHS)).toBe("/404");
+    // While the server's graphs are not known, a graph's address is counted as /404 too.
+    expect(countedPath("/organisms/homo_sapiens", null)).toBe("/404");
+    expect(countedPath("/ENSG00000141510", GRAPHS)).toBe("/404");
+    expect(countedPath("/convert/TP53", GRAPHS)).toBe("/404");
+    expect(pageFields("/organisms/KRAS", GRAPHS)).toMatchObject({
+      page_location: `${window.location.origin}/404`,
+      page_title: "Not found · IDTrack",
+    });
   });
 
   it("names as the referrer only another site's origin, never an address of this site", async () => {
@@ -120,11 +148,11 @@ describe("what Google is told", () => {
       Object.defineProperty(document, "referrer", { configurable: true, get: () => value });
     };
     referrer(`${window.location.origin}/convert?organism=sus_scrofa&id=HSPB1`);
-    expect(pageFields("/batch").page_referrer).toBe("");
+    expect(pageFields("/batch", GRAPHS).page_referrer).toBe("");
     referrer("https://idtrack.readthedocs.io/en/stable/usage.html?highlight=convert#section");
-    expect(pageFields("/batch").page_referrer).toBe("https://idtrack.readthedocs.io/");
+    expect(pageFields("/batch", GRAPHS).page_referrer).toBe("https://idtrack.readthedocs.io/");
     referrer("");
-    expect(pageFields("/batch").page_referrer).toBe("");
+    expect(pageFields("/batch", GRAPHS).page_referrer).toBe("");
   });
 });
 
@@ -136,16 +164,17 @@ describe("the gate in front of the browser's ways of sending", () => {
   async function counting(): Promise<typeof Analytics> {
     window.localStorage.setItem("idtrack-consent", "granted");
     const analytics = await fresh();
-    analytics.startAnalytics("G-TEST1234", "/convert");
+    analytics.startAnalytics("G-TEST1234", "/convert", GRAPHS);
     return analytics;
   }
 
   it("lets only a page view the site marked leave, with the site's own address, name and referrer", async () => {
     const { countPage, gate } = await counting();
-    countPage("/convert");
+    countPage("/convert", GRAPHS);
+    const mark = lastMark();
     const asked = `${window.location.origin}/convert?organism=sus_scrofa&id=ENSSSCG00000038317.1`;
     const body = [
-      "en=page_view&ep.idtrack_view=1&_et=5",
+      `en=page_view&ep.idtrack_view=${mark}&_et=5&uid=${encodeURIComponent(asked)}&_c=${encodeURIComponent(asked)}`,
       // The tag's own page view on a change of history, its form and click events, its engagement.
       `en=page_view&dl=${encodeURIComponent(asked)}&dr=${encodeURIComponent(asked)}`,
       `en=form_start&ep.form_destination=${encodeURIComponent(asked)}`,
@@ -161,27 +190,39 @@ describe("the gate in front of the browser's ways of sending", () => {
     expect(url.searchParams.get("dt")).toBe("Convert · IDTrack");
     expect(url.searchParams.has("dr")).toBe(false);
     expect(url.searchParams.get("cid")).toBe("1.2");
-    expect(hit?.body).toBe("en=page_view&_et=5");
-    expect(JSON.stringify(hits)).not.toMatch(/ENSSSCG|idtrack_view|TP53/);
+    // Rebuilt from the parameters the gate allows: an unnamed parameter (a user id, anything) never passes.
+    expect([...url.searchParams.keys()].sort()).toEqual(["_et", "cid", "dl", "dt", "en", "tid", "ul", "v"]);
+    expect(Object.keys(hit ?? {})).toEqual(["url"]);
+    expect(JSON.stringify(hits)).not.toMatch(/ENSSSCG|idtrack_view|TP53|uid|_c=/);
   });
 
   it("drops a page view it did not mark, every other event, and every request but a hit of the collection", async () => {
     const { countPage, gate } = await counting();
-    countPage("/batch");
-    expect(gate(`${COLLECT}?v=2&en=page_view&ep.idtrack_view=99`, "")).toEqual([]);
-    expect(gate(`${COLLECT}?v=2&en=scroll&ep.idtrack_view=1`, "")).toEqual([]);
-    expect(gate("https://www.google.com/ccm/collect?en=page_view&ep.idtrack_view=1", "")).toEqual([]);
-    expect(gate("https://www.googletagmanager.com/a?id=G-TEST1234&en=page_view&ep.idtrack_view=1", "")).toEqual([]);
+    countPage("/batch", GRAPHS);
+    const mark = lastMark();
+    expect(gate(`${COLLECT}?v=2&tid=G-TEST1234&en=page_view&ep.idtrack_view=1`, "")).toEqual([]);
+    expect(gate(`${COLLECT}?v=2&tid=G-TEST1234&en=scroll&ep.idtrack_view=${mark}`, "")).toEqual([]);
+    expect(gate(`https://www.google.com/ccm/collect?tid=G-TEST1234&en=page_view&ep.idtrack_view=${mark}`, "")).toEqual(
+      [],
+    );
+    expect(
+      gate(`https://www.googletagmanager.com/a?id=G-TEST1234&en=page_view&ep.idtrack_view=${mark}`, ""),
+    ).toEqual([]);
+    // A marked page view of another measurement id than the server's is no hit of this site's.
+    expect(gate(`${COLLECT}?v=2&tid=G-OTHER999&en=page_view&ep.idtrack_view=${mark}`, "")).toEqual([]);
     // A hit whose one event is in its own address (no body) is read there.
-    const [single] = gate(`${COLLECT}?v=2&en=page_view&ep.idtrack_view=1&ep.extra=x&up.who=y`, "");
+    const [single] = gate(
+      `${COLLECT}?v=2&tid=G-TEST1234&en=page_view&ep.idtrack_view=${mark}&ep.extra=x&up.who=y`,
+      "",
+    );
     expect(single?.url).toContain(`dl=${encodeURIComponent(`${window.location.origin}/batch`)}`);
     expect(single?.url).not.toMatch(/ep\.|up\./);
   });
 
   it("is closed once consent is withdrawn, here or in another tab, also for a hit queued before", async () => {
     const { countPage, gate, stopAnalytics } = await counting();
-    countPage("/convert");
-    const queued = `${COLLECT}?v=2&en=page_view&ep.idtrack_view=1`;
+    countPage("/convert", GRAPHS);
+    const queued = `${COLLECT}?v=2&tid=G-TEST1234&en=page_view&ep.idtrack_view=${lastMark()}`;
     expect(gate(queued, "")).toHaveLength(1);
     // Another tab removed the choice: this tab's next request reads it at once, before any event reaches it.
     window.localStorage.removeItem("idtrack-consent");
@@ -199,21 +240,34 @@ describe("the gate in front of the browser's ways of sending", () => {
     };
     Object.defineProperty(Navigator.prototype, "sendBeacon", { configurable: true, writable: true, value: sendBeacon });
     const fetched: string[] = [];
-    const fetcher = vi.fn((input: RequestInfo | URL) => {
+    const fetcher = vi.fn((input: RequestInfo | URL, _init?: RequestInit) => {
       fetched.push(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
       return Promise.resolve(new Response(null, { status: 204 }));
     });
     vi.stubGlobal("fetch", fetcher);
     const { countPage } = await counting();
     expect(document.head.querySelector("script[src*='googletagmanager']")).toBeTruthy();
-    countPage("/convert");
-    expect(navigator.sendBeacon(`${COLLECT}?v=2`, "en=page_view&ep.idtrack_view=1\nen=form_start")).toBe(true);
-    expect(navigator.sendBeacon(`${COLLECT}?v=2&en=page_view`, "")).toBe(true);
+    countPage("/convert", GRAPHS);
+    const mark = lastMark();
+    expect(
+      navigator.sendBeacon(`${COLLECT}?v=2&tid=G-TEST1234`, `en=page_view&ep.idtrack_view=${mark}\nen=form_start`),
+    ).toBe(true);
+    expect(navigator.sendBeacon(`${COLLECT}?v=2&tid=G-TEST1234&en=page_view`, "")).toBe(true);
+    // The marked page view leaves alone, rebuilt in its address, without a body.
     expect(beacons).toHaveLength(1);
-    expect(beacons[0]?.[1]).toBe("en=page_view");
-    await window.fetch(`${COLLECT}?v=2&en=click&ep.link_url=x`, { method: "POST", keepalive: true });
+    expect(beacons[0]?.[0]).toContain("en=page_view");
+    expect(beacons[0]?.[1]).toBeUndefined();
+    await window.fetch(`${COLLECT}?v=2&tid=G-TEST1234&en=click&ep.link_url=x`, { method: "POST", keepalive: true });
     await window.fetch("/api/v1/organisms");
     expect(fetched).toEqual(["/api/v1/organisms"]);
+    // A page view that passes is sent by the gate's own fixed request, not with the tag's options or body.
+    await window.fetch(`${COLLECT}?v=2&tid=G-TEST1234&en=page_view&ep.idtrack_view=${mark}`, {
+      method: "PUT",
+      credentials: "include",
+      body: "en=page_view",
+      browsingTopics: true,
+    } as RequestInit);
+    expect(fetcher.mock.calls[1]?.[1]).toEqual({ method: "POST", keepalive: true, mode: "no-cors", credentials: "omit" });
     Reflect.deleteProperty(Navigator.prototype, "sendBeacon");
     vi.unstubAllGlobals();
   });
@@ -222,7 +276,7 @@ describe("the gate in front of the browser's ways of sending", () => {
 describe("a consent withdrawn", () => {
   it("stops the tag and deletes its cookies on this host, and nothing is counted after", async () => {
     const { countPage, startAnalytics, stopAnalytics } = await fresh();
-    startAnalytics("G-TEST1234", "/convert");
+    startAnalytics("G-TEST1234", "/convert", GRAPHS);
     document.cookie = "_ga=GA1.1.1.1; path=/";
     document.cookie = "_ga_TEST1234=GS1.1.1; path=/";
     document.cookie = "kept=1; path=/";
@@ -231,12 +285,12 @@ describe("a consent withdrawn", () => {
     expect(document.cookie).not.toContain("_ga");
     expect(document.cookie).toContain("kept=1");
     const before = layer().length;
-    countPage("/batch");
+    countPage("/batch", GRAPHS);
     expect(layer().length).toBe(before);
     // Accepted again: the tag counts again.
-    startAnalytics("G-TEST1234", "/batch");
+    startAnalytics("G-TEST1234", "/batch", GRAPHS);
     expect(Reflect.get(window, FLAG)).toBe(false);
-    countPage("/batch");
+    countPage("/batch", GRAPHS);
     expect(layer().length).toBe(before + 2);
   });
 
@@ -254,7 +308,7 @@ describe("a consent withdrawn", () => {
     const { Consent } = await import("../src/components/shell/Consent");
     render(<Consent />);
     expect(Reflect.get(window, FLAG)).toBe(false);
-    // The other tab removes the choice ("Cookie settings"): this tab stops and asks again.
+    // The other tab removes the choice ("Cookies"): this tab stops and asks again.
     window.localStorage.removeItem("idtrack-consent");
     act(() => {
       window.dispatchEvent(
@@ -298,7 +352,7 @@ describe("the notice", () => {
     main.remove();
   });
 
-  it("takes the focus when the visitor asks again (Cookie settings), not when it first asks", async () => {
+  it("takes the focus when the visitor asks again (Cookies in the footer), not when it first asks", async () => {
     window.localStorage.setItem("idtrack-consent", "denied");
     await fresh();
     const { Consent, ConsentSettings } = await import("../src/components/shell/Consent");
@@ -309,7 +363,7 @@ describe("the notice", () => {
       </>,
     );
     expect(screen.queryByRole("region", { name: "Counting visits" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Cookie settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cookies" }));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Decline" }));
   });
 });

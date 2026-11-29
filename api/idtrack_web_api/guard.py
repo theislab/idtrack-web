@@ -118,8 +118,13 @@ CONNECTION: contextvars.ContextVar[Any] = contextvars.ContextVar("idtrack_web_co
 
 #: The policy of every answer but the page: nothing may be loaded, framed or run from it.
 API_POLICY = b"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+#: What the page may ask of the browser: none of its devices, and none of its interfaces for advertising (the topics of
+#: a visitor's browsing, the reporting of attribution, interest groups and their auctions, the aggregation and storage
+#: shared across sites), so that nothing of them can ride on a counted page view.
 _PERMISSIONS = (
-    b"accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+    b"accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), "
+    b"browsing-topics=(), attribution-reporting=(), join-ad-interest-group=(), run-ad-auction=(), "
+    b"private-aggregation=(), shared-storage=()"
 )
 _COMMON_HEADERS = [
     (b"x-content-type-options", b"nosniff"),
@@ -147,14 +152,14 @@ def is_search(method: str, path: str) -> bool:
     return method in _SEARCH_METHODS and SEARCH_PATH.match(path) is not None
 
 
-#: Where Google's tag loads its scripts from and the hosts it sends to, allowed only where the site counts visits
+#: Where Google's tag loads its scripts from and where a count may be sent, allowed only where the site counts visits
 #: (``analytics``). The scripts are allowed by the tag's own folder (``/gtag/js?id=...`` and the scripts it loads beside
 #: itself there), not the whole host: the host also serves Tag Manager containers (``/gtm.js``), which the site never
-#: loads. The hosts are allowed to be asked (``connect-src``), where the page's gate in front of the browser's ways of
-#: sending decides what leaves (``web/src/lib/analytics.ts``), and never as an image's or a frame's source, which no
-#: gate of the page can see.
+#: loads. A request may reach Google Analytics' collection path alone (``connect-src``), where the page's gate in front
+#: of the browser's ways of sending decides what leaves (``web/src/lib/analytics.ts``), and nothing of Google's hosts is
+#: ever an image's or a frame's source, which no gate of the page can see.
 ANALYTICS_SCRIPTS = "https://www.googletagmanager.com/gtag/"
-ANALYTICS_CONNECT = "https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com"
+ANALYTICS_CONNECT = "https://*.google-analytics.com/g/collect https://*.analytics.google.com/g/collect"
 
 
 def page_policy(script_hashes: Iterable[str], *, analytics: bool = False) -> bytes:

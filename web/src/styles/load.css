@@ -1,8 +1,7 @@
-/* The server's load in the masthead: a quiet instrument. At rest the state's dot (its shape and colour the state),
-   from 641 px the state's word whenever it is not ok, from 1280 px its subject ("Server") and the two readings beside
-   it in the quiet ink, with no box, line or motion; on pointing or focus, where the readings are not at rest, they
-   unfold in an opaque pill under the masthead's row, right-aligned to the dot, with a line of the session's samples.
-   Colour only for the state; every value in ink. Nothing animates but the pill's appearing. */
+/* The server's load in the masthead: a quiet instrument, a button that opens its panel. At rest the state's dot (its
+   shape and colour the state), from 641 px the state's word whenever it is not ok, from 1280 px its subject ("Server")
+   and the two readings beside it in the quiet ink, with no line or motion. Colour only for the state; every value in
+   ink. Nothing opens on pointing. */
 
 .load-monitor {
   position: relative;
@@ -80,8 +79,7 @@
   gap: 10px;
 }
 
-.load-monitor__readings,
-.load-monitor__reading {
+.load-monitor__readings {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -128,15 +126,8 @@
   color: var(--ink-3);
 }
 
-/* The seconds a late reading has waited: figures of one width, so that the count changes in place. */
-.load-monitor__age {
-  display: inline-block;
-  min-width: 2ch;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.load-monitor__trigger--saturated .load-monitor__word,
+/* The danger ink for a failure of /status alone; work that waits for a moment is the server working as designed, in the
+   warning ink with busy, memory high and late. */
 .load-monitor__trigger--refused .load-monitor__word,
 .load-monitor__trigger--unreadable .load-monitor__word,
 .load-monitor__trigger--unreachable .load-monitor__word {
@@ -145,6 +136,7 @@
 
 .load-monitor__trigger--busy .load-monitor__word,
 .load-monitor__trigger--memory .load-monitor__word,
+.load-monitor__trigger--saturated .load-monitor__word,
 .load-monitor__trigger--late .load-monitor__word {
   color: var(--state-warn);
 }
@@ -155,128 +147,11 @@
   color: var(--ink-3);
 }
 
-.load-monitor__trigger--stale .load-spark__line {
-  stroke: var(--ink-3);
-  stroke-dasharray: 2 1.5;
-}
-
-.load-monitor__trigger--stale .load-spark__end {
-  fill: var(--ink-3);
-}
-
-/* On pointing or focus: the readings with their lines, under the masthead's row (the trigger stands in the middle of
-   the row: half of it, half of the row and a gap down), its right edge at the trigger's, on the raised surface, the
-   chip's height. Nothing of the row is covered. */
-.load-monitor__shown {
-  position: absolute;
-  z-index: 2;
-  top: calc(50% + (var(--masthead-height) - 1px) / 2 + var(--space-1));
-  right: 0;
-  display: none;
-  align-items: center;
-  gap: 10px;
-  height: 36px;
-  padding: 0 var(--space-3);
-  justify-content: flex-end;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  box-shadow: var(--elev-1);
-  color: var(--ink-2);
-  opacity: 0;
-  transform: translateY(-4px);
-  pointer-events: none;
-  transition:
-    opacity var(--dur-2) var(--ease-out),
-    transform var(--dur-2) var(--ease-out);
-}
-
-@media (hover: hover) {
-  .load-monitor__trigger:hover .load-monitor__shown {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.load-monitor__trigger:focus-visible .load-monitor__shown {
-  opacity: 1;
-  transform: none;
-}
-
-.load-spark {
-  display: block;
-  overflow: visible;
-}
-
-.load-spark__band {
-  fill: color-mix(in srgb, var(--ink-3) 7%, transparent);
-}
-
-.load-spark__end {
-  fill: var(--ink-1);
-}
-
-.load-spark__line {
-  fill: none;
-  stroke: var(--ink-2);
-  stroke-width: var(--thread-1);
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-/* In the pill: the subject (and the state's word), then the two readings, each with its line. */
-.load-monitor__who,
-.load-monitor__pair {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* From 1280 px the subject and the readings stand at rest: no pill. */
-@media (min-width: 1280px) {
-  .load-monitor__shown {
-    display: none;
-  }
-}
-
-/* From 641 to 1279 px: at rest the word alone (where the state is not ok) beside the dot; the subject, the readings
-   and their lines in the pill (not the word again: it stands at rest above). */
-@media (min-width: 641px) {
-  .load-monitor__shown .load-monitor__word {
-    display: none;
-  }
-}
-
+/* Below 1280 px the subject and the readings leave the row (the panel holds them): the dot, and the word where the
+   state is not ok. */
 @media (max-width: 1279px) {
   .load-monitor__wide {
     display: none;
-  }
-
-  .load-monitor__shown {
-    display: inline-flex;
-  }
-}
-
-/* Below 861 px the pill stacks: the subject over the state's word, and the two readings one over the other, each
-   after its name and with its line, in the pill's one height. */
-@media (max-width: 860px) {
-  .load-monitor__who {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0;
-    line-height: 1.1;
-  }
-
-  .load-monitor__pair {
-    display: inline-grid;
-    grid-template-columns: auto auto auto;
-    gap: 2px 5px;
-    align-items: center;
-    line-height: 1.1;
-  }
-
-  .load-monitor__pair .load-monitor__reading {
-    display: contents;
   }
 }
 
@@ -291,22 +166,10 @@
     height: 44px;
     padding: 0;
   }
-
-  /* On a phone the pill stands under the masthead's row at the window's right edge, 16 px in, whatever its words say:
-     anchored to its trigger (which stands left of search and the theme), a long state's word would run past the
-     window's left edge. A little tighter, so that it stays inside the page's edges on the narrowest phones. */
-  .load-monitor__shown {
-    position: fixed;
-    top: calc(var(--masthead-height) + var(--space-1));
-    right: var(--space-4);
-    max-width: calc(100vw - 2 * var(--space-4));
-    gap: var(--space-2);
-    padding: 0 10px;
-  }
 }
 
 /* The state: a dot whose shape and fill say it, so that no two states differ by colour alone. Ok a full dot; busy a
-   ring around a dot; memory near its bound a square; saturated a diamond; late a ring half filled; refused a ring
+   ring around a dot; memory high a square; saturated a diamond; late a ring half filled; refused a ring
    barred across (no entry); unreadable a ring crossed; unreachable a ring broken at its top; the first answer on its
    way an empty ring. The panel's "How the state is judged" keys each shape to its state. */
 .load-dot {
@@ -332,8 +195,8 @@
 }
 
 .load-dot--saturated {
-  background: var(--state-danger);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--state-danger) 22%, transparent);
+  background: var(--state-warn);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--state-warn) 22%, transparent);
   border-radius: 1px;
   transform: rotate(45deg) scale(0.9);
 }
@@ -414,10 +277,6 @@
   .load-dot--refused,
   .load-dot--unreadable {
     box-shadow: inset 0 0 0 1.5px CanvasText;
-  }
-
-  .load-spark__line {
-    stroke: CanvasText;
   }
 }
 
