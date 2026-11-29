@@ -152,8 +152,8 @@ function NotJudged({ family }: { family: Family }) {
   if (!placeUndetermined(family)) return null;
   return (
     <span className="accuracy__judged-line">
-      An answer a bridge reaches at the old gene&apos;s place is undetermined, never counted right; one elsewhere is
-      counted wrong. So the rate does not credit bridges.
+      A bridge&apos;s answer at the old gene&apos;s place is undetermined, never right; elsewhere, wrong: the rate does
+      not credit bridges.
     </span>
   );
 }
@@ -169,10 +169,10 @@ export function Judged({ row, family }: { row: FamilyRow; family: Family }) {
     >
       <span className="accuracy__judged-card">
         <span className="accuracy__judged-line">
-          <span className="mono">{groupedInteger(row.undetermined)}</span> of{" "}
-          <span className="mono">{groupedInteger(row.n)}</span> lines are undetermined, not counted;{" "}
+          Undetermined, not counted: <span className="mono">{groupedInteger(row.undetermined)}</span> of{" "}
+          <span className="mono">{groupedInteger(row.n)}</span> lines. Wrong:{" "}
           <span className="mono">{groupedInteger(row.wrong)}</span> of{" "}
-          <span className="mono">{groupedInteger(row.right + row.wrong)}</span> judged are wrong.
+          <span className="mono">{groupedInteger(row.right + row.wrong)}</span> judged.
         </span>
         <NotJudged family={family} />
       </span>

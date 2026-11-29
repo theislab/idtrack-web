@@ -106,17 +106,25 @@ function Limitations() {
                 </span>
                 <Prose text={item.lead} />{" "}
                 <a href={`${page}#${item.anchor}`} className="limitations-list__link">
-                  Its section
+                  Its section<span aria-hidden="true">&nbsp;↗</span>
                 </a>
               </li>
             ))}
           </ol>
           <p className="method-using__sources small">
-            Read from <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> at{" "}
-            <Mono>{docs.docsCommit.slice(0, 12)}</Mono>. Across species, IDTrack&apos;s{" "}
-            <a href={docsPage("_notebooks/05_tutorial_humanization_mouse_pig_to_human.html")}>tutorial</a>; what the
-            benchmarks measure IDTrack answers wrongly:{" "}
-            <a href={benchmarkFile("results/limitations/limitations.tsv")}>their known limitations</a>.
+            Read from{" "}
+            <a href={docs.limitations.source}>
+              IDTrack&apos;s documentation<span aria-hidden="true">&nbsp;↗</span>
+            </a>{" "}
+            at <Mono>{docs.docsCommit.slice(0, 12)}</Mono>. Across species, IDTrack&apos;s{" "}
+            <a href={docsPage("_notebooks/05_tutorial_humanization_mouse_pig_to_human.html")}>
+              tutorial<span aria-hidden="true">&nbsp;↗</span>
+            </a>
+            ; what the benchmarks measure IDTrack answers wrongly:{" "}
+            <a href={benchmarkFile("results/limitations/limitations.tsv")}>
+              their known limitations<span aria-hidden="true">&nbsp;↗</span>
+            </a>
+            .
           </p>
         </Expandable>
       ) : null}

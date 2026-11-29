@@ -432,8 +432,19 @@ export function ComparisonLimits() {
           </p>
         ) : null}
         <p className="small">
-          In IDTrack&apos;s documentation: <a href={c.limitsSource}>the limits</a>,{" "}
-          <a href={c.betterSource}>when another tool is better</a>, <a href={c.wrongSource}>where IDTrack was wrong</a>.
+          In IDTrack&apos;s documentation:{" "}
+          <a href={c.limitsSource}>
+            the limits<span aria-hidden="true">&nbsp;↗</span>
+          </a>
+          ,{" "}
+          <a href={c.betterSource}>
+            when another tool is better<span aria-hidden="true">&nbsp;↗</span>
+          </a>
+          ,{" "}
+          <a href={c.wrongSource}>
+            where IDTrack was wrong<span aria-hidden="true">&nbsp;↗</span>
+          </a>
+          .
         </p>
       </Expandable>
     </div>

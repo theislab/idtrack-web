@@ -256,7 +256,10 @@ function RatesKey() {
         <li>
           <span>
             Measured on IDTrack {TREE.answers.release}; this server&apos;s {server} gives the same answers, as{" "}
-            <a href={same.source}>IDTrack&apos;s changes page</a> records
+            <a href={same.source}>
+              IDTrack&apos;s changes page<span aria-hidden="true">&nbsp;↗</span>
+            </a>{" "}
+            records
           </span>
         </li>
       ) : null}

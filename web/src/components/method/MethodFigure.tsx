@@ -349,7 +349,7 @@ function StagePlateView({
     <Plate
       claim={claim}
       request={request}
-      legend={legendOf(result?.final_database ?? null)}
+      legend={result ? legendOf(result.final_database) : []}
       more={more}
       rule={geometry ? <StageRule geometry={geometry} /> : <div className="play__rule-room" />}
       {...(result ? { summary: drawingSummary(result, act) } : {})}

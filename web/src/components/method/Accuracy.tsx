@@ -109,7 +109,10 @@ function Sized({ family, lead }: { family: Family; lead: string }) {
       {sized.map((l, i) => (
         <span key={l.anchor}>
           {i ? ", " : ""}
-          <a href={l.href}>limitation {l.n}</a>
+          <a href={l.href}>
+            limitation {l.n}
+            <span aria-hidden="true">&nbsp;↗</span>
+          </a>
         </span>
       ))}
       )

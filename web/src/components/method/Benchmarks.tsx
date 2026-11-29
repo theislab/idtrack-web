@@ -314,7 +314,7 @@ function Truth({ family }: { family: Family }) {
       <TruthInFull family={family} />
       <p className="small">
         <a href={benchmarkFile(t.source)} className="bench__link">
-          Its truth, in its document
+          Its truth, in its document<span aria-hidden="true">&nbsp;↗</span>
         </a>
       </p>
     </>
@@ -387,7 +387,10 @@ function Strata({ family }: { family: Family }) {
       <p className="small bench__note">
         The {Math.min(SHOWN_STRATA, rated.length)} surely weakest of its {rated.length} parts with a wrong answer (the
         lowest upper end of the interval first);{" "}
-        <a href={benchmarkFile(family.strata.source)}>every part, in its document</a>.
+        <a href={benchmarkFile(family.strata.source)}>
+          every part, in its document<span aria-hidden="true">&nbsp;↗</span>
+        </a>
+        .
       </p>
       <StrataTable family={family} rows={rated.slice(0, SHOWN_STRATA)} />
       {apart.length ? (

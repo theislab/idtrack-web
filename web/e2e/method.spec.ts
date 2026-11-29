@@ -397,18 +397,19 @@ test("the accuracy's matrix and the server's data are accessible: targets of 24 
     expect(box).toBeGreaterThanOrEqual(24);
   await expectAccessible(page);
   await page.goto("/method?about=data");
-  const digest = page.locator("button.cell-digest__short").first();
+  // A digest's twelve characters stand in the cell; its whole is its hint's note and its Copy button.
+  const digest = page.locator(".cell-digest__short").first();
   await expect(digest).toBeVisible();
-  const shown = (await digest.innerText()).trim();
-  await expect(digest).toHaveAccessibleName(new RegExp(`^${shown}: the content digest of `));
+  expect((await digest.innerText()).trim()).toMatch(/^[0-9a-f]{12}$/);
   await expectAccessible(page);
 });
 
 test("a family's card says first against which truth, and fits inside itself", async ({ page }) => {
   await page.goto("/method?organism=sus_scrofa#accuracy");
   for (const family of ["A, history travel", "D, real-world inputs"]) {
-    await page.getByRole("button", { name: `What ${family} is judged against` }).click();
-    const card = page.getByRole("region", { name: `What ${family} is judged against` });
+    // The family's (i) is a hint: its note shows on the keyboard's focus.
+    await page.getByRole("img", { name: `What ${family} is judged against` }).focus();
+    const card = page.getByRole("tooltip");
     await expect(card).toContainText(/^Truth: /);
     expect(await card.evaluate((c) => c.scrollWidth <= c.clientWidth + 1)).toBe(true);
     await page.keyboard.press("Escape");
@@ -450,7 +451,7 @@ test("other tools: the caution first, then panel g; the comparison's limits as I
   await expect(page.locator(".tool-tasks > li")).toHaveCount(5);
   await page.getByRole("button", { name: /^c a symbol or name/ }).click();
   await expect(page.locator(".tools__truly").first()).toContainText(/^of these, \d+\s% truly wrong$/);
-  await expect(page.locator(".accuracy__axis-name").filter({ hasText: "Disagrees / judged" }).first()).toBeVisible();
+  await expect(page.locator("table.tools").first()).toContainText("Disagrees / judged, log scale");
   await expect(page.locator(".tools__reading--idtrack").first()).toContainText("IDTrack on these lines");
 });
 
