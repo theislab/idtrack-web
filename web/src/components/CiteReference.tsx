@@ -19,15 +19,15 @@ export function CiteReference({
   return (
     <div className="cite-reference">
       {forms.map(([name, reference]) => (
-        <section key={name} className="cite-reference__form" aria-label={`Citation in ${name}`}>
+        <div key={name} className="cite-reference__form">
           <div className="cite-reference__head">
             <h4 className="cite-reference__name">{name === "text" ? "As text" : `As ${name}`}</h4>
             <CopyButton text={reference} what={`the citation in ${name}`} />
           </div>
-          <pre className="raw raw--cite" tabIndex={0}>
+          <pre className="raw raw--cite" role="region" aria-label={`Citation in ${name}`} tabIndex={0}>
             {reference}
           </pre>
-        </section>
+        </div>
       ))}
     </div>
   );

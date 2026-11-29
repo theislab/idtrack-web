@@ -169,8 +169,12 @@ interface PlayDrawing {
 function usePlay(act: Stage, choose: (act: Stage) => void, stage: PlayDrawing, key: string | null) {
   const [state, setState] = useState<PlayState>(REST);
   const own = useRef(stage);
-  own.current = stage;
+  useLayoutEffect(() => {
+    own.current = stage;
+  });
   const paused = useRef(false);
+  // The act whose draw has begun (so that a waiting act begins once).
+  const begun = useRef<Stage | null>(null);
   const listening = useRef<(() => void) | null>(null);
   const forget = () => {
     listening.current?.();
@@ -189,13 +193,20 @@ function usePlay(act: Stage, choose: (act: Stage) => void, stage: PlayDrawing, k
     (a: Stage) => {
       const pen = own.current.pen;
       forget();
+      begun.current = a;
+      // Nothing drawn (reduced motion, no pen): the act is done, told after this render.
+      const doneNow = () => {
+        window.setTimeout(() => {
+          setState((st) => ({ ...st, done: a }));
+        }, 0);
+      };
       if (!pen) {
-        setState((st) => ({ ...st, done: a }));
+        doneNow();
         return;
       }
       pen.play(target(a));
       if (pen.state !== "drawing") {
-        setState((st) => ({ ...st, done: a }));
+        doneNow();
         return;
       }
       listening.current = pen.subscribe(() => {
@@ -208,8 +219,7 @@ function usePlay(act: Stage, choose: (act: Stage) => void, stage: PlayDrawing, k
   );
   // The act whose draw waits begins once its drawing stands (where each act has its own case, after it is drawn).
   useLayoutEffect(() => {
-    if (!state.playing || state.paused || state.pending !== act || !stage.svg) return;
-    setState((st) => ({ ...st, pending: null }));
+    if (!state.playing || state.paused || state.pending !== act || begun.current === act || !stage.svg) return;
     run(act);
   }, [state, act, stage.svg, run]);
   // An act's draw has ended: the next after the pause, or the end.
@@ -269,11 +279,12 @@ function usePlay(act: Stage, choose: (act: Stage) => void, stage: PlayDrawing, k
         paused.current = false;
         setState((st) => ({ ...st, paused: false }));
         // An act drawn to its end goes on after the pause; one waiting begins; one held part-way goes on.
-        if (state.done !== act && state.pending !== act) run(act);
+        if (state.done !== act && (state.pending !== act || begun.current === act)) run(act);
         return;
       }
       forget();
       paused.current = false;
+      begun.current = null;
       own.current.pen?.finish();
       choose("read");
       setState({ ...REST, playing: true, pending: "read" });
@@ -282,6 +293,7 @@ function usePlay(act: Stage, choose: (act: Stage) => void, stage: PlayDrawing, k
     step: (delta: number) => {
       forget();
       paused.current = true;
+      begun.current = null;
       const next = ACTS[Math.max(0, Math.min(ACTS.length - 1, ACTS.indexOf(act) + delta))] ?? act;
       const { pen, perAct } = own.current;
       if (perAct) pen?.finish();
@@ -292,6 +304,7 @@ function usePlay(act: Stage, choose: (act: Stage) => void, stage: PlayDrawing, k
     rest: () => {
       forget();
       paused.current = false;
+      begun.current = null;
       own.current.pen?.finish();
       setState(REST);
     },
