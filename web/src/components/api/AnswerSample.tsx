@@ -5,7 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { send, type Exchange } from "../../api/client";
 import { requestUrl, sameRequest, type RequestSpec } from "../../lib/apiExamples";
 import { beginWait } from "../../lib/pending";
-import { Button, Mono } from "../ui";
+import { Button } from "../ui";
 import { conversionOf } from "./answerLines";
 import { DrawnAnswer } from "./DrawnAnswer";
 import { JsonText } from "./Exchange";
@@ -52,12 +52,10 @@ export function AnswerSample({ origin, sample }: { origin: string; sample: Sampl
   const result = exchange ? conversionOf(exchange.raw) : null;
   return (
     <section className="answer-sample" aria-labelledby={`${id}-title`}>
+      {/* The request is the drawing's signature line's (and the JSON's own `query_id`): named once, by its case. */}
       <h4 id={`${id}-title`} className="answer-sample__title">
-        An answer of this server
+        An answer of this server: the first request
       </h4>
-      <p className="answer-sample__request">
-        <Mono>{`GET ${address}`}</Mono>
-      </p>
       {mine === "failed" && !held ? (
         <p className="answer-sample__failed" role="status">
           No answer came from the server.{" "}

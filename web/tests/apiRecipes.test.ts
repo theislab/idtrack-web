@@ -56,11 +56,15 @@ def answer(path, body):
         return {"api_version": "9.9.9", "idtrack_version": "8.8.8"}
     if path.endswith("/limits"):
         return {"batch_max": scenario["batch_max"]}
+    if path.endswith("/releases"):  # 50 and 115 dated, 51 not
+        return {"releases": [{"release": 50, "year": 2008, "month": 7}, {"release": 115, "year": 2025, "month": 9}]}
     if path.endswith("/source-inference"):
         return {"inference": {"band": [50, 51], "margin": scenario["margin"]}, "from_release": scenario["from_release"]}
+    # Each answer carries a caution and a note: the table keeps the caution's code alone.
+    cautions = [{"code": "places_apart", "tone": "caution"}, {"code": "lowest_score", "tone": "note"}]
     results = [
         {"query_id": q, "status": "converted", "match": "exact", "decided_by": None, "to_release": 115,
-         "candidates": [{"best": True, "target": q.upper(), "bridges": 0}]}
+         "candidates": [{"best": True, "target": q.upper(), "bridges": 0}], "cautions": cautions}
         for q in body["identifiers"]
     ]
     return {"results": results}
@@ -125,7 +129,7 @@ describe("the recipes of a whole feature list", () => {
     });
     expect(out.trim()).toBe("ok");
     // The escapes are the recipe's own: a newline and a tab written as Python writes them.
-    expect(code).toContain('to_release {targets.pop()}\\n"');
+    expect(code).toContain('to_release {dated(targets.pop())}\\n"');
     expect(code).toContain('delimiter="\\t"');
     expect(code).not.toContain("\t");
   });
@@ -148,7 +152,10 @@ describe("the recipes of a whole feature list", () => {
       expect(code).toContain("batch_max");
       expect(code).toContain(BASE);
       // The evidence a pipeline should keep beside each answer.
-      for (const column of ["match", "bridges", "decided_by"]) expect(code).toContain(column);
+      for (const column of ["match", "bridges", "decided_by", "cautions"]) expect(code).toContain(column);
+      // The cautions kept are those of tone caution; the dates are the API's (GET /releases).
+      expect(code).toContain('"caution"');
+      expect(code).toContain("/releases");
       // The list is read as it was made (its release given, or inferred from the list), and the table names the graph
       // every answer came from (one digest, from the answers' own header) with both releases.
       expect(code).toContain("/source-inference");
@@ -202,14 +209,21 @@ describe("the recipes of a whole feature list", () => {
     expect(first).toContain("graph d1");
     expect(first).toContain("source inference on 2 of 5 distinct identifiers, evenly spaced: band 50 to 51");
     expect(first).toContain("margin null; the list does not date itself");
-    expect(first).toMatch(/, to_release 115$/);
+    // A release with the month Ensembl published it (GET /releases).
+    expect(first).toMatch(/, to_release 115 \(Sep 2025\)$/);
     expect(run.table.split("\n")).toHaveLength(1 + 1 + 5 + 1); // the line, the head, a row per identifier, the end
+    // The cautions of each answer (tone caution), the notes left out.
+    const [, head = "", row = ""] = run.table.split("\n");
+    expect(head.split("\t")).toEqual(["query", "status", "best", "match", "bridges", "decided_by", "cautions"]);
+    expect(row.split("\t").at(-1)).toBe("places_apart");
   });
 
   it("Python, against a stub: a dated list sends its release; a code the vocabulary calls final stops at once", () => {
     const dated = runPython({ batch_max: 1000, margin: 3, from_release: 50, refusals: {} });
     for (const [, path, body] of dated.asked) if (path.endsWith("/convert/batch")) expect(body?.from_release).toBe(50);
-    expect(dated.table).toContain("from_release 50 (source inference on 5 of 5 distinct identifiers: band 50 to 51");
+    expect(dated.table).toContain(
+      "from_release 50 (Jul 2008, source inference on 5 of 5 distinct identifiers: band 50 to 51",
+    );
     const refused = runPython({
       batch_max: 1000,
       margin: 3,

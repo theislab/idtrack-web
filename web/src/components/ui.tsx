@@ -11,7 +11,6 @@ import {
   type SelectHTMLAttributes,
 } from "react";
 import { focusWhenThere, fragmentTarget } from "../lib/focus";
-import { useWait } from "../lib/pending";
 import { navigate } from "../lib/router";
 import { prose } from "../lib/values";
 import { statusTitle } from "../lib/vocabulary";
@@ -254,8 +253,8 @@ export function CopyButton({
   );
 }
 
-/** A place held for what is on its way, still (a hairline at its foot, app.css): while it stands the page waits, and
- *  the masthead says so (lib/pending.ts). */
+/** A place held for what is on its way, still (a hairline at its foot, app.css). It holds no wait of its own: the
+ *  masthead's wait is the request's (lib/pending.ts), so a place held for a request that failed never waits on. */
 export function Skeleton({
   width = "100%",
   height = 14,
@@ -265,7 +264,6 @@ export function Skeleton({
   height?: number;
   className?: string;
 }) {
-  useWait();
   return <span className={`skeleton ${className}`} style={{ width, height }} aria-hidden="true" />;
 }
 

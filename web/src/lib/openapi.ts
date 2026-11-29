@@ -36,6 +36,8 @@ interface ParameterObject {
   schema?: Schema;
   /** The value of the request the document recorded an answer of. */
   example?: unknown;
+  /** The parameters given alone with it: the endpoint refuses them together. */
+  "x-excludes"?: unknown;
 }
 
 interface MediaObject {
@@ -98,6 +100,8 @@ export interface Parameter {
   description: string;
   /** Its value in the request whose answer the document recorded (`example`); undefined: not sent there. */
   example: unknown;
+  /** The parameters it is given alone with (`x-excludes`): the endpoint refuses them together. */
+  excludes: string[];
 }
 
 /** A column of a table answer (`x-columns` of its media type). */
@@ -257,6 +261,7 @@ function parameterOf(p: ParameterObject): Parameter {
     bounds: boundsText(members),
     description: p.description ?? schema.description ?? "",
     example: p.example,
+    excludes: Array.isArray(p["x-excludes"]) ? p["x-excludes"].map(String) : [],
   };
 }
 

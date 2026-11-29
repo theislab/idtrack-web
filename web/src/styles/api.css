@@ -2,10 +2,6 @@
    (its description beside its request and console), the error codes and the package. Ink only: the four hues are the
    path view's, and the states colour only an answer's status. */
 
-.api-head {
-  margin-bottom: var(--space-5);
-}
-
 /* The base address with its copy, on one row (on a phone too: the address wraps at its slashes, the copy beside it). */
 .api-base {
   display: flex;
@@ -71,7 +67,7 @@
   margin-bottom: var(--space-2);
 }
 
-/* A group of endpoints, folded to its name and count. */
+/* A group of the contents, folded to its name (in the bar: its name over its links, unfolded). */
 .api-toc__group {
   display: grid;
   gap: 0;
@@ -84,6 +80,7 @@
   gap: var(--space-2);
   min-height: 32px;
   padding: 3px var(--space-2);
+  border-left: 2px solid transparent;
   color: var(--ink-1);
   font-weight: var(--weight-medium);
   cursor: pointer;
@@ -139,55 +136,18 @@
 }
 
 /* An entry of the contents' first level that is a link (Recipes): its words start where its siblings' do, after
-   their chevron (its width and gap) less the link's marker line. */
+   their chevron (its width and gap). */
 .api-toc__link--top {
-  padding-left: calc(2 * var(--space-2) + 6px - 2px);
+  padding-left: calc(2 * var(--space-2) + 6px);
   font-weight: var(--weight-medium);
   color: var(--ink-1);
 }
 
-/* A group inside a group (the endpoints' four): a step in, in the regular weight. */
-.api-toc__group .api-toc__group {
-  margin: 0;
-}
-
-.api-toc__group .api-toc__group > .api-toc__group-name {
-  padding-left: calc(var(--space-2) + 10px);
-  font-weight: var(--weight-regular);
-}
-
-.api-toc__group .api-toc__group .api-toc__link {
-  padding-left: calc(var(--space-4) + 10px);
-}
-
-.api-toc__link--endpoint {
-  min-height: 24px;
-  align-items: center;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  padding-left: var(--space-4);
-  font-weight: var(--weight-regular);
-}
-
-.api-toc__link--endpoint[aria-current="location"] {
-  font-weight: var(--weight-strong);
-}
-
-/* A method is one word: never broken, in a column as wide as POST, so the paths align. */
-.api-toc__method {
-  flex: none;
-  min-width: 4.6ch;
-  white-space: nowrap;
+/* A group's name over its links where the group is flat (in the bar, itself a fold). */
+.api-toc__group-label {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  font-size: var(--text-sm);
   color: var(--ink-3);
-  font-size: var(--text-2xs);
-  letter-spacing: 0.04em;
-}
-
-/* A path breaks only after a slash (each segment is whole). */
-.api-toc__path {
-  min-width: 0;
-  overflow-wrap: normal;
-  word-break: keep-all;
 }
 
 .api-main {
@@ -628,7 +588,13 @@
   line-clamp: none;
 }
 
-.endpoint__more,
+/* A description's fold is the site's chevron word (v2.css, `.caption-more__toggle`), on a line of its own. */
+.endpoint__more {
+  display: block;
+  margin-left: 0;
+  font-size: var(--text-sm);
+}
+
 .api-first__open {
   min-height: 24px;
   padding: 0;
@@ -642,9 +608,15 @@
   cursor: pointer;
 }
 
-.endpoint__more:hover,
 .api-first__open:hover {
   color: var(--ink-1);
+}
+
+/* The graph an example asks, where it is not the one in view: one quiet line above its code. */
+.endpoint__for {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
 }
 
 /* The arrival at an endpoint's address focuses its row's button, which draws the ring: never the whole article. */
@@ -982,10 +954,16 @@
 }
 
 .schema__about {
+  display: grid;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-3) 0;
   font-size: var(--text-sm);
   color: var(--ink-3);
   max-width: var(--measure);
+}
+
+.schema__about > p {
+  margin: 0;
 }
 
 /* A table answer's columns, grouped as the parts of a result they are of. */
@@ -2162,12 +2140,6 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
   min-width: 0;
-}
-
-.answer-sample__request {
-  font-size: var(--text-2xs);
-  color: var(--ink-2);
-  overflow-wrap: anywhere;
 }
 
 .answer-sample .segmented {

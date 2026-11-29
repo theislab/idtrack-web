@@ -5,7 +5,7 @@
 // each status with its codes and the headers it carries, and the fields of its success open with the tab or, for a
 // table, its columns) and Examples (the example request of this server and the recorded answer: one request where the
 // document's recorded request answers here). The tab shown is the page's (it is written into the address).
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { isAbort, send, type Exchange } from "../../api/client";
 import { announce } from "../../lib/announce";
 import { acceptOf, requestUrl, sameRequest, type RequestSpec } from "../../lib/apiExamples";
@@ -22,6 +22,8 @@ import {
   type OpenApiDocument,
   type Parameter,
 } from "../../lib/openapi";
+import { organismName } from "../../lib/organismNames";
+import { usePhone } from "../../lib/usePhone";
 import { Button, Mono, Prose } from "../ui";
 import { HoverCard, Hint } from "../v2/HoverCard";
 import { Tabs } from "../v2/Tabs";
@@ -75,27 +77,16 @@ function LazyDetails({
 const reducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** An endpoint's description: its first two lines, and where there is more, "More" opens the rest in place (its
- *  height moves); "Less" folds it back. */
-function Description({ text }: { text: string }) {
+/** A text that opens the rest of itself in place: "More" (a chevron word) opens it, its height moving from where it
+ *  stood (200 ms), and "Less" folds it back (160 ms). */
+function useFold(): {
+  whole: boolean;
+  block: RefObject<HTMLDivElement | null>;
+  toggle: (label: string) => ReactNode;
+} {
   const block = useRef<HTMLDivElement>(null);
   const [whole, setWhole] = useState(false);
-  const [more, setMore] = useState(false);
   const before = useRef<number | null>(null);
-  // Whether the text is longer than its two lines, measured where it is drawn (and again as its width changes).
-  useLayoutEffect(() => {
-    const element = block.current?.firstElementChild;
-    if (!(element instanceof HTMLElement) || whole) return;
-    const measure = () => {
-      setMore(element.scrollHeight > element.clientHeight + 1);
-    };
-    measure();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(element);
-    return () => {
-      observer?.disconnect();
-    };
-  }, [whole, text]);
   // The change of height moves from the height before to the height now.
   useLayoutEffect(() => {
     const element = block.current;
@@ -109,24 +100,61 @@ function Description({ text }: { text: string }) {
         easing: "cubic-bezier(0.2, 0, 0, 1)",
       });
   }, [whole]);
+  const toggle = (label: string) => (
+    <button
+      type="button"
+      className="caption-more__toggle endpoint__more"
+      aria-expanded={whole}
+      aria-label={`${whole ? "Less" : "More"} of ${label}`}
+      onClick={() => {
+        before.current = block.current?.getBoundingClientRect().height ?? null;
+        setWhole(!whole);
+      }}
+    >
+      {whole ? "Less" : "More"}
+    </button>
+  );
+  return { whole, block, toggle };
+}
+
+/** An endpoint's description: its first two lines, and where there is more, "More" opens the rest in place. */
+function Description({ text }: { text: string }) {
+  const { whole, block, toggle } = useFold();
+  const [more, setMore] = useState(false);
+  // Whether the text is longer than its two lines, measured where it is drawn (and again as its width changes).
+  useLayoutEffect(() => {
+    const element = block.current?.firstElementChild;
+    if (!(element instanceof HTMLElement) || whole) return;
+    const measure = () => {
+      setMore(element.scrollHeight > element.clientHeight + 1);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+    };
+  }, [whole, text, block]);
   return (
     <div className="endpoint__about" ref={block}>
       <p className={`endpoint__description${whole ? " endpoint__description--whole" : ""}`}>
         <Prose literal text={text} />
       </p>
-      {more || whole ? (
-        <button
-          type="button"
-          className="endpoint__more"
-          aria-expanded={whole}
-          onClick={() => {
-            before.current = block.current?.getBoundingClientRect().height ?? null;
-            setWhole(!whole);
-          }}
-        >
-          {whole ? "Less" : "More"}
-        </button>
-      ) : null}
+      {more || whole ? toggle("the description") : null}
+    </div>
+  );
+}
+
+/** A schema's description, whole, a paragraph each: it stands inside a part a press opened, so nothing of it is
+ *  folded further (no disclosure inside a disclosure). */
+function SchemaAbout({ text }: { text: string }) {
+  return (
+    <div className="schema__about">
+      {text.split("\n\n").map((paragraph, i) => (
+        <p key={i}>
+          <Prose literal text={paragraph} />
+        </p>
+      ))}
     </div>
   );
 }
@@ -305,11 +333,7 @@ function SchemaFields({
             >
               {() => (
                 <>
-                  {schemaDescription(document, r) ? (
-                    <p className="schema__about">
-                      <Prose literal text={schemaDescription(document, r).split("\n\n")[0] ?? ""} />
-                    </p>
-                  ) : null}
+                  {schemaDescription(document, r) ? <SchemaAbout text={schemaDescription(document, r)} /> : null}
                   <SchemaFields document={document} name={r} seen={after} depth={depth + 1} />
                 </>
               )}
@@ -446,8 +470,12 @@ function TryIt({
       },
     );
   };
+  // A parameter given alone (`x-excludes` of the document) empties the others as it is set: the request the console
+  // sends is always one the endpoint takes.
   const set = (name: string, value: string) => {
-    setSpec({ ...spec, values: { ...spec.values, [name]: value } });
+    const others = value ? (endpoint.parameters.find((p) => p.name === name)?.excludes ?? []) : [];
+    const cleared = Object.fromEntries(others.map((other) => [other, ""]));
+    setSpec({ ...spec, values: { ...spec.values, ...cleared, [name]: value } });
   };
   return (
     <form
@@ -810,6 +838,7 @@ export function EndpointSection({
   batchMax = null,
   raw = null,
   sample = null,
+  inView = null,
 }: {
   document: OpenApiDocument;
   endpoint: Endpoint;
@@ -835,7 +864,12 @@ export function EndpointSection({
   raw?: string | null;
   /** An answer of this server shown in Response, as JSON or drawn (the convert endpoint's: the first request). */
   sample?: Sample | null;
+  /** The organism in view (the masthead's), to say for which graph an example is where it asks another. */
+  inView?: string | null;
 }) {
+  const phone = usePhone();
+  // The graph the example asks (its organism in the path), if it asks one.
+  const asks = example.pathNames.includes("organism") ? (example.values["organism"] ?? null) : null;
   // The console starts from the example (a new example is drawn as a new endpoint: the page keys it by its request).
   const [spec, setSpec] = useState(preset ?? example);
   const [presetShown, setPresetShown] = useState(preset);
@@ -915,9 +949,7 @@ export function EndpointSection({
                           return (
                             <>
                               {schemaDescription(document, name) ? (
-                                <p className="schema__about">
-                                  <Prose literal text={schemaDescription(document, name)} />
-                                </p>
+                                <SchemaAbout text={schemaDescription(document, name)} />
                               ) : null}
                               {batchMax !== null ? (
                                 <p className="params__meta">
@@ -964,7 +996,7 @@ export function EndpointSection({
                         <LazyDetails
                           key={m.type}
                           className="schema__nested schema__nested--top"
-                          initial
+                          initial={!phone}
                           summary={
                             <>
                               Fields of the answer: <Mono strong>{m.schema}</Mono>{" "}
@@ -976,13 +1008,10 @@ export function EndpointSection({
                         >
                           {() => {
                             const name = m.schema ?? "";
-                            const about = schemaDescription(document, name).split("\n\n")[0] ?? "";
                             return (
                               <>
-                                {about ? (
-                                  <p className="schema__about">
-                                    <Prose literal text={about} />
-                                  </p>
+                                {schemaDescription(document, name) ? (
+                                  <SchemaAbout text={schemaDescription(document, name)} />
                                 ) : null}
                                 <SchemaFields document={document} name={name} />
                               </>
@@ -1013,6 +1042,12 @@ export function EndpointSection({
                 label: "Examples",
                 panel: () => (
                   <div className="endpoint__run">
+                    {asks && inView !== null && asks !== inView ? (
+                      <p className="endpoint__for">
+                        For <em>{organismName(asks)}</em>
+                        {other === null && recorded !== null ? ", as the document records it" : ""}.
+                      </p>
+                    ) : null}
                     <CodeTabs origin={origin} spec={example} what={`${endpoint.key}, an example of this server`} />
                     {media.map((m) =>
                       raw !== null ? (

@@ -19,13 +19,16 @@
 // item of the batch with `-`, `_` or `.` and a number appended as its copy, `idtrack.ids.NUMBERED_SUFFIX`), so the
 // recipes never split a name from its copies: they tie the items by IDTrack's rule, through chains (as the API's own
 // `batch_groups` does), fill each request with whole groups up to `batch_max`, and write the answers in the order
-// given, with how each was read (`match`), the bridges it crossed and the criterion that decided it. A refusal is sent
+// given, with how each was read (`match`), the bridges it crossed, the criterion that decided it and its cautions (the
+// codes of the API's `cautions` whose tone is `caution`: what changes how far the answer can be trusted; the notes,
+// exact facts that are no fault, are left out). A refusal is sent
 // again where the API's vocabulary says a retry helps (`retryable` of `GET /vocabulary`, read first; before it is
 // read, where the answer names its wait): after the `Retry-After` it names (429 and 503), longer each time; after a
 // few seconds, longer each time, for a fault of the server's own without one (500); at once for a request that came
 // too slowly (408). Where `request_budget_exceeded` comes again for the same request it is sent in halves, groups
 // kept whole. The graph is the one every answer names (`Idtrack-Graph-Digest` of each batch's answer, checked to be
-// one), written with the releases in the table's first line.
+// one), written with the releases in the table's first line, each with the month Ensembl published it (`GET
+// /releases`; a release the table does not date is written as its number alone).
 
 /** The recipe in Python, against `base` (the api's address, `…/api/v1`). */
 export function pipelinePython(base: string): string {
@@ -69,6 +72,16 @@ def call(method, path, **kwargs):
 
 vocabulary.update((e["code"], e) for e in call("GET", "/vocabulary").json()["errors"])
 versions = call("GET", "/version").json()
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+dates = {d["release"]: f"{MONTHS[d['month'] - 1]} {d['year']}" for d in call("GET", "/releases").json()["releases"]}
+
+
+def dated(release, how=""):
+    """A release with the month Ensembl published it (GET /releases; none where it is not dated) and how it was read."""
+    words = [w for w in (dates.get(release), how) if w]
+    return f"{release} ({', '.join(words)})" if words else str(release)
+
+
 identifiers = ["TP53", "TP53-1", "BRCA1", "ENSG00000146648", "NOT_A_GENE"]  # e.g. adata.var_names
 size = call("GET", "/limits").json()["batch_max"]
 
@@ -88,9 +101,9 @@ if FROM_RELEASE is None:  # read each name as it was when the list was made, whe
         print(f"warning: the list fits every release ({span}); each identifier is read at its own release", file=sys.stderr)
     else:
         FROM_RELEASE = inferred["from_release"]
-        read_at = f"{FROM_RELEASE} ({span})"
+        read_at = dated(FROM_RELEASE, span)
 else:
-    read_at = f"{FROM_RELEASE} (given)"
+    read_at = dated(FROM_RELEASE, "given")
 
 def batches(identifiers, size):
     """The requests of a list, a name and its copies always in one.
@@ -149,16 +162,19 @@ while waiting:
             result["match"] or "",  # how the string was read: synonym:, copy:, ...
             max((c["bridges"] for c in best), default=0),  # above 0: IDTrack's inference, not Ensembl's history
             result["decided_by"] or "",
+            # what changes how far the answer can be trusted (tone "caution"); the notes are left out
+            ";".join(c["code"] for c in result.get("cautions") or [] if c["tone"] == "caution"),
         ]
 assert len(graphs) == 1, f"the graph changed during the run: {graphs}"
 
 with open("mapping.tsv", "w", newline="") as out:
     out.write(
         f"# idtrack-web {versions['api_version']} at {BASE}, IDTrack {versions['idtrack_version']}, organism {ORGANISM}, "
-        f"graph {graphs.pop()}, from_release {read_at}, to_release {targets.pop()}\n"
+        f"graph {graphs.pop()}, from_release {read_at}, to_release {dated(targets.pop())}\n"
     )
     rows = [[name, *answers[name]] for name in identifiers]
-    csv.writer(out, delimiter="\t", lineterminator="\n").writerows([["query", "status", "best", "match", "bridges", "decided_by"], *rows])`;
+    head = ["query", "status", "best", "match", "bridges", "decided_by", "cautions"]
+    csv.writer(out, delimiter="\t", lineterminator="\n").writerows([head, *rows])`;
 }
 
 /** The recipe in R, against `base`. */
@@ -204,6 +220,16 @@ call <- function(req) {
 errors <- resp_body_json(call(request(paste0(base, "/vocabulary"))))$errors
 vocabulary <- setNames(errors, vapply(errors, \(e) e$code, ""))
 versions <- resp_body_json(call(request(paste0(base, "/version"))))
+months <- c("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+released <- resp_body_json(call(request(paste0(base, "/releases"))))$releases
+dates <- setNames(vapply(released, \(d) paste(months[d$month], d$year), ""),
+  vapply(released, \(d) as.character(d$release), ""))
+# A release with the month Ensembl published it (GET /releases; none where it is not dated) and how it was read.
+dated <- function(release, how = "") {
+  words <- c(dates[as.character(release)], how)
+  words <- words[!is.na(words) & nzchar(words)]
+  if (length(words)) sprintf("%s (%s)", release, paste(words, collapse = ", ")) else as.character(release)
+}
 identifiers <- c("TP53", "TP53-1", "BRCA1", "ENSG00000146648", "NOT_A_GENE")
 size <- resp_body_json(call(request(paste0(base, "/limits"))))$batch_max
 
@@ -224,10 +250,10 @@ if (is.null(from_release)) {  # read each name as it was when the list was made,
     warning(sprintf("the list fits every release (%s); each identifier is read at its own release", span))
   } else {
     from_release <- inferred$from_release
-    read_at <- sprintf("%s (%s)", from_release, span)
+    read_at <- dated(from_release, span)
   }
 } else {
-  read_at <- sprintf("%s (given)", from_release)
+  read_at <- dated(from_release, "given")
 }
 
 # The requests of a list, a name and its copies always in one. IDTrack's rule (idtrack.ids.NUMBERED_SUFFIX): an
@@ -288,7 +314,9 @@ while (length(waiting) > 0) {
       best = paste(vapply(best, \(c) c$target, ""), collapse = ";"),
       match = if (is.null(result$match)) "" else result$match,  # synonym:, copy:, ...
       bridges = max(c(0, vapply(best, \(c) c$bridges, 0))),  # above 0: IDTrack's inference
-      decided_by = if (is.null(result$decided_by)) "" else result$decided_by
+      decided_by = if (is.null(result$decided_by)) "" else result$decided_by,
+      # what changes how far the answer can be trusted (tone "caution"); the notes are left out
+      cautions = paste(vapply(Filter(\(c) c$tone == "caution", result$cautions), \(c) c$code, ""), collapse = ";")
     )
   }
 }
@@ -297,7 +325,7 @@ stopifnot("the graph changed during the run" = length(graphs) == 1)
 mapping <- do.call(rbind, rows[identifiers])
 out <- file("mapping.tsv", "w")
 writeLines(sprintf("# idtrack-web %s at %s, IDTrack %s, organism %s, graph %s, from_release %s, to_release %s",
-  versions$api_version, base, versions$idtrack_version, organism, graphs, read_at, targets), out)
+  versions$api_version, base, versions$idtrack_version, organism, graphs, read_at, dated(targets)), out)
 write.table(mapping, out, sep = "\t", quote = FALSE, row.names = FALSE)
 close(out)`;
 }

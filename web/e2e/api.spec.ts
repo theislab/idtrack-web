@@ -267,7 +267,8 @@ test("the API page: a first request above all, its code one press away, the rule
   const send = first.getByRole("button", { name: "Send it" });
   await send.focus();
   await page.keyboard.press("Enter");
-  await expect(first.getByRole("status")).toContainText(/^200 status converted, best \S+/);
+  // A success's status line says what it answers; its status word says the 200.
+  await expect(first.getByRole("status")).toContainText(/^status converted, best \S+/);
   await expect(first.getByRole("button", { name: "Send it" })).toBeFocused();
   // Reading an answer: its rules, and the recorded answer annotated one press further.
   await openGuide(page, "reading");
@@ -284,13 +285,7 @@ test("the API page: a first request above all, its code one press away, the rule
     .locator(".api-bounds__row")
     .evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().height).filter((h) => h > 240));
   expect(tall).toEqual([]);
-  if (!isPhone(info)) {
-    // A method in the contents is one line, whatever its word.
-    const methods = await page
-      .locator(".api-toc__method")
-      .evaluateAll((spans) => spans.map((s) => s.getBoundingClientRect().height));
-    for (const h of methods) expect(h).toBeLessThan(20);
-  } else {
+  if (isPhone(info)) {
     // The contents are a bar under the head that scrolls with the page: nothing stays over the rows on a phone, and
     // it says no count the page says elsewhere.
     const bar = page.locator("details.api-contents > summary");
@@ -411,16 +406,101 @@ test("the first request's answer is drawn: a knot for each step, each knot marks
   await expectAccessible(page);
 });
 
+/** A conversion's request (`GET …/organisms/<organism>/convert?…`), not the endpoints beside it. */
+const CONVERT_ASKED = /\/api\/v1\/organisms\/[^/]+\/convert\?/;
+
+/** The masthead's wait, read over a stretch of time: "on" or "off" at each sample. */
+async function waitSamples(page: Page, samples: number, every: number): Promise<string[]> {
+  const seen: string[] = [];
+  for (let i = 0; i < samples; i++) {
+    seen.push((await page.locator(".mast__wait").getAttribute("data-wait")) ?? "off");
+    await page.waitForTimeout(every);
+  }
+  return seen;
+}
+
+test("the page's wait is its requests': a place held for a document that failed waits for nothing", async ({
+  page,
+}) => {
+  // The document is refused (a fault the page does not ask again by itself); its places say so and hold no wait.
+  await page.route("**/api/v1/openapi.json", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "internal_error", message: "stub", request_id: "r" } }),
+    }),
+  );
+  await page.goto("/developers#conventions");
+  const conventions = page.locator("#conventions");
+  await conventions.getByRole("button", { name: /^Headers/ }).click();
+  await expect(conventions).toContainText("The headers could not be read: the request of /api/v1/openapi.json failed");
+  await expect(page.locator(".skeleton")).toHaveCount(0);
+  expect(await waitSamples(page, 4, 500)).toEqual(["off", "off", "off", "off"]);
+  await expectAccessible(page);
+});
+
+test("the first request is cancelled when the page is left: the next page shows no wait of it", async ({ page }) => {
+  await page.goto(`/developers?organism=${data.organism}`);
+  const first = page.locator("#first-request");
+  const send = first.getByRole("button", { name: "Send it" });
+  await expect(send).not.toHaveAttribute("aria-disabled");
+  // The conversions held 8 s: the page leaves before they answer.
+  await page.route(CONVERT_ASKED, async (route) => {
+    await new Promise((done) => setTimeout(done, 8000));
+    await route.continue().catch(() => undefined);
+  });
+  await send.click();
+  await expect(page.locator(".mast__wait")).toHaveAttribute("data-wait", "on");
+  // Left as a link of the site leaves it (the masthead's link is in the drawer on a phone): the router's move.
+  await page.evaluate(() => {
+    window.history.pushState(null, "", "/method");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.locator("#first-request")).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  expect(await waitSamples(page, 3, 500)).toEqual(["off", "off", "off"]);
+});
+
+test("the first request says what came where its answer cannot be read, and what to do where none came", async ({
+  page,
+}) => {
+  await page.goto(`/developers?organism=${data.organism}`);
+  const first = page.locator("#first-request");
+  const send = first.getByRole("button", { name: "Send it" });
+  await expect(send).not.toHaveAttribute("aria-disabled");
+  // An answer that is not JSON: its status and size, and where to see it as sent.
+  await page.route(CONVERT_ASKED, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: '{"query_id":' }),
+  );
+  await send.click();
+  await expect(first.getByRole("status")).toHaveText("The answer is not JSON (200, 12 bytes); see it as sent below.");
+  await expect(first.getByText("The whole answer, as sent")).toBeVisible();
+  // No answer at all: said, with the next step.
+  await page.unroute(CONVERT_ASKED);
+  await page.route(CONVERT_ASKED, (route) => route.abort("connectionrefused"));
+  await send.click();
+  await expect(first.getByRole("status")).toHaveText("No answer came from the server; press Send it to ask again.");
+  // The route lifted, the same press answers.
+  await page.unroute(CONVERT_ASKED);
+  await send.click();
+  await expect(first.getByRole("status")).toContainText(/^status \w+/);
+  await expectAccessible(page);
+});
+
 test("the convert endpoint's Response shows an answer of this server, as JSON or drawn", async ({ page }) => {
   const asked = await firstCase(page);
   await page.goto(`/developers?organism=${data.organism}#get-organisms-organism-convert/response`);
   const endpoint = page.locator("#get-organisms-organism-convert");
   const sample = endpoint.locator(".answer-sample");
-  await expect(sample.locator(".answer-sample__request")).toContainText(`identifier=${asked.identifier}`);
+  // Its heading names its case; the request is written once in the tab, by the drawing's signature line.
+  await expect(sample.getByRole("heading", { name: "An answer of this server: the first request" })).toBeVisible();
   await expect(sample.getByRole("radio", { name: "JSON" })).toBeChecked();
-  await expect(sample.getByRole("region", { name: /its JSON/ })).toBeVisible();
+  await expect(sample.getByRole("region", { name: /its JSON/ })).toContainText(`"query_id": "${asked.identifier}"`);
+  await expect(sample).not.toContainText(`identifier=${asked.identifier}`);
   await sample.getByRole("radio", { name: "Drawn" }).check();
   await expect(sample.locator(".drawn__sketch .sketch__knot[data-step]").first()).toBeVisible();
+  await expect(sample.locator(".plate__request")).toHaveCount(1);
+  await expect(sample.locator(".plate__request")).toContainText(`identifier=${asked.identifier}`);
   await expectAccessible(page);
 });
 
@@ -457,9 +537,9 @@ test("the API page's contents mark the entry just followed, and open it", async 
   expect(new Set(starts).size, `the entries' words start at ${starts.join(", ")}`).toBe(1);
   for (const [name, id, groups] of [
     ["Reading an answer", "reading", ["Using the API"]],
-    ["…/convert/batch", "post-organisms-organism-convert-batch", ["Endpoints", "Conversion"]],
+    ["Conversion", "group-conversion", ["Endpoints"]],
     ["Error codes", "errors", ["Using the API"]],
-    ["…/names-of", "get-organisms-organism-names-of", ["Endpoints", "Names"]],
+    ["Names", "group-names", ["Endpoints"]],
   ] as const) {
     // A group is folded in the contents until one of its entries is read: opened here.
     for (const group of groups) {
@@ -471,10 +551,12 @@ test("the API page's contents mark the entry just followed, and open it", async 
     await link.click();
     await expect(link, `following ${name}`).toHaveAttribute("aria-current", "location");
     expect(await toc.locator('[aria-current="location"]').count()).toBe(1);
-    // What was followed is open.
-    await expect(
-      page.locator(`#${id} .endpoint__toggle, #${id} > .expandable > .expandable__summary`).first(),
-    ).toHaveAttribute("aria-expanded", "true");
+    // What was followed is open (a row of Using the API; a group's section has nothing to open).
+    if (!id.startsWith("group-"))
+      await expect(page.locator(`#${id} > .expandable > .expandable__summary`)).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
     // Every target lands at one offset below the masthead, sections and endpoints alike.
     const top = await page.locator(`#${id}`).evaluate((e) => Math.round(e.getBoundingClientRect().top));
     const masthead = await page.locator(".mast").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
@@ -486,6 +568,25 @@ test("the API page's contents mark the entry just followed, and open it", async 
   await recipes.click();
   await expect(recipes).toHaveAttribute("aria-current", "location");
   expect(await toc.locator('[aria-current="location"]').count()).toBe(1);
+  // The contents say no count (the counts are the reference's, beside each list).
+  await expect(toc.locator(":scope > details > summary .api-toc__count")).toHaveCount(0);
+});
+
+test("the contents are one level deep: an endpoint read marks its group's link, and no group holds a group", async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), "the contents beside the reference are a wide screen's");
+  await page.goto("/developers#get-organisms-organism-convert");
+  const toc = page.getByRole("navigation", { name: "On this page" }).first();
+  const endpoints = toc.locator(":scope > details", {
+    has: page.locator(":scope > summary", { hasText: "Endpoints" }),
+  });
+  await expect(endpoints).toHaveAttribute("open", "");
+  // The groups are links to their sections, the one whose endpoint is read marked; no endpoint is listed here.
+  await expect(endpoints.locator('a[href="#group-conversion"]')).toHaveAttribute("aria-current", "location");
+  await expect(endpoints.locator('[aria-current="location"]')).toHaveCount(1);
+  await expect(endpoints.locator('a[href^="#get-"], a[href^="#post-"]')).toHaveCount(0);
+  await expect(toc.locator("details details")).toHaveCount(0);
 });
 
 test("each endpoint is one row that opens on About; an address names one and opens it", async ({ page }, info) => {
@@ -526,6 +627,7 @@ test("an endpoint's row and tab are kept in the address; arriving there opens th
   // The row's own button holds the focus, with no ring drawn around the article.
   await expect(again.locator(".endpoint__toggle")).toBeFocused();
   expect(await again.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
+  expect(await again.locator(".endpoint__toggle").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none");
   await expect(again).toBeInViewport();
   // Folded, the row leaves the address.
   await again.locator(".endpoint__toggle").click();
@@ -533,6 +635,15 @@ test("an endpoint's row and tab are kept in the address; arriving there opens th
   // A row of Using the API is kept too.
   await openGuide(page, "errors");
   await expect(page).toHaveURL(/#errors$/);
+  // A row of Using the API arrives the same way: its summary focused, no ring round it or its row.
+  for (const row of ["conventions", "errors"]) {
+    await page.goto(`/developers#${row}`);
+    const summary = page.locator(`#${row} > .expandable > .expandable__summary`);
+    await expect(summary).toHaveAttribute("aria-expanded", "true");
+    await expect(summary).toBeFocused();
+    for (const element of [summary, page.locator(`#${row}`)])
+      expect(await element.evaluate((e) => getComputedStyle(e).outlineStyle), row).toBe("none");
+  }
 });
 
 test("an endpoint's About reads quickly: two lines of its description, its required parameters", async ({ page }) => {
@@ -544,9 +655,12 @@ test("an endpoint's About reads quickly: two lines of its description, its requi
       Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)),
     );
   expect(await lines()).toBe(2);
-  await endpoint.getByRole("button", { name: "More", exact: true }).click();
+  await endpoint.getByRole("button", { name: "More of the description", exact: true }).click();
   await expect.poll(lines).toBeGreaterThan(2);
-  await expect(endpoint.getByRole("button", { name: "Less", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(endpoint.getByRole("button", { name: "Less of the description", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
   // The required parameters are listed; the optional ones fold under their count.
   const document = await openApi(page);
   const parameters = document.paths["/api/v1/organisms/{organism}/convert"]?.["get"]?.parameters ?? [];
@@ -563,12 +677,20 @@ test("an endpoint's About reads quickly: two lines of its description, its requi
 
 test("an endpoint's Response opens on the fields of its answer, and names every header of each status", async ({
   page,
-}) => {
+}, info) => {
   await page.goto("/developers");
   const document = await openApi(page);
   const anchor = "post-organisms-organism-convert-batch";
   const endpoint = await openEndpoint(page, anchor, "Response");
-  // The fields of the answer come with the tab, no press more.
+  // The fields of the answer come with the tab on a wide screen; on a phone they are folded, so the open row is not
+  // screens tall, and a press opens them.
+  const fields = endpoint.locator("details.schema__nested--top", { hasText: "Fields of the answer" }).first();
+  if (isPhone(info)) {
+    await expect(fields).not.toHaveAttribute("open");
+    const tall = await endpoint.evaluate((e) => e.getBoundingClientRect().height);
+    expect(tall).toBeLessThan(900);
+    await fields.locator(":scope > summary").click();
+  }
   await expect(endpoint.locator(".schema__fields").first()).toBeVisible();
   // Every header the document declares for each of the endpoint's answers is named in its Answers.
   await endpoint.locator(".answers-fold > summary").click();
@@ -644,11 +766,11 @@ test("the first request's reading without its release, where it differs, opens i
   });
   await page.goto(`/developers?organism=${data.organism}`);
   const first = page.locator("#first-request");
-  await expect(first).toContainText(`as of release ${release}`);
+  await expect(first).toContainText(`read at release ${release}`);
   await first.getByRole("button", { name: "Send it" }).click();
-  await expect(first.getByRole("status")).toContainText(/^200 status \S+/);
+  await expect(first.getByRole("status")).toContainText(/^status \S+/);
   const other = first.locator(".api-first__other");
-  await expect(other).toHaveText(/^Without from_release: 200 status tie, best ONE, TWO\. Open it in Try it$/);
+  await expect(other).toHaveText(/^Without from_release: status tie, best ONE, TWO\. Open it in Try it$/);
   await other.getByRole("button", { name: "Open it in Try it" }).click();
   const endpoint = page.locator("#get-organisms-organism-convert");
   await expect(endpoint.getByRole("tab", { name: "Try it" })).toHaveAttribute("aria-selected", "true");

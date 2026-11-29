@@ -126,6 +126,27 @@ def test_every_endpoint_lists_its_error_codes_and_headers(openapi: dict[str, Any
     assert openapi["externalDocs"]["url"].startswith("https://idtrack.readthedocs.io")
 
 
+def test_parameters_given_alone_say_so_and_are_refused_together(openapi: dict[str, Any], client: TestClient) -> None:
+    """A parameter given alone (``contract.GIVEN_ALONE``) names the others it excludes (``x-excludes``) and says so in
+    its text; sent together, they are refused with ``invalid_request``."""
+    seen = 0
+    for path, operations in openapi["paths"].items():
+        for operation in operations.values():
+            alone = contract.GIVEN_ALONE.get(operation["operationId"], ())
+            marked = {p["name"]: p for p in operation.get("parameters", []) if "x-excludes" in p}
+            assert sorted(marked) == sorted(alone), path
+            for name, parameter in marked.items():
+                assert sorted(parameter["x-excludes"]) == sorted(set(alone) - {name})
+                assert "are given alone: both is 400 `invalid_request`" in parameter["description"]
+            if not alone:
+                continue
+            values = {name: p.get("example", p["schema"].get("default")) for name, p in marked.items()}
+            answer = client.get(path.replace("{organism}", "pig"), params=values)
+            assert answer.status_code == 400 and answer.json()["error"]["code"] == "invalid_request", path
+            seen += 1
+    assert seen == len(contract.GIVEN_ALONE)
+
+
 def test_every_result_class_reached_from_an_answer_is_listed() -> None:
     """Every result dataclass inside an answer (nested at any depth) is one of the api's result classes."""
     seen: set[type] = set()

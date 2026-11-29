@@ -1,6 +1,7 @@
-// The site's one sign of a wait (DESIGN.md, "How the page behaves"): what a visitor started and the page has not yet
-// answered, a request of a view (lib/useRequest.ts) or a page whose code or answer is on its way (a held place,
-// `Skeleton` of components/ui.tsx). A wait shows once it is older than 150 ms (a quicker answer shows none) and for
+// The site's one sign of a wait (DESIGN.md, "How the page behaves"): a request the page in view started and has not
+// yet been answered: a request of a view (lib/useRequest.ts), a press that asks (the API page's "Send it"), or a page
+// whose code is on its way (App.tsx's frame of a loading page). A place held for an answer (`Skeleton`) is no wait:
+// a placeholder never outlives its request. A wait shows once it is older than 150 ms (a quicker answer shows none) and for
 // as long as it lasts; the masthead draws it as the pen on its lower hairline (`useWaiting`). Nothing else waits on
 // the page: no shimmer, no spinner, no skeleton that pulses.
 import { useEffect, useSyncExternalStore } from "react";

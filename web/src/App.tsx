@@ -12,6 +12,7 @@ import { Button, Mono, Skeleton } from "./components/ui";
 import { takeReloadNotice } from "./lib/chunks";
 import { focusWhenThere, fragmentTarget } from "./lib/focus";
 import { organismName } from "./lib/organismNames";
+import { useWait } from "./lib/pending";
 import { OrganismsProvider, useOrganisms } from "./lib/organisms";
 import { ReleaseDatesProvider } from "./lib/releaseDatesContext";
 import { routeOf } from "./lib/routes";
@@ -35,6 +36,8 @@ import {
 
 /** While a page's code loads: the page's frame, as tall as a screen, so the footer does not jump. */
 function PageLoading() {
+  // The page's code is a request in hand for as long as this frame stands (React draws it while the code loads).
+  useWait();
   return (
     <div className="page page--loading" aria-busy="true">
       <p className="visually-hidden">Loading the page…</p>

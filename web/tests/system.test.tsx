@@ -272,9 +272,9 @@ describe("a wait", () => {
     expect(waitsInHand()).toBe(0);
   });
 
-  it("lasts while a place is held for what is on its way (a skeleton)", () => {
+  it("is a request's alone: a place held for an answer holds none, so it never outlives a request that failed", () => {
     const { unmount } = render(<Skeleton />);
-    expect(waitsInHand()).toBe(1);
+    expect(waitsInHand()).toBe(0);
     unmount();
     expect(waitsInHand()).toBe(0);
   });

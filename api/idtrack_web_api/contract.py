@@ -109,6 +109,11 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
     "names_of": (*_SEARCH, "unknown_release", "unknown_identifier", "invalid_argument"),
 }
 
+#: Query parameters of an endpoint, by ``operationId``, that are given alone: each answers in place of the others, and
+#: the endpoint refuses them together (``invalid_request``). Each one's text says so, and ``x-excludes`` names the
+#: others, so that a client (the API page's console) can empty them as one is set.
+GIVEN_ALONE: dict[str, tuple[str, ...]] = {"lineages": ("limit", "id")}
+
 #: IDTrack's input codes, which a batch item's error can carry.
 _IDTRACK_INPUT = (
     "unknown_release",
@@ -469,6 +474,11 @@ def complete(document: dict[str, Any]) -> dict[str, Any]:  # noqa: PLR0912, PLR0
                 if schema.get("description") == parameter.get("description"):
                     schema.pop("description", None)
                 schema.pop("title", None)
+                alone = GIVEN_ALONE.get(op, ())
+                if parameter["name"] in alone:
+                    names = " and ".join(f"`{name}`" for name in alone)
+                    parameter["description"] += f" {names} are given alone: both is 400 `invalid_request`."
+                    parameter["x-excludes"] = [name for name in alone if name != parameter["name"]]
             for status, response in operation.get("responses", {}).items():
                 if status == "422" and "content" in response:
                     schema = response["content"].get("application/json", {}).get("schema", {})

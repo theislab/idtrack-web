@@ -7,7 +7,7 @@
 // chosen is written into the address (`#get-organisms-organism-convert/examples`), which opens it again.
 import { docsPage } from "../lib/links";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { API_BASE, api, send, type Exchange } from "../api/client";
+import { API_BASE, TimeoutError, api, isAbort, send, type Exchange } from "../api/client";
 import type { LimitsResponse } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { CodeBlock, CodeChoice, CodeTabs, LanguageProvider } from "../components/api/CodeTabs";
@@ -28,7 +28,7 @@ import {
 } from "../lib/apiExamples";
 import { pipelinePython, pipelineR } from "../lib/apiRecipes";
 import { rawValueAt } from "../lib/jsonView";
-import { groupedInteger, pythonFloat } from "../lib/numbers";
+import { groupedInteger, plural, pythonFloat } from "../lib/numbers";
 import {
   endpoints,
   fieldsOf,
@@ -43,6 +43,7 @@ import {
   type OpenApiDocument,
 } from "../lib/openapi";
 import { isCaseKind } from "../lib/home/caseKinds";
+import { commonName, organismName } from "../lib/organismNames";
 import { useOrganisms } from "../lib/organisms";
 import { beginWait } from "../lib/pending";
 import { useShowcaseQueries } from "../lib/showcase";
@@ -120,10 +121,10 @@ function Section({
 
 /** The rows of "Using the API", each with the address that opens it (`/developers#errors`). */
 const GUIDE = [
-  { id: "conventions", label: "Conventions", meta: "requests and answers, errors, headers, bounds, timing" },
-  { id: "reading", label: "Reading an answer", meta: "the rules, and a recorded answer annotated" },
-  { id: "programs", label: "For programs and agents", meta: "how a client should use the API" },
-  { id: "errors", label: "Error codes", meta: "each code's status, whether to retry, what it means" },
+  { id: "conventions", label: "Conventions", meta: "headers, errors, bounds, timing" },
+  { id: "reading", label: "Reading an answer", meta: "rules, an annotated answer" },
+  { id: "programs", label: "For programs and agents", meta: null },
+  { id: "errors", label: "Error codes", meta: "status, retry, meaning" },
 ] as const;
 type GuideTab = (typeof GUIDE)[number]["id"];
 
@@ -151,8 +152,9 @@ function ProgramTexts({ openapi }: { openapi: string | null }) {
   );
 }
 
-/** The page's contents: four entries, how to use the API (its rows), the endpoints (folded to one entry that opens to
- *  their groups, each folded to its name; the group being read open), the recipes, and the texts for programs. The
+/** The page's contents: four entries, how to use the API (its rows), the endpoints (one entry that opens to their
+ *  groups, each a link to its section, the group whose endpoint is read marked), the recipes, and the texts for
+ *  programs. One level deep: a group opened holds links alone (in the bar, itself a fold, every group is flat). The
  *  entries do not wait for the document: before it has come, the endpoints' entry holds nothing yet. */
 function ContentsLinks({
   groups,
@@ -188,50 +190,17 @@ function ContentsLinks({
     <>
       <TocGroup
         title="Using the API"
-        count={GUIDE.length}
         holds={active !== null && (active === "using" || isGuideTab(active))}
+        flat={programs === "row"}
       >
         {GUIDE.map((g) => link(g.id, g.label, active === g.id))}
       </TocGroup>
       <TocGroup
         title="Endpoints"
-        count={groups.length ? groups.reduce((n, g) => n + g.endpoints.length, 0) : undefined}
         holds={active !== null && groups.some((g) => readsIn(g, active))}
+        flat={programs === "row"}
       >
-        {groups.map((g) => (
-          <TocGroup
-            key={g.tag}
-            title={g.title}
-            count={g.endpoints.length}
-            holds={active !== null && readsIn(g, active)}
-          >
-            {link(`group-${g.tag}`, `About ${g.title.toLowerCase()}`, active === `group-${g.tag}`)}
-            {g.endpoints.map((e) =>
-              link(
-                e.anchor,
-                <>
-                  <span className={`api-toc__method method-text--${e.method.toLowerCase()}`}>{e.method}</span>
-                  <span className="api-toc__path">
-                    {tocPath(e.path)
-                      .split("/")
-                      .map((part, i) => (
-                        <span key={i}>
-                          {i ? (
-                            <>
-                              /<wbr />
-                            </>
-                          ) : null}
-                          {part}
-                        </span>
-                      ))}
-                  </span>
-                </>,
-                active === e.anchor,
-                "api-toc__link--endpoint",
-              ),
-            )}
-          </TocGroup>
-        ))}
+        {groups.map((g) => link(`group-${g.tag}`, g.title, active !== null && readsIn(g, active)))}
       </TocGroup>
       {link("recipes", "Recipes", active === "recipes", "api-toc__link--top")}
       {programs === "group" ? (
@@ -248,26 +217,34 @@ function ContentsLinks({
   );
 }
 
-/** Whether the entry being read is a group's (its own heading, or one of its endpoints). */
+/** Whether the entry being read is a group's (its own section, or one of its endpoints). */
 function readsIn(group: ReturnType<typeof grouped>[number], active: string): boolean {
   return active === `group-${group.tag}` || group.endpoints.some((e) => e.anchor === active);
 }
 
-/** A group of the contents, folded to its name (and count); it opens by itself while one of its entries is read. */
+/** A group of the contents, folded to its name; it opens by itself while one of its entries is read, and opened or
+ *  folded by hand it stays as the reader left it. `flat`: its name and its links, unfolded (inside the bar, which is
+ *  itself a fold). */
 function TocGroup({
   title,
-  count,
   holds,
+  flat = false,
   children,
 }: {
   title: string;
-  count?: number | undefined;
   holds: boolean;
+  flat?: boolean;
   children: ReactNode;
 }) {
-  // Open while one of its entries is read, until the reader folds or opens it by hand.
   const [chosen, setChosen] = useState<boolean | null>(null);
   const open = chosen ?? holds;
+  if (flat)
+    return (
+      <div className="api-toc__group" role="group" aria-label={title}>
+        <span className="api-toc__group-label">{title}</span>
+        {children}
+      </div>
+    );
   return (
     <details
       className="api-toc__group"
@@ -276,9 +253,7 @@ function TocGroup({
         if (event.currentTarget.open !== open) setChosen(event.currentTarget.open);
       }}
     >
-      <summary className="api-toc__group-name">
-        {title} {count !== undefined ? <span className="api-toc__count">{count}</span> : null}
-      </summary>
+      <summary className="api-toc__group-name">{title}</summary>
       {open ? children : null}
     </details>
   );
@@ -482,42 +457,57 @@ function FirstRequest({
   /** Told each answer that comes (the convert endpoint's Response draws the same answer). */
   onAnswer: (answer: { spec: RequestSpec; exchange: Exchange }) => void;
 }) {
-  const [answer, setAnswer] = useState<Exchange | "asking" | "failed" | null>(null);
+  const [answer, setAnswer] = useState<Exchange | "asking" | "unreachable" | "late" | null>(null);
   const [other, setOther] = useState<{ spec: RequestSpec; exchange: Exchange } | null>(null);
   const [shown, setShown] = useState(false);
   const [sent, setSent] = useState(0);
-  const asking = useRef(false);
+  // The request out, if one is: a press while it is out sends nothing more, and leaving the page cancels it (its wait
+  // ends with it, so the next page never shows a wait of this one).
+  const asking = useRef<{ controller: AbortController; done: () => void } | null>(null);
+  useEffect(
+    () => () => {
+      asking.current?.controller.abort();
+      asking.current?.done();
+      asking.current = null;
+    },
+    [],
+  );
   const run = () => {
-    // A press while the first is out sends nothing more; the button keeps the focus all along.
+    // The button keeps the focus all along.
     if (asking.current || !spec) return;
-    asking.current = true;
+    const controller = new AbortController();
+    // The wait is the site's one sign of a wait: the masthead's pen, after 150 ms.
+    const done = beginWait();
+    const out = { controller, done };
+    asking.current = out;
     setAnswer("asking");
     setOther(null);
     const alone = withoutRelease(spec);
-    // The wait is the site's one sign of a wait: the masthead's pen, after 150 ms.
-    const done = beginWait();
+    const settle = () => {
+      done();
+      if (asking.current === out) asking.current = null;
+    };
     Promise.all([
-      send("GET", requestUrl(origin, spec), null),
-      alone ? send("GET", requestUrl(origin, alone), null).catch(() => null) : null,
+      send("GET", requestUrl(origin, spec), null, controller.signal),
+      alone ? send("GET", requestUrl(origin, alone), null, controller.signal).catch(() => null) : null,
     ]).then(
       ([exchange, without]) => {
-        done();
-        asking.current = false;
+        settle();
         setAnswer(exchange);
         setSent((n) => n + 1);
         setOther(alone && without ? { spec: alone, exchange: without } : null);
         onAnswer({ spec, exchange });
       },
-      () => {
-        done();
-        asking.current = false;
-        setAnswer("failed");
+      (error: unknown) => {
+        settle();
+        if (controller.signal.aborted || isAbort(error)) return;
+        setAnswer(error instanceof TimeoutError ? "late" : "unreachable");
       },
     );
   };
   const exchange = typeof answer === "object" && answer !== null ? answer : null;
-  const summary = exchange ? firstSummary(exchange.raw) : null;
-  const otherSummary = other?.exchange.status === 200 ? firstSummary(other.exchange.raw) : null;
+  const summary = exchange ? firstSummary(exchange) : null;
+  const otherSummary = other?.exchange.status === 200 ? firstSummary(other.exchange) : null;
   const drawn = exchange && spec ? conversionOf(exchange.raw) : null;
   return (
     <section className="api-first" id="first-request" aria-labelledby="first-request-title">
@@ -545,19 +535,21 @@ function FirstRequest({
             >
               {shown ? "Hide the request" : "Show the request"}
             </Button>
-            {summary ? (
+            {answer !== null && answer !== "asking" ? (
               <p className="api-first__summary" role="status">
-                <Mono strong>{typeof answer === "object" && answer ? answer.status : ""}</Mono> {summary}
-              </p>
-            ) : answer === "failed" ? (
-              <p className="api-first__summary" role="status">
-                No answer came from the server.
+                {exchange ? (
+                  <FirstStatus exchange={exchange} summary={summary} />
+                ) : answer === "late" ? (
+                  "No answer came in time; press Send it to ask again."
+                ) : (
+                  "No answer came from the server; press Send it to ask again."
+                )}
               </p>
             ) : null}
           </div>
           {other && summary && otherSummary && otherSummary !== summary ? (
             <p className="api-first__other">
-              Without <Mono>from_release</Mono>: <Mono strong>{other.exchange.status}</Mono> {otherSummary}.
+              Without <Mono>from_release</Mono>: {otherSummary}.
               {onOther ? (
                 <>
                   {" "}
@@ -602,27 +594,28 @@ function FirstRequest({
   );
 }
 
-/** The first request in a sentence: what it converts, from and to where, in which graph, and that its path comes
- *  with it. */
+/** The first request in a sentence, in Convert's words: what it converts, the release it is read at, to what and at
+ *  which release, in which graph (its common name, as the masthead names it), and that its path comes with it. */
 function FirstSentence({ spec }: { spec: RequestSpec }) {
   const value = (name: string) => spec.values[name] ?? "";
+  const organism = value("organism");
   return (
     <p className="api-card__text api-first__sentence">
       Convert <Mono>{value("identifier")}</Mono>
       {value("from_release") ? (
         <>
-          {" "}
-          as of release <Mono>{value("from_release")}</Mono>
+          , read at release <Mono>{value("from_release")}</Mono>,
         </>
       ) : null}{" "}
-      to {value("final_database") ? <Mono>{value("final_database")}</Mono> : "its Ensembl gene"}
+      to {value("final_database") ? <Mono>{value("final_database")}</Mono> : "its gene"}
       {value("to_release") ? (
         <>
           {" "}
           at release <Mono>{value("to_release")}</Mono>
         </>
       ) : null}{" "}
-      in the <Mono>{value("organism")}</Mono> graph{value("explain") === "true" ? ", with its path" : ""}.
+      in the {commonName(organism) ?? organismName(organism)} graph
+      {value("explain") === "true" ? ", with its path" : ""}.
     </p>
   );
 }
@@ -669,8 +662,31 @@ function withoutRelease(spec: RequestSpec): RequestSpec | null {
   return { ...spec, values: { ...spec.values, from_release: "" } };
 }
 
-/** What an answer of convert says, in a line: its status and best targets (a string without its JSON quotes). */
-function firstSummary(raw: string): string | null {
+/** The first request's status line: what its answer says (a refusal with its status first), or, where the answer
+ *  cannot be read, what came and where to see it. */
+function FirstStatus({ exchange, summary }: { exchange: Exchange; summary: string | null }) {
+  if (summary === null)
+    return (
+      <>
+        The answer is not JSON (<Mono>{exchange.status}</Mono>, <Mono>{plural(exchange.bytes, "byte")}</Mono>); see it
+        as sent below.
+      </>
+    );
+  return exchange.status >= 200 && exchange.status < 300 ? (
+    <>{summary}</>
+  ) : (
+    <>
+      <Mono strong>{exchange.status}</Mono> {summary}
+    </>
+  );
+}
+
+/** What an answer of convert says, in a line: its status and best targets (a string without its JSON quotes), or
+ *  null where its text is not JSON. A refusal's status is said before it (`503 error server_busy`); a success's is
+ *  not: its status word says it. */
+function firstSummary(exchange: Exchange): string | null {
+  const { raw } = exchange;
+  if (!isJson(raw)) return null;
   const text = (path: string[]) => {
     const value = rawValueAt(raw, path);
     return value?.startsWith('"') ? (JSON.parse(value) as string) : value;
@@ -678,7 +694,7 @@ function firstSummary(raw: string): string | null {
   const status = text(["status"]);
   if (status === null) {
     const code = text(["error", "code"]);
-    return code ? `error ${code}` : null;
+    return code ? `error ${code}` : `no status (${String(exchange.status)})`;
   }
   const targets: string[] = [];
   for (let i = 0; ; i++) {
@@ -687,6 +703,16 @@ function firstSummary(raw: string): string | null {
     if (best === "true") targets.push(text(["candidates", String(i), "target"]) ?? "");
   }
   return `status ${status}${targets.length ? `, best ${targets.join(", ")}` : ""}`;
+}
+
+/** Whether a text is JSON. */
+function isJson(raw: string): boolean {
+  try {
+    JSON.parse(raw);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The fields of the recorded answer annotated: what a reader weighs, in the document's own words. */
@@ -731,8 +757,11 @@ function useReadingRules(): { state: "loading" | "done" | "failed"; rules: strin
   });
   useEffect(() => {
     const controller = new AbortController();
+    // A request in hand: the masthead's wait, for as long as it is out.
+    const done = beginWait();
     fetch("/llms-full.txt", { signal: controller.signal, headers: { Accept: "text/markdown, text/plain" } })
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .finally(done)
       .then(
         (text) => {
           const start = text.indexOf("\n## Reading an answer");
@@ -749,6 +778,7 @@ function useReadingRules(): { state: "loading" | "done" | "failed"; rules: strin
         },
       );
     return () => {
+      done();
       controller.abort();
     };
   }, []);
@@ -765,7 +795,16 @@ function ruleParts(rule: string): { lead: string; rest: string } {
 
 /** How to read an answer: the rules, each a line that opens to the whole rule, then the convert endpoint's recorded
  *  answer annotated field by field (one press away). */
-function ReadingAnAnswer({ doc, raw }: { doc: OpenApiDocument | null; raw: string | null }) {
+function ReadingAnAnswer({
+  doc,
+  raw,
+  docFailed,
+}: {
+  doc: OpenApiDocument | null;
+  raw: string | null;
+  /** The document could not be read: its place says so (a place held for it would wait for nothing). */
+  docFailed: boolean;
+}) {
   const rules = useReadingRules();
   const recorded =
     raw !== null
@@ -867,6 +906,8 @@ function ReadingAnAnswer({ doc, raw }: { doc: OpenApiDocument | null; raw: strin
               );
             })}
           </dl>
+        ) : docFailed ? (
+          <DocumentFailed what="The recorded answer" />
         ) : (
           <Skeleton height={320} />
         )}
@@ -878,6 +919,16 @@ function ReadingAnAnswer({ doc, raw }: { doc: OpenApiDocument | null; raw: strin
         </p>
       </Expandable>
     </div>
+  );
+}
+
+/** What the API's document holds, where the document could not be read: said in its place, with where it is retried. */
+function DocumentFailed({ what }: { what: string }) {
+  return (
+    <p className="muted">
+      {what} could not be read: the request of <Mono>/api/v1/openapi.json</Mono> failed (Endpoints, below, asks it
+      again).
+    </p>
   );
 }
 
@@ -978,6 +1029,7 @@ function Conventions({
   uncached,
   headers,
   list,
+  docFailed,
 }: {
   limits: LimitsResponse | null;
   limitFields: ReturnType<typeof fieldsOf>;
@@ -987,6 +1039,8 @@ function Conventions({
   /** The headers the document describes once; null: the document has not come. */
   headers: Header[] | null;
   list: Endpoint[];
+  /** The document could not be read. */
+  docFailed: boolean;
 }) {
   const [errorExample, setErrorExample] = useState<Exchange | "asking" | "failed" | null>(null);
   const askError = () => {
@@ -1054,7 +1108,13 @@ function Conventions({
         summary="Headers"
         meta={headers ? everyAnswerCarries(headers, list) : "the headers of the answers"}
       >
-        {headers ? <HeadersOfAnswers shared={headers} list={list} /> : <Skeleton height={160} />}
+        {headers ? (
+          <HeadersOfAnswers shared={headers} list={list} />
+        ) : docFailed ? (
+          <DocumentFailed what="The headers" />
+        ) : (
+          <Skeleton height={160} />
+        )}
       </Expandable>
       <Expandable className="api-convention" summary="Errors" meta="one envelope, a stable code">
         <p className="api-card__text">
@@ -1409,7 +1469,7 @@ print(api.convert("ENSG00000141510", from_release=100, final_database="HGNC Symb
  *  (scripts/prerender.ts). */
 export function ApiHead() {
   return (
-    <header className="page-head api-head">
+    <header className="page-head">
       <h1>IDTrack over HTTP</h1>
       <p className="lede">Every answer on this site comes from this API, and every example runs here.</p>
     </header>
@@ -1420,7 +1480,7 @@ export function ApiHead() {
  *  which tab, which rows of "Using the API" are, and the requests set into consoles from elsewhere on the page. An
  *  address of the page (`#errors`, `#get-organisms-organism-convert`, `…-convert/examples`) opens what it names on
  *  arrival (once the document is drawn) and on every change; every row opened or tab chosen writes it. */
-function useReference(anchors: ReadonlySet<string>, phone: boolean, complete: boolean) {
+function useReference(anchors: ReadonlySet<string>, phone: boolean, settled: boolean) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [tabs, setTabs] = useState<ReadonlyMap<string, EndpointTab>>(() => new Map());
   const [guide, setGuide] = useState<ReadonlySet<GuideTab>>(() => new Set());
@@ -1450,9 +1510,12 @@ function useReference(anchors: ReadonlySet<string>, phone: boolean, complete: bo
       // takes the focus (after the page's move of the focus to the address's element, which runs before frames).
       requestAnimationFrame(() => {
         bringIntoView(scrollTo);
-        // Its ring is not drawn (the arrival looks as a press leaves it); the keys go on from it.
-        if (anchors.has(id))
-          document.getElementById(id)?.querySelector<HTMLElement>(".endpoint__toggle")?.focus(QUIET_FOCUS);
+        // Its ring is not drawn (the arrival looks as a press leaves it); the keys go on from it. A row of Using the
+        // API arrives the same way, its summary focused.
+        document
+          .getElementById(id)
+          ?.querySelector<HTMLElement>(anchors.has(id) ? ".endpoint__toggle" : ".expandable__summary")
+          ?.focus(QUIET_FOCUS);
       });
       return true;
     },
@@ -1496,9 +1559,10 @@ function useReference(anchors: ReadonlySet<string>, phone: boolean, complete: bo
   useLayoutEffect(() => {
     bringIntoView(scrollTo);
   });
-  // The address's fragment, on arrival (once the document is drawn) and on every change.
+  // The address's fragment, on arrival (once the document is drawn, or known not to come: the rows of Using the API
+  // are drawn without it) and on every change.
   useEffect(() => {
-    if (!complete) return;
+    if (!settled) return;
     const read = () => {
       const id = decodeURIComponent(window.location.hash.slice(1));
       if (id && !follow(id)) document.getElementById(id)?.scrollIntoView();
@@ -1508,7 +1572,7 @@ function useReference(anchors: ReadonlySet<string>, phone: boolean, complete: bo
     return () => {
       window.removeEventListener("hashchange", read);
     };
-  }, [complete, follow]);
+  }, [settled, follow]);
   return { open, tabs, guide, presets, followed, follow, toggle, chooseTab, openInConsole, setGuideRow };
 }
 
@@ -1568,7 +1632,7 @@ export function ApiPage() {
   const [firstAnswer, setFirstAnswer] = useState<{ spec: RequestSpec; exchange: Exchange } | null>(null);
 
   const anchors = useMemo(() => new Set(list.map((e) => e.anchor)), [list]);
-  const reference = useReference(anchors, phone, complete);
+  const reference = useReference(anchors, phone, complete || document.state === "failed");
   const { open, tabs, guide, presets, followed, toggle, chooseTab, openInConsole, setGuideRow } = reference;
 
   const errors = [...vocabulary.errors.entries()];
@@ -1585,9 +1649,10 @@ export function ApiPage() {
         uncached={uncached}
         headers={doc ? sharedHeaders(doc) : null}
         list={list}
+        docFailed={document.state === "failed"}
       />
     ) : id === "reading" ? (
-      <ReadingAnAnswer doc={doc} raw={raw} />
+      <ReadingAnAnswer doc={doc} raw={raw} docFailed={document.state === "failed"} />
     ) : id === "programs" ? (
       <ForPrograms limits={limits} waitCodes={waitCodes} />
     ) : (
@@ -1692,6 +1757,7 @@ export function ApiPage() {
                           batchMax={limits?.batch_max ?? null}
                           raw={raw}
                           sample={e === convert && firstSpec ? { spec: firstSpec, answer: firstAnswer } : null}
+                          inView={current?.organism ?? null}
                         />
                       );
                     })}
@@ -1767,13 +1833,15 @@ export function ApiPage() {
                           <strong>Keeps a name with its copies</strong> (<Mono>-</Mono>, <Mono>.</Mono> or{" "}
                           <Mono>_</Mono> and a number appended, IDTrack&apos;s rule) in one request, and only the
                           answers in the database asked (<Mono>converted</Mono>, <Mono>tie</Mono>) with{" "}
-                          <Mono>match</Mono>, <Mono>bridges</Mono> and <Mono>decided_by</Mono>.
+                          <Mono>match</Mono>, <Mono>bridges</Mono>, <Mono>decided_by</Mono> and the{" "}
+                          <Mono>cautions</Mono> of tone <Mono>caution</Mono> (the notes are left out).
                         </li>
                         <li>
                           <strong>Writes the first line:</strong> the versions of the API and of IDTrack (
                           <Mono>GET /version</Mono>), the graph (<Mono>Idtrack-Graph-Digest</Mono>, checked to be one),
-                          both releases, and how many identifiers dated the list with its band and margin. A
-                          batch&apos;s own table names the same with <Mono>provenance=true</Mono>.
+                          both releases with the month Ensembl published each (<Mono>GET /releases</Mono>), and how many
+                          identifiers dated the list with its band and margin. A batch&apos;s own table names the same
+                          with <Mono>provenance=true</Mono>.
                         </li>
                       </ul>
                     </details>
