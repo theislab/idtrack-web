@@ -69,7 +69,7 @@ describe("the lineages' loader", () => {
     expect(SilentWorker.made).toBe(1);
     expect(SilentWorker.stopped).toBe(1);
     expect(answer.data.ids).toEqual(layoutLineages(body).ids);
-    expect([...answer.data.top]).toEqual([...layoutLineages(body).top]);
+    expect([...answer.data.rows]).toEqual([...layoutLineages(body).rows]);
     // The bound: 8 s up to a million characters, and as much again for each million more.
     expect(workerBound(10)).toBe(8000);
     expect(workerBound(3_000_000)).toBe(24_000);

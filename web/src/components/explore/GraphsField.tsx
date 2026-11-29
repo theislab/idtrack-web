@@ -20,7 +20,7 @@ import { commonName, organismName } from "../../lib/organismNames";
 import { href, nameView, navigate } from "../../lib/router";
 import { useRequest } from "../../lib/useRequest";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
-import { exposeClock, readInks, reducedMotion, STEPPED, watchTheme, watchVisible } from "../figure/canvas";
+import { readInks, reducedMotion, watchTheme, watchVisible } from "../figure/canvas";
 import { bandAt, bandLift, bandsPlace, createBands, fieldAt, LINES_DRAWN, type Bands, type FieldPlace } from "./field";
 import { ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
@@ -123,8 +123,8 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
         <ul className="fig-legend">
           <li>A line: a gene id, over the releases at which a version of it is active; its family beside it</li>
           <li>
-            A band&apos;s height: the ids alive at a release; a fan of curves: a split or a merge of Ensembl&apos;s
-            mapping
+            A band&apos;s rows: the most ids alive at one release; an orange knot: a split or a merge of Ensembl&apos;s
+            mapping, its curves in the lines&apos; ink
           </li>
           <li>A dashed hairline: the first release of another serving assembly, named over it</li>
         </ul>
@@ -241,7 +241,6 @@ function BandsView({
     element.prepend(canvas);
     const made = createBands(canvas, layouts, {
       reduced: reducedMotion(),
-      stepped: STEPPED,
       changed: () => {
         picture.current?.element.setAttribute("aria-hidden", "true");
       },
@@ -259,14 +258,7 @@ function BandsView({
     const stopTheme = watchTheme(() => {
       if (inked.current) made.setColours(readInks(element));
     });
-    const stopClock = exposeClock(
-      (seconds) => {
-        made.drawAt(seconds);
-      },
-      () => made.work(),
-    );
     return () => {
-      stopClock();
       stopTheme();
       stopVisible();
       made.destroy();

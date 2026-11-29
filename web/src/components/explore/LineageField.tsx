@@ -42,7 +42,6 @@ import { href, navigate, useViewName } from "../../lib/router";
 import { deviceRatio, readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../figure/canvas";
 import {
   createField,
-  fanSampling,
   fieldAt,
   LINES_DRAWN,
   placeOf,
@@ -268,11 +267,8 @@ function FieldView({
   const n = layout.releases.length;
   const frame = useMemo(() => (size ? viewFrame(size.width, size.height, view) : null), [size, view]);
   const organism = description.organism;
-  // The gaps whose fans' inner curves the field samples at this size (field.ts, `fanSampling`).
-  const sampled = useMemo(
-    () => (frame ? sampledGaps(layout, fanSampling(layout, frame, deviceRatio())) : []),
-    [layout, frame],
-  );
+  // The gaps whose fans the field does not all draw at this size (field.ts, `sampledGaps`).
+  const sampled = useMemo(() => (frame ? sampledGaps(layout, frame, deviceRatio()) : []), [layout, frame]);
   // An id searched (or named by the address) that the field does not draw: its family, asked of the API, drawn above.
   const family = useAbsentFamily(organism, found && !found.drawn ? found.name : null);
 
@@ -624,26 +620,26 @@ function FieldView({
               the <em>{organismName(organism)}</em> graph, each a line over the releases at which a version of it is
               active ·{" "}
               <span className="lineage-field__key">
-                <span className="lineage-field__key-dot" aria-hidden="true" /> a new version
+                <span className="lineage-field__key-tick" aria-hidden="true" /> a new version, or on a boundary one id
+                continued by another on its row
               </span>{" "}
               ·{" "}
               <span className="lineage-field__key">
-                <span className="lineage-field__key-curve lineage-field__key-curve--event" aria-hidden="true" /> a fan
-                of Ensembl&apos;s mapping
-              </span>{" "}
-              ·{" "}
-              <span className="lineage-field__key">
-                <span className="lineage-field__key-curve" aria-hidden="true" /> one id continued by another
+                <span className="lineage-field__key-knot" aria-hidden="true" /> a split or a merge of Ensembl&apos;s
+                mapping
               </span>
             </>
           }
         >
           Whole families of ids joined by Ensembl&apos;s edges, those of the showcase&apos;s journeys first, then others
-          in a fixed order: a dot at each of the <Mono>{groupedInteger(layout.counts.versions)}</Mono> new versions, a
-          curve for each of the <Mono>{groupedInteger(layout.counts.edges)}</Mono> history edges to another id (
-          <Mono>{groupedInteger(layout.counts.fans)}</Mono> where Ensembl&apos;s mapping fans out or in).
+          in a fixed order; they hold <Mono>{groupedInteger(layout.counts.versions)}</Mono> new versions and{" "}
+          <Mono>{groupedInteger(layout.counts.edges)}</Mono> history edges to another id (
+          <Mono>{groupedInteger(layout.counts.fans)}</Mono> where Ensembl&apos;s mapping fans out or in). A history edge
+          between two rows is a curve in the lines&apos; ink; one that continues an id on its own row is a tick on the
+          boundary; a split or a merge has one knot where its curves meet, on the id they leave or reach. A new version
+          is ticked where the rows drawn stand 6 device pixels apart or more.
           {sampled.length
-            ? ` Where a gap holds more fan curves than the field has pixels, each fan's two outer curves are drawn and one in so many of the others: ${sampled.map(sampledWords).join("; ")}.`
+            ? ` A fan is drawn where its id's row is one drawn: ${sampled.map(sampledWords).join("; ")}.`
             : ""}{" "}
           {LINES_DRAWN} These are Ensembl&apos;s edges, not IDTrack&apos;s reading of a path. Source:{" "}
           <Mono>GET /api/v1/organisms/{organism}/lineages</Mono>.

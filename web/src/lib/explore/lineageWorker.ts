@@ -11,9 +11,7 @@ self.addEventListener("message", (event: MessageEvent<LayoutAsk>) => {
     const layout = layoutLineages(body);
     const moved = [
       layout.y,
-      layout.top,
-      layout.segments,
-      layout.segmentStart,
+      layout.rows,
       layout.edges,
       layout.edgeStart,
       layout.dots,
@@ -23,11 +21,8 @@ self.addEventListener("message", (event: MessageEvent<LayoutAsk>) => {
       layout.runStart,
       layout.dotOwners,
       layout.edgeGap,
+      layout.edgeIds,
       layout.edgeRole,
-      layout.edgeHash,
-      layout.fanGaps,
-      layout.fanOuter,
-      ...Object.values(layout.lines).flatMap((lines) => [lines.straight, lines.curved]),
       ...layout.columns,
     ].map((a) => a.buffer);
     // The ids as one string (one clone, not thousands).

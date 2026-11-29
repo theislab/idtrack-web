@@ -1,15 +1,13 @@
-// The layout of a graph's lineage field (`GET /organisms/{organism}/lineages`): every gene id given is a line over the
-// releases at which a version of it is active. At each release the active ids stand in one fixed order (by the release
-// they began at, then whole families in the order of a hash of their place), centred on the axis, each one line from
-// the last, so that the field's outline at a release is the number of ids alive there, from the graph's first release
-// on (an id stands in its own row from the release it begins at), and every line bends as ids are born and retired
-// around it. Coordinates are fractions: x from 0 (the graph's first release) to 1 (its last), y from -0.5 to 0.5 of
-// the field's height, the widest release filling it. Nothing here draws; the renderer (components/explore/field.ts)
-// reads the typed arrays.
+// The layout of a graph's lineage field (`GET /organisms/{organism}/lineages`): every gene id given is a level line on
+// one row of the field over the releases at which a version of it is active, from its first release to its last; an
+// id takes the row nearest the centre line free from its first release on (the longest-lived of those born together
+// first), an id that continues one other id takes that id's row, an id a history edge leads into the free row nearest
+// its sources', and a row an id leaves is taken by the next id born on its side, so that no line ever moves and the rows a release holds are its ids alive, with the rows left by ids
+// retired until another takes them. Coordinates are fractions: x from 0 (the graph's first release) to 1 (its last), y
+// from -0.5 to 0.5 of the field's height, the rows filling it. Nothing here draws; the renderer
+// (components/explore/field.ts) reads the typed arrays.
 import type { LineagesResponse } from "../../api/types";
 
-/** A segment's floats: x0, y0, x1, y1 and its fade (0 none, 1 in, 2 out). */
-export const SEGMENT_FLOATS = 5;
 /** An edge's floats: x0, y0, x1, y1 and its kind (0 one to one, 1 a fan of Ensembl's mapping). */
 export const EDGE_FLOATS = 5;
 /** A dot's floats: x and y. */
@@ -18,6 +16,50 @@ export const DOT_FLOATS = 2;
  *  the api gives together (the showcase's first) lie scattered through each cohort, never side by side in a band. */
 const familyHash = (f: number) => Math.imul(f + 1, 2654435761) >>> 0;
 
+/** Per id, the id it continues, or -1: the source of a history edge one to one into it (the only edge out of its
+ *  source across that pair of releases, the only one into it), where the source's last release comes before its own
+ *  first. */
+function continuations(
+  edges: readonly (number | null)[][],
+  index: ReadonlyMap<number, number>,
+  birth: Int32Array,
+  death: Int32Array,
+): Int32Array {
+  const outs = new Map<string, number>();
+  const ins = new Map<string, number>();
+  for (const edge of edges) {
+    const [a, b, old, now] = edge.map(Number) as [number, number, number, number];
+    const key = `${String(old)}|${String(now)}`;
+    outs.set(`${String(a)}|${key}`, (outs.get(`${String(a)}|${key}`) ?? 0) + 1);
+    ins.set(`${String(b)}|${key}`, (ins.get(`${String(b)}|${key}`) ?? 0) + 1);
+  }
+  const from = new Int32Array(birth.length).fill(-1);
+  for (const edge of edges) {
+    const [a, b, old, now] = edge.map(Number) as [number, number, number, number];
+    const key = `${String(old)}|${String(now)}`;
+    if (outs.get(`${String(a)}|${key}`) !== 1 || ins.get(`${String(b)}|${key}`) !== 1) continue;
+    const ka = index.get(old);
+    const kb = index.get(now);
+    if (ka === undefined || kb === undefined) continue;
+    if ((death[a] ?? 0) < (birth[b] ?? 0) && (from[b] ?? -1) === -1) from[b] = a;
+  }
+  return from;
+}
+
+/** Per family (by its index), 1 where it stands on the upper side: the families dealt in the api's order to the side
+ *  that holds fewer ids so far, so that the two sides balance. */
+function balancedSides(starts: readonly number[]): Uint8Array {
+  const sides = new Uint8Array(Math.max(0, starts.length - 1));
+  const held = [0, 0];
+  for (let f = 0; f < starts.length - 1; f++) {
+    const size = (starts[f + 1] ?? 0) - (starts[f] ?? 0);
+    const up = (held[0] ?? 0) <= (held[1] ?? 0);
+    sides[f] = up ? 1 : 0;
+    held[up ? 0 : 1] = (held[up ? 0 : 1] ?? 0) + size;
+  }
+  return sides;
+}
+
 export interface LineageLayout {
   releases: number[];
   /** Ids given, and all ids of the graph. */
@@ -25,33 +67,25 @@ export interface LineageLayout {
   genes: number;
   /** Per release (by index): the active ids from the top edge to the bottom (indices into `ids`). */
   columns: Int32Array[];
-  /** The most ids active at one release (the field's height). */
+  /** The rows of the field (its height): every row an id holds, at most one id alive in it at a release. */
   widest: number;
-  /** Per release (by index), the y of the field's top edge there: its outermost line, half a line out (-0.5 at the
-   *  widest release; 0 where no id is active). */
-  top: Float32Array;
+  /** Per id, its row from the top edge (0 the outermost upper row; -1 an id active at no release). */
+  rows: Int32Array;
   /** Per id, the y of the id at each release index (NaN where it is not active), row-major: id * releases + k. */
   y: Float32Array;
-  segments: Float32Array;
-  /** Per id, its first segment (ids' segments are contiguous, in the order of the ids); length ids + 1. */
-  segmentStart: Int32Array;
   edges: Float32Array;
   /** Per id, its first edge (edges stand with their family, the family's from its first id); length ids + 1. */
   edgeStart: Int32Array;
   /** The new versions: x and y per dot (`DOT_FLOATS`). */
   dots: Float32Array;
-  /** Per edge (in the order of `edges`): the release index it leaves from; its part in its fans (0 not a fan, 1 an outer
-   *  curve of a fan out of its source or into its target, 2 an inner curve); and a hash of its source id in [0, 1), by
-   *  which the renderer chooses the inner curves it draws where a gap holds more fans than it has pixels. */
+  /** Per edge (in the order of `edges`): the release index it leaves from, and its part in its fans (0 not a fan, 1 an
+   *  outer curve of a fan out of its source or into its target, 2 an inner curve). */
   edgeGap: Int32Array;
+  /** Per edge (in the order of `edges`): its source id and its target id. */
+  edgeIds: Int32Array;
   edgeRole: Uint8Array;
-  edgeHash: Float32Array;
-  /** Per release index, the fan curves of the gap from it to the next release, and of them the outer curves. */
-  fanGaps: Int32Array;
-  fanOuter: Int32Array;
   /** Per id, its family's first and last id (inclusive). */
   familyOf: Int32Array;
-  familyStarts: number[];
   /** The ids of the families of the showcase's journeys come first: those before this index. */
   focusIds: number;
   /** Counts of what is drawn, for the caption and the text alternative. */
@@ -61,12 +95,8 @@ export interface LineageLayout {
   runs: Int32Array;
   runStart: Int32Array;
   versionCounts: Int32Array;
-  /** Every id's line, simplified (`simplified`); the renderer draws those that keep a pitch apart at its size. */
-  lines: { all: Lines };
   /** Per dot (in the order of `dots`), the id it is a new version of. */
   dotOwners: Int32Array;
-  /** The tolerance of `simplified` for this layout (a quarter of the gap between two lines). */
-  tolerance: number;
 }
 
 /** What the page asks of its worker (./lineageWorker.ts): the api's answer as sent. */
@@ -80,60 +110,6 @@ export function stableName(name: string): string {
     .trim()
     .replace(/\.\d+$/, "")
     .toUpperCase();
-}
-
-/** Segments to draw: runs of one height (`straight`) and those whose height changes (`curved`). */
-export interface Lines {
-  straight: Float32Array;
-  curved: Float32Array;
-}
-
-/** The segments of some ids, simplified for drawing: a run of segments of one id whose height changes by less than
- *  `tolerance` at each release (a shift of a fraction of a pixel) is one segment of one height ; the others are curves. It saves the work of a segment at each release of a long
- *  run. Made here, with the layout (in the page's worker), not on the page's thread. */
-export function simplified(
-  layout: Pick<LineageLayout, "segments" | "segmentStart">,
-  ids: Iterable<number>,
-  tolerance: number,
-): Lines {
-  const straight: number[] = [];
-  const curved: number[] = [];
-  const seg = layout.segments;
-  for (const i of ids) {
-    const a = layout.segmentStart[i] ?? 0;
-    const b = layout.segmentStart[i + 1] ?? 0;
-    let run: number[] | null = null;
-    const flush = () => {
-      if (run) straight.push(...run);
-      run = null;
-    };
-    for (let k = a; k < b; k++) {
-      const o = k * SEGMENT_FLOATS;
-      const x0 = seg[o] ?? 0;
-      const y0 = seg[o + 1] ?? 0;
-      const x1 = seg[o + 2] ?? 0;
-      const y1 = seg[o + 3] ?? 0;
-      const fade = seg[o + 4] ?? 0;
-      if (fade !== 0) {
-        flush();
-        straight.push(x0, y0, x1, y1, fade);
-      } else if (Math.abs(y1 - y0) < tolerance) {
-        const r: number[] | null = run;
-        if (r && Math.abs((r[2] ?? 0) - x0) < 1e-6) {
-          r[2] = x1;
-          r[3] = y1;
-        } else {
-          flush();
-          run = [x0, y0, x1, y1, 0];
-        }
-      } else {
-        flush();
-        curved.push(x0, y0, x1, y1, 0);
-      }
-    }
-    flush();
-  }
-  return { straight: Float32Array.from(straight), curved: Float32Array.from(curved) };
 }
 
 /** A fraction of the axis for a release index: releases evenly spaced (Ensembl's releases are consecutive numbers). */
@@ -155,77 +131,111 @@ export function layoutLineages(body: LineagesResponse): LineageLayout {
       for (let k = a; k <= b; k++) on[i * n + k] = 1;
     }
   });
-  // Growth rings: each family on one side of the centre line (by the parity of its place in the api's order, which
-  // is a hash), and on each side, at each release, the active ids by the release they began at (the oldest nearest the
-  // centre), then by a hash of their family's place (`familyHash`), then by id. The order on a side never changes, so
-  // no two lines cross; an id born later enters at the edge, and lines close in where ids are retired.
+  // Each id keeps one row for its whole life (a thread is level from its first release to its last): the rows of a
+  // side are numbered out from the centre line; an id takes the row nearest the centre that is free from its first
+  // release on, the longest-lived of those born together first, so that the short-lived stand outside and the rim
+  // retreats as they retire; an id that continues one other id (a history edge one to one) takes that id's row where
+  // it is free, so that a renamed gene is one level line; an id that history edges lead into takes the free row nearest
+  // the rows of their sources (their median), so that a split or a merge is drawn short. A row an id leaves is taken by the next id born on its side;
+  // no line ever moves into it. Each family stands on one side of the centre line, the sides balanced by their ids.
   const familyFirst = new Int32Array(count);
   const fstarts = [...body.family_starts, count];
   for (let f = 0; f < fstarts.length - 1; f++)
     for (let i = fstarts[f] ?? 0; i < (fstarts[f + 1] ?? 0); i++) familyFirst[i] = f;
   const birth = new Int32Array(count).fill(n);
+  const death = new Int32Array(count).fill(-1);
   for (let i = 0; i < count; i++)
     for (let k = 0; k < n; k++)
       if (on[i * n + k]) {
-        birth[i] = k;
-        break;
+        if (birth[i] === n) birth[i] = k;
+        death[i] = k;
       }
+  const predecessor = continuations(body.edges, index, birth, death);
+  const upperFamily = balancedSides(fstarts);
+  const upper = (i: number) => upperFamily[familyFirst[i] ?? 0] === 1;
   const order = Array.from({ length: count }, (_, i) => i).sort(
     (p, q) =>
       (birth[p] ?? 0) - (birth[q] ?? 0) ||
+      (death[q] ?? 0) - (birth[q] ?? 0) - ((death[p] ?? 0) - (birth[p] ?? 0)) ||
       familyHash(familyFirst[p] ?? 0) - familyHash(familyFirst[q] ?? 0) ||
-      (familyFirst[p] ?? 0) - (familyFirst[q] ?? 0) ||
       p - q,
   );
-  const side = (i: number) => ((familyFirst[i] ?? 0) % 2 === 0 ? -1 : 1);
-  let widest = 1;
-  const above = new Int32Array(n);
-  const below = new Int32Array(n);
-  for (let k = 0; k < n; k++)
-    for (let i = 0; i < count; i++) {
-      if (!on[i * n + k]) continue;
-      if (side(i) < 0) above[k] = (above[k] ?? 0) + 1;
-      else below[k] = (below[k] ?? 0) + 1;
+  // Per id, the ids its history edges come from: a new id takes the free row nearest theirs.
+  const sources = new Map<number, number[]>();
+  for (const edge of body.edges) {
+    const a = Number(edge[0]);
+    const b = Number(edge[1]);
+    if (a === b) continue;
+    const list = sources.get(b) ?? [];
+    list.push(a);
+    sources.set(b, list);
+  }
+  const lane = new Int32Array(count).fill(-1);
+  const busy = { upper: [] as number[], lower: [] as number[] };
+  /** The lane an id is drawn to: the median lane of its sources on its side placed so far (-1 none). */
+  const anchorOf = (i: number) => {
+    const anchors = (sources.get(i) ?? [])
+      .filter((a) => upper(a) === upper(i))
+      .map((a) => lane[a] ?? -1)
+      .filter((l) => l >= 0)
+      .sort((p, q) => p - q);
+    return anchors.length ? (anchors[Math.floor((anchors.length - 1) / 2)] ?? -1) : -1;
+  };
+  for (let start = 0; start < order.length;) {
+    // One cohort: the ids born at one release; those that continue an id first, then those history edges lead into
+    // in the order of their sources' lanes (each then takes the free row nearest), then the others.
+    const born = birth[order[start] ?? 0] ?? n;
+    let end = start;
+    while (end < order.length && (birth[order[end] ?? 0] ?? n) === born) end++;
+    const anchor = new Map(order.slice(start, end).map((i) => [i, anchorOf(i)]));
+    const cohort = order
+      .slice(start, end)
+      .map((i, at) => ({ i, at, kept: (predecessor[i] ?? -1) >= 0, near: anchor.get(i) ?? -1 }))
+      .sort(
+        (p, q) =>
+          Number(q.kept) - Number(p.kept) ||
+          Number(q.near >= 0) - Number(p.near >= 0) ||
+          (p.near >= 0 && q.near >= 0 ? p.near - q.near : 0) ||
+          p.at - q.at,
+      );
+    start = end;
+    if (born >= n) continue;
+    for (const { i, near } of cohort) {
+      const rows = upper(i) ? busy.upper : busy.lower;
+      const from = predecessor[i] ?? -1;
+      const kept = from >= 0 ? (lane[from] ?? -1) : -1;
+      const keeps = kept >= 0 && (rows[kept] ?? n) < born;
+      const goal = Math.max(0, near);
+      let row = keeps ? kept : -1;
+      for (let r = 0; !keeps && r < rows.length; r++)
+        if ((rows[r] ?? n) < born && (row < 0 || Math.abs(r - goal) < Math.abs(row - goal))) row = r;
+      if (row < 0) row = rows.length;
+      rows[row] = death[i] ?? 0;
+      lane[i] = row;
     }
-  for (let k = 0; k < n; k++) widest = Math.max(widest, 2 * Math.max(above[k] ?? 0, below[k] ?? 0));
+  }
+  // The rows from the top edge down: the upper side's outermost first; the field centred on the rows in use, its
+  // height the rows of both sides.
+  const rowsUp = busy.upper.length;
+  const rowsDown = busy.lower.length;
+  const widest = Math.max(1, rowsUp + rowsDown);
+  /** A row's place from the top edge (0 the outermost upper row). */
+  const rowOf = (i: number) => (upper(i) ? rowsUp - 1 - (lane[i] ?? 0) : rowsUp + (lane[i] ?? 0));
   const y = new Float32Array(count * n).fill(Number.NaN);
-  const columns: Int32Array[] = [];
-  const edgeTop = new Float32Array(n);
-  for (let k = 0; k < n; k++) {
-    // On each side, in the order above, each id one line further out than the last, at every release it is active
-    // at: the outline there is the count alive, and a cohort (the ids that began at one release) stands at its own
-    // rows from its first release.
-    const sides = { top: [] as number[], bottom: [] as number[] };
-    for (const i of order) {
-      if (!on[i * n + k]) continue;
-      const upper = side(i) < 0;
-      const s = upper ? sides.top : sides.bottom;
-      y[i * n + k] = ((upper ? -1 : 1) * (s.length + 0.5)) / widest;
-      s.push(i);
-    }
-    // The column from the top edge down: the upper side outermost first, then the lower side.
-    columns.push(Int32Array.from([...sides.top].reverse().concat(sides.bottom)));
-    const outer = sides.top.at(-1);
-    edgeTop[k] = outer === undefined ? 0 : (y[outer * n + k] ?? 0) - 0.5 / widest;
-  }
-  // Segments: one per pair of consecutive releases an id is active at; a short lead-in where an id begins after the
-  // graph's first release, a lead-out where it ends before the last (half a release, fading).
-  const segments: number[] = [];
-  const segmentStart = new Int32Array(count + 1);
-  const half = n > 1 ? 0.5 / (n - 1) : 0;
+  const rowIndex = new Int32Array(count).fill(-1);
   for (let i = 0; i < count; i++) {
-    segmentStart[i] = segments.length / SEGMENT_FLOATS;
-    for (let k = 0; k < n; k++) {
-      if (!on[i * n + k]) continue;
-      const yk = y[i * n + k] ?? 0;
-      const before = k > 0 && on[i * n + k - 1];
-      const after = k < n - 1 && on[i * n + k + 1];
-      if (!before && k > 0) segments.push(xOf(k, n) - half, yk, xOf(k, n), yk, 1);
-      if (after) segments.push(xOf(k, n), yk, xOf(k + 1, n), y[i * n + k + 1] ?? 0, 0);
-      else if (k < n - 1) segments.push(xOf(k, n), yk, xOf(k, n) + half, yk, 2);
-    }
+    if ((lane[i] ?? -1) < 0) continue;
+    rowIndex[i] = rowOf(i);
+    const yi = (rowOf(i) + 0.5) / widest - 0.5;
+    for (let k = 0; k < n; k++) if (on[i * n + k]) y[i * n + k] = yi;
   }
-  segmentStart[count] = segments.length / SEGMENT_FLOATS;
+  const columns: Int32Array[] = [];
+  for (let k = 0; k < n; k++) {
+    const column: number[] = [];
+    for (let i = 0; i < count; i++) if (on[i * n + k]) column.push(i);
+    column.sort((p, q) => (rowIndex[p] ?? 0) - (rowIndex[q] ?? 0));
+    columns.push(Int32Array.from(column));
+  }
   const fanOf = fanReader(body.edges, (i, release) => {
     const k = index.get(release);
     return k === undefined ? Number.NaN : (y[i * n + k] ?? Number.NaN);
@@ -238,11 +248,9 @@ export function layoutLineages(body: LineagesResponse): LineageLayout {
       familyOf[2 * i + 1] = (starts[f + 1] ?? 1) - 1;
     }
   const edges: number[] = [];
-  const edgeSources: number[] = [];
+  const edgeIdPairs: number[] = [];
   const edgeGap: number[] = [];
   const edgeRole: number[] = [];
-  const fanGaps = new Int32Array(n);
-  const fanOuter = new Int32Array(n);
   const edgeStart = new Int32Array(count + 1);
   let fans = 0;
   let drawnEdges = 0;
@@ -262,14 +270,10 @@ export function layoutLineages(body: LineagesResponse): LineageLayout {
       const yb = y[b * n + kb];
       if (ya === undefined || yb === undefined || Number.isNaN(ya) || Number.isNaN(yb)) continue;
       const role = fanOf(a, b, old, now);
-      if (role) {
-        fans++;
-        fanGaps[ka] = (fanGaps[ka] ?? 0) + 1;
-        if (role === 1) fanOuter[ka] = (fanOuter[ka] ?? 0) + 1;
-      }
+      if (role) fans++;
       drawnEdges++;
       edges.push(xOf(ka, n), ya, xOf(kb, n), yb, role ? 1 : 0);
-      edgeSources.push(a);
+      edgeIdPairs.push(a, b);
       edgeGap.push(ka);
       edgeRole.push(role);
     }
@@ -289,14 +293,7 @@ export function layoutLineages(body: LineagesResponse): LineageLayout {
       dotOwners.push(i);
     }
   });
-  // Within a quarter of the gap between two lines, a run is drawn straight.
-  const tolerance = 0.25 / widest;
-  const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
   const focusIds = body.family_starts[body.focus_families] ?? count;
-  const drawing = { segments: Float32Array.from(segments), segmentStart };
-  const lines = {
-    all: simplified(drawing, range(0, count), tolerance),
-  };
   const edgeArray = Float32Array.from(edges);
   const dotArray = Float32Array.from(dots);
   const singles = [...body.family_starts, count].reduce(
@@ -309,20 +306,15 @@ export function layoutLineages(body: LineagesResponse): LineageLayout {
     genes: body.genes,
     columns,
     widest,
-    top: edgeTop,
+    rows: rowIndex,
     y,
-    segments: drawing.segments,
-    segmentStart,
     edges: edgeArray,
     edgeStart,
     dots: dotArray,
     edgeGap: Int32Array.from(edgeGap),
+    edgeIds: Int32Array.from(edgeIdPairs),
     edgeRole: Uint8Array.from(edgeRole),
-    edgeHash: Float32Array.from(edgeSources, unitHash),
-    fanGaps,
-    fanOuter,
     familyOf,
-    familyStarts: body.family_starts,
     focusIds,
     counts: {
       versions: dots.length / DOT_FLOATS,
@@ -334,14 +326,9 @@ export function layoutLineages(body: LineagesResponse): LineageLayout {
     ids: body.ids,
     ...flatRuns(body.active),
     versionCounts,
-    lines,
     dotOwners: Int32Array.from(dotOwners),
-    tolerance,
   };
 }
-
-/** A number's hash in [0, 1) (a multiplicative hash), the same wherever the layout is made. */
-const unitHash = (i: number) => (Math.imul(i + 1, 2246822519) >>> 0) / 4294967296;
 
 /** Each history edge's part in Ensembl's fans: 0 where it is the one edge of its source across its pair of releases
  *  and the one edge into its target there (one id continued by another); else a fan (the mapping fanning out of a

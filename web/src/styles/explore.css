@@ -1389,26 +1389,23 @@
   gap: 6px;
 }
 
-.lineage-field__key-dot {
-  width: 5px;
-  height: 5px;
+/* The key's two marks, one per hue the field draws: a tick of the history hue (a new version, or one id continued
+   by another on the boundary of its releases) on a hairline, and a fan's knot, a disc of the event hue ringed by the
+   ground. */
+.lineage-field__key-tick {
+  width: 12px;
+  height: 7px;
+  background:
+    linear-gradient(var(--hue-history), var(--hue-history)) center / 1px 100% no-repeat,
+    linear-gradient(var(--text-muted), var(--text-muted)) center / 100% 1px no-repeat;
+}
+
+.lineage-field__key-knot {
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
-  background: var(--hue-history);
-}
-
-/* The key's two curves, one per hue the field draws: one id continued by another (the history hue), a fan of
-   Ensembl's mapping (the event hue). */
-.lineage-field__key-curve {
-  width: 16px;
-  height: 8px;
-  border: 1.5px solid var(--hue-history);
-  border-color: var(--hue-history) transparent transparent;
-  border-radius: 50% 50% 0 0;
-  transform: translateY(2px);
-}
-
-.lineage-field__key-curve--event {
-  border-color: var(--hue-event) transparent transparent;
+  background: var(--hue-event);
+  box-shadow: 0 0 0 1px var(--bg);
 }
 
 /* The release axis under the field: each assembly's first release and name, the last release; the changes as faint

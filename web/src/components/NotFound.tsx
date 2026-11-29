@@ -249,7 +249,6 @@ function EndedFigure({ ended }: { ended: Ended }) {
     const made = createStrip(canvas, layout, {
       reduced: true,
       strong: [index],
-      tone: "context",
       painted: () => {
         if (!first) return;
         first = false;
