@@ -296,7 +296,7 @@ function ConvertForOrganism({
               <span className="mono">
                 <bdi>{parameters.identifier}</bdi>
               </span>{" "}
-              was cancelled; nothing more is asked of the api.
+              was cancelled; nothing more is asked of the API.
             </p>
             <div className="notice__actions">
               <Button

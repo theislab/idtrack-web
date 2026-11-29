@@ -103,8 +103,8 @@ describe("words that follow the result", () => {
     expect(button).toBeTruthy();
     if (!button) return;
     // The conversions it asks are recorded where the fixture holds them; here the api answers what it holds.
-    expect(await screen.findAllByText(/the api.s conversion of ENSG00000228654\.1/)).not.toHaveLength(0);
-    expect(screen.getAllByText(/the api.s conversion of ENSG00000228654\.1 from release 69 to 70/)).not.toHaveLength(0);
+    expect(await screen.findAllByText(/the API.s conversion of ENSG00000228654\.1/)).not.toHaveLength(0);
+    expect(screen.getAllByText(/the API.s conversion of ENSG00000228654\.1 from release 69 to 70/)).not.toHaveLength(0);
   });
 
   it("shows no symbol for a gene the database asked gives none, and says so", () => {

@@ -191,8 +191,8 @@ export function LicencesPage() {
           <CopyButton text={docs.citation.bibtex} label="Copy the citation" what="The citation of IDTrack" />
         </p>
         <p className="doc__meta">
-          <Prose text={docs.citation.note} literal /> The <Link to="/method">Method</Link> page cites the method of every
-          answer.
+          <Prose text={docs.citation.note} literal /> The <Link to="/method">Method</Link> page cites the method of
+          every answer.
         </p>
       </Section>
     </Doc>

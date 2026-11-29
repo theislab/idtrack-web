@@ -304,7 +304,7 @@ function ServerLimits() {
   return (
     <>
       <p>
-        The api bounds what one request may ask, so that one person&apos;s search cannot hold the server for others: a
+        The API bounds what one request may ask, so that one person&apos;s search cannot hold the server for others: a
         request over a bound is refused with a message that names the bound.
       </p>
       {limits ? null : <p className="muted">The server&apos;s bounds could not be read.</p>}

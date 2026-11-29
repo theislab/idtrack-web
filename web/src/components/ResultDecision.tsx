@@ -90,7 +90,7 @@ function DecisionText({ decision, context }: { decision: Decision; context: IdCo
                   <Prose text={criterion.meaning} />
                 </span>
               ) : (
-                <span className="term__meaning decision__meaning muted">The api gives no text for this criterion.</span>
+                <span className="term__meaning decision__meaning muted">The API gives no text for this criterion.</span>
               )}
               {criterion.fields.length ? (
                 <span className="decision__rule">{criterion.fields.map(firstWords).join("; ")}.</span>
@@ -620,7 +620,7 @@ function NoDecision({ result }: { result: ConversionResult }) {
   if (result.candidates.length === 1)
     return <p className="decision-none">One candidate was reached: nothing was compared.</p>;
   if (bests.length !== result.candidates.length)
-    return <p className="decision-none">The api names no deciding criterion for this answer.</p>;
+    return <p className="decision-none">The API names no deciding criterion for this answer.</p>;
   const entries = new Set(bests.map((c) => c.entry_gene));
   const criteria = (vocabulary.criteria.length ? vocabulary.criteria : RECORD).map((c) => c.code);
   const successor = criteria.filter((c) => SUCCESSOR_CRITERIA.includes(c));

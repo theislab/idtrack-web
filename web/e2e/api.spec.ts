@@ -78,7 +78,7 @@ test("the load monitor without an answer of /status says so, and never shows a v
   await trigger.click();
   const panel = page.getByRole("dialog", { name: "Server load" });
   await expect(panel).toContainText("This page gets no answer from /status.");
-  await expect(panel).toContainText("The api cannot be reached.");
+  await expect(panel).toContainText("The API cannot be reached.");
   await expect(panel).not.toContainText("GiB");
   await expectAccessible(page);
   await plainShot(page, info, "41-load-unreachable", false);

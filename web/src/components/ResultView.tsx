@@ -417,7 +417,7 @@ export const ResultView = memo(function ResultView({
       />
       {model.problems.length ? (
         <div className="notice notice--danger" role="alert">
-          <p className="notice__title">The path the api sent is not consistent</p>
+          <p className="notice__title">The path the API sent is not consistent</p>
           <ul>
             {model.problems.map((p) => (
               <li key={p}>{p}</li>

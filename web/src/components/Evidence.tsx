@@ -99,7 +99,7 @@ export function EvidenceCard({ mark, links }: { mark: EvidenceMark; links: Evide
           </span>
         ) : null}
         <span className="evidence__card-code">
-          <span className="evidence__card-source">Read from the api&apos;s answer:</span>{" "}
+          <span className="evidence__card-source">Read from the API&apos;s answer:</span>{" "}
           <span className="mono">{mark.code}</span>
         </span>
       </details>

@@ -334,7 +334,7 @@ function Actions({
                 close();
               }}
             >
-              Save the answer<span className="answer__more-note">the api&apos;s answer as sent, JSON</span>
+              Save the answer<span className="answer__more-note">the API&apos;s answer as sent, JSON</span>
             </button>
             <button
               type="button"
@@ -348,7 +348,7 @@ function Actions({
             </button>
             {apiUrl ? (
               <a className="answer__more-item" href={apiUrl} target="_blank" rel="noreferrer">
-                The api&apos;s answer ↗<span className="answer__more-note">its request, in a new tab</span>
+                The API&apos;s answer ↗<span className="answer__more-note">its request, in a new tab</span>
               </a>
             ) : null}
           </div>

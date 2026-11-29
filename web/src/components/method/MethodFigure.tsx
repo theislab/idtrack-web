@@ -29,7 +29,7 @@ import { pathBridges } from "../../lib/method/stageFigure";
 import "../../styles/evidence.css";
 
 function Meaning({ text }: { text: string | null | undefined }) {
-  if (!text) return <span className="muted">The api gives no meaning for this code.</span>;
+  if (!text) return <span className="muted">The API gives no meaning for this code.</span>;
   return <Prose text={text} />;
 }
 
@@ -112,7 +112,7 @@ function Glossary({ lists, children }: { lists: [string, number][]; children: Re
       {children}
       <p className="method-source">
         Meanings: <span className="mono">GET /api/v1/vocabulary</span> (IDTrack&apos;s own tables; the statuses in the
-        api&apos;s words, marked by it as such), and IDTrack&apos;s documentation,{" "}
+        API&apos;s words, marked by it as such), and IDTrack&apos;s documentation,{" "}
         <a href={docsPage("concepts.html")}>How IDTrack Answers</a> and{" "}
         <a href={docsPage("reading.html")}>How an Identifier Is Read</a>.
       </p>
@@ -538,7 +538,7 @@ function VocabularyFailure() {
   if (v.state !== "failed") return null;
   return (
     <p className="notice" role="status">
-      The api&apos;s vocabulary could not be read: the codes below are shown without their meanings.
+      The API&apos;s vocabulary could not be read: the codes below are shown without their meanings.
     </p>
   );
 }

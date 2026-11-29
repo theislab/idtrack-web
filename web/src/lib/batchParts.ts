@@ -128,7 +128,7 @@ export async function tsvInParts(
       const cells = line.split("\t");
       const id = part[Number(cells[0])];
       const at = id === undefined ? -1 : (place.get(id) ?? -1);
-      if (at < 0) throw new Error(`A row of the api's TSV names no identifier of its request: ${line.slice(0, 80)}`);
+      if (at < 0) throw new Error(`A row of the API's TSV names no identifier of its request: ${line.slice(0, 80)}`);
       rows.push({ at, order: rows.length, cells: [String(at), ...cells.slice(1)] });
     }
   }

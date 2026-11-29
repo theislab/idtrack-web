@@ -151,7 +151,7 @@ export function ErrorPanel({
               )}
             </p>
             <details className="notice__message-details">
-              <summary>The api&apos;s message</summary>
+              <summary>The API&apos;s message</summary>
               <p className="notice__prose">
                 <Prose text={body.message} />
               </p>
@@ -193,7 +193,7 @@ export function ErrorPanel({
       <Heading className="notice__title">An answer the page cannot read</Heading>
       <p className="notice__prose">
         {context ? `${context}: ` : ""}
-        {error.message} This is a fault: the api answered something its document does not describe. Try again; if it
+        {error.message} This is a fault: the API answered something its document does not describe. Try again; if it
         persists, report it
         {error instanceof UnexpectedAnswerError && error.requestId ? (
           <>

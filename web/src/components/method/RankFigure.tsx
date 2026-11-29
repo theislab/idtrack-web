@@ -27,7 +27,7 @@ export function RankFigure({ result }: { result: ConversionResult }) {
   const vocabulary = useVocabulary();
   const decision = useMemo(() => buildModel(result).decision, [result]);
   if (!decision || !vocabulary.criteria.length) {
-    return <p className="muted">The api&apos;s answer or vocabulary gives no decision to draw.</p>;
+    return <p className="muted">The API&apos;s answer or vocabulary gives no decision to draw.</p>;
   }
   const at = vocabulary.criteria.findIndex((c) => c.code === decision.key);
   const deciding = vocabulary.criteria.find((c) => c.code === decision.key);

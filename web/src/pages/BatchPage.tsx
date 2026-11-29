@@ -846,7 +846,7 @@ function ListField({
         <p className="batch-form__once">
           More identifiers than one request takes (<Mono>{groupedInteger(limits.batch_max)}</Mono>), but only{" "}
           <Mono>{groupedInteger(distinct)}</Mono> different ones: each is sent once, and its answer is drawn at every
-          place of the list where it stands (the api answers a repeated identifier alike at each place).
+          place of the list where it stands (the API answers a repeated identifier alike at each place).
         </p>
       ) : null}
       <TableChoiceNote table={table} choice={choice} choose={choose} />

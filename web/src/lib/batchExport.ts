@@ -385,7 +385,7 @@ export function tableNotes(
     ...[...kinds].map(([k, meaning]) => `  ${k}: ${meaning ?? "(the API gives no text for this code)"}`),
     ...(dated
       ? [
-          `  ${DATE_CODE} (${DATE_WORDS}): the page's own judgement, not the api's: an identifier not found whose text has the form of a date a spreadsheet makes of a cell (1-Mar, Sep-2, 2023-09-02), as a symbol such as MARCH1 or SEPT2 becomes once opened in a spreadsheet; the form alone is judged and no symbol is guessed back: convert the column as its source wrote it`,
+          `  ${DATE_CODE} (${DATE_WORDS}): the page's own judgement, not the API's: an identifier not found whose text has the form of a date a spreadsheet makes of a cell (1-Mar, Sep-2, 2023-09-02), as a symbol such as MARCH1 or SEPT2 becomes once opened in a spreadsheet; the form alone is judged and no symbol is guessed back: convert the column as its source wrote it`,
         ]
       : []),
     `a cell that begins with = + - @ and is no number is written after an apostrophe, so that a spreadsheet shows it as text`,

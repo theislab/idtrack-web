@@ -40,7 +40,8 @@ export const PAGE_META: Record<string, PageMeta> = {
     description: "Convert a list of gene identifiers at once, with every answer, its evidence and a table to export.",
   },
   "/names": {
-    description: "Every gene a name or a symbol has been attached to, release by release, and every name a gene has had.",
+    description:
+      "Every gene a name or a symbol has been attached to, release by release, and every name a gene has had.",
   },
   "/organisms": {
     description:

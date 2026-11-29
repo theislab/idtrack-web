@@ -323,7 +323,7 @@ function PeerList({
   );
   if (answer.state === "loading" || answer.state === "idle") return <span className="steps__peers muted">asking…</span>;
   if (answer.state === "failed")
-    return <span className="steps__peers muted">The api did not answer ({answer.error.message}).</span>;
+    return <span className="steps__peers muted">The API did not answer ({answer.error.message}).</span>;
   const others = answer.answer.data.candidates.filter((c) => c.gene !== label(ask.self));
   return (
     <span className="steps__peers">
@@ -339,7 +339,7 @@ function PeerList({
         : "none named"}
       <span className="steps__peers-source muted">
         {" "}
-        (the api&apos;s conversion of {label(ask.id)} from release {ask.from} to {ask.to}, without bridges)
+        (the API&apos;s conversion of {label(ask.id)} from release {ask.from} to {ask.to}, without bridges)
       </span>
     </span>
   );

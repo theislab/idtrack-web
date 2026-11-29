@@ -318,7 +318,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
                 trigger={short}
               >
                 <p className="mono">{score}</p>
-                <p className="small muted">The candidate&apos;s score as the api gives it.</p>
+                <p className="small muted">The candidate&apos;s score as the API gives it.</p>
               </HoverCard>
             )}
           </>

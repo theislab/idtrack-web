@@ -265,9 +265,7 @@ test("on a phone a document's sections are one folded line, and a table is read 
 test("the accessibility statement's tests are one line, opening to what each way checks", async ({ page }) => {
   await page.goto("/accessibility");
   const fold = page.locator("#tested").locator("xpath=..").locator("details");
-  await expect(fold.locator("summary")).toHaveText(
-    "Automatically, by keyboard, at every size, and by people",
-  );
+  await expect(fold.locator("summary")).toHaveText("Automatically, by keyboard, at every size, and by people");
   await expect(page.getByText(/axe-core/)).toBeHidden();
   await fold.locator("summary").click();
   await expect(page.getByText(/axe-core/)).toBeVisible();

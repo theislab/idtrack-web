@@ -892,7 +892,7 @@ function useCounts(
             Converted answers decided by the criterion <em>score</em> (<Mono>decided_by</Mono>) whose runner-up is
             another gene: the two are equal in every criterion before it, and the gene with the higher product of
             Ensembl&rsquo;s mapping scores along its path is the answer. The column <em>Decided by</em> gives both
-            scores, exactly as the api sends them; for a count matrix, keeping both genes may be wiser where they are
+            scores, exactly as the API sends them; for a count matrix, keeping both genes may be wiser where they are
             close.
           </>
         ),
@@ -1117,13 +1117,13 @@ function Summary({
                     {statusTitle(status)}
                   </dt>
                   <dd>
-                    <Prose text={vocabulary.statuses.get(status) ?? "The api gives no text for this status."} />
+                    <Prose text={vocabulary.statuses.get(status) ?? "The API gives no text for this status."} />
                   </dd>
                 </div>
               ))}
             </dl>
             <p className="batch-key__source">
-              The meanings are the api&rsquo;s (<Mono>GET /api/v1/vocabulary</Mono>).
+              The meanings are the API&rsquo;s (<Mono>GET /api/v1/vocabulary</Mono>).
             </p>
           </HoverCard>
         </figcaption>
@@ -3630,7 +3630,7 @@ function Downloads({
         <ul className="files">
           <li className="file">
             <div className="file__head">
-              <span className="file__name">The api&rsquo;s JSON</span>
+              <span className="file__name">The API&rsquo;s JSON</span>
               <span className="file__kind">the answer, byte for byte</span>
             </div>
             <FilePreview
@@ -3666,11 +3666,11 @@ function Downloads({
           </li>
           <li className="file">
             <div className="file__head">
-              <span className="file__name">The api&rsquo;s TSV</span>
+              <span className="file__name">The API&rsquo;s TSV</span>
               <span className="file__kind">one row per candidate</span>
             </div>
             <p className="file__about">
-              Every field of each result, one row per candidate (<Mono>input_index</Mono> counts from 0), as the api
+              Every field of each result, one row per candidate (<Mono>input_index</Mono> counts from 0), as the API
               writes its table:{" "}
               {answer.parts ? (
                 <>
@@ -3711,7 +3711,7 @@ function Downloads({
             </div>
             <FilePreview text={preview.provenance} lines={4} label="The first lines of the provenance" />
             <p className="file__facts">
-              The server, IDTrack&rsquo;s and the api&rsquo;s versions, the graph&rsquo;s content digest, the request as
+              The server, IDTrack&rsquo;s and the API&rsquo;s versions, the graph&rsquo;s content digest, the request as
               sent and as answered (target <Mono>{resolvedTo}</Mono>), and every other request the table holds answers
               of.
             </p>

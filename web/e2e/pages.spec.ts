@@ -39,7 +39,7 @@ test("a batch: results in order with each status, exported as the api returned t
   await expect(page.getByRole("dialog", { name: "Download and cite" })).toBeVisible();
   await page.getByRole("button", { name: /^For programs and provenance/ }).click();
   const downloadJson = page.waitForEvent("download");
-  await page.getByRole("button", { name: /api.s JSON$/ }).click();
+  await page.getByRole("button", { name: /API.s JSON$/ }).click();
   const savedJson = readFileSync(await (await downloadJson).path(), "utf8");
   expect(savedJson).toBe(await json.text());
 
@@ -48,7 +48,7 @@ test("a batch: results in order with each status, exported as the api returned t
     data: { ...body, explain: false },
   });
   const downloadTsv = page.waitForEvent("download");
-  await page.getByRole("button", { name: /api.s TSV$/ }).click();
+  await page.getByRole("button", { name: /API.s TSV$/ }).click();
   const savedTsv = readFileSync(await (await downloadTsv).path(), "utf8");
   expect(savedTsv).toBe(await tsv.text());
   // The table of one row per identifier: its provenance first (the graph's digest, the versions, the request), then
