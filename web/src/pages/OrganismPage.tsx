@@ -27,7 +27,6 @@ import { loadLineageLayout } from "../lib/hero/lineageLoad";
 import { FactsStrip } from "../components/explore/FactsStrip";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Plate } from "../components/figure/Plate";
-import type { LegendEntry } from "../components/figure/Legend";
 import {
   caseMarks,
   fansCounted,
@@ -517,29 +516,6 @@ function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
     </>
   );
 }
-
-/** The key of the strip: its lines, the assemblies behind them and where one changes (the marks it draws). */
-const STRIP_KEY: LegendEntry[] = [
-  { key: "line", glyph: "gene-thin", text: "A gene id, over the releases at which a version of it is active" },
-  {
-    key: "band",
-    swatch: (
-      <svg className="fig-swatch" width={30} height={16} viewBox="0 0 30 16" aria-hidden="true">
-        <rect x={1} y={1} width={28} height={14} className="fig-band fig-band--b" />
-      </svg>
-    ),
-    text: "An assembly, over the releases it serves",
-  },
-  {
-    key: "change",
-    swatch: (
-      <svg className="fig-swatch" width={30} height={16} viewBox="0 0 30 16" aria-hidden="true">
-        <line x1={15} x2={15} y1={1} y2={15} className="fig-band__edge" />
-      </svg>
-    ),
-    text: "The release at which the assembly changes",
-  },
-];
 
 export function OrganismPage() {
   const { organisms, version, status } = useOrganisms();
@@ -1083,7 +1059,6 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
               </>
             }
             request={`GET /api/v1/organisms/${d.organism}/lineages?limit=${String(STRIP_LIMIT)}`}
-            legend={STRIP_KEY}
             more={
               <>
                 A line is a gene id over the releases at which a version of it is active; behind the lines, each
