@@ -136,7 +136,11 @@ async function depthFaults(page: Page): Promise<string[]> {
       (t) => `tabs inside tabs: ${t.getAttribute("aria-label") ?? t.textContent.slice(0, 40)}`,
     ),
   );
-  const openers = page.locator('main button[aria-expanded="false"]:not([role="tab"]):visible, main summary:visible');
+  // A figure's Key is its own control, allowed wherever its figure stands (keyFaults reads it); a press on it changes
+  // its aria-expanded, so a locator that named it by "false" would name nothing after its press.
+  const openers = page.locator(
+    'main button[aria-expanded="false"]:not([role="tab"]):not(.plate__key):visible, main summary:visible',
+  );
   const n = Math.min(await openers.count(), 30);
   for (let i = 0; i < n; i++) {
     const opener = openers.nth(i);

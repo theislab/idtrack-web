@@ -3,7 +3,7 @@
 // representatives, register and tax number, the person responsible for the content per § 18 (2) MStV, every fact as
 // Helmholtz Munich's own legal notice states it (lib/site/facts.ts); then where IDTrack is made, where questions go,
 // and on which terms the answers are given (after the disclaimer of Helmholtz Munich's own notice).
-import { Address, Doc, DocHead, Facts, Section, type DocSection } from "../../components/site/Doc";
+import { Address, Doc, DocHead, Facts, Section, type DocSection, DocLink } from "../../components/site/Doc";
 import { Link } from "../../components/ui";
 import { CONTACT, MAKER, PROVIDER, REPRESENTATIVES, RESPONSIBLE, SOURCES } from "../../lib/site/facts";
 import { UPDATED } from "../../lib/site/dates";
@@ -53,9 +53,9 @@ function English() {
             ["Email", PROVIDER.email],
             [
               "Website",
-              <a key="website" href={PROVIDER.website}>
+              <DocLink key="website" href={PROVIDER.website}>
                 www.helmholtz-munich.de
-              </a>,
+              </DocLink>,
             ],
           ]}
         />
@@ -94,9 +94,10 @@ function English() {
       <Section section={EN.questions}>
         <p>
           Questions about this site, corrections and reports of faults go to the issues of its repository,{" "}
-          <a href={CONTACT.site}>github.com/theislab/idtrack-web/issues</a>; questions about IDTrack itself to{" "}
-          <a href={CONTACT.idtrack}>github.com/theislab/idtrack/issues</a>. A security problem is reported privately,
-          through the repository&apos;s <a href={CONTACT.security}>security advisories</a>.
+          <DocLink href={CONTACT.site}>github.com/theislab/idtrack-web/issues</DocLink>; questions about IDTrack itself
+          to <DocLink href={CONTACT.idtrack}>github.com/theislab/idtrack/issues</DocLink>. A security problem is
+          reported privately, through the repository&apos;s{" "}
+          <DocLink href={CONTACT.security}>security advisories</DocLink>.
         </p>
       </Section>
       <Section section={EN.disputes}>
@@ -125,8 +126,8 @@ function English() {
           <Link to="/privacy">privacy</Link> page.
         </p>
         <p className="doc__meta">
-          Every fact of this notice is as Helmholtz Munich&apos;s own <a href={SOURCES.legalNotice}>legal notice</a>{" "}
-          states it, read on the day of the update above.
+          Every fact of this notice is as Helmholtz Munich&apos;s own{" "}
+          <DocLink href={SOURCES.legalNotice}>legal notice</DocLink> states it, read on the day of the update above.
         </p>
       </Section>
     </Doc>
@@ -181,9 +182,9 @@ function German() {
             ["E-Mail", PROVIDER.email],
             [
               "Website",
-              <a key="website" href={PROVIDER.website}>
+              <DocLink key="website" href={PROVIDER.website}>
                 www.helmholtz-munich.de
-              </a>,
+              </DocLink>,
             ],
           ]}
         />
@@ -215,9 +216,9 @@ function German() {
       <Section section={DE.questions}>
         <p>
           Fragen zu dieser Website, Korrekturen und Fehlermeldungen richten Sie bitte an die Issues ihres Repositorys,{" "}
-          <a href={CONTACT.site}>github.com/theislab/idtrack-web/issues</a>; Fragen zu IDTrack selbst an{" "}
-          <a href={CONTACT.idtrack}>github.com/theislab/idtrack/issues</a>. Sicherheitsprobleme melden Sie bitte
-          vertraulich über die <a href={CONTACT.security}>Security Advisories</a> des Repositorys.
+          <DocLink href={CONTACT.site}>github.com/theislab/idtrack-web/issues</DocLink>; Fragen zu IDTrack selbst an{" "}
+          <DocLink href={CONTACT.idtrack}>github.com/theislab/idtrack/issues</DocLink>. Sicherheitsprobleme melden Sie
+          bitte vertraulich über die <DocLink href={CONTACT.security}>Security Advisories</DocLink> des Repositorys.
         </p>
       </Section>
       <Section section={DE.disputes}>
@@ -248,8 +249,8 @@ function German() {
           der <Link to="/privacy/de">Datenschutzerklärung</Link>.
         </p>
         <p className="doc__meta">
-          Alle Angaben dieses Impressums entsprechen dem <a href={SOURCES.impressum}>Impressum</a> von Helmholtz Munich,
-          gelesen am oben genannten Stand.
+          Alle Angaben dieses Impressums entsprechen dem <DocLink href={SOURCES.impressum}>Impressum</DocLink> von
+          Helmholtz Munich, gelesen am oben genannten Stand.
         </p>
       </Section>
     </Doc>

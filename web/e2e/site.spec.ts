@@ -410,7 +410,8 @@ test("the 404's thread is drawn at its box's size at every pixel density, once, 
     expect(boxes.rule?.[1] ?? -1).toBeCloseTo(0, 0);
     // A change of width resizes the canvas in place: no canvas is made again.
     const made = await page.evaluate(() => (window as unknown as { canvases: number }).canvases);
-    for (const w of [width - 120, width - 240]) {
+    // Narrower windows, down to the site's narrowest (320 px).
+    for (const w of width >= 641 ? [width - 120, width - 240] : [360, 320]) {
       await page.setViewportSize({ width: w, height: 900 });
       await page.waitForTimeout(300);
     }

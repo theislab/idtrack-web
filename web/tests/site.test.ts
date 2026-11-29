@@ -113,31 +113,29 @@ describe("the thread that ends on the page of an address that leads nowhere", ()
     expect(drawOrder([], 4)).toEqual([]);
   });
 
-  it("is drawn with its family and the nearest ids that run on, in the answer's order, families and edges kept", () => {
+  it("is drawn among the nearest ids that are active at its last release and run on to the graph's last", () => {
     const thread = endedThreads(body)[0];
     if (!thread) throw new Error("no thread");
-    // Room for all: its family whole and every id that runs on; B and F, which end too, are left out.
+    expect(thread.id).toBe("D");
+    // D ends at 14: A and C are active then and run on to 15; B, E and F end before, with it or are not active at 14.
     const all = roundThread(body, thread, 40);
-    expect(all.body.ids).toEqual(["A", "C", "D", "E"]);
+    expect(all.body.ids).toEqual(["A", "C", "D"]);
     expect(all.index).toBe(2);
+    expect(all.body.active).toEqual([body.active[0], body.active[2], body.active[3]]);
+    expect(all.body.versions).toEqual([[12], [13], [11]]);
     expect(all.body.family_starts).toEqual([0, 1]);
-    expect(all.body.edges).toEqual([
-      [1, 2, 11, 12],
-      [3, 1, 11, 12],
-    ]);
-    const two = roundThread(body, thread, 2);
-    expect(two.body.ids).toEqual(["C", "D", "E"]);
-    expect(two.body.active).toEqual([body.active[2], body.active[3], body.active[4]]);
-    expect(two.body.versions).toEqual([[13], [11], []]);
     // Only the edges between ids kept, renumbered.
-    expect(two.body.edges).toEqual([
-      [0, 1, 11, 12],
-      [2, 0, 11, 12],
-    ]);
-    expect(two.body.family_starts).toEqual([0]);
-    // Beyond its family, the nearest ids that run to the last release: A, not B (nearer, but it ends at 12).
-    const three = roundThread({ ...body, ids: ["A", "B", "C", "D", "E", "F"] }, thread, 3);
-    expect(three.body.ids).toEqual(["A", "C", "D", "E"]);
+    expect(all.body.edges).toEqual([[1, 2, 11, 12]]);
+    // The nearest first where there is room for fewer: C (one place away) before A (three).
+    expect(roundThread(body, thread, 1).body.ids).toEqual(["C", "D"]);
+    // An id that runs through fewer than three releases is a dash, not a thread: G (14 to 15) is left out.
+    const withG = {
+      ...body,
+      ids: [...body.ids, "G"],
+      active: [...body.active, [[14, 15]]],
+      versions: [...body.versions, []],
+    };
+    expect(roundThread(withG, thread, 40).body.ids).toEqual(["A", "C", "D"]);
   });
 });
 

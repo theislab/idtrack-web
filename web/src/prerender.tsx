@@ -145,8 +145,14 @@ export const FRAMES: Record<string, Frame> = {
     meta: "/accessibility/de",
   },
   // An address that is no page: the page as it stands before the graph's lineages are read (the figure of an ended
-  // line), the address as typed written in by the server, which fills the path's slot (frontend.py, PATH_SLOT).
-  none: { address: "/_", modules: [], body: () => <NotFound path={PATH_SLOT} />, meta: "none" },
+  // line), the address as typed written in by the server, which fills the path's slot (frontend.py, PATH_SLOT); with its
+  // own stylesheet, so the figure and the row of links stand as the page draws them before its code has run.
+  none: {
+    address: "/_",
+    modules: ["src/components/NotFound.tsx"],
+    body: () => <NotFound path={PATH_SLOT} />,
+    meta: "none",
+  },
 };
 
 /** The stand-in for a measurement id's stream in a frame of a counting server, which the server replaces by its own

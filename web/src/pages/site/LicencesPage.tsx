@@ -2,7 +2,7 @@
 // software the browser receives (generated from the production bundle: src/generated/licences.json) and the data
 // IDTrack's graphs hold (its documentation's sources, each with its terms as it states them) may be reused; and how
 // to cite IDTrack (its documentation's citation).
-import { Doc, DocHead, Section, Wide, type DocSection } from "../../components/site/Doc";
+import { Doc, DocHead, Section, Wide, type DocSection, DocLink } from "../../components/site/Doc";
 import { UPDATED, writtenDate } from "../../lib/site/dates";
 import { CopyButton, Disclosure, Link, Mono, Prose } from "../../components/ui";
 import docs from "../../generated/idtrack_docs.json" with { type: "json" };
@@ -55,18 +55,18 @@ export function LicencesPage() {
       <Section section={SECTIONS.code}>
         <p>
           The web app&apos;s code (the API, the pages and their tests, the deployment) is published under the BSD
-          3-Clause License, in its repository <a href={SITE_SOURCE}>github.com/theislab/idtrack-web</a>; the binding
-          text is the repository&apos;s <a href={`${SITE_SOURCE}/blob/main/LICENSE`}>LICENSE</a>. Copyright © 2025,
-          Theis Lab.
+          3-Clause License, in its repository <DocLink href={SITE_SOURCE}>github.com/theislab/idtrack-web</DocLink>; the
+          binding text is the repository&apos;s <DocLink href={`${SITE_SOURCE}/blob/main/LICENSE`}>LICENSE</DocLink>.
+          Copyright © 2025, Theis Lab.
         </p>
       </Section>
 
       <Section section={SECTIONS.idtrack}>
         <p>
           IDTrack, the Python package that computes every answer of this site, is published under the BSD 3-Clause
-          License as well (<a href={`${IDTRACK_SOURCE}/blob/main/LICENSE`}>its LICENSE</a>; source on{" "}
-          <a href={IDTRACK_SOURCE}>GitHub</a>, package on <a href={IDTRACK_PACKAGE}>PyPI</a>). Copyright © 2025, Theis
-          Lab.
+          License as well (<DocLink href={`${IDTRACK_SOURCE}/blob/main/LICENSE`}>its LICENSE</DocLink>; source on{" "}
+          <DocLink href={IDTRACK_SOURCE}>GitHub</DocLink>, package on <DocLink href={IDTRACK_PACKAGE}>PyPI</DocLink>).
+          Copyright © 2025, Theis Lab.
         </p>
       </Section>
 
@@ -92,9 +92,9 @@ export function LicencesPage() {
         <ul>
           {fonts.map((f) => (
             <li key={f.name}>
-              <a href={f.url}>{f.family}</a>
+              <DocLink href={f.url}>{f.family}</DocLink>
               {f.copyright ? ` (${f.copyright.split(" (")[0] ?? ""})` : ""}: {f.license},{" "}
-              <a href={f.text}>licence text</a>.
+              <DocLink href={f.text}>licence text</DocLink>.
             </li>
           ))}
         </ul>
@@ -123,13 +123,13 @@ export function LicencesPage() {
                 {software.map((p) => (
                   <tr key={p.name}>
                     <th scope="row">
-                      <a href={p.url}>{p.name}</a>
+                      <DocLink href={p.url}>{p.name}</DocLink>
                     </th>
                     <td>
                       <Mono>{p.version}</Mono>
                     </td>
                     <td>
-                      <a href={p.text}>{p.license}</a>
+                      <DocLink href={p.text}>{p.license}</DocLink>
                     </td>
                     <td>
                       {p.copyright
@@ -149,9 +149,9 @@ export function LicencesPage() {
       <Section section={SECTIONS.data}>
         <p>
           IDTrack&apos;s graphs are built from Ensembl&apos;s releases and the external databases Ensembl
-          cross-references (<a href={docs.sources.source}>IDTrack&apos;s data sources</a>). Facts such as which id
-          followed which, or which symbol names a gene, are reused under the terms of their source, as each states them
-          (read on {writtenDate(TERMS_READ, "en")}):
+          cross-references (<DocLink href={docs.sources.source}>IDTrack&apos;s data sources</DocLink>). Facts such as
+          which id followed which, or which symbol names a gene, are reused under the terms of their source, as each
+          states them (read on {writtenDate(TERMS_READ, "en")}):
         </p>
         <Wide label="The sources of the graphs' data and their terms">
           <table className="table doc__table">
@@ -170,7 +170,7 @@ export function LicencesPage() {
                     {g.members.map((m, i) => (
                       <span key={m.name}>
                         {i > 0 ? <span aria-hidden="true"> · </span> : null}
-                        {m.url ? <a href={m.url}>{m.name}</a> : m.name}
+                        {m.url ? <DocLink href={m.url}>{m.name}</DocLink> : m.name}
                       </span>
                     ))}
                   </th>
@@ -181,7 +181,8 @@ export function LicencesPage() {
                         m.terms ? (
                           <li key={m.name}>
                             {g.members.length > 1 ? <>{m.name}, </> : null}
-                            <strong>{m.terms.rule}</strong>: “{m.terms.quote}” (<a href={m.terms.url}>its terms</a>)
+                            <strong>{m.terms.rule}</strong>: “{m.terms.quote}” (
+                            <DocLink href={m.terms.url}>its terms</DocLink>)
                           </li>
                         ) : null,
                       )}

@@ -20,13 +20,21 @@ import { reducedMotion } from "../lib/motion";
 import { useOrganisms } from "../lib/organisms";
 import { organismName } from "../lib/organismNames";
 import { href, useLocation } from "../lib/router";
-import { drawOrder, endedThreads, ENDED_LIMIT, roundThread, type EndedThread } from "../lib/site/endedThread";
+import {
+  drawOrder,
+  endedThreads,
+  ENDED_LIMIT,
+  ROUND_PHONE,
+  roundThread,
+  type EndedThread,
+} from "../lib/site/endedThread";
+import { usePhone } from "../lib/usePhone";
 import { MOTIF_ENDED as E, MOTIF_LINES, MOTIF_VIEW } from "../lib/site/motif";
 import { useRequest } from "../lib/useRequest";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { ReleaseTicks } from "./figure/axis";
 import { ruleSpan } from "./figure/gutter";
-import type { LegendEntry } from "./figure/Legend";
+import type { LegendEntry } from "./figure/legendEntries";
 import { Plate } from "./figure/Plate";
 import { releaseScale } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
@@ -111,6 +119,7 @@ function useEndedThread(): Ended | null {
   const { current } = useOrganisms();
   const organism = current?.organism ?? null;
   const [visit] = useState(nextVisit);
+  const phone = usePhone();
   const lineages = useRequest(
     organism === null ? null : `lineages|${organism}|${String(ENDED_LIMIT)}`,
     (signal, fresh) => api.lineages(organism ?? "", ENDED_LIMIT, { signal, fresh }),
@@ -134,9 +143,9 @@ function useEndedThread(): Ended | null {
   const thread = checked.state === "done" ? checked.answer.data : null;
   return useMemo(() => {
     if (!body || !thread) return null;
-    const round = roundThread(body, thread);
+    const round = roundThread(body, thread, phone ? ROUND_PHONE : undefined);
     return { organism: body.organism, thread, layout: layoutLineages(round.body), index: round.index };
-  }, [body, thread]);
+  }, [body, thread, phone]);
 }
 
 /** The Key's two marks, as the strip draws them: the thread that ends (3 px of ink, its cap at its last release) and a
@@ -150,6 +159,7 @@ const KEY: LegendEntry[] = [
         <line className="notfound__end" x1={22} x2={22} y1={2.5} y2={13.5} />
       </svg>
     ),
+    lights: "ended",
     text: "The id that ends, through its active releases to its last, with no successor",
   },
   {
@@ -313,7 +323,15 @@ function EndedFigure({ ended }: { ended: Ended }) {
         ) : null}
         <div ref={host} className={`notfound__strip${phone ? " notfound__strip--small" : ""}`}>
           <svg className="notfound__marks" width={width} height={h} aria-hidden="true" focusable="false">
-            <line ref={cap} className="notfound__end" x1={end.x} x2={end.x} y1={end.y - 5.5} y2={end.y + 5.5} />
+            <line
+              ref={cap}
+              className="notfound__end"
+              data-glyph="ended"
+              x1={end.x}
+              x2={end.x}
+              y1={end.y - 5.5}
+              y2={end.y + 5.5}
+            />
           </svg>
           {phone ? null : (
             <p className="notfound__lane notfound__lane--gutter" style={{ top: labelTop, width: gutter - 24 }}>

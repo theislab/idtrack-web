@@ -94,6 +94,14 @@
   text-decoration: none;
 }
 
+/* The section in view is marked, as a navigation row marks the page in view. */
+.doc__contents a[aria-current="location"] {
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+
 @media (hover: hover) {
   .doc__contents a:hover {
     color: var(--ink-1);
@@ -301,35 +309,6 @@
     padding: 0;
     border: 0;
   }
-}
-
-/* A document's folds (its sections' list on a phone, the accessibility statement's tests, the licences' software)
-   begin with the site's chevron, pointing down while open, as every fold of the site does, never with the browser's
-   own marker. */
-.doc summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  list-style: none;
-}
-
-.doc summary::-webkit-details-marker {
-  display: none;
-}
-
-.doc summary::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-right: 1.5px solid var(--ink-3);
-  border-bottom: 1.5px solid var(--ink-3);
-  transform: rotate(-45deg);
-  transition: transform var(--dur-2) var(--ease-out);
-}
-
-.doc details[open] > summary::before {
-  transform: rotate(45deg);
 }
 
 /* A fold of a document (the accessibility statement's tests): one line under a hairline, its text below it. */

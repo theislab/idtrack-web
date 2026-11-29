@@ -1,18 +1,18 @@
 {
   "legal": {
     "updated": "2026-11-29",
-    "sha256": "8b0b7ec980f6192a7826e2d4915242ee524b5ee3dc14c3b8cc8185a1cfd38627"
+    "sha256": "0099d5ea7574d9a76b6cfcb42bb0637ff1b2ae50f490f3a4ed5a4ac0e2e8b37a"
   },
   "privacy": {
     "updated": "2026-11-29",
-    "sha256": "f56afbcbfce93d23b13b67f9e93288e03e4de973a62b1e401887d41868e51ec9"
+    "sha256": "bb99e5ee53767c9ab1def355552bcc58d6ac575e86dc8b939ea8a3a61a6025f7"
   },
   "licences": {
     "updated": "2026-11-29",
-    "sha256": "74f37b722eb9aeec10610c775bac62dfc463ae52d658c24ae0f60ef964df9ee4"
+    "sha256": "4cfb84d894391e7a76cf137f8469d384f21677723e865d9f702b289f7fab2873"
   },
   "accessibility": {
     "updated": "2026-11-29",
-    "sha256": "711d4ef1925a8968cefeb1edab7aa98515ad0ffea545595d56f0fcba1e1db5d0"
+    "sha256": "2348bb08cc76ba46b511ac8402e0b550324653a781b5c6802eec8b4529e1d32b"
   }
 }

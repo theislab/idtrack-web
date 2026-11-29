@@ -27,12 +27,13 @@ import { Button, Link } from "../ui";
 let focusWhenShown = false;
 
 /** The bar's words in each language of the site's pages: the question in full (a wide window adds what is sent), and
- *  in fewer words on a phone. */
+ *  on a phone in fewer words, which name the service asked about and keep the way to the details, in two lines beside
+ *  the two buttons. */
 const WORDS = {
   en: {
     region: "Counting visits",
     wide: "May IDTrack count",
-    narrow: "Count",
+    narrow: "Count this visit with Google Analytics?",
     rest: "this visit with Google Analytics?",
     more: "Of each page only its path and name are sent, never what you convert.",
     details: "/privacy#statistics",
@@ -43,7 +44,7 @@ const WORDS = {
   de: {
     region: "Besuche zählen",
     wide: "Darf IDTrack diesen Besuch",
-    narrow: "Diesen Besuch",
+    narrow: "Google Analytics zulassen?",
     rest: "mit Google Analytics zählen?",
     more: "Von jeder Seite werden nur Pfad und Name gesendet, nie, was Sie umwandeln.",
     details: "/privacy/de#statistik",
@@ -120,8 +121,10 @@ export function Consent() {
     <section ref={bar} lang={lang} className="consent" aria-label={words.region}>
       <div className="consent__inner">
         <p className="consent__text">
-          <span className="consent__wide">{words.wide}</span>
-          <span className="consent__narrow">{words.narrow}</span> {words.rest}
+          <span className="consent__wide">
+            {words.wide} {words.rest}
+          </span>
+          <span className="consent__narrow">{words.narrow}</span>
           <span className="consent__more"> {words.more}</span>{" "}
           <Link to={words.details} className="consent__link">
             Details

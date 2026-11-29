@@ -6,7 +6,8 @@
 // cover's foot on a phone (a native disclosure: it opens
 // without script too). Each page is complete in itself and prints as a document (doc.css, "Print"; the entry loads
 // it, main.tsx).
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { FoldChevron } from "../v2/fold";
 import { writtenDate } from "../../lib/site/dates";
 import { Link } from "../ui";
 
@@ -52,6 +53,31 @@ export function DocHead({
   );
 }
 
+/** The section of a document in view: the last whose heading has passed the top third of the window (none while the
+ *  cover is in view). */
+function useSectionInView(sections: DocSection[]): string | null {
+  const [inView, setInView] = useState<string | null>(null);
+  const ids = sections.map((s) => s.id).join(" ");
+  useEffect(() => {
+    const read = () => {
+      let current: string | null = null;
+      for (const id of ids.split(" ")) {
+        const heading = document.getElementById(id);
+        if (heading && heading.getBoundingClientRect().top <= window.innerHeight / 3) current = id;
+      }
+      setInView(current);
+    };
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    return () => {
+      window.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+    };
+  }, [ids]);
+  return inView;
+}
+
 /** A document: its cover (its head and its summary), its sections (each a `section` whose heading's id is in
  *  `sections`), and the list of them. */
 export function Doc({
@@ -81,11 +107,14 @@ export function Doc({
     };
   }, [lang]);
   const title = lang === "de" ? "Auf dieser Seite" : "On this page";
+  const inView = useSectionInView(sections);
   const list = (
     <ol>
       {sections.map((s) => (
         <li key={s.id}>
-          <a href={`#${s.id}`}>{s.title}</a>
+          <a href={`#${s.id}`} aria-current={s.id === inView ? "location" : undefined}>
+            {s.title}
+          </a>
         </li>
       ))}
     </ol>
@@ -99,7 +128,10 @@ export function Doc({
             a screen the list beside the cover and the text (from 1180 px; a row of links under the cover below). */}
         <nav className="doc__contents doc__contents--narrow" aria-label={title}>
           <details>
-            <summary className="doc__contents-title">{title}</summary>
+            <summary className="doc__contents-title">
+              <FoldChevron />
+              {title}
+            </summary>
             {list}
           </details>
         </nav>
@@ -112,6 +144,17 @@ export function Doc({
       </nav>
       <div className="doc__text">{children}</div>
     </div>
+  );
+}
+
+/** A link of a document's text: one that leaves the site ends in ↗ (web/DESIGN.md, "What a visitor can do"), kept to
+ *  its last word; a link within the site or to a place of the page has none. */
+export function DocLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href}>
+      {children}
+      {/^https?:\/\//.test(href) ? <span aria-hidden="true">{"\u00a0↗"}</span> : null}
+    </a>
   );
 }
 

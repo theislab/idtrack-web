@@ -3,7 +3,7 @@
 // that a barrier is to be reported; then the same in full, what is known not to meet it (lib/site/accessibility.ts,
 // each with its criterion, and what the site does not offer), how it is tested (what the end-to-end suite checks and
 // the reviews: one line that opens to the four ways), how to report a barrier, and the arbitration board.
-import { Doc, DocHead, Section, type DocSection } from "../../components/site/Doc";
+import { Doc, DocHead, Section, type DocSection, DocLink } from "../../components/site/Doc";
 import { Disclosure, Link } from "../../components/ui";
 import { SHORTFALLS, standing } from "../../lib/site/accessibility";
 import { CONTACT, PROVIDER } from "../../lib/site/facts";
@@ -36,7 +36,7 @@ function English() {
         <>
           <p>{words.summary}</p>
           <p>
-            A barrier you meet is a fault: <a href={`#${EN.report.id}`}>report it</a>.
+            A barrier you meet is a fault: <DocLink href={`#${EN.report.id}`}>report it</DocLink>.
           </p>
         </>
       }
@@ -97,7 +97,7 @@ function English() {
       <Section section={EN.report}>
         <p>
           A barrier on the site is a fault. Report it at{" "}
-          <a href={CONTACT.site}>github.com/theislab/idtrack-web/issues</a>, or write to Helmholtz Munich (
+          <DocLink href={CONTACT.site}>github.com/theislab/idtrack-web/issues</DocLink>, or write to Helmholtz Munich (
           {PROVIDER.email}, naming IDTrack&apos;s web app), with the page&apos;s address and what you used to reach it
           (browser, screen reader or other aid). The <Link to="/legal">legal notice</Link> names the provider.
         </p>
@@ -107,8 +107,8 @@ function English() {
         <p>
           If a report is not answered to your satisfaction, you can turn to the arbitration board under the German
           Disability Equality Act (Schlichtungsstelle nach dem Behindertengleichstellungsgesetz),{" "}
-          <a href="https://www.schlichtungsstelle-bgg.de">www.schlichtungsstelle-bgg.de</a>, which mediates between
-          people with disabilities and public bodies of the federation, free of charge.
+          <DocLink href="https://www.schlichtungsstelle-bgg.de">www.schlichtungsstelle-bgg.de</DocLink>, which mediates
+          between people with disabilities and public bodies of the federation, free of charge.
         </p>
       </Section>
     </Doc>
@@ -141,7 +141,7 @@ function German() {
         <>
           <p>{words.summary}</p>
           <p>
-            Eine Barriere ist ein Fehler: <a href={`#${DE.report.id}`}>Melden Sie sie</a>.
+            Eine Barriere ist ein Fehler: <DocLink href={`#${DE.report.id}`}>Melden Sie sie</DocLink>.
           </p>
         </>
       }
@@ -208,10 +208,10 @@ function German() {
       <Section section={DE.report}>
         <p>
           Eine Barriere auf der Website ist ein Fehler. Melden Sie sie unter{" "}
-          <a href={CONTACT.site}>github.com/theislab/idtrack-web/issues</a> oder schreiben Sie an Helmholtz Munich (
-          {PROVIDER.email}, mit dem Hinweis auf die Web-App von IDTrack), mit der Adresse der Seite und womit Sie sie
-          aufgerufen haben (Browser, Screenreader oder anderes Hilfsmittel). Das <Link to="/legal/de">Impressum</Link>{" "}
-          nennt den Anbieter.
+          <DocLink href={CONTACT.site}>github.com/theislab/idtrack-web/issues</DocLink> oder schreiben Sie an Helmholtz
+          Munich ({PROVIDER.email}, mit dem Hinweis auf die Web-App von IDTrack), mit der Adresse der Seite und womit
+          Sie sie aufgerufen haben (Browser, Screenreader oder anderes Hilfsmittel). Das{" "}
+          <Link to="/legal/de">Impressum</Link> nennt den Anbieter.
         </p>
       </Section>
 
@@ -219,8 +219,8 @@ function German() {
         <p>
           Wird eine Meldung nicht zu Ihrer Zufriedenheit beantwortet, können Sie sich an die Schlichtungsstelle nach dem
           Behindertengleichstellungsgesetz wenden,{" "}
-          <a href="https://www.schlichtungsstelle-bgg.de">www.schlichtungsstelle-bgg.de</a>, die kostenfrei zwischen
-          Menschen mit Behinderungen und öffentlichen Stellen des Bundes vermittelt.
+          <DocLink href="https://www.schlichtungsstelle-bgg.de">www.schlichtungsstelle-bgg.de</DocLink>, die kostenfrei
+          zwischen Menschen mit Behinderungen und öffentlichen Stellen des Bundes vermittelt.
         </p>
       </Section>
     </Doc>

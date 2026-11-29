@@ -19,6 +19,9 @@
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   fill: none;
+
+  /* Its hairlines on whole device pixels at every scale of the drawing (never two soft rows). */
+  shape-rendering: crispedges;
 }
 
 .notfound__faint {

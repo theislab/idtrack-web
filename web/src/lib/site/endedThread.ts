@@ -20,8 +20,13 @@ export const ENDED_CHECKS = 12;
  *  then ends at every width (a fifth: about 58 px on a phone of 320 px), not as a mark. */
 export const ENDED_SPAN = 1 / 5;
 
-/** How many threads stand round the one that ends. */
+/** How many threads stand round the one that ends: 40 in a strip of 128 px (one at about every 3 px); on a phone, whose
+ *  strip holds 72 px of threads, 12 (one every 6 px), so that each can be told from its neighbours. */
 const ROUND = 40;
+export const ROUND_PHONE = 12;
+
+/** The fewest releases a thread round it runs through: an id shorter is a dash, not a thread. */
+const MIN_RUN = 3;
 
 export interface EndedThread {
   /** The id's place in the answer (and in its layout). */
@@ -75,10 +80,10 @@ export function drawOrder<T>(ended: readonly T[], visit: number, count = ENDED_C
 }
 
 /** The thread that ends and the `count` threads round it, as one answer of the same form (laid out by the lineage
- *  fields' layout, lib/explore/lineageLayout.ts): its own family whole (as far as `count` allows), then the ids nearest it
- *  in the answer's order that run to the graph's last release, so that the one thread ends among threads that run on
- *  (ids that end too would leave the plate's right side empty); in the answer's order, with their runs, their new
- *  versions, their families and the history edges between them; `index` is the thread's place in it. */
+ *  fields' layout, lib/explore/lineageLayout.ts): the ids nearest it in the answer's order that are active at its last
+ *  release and run on to the graph's last (through three releases at least), so that the one thread ends among threads that run on to the right edge
+ *  (ids born or retired with it would draw a cohort, not one thread that ends); in the answer's order, with their runs,
+ *  their new versions, their families and the history edges between them; `index` is the thread's place in it. */
 export function roundThread(
   body: LineagesResponse,
   thread: EndedThread,
@@ -93,14 +98,20 @@ export function roundThread(
     for (let k = 0; k < starts.length; k++) if ((starts[k] ?? 0) <= i) f = k;
     return f;
   };
-  const own = familyOf(thread.index);
-  const runsOn = (i: number) => (body.active[i] ?? []).some((r) => r[1] === final);
+  const runsOn = (i: number) => {
+    const runs = body.active[i] ?? [];
+    const first = Math.min(...runs.map((r) => r[0] ?? Infinity));
+    const through = body.releases.filter((r) => r >= first && r <= (final ?? -Infinity)).length;
+    return (
+      runs.some((r) => r[1] === final) &&
+      runs.some((r) => (r[0] ?? Infinity) <= thread.last && (r[1] ?? -Infinity) >= thread.last) &&
+      through >= MIN_RUN
+    );
+  };
   const chosen = new Set<number>([thread.index]);
-  // Its family first, nearest first; then the ids that run on, nearest first.
   const byDistance = Array.from({ length: n }, (_, i) => i).sort(
     (a, b) => Math.abs(a - thread.index) - Math.abs(b - thread.index) || a - b,
   );
-  for (const i of byDistance) if (chosen.size <= count && familyOf(i) === own) chosen.add(i);
   for (const i of byDistance) if (chosen.size <= count && runsOn(i)) chosen.add(i);
   const kept = [...chosen].sort((a, b) => a - b);
   const place = new Map(kept.map((i, k) => [i, k]));

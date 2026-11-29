@@ -10,7 +10,7 @@
 import { createContext, use, type ReactNode } from "react";
 import { preloaded } from "../../api/client";
 import type { VersionResponse } from "../../api/types";
-import { Address, Doc, DocHead, Section, Wide, type DocSection } from "../../components/site/Doc";
+import { Address, Doc, DocHead, Section, Wide, type DocSection, DocLink } from "../../components/site/Doc";
 import { Link, Mono } from "../../components/ui";
 import { useOrganisms } from "../../lib/organisms";
 import { AUTHORITY, DATA_PROTECTION_OFFICER, PROVIDER, SOURCES } from "../../lib/site/facts";
@@ -123,9 +123,9 @@ function Authority({ lang }: { lang: "en" | "de" }) {
         AUTHORITY.street,
         `${AUTHORITY.city}, ${lang === "de" ? "Deutschland" : "Germany"}`,
         `${lang === "de" ? "Telefon" : "Phone"} ${AUTHORITY.phone}, ${lang === "de" ? "E-Mail" : "email"} ${AUTHORITY.email}`,
-        <a key="web" href={AUTHORITY.website}>
+        <DocLink key="web" href={AUTHORITY.website}>
           www.bfdi.bund.de
-        </a>,
+        </DocLink>,
       ]}
     />
   );
@@ -220,7 +220,7 @@ function Summary({ lang }: { lang: "en" | "de" }) {
           lang
           {proxy ? (
             <>
-              ; der Proxy von Helmholtz Munich davor empfängt sie ebenfalls (<a href="#server">unten</a>).
+              ; der Proxy von Helmholtz Munich davor empfängt sie ebenfalls (<DocLink href="#server">unten</DocLink>).
             </>
           ) : (
             "."
@@ -242,7 +242,7 @@ function Summary({ lang }: { lang: "en" | "de" }) {
         Its server logs each request, with the address asked for and your IP address, for seven days at most
         {proxy ? (
           <>
-            ; Helmholtz Munich&apos;s proxy in front of it receives them too (<a href="#server">below</a>).
+            ; Helmholtz Munich&apos;s proxy in front of it receives them too (<DocLink href="#server">below</DocLink>).
           </>
         ) : (
           "."
@@ -321,7 +321,8 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
             Das Skript von Google wird von <Mono>www.googletagmanager.com</Mono> geladen und setzt zwei Cookies auf der
             Adresse dieser Website (auf keiner Domain darüber): <Mono>_ga</Mono> (eine zufällige ID, die Besuche
             unterscheidet) und <Mono>{cookie}</Mono> (der Zustand des Besuchs), jeweils für zwei Jahre ab Ihrem letzten
-            Besuch, wie <a href={GA.cookies}>Google sie beschreibt</a>, wobei Browser sie früher löschen können.
+            Besuch, wie <DocLink href={GA.cookies}>Google sie beschreibt</DocLink>, wobei Browser sie früher löschen
+            können.
           </li>
           <li>
             Jede aufgerufene Seite wird mit ihrem Pfad und ihrem Namen gezählt, und sonst wird nichts von ihr gesendet,
@@ -330,7 +331,7 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
             gezählt. Google Analytics erfasst außerdem, wann und wie lange Sie aktiv waren, Ihren Gerätetyp, Browser,
             Ihr Betriebssystem, Ihre Bildschirmgröße und Sprache, die Website, über die Sie kamen (nur ihre Adresse ohne
             Pfad und Abfrage), und einen ungefähren Standort (Stadt und Land), abgeleitet aus Ihrer IP-Adresse, die
-            Google nur dafür nutzt und für Besucher aus der EU nicht speichert (<a href={GA.ip}>Google</a>).
+            Google nur dafür nutzt und für Besucher aus der EU nicht speichert (<DocLink href={GA.ip}>Google</DocLink>).
           </li>
           <li>
             Google-Signale und die Nutzung für Werbung sind ausgeschaltet; die Website sendet keinen Namen, keine
@@ -340,17 +341,19 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
         <p>
           Die Website sendet diese Daten an die Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland,
           die Google Analytics als Auftragsverarbeiter nach ihren{" "}
-          <a href={GA.terms}>Auftragsverarbeitungsbedingungen</a> anbietet. Sie können an die Google LLC in den USA
-          übermittelt werden, die unter dem <a href={GA.dpf}>EU-US Data Privacy Framework</a> zertifiziert ist (ein
-          Angemessenheitsbeschluss der Europäischen Kommission, Art. 45 DSGVO). Die Daten einzelner Besuche werden nach
-          der für die Property eingestellten Aufbewahrungsdauer gelöscht (die Voreinstellung von Google Analytics sind
-          zwei Monate: <a href={GA.retention}>Google</a>); Summen in den Berichten bleiben erhalten.
+          <DocLink href={GA.terms}>Auftragsverarbeitungsbedingungen</DocLink> anbietet. Sie können an die Google LLC in
+          den USA übermittelt werden, die unter dem <DocLink href={GA.dpf}>EU-US Data Privacy Framework</DocLink>{" "}
+          zertifiziert ist (ein Angemessenheitsbeschluss der Europäischen Kommission, Art. 45 DSGVO). Die Daten
+          einzelner Besuche werden nach der für die Property eingestellten Aufbewahrungsdauer gelöscht (die
+          Voreinstellung von Google Analytics sind zwei Monate: <DocLink href={GA.retention}>Google</DocLink>); Summen
+          in den Berichten bleiben erhalten.
         </p>
         <p>
           Rechtsgrundlage ist Ihre Einwilligung: Art. 6 Abs. 1 lit. a DSGVO und für die Cookies § 25 Abs. 1 TDDDG. Sie
           können sie jederzeit über „Cookie-Einstellungen“ am Fuß jeder Seite widerrufen, das erneut fragt; der Widerruf
           gilt in allen offenen Tabs der Website, und die bis dahin erfolgte Zählung bleibt rechtmäßig (Art. 7 Abs. 3
-          DSGVO). Das <a href={GA.optout}>Browser-Add-on</a> von Google schaltet Google Analytics auf allen Websites ab.
+          DSGVO). Das <DocLink href={GA.optout}>Browser-Add-on</DocLink> von Google schaltet Google Analytics auf allen
+          Websites ab.
         </p>
       </Section>
     );
@@ -367,7 +370,7 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
           Google&apos;s script is loaded from <Mono>www.googletagmanager.com</Mono> and sets two cookies on this
           site&apos;s own address (on no domain above it): <Mono>_ga</Mono> (a random id that tells visits apart) and{" "}
           <Mono>{cookie}</Mono> (the state of the visit), each for two years from your last visit, as{" "}
-          <a href={GA.cookies}>Google describes them</a>, though browsers may delete them sooner.
+          <DocLink href={GA.cookies}>Google describes them</DocLink>, though browsers may delete them sooner.
         </li>
         <li>
           Each page you view is counted by its path and its name, and nothing else of it is sent, whatever Google
@@ -376,7 +379,7 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
           for how long you were active, your type of device, browser, operating system, screen size and language, the
           site that brought you here (its address alone, without path or query), and an approximate location (city and
           country) derived from your IP address, which Google uses for that alone and does not store for visitors from
-          the EU (<a href={GA.ip}>Google</a>).
+          the EU (<DocLink href={GA.ip}>Google</DocLink>).
         </li>
         <li>
           Google signals and the use for advertising are turned off; the site sends no name, no user id and nothing you
@@ -385,17 +388,18 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
       </ul>
       <p>
         The site sends these data to Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland, which
-        offers Google Analytics as a processor under its <a href={GA.terms}>data processing terms</a>. They may be
-        transferred to Google LLC in the USA, which is certified under the{" "}
-        <a href={GA.dpf}>EU-US Data Privacy Framework</a> (an adequacy decision of the European Commission, Art. 45
-        GDPR). The data of single visits are deleted after the retention period set for the property (two months is the
-        default of Google Analytics: <a href={GA.retention}>Google</a>); totals in its reports are kept.
+        offers Google Analytics as a processor under its <DocLink href={GA.terms}>data processing terms</DocLink>. They
+        may be transferred to Google LLC in the USA, which is certified under the{" "}
+        <DocLink href={GA.dpf}>EU-US Data Privacy Framework</DocLink> (an adequacy decision of the European Commission,
+        Art. 45 GDPR). The data of single visits are deleted after the retention period set for the property (two months
+        is the default of Google Analytics: <DocLink href={GA.retention}>Google</DocLink>); totals in its reports are
+        kept.
       </p>
       <p>
         The legal basis is your consent: Art. 6(1)(a) GDPR, and § 25(1) TDDDG for the cookies. You can withdraw it at
         any time with “Cookie settings” at the foot of every page, which asks again; a withdrawal holds in every open
         tab of the site, and the counting already done stays lawful (Art. 7(3) GDPR). Google&apos;s{" "}
-        <a href={GA.optout}>browser add-on</a> turns Google Analytics off on every site.
+        <DocLink href={GA.optout}>browser add-on</DocLink> turns Google Analytics off on every site.
       </p>
     </Section>
   );
@@ -433,9 +437,9 @@ function English() {
         <p>Its data protection officer is</p>
         <Officer lang="en" />
         <p>
-          Write to the data protection officer to exercise your rights (<a href="#rights">below</a>). Both are named as
-          on Helmholtz Munich&apos;s own <a href={SOURCES.privacy}>privacy policy</a>. Questions about the site itself
-          go to its repository&apos;s issues (<Link to="/legal">legal notice</Link>).
+          Write to the data protection officer to exercise your rights (<DocLink href="#rights">below</DocLink>). Both
+          are named as on Helmholtz Munich&apos;s own <DocLink href={SOURCES.privacy}>privacy policy</DocLink>.
+          Questions about the site itself go to its repository&apos;s issues (<Link to="/legal">legal notice</Link>).
         </p>
       </Section>
 
@@ -543,7 +547,7 @@ function English() {
         <p>
           This page is changed whenever what the site processes changes, and dated above. It describes the site as its
           code and its settings are published in its repository (<Mono>deploy/</Mono> and <Mono>web/</Mono> of{" "}
-          <a href="https://github.com/theislab/idtrack-web">idtrack-web</a>).
+          <DocLink href="https://github.com/theislab/idtrack-web">idtrack-web</DocLink>).
         </p>
       </Section>
     </Doc>
@@ -584,9 +588,10 @@ function German(): ReactNode {
         <p>Der Datenschutzbeauftragte des Verantwortlichen ist</p>
         <Officer lang="de" />
         <p>
-          Wenden Sie sich an den Datenschutzbeauftragten, um Ihre Rechte auszuüben (<a href="#rechte">unten</a>). Beide
-          sind so genannt wie in der <a href={SOURCES.datenschutz}>Datenschutzerklärung</a> von Helmholtz Munich. Fragen
-          zur Website selbst richten Sie an die Issues ihres Repositorys (<Link to="/legal/de">Impressum</Link>
+          Wenden Sie sich an den Datenschutzbeauftragten, um Ihre Rechte auszuüben (
+          <DocLink href="#rechte">unten</DocLink>). Beide sind so genannt wie in der{" "}
+          <DocLink href={SOURCES.datenschutz}>Datenschutzerklärung</DocLink> von Helmholtz Munich. Fragen zur Website
+          selbst richten Sie an die Issues ihres Repositorys (<Link to="/legal/de">Impressum</Link>
           ).
         </p>
       </Section>
@@ -701,7 +706,7 @@ function German(): ReactNode {
           Diese Seite wird geändert, sobald sich ändert, was die Website verarbeitet, und oben datiert. Sie beschreibt
           die Website so, wie ihr Code und ihre Einstellungen in ihrem Repository veröffentlicht sind (
           <Mono>deploy/</Mono> und <Mono>web/</Mono> von{" "}
-          <a href="https://github.com/theislab/idtrack-web">idtrack-web</a>).
+          <DocLink href="https://github.com/theislab/idtrack-web">idtrack-web</DocLink>).
         </p>
       </Section>
     </Doc>
