@@ -707,8 +707,11 @@ test("on a phone the documentation's link begins at the column's left edge, as e
       range.selectNodeContents(e);
       return range.getBoundingClientRect().left;
     });
-  // Within a pixel: the serif's first glyph and the sans's stand off their edge by their own side bearings.
-  expect(Math.abs((await left(".hero2__secondary")) - (await left(".hero2__title")))).toBeLessThanOrEqual(1.5);
+  // Within a pixel: the serif's first glyph and the sans's stand off their edge by their own side bearings. Polled:
+  // the home's styles arrive with its page's chunk.
+  await expect
+    .poll(async () => Math.abs((await left(".hero2__secondary")) - (await left(".hero2__title"))))
+    .toBeLessThanOrEqual(1.5);
 });
 
 test("the key counts the fans in their own unit, and a scale of years stands on the lower ray at a desktop's width only", async ({
