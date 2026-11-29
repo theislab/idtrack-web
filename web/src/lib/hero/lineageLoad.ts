@@ -4,7 +4,8 @@
 // (./lineageLayout.ts), sending the layout back with its typed arrays moved, not copied, so that a slow phone's thread
 // stays free. The worker's address passes through the page's one Trusted Types policy of its own (`idtrack-worker`,
 // the server's Content-Security-Policy), made once for the page. Where the browser runs no worker, or the worker
-// fails to load or to lay them out, the layout is made here, by the same function.
+// fails to load, to lay them out or to answer within its bound (`workerBound`), the layout is made here, by the same
+// function: every wait for a layout ends.
 import { api, type Answer } from "../../api/client";
 import type { LineagesResponse } from "../../api/types";
 import lineageWorkerUrl from "./lineageWorker.ts?worker&url";
@@ -28,8 +29,15 @@ function workerScript(): string | URL {
   return workerPolicy.createScriptURL(WORKER_URL) as unknown as string;
 }
 
+/** How long the worker is given to answer (ms): 8 s for an answer of up to a million characters, and as much again
+ *  for each million more (a slow phone lays out a million characters in about a second). */
+export function workerBound(characters: number): number {
+  return 8000 * Math.max(1, characters / 1_000_000);
+}
+
 /** The layout of an answer made by the worker, or null where it could not make it (no worker, or the worker failed
- *  to load or to lay it out). */
+ *  to load, to lay it out, or to answer within `workerBound`, when it is stopped). An answer no longer wanted makes no
+ *  worker. */
 function inWorker(
   answer: Answer<LineagesResponse>,
   more: readonly Answer<LineagesResponse>[],
@@ -37,6 +45,10 @@ function inWorker(
   signal: AbortSignal,
 ) {
   return new Promise<LineageLayout | null>((resolve) => {
+    if (signal.aborted) {
+      resolve(null);
+      return;
+    }
     let worker: Worker;
     try {
       worker = new Worker(workerScript(), { type: "module" });
@@ -44,7 +56,9 @@ function inWorker(
       resolve(null);
       return;
     }
+    let timer = 0;
     const done = (layout: LineageLayout | null) => {
+      window.clearTimeout(timer);
       signal.removeEventListener("abort", stop);
       worker.terminate();
       resolve(layout);
@@ -54,6 +68,10 @@ function inWorker(
       done(null);
     };
     signal.addEventListener("abort", stop);
+    const characters = answer.raw.length + more.reduce((sum, m) => sum + m.raw.length, 0);
+    timer = window.setTimeout(() => {
+      done(null);
+    }, workerBound(characters));
     worker.addEventListener("message", (event: MessageEvent<{ layout?: LineageLayout; ids?: string }>) => {
       const { layout, ids } = event.data;
       done(layout ? { ...layout, ids: ids ? ids.split("\n") : [] } : null);
