@@ -28,7 +28,12 @@ function watch(element: Element, set: (width: number) => void): () => void {
  *  `ref.current`): whenever the element appears, is replaced or goes (a figure that draws nothing until its data come,
  *  a frame swapped for another), the observer follows it, so a figure always measures the element it draws in. */
 export function useWidth<T extends HTMLElement>(fallback = 960) {
-  const [width, setWidth] = useState(fallback);
+  // Until the frame is measured, never wider than the window's room (its width less the page's two 16 px edges), so
+  // that a figure laid out at its fallback on a phone does not, for that moment, make the page scroll sideways.
+  const [width, setWidth] = useState(() => {
+    const room = typeof document === "undefined" ? 0 : document.documentElement.clientWidth;
+    return room > 32 ? Math.min(fallback, room - 32) : fallback;
+  });
   const ref = useMemo(() => {
     const held: { element: T | null; stop: (() => void) | null } = { element: null, stop: null };
     const attach = (element: T | null) => {

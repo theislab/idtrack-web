@@ -212,14 +212,23 @@ async function routeStatus(page: Page, state: StatusRoute, widest: boolean): Pro
       workers_alive: number;
       cpu: { share_of_available: number | null; cores_used: number | null };
       memory: { pss_bytes: number | null; limit_bytes: number | null };
-      requests: { searches_waiting: number; searches_running: number };
+      requests: {
+        searches_waiting: number;
+        searches_running: number;
+        searches_queued?: number | null;
+        connections_waiting?: number | null;
+      };
     };
     body.cpu.cores_used = widest ? body.workers_alive * 0.999 : 0;
     body.cpu.share_of_available = widest ? 0.999 : 0;
     body.memory.pss_bytes = Math.round((widest ? 999.99 : 0.01) * 2 ** 30);
     body.memory.limit_bytes = state === "memory" ? Math.round(body.memory.pss_bytes / 0.95) : 4096 * 2 ** 30;
     body.requests.searches_running = state === "busy" ? body.workers_alive : 0;
-    if (state === "saturated") body.requests.searches_waiting = 3;
+    // The work waiting decides "saturated": none but in that state, whatever the server under test is doing (a loaded
+    // server's own queue would make every state saturated now and then).
+    body.requests.searches_waiting = state === "saturated" ? 3 : 0;
+    if (typeof body.requests.searches_queued === "number") body.requests.searches_queued = 0;
+    if (typeof body.requests.connections_waiting === "number") body.requests.connections_waiting = 0;
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
 }

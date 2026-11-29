@@ -154,8 +154,13 @@ test("the privacy page's table of the browser's storage holds every key the brow
   await page.getByRole("button", { name: "Show the request" }).click();
   const language = page.locator("#first-request").getByRole("tab").nth(1);
   if (await language.count()) await language.click();
-  // The theme chosen (light, the default, is not kept: from light the press chooses dark).
-  await page.getByRole("button", { name: /mode; switch to/ }).click();
+  // The theme chosen (light, the default, is not kept: from light the press chooses dark), once the page's own tools
+  // answer (the frame's are inert until its code runs: its load monitor reads the server then).
+  await page.locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting)").waitFor();
+  const theme = page.getByRole("button", { name: /mode; switch to/ });
+  const before = await theme.getAttribute("aria-label");
+  await theme.click();
+  await expect(theme).not.toHaveAttribute("aria-label", before ?? "");
   const held = await page.evaluate(() => [
     ...Object.keys(window.localStorage).map((key) => ({ key, where: "local" })),
     ...Object.keys(window.sessionStorage).map((key) => ({ key, where: "session" })),
