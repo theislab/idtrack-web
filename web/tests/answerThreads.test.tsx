@@ -121,7 +121,7 @@ describe("the verdict's words", () => {
     expect(answerDatabaseLabel("ensembl_gene", databaseLabel)).toBe("Ensembl gene");
     expect(answerDatabaseLabel("HGNC Symbol", databaseLabel)).toBe("HGNC Symbol");
     expect(answerDatabaseLabel("base_ensembl_gene", databaseLabel)).toBe("Ensembl gene (without version)");
-    expect(cautionsWords(1)).toBe("1 caution");
+    expect(cautionsWords(1)).toBe("one caution");
     expect(cautionsWords(2)).toBe("2 cautions");
   });
 
@@ -206,7 +206,7 @@ describe("the verdict on the paper", () => {
         />
       </VocabularyContext.Provider>,
     );
-    const verdict = screen.getByRole("region", { name: /^The answer: Converted, 1 caution$/ });
+    const verdict = screen.getByRole("region", { name: /^The answer: Converted, one caution$/ });
     expect(verdict.classList.contains("figure-panel")).toBe(false);
     // The thread in miniature: one lane per stable gene id of the best path; its releases under it.
     expect(verdict.querySelectorAll(".answer__thread .sketch__lane").length).toBeGreaterThan(1);
@@ -218,6 +218,6 @@ describe("the verdict on the paper", () => {
       "Answer · Ensembl gene",
     );
     expect(verdict.querySelector(".answer__status")?.textContent).toBe("Converted");
-    expect(verdict.querySelector(".answer__caution-count")?.textContent).toMatch(/1 caution$/);
+    expect(verdict.querySelector(".answer__caution-count")?.textContent).toMatch(/one caution$/);
   });
 });

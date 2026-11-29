@@ -602,13 +602,13 @@
 
 /* ---- The verdict's marks: the thread in miniature, the status's glyph, Edit among the quiet actions ------------ */
 
-/* In the arrow's place the thread in miniature, 160 by 28 px, its two releases under it; it stands level with the
-   answer's identifier. An answer that did not travel keeps the plain hairline. */
-
 /* An answer that did not travel keeps the plain arrow, as wide as its releases' words. */
 .answer__flow > .answer__arrow:not(.answer__arrow--thread) {
   width: 140px;
 }
+
+/* In the arrow's place the thread in miniature, 160 by 28 px, its two releases under it; it stands level with the
+   answer's identifier. An answer that did not travel keeps the plain hairline. */
 
 .answer__arrow--thread {
   display: grid;

@@ -464,6 +464,8 @@ test("the examples are one plate under the form: the showcase's most convoluted,
   await expect(plate.locator("figcaption")).toContainText("of the most convoluted answers of the");
   await expect(plate.locator("figcaption")).toContainText(`GET /api/v1/organisms/${data.organism}/showcase`);
   await expect(plate.locator(".plate__rule .fig-axis")).toHaveCount(1);
+  // The first screen's controls are the form's and the examples': no Key on the plate.
+  await expect(plate.getByRole("button", { name: /Key/ })).toHaveCount(0);
   const buttons = group.locator(".convert-example");
   await expect(buttons).toHaveCount(examples.length);
   // The rule's first and last labels give the plate's one scale on the screen.
@@ -532,7 +534,12 @@ test("the examples are one plate under the form: the showcase's most convoluted,
     await expect(card).toContainText(head.query.identifier);
     await expect(card).toContainText(`Read at release ${String(head.from)}, answered at ${String(head.to)}.`);
     for (const fact of head.facts) await expect(card).toContainText(fact.meaning);
+    // The plate has no Key of its own: the card names the marks its thread draws.
+    await expect(card.getByRole("list", { name: "The marks of its thread" })).toContainText(
+      "The answer, at the release asked",
+    );
     await page.mouse.move(0, 0);
+    await expect(card).toBeHidden();
   }
   await expectAccessible(page);
   await shot(page, info, "02b-convert-plate");

@@ -1270,7 +1270,7 @@ export const AnswerPanel = memo(function AnswerPanel({
       {word} · {answerDatabaseLabel(asked, databaseLabel)}
     </p>
   );
-  // The status as a glyph and its word, then the cautions counted: "● Converted · 1 caution". A converted answer is
+  // The status as a glyph and its word, then the cautions counted: "● Converted · one caution". A converted answer is
   // ink; the warning ink is for a tie of genes or a missing target, the danger ink for an error.
   const status = (
     <div className={`answer__codes answer__codes--${shownTone} ${oneGene ? "answer__codes--one-gene" : ""}`}>

@@ -17,7 +17,7 @@ import { usePhone } from "../lib/usePhone";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { ReleaseTicks } from "./figure/axis";
 import type { Glyph } from "./figure/glyph";
-import type { LegendEntry } from "./figure/Legend";
+import { FigureLegend, type LegendEntry } from "./figure/Legend";
 import { PathSketch } from "./figure/PathSketch";
 import { Plate } from "./figure/Plate";
 import { releaseScale } from "./figure/releases";
@@ -60,12 +60,13 @@ function ExampleCard({ example, runWith }: { example: Example; runWith: string |
         </span>
       ))}
       {runWith ? <span className="convert-example__card-run">{runWith}</span> : null}
+      <FigureLegend entries={keyOf([example])} label="The marks of its thread" />
     </>
   );
 }
 
-/** The marks the examples' sketches draw, for the plate's Key: the release read, each kind of step among them, the
- *  answer. */
+/** The marks an example's sketch draws, in its card (the plate keeps no Key of its own, so that the first screen holds
+ *  no control but the form and the examples): the release read, each kind of step it takes, the answer. */
 function keyOf(examples: readonly Example[]): LegendEntry[] {
   const glyphs = new Set<Glyph>();
   for (const e of examples) for (const k of sketchOf(e.result)?.knots ?? []) glyphs.add(k.glyph);
@@ -181,7 +182,6 @@ export function ConvertExamples({
             </>
           }
           request={`GET /api/v1/organisms/${organism}/showcase`}
-          legend={keyOf(examples)}
           rule={
             <svg
               className="convert-plate__rule"

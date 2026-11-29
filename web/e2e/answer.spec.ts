@@ -601,9 +601,11 @@ test.describe("the answer on the paper", () => {
         const releases = family.active[index]?.flat() ?? [];
         if (!x || !thread.box) continue;
         const end = thread.side === "passed" ? Math.max(...releases) : Math.min(...releases);
+        // Where the axis labels the release and the next (every release where they have room).
         const at = x.get(end);
-        const pitch = (x.get(end + 1) ?? 0) - (x.get(end) ?? 0);
-        if (at === undefined || !pitch) continue;
+        const next = x.get(end + 1);
+        if (at === undefined || next === undefined) continue;
+        const pitch = next - at;
         if (thread.side === "passed") expect(Math.abs(thread.box.right - (at + pitch / 2))).toBeLessThan(2.5);
         else expect(Math.abs(thread.box.left - (at - pitch / 2))).toBeLessThan(2.5);
       }

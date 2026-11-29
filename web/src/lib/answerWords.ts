@@ -54,9 +54,10 @@ export function answerDatabaseLabel(raw: string, label: (raw: string) => string)
   return raw === "ensembl_gene" ? "Ensembl gene" : label(raw);
 }
 
-/** The verdict's count of cautions: "1 caution", "2 cautions". */
+/** The verdict's count of cautions: "one caution", "2 cautions" (one in a word: the first screen's numbers are the
+ *  answer's releases and counts, and a single caution is read as a word). */
 export function cautionsWords(n: number): string {
-  return `${String(n)} caution${n === 1 ? "" : "s"}`;
+  return n === 1 ? "one caution" : `${String(n)} cautions`;
 }
 
 /** The glyph of a status: filled where it converted, half where it is a tie of genes, open where nothing (or no id in
