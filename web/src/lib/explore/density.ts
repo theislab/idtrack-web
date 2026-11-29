@@ -61,39 +61,35 @@ function touch(d: Density, x: number, y: number, rgb: Rgb, weight: number, erase
   d.a[k] = (d.a[k] ?? 0) + weight;
 }
 
-/** A hairline of one device pixel from `from` to `to` (device px), antialiased (each step along its major axis
- *  shared by the two pixels across it, by how near each is): `alpha` of density per pixel of its length, so that a
- *  slanted line holds as much as a level one. `erase`: the line keeps the density under it at 1 − alpha instead. */
+/** A hairline of one device pixel from `from` to `to` (device px), antialiased across it: each pixel column it crosses
+ *  (each row, where it is steep) takes `alpha` of density per pixel of its length for the part of the line that lies
+ *  in that column, shared by the two pixels across it by how near each is to the line there; so that a polyline adds
+ *  the same ink to every column, its joints included (never a doubled column where its segments meet), and a slanted
+ *  line as much as a level one per pixel of its length. `erase`: the line keeps the density under it at 1 − alpha
+ *  instead, each pixel once. */
 export function line(d: Density, from: Point, to: Point, rgb: Rgb, alpha: number, erase = false): void {
-  const { x: x0, y: y0 } = from;
-  const { x: x1, y: y1 } = to;
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const steep = Math.abs(dy) > Math.abs(dx);
-  const major = steep ? Math.abs(dy) : Math.abs(dx);
-  const steps = Math.max(1, Math.ceil(major));
-  const per = (Math.hypot(dx, dy) / steps) * alpha;
-  const weight = erase ? Math.min(1, alpha) : per;
-  for (let i = 0; i <= steps; i++) {
-    // The ends hold half a step each, so that a polyline's joints are not doubled.
-    const end = i === 0 || i === steps ? 0.5 : 1;
-    const t = i / steps;
-    const x = x0 + dx * t;
-    const y = y0 + dy * t;
+  const steep = Math.abs(to.y - from.y) > Math.abs(to.x - from.x);
+  // Along the major axis (a) and across it (b).
+  const [a0, a1, b0, b1] = steep ? [from.y, to.y, from.x, to.x] : [from.x, to.x, from.y, to.y];
+  const lo = Math.min(a0, a1);
+  const hi = Math.max(a0, a1);
+  if (hi - lo <= 0) return;
+  const perUnit = Math.hypot(to.x - from.x, to.y - from.y) / (hi - lo);
+  for (let c = Math.floor(lo); c < hi; c++) {
+    const start = Math.max(lo, c);
+    const end = Math.min(hi, c + 1);
+    if (end <= start) continue;
+    const t = ((start + end) / 2 - a0) / (a1 - a0);
+    const across = b0 + (b1 - b0) * t - 0.5;
+    const row = Math.floor(across);
+    const f = across - row;
+    const weight = erase ? Math.min(1, alpha) : (end - start) * perUnit * alpha;
     if (steep) {
-      const cx = x - 0.5;
-      const fx = Math.floor(cx);
-      const f = cx - fx;
-      const py = Math.floor(y);
-      touch(d, fx, py, rgb, weight * (1 - f) * (erase ? 1 : end), erase);
-      touch(d, fx + 1, py, rgb, weight * f * (erase ? 1 : end), erase);
+      touch(d, row, c, rgb, weight * (1 - f), erase);
+      touch(d, row + 1, c, rgb, weight * f, erase);
     } else {
-      const cy = y - 0.5;
-      const fy = Math.floor(cy);
-      const f = cy - fy;
-      const px = Math.floor(x);
-      touch(d, px, fy, rgb, weight * (1 - f) * (erase ? 1 : end), erase);
-      touch(d, px, fy + 1, rgb, weight * f * (erase ? 1 : end), erase);
+      touch(d, c, row, rgb, weight * (1 - f), erase);
+      touch(d, c, row + 1, rgb, weight * f, erase);
     }
   }
 }

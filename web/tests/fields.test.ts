@@ -333,6 +333,15 @@ describe("the lineages' still and reveal", () => {
     expect(sum(0, 15)).toBeLessThan(1);
   });
 
+  it("adds as much ink to each pixel column of a polyline, its joints included, as along a single line", () => {
+    const d = density(0, 0, 64, 16);
+    // Two segments meeting at a release a fraction of a pixel into a column, as a field's segments meet.
+    line(d, { x: 2, y: 5.5 }, { x: 17.04, y: 5.5 }, [1, 0, 0], 0.5);
+    line(d, { x: 17.04, y: 5.5 }, { x: 32.08, y: 5.5 }, [1, 0, 0], 0.5);
+    const columns = Array.from({ length: 30 }, (_, k) => d.a[5 * 64 + 2 + k] ?? 0);
+    for (const v of columns) expect(v).toBeCloseTo(0.5, 6);
+  });
+
   it("maps density as the composite does: in the dark never past the lines' own light, in the light at most the cap", () => {
     const dark = { dark: true, gain: 0.85, cap: 1, deep: [0.1, 0.1, 0.3], glow: [0.3, 0.4, 0.8], bloom: 0 } as const;
     const [r, g, b, a] = mapped(dark, [70, 79, 96, 100], 0, 0);
@@ -561,7 +570,7 @@ describe("the lineages' still on a 2D canvas", () => {
     return () => raf;
   };
 
-  it("is inked before its room is measured without drawing, then drawn coarse and whole", async () => {
+  it("is inked before its room is measured without drawing, then drawn whole and shown at once", async () => {
     vi.resetModules();
     vi.useFakeTimers();
     frames();
@@ -577,14 +586,11 @@ describe("the lineages' still on a 2D canvas", () => {
     expect(puts).toEqual([]);
     field.resize(800, 400, flatFrame(10, 790, 10, 390));
     vi.advanceTimersByTime(5000);
-    // The coarse whole picture first (its bands put on a canvas of its own and drawn scaled), then the field at its
-    // own resolution, in place, by bands of at most 32 rows.
-    const scaled = puts.indexOf("scaled");
-    expect(scaled).toBeGreaterThan(0);
-    expect(puts.slice(0, scaled).every((p) => p.startsWith("put "))).toBe(true);
-    const fine = puts.slice(scaled + 1);
-    expect(fine.length).toBeGreaterThan(1);
-    expect(fine.every((p) => /^put \d+$/.test(p) && Number(p.slice(4)) <= 32)).toBe(true);
+    // Its rows written by bands of at most 32 to a canvas of its own, then drawn on the page's canvas at once, once:
+    // never a half-written drawing.
+    const shown = puts.indexOf("scaled");
+    expect(shown).toBe(puts.length - 1);
+    expect(puts.slice(0, shown).every((p) => /^put \d+$/.test(p) && Number(p.slice(4)) <= 32)).toBe(true);
     expect(painted).toHaveBeenCalledTimes(1);
     expect(field.stats().frames).toBe(1);
     // Held once drawn: no size (its tab hidden), or the same size and place, draws nothing again.
@@ -608,7 +614,7 @@ describe("the lineages' still on a 2D canvas", () => {
     field.destroy();
   });
 
-  it("bounds each slice of its work by the clock inside its units, the coarse drawing as the fine", async () => {
+  it("bounds each slice of its work by the clock inside its units", async () => {
     vi.resetModules();
     vi.useFakeTimers();
     const rafs = frames();
@@ -622,7 +628,7 @@ describe("the lineages' still on a 2D canvas", () => {
     field.setColours(lightInks);
     field.resize(800, 400, flatFrame(10, 790, 10, 390));
     vi.advanceTimersByTime(16 * 8);
-    // The coarse drawing too is drawn over several frames.
+    // Drawn over several frames.
     expect(painted).not.toHaveBeenCalled();
     vi.advanceTimersByTime(60_000);
     expect(painted).toHaveBeenCalledTimes(1);

@@ -1242,9 +1242,8 @@ function createWebgl<P>(
 /** The most pixels the 2D still's density holds: a field of a window 1 440 px wide at two device pixels to the CSS
  *  pixel is drawn at the device's own pixels; a field larger than this on the screen is drawn at fewer and scaled. */
 const STILL_PIXELS = 3_600_000;
-/** The resolution of the still's first, coarse drawing, against its own: a whole picture at a ninth of the pixels,
- *  refined in place when the drawing at its own resolution is done. */
-const COARSE = 1 / 3;
+/** How long a still takes to come in once it is drawn whole (ms; `--dur-2`, the site's one arrival). */
+const ARRIVE_MS = 200;
 /** The longest slice of a still's work in one frame (ms), checked inside each unit of work. */
 const SLICE_MS = 6;
 /** How long a still waits after the last pan before it is drawn again in place of the bitmap it moved (ms). */
@@ -1284,15 +1283,15 @@ function shiftOf(a: FieldPlace, b: FieldPlace, tolerance: number): number | null
  *  as the WebGL still, added up as density in floats on the CPU (`lib/explore/density.ts`) at the device's
  *  resolution and written once, mapped as the composite maps it (1 − e^−density, the same ramp and bloom); the edges
  *  laid over the field in their hue after it. Drawn in slices of at most `SLICE_MS` one a frame (the clock read inside
- *  each unit of work, and the pixels written by bands of rows), so that no long task holds the page: first the whole
- *  field coarsely (at `COARSE` of its resolution), then again at its own, in place. Held once drawn: a field given no
+ *  each unit of work, and the pixels written by bands of rows to a canvas of their own), so that no long task holds the
+ *  page; shown at once when drawn whole, coming in by opacity (`ARRIVE_MS`). Held once drawn: a field given no
  *  size (its tab hidden) or the same size and place keeps its bitmap; a pan along time moves the bitmap and draws again
  *  once the pan rests. No lift. */
 function createStill<P>(
   canvas: HTMLCanvasElement,
   layers: readonly Layer[],
   placeOf: (place: P) => FieldPlace,
-  options: Pick<FieldOptions, "painted">,
+  options: Pick<FieldOptions, "painted" | "reduced">,
 ): Picture<P> {
   const context = stillContext(canvas);
   let job = 0;
@@ -1321,38 +1320,28 @@ function createStill<P>(
     // Not yet placed (inked before its room is measured): nothing to draw.
     if (!placed.length) return;
     const view = { width: size.w, height: size.h };
-    const passes = [stillWork(placed, dpr, inks, { scale: COARSE }, view), stillWork(placed, dpr, inks, {}, view)];
-    let pass = 0;
-    let before: Rect | null = null;
+    const work = stillWork(placed, dpr, inks, {}, view);
     const step = () => {
       job = 0;
       if (ended) return;
-      const work = passes[pass];
-      if (!work) return;
       const until = performance.now() + SLICE_MS;
-      if (!work.next(until)) {
+      if (!work.next(until) || !work.fill(until)) {
         job = requestAnimationFrame(step);
         return;
       }
-      if (pass === 0) {
-        // The canvas is cleared and sized only now, in the frame that draws on it, so that no frame shows it bare.
-        sizeCanvas(canvas, size.w, size.h, width, height);
-        context.setTransform(1, 0, 0, 1, 0, 0);
-      }
-      if (!work.put(context, until)) {
-        job = requestAnimationFrame(step);
-        return;
-      }
-      if (before) clearOutside(context, before, work.rect);
-      before = work.rect;
+      // The canvas is cleared, sized and drawn in one frame, so that no frame shows it bare or half drawn.
+      sizeCanvas(canvas, size.w, size.h, width, height);
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      work.show(context);
       drawn = true;
       if (!firstPixels) {
         firstPixels = true;
+        // Drawn whole before it is shown, once: it comes in by opacity, never half drawn.
+        if (!options.reduced)
+          canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ARRIVE_MS, easing: "ease-out" });
         options.painted?.();
       }
-      pass++;
-      if (pass < passes.length) job = requestAnimationFrame(step);
-      else painted++;
+      painted++;
     };
     job = requestAnimationFrame(step);
   }
@@ -1405,31 +1394,9 @@ function createStill<P>(
   };
 }
 
-/** The parts of the box `outer` (device px) outside `inner` cleared: what a coarse drawing left beyond the box of the
- *  drawing that replaced it. */
-function clearOutside(context: CanvasRenderingContext2D, outer: Rect, inner: Rect) {
-  const right = (r: Rect) => r.x + r.width;
-  const bottom = (r: Rect) => r.y + r.height;
-  if (outer.x < inner.x) context.clearRect(outer.x, outer.y, inner.x - outer.x, outer.height);
-  if (right(outer) > right(inner)) context.clearRect(right(inner), outer.y, right(outer) - right(inner), outer.height);
-  if (outer.y < inner.y) context.clearRect(outer.x, outer.y, outer.width, inner.y - outer.y);
-  if (bottom(outer) > bottom(inner))
-    context.clearRect(outer.x, bottom(inner), outer.width, bottom(outer) - bottom(inner));
-}
-
-/** A box of the canvas in device px. */
-interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** How a still is drawn: its resolution against the canvas's (`scale`), its tone ("field": the density mapped to the
- *  theme's ink; "context": every line one hairline of the context ink), and ids drawn as the strongest thread (3 px of
- *  ink with a margin of the paper). */
+/** How a still is drawn: its tone ("field": the density mapped to the theme's ink; "context": every line one hairline
+ *  of the context ink), and ids drawn as the strongest thread (3 px of ink with a margin of the paper). */
 interface StillHow {
-  scale?: number;
   tone?: "field" | "context";
   strong?: Lines | null;
 }
@@ -1458,8 +1425,9 @@ const BLOOM_PAD = 48;
 const PUT_ROWS = 32;
 
 /** The work of one still: the lines, strokes, edges and grains of every layer added to one density, then its rows
- *  mapped into the canvas's pixels (`next`, until the clock given; true when all is done); `put` writes them by bands
- *  of rows (true when all are written), into `rect`; `image` gives them to be written otherwise. The box is that of
+ *  mapped into the canvas's pixels (`next`, until the clock given; true when all is done); `fill` writes them by bands
+ *  of rows to a canvas of their own (true when all are written), `show` draws that on the page's canvas at once;
+ *  `image` gives them to be written otherwise. The box is that of
  *  the layers' frames within the canvas (`view`, CSS px), with a margin for the strokes and the bloom. */
 function stillWork(
   placed: readonly Placed[],
@@ -1469,8 +1437,8 @@ function stillWork(
   view: { width: number; height: number },
 ): {
   next(until: number): boolean;
-  put(context: CanvasRenderingContext2D, until: number): boolean;
-  rect: Rect;
+  fill(until: number): boolean;
+  show(context: CanvasRenderingContext2D): void;
   image(): { data: ImageData; left: number; top: number; scale: number };
 } {
   const palette = paletteOf(inks);
@@ -1488,7 +1456,7 @@ function stillWork(
   // The density is held at the canvas's pixels, or at fewer where the field would take more than `STILL_PIXELS` of
   // them, and drawn scaled.
   const area = Math.max(1, (box.right - box.left + 2 * pad) * (box.bottom - box.top + 2 * pad));
-  const dpr = Math.min(canvasDpr, Math.sqrt(STILL_PIXELS / area)) * (how.scale ?? 1);
+  const dpr = Math.min(canvasDpr, Math.sqrt(STILL_PIXELS / area));
   const margin = pad * dpr;
   const left = Math.floor(box.left * dpr - margin);
   const top = Math.floor(box.top * dpr - margin);
@@ -1536,18 +1504,9 @@ function stillWork(
   let next = 0;
   let rows = 0;
   const scale = canvasDpr / dpr;
-  const exact = dpr === canvasDpr;
-  // Where the density is held at fewer pixels than the canvas's, its rows are written to a canvas of their own first
-  // and drawn scaled once all are written.
-  const held = exact ? null : document.createElement("canvas");
-  const rect = exact
-    ? { x: field.left, y: field.top, width: field.width, height: field.height }
-    : {
-        x: Math.floor(field.left * scale),
-        y: Math.floor(field.top * scale),
-        width: Math.ceil(field.width * scale) + 1,
-        height: Math.ceil(field.height * scale) + 1,
-      };
+  // Its rows are written to a canvas of their own first, and that drawn on the page's canvas at once when all are
+  // written (scaled where the density is held at fewer pixels than the canvas's): never a half-written drawing.
+  const held = document.createElement("canvas");
   return {
     next(until) {
       while (next < tasks.length) {
@@ -1557,24 +1516,23 @@ function stillWork(
       }
       return true;
     },
-    put(context, until) {
-      const into = held ? held.getContext("2d") : context;
-      if (held && !rows) {
+    fill(until) {
+      const into = held.getContext("2d");
+      if (!rows) {
         held.width = field.width;
         held.height = field.height;
       }
       while (rows < field.height) {
         const band = Math.min(PUT_ROWS, field.height - rows);
-        if (held) into?.putImageData(image, 0, 0, 0, rows, field.width, band);
-        else into?.putImageData(image, field.left, field.top, 0, rows, field.width, band);
+        into?.putImageData(image, 0, 0, 0, rows, field.width, band);
         rows += band;
         if (rows < field.height && performance.now() >= until) return false;
       }
-      if (held)
-        context.drawImage(held, field.left * scale, field.top * scale, field.width * scale, field.height * scale);
       return true;
     },
-    rect,
+    show(context) {
+      context.drawImage(held, field.left * scale, field.top * scale, field.width * scale, field.height * scale);
+    },
     image: () => ({ data: image, left: field.left, top: field.top, scale }),
   };
 }
@@ -1753,7 +1711,8 @@ export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, op
     if (print || atOnce) {
       // For print, in one pass: the page is printed as it stands when the browser asks.
       work.next(Infinity);
-      work.put(context, Infinity);
+      work.fill(Infinity);
+      work.show(context);
       return;
     }
     let began = -1;
@@ -1773,7 +1732,10 @@ export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, op
         }
       }
       if (shownTo < data.width) job = requestAnimationFrame(reveal);
-      else if (scale !== 1) work.put(context, Infinity);
+      else if (scale !== 1) {
+        work.fill(Infinity);
+        work.show(context);
+      }
     };
     const step = () => {
       job = 0;
