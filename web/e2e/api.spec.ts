@@ -335,13 +335,14 @@ test("the first request's answer is drawn: a knot for each step, each knot marks
   await expect(first.locator(".api-first__sentence")).toContainText("with its path");
   // The request the page shows is the request it sends.
   await first.getByRole("button", { name: "Show the request" }).click();
-  const sent = page.waitForResponse((r) => r.url().includes("/convert?") && r.url().includes("explain=true"));
+  const shown = await first.getByRole("region", { name: /A first request in / }).innerText();
+  const url = /'(http[^']+)'/.exec(shown.replace(/\\\n\s*/g, ""))?.[1] ?? "";
+  expect(new URL(url).searchParams.get("identifier")).toBe(asked.identifier);
+  expect(new URL(url).searchParams.get("explain")).toBe("true");
+  // The page sends exactly the request it shows (beside it, where that names its release, the same without it).
+  const sent = page.waitForResponse((r) => r.url() === url);
   await first.getByRole("button", { name: "Send it" }).click();
   const response = await sent;
-  const url = response.url();
-  expect(new URL(url).searchParams.get("identifier")).toBe(asked.identifier);
-  const shown = await first.getByRole("region", { name: /A first request in / }).innerText();
-  expect(shown.replace(/\\\n\s*/g, "")).toContain(url);
   // The sketch's knots are the steps of the answer shown: the best candidate's path, then its final path.
   const answer = (await response.json()) as Answer;
   const best = answer.candidates.find((c) => c.best);
