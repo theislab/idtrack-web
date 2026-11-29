@@ -239,7 +239,7 @@
       {
         "title": "Without a release, a string is what it means today",
         "anchor": "without-a-release-a-string-is-what-it-means-today",
-        "lead": "Without a release, a string is what it means today …",
+        "lead": "Without a release, a string is what it means today (or at the target release), by design.",
         "paragraphs": [
           "Without a release, a string is what it means today (or at the target release), by design: what it meant only at other releases is reported in `result.other_readings` (`reason=\"other_release\"`), not answered. `RNR1` asked without a release is NR4A2's synonym, as Ensembl's records of release 115 have it; with `from_release=90` it is MT-RNR1, whose NCBI symbol it was at releases 86 to 93 and 95. Give the release a table was made with to read its names as they were then.",
           "A string is read in every name database the graph holds, so without a release a symbol is read at the target release wherever any of them gives it there, also where Ensembl's display name of the list's own release belonged to another gene: in the benchmarks' marker lists asked without a release (CellMarker and PanglaoDB), mouse 49 and human 713 answers."
@@ -310,7 +310,7 @@
       {
         "title": "A symbol of the name authority can answer another gene",
         "anchor": "a-symbol-of-the-name-authority-can-answer-another-gene",
-        "lead": "At its own release, a symbol of the organism's name authority can answer another gene …",
+        "lead": "At its own release, a symbol of the organism's name authority can answer another gene where Ensembl displays the name for both genes, or for neither, and more databases give the other gene the name.",
         "paragraphs": [
           "At its own release, a symbol of the organism's name authority can answer another gene where Ensembl displays the name for both genes, or for neither, and more databases give the other gene the name: Ensembl's display name ranks first, then the support of the evidence (the authority's symbol wins against another gene's synonym only). Of 1,500 symbols per organism, each asked at a release where the organism's symbol database names a gene with it: pig 5, rhesus 5, mouse 2, human 3 best answers include a gene the authority does not give the name (of them pig 2, rhesus 1, mouse 2 and human 2 ties with the authority's gene; were support ranked before the display name, it would be pig 10, rhesus 11, mouse 7 and human 8).",
           "Each candidate says whether an authority gave it the name (`Candidate.authority`) and whether it is the gene's display name (`Candidate.display_name`); in rhesus the authority's names are themselves projected from human."

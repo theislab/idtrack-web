@@ -7,15 +7,17 @@
 // bridge to the end of the best path (the history walked after it included: the walk goes on from the gene it
 // enters); Rank, no step: every candidate at the target release, in the api's order (IDTrack's ranking); Answer, the
 // best answer's last steps into the database asked. Each act's one line of what happened is written from the api's
-// fields alone (`actLine`), every number as the api sent it. A graph whose showcase holds no answer that fits plays
-// each act on that act's own case (lib/method/cases.ts), and the page says so.
+// fields alone (`actLine`), every number as the api sent it. "Play another journey" plays the next answer of one
+// stated order (`playOrder`): those that pass every act, then those that lack the fewest, each saying what it lacks. A
+// graph whose showcase holds no answer that passes every act plays each act on that act's own case of the same graph
+// (lib/method/cases.ts), and the page says so.
 import type { ShowcaseQuery, ShowcaseResponse } from "../../api/client";
 import type { ConversionResult, PathStep } from "../../api/types";
 import { databaseLabel } from "../databases";
 import { groupedInteger, noun, pythonFloat } from "../numbers";
 import { byConvolution, CONVOLUTION_WORDS, ensemblSteps, journeySteps } from "../path/steps";
 import { matchParts, spaced, type Vocabulary } from "../vocabulary";
-import type { Stage } from "./cases";
+import { travels, type Stage } from "./cases";
 
 /** The pause between two acts of a play (ms): act after act at the pen's pace, at most 14 s in all. */
 export const ACT_GAP_MS = 600;
@@ -35,37 +37,74 @@ export const ACT_NAMES: Record<Stage, string> = {
 /** The rule that chooses the answer played, in words (the plate's "More" says it). */
 export const PLAY_RULE = `of the showcase's answers whose best path takes a bridge, passes a split or merge and was ranked among two or more candidates, the most convoluted (${CONVOLUTION_WORDS})`;
 
+/** What "Play another journey" plays, in words: the next answer of the order `playOrder` states. */
+export const ANOTHER_RULE =
+  "the next of the showcase's answers that travel, those that pass every act first, then those that lack the fewest, each the most convoluted first";
+
 const EVENTS = new Set(["split", "merge", "split_and_merge"]);
 const isHistory = (s: PathStep) => s.kind === "history" || s.kind === "self_loop";
+
+/** The acts of the play an answer lacks, read from its own fields: Walk where its best path passes no split or merge,
+ *  Bridge where it takes no bridge, Rank where it was not ranked among two or more candidates. */
+export function lacking(result: ConversionResult): Stage[] {
+  const steps = journeySteps(result);
+  return [
+    ...(steps.some((s) => isHistory(s) && EVENTS.has(s.reason)) ? [] : (["walk"] as const)),
+    ...(steps.some((s) => s.kind === "bridge_near") ? [] : (["bridge"] as const)),
+    ...(result.candidates.length >= 2 ? [] : (["rank"] as const)),
+  ];
+}
 
 /** Whether an answer can be played through all five acts: its best path takes a bridge and passes a split or merge,
  *  and two or more candidates were ranked. */
 export function playsEveryAct(result: ConversionResult): boolean {
-  const steps = journeySteps(result);
-  return (
-    steps.some((s) => s.kind === "bridge_near") &&
-    steps.some((s) => isHistory(s) && EVENTS.has(s.reason)) &&
-    result.candidates.length >= 2
-  );
+  return lacking(result).length === 0;
+}
+
+/** What a journey that lacks acts lacks, in one short sentence ("This journey takes no bridge."). */
+export function lackingLine(acts: readonly Stage[]): string | null {
+  const words: Partial<Record<Stage, string>> = {
+    walk: "passes no split or merge",
+    bridge: "takes no bridge",
+    rank: "has one candidate",
+  };
+  const said = acts.map((a) => words[a]).filter((w): w is string => w !== undefined);
+  if (!said.length) return null;
+  const last = said.pop() ?? "";
+  return `This journey ${said.length ? `${said.join(", ")} and ${last}` : last}.`;
 }
 
 export interface Played {
   query: ShowcaseQuery;
   result: ConversionResult;
+  /** The acts it lacks (none for an answer the rule plays). */
+  lacks: Stage[];
 }
 
-/** Every answer of the showcase that can be played through all five acts, most convoluted first (its cases, then its
- *  journeys, each identifier once): the first is played; "Play another answer" goes to the next. */
-export function playable(showcase: ShowcaseResponse): Played[] {
+/** The journeys of a showcase in the order a play offers them (its cases, then its journeys, each identifier once,
+ *  only answers that travel): those that pass every act, most convoluted first (the first is the one played), then the
+ *  others, those that lack the fewest acts first and each the most convoluted first. */
+export function playOrder(showcase: ShowcaseResponse): Played[] {
   const seen = new Set<string>();
   const found: Played[] = [];
   for (const item of [...showcase.cases, ...showcase.journeys]) {
     const result = item.result;
     if (!result || seen.has(result.query_id)) continue;
     seen.add(result.query_id);
-    if (playsEveryAct(result)) found.push({ query: item.query, result });
+    if (travels(result)) found.push({ query: item.query, result, lacks: lacking(result) });
   }
-  return byConvolution(found, (p) => p.result);
+  const most = Math.max(0, ...found.map((p) => p.lacks.length));
+  return Array.from({ length: most + 1 }, (_, n) =>
+    byConvolution(
+      found.filter((p) => p.lacks.length === n),
+      (p) => p.result,
+    ),
+  ).flat();
+}
+
+/** Every answer of the showcase that can be played through all five acts, most convoluted first: the first is played. */
+export function playable(showcase: ShowcaseResponse): Played[] {
+  return playOrder(showcase).filter((p) => !p.lacks.length);
 }
 
 /** The steps of each act on the best path, as indices of `path.steps`, in the order walked. */
@@ -138,7 +177,8 @@ function readLine(result: ConversionResult, acts: Acts, vocabulary: Vocabulary):
 
 function walkLine(result: ConversionResult, acts: Acts): Piece[] {
   const walked = ensemblSteps(result).filter((e) => acts.walk.includes(result.path?.steps.indexOf(e.step) ?? -1));
-  if (!walked.length) return [t("No step of Ensembl's history before the bridge.")];
+  if (!walked.length)
+    return [t(`No step of Ensembl's history${acts.bridge.length ? " before the bridge" : ""}.`)];
   const pieces: Piece[] = [v(walked.length), t(` ${noun(walked.length, "step")} of Ensembl's history: `)];
   // Each step by its kind, releases and score while the line holds them (three); beyond, their count.
   walked.slice(0, 3).forEach((e, i) => {
@@ -167,11 +207,22 @@ export function bridgeOf(
   return { near, far, rule, taken: checked?.taken ?? null, places: checked?.places ?? null };
 }
 
+/** The steps of Ensembl's history the best path walks after a bridge's far gene: a bridge's own two steps are
+ *  IDTrack's inference, never a record of Ensembl, so they are never among them. */
+function historyAfterBridge(result: ConversionResult, acts: Acts, far: PathStep): number {
+  const steps = result.path?.steps ?? [];
+  const at = acts.bridge.findIndex((i) => steps[i] === far);
+  return acts.bridge.slice(at + 1).filter((i) => {
+    const step = steps[i];
+    return step !== undefined && isHistory(step);
+  }).length;
+}
+
 function bridgeLine(result: ConversionResult, acts: Acts): Piece[] {
   const bridge = bridgeOf(result, acts);
   if (!bridge) return [t("No bridge on the best path.")];
   const { near, far, rule, taken } = bridge;
-  const after = ensemblSteps(result).filter((e) => acts.bridge.includes(result.path?.steps.indexOf(e.step) ?? -1));
+  const after = historyAfterBridge(result, acts, far);
   const pieces: Piece[] = [
     t("At "),
     v(`${String(near.release ?? "")}→${String(far.release ?? "")}`),
@@ -183,8 +234,7 @@ function bridgeLine(result: ConversionResult, acts: Acts): Piece[] {
     v(far.target),
   ];
   if (taken !== null) pieces.push(t(`: ${taken ? "allowed" : "refused"}${rule ? `, ${spaced(rule)}` : ""}`));
-  if (after.length)
-    pieces.push(t("; then "), v(after.length), t(` ${noun(after.length, "step")} of Ensembl's history`));
+  if (after) pieces.push(t("; then "), v(after), t(` ${noun(after, "step")} of Ensembl's history`));
   pieces.push(t("."));
   return pieces;
 }
@@ -193,7 +243,10 @@ function rankLine(result: ConversionResult, vocabulary: Vocabulary): Piece[] {
   const n = result.candidates.length;
   const best = result.candidates.filter((c) => c.best).length;
   // The target release is the rule's end, under the answers' column: the line does not write it again.
-  const pieces: Piece[] = [v(groupedInteger(n)), t(` ${noun(n, "candidate")} reach the target release`)];
+  const pieces: Piece[] = [
+    v(groupedInteger(n)),
+    t(` ${noun(n, "candidate")} ${n === 1 ? "reaches" : "reach"} the target release`),
+  ];
   if (best > 1) pieces.push(t("; "), v(best), t(" are equal best: a tie."));
   else if (result.decided_by) {
     const criterion = vocabulary.criteria.find((c) => c.code === result.decided_by);
@@ -214,7 +267,8 @@ function answerLine(result: ConversionResult): Piece[] {
   });
   if (targets.length > 2) pieces.push(t(" and "), v(targets.length - 2), t(" more"));
   pieces.push(
-    t(`${ensembl ? ", the Ensembl gene" : ` in ${database}`}${targets.length > 1 ? "s" : ""} at release `),
+    // A database's name is never made plural ("in VGNC Symbol"); an Ensembl gene is ("the Ensembl genes").
+    t(`${ensembl ? `, the Ensembl gene${targets.length > 1 ? "s" : ""}` : ` in ${database}`} at release `),
     v(result.to_release),
   );
   pieces.push(t(targets.length > 1 ? ", a tie." : result.status === "converted" ? "." : `: ${spaced(result.status)}.`));

@@ -6,11 +6,10 @@
 // figures of accuracy say no more than their lines, place each dot at its wrong share, and keep every target
 // accessible.
 import { expect, test, type Page } from "@playwright/test";
-import type { ConversionResult, GraphDescription, ShowcaseResponse, VocabularyResponse } from "../src/api/types";
+import type { GraphDescription, ShowcaseResponse, VocabularyResponse } from "../src/api/types";
 import { BENCHMARKS, familyRows, judged, wrongPosition } from "../src/lib/benchmarks";
-import { holdsStage, showcaseCase, STAGE_CASES, stageCase } from "../src/lib/method/cases";
-import { ACT_GAP_MS, ACTS, playable } from "../src/lib/method/play";
-import { apiQuery } from "../src/lib/home/links";
+import { showcaseCase } from "../src/lib/method/cases";
+import { ACT_GAP_MS, ACTS, playable, playOrder } from "../src/lib/method/play";
 import { organismName } from "../src/lib/organismNames";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { data, expectAccessible } from "./helpers";
@@ -37,7 +36,9 @@ async function showcaseOf(page: Page, organism: string): Promise<ShowcaseRespons
 async function drawsAnAnswer(page: Page): Promise<boolean> {
   await expect(page.locator("svg.play__svg").or(page.locator(".play__waiting:not(:empty)"))).toBeVisible();
   if (await page.locator("svg.play__svg").count()) return true;
-  await expect(page.locator(".play__waiting")).toContainText("No checked case of this act here: nothing is drawn.");
+  await expect(page.locator(".play__waiting")).toContainText(
+    "No answer of this graph's showcase travels between two releases: nothing is drawn.",
+  );
   await expect(page.locator(".play__own")).toHaveCount(0);
   await expectAccessible(page);
   return false;
@@ -127,7 +128,6 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
 }, info) => {
   test.skip(!info.project.name.startsWith("desktop-light"), "the rule is the same at every size");
   const graphs = await graphsOf(page);
-  const digests = new Map(graphs.map((g) => [g.organism, g.content_digest]));
   const vocabulary = readVocabulary(
     (await (await page.request.get("/api/v1/vocabulary")).json()) as VocabularyResponse,
   );
@@ -161,23 +161,15 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
       } else {
         // No answer of this graph passes every act: each act on its own case, said in one line.
         await expect(page.locator(".play__own")).toContainText("each act is drawn on its own case");
-        const own = showcaseCase(act, showcase, vocabulary) ?? stageCase(act, digests);
+        // Every act's case is of the graph in view: its request is that graph's showcase, and no other graph is named.
+        const own = showcaseCase(act, showcase, vocabulary);
         if (own)
           await expect(page.locator("svg.play__svg")).toHaveAttribute("aria-label", new RegExp(own.query.identifier));
+        await expect(plate.locator(".plate__request")).toContainText(`/organisms/${graph.organism}/showcase`);
+        for (const other of graphs.filter((g) => g.organism !== graph.organism))
+          await expect(page.locator(".method-play")).not.toContainText(organismName(other.organism));
       }
     }
-  }
-  // Every documented case of a graph this server holds with its digest still shows what it is drawn for.
-  for (const c of STAGE_CASES.filter((x) => digests.get(x.query.organism) === x.checkedOn)) {
-    const q = apiQuery(c.query);
-    const parameters = new URLSearchParams({ identifier: q.identifier, explain: "true" });
-    if (q.from_release !== null) parameters.set("from_release", String(q.from_release));
-    if (q.to_release !== null) parameters.set("to_release", String(q.to_release));
-    if (q.final_database !== null) parameters.set("final_database", q.final_database);
-    const result = (await (
-      await page.request.get(`/api/v1/organisms/${c.query.organism}/convert?${parameters.toString()}`)
-    ).json()) as ConversionResult;
-    expect(holdsStage(c.stage, result), `${c.stage}: ${c.query.identifier}`).toBe(true);
   }
 });
 
@@ -212,8 +204,8 @@ test("Play runs only on a press, act after act, within 14 s by its own timing; a
   expect(whole, `the play's whole length (${lengths.join(", ")} ms of draws)`).toBeLessThanOrEqual(14_000);
   // At the end the transport stands at rest; another answer that fits the rule is offered where there is one.
   await expect(transport.getByRole("button", { name: "Play", exact: true })).toBeVisible({ timeout: 5000 });
-  const fits = playable(await showcaseOf(page, data.organism)).length;
-  await expect(page.getByRole("button", { name: "Play another answer" })).toHaveCount(fits > 1 ? 1 : 0);
+  const order = playOrder(await showcaseOf(page, data.organism));
+  await expect(page.getByRole("button", { name: "Play another journey" })).toHaveCount(order.length > 1 ? 1 : 0);
   await expectAccessible(page);
 });
 

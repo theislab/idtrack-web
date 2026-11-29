@@ -29,6 +29,10 @@ describe("idtrack's known limitations", () => {
   it("are the lead sentences of the section's limitations, each once", () => {
     expect(limitations.items.length).toBeGreaterThan(0);
     expect(new Set(limitations.items).size).toBe(limitations.items.length);
-    for (const item of limitations.items) expect(item).toMatch(/^[A-Z].*[.?!…]$/);
+    // Each whole, with its condition: it ends its sentence and is never cut.
+    for (const item of limitations.items) {
+      expect(item).toMatch(/^[A-Z].*[.?!]$/);
+      expect(item).not.toContain("…");
+    }
   });
 });

@@ -3,7 +3,8 @@
 // (src/generated/idtrack_docs.json, scripts/idtrack-docs.ts): the code commit the api is pinned to (api/uv.lock) or a
 // later commit of idtrack whose changes since it touch only documentation (docs/ and README.rst), which the generator
 // checks. Each of the section's subsections is one limitation, which idtrack opens with a lead sentence in bold; each
-// item is that lead sentence, as written, and the page links to the section at the documentation commit.
+// item is that lead, whole (`leadOf`: a bold opening that does not end its sentence runs on to the end of its clause,
+// so that its condition stays with it), and the page links to the section at the documentation commit.
 //
 //   npm run limitations [-- --docs-commit <sha>]          fetch docs/limitations.rst from GitHub, write the file (the
 //                                                         docs commit: the one given, else idtrack_docs.json's while
@@ -42,6 +43,34 @@ function plain(text: string): string {
     .replace(/``([^`]+)``/g, "`$1`")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** A limitation's lead, from its section's first paragraph (RST): the opening text in bold where it ends its sentence;
+ *  where it does not, the bold text and the rest of its clause, to the first colon, semicolon or full stop outside a
+ *  parenthesis and outside code (the condition the claim holds under: "... can answer another gene where Ensembl
+ *  displays the name for both genes ..."), ended with a full stop. Every lead so ends with a full stop and is never
+ *  wider than the documentation; `clean` writes the RST as the page writes text. */
+export function leadOf(paragraph: string, clean: (text: string) => string): string | null {
+  const bold = /^\*\*([\s\S]+?)\*\*/.exec(paragraph);
+  if (bold?.[1] === undefined) return null;
+  const head = clean(bold[1]);
+  if (/[.?!]$/.test(head)) return head;
+  const rest = paragraph.slice(bold[0].length);
+  let depth = 0;
+  let code = false;
+  let end = rest.length;
+  for (let i = 0; i < rest.length; i += 1) {
+    const c = rest[i];
+    if (c === "`") code = !code;
+    else if (code) continue;
+    else if (c === "(") depth += 1;
+    else if (c === ")") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && (c === ":" || c === ";" || c === ".") && /^(\s|$)/.test(rest.slice(i + 1, i + 2))) {
+      end = i;
+      break;
+    }
+  }
+  return clean(`${bold[1]}${rest.slice(0, end)}`).replace(/[,\s]+$/, "") + ".";
 }
 
 /** A section's title: a line of text underlined by a line of `mark` at least as long. */
@@ -88,17 +117,14 @@ export function sectionsOf(rst: string): Limitation[] {
       .filter((line) => !/^\.\. _[^:]+:$/.test(line)) // the label of the next subsection
       .join("\n")
       .trim();
-    const lead = /^\*\*([\s\S]+?)\*\*/.exec(body);
+    const lead = leadOf(body, plain);
     const title = (section[head] ?? "").trim();
-    if (lead?.[1] === undefined)
-      throw new Error(`the limitation '${title}' does not open with a lead sentence in bold`);
-    // A lead that is the start of its sentence is marked as continued in idtrack's text.
-    const text = plain(lead[1]);
-    return { title, anchor: sectionId(title), lead: /[.?!]$/.test(text) ? text : `${text} …` };
+    if (lead === null) throw new Error(`the limitation '${title}' does not open with a lead sentence in bold`);
+    return { title, anchor: sectionId(title), lead };
   });
 }
 
-/** The lead sentences of the section "Limitations": one per subsection, its opening text in bold. */
+/** The lead sentences of the section "Limitations": one per subsection, its opening text in bold, whole (`leadOf`). */
 export function limitationsOf(rst: string): string[] {
   return sectionsOf(rst).map((section) => section.lead);
 }

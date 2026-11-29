@@ -33,7 +33,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
 import { format, resolveConfig } from "prettier";
-import { changedPaths, isDocumentation, pinnedCommit, sectionId } from "./limitations.ts";
+import { changedPaths, isDocumentation, leadOf, pinnedCommit, sectionId } from "./limitations.ts";
 
 // Whether a path is documentation is one rule for both generated files (scripts/limitations.ts).
 export { isDocumentation };
@@ -363,7 +363,7 @@ export function eventsOf(rst: string): { reasons: string[]; recorded: string }[]
 }
 
 /** Each limitation of "Limitations" (one per subsection, opened by its lead in bold): its title, its anchor, its lead
- *  (the opening text in bold, a lead that is the start of its sentence marked as continued) and every paragraph of the
+ *  (the opening text in bold, whole: `leadOf`, the rule both generated files share) and every paragraph of the
  *  section as the documentation writes it (its counts, its examples and the other leads in bold among them), code kept
  *  as code and a cross-reference read as the title of the section it names. */
 export function limitationSectionsOf(
@@ -375,13 +375,12 @@ export function limitationSectionsOf(
   return heads.map((head, k) => {
     const title = (lines[head] ?? "").trim();
     const body = paragraphs(lines.slice(head + 2, heads[k + 1] ?? lines.length));
-    const lead = /^\*\*([\s\S]+?)\*\*/.exec(body[0] ?? "")?.[1];
-    if (lead === undefined) throw new Error(`the limitation '${title}' does not open with a lead in bold`);
-    const text = plain(lead);
+    const lead = leadOf(body[0] ?? "", plain);
+    if (lead === null) throw new Error(`the limitation '${title}' does not open with a lead in bold`);
     return {
       title,
       anchor: sectionId(title),
-      lead: /[.?!]$/.test(text) ? text : `${text} …`,
+      lead,
       paragraphs: body.map((p) => plain(p)),
     };
   });

@@ -14,7 +14,7 @@ import {
   idtrackWrongShare,
   comparable,
 } from "../src/lib/benchmarks";
-import { holdsStage, showcaseCase, type Stage } from "../src/lib/method/cases";
+import { holdsStage, showcaseCase, travels, type Stage } from "../src/lib/method/cases";
 import { convolution, journeySteps } from "../src/lib/path/steps";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary } from "../src/lib/vocabulary";
 import { conversions, vocabularyResponse } from "./fixtures";
@@ -49,7 +49,7 @@ describe("each stage's case", () => {
   it("is the walk's most convoluted answer that walks through a split without a bridge, not the longest chain", () => {
     const chosen = showcaseCase("walk", showcaseOf(results), v);
     const eligible = results.filter(
-      (r) => holdsStage("walk", r) && !journeySteps(r).some((s) => s.kind === "bridge_near"),
+      (r) => travels(r) && holdsStage("walk", r) && !journeySteps(r).some((s) => s.kind === "bridge_near"),
     );
     expect(eligible.length).toBeGreaterThan(0);
     if (!chosen) throw new Error("no walk case chosen");
@@ -68,7 +68,9 @@ describe("each stage's case", () => {
     for (const stage of STAGES) {
       const chosen = showcaseCase(stage, showcaseOf(results), v);
       if (!chosen) continue;
-      expect(holdsStage(stage, chosen.result), stage).toBe(true);
+      expect(holdsStage(stage, chosen.result), stage).toBe(chosen.holds);
+      // A case travels: it is read at one release and answered at another.
+      expect(chosen.result.from_release, stage).not.toBe(chosen.result.to_release);
       expect(showcaseCase(stage, showcaseOf([...results].reverse()), v)?.result.query_id, stage).toBe(
         chosen.result.query_id,
       );
@@ -79,19 +81,27 @@ describe("each stage's case", () => {
     const rank = showcaseCase("rank", showcaseOf(results), v);
     const at = (r: ConversionResult) => v.criteria.findIndex((c) => c.code === r.decided_by);
     if (rank)
-      for (const r of results.filter((x) => holdsStage("rank", x))) expect(at(r)).toBeLessThanOrEqual(at(rank.result));
+      for (const r of results.filter((x) => travels(x) && holdsStage("rank", x)))
+        expect(at(r)).toBeLessThanOrEqual(at(rank.result));
     const answer = showcaseCase("answer", showcaseOf(results), v);
     const targets = (r: ConversionResult) => new Set(r.candidates.filter((c) => c.best).map((c) => c.target)).size;
     if (answer)
-      for (const r of results.filter((x) => holdsStage("answer", x)))
+      for (const r of results.filter((x) => travels(x) && holdsStage("answer", x)))
         expect(targets(r)).toBeLessThanOrEqual(targets(answer.result));
   }, 30_000);
 
-  it("is none where the showcase holds no such answer", () => {
+  it("is the showcase's most convoluted answer that travels, said to lack the stage, where it holds none", () => {
     for (const stage of STAGES) {
       const plain = results.filter((r) => !holdsStage(stage, r));
-      expect(showcaseCase(stage, showcaseOf(plain), v), stage).toBeNull();
+      const chosen = showcaseCase(stage, showcaseOf(plain), v);
+      expect(chosen?.holds, stage).toBe(false);
+      const travelling = plain.filter(travels);
+      const most = Math.max(...travelling.map((r) => convolution(r).total));
+      expect(convolution(chosen?.result ?? null).total, stage).toBe(most);
     }
+    // No answer that travels: nothing to draw.
+    const still = results.filter((r) => r.from_release === r.to_release);
+    expect(showcaseCase("walk", showcaseOf(still), v)).toBeNull();
   });
 });
 

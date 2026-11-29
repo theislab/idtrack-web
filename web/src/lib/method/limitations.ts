@@ -2,15 +2,17 @@
 // each row is its lead sentence, and opened, its whole section of the documentation.
 import docs from "../../generated/idtrack_docs.json";
 
-/** A limitation's section after its lead: the first paragraph without the lead the row already shows (a lead that is
- *  the start of its sentence continues with "…"), then every other paragraph as the documentation writes it. */
+/** A limitation's section after its lead: the first paragraph without the lead the row already shows (where the lead
+ *  is the clause that opens its sentence, the sentence goes on after "…"), then every other paragraph as the
+ *  documentation writes it. */
 export function limitationBody(item: { lead: string; paragraphs: string[] }): string[] {
   const [first = "", ...rest] = item.paragraphs;
-  const continued = item.lead.endsWith(" …");
-  const lead = continued ? item.lead.slice(0, -2) : item.lead;
-  if (!first.startsWith(lead)) return item.paragraphs;
-  const after = first.slice(lead.length).trim();
-  return [...(after ? [continued ? `… ${after}` : after] : []), ...rest];
+  const stem = item.lead.replace(/[.?!]$/, "");
+  if (!first.startsWith(stem)) return item.paragraphs;
+  const tail = first.slice(stem.length);
+  const ended = /^[.?!]/.test(tail);
+  const after = tail.replace(/^[.?!:;]/, "").trim();
+  return [...(after ? [ended ? after : `… ${after}`] : []), ...rest];
 }
 
 /** The limitations whose section opens on bridges (its first paragraph names one): those that size what a bridge's

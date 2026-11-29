@@ -6,8 +6,20 @@
 import { describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
 import { answerLayout } from "../src/lib/method/answerLayout";
-import { holdsStage } from "../src/lib/method/cases";
-import { ACT_GAP_MS, ACTS, actLine, actsOf, bridgeOf, lineText, playable, playsEveryAct } from "../src/lib/method/play";
+import { holdsStage, showcaseCase } from "../src/lib/method/cases";
+import {
+  ACT_GAP_MS,
+  ACTS,
+  actLine,
+  actsOf,
+  bridgeOf,
+  lacking,
+  lackingLine,
+  lineText,
+  playable,
+  playOrder,
+  playsEveryAct,
+} from "../src/lib/method/play";
 import { firstSentence, readerText } from "../src/lib/method/readerText";
 import { PLATE_CANDIDATES, plateGeometry } from "../src/lib/method/stagePlate";
 import { windowOf } from "../src/lib/method/stageFigure";
@@ -60,6 +72,80 @@ describe("the answer played", () => {
       if (first)
         for (const p of fits) expect(convolution(p.result).total).toBeLessThanOrEqual(convolution(first.result).total);
     }
+  });
+});
+
+describe("the Bridge act's line", () => {
+  const line = (organism: string, id: string) => {
+    const found = playable(showcaseOf(organism)).find((p) => p.result.query_id === id);
+    if (!found) throw new Error(`${organism} ${id} is not played`);
+    return lineText(actLine("bridge", found.result, v));
+  };
+  it("counts only the history steps after the far bridge, never the bridge's own two steps", () => {
+    // Human and mouse: nothing of Ensembl's history follows the bridge, so the line ends at its verdict.
+    expect(line("homo_sapiens", "ENSG00000212867")).toMatch(/: allowed, same place\.$/);
+    expect(line("mus_musculus", "ENSMUSG00000093913")).not.toContain("Ensembl's history");
+    // Pig: two history steps (89→90, 66→67) follow the far bridge.
+    expect(line("sus_scrofa", "ENSSSCG00000053508")).toMatch(/; then 2 steps of Ensembl's history\.$/);
+  });
+  it("is true of every answer a play draws: the count is the history steps after the far bridge", () => {
+    for (const organism of SHOWCASE_ORGANISMS)
+      for (const { result } of playOrder(showcaseOf(organism))) {
+        const acts = actsOf(result);
+        const bridge = bridgeOf(result, acts);
+        if (!bridge) continue;
+        const steps = result.path?.steps ?? [];
+        const after = acts.bridge
+          .slice(acts.bridge.findIndex((i) => steps[i] === bridge.far) + 1)
+          .filter((i) => ["history", "self_loop"].includes(steps[i]?.kind ?? "")).length;
+        const said = /then (\d+) steps? of Ensembl's history/.exec(lineText(actLine("bridge", result, v)));
+        expect(Number(said?.[1] ?? 0), `${organism} ${result.query_id}`).toBe(after);
+      }
+  });
+});
+
+describe("a play on a graph without one answer that passes every act", () => {
+  for (const organism of ["macaca_mulatta", "macaca_fascicularis"]) {
+    it(`${organism}: every act's case is an answer of its own showcase that travels`, () => {
+      const showcase = showcaseOf(organism);
+      expect(playable(showcase)).toHaveLength(0);
+      const ids = new Set([...showcase.cases, ...showcase.journeys].map((x) => x.result?.query_id));
+      for (const act of ACTS) {
+        const own = showcaseCase(act, showcase, v);
+        expect(own, act).not.toBeNull();
+        if (!own) continue;
+        expect(ids.has(own.result.query_id), act).toBe(true);
+        expect(own.result.from_release, act).not.toBe(own.result.to_release);
+        expect(holdsStage(act, own.result), act).toBe(own.holds);
+        // An act whose case lacks it says so in its own line.
+        if (act === "bridge" && !own.holds) expect(lineText(actLine("bridge", own.result, v))).toBe("No bridge on the best path.");
+      }
+    });
+  }
+  it("the crab-eating macaque's Read is its most convoluted answer, not a reading at one release", () => {
+    const showcase = showcaseOf("macaca_fascicularis");
+    const read = showcaseCase("read", showcase, v);
+    expect(read?.holds).toBe(false);
+    const all = playOrder(showcase).map((p) => convolution(p.result).total);
+    expect(convolution(read?.result ?? null).total).toBe(Math.max(...all));
+  });
+});
+
+describe("Play another journey", () => {
+  it("offers, after the answers that pass every act, those that lack the fewest, each saying what it lacks", () => {
+    const order = playOrder(showcaseOf("homo_sapiens"));
+    expect(order[0]?.result.query_id).toBe("ENSG00000212867");
+    expect(order.length).toBeGreaterThan(1);
+    for (let i = 1; i < order.length; i += 1)
+      expect(order[i]?.lacks.length ?? 0).toBeGreaterThanOrEqual(order[i - 1]?.lacks.length ?? 0);
+    const second = order[1];
+    expect(second?.lacks.length).toBeGreaterThan(0);
+    expect(lackingLine(second?.lacks ?? [])).toMatch(/^This journey (takes no bridge|passes no split or merge|has one candidate)/);
+    expect(lackingLine(["walk", "bridge", "rank"])).toBe(
+      "This journey passes no split or merge, takes no bridge and has one candidate.",
+    );
+    expect(lackingLine([])).toBeNull();
+    expect(lacking(order[0]?.result ?? (null as never))).toEqual([]);
   });
 });
 

@@ -4,7 +4,7 @@
   "docsCommit": "1561f256300f0ff5e67fccf508c9246f9cecfb0e",
   "source": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#limitations",
   "items": [
-    "Without a release, a string is what it means today …",
+    "Without a release, a string is what it means today (or at the target release), by design.",
     "Across an assembly change, places are compared through Ensembl's own mapping of the two assemblies, and only where Ensembl publishes one.",
     "Copies on patches and alternative loci are placed by Ensembl's assembly exceptions.",
     "A string of digits is read in every database whose ids are numbers.",
@@ -12,7 +12,7 @@
     "An id that Ensembl's history carries to another place answers that id, and the result does not say that the gene moved.",
     "An id that Ensembl retired and later brought back with an old version is one node with two lives.",
     "An Ensembl id that names a transcript at some releases and a translation at others is one node.",
-    "At its own release, a symbol of the organism's name authority can answer another gene …",
+    "At its own release, a symbol of the organism's name authority can answer another gene where Ensembl displays the name for both genes, or for neither, and more databases give the other gene the name.",
     "A string is read in every name source and database the graph holds at the release read, so the answer holds every gene that any of them gives it.",
     "A name in one letter case that a link of another gene spells exactly so answers that gene, not the gene the name authority displays with it in mixed case.",
     "Where an organism's symbols are written in capitals, a symbol typed with small letters can answer another gene whose synonym is spelt so.",
@@ -35,7 +35,7 @@
     {
       "title": "Without a release, a string is what it means today",
       "anchor": "without-a-release-a-string-is-what-it-means-today",
-      "lead": "Without a release, a string is what it means today …"
+      "lead": "Without a release, a string is what it means today (or at the target release), by design."
     },
     {
       "title": "Places across an assembly change",
@@ -75,7 +75,7 @@
     {
       "title": "A symbol of the name authority can answer another gene",
       "anchor": "a-symbol-of-the-name-authority-can-answer-another-gene",
-      "lead": "At its own release, a symbol of the organism's name authority can answer another gene …"
+      "lead": "At its own release, a symbol of the organism's name authority can answer another gene where Ensembl displays the name for both genes, or for neither, and more databases give the other gene the name."
     },
     {
       "title": "A name that another source gives another gene",

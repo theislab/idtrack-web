@@ -2,31 +2,33 @@
 // the answer the stated rule chooses from the showcase of the graph in view (lib/method/play.ts) is drawn act by act,
 // Read, Walk, Bridge, Rank, Answer; under it the acts as five knots on one thread with the site's one replay control
 // (Play, then Pause, Previous and Next); under that the act's title, its one claim and one exact line of what happened
-// in this answer; then, one press away, the act up close (its figure of fix round's grammar: the read ladder, the
-// walk's steps and scores, the bridges considered, the criteria, the fan into the database asked), how it works and
+// in this answer; then, one press away, the act up close (its figure: the read ladder, the walk's steps and scores,
+// the bridges considered, the criteria, the fan into the database asked), how it works and
 // its terms, every word of meaning IDTrack's: the api's vocabulary (`GET /api/v1/vocabulary`, IDTrack's own tables)
 // or IDTrack's documentation at the pinned commit (src/generated/idtrack_docs.json), linked. Play runs only on a
 // press: act after act at the pen's pace, 600 ms between acts; a press pauses; `?stage=` names the act in view, and a
 // link opens it finished. Under reduced motion the one button reads "Next act" and each press shows the next act
-// finished. A graph whose showcase holds no answer that passes every stage draws each act on that act's own case and
-// says so in one line.
+// finished; a play pauses when the tab is hidden. At the end "Play another journey" plays the next answer of one
+// stated order (lib/method/play.ts, `playOrder`), with a line of what it lacks. A graph whose showcase holds no answer
+// that passes every stage draws each act on that act's own case of the same graph and says so in one line.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ConversionResult, GraphDescription } from "../../api/types";
 import type { CaseQuery } from "../../lib/home/cases";
-import { apiAddress, caseHref, caseQueryOf } from "../../lib/home/links";
-import { CASE_RULES, type Stage } from "../../lib/method/cases";
+import { caseHref, caseQueryOf } from "../../lib/home/links";
+import { CASE_RULES, LACKING_RULE, showcaseCase, type Stage } from "../../lib/method/cases";
 import {
   ACT_GAP_MS,
   ACT_NAMES,
   ACTS,
   actLine,
+  ANOTHER_RULE,
+  lackingLine,
   lineText,
   PLAY_RULE,
-  playable,
+  playOrder,
   type Played,
 } from "../../lib/method/play";
 import { plateGeometry } from "../../lib/method/stagePlate";
-import { useActCase } from "../../lib/method/useActCase";
 import { reducedMotion } from "../../lib/motion";
 import { organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
@@ -95,20 +97,21 @@ function useAct(): [Stage, (act: Stage) => void] {
   return [act, choose];
 }
 
-/** What the plate draws at an act: the played answer, or the act's own case where the showcase holds none. */
+/** What the plate draws at an act: the played answer, or the act's own case where the showcase holds no answer that
+ *  passes every act; always an answer of the graph in view (the masthead's chip). */
 interface Drawn {
   result: ConversionResult | null;
   query: CaseQuery | null;
-  /** The graph the drawn answer is of (another graph's for a documented case). */
+  /** The graph in view: the graph of the answer drawn. */
   graph: GraphDescription | null;
-  /** The graph in view (the masthead's chip): the one whose showcase the play is chosen from. */
-  inView: GraphDescription | null;
-  /** The showcase of the graph in view holds an answer that passes every act (the answers that do, the one shown). */
+  /** The showcase of the graph in view holds an answer that passes every act: the order a play offers its journeys in
+   *  (`playOrder`) and the one shown. */
   played: { all: Played[]; at: number } | null;
-  /** The act's own case is a documented case (another graph's, by its digest). */
-  documented: boolean;
+  /** The act's own case lacks the act (the showcase holds no answer of it). */
+  lacks: boolean;
   waiting: boolean;
   failed: { message: string; retry: () => void } | null;
+  /** The showcase holds no answer that travels: nothing is drawn. */
   none: boolean;
 }
 
@@ -116,44 +119,29 @@ function useDrawn(act: Stage, pick: number): Drawn {
   const { organisms, current } = useOrganisms();
   const organism = current?.organism ?? null;
   const showcase = useShowcase(organism);
+  const vocabulary = useVocabulary();
   const data = showcase.state === "done" ? showcase.answer.data : null;
-  const all = useMemo(() => (data ? playable(data) : []), [data]);
-  const digests = useMemo(() => new Map(organisms.map((o) => [o.organism, o.content_digest])), [organisms]);
-  const own = useActCase(act, organism, data, digests, data !== null && all.length === 0);
-  const graphOf = (o: string | undefined) => organisms.find((g) => g.organism === o) ?? null;
-  const base = { documented: false, failed: null, none: false, inView: graphOf(organism ?? undefined) };
+  const all = useMemo(() => (data ? playOrder(data) : []), [data]);
+  const graph = organisms.find((g) => g.organism === organism) ?? null;
+  const base = { graph, failed: null, none: false, lacks: false, played: null, waiting: false };
   if (showcase.state === "failed")
-    return {
-      ...base,
-      result: null,
-      query: null,
-      graph: null,
-      played: null,
-      waiting: false,
-      failed: { message: showcase.error.message, retry: showcase.retry },
-    };
-  if (!data || !organism) return { ...base, result: null, query: null, graph: null, played: null, waiting: true };
-  const chosen = all[pick % Math.max(1, all.length)];
-  if (chosen)
+    return { ...base, result: null, query: null, failed: { message: showcase.error.message, retry: showcase.retry } };
+  if (!data || !organism) return { ...base, result: null, query: null, waiting: true };
+  if (all[0] && !all[0].lacks.length) {
+    const at = pick % all.length;
+    const chosen = all[at] ?? all[0];
     return {
       ...base,
       result: chosen.result,
       query: caseQueryOf(organism, chosen.query),
-      graph: graphOf(organism),
-      played: { all, at: pick % all.length },
-      waiting: false,
+      played: { all, at },
     };
-  return {
-    result: own.result,
-    query: own.query,
-    graph: graphOf(own.query?.organism ?? organism),
-    inView: base.inView,
-    played: null,
-    documented: own.from === "documented",
-    waiting: !own.none && !own.failed && !own.result,
-    failed: own.failed,
-    none: own.none,
-  };
+  }
+  // Each act's own case is chosen in IDTrack's orders of match steps and criteria: the vocabulary is read first.
+  if (vocabulary.state === "loading") return { ...base, result: null, query: null, waiting: true };
+  const own = showcaseCase(act, data, vocabulary);
+  if (!own) return { ...base, result: null, query: null, none: true };
+  return { ...base, result: own.result, query: caseQueryOf(organism, own.query), lacks: !own.holds };
 }
 
 /** The play's state: the act the pen is drawing (null at rest), whether a play is under way and paused, and whether
@@ -213,6 +201,20 @@ function usePlay(
     pen.finish();
     started.current = false;
   }, [key, pen]);
+  // A play is not told to nobody: it pauses when the tab is hidden, and the visitor presses Continue.
+  const playingOn = state.playing && !state.paused;
+  useEffect(() => {
+    if (!playingOn) return;
+    const hide = () => {
+      if (document.visibilityState !== "hidden") return;
+      pen.pause();
+      setState((s) => ({ ...s, paused: true }));
+    };
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, [playingOn, pen]);
   const stop = () => {
     pen.finish();
     started.current = false;
@@ -234,11 +236,12 @@ function usePlay(
       choose("read");
       setState({ drawing: "read", playing: true, paused: false, ended: false });
     },
+    // A step shows the act chosen, paused: Continue draws it and plays on from it.
     step: (delta: number) => {
       stop();
       const next = ACTS[Math.max(0, Math.min(ACTS.length - 1, ACTS.indexOf(act) + delta))] ?? act;
       choose(next);
-      setState({ drawing: null, playing: true, paused: true, ended: false });
+      setState({ drawing: next, playing: true, paused: true, ended: false });
     },
     rest: () => {
       stop();
@@ -290,44 +293,32 @@ function StagePlateView({
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(1232);
   const height = width < 640 ? HEIGHT_PHONE : HEIGHT;
-  const { result, graph, query } = drawn;
+  const { result, graph } = drawn;
   const geometry = useMemo(
     () => (result && graph ? plateGeometry(result, graph, width, height) : null),
     [result, graph, width, height],
   );
   const organism = graph?.organism ?? "";
-  const request = drawn.documented && query ? `GET ${apiAddress(query)}` : `GET /api/v1/organisms/${organism}/showcase`;
+  const request = `GET /api/v1/organisms/${organism}/showcase`;
   // Each claim holds one line at a phone's width, so the signature line keeps its height as the answer comes.
   const claim =
-    drawn.played && result ? (
-      `${result.query_id}, played in five acts`
-    ) : drawn.waiting ? (
-      "A real answer, played in five acts"
-    ) : drawn.none ? (
-      "Nothing to play at this act"
-    ) : drawn.documented ? (
-      <>
-        This act on a case of the <em>{organismName(organism)}</em> graph
-      </>
-    ) : (
-      "Each act on its own case"
-    );
+    drawn.played && result
+      ? `${result.query_id}, played in five acts`
+      : drawn.waiting
+        ? "A real answer, played in five acts"
+        : drawn.none
+          ? "Nothing to play on this graph"
+          : "Each act on its own case";
+  const fitting = drawn.played?.all.filter((p) => !p.lacks.length).length ?? 0;
   const more = drawn.played ? (
     <>
-      The answer played is, {PLAY_RULE};{" "}
-      {drawn.played.all.length === 1 ? "it is the only one" : `it is one of ${String(drawn.played.all.length)}`} of this
-      graph&apos;s showcase.
+      The answer played first is, {PLAY_RULE};{" "}
+      {fitting === 1 ? "it is the only one" : `it is one of ${String(fitting)}`} of this graph&apos;s showcase.
+      &ldquo;Play another journey&rdquo; plays {ANOTHER_RULE}.
     </>
   ) : (
     <>
-      Each act&apos;s case is, {CASE_RULES[act]}
-      {drawn.documented ? (
-        <>
-          ; the showcase of the <em>{organismName(drawn.inView?.organism ?? "")}</em> graph holds none, so
-          IDTrack&apos;s documented case from the <em>{organismName(organism)}</em> graph
-        </>
-      ) : null}
-      .
+      Each act&apos;s case is, {drawn.lacks ? LACKING_RULE : CASE_RULES[act]}.
     </>
   );
   return (
@@ -356,7 +347,7 @@ function StagePlateView({
             {drawn.failed ? (
               <>The server did not answer: {drawn.failed.message}</>
             ) : drawn.none ? (
-              <>No checked case of this act here: nothing is drawn.</>
+              <>No answer of this graph&apos;s showcase travels between two releases: nothing is drawn.</>
             ) : null}
           </p>
         )}
@@ -474,7 +465,7 @@ function Transport({
       )}
       {state.ended && (drawn.played?.all.length ?? 0) > 1 ? (
         <button type="button" className="button button--secondary play__another" onClick={onAnother}>
-          Play another answer
+          Play another journey
         </button>
       ) : null}
     </div>
@@ -493,6 +484,10 @@ function VocabularyFailure() {
   );
 }
 
+/** What the journey played lacks, in one line (none for an answer that passes every act). */
+const lacksLine = (played: { all: Played[]; at: number }): string | null =>
+  lackingLine(played.all[played.at]?.lacks ?? []);
+
 /** How IDTrack answers, as a play in five acts on one real answer of this server (see the head of this file). */
 export function MethodStages() {
   const [act, choose] = useAct();
@@ -501,8 +496,8 @@ export function MethodStages() {
   const svgRef = useRef<SVGSVGElement>(null);
   // What a play plays: the answer played of the graph in view, or (where each act has its own case) the graph in
   // view's acts together, so that the play goes on from act to act while each act's case changes.
-  const key = drawn.inView
-    ? `play|${drawn.inView.organism}|${drawn.played ? (drawn.result?.query_id ?? "") : "each act"}`
+  const key = drawn.graph
+    ? `play|${drawn.graph.organism}|${drawn.played ? (drawn.result?.query_id ?? "") : "each act"}`
     : null;
   const play = usePlay(act, choose, svgRef, key, !drawn.waiting);
   const panelId = `${useId().replace(/:/g, "")}-act`;
@@ -536,12 +531,13 @@ export function MethodStages() {
             }}
             onStep={choose}
           />
-          {drawn.played === null && drawn.graph && drawn.inView && !drawn.none ? (
+          {drawn.played === null && drawn.graph && !drawn.waiting && !drawn.none ? (
             <p className="play__own">
-              The showcase of the <em>{organismName(drawn.inView.organism)}</em> graph holds no answer that passes every
+              The showcase of the <em>{organismName(drawn.graph.organism)}</em> graph holds no answer that passes every
               act: each act is drawn on its own case.
             </p>
           ) : null}
+          {drawn.played && lacksLine(drawn.played) ? <p className="play__own">{lacksLine(drawn.played)}</p> : null}
         </div>
         <ActPanel act={act} drawn={drawn} panelId={panelId} />
       </div>
