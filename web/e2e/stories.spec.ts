@@ -98,7 +98,7 @@ test("Explore: the cases are a specimen sheet: one sketch a card on one baseline
   const plate = page.locator(".home-cases figure.plate");
   await expect(plate.locator(".plate__request")).toHaveText(`GET /api/v1/organisms/${data.organism}/showcase`);
   await plate.getByRole("button", { name: "Key" }).click();
-  const key = plate.locator(".plate-key .hovercard__card");
+  const key = page.getByRole("region", { name: "Key of the figure" });
   await expect(key.locator(".fig-legend li")).not.toHaveCount(0);
   expect(await key.locator(".fig-legend li").count()).toBe(await key.locator(".fig-legend li svg").count());
   await page.keyboard.press("Escape");
@@ -172,7 +172,14 @@ test("Explore: the replay is the pen alone, at the step in hand, and draws nothi
   await expect(page.locator(".replay__veil, .replay__cursor, .replay__ring")).toHaveCount(0);
   const outside = await page.locator(".hero-figure__svg").evaluate((svg) => {
     const box = svg.getBoundingClientRect();
-    return [...svg.querySelectorAll(".hist-walk *")]
+    // Every mark drawn now (a shape shown, not a group nor a part of the pen at rest, unseen).
+    const seen = (e: Element) => {
+      for (let p: Element | null = e; p && p !== svg; p = p.parentElement)
+        if (getComputedStyle(p).opacity === "0" || getComputedStyle(p).visibility === "hidden") return false;
+      return true;
+    };
+    return [...svg.querySelectorAll(".hist-walk :is(path, line, circle, rect)")]
+      .filter(seen)
       .map((e) => ({ e, r: e.getBoundingClientRect() }))
       .filter(({ r }) => r.width > 0 || r.height > 0)
       .filter(

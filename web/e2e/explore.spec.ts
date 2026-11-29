@@ -146,10 +146,9 @@ test("Explore: Ensembl's id history from the server's counts, and the assembly c
   // The assemblies: every change of the serving assembly, with whether Ensembl maps it, in IDTrack's words, in the
   // facts its name opens under the rule.
   const assemblies = page.getByRole("region", { name: "Assemblies", exact: true });
-  for (const h of handoffsOf(graph)) {
-    await assemblies.getByRole("button", { name: new RegExp(`^${h.to.name} `) }).click();
+  await assemblies.getByRole("button", { name: /^The assemblies: / }).click();
+  for (const h of handoffsOf(graph))
     await expect(assemblies.locator(".anames__facts")).toContainText(MAPPING_WORDS[h.mapping]);
-  }
   {
     await page.getByRole("tab", { name: "History" }).click();
     await page.getByRole("radio", { name: "Counts per release" }).click();
@@ -607,31 +606,27 @@ test("Explore: the journey up close states its answer's cautions and names a bri
   const lineage = showcase.cases.find((c) => c.kind === "lineage" && c.result)?.result;
   await page.goto(`/organisms?organism=${data.organism}`);
   if (!lineage) return;
-  const up = page.locator("figure.hero-figure");
+  const up = page.locator("section.hero-figure");
   await expect(up).toBeVisible();
   for (const caution of lineage.cautions.filter((c) => c.tone === "caution"))
     await expect(up.locator(".hero-figure__cautions")).toContainText(caution.label);
+  // The figure is a plate: its key names a bridge, IDTrack's inference, where the path holds one.
   const bridged = ensemblSteps(lineage).some((s) => s.step.kind === "bridge_near");
-  if (bridged) await expect(up.locator(".fig-legend")).toContainText("A bridge, IDTrack's inference");
+  await expect(up.locator("figure.plate")).toHaveCount(1);
+  await up.locator("figure.plate").getByRole("button", { name: "Key" }).click();
+  const key = page.getByRole("region", { name: "Key of the figure" });
+  if (bridged) await expect(key).toContainText("A bridge, IDTrack's inference");
+  await page.keyboard.press("Escape");
   // The replay writes each step as a sentence, its ids on a line of their own; at rest it is one button.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(up.getByRole("button", { name: "Next step" })).toHaveCount(0);
   await up.getByRole("button", { name: "Replay the path" }).click();
   await expect(page.locator(".replay__words")).toContainText(/^Step 1 of \d+\./);
   await expect(page.locator(".replay__values")).not.toBeEmpty();
-  // The veil over the releases ahead is clipped to the plot: nothing of it reaches past the card's border.
+  // One mark: the walk in ink to the step in hand, the steps ahead left to the context's ink; no veil.
   for (let k = 0; k < 3; k++) await up.getByRole("button", { name: "Next step" }).click();
-  const veil = await up.locator(".replay__veil").evaluate((el: SVGGraphicsElement) => {
-    const svg = el.ownerSVGElement;
-    const clip = el.parentElement?.getAttribute("clip-path")?.match(/url\(#(.+)\)/)?.[1];
-    const rect = clip ? svg?.querySelector(`[id="${clip}"] rect`) : null;
-    return {
-      clipRight: rect ? Number(rect.getAttribute("x")) + Number(rect.getAttribute("width")) : null,
-      width: svg?.viewBox.baseVal.width ?? 0,
-    };
-  });
-  expect(veil.clipRight).not.toBeNull();
-  expect(veil.clipRight ?? Infinity).toBeLessThanOrEqual(veil.width);
+  await expect(up.locator(".hist-walk__thread:not(.is-ahead)")).toHaveCount(4);
+  await expect(up.locator(".replay__veil")).toHaveCount(0);
 });
 
 test("Organism: the tabs start on the first screen; the lineage field moves by buttons, finds an id, and the address's bad release is said", async ({
@@ -828,10 +823,14 @@ test("Organism: the head is the graph's field as a strip on its assemblies, ever
   // Every fact of each assembly one press away: its key, the releases it serves and holds, the change from the one
   // before with Ensembl's mapping, its external databases.
   const region = page.getByRole("region", { name: "Assemblies", exact: true });
+  // One press opens them all, one control however many assemblies.
+  await expect(region.getByRole("button")).toHaveCount(1);
+  await region.getByRole("button", { name: /^The assemblies: / }).click();
   for (const a of graph.assemblies) {
-    const name = a.name ?? String(a.assembly);
-    await region.getByRole("button", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} `) }).click();
-    const facts = region.locator(".anames__facts");
+    const facts = region
+      .locator(".anames__one")
+      .filter({ hasText: a.name ?? String(a.assembly) })
+      .first();
     await expect(facts).toBeVisible();
     await expect(facts).toContainText(String(a.assembly));
     if (a.serves.length) await expect(facts).toContainText(releaseRanges(a.serves));

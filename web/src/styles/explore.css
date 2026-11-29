@@ -1150,41 +1150,44 @@
 }
 
 .anames__row {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--ink-3);
-}
-
-.anames__row li + li::before {
-  content: "·";
-  margin-right: var(--space-2);
-}
-
-.anames__name {
+  display: inline;
   min-height: 24px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink-2);
   font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
   cursor: pointer;
+}
+
+.anames__assembly {
+  color: var(--ink-1);
   text-decoration: underline dotted;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
 }
 
-.anames__name[aria-expanded="true"] {
-  color: var(--ink-1);
+.anames__row[aria-expanded="true"] .anames__assembly {
   text-decoration-color: var(--ink-1);
 }
 
-.anames__assembly {
-  color: var(--ink-1);
+.anames__dot {
+  color: var(--ink-3);
+}
+
+.anames__one + .anames__one {
+  margin-top: var(--space-4);
+}
+
+.anames__heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
 }
 
 .anames__facts {

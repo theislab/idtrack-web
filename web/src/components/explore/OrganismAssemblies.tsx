@@ -69,9 +69,9 @@ function AssemblyFacts({ a, handoff: h }: { a: AssemblyDescription; handoff: Han
 /** The releases an assembly serves, in a few characters ("48–54"), or that it serves none. */
 const servesText = (a: AssemblyDescription) => (a.serves.length ? releaseRanges(a.serves) : "no release");
 
-/** The assemblies as one row of quiet names ("primary" a word after the primary one; the releases each serves are
- *  said to a screen reader in its name), each a press that opens its facts in one expandable under the row; a second press, or another name, closes
- *  it. */
+/** The assemblies as one row of quiet names ("primary" a word after the primary one; the releases each serves are its
+ *  band over the rule, and said to a screen reader), the whole row one press that opens every assembly's facts in one
+ *  expandable under it, each under its name; a second press closes it. One control, however many assemblies. */
 export function AssemblyNames({
   description: d,
   assemblies,
@@ -82,32 +82,45 @@ export function AssemblyNames({
   handoffs: Handoff[];
 }) {
   const id = useId();
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
   const handoffOf = (a: AssemblyDescription) => handoffs.find((x) => x.to.assembly === a.assembly) ?? null;
-  const opened = assemblies.find((a) => a.assembly === open) ?? null;
   return (
     <div className="anames" role="region" aria-label="Assemblies">
-      <ul className="anames__row">
-        {assemblies.map((a) => (
-          <li key={a.assembly}>
-            <button
-              type="button"
-              className="anames__name"
-              aria-expanded={open === a.assembly}
-              aria-controls={`${id}-facts`}
-              onClick={() => {
-                setOpen((o) => (o === a.assembly ? null : a.assembly));
-              }}
-            >
-              <span className="anames__assembly mono">{a.name ?? String(a.assembly)}</span>
-              <span className="visually-hidden"> serves {servesText(a)}</span>
-              {a.assembly === d.primary_assembly ? <span className="anames__primary">, primary</span> : null}
-            </button>
-          </li>
+      <button
+        type="button"
+        className="anames__row"
+        aria-expanded={open}
+        aria-controls={`${id}-facts`}
+        onClick={() => {
+          setOpen((o) => !o);
+        }}
+      >
+        <span className="visually-hidden">The assemblies: </span>
+        {assemblies.map((a, i) => (
+          <span key={a.assembly} className="anames__name">
+            {i ? (
+              <span className="anames__dot" aria-hidden="true">
+                {" · "}
+              </span>
+            ) : null}
+            <span className="anames__assembly mono">{a.name ?? String(a.assembly)}</span>
+            <span className="visually-hidden"> serves {servesText(a)}</span>
+            {a.assembly === d.primary_assembly ? <span className="anames__primary">, primary</span> : null}
+          </span>
         ))}
-      </ul>
-      <div id={`${id}-facts`} className="anames__facts" hidden={opened === null}>
-        {opened ? <AssemblyFacts a={opened} handoff={handoffOf(opened)} /> : null}
+      </button>
+      <div id={`${id}-facts`} className="anames__facts" hidden={!open}>
+        {open
+          ? assemblies.map((a) => (
+              <div key={a.assembly} className="anames__one">
+                <h3 className="anames__heading mono">
+                  {a.name ?? String(a.assembly)}
+                  {a.assembly === d.primary_assembly ? <span className="tag">primary</span> : null}
+                </h3>
+                <AssemblyFacts a={a} handoff={handoffOf(a)} />
+              </div>
+            ))
+          : null}
       </div>
     </div>
   );
