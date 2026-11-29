@@ -1,6 +1,6 @@
 // The privacy page, in English (/privacy) and German (/privacy/de): the controller and its data protection officer
 // (Helmholtz Munich's own privacy page), then exactly what this site processes, as its code and its deployment do it:
-// the server's logs (deploy/Caddyfile: seven days), who holds the certificate (the server's `certificate` of
+// the server's logs (deploy/Caddyfile: seven days), who holds the certificate (the server's `https_route` of
 // `/version`: Caddy, or the institute's reverse proxy in front, a further recipient of a visitor's address), the api's
 // log (no address), the browser's storage (lib/site/storage.ts, every key the code uses), visitor statistics only where
 // the server counts visits (`analytics_id` of `/version`) and only after consent, nothing loaded from other sites; the
@@ -199,20 +199,56 @@ function Certificate({ lang }: { lang: "en" | "de" }) {
   );
 }
 
-/** The end of "In short"'s sentence on the server's log: where the institute's reverse proxy stands in front, it too
- *  receives a visitor's address, and keeps it by its own rules (the server section). */
-function ProxyShort({ lang }: { lang: "en" | "de" }) {
-  const { route } = useServer();
-  if (route !== "behind_proxy") return <>.</>;
-  return lang === "de" ? (
+/** The privacy page's summary (its cover), true of this server: whether it asks any other company anything (only
+ *  where it counts visits, and then only after consent), what its log keeps and for how long, and where the
+ *  institute's reverse proxy stands in front, that it receives a visitor's address too (the server section). */
+function Summary({ lang }: { lang: "en" | "de" }) {
+  const { analytics, route } = useServer();
+  const proxy = route === "behind_proxy";
+  if (lang === "de")
+    return (
+      <>
+        <p>
+          {analytics === null
+            ? "Die Website setzt kein Cookie und fragt nichts bei anderen Unternehmen an: Dieser Server zählt keine Besuche."
+            : analytics === undefined
+              ? "Die Website setzt kein Cookie und fragt nichts bei anderen Unternehmen an, es sei denn, dieser Server zählt Besuche und Sie stimmen zu."
+              : "Die Website setzt kein Cookie und fragt nichts bei anderen Unternehmen an, es sei denn, Sie stimmen der Besucherstatistik zu."}
+        </p>
+        <p>
+          Ihr Server protokolliert jede Anfrage mit der angefragten Adresse und Ihrer IP-Adresse höchstens sieben Tage
+          lang
+          {proxy ? (
+            <>
+              ; der Proxy von Helmholtz Munich davor empfängt sie ebenfalls (<a href="#server">unten</a>).
+            </>
+          ) : (
+            "."
+          )}{" "}
+          Eine gesendete Liste wird nirgends protokolliert.
+        </p>
+      </>
+    );
+  return (
     <>
-      ; der Reverse Proxy von Helmholtz Munich davor empfängt sie ebenfalls und behält sie nach eigenen Regeln (
-      <a href="#server">unten</a>).
-    </>
-  ) : (
-    <>
-      ; Helmholtz Munich&apos;s reverse proxy in front of it receives it too, and keeps it by its own rules (
-      <a href="#server">below</a>).
+      <p>
+        {analytics === null
+          ? "The site sets no cookie and asks nothing of any other company: this server counts no visits."
+          : analytics === undefined
+            ? "The site sets no cookie and asks nothing of any other company unless this server counts visits and you accept."
+            : "The site sets no cookie and asks nothing of any other company unless you accept visitor statistics."}
+      </p>
+      <p>
+        Its server logs each request, with the address asked for and your IP address, for seven days at most
+        {proxy ? (
+          <>
+            ; Helmholtz Munich&apos;s proxy in front of it receives them too (<a href="#server">below</a>).
+          </>
+        ) : (
+          "."
+        )}{" "}
+        A list you send is logged nowhere.
+      </p>
     </>
   );
 }
@@ -365,7 +401,6 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
 }
 
 const EN = {
-  short: { id: "in-short", title: "In short" },
   controller: { id: "controller", title: "Who is responsible" },
   server: { id: "server", title: "The server: what a visit leaves" },
   api: { id: "api", title: "The API: what a request leaves" },
@@ -383,27 +418,14 @@ function English() {
       head={
         <DocHead
           title="Privacy"
-          lede="What IDTrack's web app processes when you use it, why, for how long, and how to ask about it."
+          lede="What IDTrack's web app processes, why, for how long, and whom to ask."
           updated={LEGAL_READ}
           other={{ to: "/privacy/de", lang: "de" }}
         />
       }
+      summary={<Summary lang="en" />}
       sections={Object.values(EN).map((s) => titled(s, analytics, "en"))}
     >
-      <Section section={EN.short}>
-        <div className="doc__summary">
-          <p>
-            The site sets no cookie and asks nothing of any other company unless you accept visitor statistics. Its
-            server keeps a log of requests, with your IP address, for seven days at most
-            <ProxyShort lang="en" />
-          </p>
-          <p>
-            What you convert is answered and forgotten: an identifier asked for in an address appears in that log as
-            part of the address, and a list you send is logged nowhere.
-          </p>
-        </div>
-      </Section>
-
       <Section section={EN.controller}>
         <p>The controller under the General Data Protection Regulation (GDPR) is</p>
         <Controller lang="en" />
@@ -518,7 +540,6 @@ function English() {
 }
 
 const DE = {
-  short: { id: "kurz", title: "In Kürze" },
   controller: { id: "verantwortlicher", title: "Verantwortlicher" },
   server: { id: "server", title: "Der Server: was ein Besuch hinterlässt" },
   api: { id: "api", title: "Die API: was eine Anfrage hinterlässt" },
@@ -537,28 +558,15 @@ function German(): ReactNode {
       head={
         <DocHead
           title="Datenschutz"
-          lede="Was die Web-App von IDTrack bei ihrer Nutzung verarbeitet, warum, wie lange, und wie Sie danach fragen können."
+          lede="Was die Web-App von IDTrack verarbeitet, warum, wie lange, und wen Sie fragen können."
           updated={LEGAL_READ}
           lang="de"
           other={{ to: "/privacy", lang: "en" }}
         />
       }
+      summary={<Summary lang="de" />}
       sections={Object.values(DE).map((s) => titled(s, analytics, "de"))}
     >
-      <Section section={DE.short}>
-        <div className="doc__summary">
-          <p>
-            Die Website setzt kein Cookie und fragt nichts bei anderen Unternehmen an, es sei denn, Sie stimmen der
-            Besucherstatistik zu. Ihr Server protokolliert Anfragen mit Ihrer IP-Adresse höchstens sieben Tage lang
-            <ProxyShort lang="de" />
-          </p>
-          <p>
-            Was Sie umwandeln, wird beantwortet und vergessen: Eine in der Adresse angefragte Kennung erscheint als Teil
-            der Adresse in diesem Protokoll, und eine gesendete Liste wird nirgends protokolliert.
-          </p>
-        </div>
-      </Section>
-
       <Section section={DE.controller}>
         <p>Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist</p>
         <Controller lang="de" />

@@ -1,4 +1,4 @@
-// The licences page (/licences): on which terms the site's code, IDTrack, the texts and figures, the fonts, the
+// The licences page (/licences): on its cover the terms in two sentences; then on which terms the site's code, IDTrack, the texts and figures, the fonts, the
 // software the browser receives (generated from the production bundle: src/generated/licences.json) and the data
 // IDTrack's graphs hold (its documentation's sources, each with its terms as it states them) may be reused; and how
 // to cite IDTrack (its documentation's citation).
@@ -37,9 +37,18 @@ export function LicencesPage() {
       head={
         <DocHead
           title="Licences"
-          lede="On which terms you may reuse this site's code, texts and figures, the fonts and software it sends, and the data behind its answers."
+          lede="On which terms you may reuse what this site holds and sends."
           updated={LEGAL_READ}
         />
+      }
+      summary={
+        <>
+          <p>
+            The site&apos;s code, its texts and figures, and IDTrack itself are under the BSD 3-Clause License; the
+            fonts under the SIL Open Font License 1.1.
+          </p>
+          <p>The other software your browser receives, and the data behind every answer, keep their own terms.</p>
+        </>
       }
       sections={Object.values(SECTIONS)}
       className="doc--licences"

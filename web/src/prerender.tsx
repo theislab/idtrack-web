@@ -6,8 +6,9 @@
 // is what the app's first frame shows, and a frame that differed would be replaced, never shifted.
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
+import { NotFound } from "./components/NotFound";
 import { ConvertSections, Masthead } from "./components/shell/Masthead";
-import { metaHead, PAGE_META } from "./lib/pageMeta";
+import { metaHead, PAGE_META, PATH_SLOT } from "./lib/pageMeta";
 import { OrganismsProvider } from "./lib/organisms";
 import { routeOf } from "./lib/routes";
 import { ApiHead } from "./pages/ApiPage";
@@ -143,7 +144,9 @@ export const FRAMES: Record<string, Frame> = {
     body: () => <AccessibilityPage lang="de" />,
     meta: "/accessibility/de",
   },
-  none: { address: "/_", modules: [], body: () => <div className="page" />, meta: "none" },
+  // An address that is no page: the page as it stands before the graph's lineages are read (the figure of an ended
+  // line), the address as typed written in by the server, which fills the path's slot (frontend.py, PATH_SLOT).
+  none: { address: "/_", modules: [], body: () => <NotFound path={PATH_SLOT} />, meta: "none" },
 };
 
 /** The stand-in for a measurement id's stream in a frame of a counting server, which the server replaces by its own

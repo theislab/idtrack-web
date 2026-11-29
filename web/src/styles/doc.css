@@ -1,11 +1,21 @@
 /* The site's own pages as documents (components/site/Doc.tsx): one column of good measure, the list of sections
    beside it on a wide screen, facts as quiet two-column lists; and how they print. */
 
-/* The head is every page's (app.css, .page-head); a rule closes it. */
-.doc__head {
+/* The cover: the head (every page's, app.css .page-head) and the summary hold the first screen, and a rule closes it
+   just above the window's foot, so the whole text begins one scroll away (the first screen holds no more than the
+   summary: the first-sight limits). Its height is the window's less the masthead, the page's top padding and the
+   gap left under the rule. */
+.doc__cover {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--masthead-height) - var(--space-7) - var(--space-5));
   padding-bottom: var(--space-6);
   margin-bottom: var(--space-7);
   border-bottom: 1px solid var(--line);
+}
+
+.doc__head {
+  margin-bottom: var(--space-5);
 }
 
 .doc__meta {
@@ -13,10 +23,9 @@
   font-size: var(--text-sm);
 }
 
-.doc__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
+/* Below 1180 px the list of sections is a row of links between the cover and the text. */
+.doc__contents--wide {
+  margin-bottom: var(--space-6);
 }
 
 /* The sections' list: above the text on a narrow screen, a quiet column beside it (and staying in view) on a wide
@@ -40,16 +49,22 @@
     display: none;
   }
 
-  /* The folded line's own hairlines close the head. */
-  .doc__head {
+  /* On a phone the folded line closes the cover with its own hairlines, at the window's foot. */
+  .doc__cover {
+    min-height: calc(100svh - var(--masthead-height) - var(--space-5) - var(--space-4));
     padding-bottom: 0;
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--space-6);
     border-bottom: 0;
   }
 
   .doc__contents--narrow {
     display: block;
+    margin-top: auto;
     border-block: 1px solid var(--line);
+  }
+
+  .doc__summary {
+    margin-bottom: var(--space-5);
   }
 
   .doc__contents--narrow summary {
@@ -86,16 +101,28 @@
   }
 }
 
+/* From 1180 px the document is two columns: the cover and the text at the left, the list of sections at the right of
+   both, from the cover's top, staying in view. */
 @media (min-width: 1180px) {
-  .doc__body {
+  .doc {
+    display: grid;
     grid-template-columns: minmax(0, 44rem) 15rem;
     justify-content: space-between;
     column-gap: var(--space-8);
   }
 
+  .doc__cover {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .doc__contents--wide {
+    margin-bottom: 0;
+  }
+
   .doc__contents {
     grid-column: 2;
-    grid-row: 1;
+    grid-row: 1 / span 2;
     position: sticky;
     top: calc(var(--masthead-height) + var(--space-5));
     align-self: start;
@@ -110,7 +137,7 @@
 
   .doc__text {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
   }
 }
 
@@ -147,13 +174,18 @@
   gap: var(--space-2);
 }
 
-/* A short summary at the top of a long document: what matters most, in a few lines (its rule in ink: a hue would
-   claim a meaning it does not carry). */
+/* The document's summary on its cover: what matters most, in a few lines at the text's measure (its rule in ink: a
+   hue would claim a meaning it does not carry). */
 .doc__summary {
+  max-width: 44rem;
   border-left: 3px solid var(--ink-1);
   padding: var(--space-1) 0 var(--space-1) var(--space-4);
   display: grid;
   gap: var(--space-2);
+}
+
+.doc__summary p {
+  line-height: var(--leading-text);
 }
 
 .doc__facts {
@@ -364,7 +396,12 @@
     max-width: none;
   }
 
-  .doc__body,
+  /* Printed, the cover is as tall as its text. */
+  .doc__cover {
+    min-height: 0;
+  }
+
+  .doc,
   .doc__text {
     display: block;
     max-width: none;

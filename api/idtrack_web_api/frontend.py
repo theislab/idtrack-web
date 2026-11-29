@@ -38,8 +38,9 @@ graph's own title and description on its page (``/organisms/<name>``, from the g
 language on the document (``<html lang="de">`` for a page at ``/<page>/de``), and on the privacy page what it says of
 itself: the build draws that page once for each way of serving https and with or without counting visits
 (:py:data:`FRAME_VARIANT`), and the server sends the one of its own settings, its measurement id written in for the
-build's stand-in (:py:data:`STREAM_SLOT`). The app replaces the frame when
-it first renders. A build without the file is sent without frames.
+build's stand-in (:py:data:`STREAM_SLOT`); on the page of an address that is no page, the address itself, where the
+frame quotes it (:py:data:`PATH_SLOT`). The app replaces the frame when it first renders. A build without the file
+is sent without frames.
 
 The build also lists its pages (``pages`` of :py:data:`FRAMES_FILE`, from the page's routes), from which the server
 makes ``/sitemap.xml`` with each graph's page added; ``/robots.txt`` allows every page and names the sitemap
@@ -127,7 +128,8 @@ _FRAME_OF_PATH = {
 FRAME_VARIANT = "{frame}@{route}@{counting}"
 #: The stand-in for a measurement id's stream (the id without ``G-``) in a counting frame, which the server replaces.
 STREAM_SLOT = "IDTRACKSTREAM"
-#: The places in a frame's ``meta`` the server fills: the site's address and the page's canonical path.
+#: The places in a frame's ``meta`` the server fills: the site's address and the page's canonical path (which it also
+#: writes where a frame's markup quotes it: the page of an address that is no page).
 ORIGIN_SLOT = "%ORIGIN%"
 PATH_SLOT = "%PATH%"
 #: How long a client may keep ``/robots.txt`` and ``/sitemap.xml`` before it asks again (they change with a new build
@@ -424,6 +426,7 @@ class Frontend:
         if held is None or held[0] != file or held[1] != parts:
             links, markup, meta = json.loads(parts) if parts else ("", "", "")
             markup = markup.replace(BUILD_DOCS_URL, html.escape(self.docs_url))
+            markup = markup.replace(PATH_SLOT, html.escape(canonical))
             if self.analytics_id:
                 markup = markup.replace(STREAM_SLOT, html.escape(self.analytics_id.removeprefix("G-")))
             sent = file

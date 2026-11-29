@@ -1,10 +1,11 @@
-// The accessibility statement, in English (/accessibility) and German (/accessibility/de): the standard aimed at and how
-// far the site meets it, what is known not to meet it (lib/site/accessibility.ts, each with its criterion, and what the
+// The accessibility statement, in English (/accessibility) and German (/accessibility/de): on its cover the standard
+// aimed at, how far the site meets it (lib/site/accessibility.ts `standing`, from the list of shortfalls alone) and
+// that a barrier is to be reported; then the same in full, what is known not to meet it (lib/site/accessibility.ts, each with its criterion, and what the
 // site does not offer), how it is tested (what the end-to-end suite checks, nothing more: one line that opens to the
 // four ways), how to report a barrier, and the arbitration board.
 import { Doc, DocHead, Section, type DocSection } from "../../components/site/Doc";
 import { Disclosure, Link } from "../../components/ui";
-import { SHORTFALLS } from "../../lib/site/accessibility";
+import { SHORTFALLS, standing } from "../../lib/site/accessibility";
 import { CONTACT, LEGAL_READ, PROVIDER } from "../../lib/site/facts";
 
 /** The day of the last review of the site's accessibility by people (the lenses of the site's reviews). */
@@ -19,6 +20,7 @@ const EN = {
 } satisfies Record<string, DocSection>;
 
 function English() {
+  const words = standing(SHORTFALLS, "en");
   return (
     <Doc
       head={
@@ -29,13 +31,18 @@ function English() {
           other={{ to: "/accessibility/de", lang: "de" }}
         />
       }
+      summary={
+        <>
+          <p>{words.summary}</p>
+          <p>
+            A barrier you meet is a fault: <a href={`#${EN.report.id}`}>report it</a>.
+          </p>
+        </>
+      }
       sections={Object.values(EN)}
     >
       <Section section={EN.status}>
-        <p>
-          The site aims at WCAG 2.2, level AA, in both themes from 320 px wide (this covers EN 301 549 V3.2.1), and
-          meets it in part: what falls short is listed below. No outside body has audited it.
-        </p>
+        <p>{words.status}</p>
       </Section>
 
       <Section section={EN.limits}>
@@ -115,6 +122,7 @@ const DE = {
 } satisfies Record<string, DocSection>;
 
 function German() {
+  const words = standing(SHORTFALLS, "de");
   return (
     <Doc
       lang="de"
@@ -127,13 +135,18 @@ function German() {
           other={{ to: "/accessibility", lang: "en" }}
         />
       }
+      summary={
+        <>
+          <p>{words.summary}</p>
+          <p>
+            Eine Barriere ist ein Fehler: <a href={`#${DE.report.id}`}>Melden Sie sie</a>.
+          </p>
+        </>
+      }
       sections={Object.values(DE)}
     >
       <Section section={DE.status}>
-        <p>
-          Die Website zielt auf WCAG 2.2, Stufe AA, in beiden Designs ab 320 px Breite (das deckt EN 301 549 V3.2.1 ab),
-          und ist damit teilweise vereinbar: Was fehlt, steht unten. Keine externe Stelle hat sie geprüft.
-        </p>
+        <p>{words.status}</p>
       </Section>
 
       <Section section={DE.limits}>

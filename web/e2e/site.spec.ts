@@ -43,6 +43,16 @@ for (const p of PAGES) {
     }
     // Dated, and every section listed beside the text is on the page.
     await expect(page.locator(".doc__meta time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
+    // The cover holds the first screen: the head and the summary; the whole text begins one scroll below.
+    await expect(page.locator(".doc__cover .doc__summary p").first()).toBeVisible();
+    const height = page.viewportSize()?.height ?? 0;
+    const first = await page
+      .locator(".doc__section")
+      .first()
+      .evaluate((s) => s.getBoundingClientRect().top);
+    expect(first).toBeGreaterThanOrEqual(height);
+    const summary = await page.locator(".doc__summary").evaluate((s) => s.getBoundingClientRect().bottom);
+    expect(summary).toBeLessThanOrEqual(height);
     for (const link of await page.locator(".doc__contents a").all()) {
       const id = ((await link.getAttribute("href")) ?? "").slice(1);
       await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
@@ -194,13 +204,20 @@ test("the licences give each group of the data's sources one row, its descriptio
 test("the privacy page says what this server does: it counts no visits, and states nothing of its https", async ({
   page,
 }) => {
-  // The servers of the tests count no visits and do not state how they are reached over https.
+  // The servers of the tests count no visits and do not state how they are reached over https: the section on visitor
+  // statistics says so, and the summary speaks of no consent.
   await page.goto("/privacy");
-  await expect(page.getByText("This server counts no visits")).toBeVisible();
+  const statistics = page.getByRole("region", { name: "Visitor statistics", exact: true });
+  await expect(statistics.getByText("This server counts no visits")).toBeVisible();
+  await expect(page.locator(".doc__summary")).toContainText("this server counts no visits");
+  await expect(page.locator(".doc__summary")).not.toContainText("unless");
   await expect(page.locator(".doc__key", { hasText: "idtrack-consent" })).toHaveCount(0);
   await expect(page.getByText("this server does not state which")).toBeVisible();
   await page.goto("/privacy/de");
-  await expect(page.getByText("Dieser Server zählt keine Besuche")).toBeVisible();
+  const statistik = page.getByRole("region", { name: "Besucherstatistik", exact: true });
+  await expect(statistik.getByText("Dieser Server zählt keine Besuche")).toBeVisible();
+  await expect(page.locator(".doc__summary")).toContainText("Dieser Server zählt keine Besuche");
+  await expect(page.locator(".doc__summary")).not.toContainText("es sei denn");
   await expect(page.getByText("welcher, gibt dieser Server nicht an")).toBeVisible();
 });
 
@@ -236,8 +253,8 @@ test("an address that is no page: 404, its own heading, the way back", async ({ 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   const sections = page.getByRole("navigation", { name: "The pages of IDTrack" }).getByRole("link");
-  await expect(sections).toHaveCount(6);
-  // Six links and nothing more: one row on a wide screen, the names alone.
+  // The site's four sections as the masthead names them, and nothing more: one row, the names alone.
+  await expect(sections).toHaveText(["Convert", "Explore", "Method", "API"]);
   await expect(page.locator(".notfound__sections p")).toHaveCount(0);
   const rows = new Set(
     await sections.evaluateAll((links) => links.map((a) => Math.round(a.getBoundingClientRect().top))),
@@ -329,14 +346,20 @@ test("an address that leads nowhere, its graph's lineages refused: the figure of
 test("an address that reads as an identifier: one line offers to convert it, in place of Convert's link", async ({
   page,
 }, info) => {
+  await page.addInitScript((organism) => {
+    window.localStorage.setItem("idtrack-organism", organism);
+  }, data.organism);
   const id = "ENSG00000141510.20";
   const response = await page.goto(`/${id}`);
   expect(response?.status()).toBe(404);
   const offer = page.locator(".notfound__offer").getByRole("link");
   await expect(offer).toHaveText(`Convert ${id}`);
-  await expect(offer).toHaveAttribute("href", `/convert?id=${encodeURIComponent(id)}`);
+  await expect(offer).toHaveAttribute("href", `/convert?organism=${data.organism}&id=${encodeURIComponent(id)}`);
   const sections = page.getByRole("navigation", { name: "The pages of IDTrack" }).getByRole("link");
-  await expect(sections).toHaveCount(5);
+  await expect(sections).toHaveText(["Explore", "Method", "API"]);
+  // Every link of the page carries the organism in view, as the masthead's do.
+  for (const link of await sections.all())
+    await expect(link).toHaveAttribute("href", new RegExp(`\\?organism=${data.organism}$`));
   await page.goto("/no/such/page");
   await expect(page.locator(".notfound__offer")).toHaveCount(0);
   await page.goto(`/${id}`);
@@ -403,9 +426,13 @@ test("without script every page reaches the site's own pages, and the privacy pa
     for (const name of ["Legal notice", "Privacy", "Licences", "Accessibility"])
       await expect(row.getByRole("link", { name }), path).toBeVisible();
   }
-  // The servers of the tests count no visits and do not state their https: the frame says so, as the page does.
+  // The servers of the tests count no visits and do not state their https: the frame says so, as the page does, its
+  // summary too (it asks no consent, so it speaks of none).
   await page.goto("/privacy");
-  await expect(page.getByText("This server counts no visits")).toBeVisible();
+  const statistics = page.getByRole("region", { name: "Visitor statistics", exact: true });
+  await expect(statistics.getByText("This server counts no visits")).toBeVisible();
+  await expect(page.locator(".doc__summary")).toContainText("this server counts no visits");
+  await expect(page.locator(".doc__summary")).not.toContainText("unless");
   await expect(page.getByRole("heading", { level: 2, name: "Visitor statistics", exact: true })).toBeVisible();
   await expect(page.getByText("this server does not state which")).toBeVisible();
   await expect(page.locator(".doc__key", { hasText: "idtrack-consent" })).toHaveCount(0);
@@ -413,6 +440,39 @@ test("without script every page reaches the site's own pages, and the privacy pa
   await page.goto("/");
   await expect(page.locator(".load-monitor__word").first()).toBeHidden();
   await context.close();
+});
+
+test("without script an address that is no page shows its title, its sentence, the figure and the way back", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  const response = await page.goto("/nothing-<here>");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "No such page" })).toBeVisible();
+  await expect(page.locator(".notfound__head .lede")).toHaveText(
+    "The address /nothing-<here> leads to no page of IDTrack. Like an identifier at its last release, it ends here.",
+  );
+  await expect(page.locator(".notfound__figure")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "The pages of IDTrack" }).getByRole("link")).toHaveText([
+    "Convert",
+    "Explore",
+    "Method",
+    "API",
+  ]);
+  await context.close();
+});
+
+test("the accessibility statement says it meets the standard in part only where it lists what falls short", async ({
+  page,
+}) => {
+  await page.goto("/accessibility");
+  const listed = await page.locator("#limits ~ ul li", { hasText: "(WCAG " }).count();
+  const summary = page.locator(".doc__summary");
+  if (listed === 0) {
+    await expect(summary).toContainText("know of no criterion it fails");
+    await expect(page.getByText("in part")).toHaveCount(0);
+  } else await expect(summary).toContainText("meets it in part");
 });
 
 test("an address with escapes is quoted as it was typed", async ({ page }) => {

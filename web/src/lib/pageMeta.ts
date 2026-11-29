@@ -6,7 +6,8 @@ import { documentTitle } from "./title";
 
 /** The slots the server fills (frontend.py, ORIGIN_SLOT and PATH_SLOT). */
 const ORIGIN = "%ORIGIN%";
-const PATH = "%PATH%";
+export const PATH_SLOT = "%PATH%";
+const PATH = PATH_SLOT;
 
 /** The card image of every page (made from the logo by scripts/icons.ts), and its size. */
 const CARD = {

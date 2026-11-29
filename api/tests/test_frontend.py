@@ -16,6 +16,7 @@ from idtrack_web_api.frontend import (
     BUILD_DOCS_URL,
     IMMUTABLE,
     PAGE_ROUTES,
+    PATH_SLOT,
     PRELOAD_ID,
     REVALIDATE,
     accepts_gzip,
@@ -481,3 +482,22 @@ def test_the_frame_holds_what_only_the_server_knows(make_client: Callable[..., T
         assert '<html lang="de"' in web.get(path).text, path
     missing = web.get("/nothing/de")
     assert missing.status_code == 404 and '<html lang="en"' in missing.text
+
+
+def test_the_frame_of_an_address_that_is_no_page_quotes_it(make_client: Callable[..., TestClient], dist: Path) -> None:
+    """The page of an address that is no page quotes the address before any script has run: the server writes it,
+    escaped, where the build's frame holds its slot."""
+    (dist / "index.html").write_text(
+        '<!doctype html><html lang="en"><head><title>IDTrack</title></head><body><div id="root"></div>'
+        + "<p>x</p>" * 80
+        + "</body></html>",
+        encoding="utf-8",
+    )
+    frames = {name: {"html": f"<main><p>The address {PATH_SLOT} ends here.</p></main>", "head": ""} for name in FRAMES}
+    (dist / "frames.json").write_text(json.dumps({"frames": frames}), encoding="utf-8")
+    web = make_client(rate_per_minute=0, static_dir=dist)
+    missing = web.get("/nothing-here")
+    assert missing.status_code == 404 and "<p>The address /nothing-here ends here.</p>" in missing.text
+    assert PATH_SLOT not in missing.text
+    escaped = web.get("/a%3Cb%3E")
+    assert "<p>The address /a&lt;b&gt; ends here.</p>" in escaped.text and "<b>" not in escaped.text

@@ -408,14 +408,17 @@ def commit() -> str:
 def entry(item: dict[str, Any]) -> dict[str, Any]:
     """Return a conversion as the showcase's data gives it: its query and the measure of its answer.
 
+    The query's fields are written in the order of their names, as the answers file writes them, so that a file made
+    from answers converted now is the file made from the same answers read back.
+
     Args:
         item: The conversion.
 
     Returns:
-        dict[str, Any]: The query's fields and ``measure``.
+        dict[str, Any]: The query's fields, by name, and ``measure``.
     """
     measure = showcase.convolution(item["result"])
-    return {**item["query"], "measure": measure}
+    return {**dict(sorted(item["query"].items())), "measure": measure}
 
 
 def write_ranked(path: Path, found: list[dict[str, Any]]) -> None:

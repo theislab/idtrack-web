@@ -5,7 +5,10 @@
 // it ("Like ENSG…, last seen in Ensembl 59, …") with a way to its history. Without script, while the lineages are read
 // or where they cannot be, the site's one figure of an ended line (lib/site/motif.ts) and its sentence stand instead:
 // no id is named that the server did not send. Where the address's last part reads as an identifier, one line offers
-// to convert it; then the way back: every section of the site, as six links.
+// to convert it; then the way back: the site's four sections as the masthead names them (A list and Names are Convert's
+// own tabs), each link carrying the organism in view as every link of the shell does. Before any script has run the
+// server sends this page as its frame (src/prerender.tsx), the address written in by the server: the title, the
+// sentence, the figure of an ended line and the way back.
 import "../styles/notfound.css";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { api } from "../api/client";
@@ -27,11 +30,9 @@ import { Link, Mono } from "./ui";
 
 const SECTIONS: [string, string][] = [
   ["/convert", "Convert"],
-  ["/batch", "A list"],
-  ["/names", "Names"],
   ["/organisms", "Explore"],
-  ["/developers", "API"],
   ["/method", "Method"],
+  ["/developers", "API"],
 ];
 
 /** Lineages through the releases: the faint ones run on, the one in ink ends (its last release's cap), and a dotted
@@ -214,6 +215,8 @@ function Sentence({ path, ended }: { path: string; ended: Ended | null }) {
 export function NotFound({ path }: { path: string }) {
   const identifier = identifierIn(path);
   const ended = useEndedThread();
+  const { current } = useOrganisms();
+  const keep = current ? { organism: current.organism } : {};
   return (
     <div className="page notfound">
       <header className="page-head notfound__head">
@@ -221,7 +224,7 @@ export function NotFound({ path }: { path: string }) {
         <Sentence path={path} ended={ended} />
         {identifier ? (
           <p className="notfound__offer">
-            <Link to={href("/convert", { id: identifier })}>
+            <Link to={href("/convert", { ...keep, id: identifier })}>
               Convert <Mono>{identifier}</Mono>
             </Link>
           </p>
@@ -233,7 +236,7 @@ export function NotFound({ path }: { path: string }) {
           {/* Offered, the conversion of the address stands for the Convert section (it opens that page). */}
           {SECTIONS.filter(([to]) => !identifier || to !== "/convert").map(([to, name]) => (
             <li key={to}>
-              <Link to={to} className="notfound__link">
+              <Link to={href(to, keep)} className="notfound__link">
                 {name}
               </Link>
             </li>

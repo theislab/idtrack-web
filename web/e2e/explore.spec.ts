@@ -695,7 +695,8 @@ test("History: an id the field does not draw has its family drawn above it, from
   page,
 }) => {
   // The api's family of one id (GET …/lineages?id=): here the first family the api gives, its first id renamed so
-  // that the field does not draw it, standing for the family of an id outside the field's sample.
+  // that the field does not draw it, standing for the family of an id outside the field's sample; the graph's own
+  // counts (`genes`, `families`) stay the graph's, as the api's answer gives them.
   const given = (await (await page.request.get(`/api/v1/organisms/${data.organism}/lineages?limit=1`)).json()) as {
     ids: string[];
     active: unknown[];
@@ -711,7 +712,6 @@ test("History: an id the field does not draw has its family drawn above it, from
     active: given.active.slice(0, size),
     versions: given.versions.slice(0, size),
     family_starts: [0],
-    families: 1,
     focus_families: 0,
     edges: given.edges.filter((e) => (e[0] ?? 0) < size && (e[1] ?? 0) < size),
   };

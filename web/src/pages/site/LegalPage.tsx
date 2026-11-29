@@ -1,4 +1,5 @@
-// The legal notice (Impressum), in English (/legal) and German (/legal/de): the provider per § 5 DDG, its
+// The legal notice (Impressum), in English (/legal) and German (/legal/de): on its cover who provides and makes the
+// site, where questions go and on which terms its answers are given, in two sentences; then the provider per § 5 DDG, its
 // representatives, register and tax number, the person responsible for the content per § 18 (2) MStV, every fact as
 // Helmholtz Munich's own legal notice states it (lib/site/facts.ts); then where IDTrack is made, where questions go,
 // and on which terms the answers are given (after the disclaimer of Helmholtz Munich's own notice).
@@ -26,10 +27,19 @@ function English() {
       head={
         <DocHead
           title="Legal notice"
-          lede="Who provides IDTrack's web app, who represents the provider, and who is responsible for what it says."
+          lede="Who provides IDTrack's web app, and who is responsible for what it says."
           updated={LEGAL_READ}
           other={{ to: "/legal/de", lang: "de" }}
         />
+      }
+      summary={
+        <>
+          <p>
+            IDTrack&apos;s web app is provided by Helmholtz Munich ({PROVIDER.name}, Neuherberg) and made at its{" "}
+            {MAKER.lab}, {MAKER.institute}.
+          </p>
+          <p>Questions go to the issues of its repository; its answers are given for research, as they are.</p>
+        </>
       }
       sections={Object.values(EN)}
     >
@@ -141,11 +151,23 @@ function German() {
       head={
         <DocHead
           title="Impressum"
-          lede="Wer die Web-App von IDTrack anbietet, wer den Anbieter vertritt und wer für ihren Inhalt verantwortlich ist."
+          lede="Wer die Web-App von IDTrack anbietet und wer für ihren Inhalt verantwortlich ist."
           updated={LEGAL_READ}
           lang="de"
           other={{ to: "/legal", lang: "en" }}
         />
+      }
+      summary={
+        <>
+          <p>
+            Die Web-App von IDTrack bietet Helmholtz Munich an ({PROVIDER.name}, Neuherberg); entwickelt wird sie im{" "}
+            {MAKER.lab} des {MAKER.institute}.
+          </p>
+          <p>
+            Fragen richten Sie an die Issues ihres Repositorys; ihre Antworten werden für die Forschung bereitgestellt,
+            so wie sie sind.
+          </p>
+        </>
       }
       sections={Object.values(DE)}
     >

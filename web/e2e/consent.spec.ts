@@ -282,6 +282,7 @@ test("the privacy page names the id this server counts with, its cookie and the 
   await expect(statistics).toContainText(`the stream ${ID}`);
   await expect(statistics).toContainText(`_ga_${ID.slice(2)}`);
   await expect(statistics).not.toContainText("This server counts no visits");
+  await expect(page.locator(".doc__summary")).toContainText("unless you accept visitor statistics");
   await expect(page.locator(".doc__key", { hasText: "idtrack-consent" })).toHaveCount(1);
 });
 

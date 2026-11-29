@@ -12,6 +12,7 @@ import licences from "../src/generated/licences.json" with { type: "json" };
 import { writtenDate } from "../src/lib/site/dates";
 import { metaHead, PAGE_META } from "../src/lib/pageMeta";
 import { PAGE_PATHS, routeOf } from "../src/lib/routes";
+import { standing } from "../src/lib/site/accessibility";
 import { DATA_TERMS } from "../src/lib/site/dataTerms";
 import { endedThread, roundThread } from "../src/lib/site/endedThread";
 import { STORED } from "../src/lib/site/storage";
@@ -116,6 +117,21 @@ describe("the thread that ends on the page of an address that leads nowhere", ()
     // Only the edges between ids kept.
     expect(two.body.edges).toEqual([[0, 1, 12, 13]]);
     expect(two.body.family_starts).toEqual([0, 2]);
+  });
+});
+
+describe("the accessibility statement's standing", () => {
+  const one = [{ criterion: "1.4.11 Non-text Contrast", en: "A mark.", de: "Eine Marke." }];
+
+  it("says the site meets the standard in part only while it lists what falls short", () => {
+    for (const lang of ["en", "de"] as const) {
+      const none = standing([], lang);
+      expect(`${none.summary} ${none.status}`).not.toMatch(/in part|teilweise|listed below|steht unten/);
+      expect(none.status).toMatch(lang === "en" ? /know of no criterion it fails/ : /kennen kein Kriterium/);
+      const some = standing(one, lang);
+      expect(some.summary).toMatch(lang === "en" ? /meets it in part/ : /teilweise vereinbar/);
+      expect(some.status).toMatch(lang === "en" ? /each with its criterion/ : /jeweils mit seinem Kriterium/);
+    }
   });
 });
 

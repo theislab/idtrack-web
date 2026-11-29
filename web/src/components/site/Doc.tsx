@@ -1,8 +1,11 @@
-// The site's own pages (the legal notice, privacy, licences, accessibility) as one kind of document: a calm head (the
-// title, one sentence, the date the page was last read against its sources and the page in its other language), then
-// sections in one column of good measure, with a short list of them beside it on a wide screen and folded into one
-// line on a phone (a native disclosure: it opens without script too). Each page is complete in itself and prints as a
-// document (doc.css, "Print"; the entry loads it, main.tsx).
+// The site's own pages (the legal notice, privacy, licences, accessibility) as one kind of document: a cover (a calm head:
+// the title, one sentence, the date the page was last read against its sources and the page in its other language;
+// then the document's summary, a few true sentences under a rule of ink) that fills the first screen and ends on a
+// hairline at its foot, then the whole text one scroll below it, in sections in one column of good measure, with a
+// short list of them beside the cover and the text on a wide screen (staying in view) and folded into one line at the
+// cover's foot on a phone (a native disclosure: it opens
+// without script too). Each page is complete in itself and prints as a document (doc.css, "Print"; the entry loads
+// it, main.tsx).
 import { useEffect, type ReactNode } from "react";
 import { writtenDate } from "../../lib/site/dates";
 import { Link } from "../ui";
@@ -49,15 +52,19 @@ export function DocHead({
   );
 }
 
-/** A document: its head, its sections (each a `section` whose heading's id is in `sections`), and the list of them. */
+/** A document: its cover (its head and its summary), its sections (each a `section` whose heading's id is in
+ *  `sections`), and the list of them. */
 export function Doc({
   head,
+  summary,
   sections,
   lang = "en",
   className = "",
   children,
 }: {
   head: ReactNode;
+  /** What matters most of the document, in a few sentences: true on its own, said again in full below. */
+  summary: ReactNode;
   sections: DocSection[];
   lang?: "en" | "de";
   className?: string;
@@ -85,23 +92,25 @@ export function Doc({
   );
   return (
     <div className={`page doc ${className}`} lang={lang === "en" ? undefined : lang}>
-      {head}
-      <div className="doc__body">
-        {/* One of the two is drawn at any width (doc.css): the list on a screen, the folded line on a phone. */}
-        <nav className="doc__contents doc__contents--wide" aria-label={title}>
-          <p className="doc__contents-title" aria-hidden="true">
-            {title}
-          </p>
-          {list}
-        </nav>
+      <div className="doc__cover">
+        {head}
+        <div className="doc__summary">{summary}</div>
+        {/* One of the two lists is drawn at any width (doc.css): on a phone the folded line that closes the cover, on
+            a screen the list beside the cover and the text (from 1180 px; a row of links under the cover below). */}
         <nav className="doc__contents doc__contents--narrow" aria-label={title}>
           <details>
             <summary className="doc__contents-title">{title}</summary>
             {list}
           </details>
         </nav>
-        <div className="doc__text">{children}</div>
       </div>
+      <nav className="doc__contents doc__contents--wide" aria-label={title}>
+        <p className="doc__contents-title" aria-hidden="true">
+          {title}
+        </p>
+        {list}
+      </nav>
+      <div className="doc__text">{children}</div>
     </div>
   );
 }
