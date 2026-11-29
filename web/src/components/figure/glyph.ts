@@ -38,7 +38,6 @@ export const HUE: Record<Glyph, Hue> = {
   form: "ink",
 };
 
-
 const EVENTS = new Set(["split", "merge", "split_and_merge"]);
 
 /** A split, a merge, or both. */

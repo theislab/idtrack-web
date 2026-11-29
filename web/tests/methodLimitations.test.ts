@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import docs from "../src/generated/idtrack_docs.json";
 import { limitationSectionsOf } from "../scripts/idtrack-docs.ts";
-import { limitationBody } from "../src/lib/method/limitations";
+import { limitationBody, limitationLead } from "../src/lib/method/limitations";
 
 const items = docs.limitations.items;
 const body = (n: number) => limitationBody(items[n - 1] ?? { lead: "", paragraphs: [] }).join(" ");
@@ -33,6 +33,13 @@ describe("a limitation's row", () => {
       /can answer another gene where Ensembl displays the name for both genes, or for neither, and more databases give the other gene the name\.$/,
     );
     expect(body(1)).toMatch(/^… what it meant only at other releases/);
+    // A lead whose sentence goes on in its section ends, on its row, with the "…" the section goes on from.
+    expect(limitationLead(items[0] ?? { lead: "", paragraphs: [] })).toBe(
+      "Without a release, a string is what it means today (or at the target release), by design…",
+    );
+    expect(limitationLead({ lead: "A rule holds.", paragraphs: ["A rule holds.", "Second."] })).toBe("A rule holds.");
+    for (const item of items)
+      expect(limitationLead(item).endsWith("…")).toBe(limitationBody(item)[0]?.startsWith("… ") ?? false);
     expect(limitationBody({ lead: "A rule holds.", paragraphs: ["A rule holds.", "Second."] })).toEqual(["Second."]);
   });
 

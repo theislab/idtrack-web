@@ -51,9 +51,14 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
   await page.goto(`/method?accuracy=family&organism=${data.organism}`);
   const table = page.getByRole("region", { name: "Accuracy of the benchmark families" });
   await expect(table.locator("tbody.bench__family")).toHaveCount(BENCHMARKS.families.length);
+  // Each family's row holds its first judge's rate in each organism; its fold "Counts and the weakest parts" holds the
+  // counts, every other judge's rate and the parts.
   for (const family of BENCHMARKS.families) {
     const body = table.locator("tbody.bench__family", { hasText: family.title });
-    for (const { rows } of familyRows(family))
+    const [first, ...others] = familyRows(family);
+    for (const row of first?.rows.values() ?? []) await expect(body).toContainText(rateText(row.rate, row).text);
+    await body.getByRole("button", { name: "Counts and the weakest parts" }).click();
+    for (const { rows } of others)
       for (const row of rows.values()) await expect(body).toContainText(rateText(row.rate, row).text);
   }
   // No rate the source rounded to 1 is written as 1 while its counts hold a wrong answer.
@@ -443,9 +448,16 @@ test("Method: the answer's last steps up close, every limitation whole", async (
   await page.getByRole("button", { name: /^And \d+ more/ }).click();
   const items = page.locator(".limitations-list > li");
   await expect.poll(() => items.count()).toBeGreaterThanOrEqual(26);
-  // Each limitation a row by its lead sentence; opened, its whole section (every paragraph, the lead not repeated),
-  // never cut short, and the link to it.
-  for (const row of await items.all()) {
+  // What "And N more" opens is flat (depth one): each limitation there its lead and the link to its section.
+  const flat = page.locator(".limitations-list--flat > li");
+  await expect.poll(() => flat.count()).toBeGreaterThan(0);
+  for (const row of await flat.all()) {
+    await expect(row.locator(".expandable__summary")).toHaveCount(0);
+    await expect(row.locator(".limitations-list__link")).toHaveAttribute("href", /#/);
+  }
+  // The first ones a row each by its lead sentence; opened, its whole section (every paragraph, the lead not
+  // repeated), never cut short, and the link to it.
+  for (const row of await page.locator(".limitations-list:not(.limitations-list--flat) > li").all()) {
     await row.locator(".expandable__summary").click();
     await expect(row.locator(".limitations-list__body p").first()).toBeVisible();
     await expect(row.locator(".limitations-list__link")).toHaveAttribute("href", /#/);

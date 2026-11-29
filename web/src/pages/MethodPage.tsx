@@ -21,7 +21,7 @@ import { useLimits } from "../lib/vocabularyContext";
 import { storedHere } from "../lib/site/storage";
 import docs from "../generated/idtrack_docs.json";
 import { Accuracy } from "../components/method/Accuracy";
-import { limitationBody } from "../lib/method/limitations";
+import { limitationBody, limitationLead } from "../lib/method/limitations";
 import { MethodStages } from "../components/method/MethodFigure";
 import { benchmarkFile, measuredGraph } from "../lib/benchmarks";
 import { momentWords } from "../lib/releaseDates";
@@ -68,7 +68,7 @@ function LimitationItem({ item, n }: { item: LimitationSection; n: number }) {
             <span className="limitations-list__n mono" aria-hidden="true">
               {n}
             </span>
-            <Prose text={item.lead} />
+            <Prose text={limitationLead(item)} />
           </>
         }
         className="limitations-list__row"

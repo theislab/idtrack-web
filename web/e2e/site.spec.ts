@@ -161,9 +161,12 @@ test("the privacy page's table of the browser's storage holds every key the brow
   await page.goto("/batch");
   await page.getByRole("textbox").first().fill("TP53");
   await page.goto("/developers");
-  await page.getByRole("button", { name: "Show the request" }).click();
-  const language = page.locator("#first-request").getByRole("tab").nth(1);
-  if (await language.count()) await language.click();
+  // The language of the requests' code, chosen in its one menu (another than the first, so that it is kept).
+  await page
+    .getByRole("button", { name: /choose another language$/ })
+    .first()
+    .click();
+  await page.getByRole("group", { name: "The language of the requests' code" }).getByRole("button").nth(1).click();
   // The theme chosen (light, the default, is not kept: from light the press chooses dark), once the page's own tools
   // answer (the frame's are inert until its code runs: its load monitor reads the server then).
   await page.locator(".load-monitor__trigger:not(.load-monitor__trigger--waiting)").waitFor();
