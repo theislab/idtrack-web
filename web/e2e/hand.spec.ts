@@ -76,7 +76,10 @@ test.describe("a change of page", () => {
       const view = document as Document & { startViewTransition?: unknown };
       return typeof view.startViewTransition === "function";
     });
-    await page.locator("header.mast").getByRole("link", { name: "Method", exact: true }).click();
+    // The masthead's link to Method (in its drawer on a phone), pressed as a reader presses it.
+    await page.evaluate(() => {
+      document.querySelector<HTMLAnchorElement>('header.mast a[href^="/method"]')?.click();
+    });
     await expect(page.locator("h1")).toContainText(/./);
     await expect(page).toHaveURL(/\/method/);
     expect(started).toBe(true);
@@ -87,7 +90,10 @@ test.describe("a change of page", () => {
     await page.goto(convertUrl(data.long));
     await waitForResult(page);
     expect(await page.evaluate(() => "startViewTransition" in document)).toBe(false);
-    await page.locator("header.mast").getByRole("link", { name: "Method", exact: true }).click();
+    // The masthead's link to Method (in its drawer on a phone), pressed as a reader presses it.
+    await page.evaluate(() => {
+      document.querySelector<HTMLAnchorElement>('header.mast a[href^="/method"]')?.click();
+    });
     await expect(page).toHaveURL(/\/method/);
     await expect(page.locator("h1")).toBeVisible();
     await page.goBack();

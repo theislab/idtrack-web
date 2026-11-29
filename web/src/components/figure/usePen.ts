@@ -79,6 +79,8 @@ interface Run {
   stops: number[];
   /** The time to hold at (a play to less than the end). */
   holdAt: number | null;
+  /** The animation that ends last: the draw's clock. */
+  clock: Animation | null;
   frame: number;
 }
 
@@ -349,11 +351,18 @@ function begin(root: SVGSVGElement | SVGGElement): Run | null {
       "none",
     );
   }
-  return { animations, timing, stops: [...new Set(stops)].sort((p, q) => p - q), holdAt: null, frame: 0 };
+  const endOf = (a: Animation) => {
+    const t = a.effect?.getTiming();
+    return (t?.delay ?? 0) + Number(t?.duration ?? 0);
+  };
+  const clock = animations.reduce<Animation | null>((c, a) => (c === null || endOf(a) > endOf(c) ? a : c), null);
+  return { animations, timing, stops: [...new Set(stops)].sort((p, q) => p - q), holdAt: null, frame: 0, clock };
 }
 
+/** The draw's time: the current time of its longest animation (a finished animation holds its end, so the clock is
+ *  the one that ends last, with the draw). */
 function timeOf(run: Run): number {
-  const t = run.animations[0]?.currentTime;
+  const t = run.clock?.currentTime;
   return typeof t === "number" ? t : 0;
 }
 
@@ -413,7 +422,7 @@ class PenDriver implements PenControl {
       this.set("paused");
       return;
     }
-    if (t >= run.timing.end) {
+    if (t >= run.timing.end || run.clock?.playState === "finished") {
       this.finish();
       return;
     }
