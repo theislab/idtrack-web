@@ -140,13 +140,11 @@
 /* An open card stands above every other card's (i), and an open caution's card above its own card's (i) and every
    later card (the hover cards' layer). */
 .case__about:has(.hovercard__card),
-.cases-key:has(.hovercard__card),
 .case__evidence:has(.toggletip.is-open) {
   z-index: 41;
 }
 
-.case__about-button,
-.cases-key__button {
+.case__about-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -163,36 +161,22 @@
     color var(--dur-1);
 }
 
-.cases-key__button {
-  padding: 0 var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  background: color-mix(in srgb, var(--ink-1) 6%, transparent);
-}
-
-.case__about-button[aria-expanded="true"],
-.cases-key__button[aria-expanded="true"] {
+.case__about-button[aria-expanded="true"] {
   color: var(--ink-1);
   background: color-mix(in srgb, var(--ink-1) 8%, transparent);
 }
 
 @media (hover: hover) {
-  .case__about-button:hover,
-  .cases-key__button:hover {
+  .case__about-button:hover {
     color: var(--ink-1);
     background: color-mix(in srgb, var(--ink-1) 8%, transparent);
   }
 }
 
-.case__about .hovercard__card,
-.cases-key .hovercard__card {
+.case__about .hovercard__card {
   width: min(360px, calc(100vw - 64px));
   display: grid;
   gap: var(--space-3);
-}
-
-.cases-key .hovercard__card {
-  width: min(420px, calc(100vw - 32px));
 }
 
 .cases-key__lead {
