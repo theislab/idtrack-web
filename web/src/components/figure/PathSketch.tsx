@@ -4,6 +4,7 @@
 // the same order, and the same two ends, as the answer's full drawing. Inert: it stands beside its words or inside a
 // link, with no hint of its own; named where `label` is given, else hidden from a screen reader.
 import type { ConversionResult } from "../../api/types";
+import type { GeneLife } from "../../lib/path/lineage";
 import { PathDrawing } from "../path/PathDrawing";
 import type { PenControl, PenStart } from "./usePen";
 
@@ -12,6 +13,8 @@ export interface PathSketchProps {
   /** The box's width and height in px (the width at least 96). */
   width: number;
   height: number;
+  /** The life of the gene of an answer without a path, where the answer does not hold it (`lifeOf`). */
+  life?: GeneLife;
   /** "ink" (the default) or "context" (the context's ink: a case in the palette not in hand). */
   tone?: "ink" | "context";
   /** When the pen draws it (none: it stands drawn). */
@@ -32,6 +35,7 @@ export function PathSketch({
   width,
   height,
   tone = "ink",
+  life,
   pen,
   penKey,
   onPen,
@@ -46,6 +50,7 @@ export function PathSketch({
       width={width}
       height={height}
       tone={tone}
+      {...(life ? { life } : {})}
       {...(pen ? { pen } : {})}
       {...(penKey ? { penKey } : {})}
       {...(onPen ? { onPen } : {})}

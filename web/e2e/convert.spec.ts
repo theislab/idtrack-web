@@ -121,8 +121,12 @@ test("on a phone the path runs down the page, its ids upright beside their lanes
   await waitForResult(page);
   const drawing = page.getByRole("group", { name: /^The path of/ });
   await expect(drawing).toBeVisible();
-  const box = await drawing.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThan(box?.width ?? 0);
+  // Its rule stands upright at the left, its numbers at its left.
+  const lines = await drawing
+    .locator(".fig-axis__line")
+    .evaluateAll((ls) => ls.map((l) => [l.getAttribute("x1"), l.getAttribute("x2")]));
+  expect(lines.length).toBeGreaterThan(0);
+  for (const [x1, x2] of lines) expect(x1).toBe(x2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await shot(page, info, "05-path-phone");
 });

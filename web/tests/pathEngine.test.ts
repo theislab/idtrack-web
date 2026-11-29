@@ -7,8 +7,15 @@ import { describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
 import { ruleSpan } from "../src/components/figure/gutter";
 import { assemblyBands } from "../src/components/figure/releases";
-import { lineageOf } from "../src/lib/path/lineage";
-import { CANDIDATE_CAP, layoutDown, layoutPath, PHONE_FRAME, type LayoutOptions } from "../src/lib/path/layout";
+import { lifeOf, lineageOf } from "../src/lib/path/lineage";
+import {
+  CANDIDATE_CAP,
+  layoutDown,
+  layoutLife,
+  layoutPath,
+  PHONE_FRAME,
+  type LayoutOptions,
+} from "../src/lib/path/layout";
 import { journeySteps } from "../src/lib/path/steps";
 import { conversions, description, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
 import { faultsOf } from "./pathLayout";
@@ -256,5 +263,79 @@ describe("the layout at three scales", () => {
           expect(onGrid(as.x, 1, dpr), `${a.name} x${String(dpr)} assembly`).toBe(true);
       }
     }
+  });
+});
+
+describe("a phone's drawing down the page", () => {
+  it("begins 4 px over its highest mark, label or loose end: no room is kept above it", { timeout: 600_000 }, () => {
+    const frame = FRAMES.find((f) => f.name === "down 358");
+    if (!frame) throw new Error("no frame");
+    for (const a of DRAWN) {
+      const layout = layoutOf(a, frame, 2);
+      const top = Math.min(
+        ...layout.labels.map((l) => l.box.y0),
+        ...layout.knots.map((k) => k.box.y0),
+        ...layout.loose.flatMap((l) => l.points.map((p) => p[1])),
+      );
+      expect(top, a.name).toBeGreaterThanOrEqual(3);
+      expect(top, a.name).toBeLessThan(5.5);
+    }
+  });
+
+  it("gives a busy release 28 px and folds every run of four quiet releases", () => {
+    const frame = FRAMES.find((f) => f.name === "down 358");
+    if (!frame) throw new Error("no frame");
+    for (const a of DRAWN.slice(0, 80)) {
+      const el = layoutOf(a, frame, 1).elastic;
+      if (!el) continue;
+      expect(el.pitch, a.name).toBe(28);
+    }
+  });
+});
+
+describe("a gene that answers nothing, in miniature", () => {
+  const retired = ALL.filter((a) => lineageOf(a.result) === null && a.result.status === "no_conversion");
+
+  it("draws its life: the thread to its last release, its cap, the ring read and the empty square asked", () => {
+    const lived = retired.flatMap((a) => {
+      const life = lifeOf(a.result);
+      return life ? [{ a, life }] : [];
+    });
+    expect(lived.length).toBeGreaterThan(0);
+    for (const { a, life } of lived) {
+      for (const [width, height] of [
+        [160, 28],
+        [96, 20],
+        [400, 120],
+      ] as const) {
+        const layout = layoutLife(life, a.result.from_release, a.result.to_release, { width, height, dpr: 2 });
+        if (layout.tight) continue;
+        const ended = life.active.every(([, end]) => end !== null);
+        expect(
+          layout.pieces.some((p) => p.cap),
+          a.name,
+        ).toBe(ended);
+        expect(
+          layout.knots.map((k) => k.kind),
+          a.name,
+        ).toEqual(a.result.from_release === null ? ["no-answer"] : ["read", "no-answer"]);
+        expect(faultsOf(layout), `${a.name} @ ${String(width)}`).toEqual([]);
+        // The cap stands after the last release, the empty square at the release asked, in the order of time.
+        const cap = layout.pieces.find((p) => p.cap)?.points[0]?.[0] ?? -1;
+        const square = layout.knots.at(-1)?.x ?? -1;
+        if (ended && a.result.to_release > Math.max(...life.active.map(([, end]) => end ?? 0)))
+          expect(cap, a.name).toBeLessThan(square);
+      }
+    }
+  });
+
+  it("draws a life the page gives where the answer holds none", () => {
+    const life = { id: "ENSG00000000001", active: [[54, 60] as const, [62, 70] as const] };
+    const layout = layoutLife(life, 58, 115, { width: 160, height: 28, dpr: 1 });
+    expect(layout.tight).toBe(false);
+    // Two runs, a gap between them, the cap after 70.
+    expect(layout.pieces.filter((p) => !p.cap)).toHaveLength(2);
+    expect(layout.pieces.filter((p) => p.cap)).toHaveLength(1);
+    expect(faultsOf(layout)).toEqual([]);
   });
 });

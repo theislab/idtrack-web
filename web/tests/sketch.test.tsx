@@ -86,11 +86,14 @@ describe("the sketch of a best path", () => {
     }
   });
 
-  it("draws nothing where the answer has no path", () => {
+  it("draws the gene's life where the answer has no path, and nothing where it holds no gene", () => {
     const result = load("homo_sapiens", "convert_showcase_merge");
     const empty = { ...result, candidates: result.candidates.map((c) => ({ ...c, best: false })) };
-    const { container } = render(<PathSketch result={empty} width={160} height={28} />);
-    expect(container.querySelector("svg")).toBeNull();
+    const { container, unmount } = render(<PathSketch result={empty} width={160} height={28} />);
+    expect(container.querySelector(".pd-glyph--no-answer")).not.toBeNull();
+    unmount();
+    const { container: bare } = render(<PathSketch result={{ ...empty, path: null }} width={160} height={28} />);
+    expect(bare.querySelector("svg")).toBeNull();
   });
 });
 

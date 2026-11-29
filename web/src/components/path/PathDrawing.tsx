@@ -20,11 +20,13 @@ import {
   type KeyboardEvent,
 } from "react";
 import type { ConversionResult } from "../../api/types";
-import { lineageOf, type Lineage } from "../../lib/path/lineage";
+import { lifeOf, lineageOf, type GeneLife, type Lineage } from "../../lib/path/lineage";
 import {
   layoutDown,
+  layoutLife,
   layoutPath,
   PHONE_FRAME,
+  RING_REACH,
   ruleLayout,
   type DrawnKnot,
   type DownRule,
@@ -64,6 +66,9 @@ export interface PathDrawingProps {
   /** The drawing's width in px (a miniature's at least 96), and a miniature's height. */
   width: number;
   height?: number;
+  /** A miniature of an answer without a path: the life of its gene (`GET …/lineages?id=`), where the answer does not
+   *  hold it itself (`lifeOf`). */
+  life?: GeneLife;
   /** The graph's assemblies, named at full scale. */
   bands?: readonly Band[];
   /** A row's labels (the row lit or in focus). */
@@ -211,14 +216,29 @@ function knotName(lineage: Lineage, knot: DrawnKnot): string {
 /** The layout of a drawing for its props and the screen's pixel ratio. */
 function useLayout(
   lineage: Lineage | null,
-  { scale, width, height, bands, labels, allCandidates = false, shared, gutter = scale === "full" }: PathDrawingProps,
+  {
+    result,
+    life,
+    scale,
+    width,
+    height,
+    bands,
+    labels,
+    allCandidates = false,
+    shared,
+    gutter = scale === "full",
+  }: PathDrawingProps,
   dpr: number,
 ): PathLayout | null {
   const span = ruleSpan(width);
   const x0 = scale === "mini" ? undefined : gutter ? span.x0 : 0;
   const x1 = scale === "mini" ? undefined : span.x1;
   return useMemo(() => {
-    if (!lineage) return null;
+    if (!lineage) {
+      // A gene that answers nothing: its life in miniature, where the answer or the page gives it.
+      const lived = scale === "mini" ? (life ?? lifeOf(result)) : null;
+      return lived ? layoutLife(lived, result.from_release, result.to_release, { width, dpr, ...(height !== undefined ? { height } : {}) }) : null;
+    }
     const options: LayoutOptions = {
       scale,
       width: scale === "mini" ? Math.max(96, width) : width,
@@ -232,7 +252,7 @@ function useLayout(
     if (shared) Object.assign(options, { shared, rule: false });
     // A full drawing in a frame narrower than a plate's gutter and rule runs down the page.
     return scale === "full" && width < PHONE_FRAME ? layoutDown(lineage, options) : layoutPath(lineage, options);
-  }, [lineage, scale, width, height, x0, x1, labels, bands, allCandidates, shared, dpr]);
+  }, [lineage, result, life, scale, width, height, x0, x1, labels, bands, allCandidates, shared, dpr]);
 }
 
 /** The answer's shared highlight, read (its step is a step of the api's path; its candidate a place in `candidates`). */
@@ -357,7 +377,8 @@ export function PathDrawing(props: PathDrawingProps) {
   };
   const focus = useKnots(knots.length, tell);
   // A miniature whose box is too small for its marks to stand apart is not drawn.
-  if (!lineage || !layout || (scale === "mini" && layout.tight)) return null;
+  if (!layout || (scale === "mini" && layout.tight)) return null;
+  const drawn = lineage ?? NO_LINEAGE;
   const ringed = ringedKnots(knots, [focus.focus, focus.pointed], lit.step, apiSteps);
   const strong = strongCandidate ?? lit.candidate;
   const id = `pd-${result.query_id.replace(/[^A-Za-z0-9_-]/g, "_")}-${scale}`;
@@ -381,8 +402,8 @@ export function PathDrawing(props: PathDrawingProps) {
     >
       <g transform={offset[0] || offset[1] ? `translate(${f(offset[0])},${f(offset[1])})` : undefined}>
         <Context layout={layout} years={years} strong={strong} />
-        <Walk layout={layout} lineage={lineage} />
-        <Knots layout={layout} lineage={lineage} id={id} interactive={interactive} point={focus.point} />
+        <Walk layout={layout} lineage={drawn} />
+        <Knots layout={layout} lineage={drawn} id={id} interactive={interactive} point={focus.point} />
         <Texts layout={layout} />
         {[...ringed].map((i) => {
           const k = knots[i];
@@ -408,7 +429,7 @@ export function PathDrawing(props: PathDrawingProps) {
           onPointerEnter={focus.stay}
           onPointerLeave={focus.leave}
         >
-          {knotName(lineage, hint)}
+          {knotName(drawn, hint)}
         </div>
       ) : null}
     </div>
@@ -465,7 +486,7 @@ function ringedKnots(
 }
 
 /** A ring round a knot: its mark's reach and 3 px. */
-const ringR = (k: DrawnKnot) => Math.max(k.box.x1 - k.x, k.box.y1 - k.y) + 3;
+const ringR = (k: DrawnKnot) => Math.max(k.box.x1 - k.x, k.box.y1 - k.y) + RING_REACH - 0.75;
 
 /** Where a knot's hint stands: under the knot, inside the drawing's width. */
 function hintPlace(k: DrawnKnot, layout: PathLayout): { left: number; top: number; width: number } {
@@ -666,6 +687,21 @@ function Texts({ layout }: { layout: PathLayout }) {
 }
 
 const NO_KNOTS: readonly DrawnKnot[] = [];
+
+/** The lineage of a drawing of a life (no path): nothing to name. */
+const NO_LINEAGE: Lineage = {
+  query: "",
+  read: 0,
+  answered: 0,
+  back: false,
+  first: 0,
+  last: 0,
+  lanes: [],
+  knots: [],
+  candidates: [],
+  tie: false,
+  steps: [],
+};
 const NO_RELEASES: readonly number[] = [];
 const noSubscribe = () => () => undefined;
 

@@ -429,3 +429,31 @@ export function lineageOf(result: ConversionResult): Lineage | null {
     steps,
   };
 }
+
+/** The life of a gene that answers nothing (DESIGN.md, "The path drawing", a gene's life): the runs of releases it is
+ *  active at (an open run still active), the release it was read at and the release asked. */
+export interface GeneLife {
+  id: string;
+  active: readonly (readonly [number, number | null])[];
+}
+
+/** The life of the gene an answer without a path names, where the answer holds it (the node of the identifier read,
+ *  or the one gene its entries read it as); null where it holds none or several (a page asks the gene's family then,
+ *  `GET …/lineages?id=`, and passes it). */
+export function lifeOf(result: ConversionResult): GeneLife | null {
+  const read = result.graph_id;
+  if (read === null || !result.path) return null;
+  const nodes = result.path.nodes;
+  const stable = stableId(read);
+  const entered = new Set(
+    result.path.steps
+      .filter((s) => s.kind === "entry" && s.source !== null && stableId(s.source) === stable)
+      .map((s) => s.target),
+  );
+  const genes = nodes.filter((n) => n.kind === "ensembl_gene" && (stableId(n.id) === stable || entered.has(n.id)));
+  const ids = new Set(genes.map((n) => stableId(n.id)));
+  const id = [...ids][0];
+  if (ids.size !== 1 || id === undefined) return null;
+  const active = genes.flatMap((n) => n.active).sort((a, b) => a[0] - b[0]);
+  return active.length ? { id, active } : null;
+}

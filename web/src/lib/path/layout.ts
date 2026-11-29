@@ -34,7 +34,7 @@ import {
   type Box,
   type Point,
 } from "./geometry";
-import type { KnotKind, Lineage, LineageCandidate, LineageKnot, Place } from "./lineage";
+import type { GeneLife, KnotKind, Lineage, LineageCandidate, LineageKnot, Place } from "./lineage";
 
 export type PathScale = "mini" | "row" | "full";
 
@@ -113,6 +113,8 @@ export interface DrawnPiece {
   /** Its place along the walk. */
   order: number;
   points: Point[];
+  /** A gene's last release: the cap across its thread's end (a life, not a path). */
+  cap?: boolean;
 }
 
 export interface DrawnLoose {
@@ -232,6 +234,14 @@ function cutLaneId(label: string): string {
   const m = ENSEMBL_LANE.exec(stable ?? "");
   if (!m) return label;
   return `${m[1] ?? ""}…${(m[2] ?? "").slice(-7)}${version ?? ""}`;
+}
+
+/** How far a mark's ring reaches past its box when it is pointed at or focused (3 px and its 1.5 px stroke). */
+export const RING_REACH = 3.75;
+
+/** A mark's box with its ring: no label may stand there, so that a ringed mark never touches a word. */
+export function ringBox(k: Pick<DrawnKnot, "box">): Box {
+  return grow(k.box, RING_REACH);
 }
 
 /** The box of a line of text. */
@@ -1097,7 +1107,7 @@ function labelsOf(
 ): DrawnLabel[] {
   const { frame, full, d } = ctx;
   const labels = new Labels(frame.width, {
-    boxes: [...ctx.knots.map((k) => k.box), ...parts.candidates.map((c) => boxAround(c.x, c.y, 3.75))],
+    boxes: [...ctx.knots.map((k) => ringBox(k)), ...parts.candidates.map((c) => boxAround(c.x, c.y, 3.75))],
     lines: [
       ...parts.pieces.map((p) => ({ points: p.points, width: full ? d.thread + 3 : d.thread })),
       ...parts.loose.map((l) => ({ points: l.points, width: 1 })),
@@ -1268,17 +1278,32 @@ function assemble(lineage: Lineage, frame: Frame): PathLayout {
  *  release's row (the path has come from the upper left, so that place is free); where the ids do not fit beside the
  *  lanes, the lanes are numbered and the ids listed under the drawing. The candidates are counted under it. */
 export function layoutDown(lineage: Lineage, options: LayoutOptions): PathLayout {
+  // The drawing begins at its highest mark, label or loose end, 4 px under its top: no room is kept above it.
+  const highest = (l: PathLayout) =>
+    Math.min(
+      ...l.labels.map((x) => x.box.y0),
+      ...l.knots.map((k) => k.box.y0),
+      ...l.loose.flatMap((x) => x.points.map((p) => p[1])),
+    );
+  const first = downOf(lineage, options, 0);
+  return downOf(lineage, options, Math.round(DOWN_TOP - highest(first)));
+}
+
+/** How far under its top a phone's drawing begins, px. */
+const DOWN_TOP = 4;
+
+/** A phone's drawing with its first release's column beginning at `top`. */
+function downOf(lineage: Lineage, options: LayoutOptions, top: number): PathLayout {
   const dpr = options.dpr ?? 1;
   const width = options.width;
-  const top = 20;
   const span = (lineage.last - lineage.first + 1) * DOWN_RULE.pMax * 3;
   const el = solveRule([lineage], "full", top, top + span, options.bands, true);
   // The lanes start right of the rule and of the widest fan that parts to the left of a lane.
   const depth = lineage.knots.map((k) =>
     k.splits > 0 ? FAN.full.first + (Math.min(FAN.full.cap, k.splits) - 1) * FAN.full.pitch - k.lane * DOWN.lane : 0,
   );
-  const first = Math.max(DOWN.laneX, DOWN.ruleX + 12 + Math.max(0, ...depth));
-  const laneX = (i: number) => snap(first + i * DOWN.lane, DIM.full.thread, dpr);
+  const lane0 = Math.max(DOWN.laneX, DOWN.ruleX + 12 + Math.max(0, ...depth));
+  const laneX = (i: number) => snap(lane0 + i * DOWN.lane, DIM.full.thread, dpr);
   const ys = lineage.lanes.map((_, i) => laneX(i));
   const capHalf = DOWN_RULE.pMax / 2;
   const x = (k: LineageKnot) => snap(el.x(k.place.r, k.place.at), DIM.full.tickWidth, dpr);
@@ -1328,7 +1353,7 @@ export function layoutDown(lineage: Lineage, options: LayoutOptions): PathLayout
 }
 
 /** The geometry of a phone's drawing: the rule's place, the first lane's, the lanes' pitch. */
-const DOWN = { ruleX: 30, laneX: 52, lane: 12 };
+const DOWN = { ruleX: 32, laneX: 54, lane: 12 };
 
 /** A drawing laid out across time, turned to run down the page: x and y change places. */
 function turn(l: PathLayout): PathLayout {
@@ -1371,7 +1396,7 @@ function downLabels(
   assemblies: readonly { y: number; name: string }[],
 ): DrawnLabel[] {
   const labels = new Labels(width, {
-    boxes: l.knots.map((k) => k.box),
+    boxes: l.knots.map((k) => ringBox(k)),
     lines: [
       ...l.pieces.map((q) => ({ points: q.points, width: 6 })),
       ...l.loose.map((q) => ({ points: q.points, width: 1 })),
@@ -1392,7 +1417,12 @@ function downLabels(
     const crossing = lines.flatMap((pts) =>
       pts.filter(([px, py]) => py > y - ASCENT - 3 && py < y + DESCENT + 3 && px > own + 2).map(([px]) => px + 6),
     );
-    return { x: Math.max(own + 10, ...crossing), y };
+    // ...and right of every mark's ring on its row (the ring a pointed or focused mark takes).
+    const rings = l.knots
+      .map(ringBox)
+      .filter((b) => b.y0 < y + DESCENT && b.y1 > y - ASCENT)
+      .map((b) => b.x1 + 2);
+    return { x: Math.max(own + 10, ...crossing, ...rings), y };
   });
   const fits = lineage.lanes.every((lane, i) => (places[i]?.x ?? 0) + textWidth(lane.label) <= width - 2);
   lineage.lanes.forEach((lane, i) => {
@@ -1484,9 +1514,9 @@ function downLabels(
         key: `count-${k.key}-${side}`,
         role: "count",
         text: `+${String(n)}`,
-        x: tip[0],
+        x: side === "out" ? tip[0] - 1 : tip[0],
         y,
-        anchor: "middle",
+        anchor: side === "out" ? "start" : "middle",
         face: "mono",
         strong: false,
         knot: k.key,
@@ -1665,5 +1695,119 @@ export function ruleLayout(
     folds: foldMarks,
     releases: el.columns.map((c) => c.r),
     yearsY: y + 12 + 2 * TEXT,
+  };
+}
+
+/** A mark of a gene's life (not a step of a path). */
+function lifeKnot(kind: KnotKind, key: string, place: Place, x: number, y: number): DrawnKnot {
+  const source: LineageKnot = {
+    key,
+    kind,
+    steps: [],
+    place,
+    lane: 0,
+    to: 0,
+    crossing: null,
+    splits: 0,
+    merges: 0,
+    name: null,
+    version: null,
+    bridge: null,
+    through: null,
+    old: null,
+    new: null,
+  };
+  const box = boxAround(x, y, markRadius(kind, "mini"));
+  return { key, kind, x, y, angle: 0, framed: false, loopHalf: 0, walk: 0, box, lanes: [0, 0], source };
+}
+
+/** The miniature of a gene that answers nothing (DESIGN.md, "The path drawing", a gene's life): its thread over the
+ *  runs of releases it is active at, a cap after its last release where it ended, the open ring at the release read
+ *  and the dashed empty square where the answer would stand, at the release asked; a slot a place, as every
+ *  miniature (`tight` where the box is too small for them). */
+export function layoutLife(
+  life: GeneLife,
+  read: number | null,
+  asked: number,
+  options: Pick<LayoutOptions, "width" | "height" | "dpr">,
+): PathLayout {
+  const d = DIM.mini;
+  const width = Math.max(96, options.width);
+  const height = options.height ?? 28;
+  const dpr = options.dpr ?? 1;
+  const runs = life.active.map(([a, b]) => [a, b ?? Math.max(a, asked)] as const);
+  const ended = life.active.every(([, b]) => b !== null);
+  const last = Math.max(...runs.map(([, b]) => b));
+  const cap: Place = { r: last, at: 0.5 };
+  const places: Place[] = [
+    ...runs.flatMap(([a, b]) => [
+      { r: a, at: 0 },
+      { r: b, at: 0 },
+    ]),
+    ...(ended ? [cap] : []),
+    ...(read === null ? [] : [{ r: read, at: 0 }]),
+    { r: asked, at: 0 },
+  ];
+  const s = slots(places, d.pad, width - d.pad);
+  const x = (p: Place) => (s ? snap(s.x(p), d.tickWidth, dpr) : d.pad);
+  const y = snap(height / 2, d.thread, dpr);
+  const pieces: DrawnPiece[] = runs.map(([a, b], i) => {
+    const x0 = x({ r: a, at: 0 });
+    const x1 = ended && b === last ? x(cap) : x({ r: b, at: 0 });
+    return {
+      d: `M${f(x0)},${f(y)}H${f(x1)}`,
+      dashed: false,
+      strong: true,
+      order: i,
+      points: [
+        [x0, y],
+        [x1, y],
+      ],
+    };
+  });
+  if (ended) {
+    const xc = x(cap);
+    const half = d.tick / 2;
+    pieces.push({
+      d: `M${f(xc)},${f(y - half)}V${f(y + half)}`,
+      dashed: false,
+      strong: true,
+      order: pieces.length,
+      points: [
+        [xc, y - half],
+        [xc, y + half],
+      ],
+      cap: true,
+    });
+  }
+  const knots = [
+    ...(read === null ? [] : [lifeKnot("read", "k0", { r: read, at: 0 }, x({ r: read, at: 0 }), y)]),
+    lifeKnot("no-answer", "k1", { r: asked, at: 0 }, x({ r: asked, at: 0 }), y),
+  ];
+  return {
+    scale: "mini",
+    width,
+    height,
+    pitch: s?.slot ?? 0,
+    tight: s === null,
+    lanes: [
+      {
+        y,
+        x0: Math.min(...pieces.map((p) => p.points[0]?.[0] ?? 0)),
+        x1: Math.max(...pieces.map((p) => p.points[1]?.[0] ?? 0)),
+      },
+    ],
+    pieces,
+    track: "",
+    knots,
+    loose: [],
+    candidates: [],
+    labels: [],
+    folds: [],
+    rule: null,
+    assemblies: [],
+    counted: { loose: {}, candidates: 0, steps: 0 },
+    elastic: null,
+    down: null,
   };
 }

@@ -1,7 +1,7 @@
 // What the path drawing's tests measure on a layout (lib/path/layout.ts): every overlap of a label with a label, a
 // mark or a line, of two marks, and every mark or label outside its drawing.
 import { lineTouches, overlaps, grow, type Box, type Point } from "../src/lib/path/geometry";
-import { DIM, type DrawnLabel, type PathLayout } from "../src/lib/path/layout";
+import { DIM, ringBox, type DrawnLabel, type PathLayout } from "../src/lib/path/layout";
 
 export function inside(b: Box, width: number, height: number): boolean {
   return b.x0 >= -0.01 && b.y0 >= -0.01 && b.x1 <= width + 0.01 && b.y1 <= height + 0.01;
@@ -26,6 +26,7 @@ export function faultsOf(layout: PathLayout): string[] {
     ...(layout.rule?.numbers ?? []),
     ...layout.assemblies.flatMap((a) => (a.name ? [a.name] : [])),
     ...(layout.rule?.folds.flatMap((f) => (f.count ? [f.count] : [])) ?? []),
+    ...(layout.down?.numbers ?? []),
   ];
   const width = DIM[layout.scale].thread;
   const lines: Line[] = [
@@ -37,7 +38,7 @@ export function faultsOf(layout: PathLayout): string[] {
     ...layout.loose.map((l) => ({ points: l.points, width: 1, what: `a loose end of ${l.knot}` })),
     ...layout.candidates.map((c) => ({ points: c.points, width: 1.5, what: `candidate ${String(c.rank)}` })),
   ];
-  return [...out, ...labelFaults(labels, layout, lines), ...outsideOf(layout)];
+  return [...out, ...labelFaults(labels, layout, lines), ...outsideOf(layout), ...ruleColumnOf(layout)];
 }
 
 /** Each label that touches a label, a mark or a line, or leaves the drawing. */
@@ -47,15 +48,29 @@ function labelFaults(labels: readonly DrawnLabel[], layout: PathLayout, lines: r
     if (!inside(a.box, layout.width, layout.height)) out.push(`label "${a.text}" leaves the drawing`);
     for (const b of labels.slice(i + 1))
       if (overlaps(a.box, b.box)) out.push(`labels "${a.text}" and "${b.text}" touch`);
+    // A mark's box with the ring it takes when pointed at or focused.
     for (const m of layout.knots)
-      if (overlaps(a.box, m.box)) out.push(`label "${a.text}" touches mark ${m.key} (${m.kind})`);
-    if (a.role === "rule") return;
+      if (overlaps(a.box, ringBox(m))) out.push(`label "${a.text}" touches mark ${m.key} (${m.kind}) or its ring`);
     for (const l of lines) {
       // A candidate's thread of the context passes behind a lane's id, cut by its halo; nothing else does.
       if (a.role === "lane" && l.what.startsWith("candidate")) continue;
       if (lineTouches(l.points, l.width, grow(a.box, 0.5))) out.push(`label "${a.text}" touches ${l.what}`);
     }
   });
+  return out;
+}
+
+/** On a drawing down the page, what enters the rule's column (its line and its numbers at its left): nothing but the
+ *  rule. */
+function ruleColumnOf(layout: PathLayout): string[] {
+  const rule = layout.down;
+  if (!rule) return [];
+  const edge = rule.x + 2;
+  const out: string[] = [];
+  for (const l of layout.loose)
+    if (l.points.some(([x]) => x < edge)) out.push(`a loose end of ${l.knot} enters the rule's column`);
+  for (const k of layout.knots) if (k.box.x0 < edge) out.push(`mark ${k.key} enters the rule's column`);
+  for (const l of layout.labels) if (l.box.x0 < edge) out.push(`label "${l.text}" enters the rule's column`);
   return out;
 }
 

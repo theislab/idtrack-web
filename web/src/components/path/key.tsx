@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import type { LegendEntry } from "../figure/legendEntries";
 import type { Glyph } from "../figure/glyph";
 import type { ConversionResult } from "../../api/types";
-import { layoutPath, type PathLayout, type PathScale } from "../../lib/path/layout";
-import { lineageOf, type KnotKind } from "../../lib/path/lineage";
+import { layoutLife, layoutPath, type PathLayout, type PathScale } from "../../lib/path/layout";
+import { lifeOf, lineageOf, type KnotKind } from "../../lib/path/lineage";
 import { ruleSpan } from "../figure/gutter";
 import type { Band } from "../figure/releases";
 import { Mark } from "./marks";
@@ -59,6 +59,7 @@ interface Present {
   candidates: boolean;
   ties: boolean;
   bridges: boolean;
+  caps: boolean;
 }
 
 function presentIn(layouts: readonly PathLayout[]): Present {
@@ -71,6 +72,7 @@ function presentIn(layouts: readonly PathLayout[]): Present {
     candidates: false,
     ties: false,
     bridges: false,
+    caps: false,
   };
   for (const l of layouts) {
     for (const k of l.knots) {
@@ -83,6 +85,7 @@ function presentIn(layouts: readonly PathLayout[]): Present {
     if (l.candidates.some((c) => !c.tie)) p.candidates = true;
     if (l.candidates.some((c) => c.tie)) p.ties = true;
     if (l.pieces.some((x) => x.dashed)) p.bridges = true;
+    if (l.pieces.some((x) => x.cap)) p.caps = true;
   }
   return p;
 }
@@ -192,6 +195,18 @@ export function pathKey(layouts: readonly PathLayout[]): PathKeyEntry[] {
       "The answer in the database asked, at the release asked",
       "final",
     );
+  if (p.caps)
+    add(
+      "cap",
+      swatch(
+        scale,
+        <>
+          <path className="pd-thread" d="M2,8H15" />
+          <path className="pd-thread" d="M15,4.5V11.5" />
+        </>,
+      ),
+      "The gene's last release: its thread ends under a cap",
+    );
   if (p.kinds.has("no-answer"))
     add(
       "no-answer",
@@ -211,17 +226,22 @@ export function pathKeyOf(
 ): PathKeyEntry[] {
   const width = scale === "full" ? 1232 : scale === "row" ? 1032 : 160;
   const span = ruleSpan(width);
-  const layouts = results
-    .map((r) => lineageOf(r))
-    .filter((l): l is NonNullable<typeof l> => l !== null)
-    .map((l) =>
-      layoutPath(l, {
+  const layouts = results.flatMap((r) => {
+    const lineage = lineageOf(r);
+    if (!lineage) {
+      // An answer without a path: its gene's life, where the answer holds it.
+      const life = scale === "mini" ? lifeOf(r) : null;
+      return life ? [layoutLife(life, r.from_release, r.to_release, { width, height: 28 })] : [];
+    }
+    return [
+      layoutPath(lineage, {
         scale,
         width,
         ...(scale === "full" ? { x0: span.x0, x1: span.x1 } : {}),
         ...(scale === "mini" ? { height: 28 } : {}),
         ...(bands ? { bands } : {}),
       }),
-    );
+    ];
+  });
   return pathKey(layouts);
 }
