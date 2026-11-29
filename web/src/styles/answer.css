@@ -595,6 +595,11 @@
   font-weight: var(--weight-medium);
 }
 
+/* Every action of the verdict is a quiet word: no frame ("Show all", the tie's guidance, Copy and Cite alike). */
+.result--v2 .answer-panel .button--quiet {
+  border-width: 0;
+}
+
 /* ---- The verdict's marks: the thread in miniature, the status's glyph, Edit among the quiet actions ------------ */
 
 /* In the arrow's place the thread in miniature, 160 by 28 px, its two releases under it; it stands level with the

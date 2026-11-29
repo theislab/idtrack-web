@@ -490,7 +490,11 @@ test("the examples are one plate under the form: the showcase's most convoluted,
       new RegExp(`${e.query.identifier}.*${e.clause}.*release ${String(e.from)}.*release ${String(e.to)}`),
     );
     // No fact of its answer and no clause on the surface: each is in the description and the row's card.
-    const visible = await button.evaluate((b) => (b instanceof HTMLElement ? b.innerText : ""));
+    const visible = await button.evaluate((b) => {
+      const seen = b.cloneNode(true) as HTMLElement;
+      for (const hidden of seen.querySelectorAll(".visually-hidden")) hidden.remove();
+      return seen.textContent;
+    });
     expect(visible).not.toContain(e.clause);
     for (const fact of e.facts) expect(visible.replace(e.title, "")).not.toContain(fact.text);
     for (const fact of e.facts) await expect(button).toHaveAccessibleDescription(new RegExp(`${fact.text}: `));

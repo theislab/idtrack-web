@@ -498,9 +498,10 @@ test.describe("the answer on the paper", () => {
             s.getPropertyValue(`border-${k}-style`) !== "none",
         ).length;
         const parent = getComputedStyle(element.parentElement ?? element).backgroundColor;
-        if (sides >= 3) found.push(`${element.className} border`);
-        if (!transparent(s.backgroundColor) && s.backgroundColor !== parent) found.push(`${element.className} fill`);
-        if (s.boxShadow !== "none") found.push(`${element.className} shadow`);
+        if (sides >= 3) found.push(`${element.getAttribute("class") ?? ""} border`);
+        if (!transparent(s.backgroundColor) && s.backgroundColor !== parent)
+          found.push(`${element.getAttribute("class") ?? ""} fill`);
+        if (s.boxShadow !== "none") found.push(`${element.getAttribute("class") ?? ""} shadow`);
       }
       return found;
     });
@@ -545,7 +546,9 @@ test.describe("the answer on the paper", () => {
       };
     });
     expect(sizes.answer).toBeGreaterThan(sizes.largest);
-    expect(sizes.answer).toBe(isPhone(info) ? 21 : 40);
+    // 40 px from 1280 px wide, 28 px where an answer is several ids, 21 px on a phone.
+    const several = (await page.locator(".answer__targets--many").count()) > 0;
+    expect(sizes.answer).toBe(isPhone(info) ? 21 : several ? 28 : 40);
   });
 
   test("a split's or merge's other ids are threads over their lives: as many as the API counts, the rest a tuft", async ({

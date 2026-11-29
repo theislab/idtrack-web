@@ -3028,7 +3028,7 @@ function AnswerColumn({
                 width={vertical || bare ? 24 : width - 4}
                 height={24}
               />
-              <StepGlyph glyph="final" x={ax} y={ay} strong={c.best} />
+              <StepGlyph glyph="final" x={ax} y={ay} strong={c.best} pen={bare && c.best ? "knot" : undefined} />
               {focus.focusedKey === key ? <circle className="fig-focus" cx={ax} cy={ay} r={10} /> : null}
             </g>
             {!vertical && !bare ? (

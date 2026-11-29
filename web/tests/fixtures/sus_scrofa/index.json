@@ -1272,8 +1272,8 @@
   "status": 200,
   "content_type": "application/json",
   "file": "showcase.json"
-  },
-  {
+ },
+ {
   "name": "convert_showcase_split_and_merge_back",
   "method": "GET",
   "path": "/organisms/sus_scrofa/convert",
