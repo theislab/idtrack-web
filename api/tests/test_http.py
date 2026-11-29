@@ -15,7 +15,8 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-from idtrack_web_api import docs
+from idtrack_web_api import docs, schemas
+from idtrack_web_api.cautions import CAUTIONS
 from idtrack_web_api.errors import CODES
 from idtrack_web_api.guard import ANSWER_SECONDS, API_POLICY, CACHE_CONTROL, URI_MAX_BYTES, AnswerCache, Guard, Kept
 from idtrack_web_api.limits import NETWORK_SHARE, UNREADABLE_CLIENT, RateLimiter, client_key, network_key
@@ -440,6 +441,22 @@ def test_llms_full_txt_holds_every_rule(client: TestClient) -> None:
     for anchor, title in limitations.SECTIONS.items():
         assert f"[{title}]({limitations.DOCUMENT}#{anchor})" in text, anchor
     assert "readthedocs.io/en/stable/limitations" not in text
+    # The shapes an agent reads in the lineages, the end of the numbered releases, the year's recipe, how far the
+    # showcase gives an example of a code (counted from the showcases held), and a trimmed list marked as trimmed.
+    for words in ("runs `[first, last]`", "`[from index, to index, old release, new release, score]`"):
+        assert words in text, words
+    assert schemas.RELEASE_SERIES in text and "A year names candidates, not the release a list was made with" in text
+    assert docs.showcase_codes([]) in text or "codes: `" in text
+    assert "... 25 more" in text  # the each-database example's conversions, cut to 2 of 27 when recorded
+    releases = client.get(f"{P}/openapi.json").json()["paths"][f"{P}/releases"]["get"]["description"]
+    assert schemas.RELEASE_SERIES in releases and "source-inference" in releases
+
+
+def test_the_showcases_say_how_far_they_give_an_example_of_a_code() -> None:
+    held = [{"caution_codes": ["bridge", "match_synonym"]}, {"caution_codes": ["bridge"]}]
+    words = docs.showcase_codes(held)
+    assert words.startswith(f"on this server's graphs 2 of the {len(CAUTIONS)} codes: `bridge`, `match_synonym`")
+    assert docs.showcase_codes([]).endswith("its graphs hold no showcase")
 
 
 def test_readme_tables_are_current() -> None:

@@ -1,6 +1,7 @@
 // The words of an answer's evidence marks as the verdict and the Evidence tab write them: a label as a line's lead, the
-// standing claim of a class where the result's own text closes with it, whether a class's meaning adds to the result's
-// sentence, and the order the verdict gives the marks (components/Evidence.tsx, components/ResultAnswer.tsx).
+// standing claim of a class where the result's own text closes with it and the mark's line states it, whether a
+// class's meaning adds to the result's sentence, and the order the verdict gives the marks (components/Evidence.tsx,
+// components/ResultAnswer.tsx).
 import type { EvidenceMark } from "./evidence";
 
 /** A label as the head of a line: its first letter in capitals (an identifier in backticks is left as written). */
@@ -35,11 +36,12 @@ export function standingClaim(mark: EvidenceMark): string | null {
   return last === general[general.length - 1] ? last : null;
 }
 
-/** A mark's text without the standing claim of its class, where the page says that claim already (the verdict's line
- *  of the caution closes with it): what the mark adds. */
+/** A mark's text without the standing claim of its class, where the page says that claim already (the verdict shows
+ *  the mark's line, and the line states the claim): what the mark adds. */
 export function detailWithout(mark: EvidenceMark, said: boolean): string {
   const claim = said ? standingClaim(mark) : null;
-  if (!claim || !mark.detail.endsWith(claim)) return mark.detail;
+  const stated = claim !== null && mark.line.toLowerCase().includes(claim.toLowerCase().replace(/\.$/, ""));
+  if (!claim || !stated || !mark.detail.endsWith(claim)) return mark.detail;
   return mark.detail.slice(0, mark.detail.length - claim.length).trimEnd();
 }
 

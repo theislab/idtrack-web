@@ -18,7 +18,7 @@ from idtrack_web_api.contract import ENDPOINT_ERRORS
 from idtrack_web_api.errors import CODES
 from idtrack_web_api.frontend import Frontend
 from idtrack_web_api.graphs import package_version
-from idtrack_web_api.schemas import SOURCE_RELEASE_RULE
+from idtrack_web_api.schemas import SOURCE_COUNT_RULE, SOURCE_RELEASE_RULE
 from tests.conftest import without_cautions
 from tests.test_endpoints import sample_identifiers
 
@@ -411,6 +411,32 @@ def test_source_inference_is_idtracks(client: TestClient, cut_idtrack: API, chec
         assert data["inference"] == json.loads(json.dumps(cut_idtrack.source_inference(identifiers, mode).to_dict()))
     none = client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": ["NOT_A_GENE"]})
     assert error_of(none)["code"] == "unknown_identifier"
+
+
+def test_source_inference_names_the_strings_it_counted_nowhere(client: TestClient, cut_idtrack: API) -> None:
+    """The strings IDTrack counts at no origin are named (``not_counted``), as many as it counts (``not_found``), each
+    found by IDTrack's own inference of it alone; the served texts state which strings count (a name where it is a
+    name, never where it is only a synonym)."""
+    sample = sample_identifiers(cut_idtrack, 10)
+    identifiers = [*sample, "NOT_A_GENE", "NA", "ALSO_NOT_A_GENE"]
+    data = client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": identifiers}).json()
+    assert data["not_counted"][-3:] == ["NOT_A_GENE", "NA", "ALSO_NOT_A_GENE"]
+    assert data["inference"]["not_found"] == len(data["not_counted"])
+    # The sample's strings counted nowhere are in the graph only as synonyms: converted, each is read as one.
+    synonyms = data["not_counted"][:-3]
+    assert synonyms, "the sample holds a string that is only a synonym"
+    for name in synonyms:
+        assert error_of(client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": [name]}))
+        result = client.get(f"{P}/organisms/pig/convert", params={"identifier": name}).json()
+        assert "synonym" in str(result["match"]).split(":"), (name, result["match"])
+    counted = [i for i in sample if i not in synonyms]
+    whole = client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": counted}).json()
+    assert whole["not_counted"] == [] and whole["inference"]["not_found"] == 0
+    document = client.get(f"{P}/openapi.json").json()
+    operation = document["paths"][f"{P}/organisms/{{organism}}/source-inference"]["post"]
+    request = document["components"]["schemas"]["SourceInferenceRequest"]["properties"]["identifiers"]
+    for text in (operation["description"], request["description"], client.get("/llms-full.txt").text):
+        assert SOURCE_COUNT_RULE in text and "only a synonym" in text
 
 
 def test_one_rule_dates_a_list(client: TestClient, cut_idtrack: API) -> None:

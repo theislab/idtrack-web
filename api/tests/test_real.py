@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from idtrack_web_api.app import asgi_app
+from idtrack_web_api.graphs import package_version
 from tests.conftest import settings_of
 from tests.test_endpoints import floats_of, same_json, sample_identifiers
 
@@ -125,7 +126,8 @@ def test_real_batch_equals_idtrack(pig: tuple[TestClient, API], check_response: 
 def test_real_description_and_names(pig: tuple[TestClient, API], check_response: Callable[..., Any]) -> None:
     client, api = pig
     data = check_response(client.get(f"{P}/organisms/pig"), f"{P}/organisms/{{organism}}")
-    assert data == api.describe().to_dict()
+    described = api.describe().to_dict()
+    assert data == described | package_version(described["package_version"])  # the build's version as /version
     assert [a["name"] for a in data["assemblies"]] == ["Sscrofa11.1", "Sscrofa10.2", "Sscrofa9"]
     for name in ("INS", "TP53", "GCG", "PDX1"):
         response = client.get(f"{P}/organisms/pig/genes-named", params={"name": name})
