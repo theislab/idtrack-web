@@ -968,8 +968,7 @@
   overflow-wrap: anywhere;
 }
 
-.exchange__body--indented,
-.exchange__body--tsv {
+.exchange__body--indented {
   white-space: pre;
   overflow-wrap: normal;
 }

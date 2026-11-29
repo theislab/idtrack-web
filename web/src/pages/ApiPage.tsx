@@ -439,32 +439,10 @@ interface FirstOrganisms {
   reading: "document" | "showcase" | null;
 }
 
-/** A first request, above everything else: a conversion of the graph in view with its path (the first case of its
- *  showcase) in a sentence and a button, and beside them its answer as this server recorded it (the showcase), drawn
- *  still, the plate's signature line naming the request. On a press its answer comes: its status and best targets in
- *  a line, then the answer as text beside the same drawing, now in ink (components/api/DrawnAnswer.tsx), the whole
- *  answer one press away. Where the request names the release it is read at, the same request without it is asked
- *  beside it, and where its answer differs, a line says what it answers and opens it in the console. While the page
- *  still reads what it asks with, the section is drawn at its size, its button inert; without a request it can ask
- *  (the organisms not read, none held) it says why, never a request that cannot answer. */
-function FirstRequest({
-  origin,
-  spec,
-  recorded,
-  organisms,
-  onOther,
-}: {
-  origin: string;
-  /** The first request (`firstRequest` of lib/apiExamples.ts); null while it is not known. */
-  spec: RequestSpec | null;
-  /** The answer this server recorded for it (its showcase's case), drawn before it is sent; null: none. */
-  recorded: ConversionResult | null;
-  organisms: FirstOrganisms;
-  /** Open a request in the convert endpoint's console (null: the page has no console of it). */
-  onOther: ((spec: RequestSpec) => void) | null;
-}) {
-  // What came, and the request it came for: an answer is shown only with the request it answers (another organism in
-  // view asks another request, and the answer of the one before goes with it).
+/** What came of the first request: its answer, and the request it came for (an answer is shown only with the request
+ *  it answers: another organism in view asks another request, and the answer of the one before goes with it), the
+ *  same request without its release beside it, how many answers came, and the press that asks. */
+function useFirstAnswer(origin: string, spec: RequestSpec | null) {
   const [came, setCame] = useState<{
     url: string;
     answer: Exchange | "asking" | "unreachable" | "late";
@@ -523,6 +501,34 @@ function FirstRequest({
       },
     );
   };
+  return { answer, other, sent, run };
+}
+
+/** A first request, above everything else: a conversion of the graph in view with its path (the first case of its
+ *  showcase) in a sentence and a button, and beside them its answer as this server recorded it (the showcase), drawn
+ *  still, the plate's signature line naming the request. On a press its answer comes: its status and best targets in
+ *  a line, then the answer as text beside the same drawing, now in ink (components/api/DrawnAnswer.tsx), the whole
+ *  answer one press away. Where the request names the release it is read at, the same request without it is asked
+ *  beside it, and where its answer differs, a line says what it answers and opens it in the console. While the page
+ *  still reads what it asks with, the section is drawn at its size, its button inert; without a request it can ask
+ *  (the organisms not read, none held) it says why, never a request that cannot answer. */
+function FirstRequest({
+  origin,
+  spec,
+  recorded,
+  organisms,
+  onOther,
+}: {
+  origin: string;
+  /** The first request (`firstRequest` of lib/apiExamples.ts); null while it is not known. */
+  spec: RequestSpec | null;
+  /** The answer this server recorded for it (its showcase's case), drawn before it is sent; null: none. */
+  recorded: ConversionResult | null;
+  organisms: FirstOrganisms;
+  /** Open a request in the convert endpoint's console (null: the page has no console of it). */
+  onOther: ((spec: RequestSpec) => void) | null;
+}) {
+  const { answer, other, sent, run } = useFirstAnswer(origin, spec);
   const exchange = typeof answer === "object" && answer !== null ? answer : null;
   const summary = exchange ? firstSummary(exchange) : null;
   const otherSummary = other?.exchange.status === 200 ? firstSummary(other.exchange) : null;
