@@ -36,6 +36,7 @@ import { useOrganisms } from "../../lib/organisms";
 import { Disclosure, Mono, Prose, TableFrame } from "../ui";
 import { CaptionMore } from "../v2/CaptionMore";
 import { Expandable } from "../v2/Expandable";
+import { FoldChevron } from "../v2/fold";
 import { HoverCard } from "../v2/HoverCard";
 import { FigureKey } from "./FigureKey";
 import { HistoryGlyph, HistoryKey } from "./HistoryMark";
@@ -324,7 +325,10 @@ function FoldedOnce({ summary, children }: { summary: ReactNode; children: () =>
         if (event.currentTarget.open) setOpened(true);
       }}
     >
-      <summary className="disclosure__summary">{summary}</summary>
+      <summary className="disclosure__summary">
+        <FoldChevron />
+        {summary}
+      </summary>
       <div className="disclosure__body">{opened ? children() : null}</div>
     </details>
   );

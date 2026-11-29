@@ -393,10 +393,10 @@ describe("the batch's figure", () => {
     // The server's times are with the files for programs and the provenance, in the drawer "Download and cite".
     fireEvent.click(screen.getByRole("button", { name: "Download and cite" }));
     fireEvent.click(screen.getByRole("button", { name: /^For programs and provenance/ }));
-    const time = screen.getByRole("button", { name: /^answered in 12\.5 ms on the server/ });
+    const time = screen.getByRole("img", { name: /^answered in 12\.5 ms on the server/ });
     expect(time.textContent).toBe("12.5\u00a0ms");
-    fireEvent.click(time);
-    const card = document.querySelector(".toggletip__card")?.textContent ?? "";
+    fireEvent.focus(time);
+    const card = document.querySelector(".hint-note")?.textContent ?? "";
     expect(card).toContain("app 12.5 · queue 0.1 · search 11.9");
   });
 });

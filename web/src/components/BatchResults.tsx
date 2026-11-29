@@ -108,7 +108,6 @@ import { SettingsLine } from "./SettingsLine";
 import { settingPieces } from "../lib/settingWords";
 import { ErrorPanel } from "./ErrorPanel";
 import { ScoreValue } from "./ResultParts";
-import { Toggletip } from "./Toggletip";
 import { Button, Link, Mono, Prose, Select, StatusBadge, TableFrame, TextInput } from "./ui";
 import { Drawer } from "./v2/Drawer";
 import { Expandable } from "./v2/Expandable";
@@ -230,10 +229,12 @@ export const BatchResults = memo(function BatchResults({
           {!request.explain && pathsRefused ? (
             <>
               {" "}
-              <Toggletip
-                className="batch-figure-head__refused"
+              <HoverCard
+                triggerClassName="batch-figure-head__refused"
                 label="Without the paths: why"
-                tip={
+                trigger={<>(why?)</>}
+              >
+                {
                   <span className="toggletip__text">
                     {pathsRefused.chosen ? (
                       <>
@@ -252,9 +253,7 @@ export const BatchResults = memo(function BatchResults({
                     )}
                   </span>
                 }
-              >
-                (why?)
-              </Toggletip>
+              </HoverCard>
             </>
           ) : null}
         </p>
@@ -1192,13 +1191,13 @@ function Summary({
               {none.map((c, i) => (
                 <Fragment key={c.key}>
                   {i ? (i === none.length - 1 ? " or " : ", ") : ""}
-                  <Toggletip
-                    className="counts__term"
+                  <HoverCard
+                    triggerClassName="counts__term"
                     label={`How it is counted: ${c.label}`}
-                    tip={<span className="toggletip__text">{c.how}</span>}
+                    trigger={<>{lowerFirst(c.label)}</>}
                   >
-                    {lowerFirst(c.label)}
-                  </Toggletip>
+                    {<span className="toggletip__text">{c.how}</span>}
+                  </HoverCard>
                 </Fragment>
               ))}
               .
@@ -1266,13 +1265,9 @@ function CountRow({ count, pressed, onShow }: { count: Count; pressed: boolean; 
         <span className="mono">{value === null ? "…" : groupedInteger(value)}</span>
       </span>
       <span className="count__text">
-        <Toggletip
-          className="count__label"
-          label={`How it is counted: ${label}`}
-          tip={<span className="toggletip__text">{how}</span>}
-        >
-          {label}
-        </Toggletip>
+        <HoverCard triggerClassName="count__label" label={`How it is counted: ${label}`} trigger={<>{label}</>}>
+          {<span className="toggletip__text">{how}</span>}
+        </HoverCard>
         {unit ? <span className="count__unit"> {unit}</span> : null}
         <span className="count__sub">{sub}</span>
       </span>
@@ -2498,13 +2493,13 @@ function DecidedCell({ result: r, names }: { result: ConversionResult; names: Na
   if (criterion)
     return (
       <span>
-        <Toggletip
-          className="b-decided__term"
+        <HoverCard
+          triggerClassName="b-decided__term"
           label={`Decided by ${spaced(criterion.code)}, criterion ${String(criterion.index + 1)} of ${String(vocabulary.criteria.length)}: the order of the criteria`}
-          tip={<CriteriaOrder vocabulary={vocabulary} decided={criterion.code} />}
+          trigger={<>{spaced(criterion.code)}</>}
         >
-          {spaced(criterion.code)}
-        </Toggletip>
+          {<CriteriaOrder vocabulary={vocabulary} decided={criterion.code} />}
+        </HoverCard>
         <span className="sub">
           criterion {criterion.index + 1} of {vocabulary.criteria.length}
         </span>
@@ -3006,16 +3001,13 @@ function FieldTerm({ vocabulary, field, children }: { vocabulary: Vocabulary; fi
   const meaning = vocabulary.candidateFields.get(field);
   if (!meaning) return <>{children}</>;
   return (
-    <Toggletip
-      label={`${children}: what it means`}
-      tip={
+    <HoverCard label={`${children}: what it means`} trigger={<>{children}</>}>
+      {
         <span className="toggletip__text">
           <Prose text={meaning} />
         </span>
       }
-    >
-      {children}
-    </Toggletip>
+    </HoverCard>
   );
 }
 
@@ -3746,9 +3738,15 @@ function Downloads({
           {app ? (
             <span className="batch-figure-head__time">
               answered in{" "}
-              <Toggletip
+              <HoverCard
                 label={`answered in ${app.dur ?? ""} ms on the server: its timings`}
-                tip={
+                trigger={
+                  <span className="nowrap">
+                    <Mono>{app.dur}</Mono>&nbsp;ms
+                  </span>
+                }
+              >
+                {
                   <span className="toggletip__text">
                     The server&rsquo;s own times of this request (its <Mono>Server-Timing</Mono> header), in
                     milliseconds:{" "}
@@ -3761,11 +3759,7 @@ function Downloads({
                     .
                   </span>
                 }
-              >
-                <span className="nowrap">
-                  <Mono>{app.dur}</Mono>&nbsp;ms
-                </span>
-              </Toggletip>{" "}
+              </HoverCard>{" "}
               on the server
             </span>
           ) : null}

@@ -140,7 +140,7 @@
 /* An open card stands above every other card's (i), and an open caution's card above its own card's (i) and every
    later card (the hover cards' layer). */
 .case__about:has(.hovercard__card),
-.case__evidence:has(.toggletip.is-open) {
+.case__evidence:has(.hovercard) {
   z-index: 41;
 }
 
@@ -313,7 +313,7 @@
   gap: var(--space-1) var(--space-3);
 }
 
-.case__evidence .toggletip__term {
+.case__evidence .hovercard__trigger {
   min-height: 24px;
 }
 

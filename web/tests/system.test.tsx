@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { cutRequest } from "../src/components/figure/labels";
 import { Plate } from "../src/components/figure/Plate";
+import { setKeysOpen } from "../src/components/figure/keyState";
+import { glyphEntries } from "../src/components/figure/legendEntries";
 import { CaptionMore } from "../src/components/v2/CaptionMore";
 import { Skeleton } from "../src/components/ui";
 import { light, litKey, litProps, unlight, useLit, UNLIT_MS } from "../src/lib/lit";
@@ -24,7 +26,11 @@ const STYLES = join(import.meta.dirname, "..", "src", "styles");
 describe("a plate", () => {
   const request = "GET /api/v1/organisms/homo_sapiens/convert?id=ENSG00000258574&from=64&to=48&db=Ensembl%20gene";
 
-  it("is one figure with one caption: the claim, Key, More and the request at its end", () => {
+  afterEach(() => {
+    setKeysOpen(false);
+  });
+
+  it("is one figure with one caption: the Key first, the claim, More and the request at its end", () => {
     const { container } = render(
       <Plate
         claim="The path of ENSG00000258574 from release 64 to 48"
@@ -42,87 +48,110 @@ describe("a plate", () => {
     expect(captions).toHaveLength(1);
     const caption = captions[0];
     expect(caption?.textContent).toContain("The path of ENSG00000258574 from release 64 to 48");
-    expect(screen.getByRole("button", { name: "Key of the figure" })).toBeTruthy();
-    // The request, whole for a screen reader, cut on the line; the last of the line's parts (what the Key and More
-    // open stands under the line).
+    // The Key: its own button, first on the line, with the key's sign; a button that expands.
+    const key = screen.getByRole("button", { name: "Key" });
+    expect(caption?.firstElementChild).toBe(key);
+    expect(key.querySelector("svg.key-glyph")).not.toBeNull();
+    expect(key.getAttribute("aria-expanded")).toBe("false");
+    // The request, whole for a screen reader, cut on the line; the last of the line's parts.
     expect(caption?.textContent).toContain(request);
     const parts = [...(caption?.children ?? [])].map((c) => c.className);
-    expect(parts.indexOf("plate__request mono")).toBe(parts.indexOf("plate__keyflow") - 1);
-    // More unfolds the rest under the line.
-    fireEvent.click(screen.getByRole("button", { name: "More about this figure" }));
+    expect(parts.indexOf("plate__request mono")).toBe(parts.length - 1);
+    // More is a fold: it begins with its chevron and unfolds the rest under the line.
+    const more = screen.getByRole("button", { name: "More about this figure" });
+    expect(more.firstElementChild?.classList.contains("fold__chevron")).toBe(true);
+    fireEvent.click(more);
     expect(caption?.textContent).toContain("Each lane is one stable id.");
   });
 
-  /** The drawing's box: the column's width of a 1200 px window (the tests' window), or `right` where it is given. */
-  const drawingAt = (right = 1184) =>
+  /** The plate's box in a 1200 px window (the tests' window): its right edge at `right`. */
+  const plateAt = (right: number) =>
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      const box = this.classList.contains("plate__drawing")
+      const box = this.classList.contains("plate")
         ? { left: 16, right, top: 100, bottom: 400 }
         : { left: 0, right: 0, top: 0, bottom: 0 };
       return { ...box, x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top } as DOMRect;
     });
 
-  it("opens its Key beside the drawing where the window has 360 px free at its side", () => {
-    const spy = drawingAt(600);
+  it("opens its legend beside the drawing where the window has 360 px free at its right, in the flow", () => {
+    const spy = plateAt(600);
     try {
       render(
         <Plate claim="A path" request="GET /a" legend={[{ key: "event", glyph: "event", text: "A split or a merge" }]}>
           <svg aria-hidden="true" />
         </Plate>,
       );
-      fireEvent.click(screen.getByRole("button", { name: "Key of the figure" }), { detail: 1 });
-      const card = screen.getByRole("region", { name: "Key of the figure" });
-      expect(card.closest(".plate__keyflow")).toBeNull();
-      expect(card.style.left).toBe("624px");
+      fireEvent.click(screen.getByRole("button", { name: "Key" }));
+      const legend = screen.getByRole("region", { name: "Key of the figure" });
+      expect(legend.classList.contains("plate__legend--beside")).toBe(true);
+      expect(legend.closest(".hovercard__card")).toBeNull();
     } finally {
       spy.mockRestore();
     }
   });
 
-  it("opens its Key under the signature line where there is no room beside the drawing, never over it", () => {
-    const spy = drawingAt();
+  it("opens its legend under the line where there is no room beside, on a press only; pointing at an entry lights its marks", () => {
+    const spy = plateAt(1184);
     onTestFinished(() => {
       spy.mockRestore();
     });
     const { container } = render(
-      <>
-        <Plate
-          claim="The path of ENSG00000258574"
-          request={request}
-          legend={[
-            { key: "event", glyph: "event", text: "A split or a merge" },
-            { key: "gene", glyph: "gene", text: "A gene" },
-          ]}
-        >
-          <svg aria-hidden="true">
-            <circle className="fig-glyph fig-glyph--event" />
-          </svg>
-        </Plate>
-        <p>below</p>
-      </>,
+      <Plate
+        claim="The path of ENSG00000258574"
+        request={request}
+        legend={[
+          { key: "event", glyph: "event", text: "A split or a merge" },
+          { key: "gene", glyph: "gene", text: "A gene" },
+        ]}
+      >
+        <svg aria-hidden="true">
+          <circle className="fig-glyph fig-glyph--event" data-glyph="event" />
+        </svg>
+      </Plate>,
     );
-    const key = screen.getByRole("button", { name: "Key of the figure" });
-    // Pointing alone does not open a Key that would flow: the page never moves under the pointer.
-    const wrapper = key.parentElement;
-    if (!wrapper) throw new Error("the Key's trigger has no wrapper");
-    fireEvent.pointerEnter(wrapper, { pointerType: "mouse" });
+    const key = screen.getByRole("button", { name: "Key" });
+    // Pointing never opens it.
+    fireEvent.pointerEnter(key, { pointerType: "mouse" });
     expect(key.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(key, { detail: 1 });
-    const card = screen.getByRole("region", { name: "Key of the figure" });
-    expect(card.closest(".plate__keyflow")).not.toBeNull();
-    expect(card.classList.contains("hovercard__card--flow")).toBe(true);
-    // A press elsewhere keeps it (folding it would move what the press aimed at); Escape folds it.
-    fireEvent.pointerDown(screen.getByText("below"));
+    fireEvent.click(key);
     expect(key.getAttribute("aria-expanded")).toBe("true");
-    // Pointing at an entry lights its marks.
+    const legend = screen.getByRole("region", { name: "Key of the figure" });
+    expect(legend.classList.contains("plate__legend--beside")).toBe(false);
+    // In the page's flow, after the signature line: never over the drawing.
+    expect(legend.previousElementSibling?.tagName).toBe("FIGCAPTION");
     const figure = container.querySelector("figure");
     if (!figure) throw new Error("no figure");
     fireEvent.pointerOver(screen.getByText("A split or a merge"));
     expect(figure.getAttribute("data-lit-glyph")).toBe("event");
     fireEvent.pointerOver(screen.getByText("A gene"));
     expect(figure.hasAttribute("data-lit-glyph")).toBe(false);
-    fireEvent.keyDown(document, { key: "Escape" });
+    // A press closes it.
+    fireEvent.click(key);
     expect(key.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("stays as the visitor left it: once a Key is opened, the next figures' Keys arrive open, until one is closed", () => {
+    const one = render(
+      <Plate claim="One" request="GET /a" legend={[{ key: "event", glyph: "event", text: "A split or a merge" }]}>
+        <svg aria-hidden="true" />
+      </Plate>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Key" }));
+    one.unmount();
+    render(
+      <Plate claim="Two" request="GET /b" legend={[{ key: "event", glyph: "event", text: "A split or a merge" }]}>
+        <svg aria-hidden="true" />
+      </Plate>,
+    );
+    const key = screen.getByRole("button", { name: "Key" });
+    expect(key.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(key);
+    expect(key.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("names, from the marks a figure draws, one entry for each kind, in the order a path is read", () => {
+    const entries = glyphEntries(["final", "event", "form", "event", "version"]);
+    expect(entries.map((e) => e.glyph)).toEqual(["form", "version", "event", "final"]);
   });
 
   it("sets a control of its figure above the drawing", () => {
@@ -152,7 +181,9 @@ describe("a plate", () => {
 
   it("has no frame: no rule of the plate's parts gives a border, a background or a shadow", () => {
     const css = readFileSync(join(STYLES, "figure.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /\.plate(__|\b)(?!-key)/.test(m[1] ?? ""));
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) =>
+      /\.plate(?!-key|__key|__legend)(__|\b)/.test(m[1] ?? ""),
+    );
     expect(rules.length).toBeGreaterThanOrEqual(5);
     // (a reset of a button's own border or background is none: `border: 0`, `background: none`)
     const drawn = /(^|\s)(border|background|box-shadow|outline)[\w-]*\s*:(?!\s*(0|none|transparent);)/;
@@ -281,7 +312,7 @@ describe("a view transition's names", () => {
 });
 
 describe("a fold of a caption", () => {
-  it("reads More, as a plate's signature line does, and is named for a screen reader as the figure's more", () => {
+  it("is a fold that reads More, as a plate's signature line does, named for a screen reader as the figure's more", () => {
     render(
       <p>
         <CaptionMore lead="The claim.">How to read it.</CaptionMore>
@@ -289,7 +320,8 @@ describe("a fold of a caption", () => {
     );
     const toggle = screen.getByRole("button", { name: "More about this figure" });
     expect(toggle.textContent).toBe("More");
+    expect(toggle.firstElementChild?.classList.contains("fold__chevron")).toBe(true);
     fireEvent.click(toggle);
-    expect(screen.getByRole("button", { name: "Less about this figure" }).textContent).toBe("Less");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
   });
 });

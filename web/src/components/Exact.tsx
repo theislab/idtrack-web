@@ -1,49 +1,23 @@
-// A value converted for reading (bytes to GiB, a share to a percentage) with the exact value it came from: shown on
-// hover and focus, kept open by a press (a toggletip), and the value's accessible description. The tip stands beside
-// the button, not inside it, so the button's name is the reading alone and the exact value is read once, as its
-// description.
-import { useEffect, useId, useRef, useState } from "react";
+// A value converted for reading (bytes to GiB, a share to a percentage) with the exact value it came from: a hint
+// (web/DESIGN.md, "What a visitor can do"). Pointing at it or its focus shows the exact value beside it; leaving hides
+// it; a press does nothing more; Escape hides it. The tip stands beside the value, not inside it, so the value's name
+// is the reading alone and the exact value is read once, as its description.
+import { useId } from "react";
 import type { Reading } from "../lib/load";
 
 export function Exact({ reading, className = "" }: { reading: Reading; className?: string }) {
   const id = useId();
-  const [pinned, setPinned] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  // A tip the panel dismissed (Escape) is no longer pinned either.
-  useEffect(() => {
-    const element = button.current;
-    const unpin = () => {
-      setPinned(false);
-    };
-    element?.addEventListener("exact-dismiss", unpin);
-    return () => element?.removeEventListener("exact-dismiss", unpin);
-  }, []);
+  /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- a hint is reached by the keyboard's focus to show what it
+     explains (the WAI-ARIA tooltip pattern); it is no control: a press does nothing */
   return (
     <span className="exact-wrap">
-      <button
-        ref={button}
-        type="button"
-        className={`exact ${pinned ? "exact--pinned" : ""} ${className}`}
-        aria-describedby={id}
-        onClick={() => {
-          setPinned((p) => !p);
-        }}
-        onBlur={() => {
-          setPinned(false);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && pinned) {
-            event.stopPropagation();
-            event.preventDefault();
-            setPinned(false);
-          }
-        }}
-      >
+      <span tabIndex={0} className={`exact ${className}`} aria-describedby={id}>
         <span className="mono">{reading.text}</span>
-      </button>
+      </span>
       <span role="tooltip" id={id} className="exact__tip">
         {reading.exact}
       </span>
     </span>
   );
+  /* eslint-enable jsx-a11y/no-noninteractive-tabindex */
 }

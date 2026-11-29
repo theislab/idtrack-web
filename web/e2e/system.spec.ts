@@ -453,9 +453,17 @@ test("the phone's masthead: one row, the page's 16 px edges, for every organism 
       }
   }
   expect(wrong).toEqual([]);
-  // Below 360 px the home's picture is chosen in the drawer of the sections: one row of sketches under the links, all
-  // in view at 320 x 568; a press shows the picture and closes the drawer.
+  // Below 1024 px the sections stand in a drawer opened by its button; the home has one picture and no choice of it.
   await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(`/?organism=${data.organism}`);
+  await expect(page.getByRole("button", { name: /^Home page picture/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Sections" }).click();
+  const drawer = page.getByRole("dialog", { name: "IDTrack" });
+  await expect(drawer.getByRole("link", { name: "Explore" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole("button", { name: "Sections" })).toBeFocused();
+});
   await page.goto(`/?organism=${data.organism}`);
   await expect(page.getByRole("button", { name: /^Home page picture/ })).toBeHidden();
   await page.getByRole("button", { name: "Sections" }).click();
@@ -650,7 +658,7 @@ test.describe("cards and menus", () => {
     }
   });
 
-  test("every hint and menu opens inside the window, by the keyboard's focus too, and gives the focus back", async ({
+  test("every menu opens on a press and every hint on the focus, inside the window, and the focus comes back", async ({
     page,
   }, info) => {
     test.skip(!info.project.name.startsWith("desktop"), "the widths are set here; once per theme");
@@ -661,31 +669,42 @@ test.describe("cards and menus", () => {
         await page.goto(path);
         await expect(page.locator("footer.foot")).toBeVisible();
         if (path.includes("id=")) await waitForResult(page);
-        // The cards a press opens (a trigger that does something of its own shows its card on pointing instead).
-        const triggers = page.locator(".hovercard__trigger[aria-expanded]:visible");
-        await expect(triggers.first()).toBeVisible();
-        const n = Math.min(await triggers.count(), 6);
+        // Every menu opens under a press inside the window and gives the focus back on Escape.
+        const menus = page.locator(".menu__trigger:visible");
+        const n = Math.min(await menus.count(), 6);
         for (let i = 0; i < n; i++) {
-          const trigger = triggers.nth(i);
+          const trigger = menus.nth(i);
           await trigger.scrollIntoViewIfNeeded();
           await trigger.click();
-          await expect(page.locator(".hovercard__card").first()).toBeVisible();
-          expect(await cardsOut(page), `${path} #${i} at ${width} px`).toEqual([]);
+          await expect(page.locator(".menu__card").first()).toBeVisible();
+          expect(await cardsOut(page), `${path} menu #${i} at ${width} px`).toEqual([]);
           await page.keyboard.press("Escape");
-          await expect(page.locator(".hovercard__card")).toHaveCount(0);
+          await expect(page.locator(".menu__card")).toHaveCount(0);
           expect(await page.evaluate(() => document.activeElement?.tagName), `${path} #${i}`).not.toBe("BODY");
         }
+        // Every hint's note shows on the keyboard's focus inside the window, and Escape hides it.
+        const hints = page.locator(".hint__term:visible");
+        const m = Math.min(await hints.count(), 6);
+        for (let i = 0; i < m; i++) {
+          const hint = hints.nth(i);
+          await hint.scrollIntoViewIfNeeded();
+          await hint.focus();
+          await expect(page.locator(".hint-note").first()).toBeVisible();
+          expect(await cardsOut(page), `${path} hint #${i} at ${width} px`).toEqual([]);
+          await page.keyboard.press("Escape");
+          await expect(page.locator(".hint-note")).toHaveCount(0);
+        }
+        expect(n + m, `${path} at ${width} px: a menu or a hint`).toBeGreaterThan(0);
       }
     }
-    // A field's hint opens on the keyboard's focus, not only on a press (DIRECTION.md, rule 5).
+    // A field's hint shows its note on the keyboard's focus; a press does nothing more.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/batch?organism=${data.organism}`);
-    const hint = page.getByRole("button", { name: "Hint" }).first();
+    const hint = page.getByRole("img", { name: /^Hint: / }).first();
     await hint.focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
-    await expect(hint).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByRole("region", { name: "Hint" })).toBeVisible();
+    await expect(page.locator(".hint-note")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".hint-note")).toHaveCount(0);
   });
 });
 
@@ -717,13 +736,11 @@ test("a plate's Key opens beside or under its drawing, never over it, and stays 
   }
   // Everything in it is reached by keyboard (a card that scrolls is a tab stop: axe's scrollable-region-focusable).
   await expectAccessible(page);
-  // Pinned by the press: the pointer crossing the figure keeps it.
+  // A press only: the pointer crossing the figure keeps it; a second press closes it.
   if (drawing) await page.mouse.move(drawing.x + drawing.width / 2, drawing.y + drawing.height / 2, { steps: 5 });
   await page.waitForTimeout(400);
   await expect(key).toHaveAttribute("aria-expanded", "true");
-  // Escape folds it (a note the pointer showed on the drawing is hidden by the first Escape, the Key by the next).
-  await page.keyboard.press("Escape");
-  if ((await key.getAttribute("aria-expanded")) === "true") await page.keyboard.press("Escape");
+  await key.click();
   await expect(key).toHaveAttribute("aria-expanded", "false");
 });
 

@@ -500,13 +500,10 @@ function FieldView({
               <option key={x} value={x} />
             ))}
           </datalist>
-          <Button variant="quiet" type="submit">
-            Find
-          </Button>
+          <Button type="submit">Find</Button>
         </form>
         <div className="lineage-field__zoom" role="group" aria-label="Move along the releases">
           <Button
-            variant="quiet"
             onClick={() => {
               pan(-1);
             }}
@@ -516,7 +513,6 @@ function FieldView({
             ←
           </Button>
           <Button
-            variant="quiet"
             onClick={() => {
               pan(1);
             }}
@@ -526,7 +522,6 @@ function FieldView({
             →
           </Button>
           <Button
-            variant="quiet"
             onClick={() => {
               zoom(2);
             }}
@@ -536,7 +531,6 @@ function FieldView({
             −
           </Button>
           <Button
-            variant="quiet"
             onClick={() => {
               zoom(0.5);
             }}
@@ -546,7 +540,6 @@ function FieldView({
             +
           </Button>
           <Button
-            variant="quiet"
             onClick={() => {
               setView([0, 1]);
             }}

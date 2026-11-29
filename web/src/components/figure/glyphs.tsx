@@ -39,10 +39,10 @@ export function StepGlyph({
   switch (glyph) {
     case "version": {
       const h = size === "thick" ? 4.5 : 3.5;
-      return <line className={cls} {...role} x1={x} x2={x} y1={y - h} y2={y + h} />;
+      return <line className={cls} {...role} data-glyph={glyph} x1={x} x2={x} y1={y - h} y2={y + h} />;
     }
     case "event":
-      return <circle className={cls} {...role} cx={x} cy={y} r={r} />;
+      return <circle className={cls} {...role} data-glyph={glyph} cx={x} cy={y} r={r} />;
     case "loop": {
       const w = size === "thick" ? 5 : 3.8;
       const top = size === "thick" ? 17 : 11;
@@ -51,6 +51,7 @@ export function StepGlyph({
         <path
           className={cls}
           {...role}
+          data-glyph={glyph}
           d={`M${x - w},${y - foot} C${x - w - 1.5},${y - top} ${x + w + 1.5},${y - top} ${x + w},${y - foot}`}
         />
       );
@@ -58,7 +59,7 @@ export function StepGlyph({
     case "handoff": {
       const d = r + 0.8;
       return (
-        <g className={cls} {...role}>
+        <g className={cls} {...role} data-glyph={glyph}>
           <path className="fig-glyph__shape" d={`M${x},${y - d}L${x + d},${y}L${x},${y + d}L${x - d},${y}Z`} />
           {event ? <circle className="fig-glyph__inner fig-hue--event" cx={x} cy={y} r={r / 2.2} /> : null}
         </g>
@@ -69,16 +70,16 @@ export function StepGlyph({
     case "final": {
       const s = size === "thick" ? 8 : 6;
       return (
-        <g className={cls} {...role}>
+        <g className={cls} {...role} data-glyph={glyph}>
           <rect className="fig-glyph__shape" x={x - s / 2} y={y - s / 2} width={s} height={s} />
           {glyph === "bridge" ? <circle className="fig-glyph__inner" cx={x} cy={y} r={1.3} /> : null}
         </g>
       );
     }
     case "identity":
-      return <circle className={cls} {...role} cx={x} cy={y} r={r + 3} />;
+      return <circle className={cls} {...role} data-glyph={glyph} cx={x} cy={y} r={r + 3} />;
     case "form":
-      return <circle className={cls} {...role} cx={x} cy={y} r={size === "thick" ? 4 : 2.6} />;
+      return <circle className={cls} {...role} data-glyph={glyph} cx={x} cy={y} r={size === "thick" ? 4 : 2.6} />;
   }
 }
 

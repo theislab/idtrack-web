@@ -16,13 +16,14 @@ import { navigate } from "../lib/router";
 import { prose } from "../lib/values";
 import { statusTitle } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
+import { FoldChevron } from "./v2/fold";
 import { Hint } from "./v2/HoverCard";
 
 export function Button({
   variant = "secondary",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "quiet" }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" }) {
   return <button type="button" className={`button button--${variant} ${className}`} {...props} />;
 }
 
@@ -205,7 +206,6 @@ export function CopyButton({
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   return (
     <Button
-      variant="quiet"
       className="copy"
       aria-label={`${label} ${what}`}
       onClick={() => {
@@ -403,7 +403,10 @@ export function Readout({ label, children, wide }: { label: string; children: Re
 export function Disclosure({ summary, children, open }: { summary: ReactNode; children: ReactNode; open?: boolean }) {
   return (
     <details className="disclosure" open={open}>
-      <summary className="disclosure__summary">{summary}</summary>
+      <summary className="disclosure__summary">
+        <FoldChevron />
+        {summary}
+      </summary>
       <div className="disclosure__body">{children}</div>
     </details>
   );

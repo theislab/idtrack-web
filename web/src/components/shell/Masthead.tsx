@@ -27,10 +27,10 @@ import { ThemeSwitch } from "../ThemeSwitch";
 import { Link } from "../ui";
 import { Drawer } from "../v2/Drawer";
 import { PaletteFailure } from "../v2/PaletteFailure";
-import { HoverCard } from "../v2/HoverCard";
 import { EXIT_MS } from "../v2/useExit";
 import { IN_ONE_GRAPH } from "./graphPages";
 import "../../styles/masthead.css";
+import { Menu } from "../v2/Menu";
 
 const CommandPalette = lazyPart(() => import("../v2/CommandPalette").then((m) => ({ default: m.CommandPalette })));
 
@@ -131,7 +131,7 @@ function OrganismChip() {
       </span>
     );
   return (
-    <HoverCard hover={false} className="org-chip" triggerClassName="org-chip__button" label={name} trigger={face}>
+    <Menu className="org-chip" triggerClassName="org-chip__button" label={name} trigger={face}>
       {(close) => (
         <OrganismOptions
           current={current.organism}
@@ -141,7 +141,7 @@ function OrganismChip() {
           }}
         />
       )}
-    </HoverCard>
+    </Menu>
   );
 }
 

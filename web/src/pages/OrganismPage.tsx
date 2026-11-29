@@ -15,7 +15,6 @@ import { ExploreStories, GeneIdPrimer } from "../components/explore/Stories";
 import { Segmented } from "../components/v2/Segmented";
 import { Tabs } from "../components/v2/Tabs";
 import { Expandable } from "../components/v2/Expandable";
-import { HoverCard } from "../components/v2/HoverCard";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LineageField } from "../components/explore/LineageField";
 import { AssemblyNames } from "../components/explore/OrganismAssemblies";
@@ -70,6 +69,7 @@ import { usePhone } from "../lib/usePhone";
 import { setTitleDetail } from "../lib/title";
 import "../styles/explore.css";
 import { NoSuchFigure } from "../components/NotFound";
+import { Menu } from "../components/v2/Menu";
 
 /** The ids of a graph's strip: the size the server holds ready. */
 const STRIP_LIMIT = 1_500;
@@ -1224,8 +1224,7 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
         <dl className="readouts">
           <Readout label="Content digest">
             {d.content_digest ? (
-              <HoverCard
-                hover={false}
+              <Menu
                 className="digest"
                 triggerClassName="digest__short mono"
                 label={`Content digest ${d.content_digest.slice(0, 12)}…: the whole digest`}
@@ -1236,7 +1235,7 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
                 </p>
                 <p className="small muted">It names the graph: two files of the same content digest answer alike.</p>
                 <CopyButton text={d.content_digest} what="content digest" />
-              </HoverCard>
+              </Menu>
             ) : (
               <Absent meaning="Not recorded in the graph file" />
             )}

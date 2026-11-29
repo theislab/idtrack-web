@@ -3,7 +3,7 @@
 // for the Key of every drawing of one identifier's lineage: a plate passes the entries to its Key (`Plate`'s
 // `legend`). An entry with a `glyph` lights its marks in the drawing while it is pointed at (`data-lit-glyph`).
 import type { ReactNode } from "react";
-import type { LegendEntry } from "../figure/Legend";
+import type { LegendEntry } from "../figure/legendEntries";
 import type { Glyph } from "../figure/glyph";
 import type { ConversionResult } from "../../api/types";
 import { layoutPath, type PathLayout, type PathScale } from "../../lib/path/layout";

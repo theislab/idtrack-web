@@ -175,8 +175,9 @@ p {
   text-wrap: pretty;
 }
 
-/* Two underlines and no other (DESIGN.md, "Tidiness"): a link, 1 px solid, 3 px under the text (an identifier that
-   is a link keeps it, in the monospaced face); a term that opens a card, dotted (`.term`). */
+/* Two underlines and no other (web/DESIGN.md, "What a visitor can do"): a link, 1 px solid, 3 px under the text (an
+   identifier that is a link keeps it, in the monospaced face; a link that leaves the site ends in ↗); a hint, dotted
+   (`.term`, a hint's term). */
 a {
   color: var(--ink-1);
   text-decoration: underline;
@@ -186,23 +187,11 @@ a {
   transition: text-decoration-color 0.15s;
 }
 
-.term,
-.card-term {
+.term {
   text-decoration: underline dotted var(--line-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-}
-
-/* A word that opens a card when pressed (a set to try, "Try a name", "All counts"): a button drawn as a term. */
-.card-term {
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-1);
-  font: inherit;
-  font-weight: var(--weight-medium);
-  cursor: pointer;
+  cursor: help;
 }
 
 @media (hover: hover) {
@@ -539,13 +528,6 @@ code {
     border-color: var(--ink-2);
   }
 
-  /* A quiet button has no border (no box at rest): its frame under the pointer is drawn inside it instead. */
-  .button--quiet:hover {
-    box-shadow: inset 0 0 0 1px var(--line);
-    color: var(--ink-1);
-    background: var(--surface-sunk);
-  }
-
   .example:hover {
     text-decoration-color: var(--ink-1);
   }
@@ -578,14 +560,14 @@ code {
   }
 }
 
-/* A quiet action is a word: no border at rest, so it is no box on any page (the 1 px it had is given to its padding,
-   so its place and size do not change); the focus ring and the hover state as every button's. */
-.button--quiet {
-  border-width: 0;
+/* Every action but the page's one main action is a hairline box (web/DESIGN.md, "What a visitor can do": a button
+   is a box, never bare words), in the quiet ink until pointed at. */
+.button--secondary {
+  border-color: var(--line-strong);
   background: transparent;
-  color: var(--ink-2);
+  color: var(--ink-1);
   min-height: 32px;
-  padding: 0 calc(var(--space-2) + 1px);
+  padding: 0 var(--space-3);
   font-weight: var(--weight-medium);
 }
 

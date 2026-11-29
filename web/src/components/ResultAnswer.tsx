@@ -63,6 +63,7 @@ import { CiteReference } from "./CiteReference";
 import { RetiredLife } from "./ResultLife";
 import { Button, CopyButton, Link, Mono, Prose } from "./ui";
 import { InfoMark } from "./v2/InfoMark";
+import { Menu } from "./v2/Menu";
 
 /** The targets of one gene shown at once in the answer, before "and N more" (the rest on request). */
 export const TARGETS_SHOWN = 6;
@@ -284,19 +285,11 @@ function Actions({
   return (
     <div className="answer__actions">
       {edit}
-      <HoverCard
-        hover={false}
+      <Menu
         className="answer__more"
-        triggerClassName="button button--quiet"
+        triggerClassName="button button--secondary"
         label="Copy: the answer, a link to it, the answer and its provenance as files, the API's request"
-        trigger={
-          <>
-            Copy
-            <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
-              <path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            </svg>
-          </>
-        }
+        trigger={<>Copy</>}
       >
         {(close) => (
           <div className="answer__more-list">
@@ -341,8 +334,8 @@ function Actions({
             ) : null}
           </div>
         )}
-      </HoverCard>
-      <Button variant="quiet" aria-haspopup="dialog" aria-expanded={citing} onClick={onCite}>
+      </Menu>
+      <Button aria-haspopup="dialog" aria-expanded={citing} onClick={onCite}>
         Cite<span className="visually-hidden"> IDTrack and this conversion</span>
       </Button>
     </div>
@@ -394,7 +387,6 @@ function TargetList({ group, database, context }: { group: GeneGroup; database: 
             </span>
           )}
           <Button
-            variant="quiet"
             aria-expanded={all}
             onClick={() => {
               startShowing(() => {
@@ -660,14 +652,14 @@ function CautionLines({
                   <Link to={readAtHref(mark.readAt)}>Read it at release {mark.readAt} →</Link>
                 </>
               ) : null}{" "}
-              <HoverCard
+              <Menu
                 className="answer__caution-card"
                 triggerClassName="hint__trigger answer__caution-why"
                 label={`What “${words}” rests on`}
                 trigger={<InfoMark />}
               >
                 <EvidenceCard mark={mark} links={{ readAtHref, askHref }} />
-              </HoverCard>
+              </Menu>
             </span>
           </li>
         );
@@ -683,7 +675,7 @@ function TieGuidance({ result }: { result: ConversionResult }) {
   const genes = new Set(result.candidates.filter((c) => c.best).map((c) => c.gene));
   if (!result.tie || genes.size < 2) return null;
   return (
-    <HoverCard
+    <Menu
       className="answer__guidance"
       triggerClassName="answer__guidance-trigger"
       trigger="For a list or a count matrix"
@@ -702,7 +694,7 @@ function TieGuidance({ result }: { result: ConversionResult }) {
           <span aria-hidden="true"> ↗</span>
         </a>
       </p>
-    </HoverCard>
+    </Menu>
   );
 }
 

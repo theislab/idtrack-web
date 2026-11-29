@@ -17,14 +17,13 @@ import { nameView } from "../lib/router";
 import { usePhone } from "../lib/usePhone";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { ReleaseTicks } from "./figure/axis";
-import { FigureLegend, type LegendEntry } from "./figure/Legend";
+import type { LegendEntry } from "./figure/legendEntries";
 import { PathSketch } from "./figure/PathSketch";
 import { Plate } from "./figure/Plate";
 import { releaseScale } from "./figure/releases";
 import type { PenControl } from "./figure/usePen";
 import { ruleSpan } from "./figure/gutter";
 import { useWidth } from "./figure/useWidth";
-import { HoverCard } from "./v2/HoverCard";
 
 /** The pitch of an example's lanes, the most height of a group, and a phone's height of a group, px. */
 const LANE_PITCH = 6;
@@ -40,29 +39,7 @@ function groupHeight(example: Example, phone: boolean): number {
   return Math.min(GROUP_MAX, Math.max(24, (lanes - 1) * LANE_PITCH + 2 * GROUP_PAD + 8));
 }
 
-/** What an example's card says beside its row (which names the identifier and its kind): its releases, what its path
- *  holds, each fact of its answer with its meaning, the setting it is run with where the form's settings change it,
- *  and the marks of its thread. */
-function ExampleCard({ example, runWith }: { example: Example; runWith: string | null }) {
-  return (
-    <>
-      <span className="convert-example__card-at">
-        Read at release <span className="mono">{example.from}</span>, answered at{" "}
-        <span className="mono">{example.to}</span>.
-      </span>
-      <span className="convert-example__card-clause">{example.clause}.</span>
-      {example.facts.map((fact) => (
-        <span key={fact.text} className="convert-example__card-fact">
-          <strong>{fact.text}</strong>: {fact.meaning}.
-        </span>
-      ))}
-      {runWith ? <span className="convert-example__card-run">{runWith}</span> : null}
-      <FigureLegend entries={keyOf([example])} label="The marks of its thread" />
-    </>
-  );
-}
-
-/** The marks an example's sketch draws, in its card: the path drawing's Key of its miniature. */
+/** The plate's Key: the marks the examples' sketches draw, the path drawing's own Key of its miniatures. */
 function keyOf(examples: readonly Example[]): LegendEntry[] {
   return pathKeyOf(
     examples.map((e) => e.result),
@@ -159,6 +136,7 @@ export function ConvertExamples({
       {examples.length ? (
         <Plate
           className="convert-plate"
+          legend={keyOf(examples)}
           claim={
             <>
               {examples.length === 3 ? "Three" : examples.length === 2 ? "Two" : "One"} of the most convoluted answers
@@ -188,8 +166,17 @@ export function ConvertExamples({
                 data-example={e.query.identifier}
                 className={active === e.query.identifier ? "is-active" : undefined}
               >
-                <HoverCard
-                  trigger={
+                <button
+                  type="button"
+                  className="convert-example"
+                  aria-describedby={`${id}-${String(k)}`}
+                  onClick={() => {
+                    // The example's thread becomes the answer's drawing (the view transition's `path`).
+                    nameView(svgs.current.get(e.query.identifier) ?? null, "path");
+                    onPick(e);
+                  }}
+                >
+                  {
                     <>
                       <span className="convert-example__name">
                         <span className="convert-example__id mono">
@@ -211,17 +198,7 @@ export function ConvertExamples({
                       <span className="visually-hidden">{`: ${e.clause}; read at release ${String(e.from)}, answered at release ${String(e.to)}`}</span>
                     </>
                   }
-                  className="convert-example-card"
-                  triggerClassName="convert-example"
-                  describedBy={`${id}-${String(k)}`}
-                  onPress={() => {
-                    // The example's thread becomes the answer's drawing (the view transition's `path`).
-                    nameView(svgs.current.get(e.query.identifier) ?? null, "path");
-                    onPick(e);
-                  }}
-                >
-                  <ExampleCard example={e} runWith={runWith} />
-                </HoverCard>
+                </button>
                 <span id={`${id}-${String(k)}`} hidden>
                   {[...e.facts.map((f) => `${f.text}: ${f.meaning}`), runWith ?? ""].filter(Boolean).join(". ")}
                 </span>

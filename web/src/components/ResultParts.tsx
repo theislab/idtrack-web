@@ -7,8 +7,8 @@ import { shortScore } from "../lib/resultWords";
 import { criterionValue, firstWords } from "../lib/values";
 import { matchParts, spaced, type Criterion } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
-import { Toggletip } from "./Toggletip";
 import { Mono, Prose } from "./ui";
+import { HoverCard } from "./v2/HoverCard";
 
 /** One panel of the result's figure: its letter, its title, what stands beside the title, its content. */
 export function FigurePanel({
@@ -61,9 +61,8 @@ export function Term({
   const shown = words ?? spaced(code);
   if (!meaning) return <span className={`term ${className}`}>{shown}</span>;
   return (
-    <Toggletip
-      className={`term ${className}`}
-      tip={
+    <HoverCard triggerClassName={`term ${className}`} trigger={<>{shown}</>}>
+      {
         <span className="term__card">
           <span className="term__meaning">
             <Prose text={meaning} />
@@ -71,9 +70,7 @@ export function Term({
           <code className="term__code mono">{code}</code>
         </span>
       }
-    >
-      {shown}
-    </Toggletip>
+    </HoverCard>
   );
 }
 
@@ -121,14 +118,23 @@ function CutValue({ text, note }: { text: string; note?: string | undefined }) {
   if (cut === text && !note) return <Mono>{text}</Mono>;
   if (cut === text)
     return (
-      <Toggletip className="value-tip" tip={<span className="term__card">{note}</span>}>
-        <span className="mono">{text}</span>
-      </Toggletip>
+      <HoverCard triggerClassName="value-tip" trigger={<span className="mono">{text}</span>}>
+        {<span className="term__card">{note}</span>}
+      </HoverCard>
     );
   return (
-    <Toggletip
-      className="value-tip"
-      tip={
+    <HoverCard
+      triggerClassName="value-tip"
+      trigger={
+        <>
+          <span className="mono" aria-hidden="true">
+            {cut}
+          </span>
+          <span className="visually-hidden">{text}</span>
+        </>
+      }
+    >
+      {
         <span className="term__card">
           As IDTrack gave it: <span className="mono">{text}</span>
           {note ? (
@@ -138,12 +144,7 @@ function CutValue({ text, note }: { text: string; note?: string | undefined }) {
           ) : null}
         </span>
       }
-    >
-      <span className="mono" aria-hidden="true">
-        {cut}
-      </span>
-      <span className="visually-hidden">{text}</span>
-    </Toggletip>
+    </HoverCard>
   );
 }
 
@@ -161,9 +162,8 @@ export function CriterionValue({ criterion, candidate }: { criterion: Criterion;
 export function CriterionTerm({ criterion }: { criterion: Criterion }) {
   if (!criterion.meaning && !criterion.fields.length) return <span className="term">{spaced(criterion.code)}</span>;
   return (
-    <Toggletip
-      className="term"
-      tip={
+    <HoverCard triggerClassName="term" trigger={<>{spaced(criterion.code)}</>}>
+      {
         <span className="term__card">
           {criterion.meaning ? (
             <span className="term__meaning">
@@ -176,9 +176,7 @@ export function CriterionTerm({ criterion }: { criterion: Criterion }) {
           <code className="term__code mono">{criterion.code}</code>
         </span>
       }
-    >
-      {spaced(criterion.code)}
-    </Toggletip>
+    </HoverCard>
   );
 }
 
@@ -189,18 +187,22 @@ export function ScoreValue({ score, strong = false }: { score: number; strong?: 
   const { text, exact } = shortScore(score);
   if (text === exact) return <Mono strong={strong}>{exact}</Mono>;
   return (
-    <Toggletip
-      className={`score-value value-tip ${strong ? "mono--strong" : ""}`}
-      tip={
+    <HoverCard
+      triggerClassName={`score-value value-tip ${strong ? "mono--strong" : ""}`}
+      trigger={
+        <>
+          <span className="mono" aria-hidden="true">
+            {text}
+          </span>
+          <span className="visually-hidden">{exact}</span>
+        </>
+      }
+    >
+      {
         <span className="term__card">
           As IDTrack gave it: <span className="mono">{exact}</span>
         </span>
       }
-    >
-      <span className="mono" aria-hidden="true">
-        {text}
-      </span>
-      <span className="visually-hidden">{exact}</span>
-    </Toggletip>
+    </HoverCard>
   );
 }

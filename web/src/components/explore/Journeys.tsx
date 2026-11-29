@@ -25,7 +25,7 @@ import { organismName } from "../../lib/organismNames";
 import { useShowcase } from "../../lib/showcase";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { ErrorPanel } from "../ErrorPanel";
-import type { LegendEntry } from "../figure/Legend";
+import type { LegendEntry } from "../figure/legendEntries";
 import { Plate } from "../figure/Plate";
 import type { JourneysDrawn } from "./JourneysFigure";
 

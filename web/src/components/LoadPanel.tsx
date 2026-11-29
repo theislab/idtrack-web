@@ -301,7 +301,6 @@ function dismissTip(element: HTMLElement): void {
   };
   element.addEventListener("pointerleave", left);
   element.addEventListener("blur", blurred);
-  element.dispatchEvent(new CustomEvent("exact-dismiss"));
 }
 
 /** Why the master's request cells hold no number. */
@@ -693,7 +692,7 @@ export default function LoadPanel({
       onEscape={() => {
         // Escape hides an exact value's tip shown by pointing, focus or a press first (WCAG 1.4.13); the next closes.
         const shown = drawer.current?.querySelector<HTMLElement>(
-          ".exact:is(:hover, :focus-visible, .exact--pinned):not(.exact--dismissed)",
+          ".exact:is(:hover, :focus-visible):not(.exact--dismissed)",
         );
         if (!shown) return false;
         dismissTip(shown);

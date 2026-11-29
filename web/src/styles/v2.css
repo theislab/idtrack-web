@@ -342,21 +342,7 @@
   color: var(--ink-3);
 }
 
-.expandable__chevron {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-right: 1.5px solid var(--ink-3);
-  border-bottom: 1.5px solid var(--ink-3);
-  transform: rotate(-45deg);
-  transition: transform var(--dur-2) var(--ease-out);
-}
-
-.expandable--open > .expandable__summary > .expandable__chevron {
-  transform: rotate(45deg);
-}
-
-.expandable__frame {
+.expandable--open > .expandable__summary > .expandable__frame {
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows var(--dur-exit) var(--ease-in-out);
@@ -561,7 +547,6 @@
 .hovercard__trigger {
   font: inherit;
   color: inherit;
-  cursor: pointer;
 }
 
 .hovercard__card {
@@ -791,36 +776,101 @@
   overflow: hidden;
 }
 
-.caption-more__toggle {
-  display: inline;
-  margin-left: var(--space-1);
+/* A fold's toggle (components/v2/fold.ts): a line that begins with the chevron, words in ink, no underline and no box
+   (only a fold begins with a chevron). */
+.fold__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink-1);
   font: inherit;
   font-weight: var(--weight-medium);
-  text-decoration: none;
   cursor: pointer;
-  min-height: 24px;
 }
 
-/* A fold is a chevron word (no underline: the two underlines are a link's and a term's): the chevron turns as it
-   opens. */
-.caption-more__toggle::after {
-  content: "";
+/* The chevron of every fold (a fold's toggle, an expandable row, a `details` row): › at rest, ⌄ while open. */
+.fold__chevron {
   display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-left: 6px;
+  flex: none;
+  width: 6px;
+  height: 6px;
   border-right: 1.5px solid currentcolor;
   border-bottom: 1.5px solid currentcolor;
-  transform: translateY(-3px) rotate(45deg);
+  transform: rotate(-45deg);
   transition: transform var(--dur-1) var(--ease-out);
 }
 
-.caption-more__toggle[aria-expanded="true"]::after {
-  transform: translateY(0) rotate(-135deg);
+[aria-expanded="true"] > .fold__chevron,
+details[open] > summary > .fold__chevron {
+  transform: rotate(45deg);
+}
+
+summary {
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary:has(> .fold__chevron) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+/* A menu's trigger (components/v2/Menu.tsx): a box that ends in ▾; it opens on a press only. */
+.menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-1);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.menu__trigger[aria-expanded="true"] {
+  border-color: var(--ink-1);
+}
+
+@media (hover: hover) {
+  .menu__trigger:hover {
+    border-color: var(--ink-1);
+  }
+}
+
+.menu__caret {
+  font-size: var(--text-2xs);
+  color: var(--ink-3);
+}
+
+/* A hint (components/v2/HoverCard.tsx): a term with a dotted underline, or the (i); the help cursor, never the hand.
+   Its note is small and inert. */
+.hint__term {
+  text-decoration: underline dotted var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.hint__term.hint__trigger {
+  text-decoration: none;
+}
+
+.hint-note {
+  max-width: min(320px, calc(100vw - 32px));
+  pointer-events: auto;
 }
 
 /* Where the system asks for less transparency, the scrims hide more of what lies behind them. */

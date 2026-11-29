@@ -36,7 +36,7 @@ import { useVocabulary } from "../../lib/vocabularyContext";
 import { Plate } from "../figure/Plate";
 import { ReplayControls } from "../figure/Replay";
 import { answerHue } from "../figure/glyph";
-import type { LegendEntry } from "../figure/Legend";
+import type { LegendEntry } from "../figure/legendEntries";
 import { usePen } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
 import { Link, Mono, Prose } from "../ui";
@@ -473,7 +473,7 @@ function Transport({
         />
       )}
       {state.ended && (drawn.played?.all.length ?? 0) > 1 ? (
-        <button type="button" className="button button--quiet play__another" onClick={onAnother}>
+        <button type="button" className="button button--secondary play__another" onClick={onAnother}>
           Play another answer
         </button>
       ) : null}

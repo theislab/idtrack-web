@@ -62,7 +62,6 @@ export function AnswerSample({ origin, sample }: { origin: string; sample: Sampl
         <p className="answer-sample__failed" role="status">
           No answer came from the server.{" "}
           <Button
-            variant="quiet"
             onClick={() => {
               setOwn(null);
               setAsked((n) => n + 1);

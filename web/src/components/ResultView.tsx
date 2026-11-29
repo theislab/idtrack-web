@@ -168,7 +168,6 @@ function RawAnswer({ raw, apiUrl }: { raw: string; apiUrl: string | null }) {
           </a>
         ) : null}
         <Button
-          variant="quiet"
           aria-pressed={indented}
           onClick={() => {
             startShowing(() => {
@@ -189,7 +188,6 @@ function RawAnswer({ raw, apiUrl }: { raw: string; apiUrl: string | null }) {
             The first {groupedInteger(cut + 1)} of {groupedInteger(text.length)} characters.{" "}
           </span>
           <Button
-            variant="quiet"
             onClick={() => {
               startShowing(() => {
                 setWhole(true);

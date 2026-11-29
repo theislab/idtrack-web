@@ -12,7 +12,7 @@ import { lineageOf } from "../../lib/path/lineage";
 import { pathKeyOf } from "../path/key";
 import { reducedMotion } from "../../lib/motion";
 import { plural } from "../../lib/numbers";
-import type { LegendEntry } from "../figure/Legend";
+import type { LegendEntry } from "../figure/legendEntries";
 import { PathSketch } from "../figure/PathSketch";
 import { Plate } from "../figure/Plate";
 import { Mono } from "../ui";

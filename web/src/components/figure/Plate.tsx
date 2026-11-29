@@ -1,25 +1,38 @@
-// A plate (DESIGN.md, "The figure grammar", the plate): every picture of the site is set in one. A control of the
+// A plate (web/DESIGN.md, "The figure grammar", the plate): every picture of the site is set in one. A control of the
 // figure (a replay) above the drawing; the drawing on the bare paper at the column's width, with no frame, card,
 // shadow or title of its own; under it the release rule where the picture has a time axis (the line that continues
 // from page to page: it carries the view transition's name `release-rule` while it is the page's first); under that
-// the signature line, of one shape on every plate: what is drawn (one claim, at most 14 words, no full stop), "Key"
-// (the figure's own legend; it opens beside the drawing where the window has room, else under the line, never over
-// the drawing; pointing at an entry lights its marks), "More" where there is more to say (it unfolds under the line),
-// and at the right the request the picture was drawn from, in the monospaced face, cut where it is long so that what
-// names the source stays (`cutRequest`). One `figcaption`. A picture that cannot sign its source is not drawn.
-import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+// the signature line, of one shape on every plate: first the Key (its own boxed button with the key's sign; a press
+// opens the figure's legend beside the drawing where the window has 360 px free, else under the signature line, in the
+// page's flow, never over the drawing; pointing at an entry lights its marks; it stays open for the visit once opened),
+// then what is drawn (one claim, at most 14 words, no full stop), "More" where there is more to say (a fold), and at
+// the right the request the picture was drawn from, in the monospaced face, cut where it is long so that what names
+// the source stays (`cutRequest`). One `figcaption`. A picture that cannot sign its source is not drawn.
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { useViewName } from "../../lib/router";
-import { useMore } from "../v2/useMore";
-import { HoverCard } from "../v2/HoverCard";
+import { useFold } from "../v2/fold";
+import { KeyGlyph } from "./KeyGlyph";
+import { setKeysOpen, useKeysOpen } from "./keyState";
 import { cutRequest } from "./labels";
-import { FigureLegend, type LegendEntry } from "./Legend";
+import { FigureLegend } from "./Legend";
+import type { LegendEntry } from "./legendEntries";
 
 export interface PlateProps {
   /** What is drawn, in one claim (at most 14 words, no full stop): the caption's first and only sentence at rest. */
   claim: ReactNode;
   /** The request the picture was drawn from, as Copy gives it (`GET /api/v1/organisms/homo_sapiens/showcase`). */
   request: string;
-  /** The figure's own legend: "Key" opens it (none, and no `keyExtra`: the plate has no Key). */
+  /** The figure's own legend, one entry for each kind of mark it draws (generated from its marks: `glyphEntries`, or
+   *  the path drawing's entries); "Key" opens it (none, and no `keyExtra`: the plate has no Key, a defect where it
+   *  draws marks). */
   legend?: LegendEntry[];
   /** What the Key holds besides the legend's entries (a figure's own legend component, its sets, its scale). */
   keyExtra?: ReactNode;
@@ -48,6 +61,18 @@ function lightEntry(figure: HTMLElement | null, event: ReactPointerEvent) {
   else figure.removeAttribute("data-lit-glyph");
 }
 
+/** The room a legend needs beside its drawing, and the gap between them. */
+const BESIDE_ROOM = 360;
+const BESIDE_GAP = 24;
+const EDGE = 16;
+
+/** Whether the window has `BESIDE_ROOM` px free at the right of the plate (its legend then stands there). */
+function roomBeside(figure: HTMLElement | null): boolean {
+  if (!figure) return false;
+  const right = figure.getBoundingClientRect().right;
+  return document.documentElement.clientWidth - EDGE - (right + BESIDE_GAP) >= BESIDE_ROOM;
+}
+
 export function Plate({
   claim,
   request,
@@ -61,50 +86,73 @@ export function Plate({
   children,
 }: PlateProps) {
   const ruleRef = useViewName("release-rule", rule !== undefined);
-  const fold = useMore();
+  const fold = useFold();
   const cut = cutRequest(request);
   const figure = useRef<HTMLElement>(null);
-  const drawing = useRef<HTMLDivElement>(null);
-  const flow = useRef<HTMLDivElement>(null);
+  const legendId = useId();
+  const open = useKeysOpen();
+  const hasKey = Boolean(legend?.length) || keyExtra !== undefined;
+  const [beside, setBeside] = useState(false);
+  // Beside the drawing where the window has the room: measured when the legend is drawn, and when the window changes.
+  const placeLegend = useCallback((panel: HTMLDivElement | null) => {
+    if (panel) setBeside(roomBeside(figure.current));
+  }, []);
+  useEffect(() => {
+    if (!open || !hasKey) return;
+    const measure = () => {
+      setBeside(roomBeside(figure.current));
+    };
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+    };
+  }, [open, hasKey]);
+  const legendPanel =
+    hasKey && open ? (
+      <div
+        id={legendId}
+        ref={placeLegend}
+        role="region"
+        aria-label="Key of the figure"
+        className={`plate__legend${beside ? " plate__legend--beside" : ""}`}
+        onPointerOver={(event) => {
+          lightEntry(figure.current, event);
+        }}
+        onPointerLeave={() => figure.current?.removeAttribute("data-lit-glyph")}
+      >
+        {legend?.length ? <FigureLegend entries={legend} label="Key of the figure" /> : null}
+        {keyExtra}
+      </div>
+    ) : null;
   return (
     <figure className={`plate ${className}`} ref={figure}>
       {summary ? <p className="visually-hidden">{summary}</p> : null}
       {controls !== undefined ? <div className="plate__controls">{controls}</div> : null}
-      <div className="plate__drawing" ref={drawing}>
-        {children}
-      </div>
+      <div className="plate__drawing">{children}</div>
       {rule !== undefined ? (
         <div className="plate__rule" ref={ruleRef}>
           {rule}
         </div>
       ) : null}
       <figcaption className="plate__sign">
-        <span className="plate__claim">{claim}</span>
-        {legend?.length || keyExtra ? (
-          <HoverCard
-            trigger="Key"
-            label="Key of the figure"
-            className="plate-key"
-            triggerClassName="plate__key"
-            beside={{ drawing: () => drawing.current, flow: () => flow.current }}
-            onOpenChange={(open) => {
-              if (!open) figure.current?.removeAttribute("data-lit-glyph");
+        {hasKey ? (
+          <button
+            type="button"
+            className="plate__key"
+            aria-expanded={open}
+            aria-controls={open ? legendId : undefined}
+            onClick={() => {
+              setKeysOpen(!open);
+              if (open) figure.current?.removeAttribute("data-lit-glyph");
             }}
           >
-            <div
-              className="plate-key__entries"
-              onPointerOver={(event) => {
-                lightEntry(figure.current, event);
-              }}
-              onPointerLeave={() => figure.current?.removeAttribute("data-lit-glyph")}
-            >
-              {legend?.length ? <FigureLegend entries={legend} label="Key of the figure" /> : null}
-              {keyExtra}
-            </div>
-          </HoverCard>
+            <KeyGlyph />
+            Key
+          </button>
         ) : null}
+        <span className="plate__claim">{claim}</span>
         {more !== undefined ? fold.toggle : null}
-        <span className="plate__request mono" title={cut === request ? undefined : request}>
+        <span className="plate__request mono">
           {cut === request ? (
             request
           ) : (
@@ -114,9 +162,9 @@ export function Plate({
             </>
           )}
         </span>
-        <div className="plate__keyflow" ref={flow} />
         {more !== undefined ? fold.rest(more, "plate__more") : null}
       </figcaption>
+      {legendPanel}
     </figure>
   );
 }

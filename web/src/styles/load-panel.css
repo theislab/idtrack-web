@@ -323,8 +323,7 @@
 }
 
 .exact:hover + .exact__tip,
-.exact:focus-visible + .exact__tip,
-.exact--pinned + .exact__tip {
+.exact:focus-visible + .exact__tip {
   display: block;
 }
 

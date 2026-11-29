@@ -64,7 +64,7 @@ test("a release field says the chosen release's date, lists each release with it
     if (request.url().includes("/api/v1/") && request.url().includes("/convert")) asked.push(request.url());
   });
   await page.goto(`/convert?organism=${data.organism}`);
-  await page.getByLabel("Identifier").fill(data.symbol.identifier);
+  await page.getByLabel("Identifier", { exact: true }).fill(data.symbol.identifier);
   await page.getByRole("button", { name: /^Settings/ }).click();
   const field = page.getByLabel("To release", { exact: true });
   // The list of releases: each with its date after it.

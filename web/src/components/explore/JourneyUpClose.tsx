@@ -18,7 +18,7 @@ import { spaced } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { evidenceOf } from "../../lib/evidence";
 import { Evidence } from "../Evidence";
-import type { LegendEntry } from "../figure/Legend";
+import type { LegendEntry } from "../figure/legendEntries";
 import { Plate } from "../figure/Plate";
 import { FigureReserve } from "./FigureReserve";
 import { Link, Mono } from "../ui";

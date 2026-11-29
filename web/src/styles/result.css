@@ -272,7 +272,7 @@
 
 /* An identifier at display size is never broken: on a line narrower than its twenty-odd characters (a 320 px phone)
    the type shrinks to the line (about 12 em of the monospaced face) instead of running out of its box. */
-.answer__id .toggletip__term .mono {
+.answer__id .hovercard__trigger .mono {
   font-size: min(1em, 8cqi);
   font-size-adjust: none;
   font-weight: var(--weight-strong);
@@ -726,9 +726,8 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .pv-tool,
-.pv-tool.button--quiet {
+.pv-tool.button--secondary {
   min-height: 32px;
-  border-width: 0;
   border-radius: var(--radius);
   background: none;
   font-size: var(--text-sm);
@@ -753,7 +752,7 @@ a.anatomy__link:hover .anatomy__go {
 /* A finger's size for the zoom on a touch screen. */
 @media (pointer: coarse) {
   .pv-tool,
-  .pv-tool.button--quiet {
+  .pv-tool.button--secondary {
     min-width: 44px;
     min-height: 44px;
   }
@@ -1270,7 +1269,7 @@ a.anatomy__link:hover .anatomy__go {
   font-size: var(--text-sm);
 }
 
-.steps__ids .toggletip {
+.steps__ids .hovercard {
   vertical-align: baseline;
 }
 
@@ -1385,7 +1384,7 @@ a.anatomy__link:hover .anatomy__go {
   }
 }
 
-.steps__peers-toggle.button--quiet {
+.steps__peers-toggle.button--secondary {
   min-height: 24px;
   padding: 0 var(--space-2);
   font-size: var(--text-sm);
@@ -1502,11 +1501,11 @@ a.anatomy__link:hover .anatomy__go {
   color: var(--ink-1);
 }
 
-.decision__key .toggletip__term {
+.decision__key .hovercard__trigger {
   font-weight: var(--weight-strong);
 }
 
-.decision__key .toggletip__card .decision__rule {
+.decision__key .hovercard__card .decision__rule {
   display: block;
   margin-top: var(--space-1);
   color: var(--ink-2);
@@ -1548,7 +1547,7 @@ a.anatomy__link:hover .anatomy__go {
   font-size: var(--text-sm);
 }
 
-.compare__toggle.button--quiet {
+.compare__toggle.button--secondary {
   min-height: 32px;
   font-size: var(--text-sm);
   text-decoration: underline;
@@ -1671,10 +1670,6 @@ a.anatomy__link:hover .anatomy__go {
   color: var(--ink-1);
 }
 
-.compare__run.is-open .expandable__chevron {
-  transform: rotate(45deg);
-}
-
 .compare__run.is-open > .compare__row {
   animation: arrive var(--dur-2) var(--ease-out);
 }
@@ -1776,7 +1771,7 @@ a.anatomy__link:hover .anatomy__go {
   text-align: right;
 }
 
-.cand__toggle.button--quiet {
+.cand__toggle.button--secondary {
   min-height: 26px;
   font-size: var(--text-sm);
   padding: 0 var(--space-2);
@@ -2265,7 +2260,7 @@ a.anatomy__link:hover .anatomy__go {
 
 /* An identifier that opens a menu is marked at rest by a dotted underline in the quiet ink (a finger has no hover to
    find it by); under the pointer the line is solid. */
-.idmenu .toggletip__term {
+.idmenu .hovercard__trigger {
   text-decoration: underline dotted var(--ink-3);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -2273,7 +2268,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 @media (hover: hover) {
-  .idmenu .toggletip__term:hover {
+  .idmenu .hovercard__trigger:hover {
     text-decoration-style: solid;
     text-decoration-color: currentcolor;
   }
@@ -2323,7 +2318,7 @@ a.anatomy__link:hover .anatomy__go {
   color: var(--ink-3);
 }
 
-.term .toggletip__term {
+.term .hovercard__trigger {
   text-decoration-color: var(--line-control);
 }
 
@@ -2729,7 +2724,7 @@ a.anatomy__link:hover .anatomy__go {
   margin-left: var(--space-2);
 }
 
-.bridge-through__more.button--quiet,
+.bridge-through__more.button--secondary,
 .bridges__more .button {
   min-height: 24px;
   padding: 0 var(--space-2);
@@ -2752,7 +2747,7 @@ a.anatomy__link:hover .anatomy__go {
 
 /* A value with more to say (a score cut after six significant digits, a value read from parts): the whole of it a
    press, a focus or a pointing away, read out in its place. */
-.value-tip .toggletip__term {
+.value-tip .hovercard__trigger {
   min-height: 0;
   text-decoration-color: var(--line-strong);
 }
@@ -2813,8 +2808,8 @@ th.cand__path {
 
 /* ---- The candidates fit a desktop: one header style, the record a compact press ---------------------------- */
 
-.table--candidates thead th .toggletip,
-.table--candidates thead th .toggletip__term,
+.table--candidates thead th .hovercard,
+.table--candidates thead th .hovercard__trigger,
 .table--candidates thead th .term {
   font: inherit;
   letter-spacing: inherit;
@@ -2823,7 +2818,7 @@ th.cand__path {
   overflow-wrap: normal;
 }
 
-.table--candidates thead th .toggletip__term {
+.table--candidates thead th .hovercard__trigger {
   display: inline;
 }
 

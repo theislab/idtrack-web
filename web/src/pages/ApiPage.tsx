@@ -537,7 +537,6 @@ function FirstRequest({
               {answer === "asking" ? "Asking…" : "Send it"}
             </Button>
             <Button
-              variant="quiet"
               aria-expanded={shown}
               aria-controls="first-request-code"
               onClick={() => {
@@ -646,7 +645,7 @@ function NoFirstRequest({ organisms }: { organisms: FirstOrganisms }) {
         </p>
         <div className="api-first__run" inert>
           <Button variant="primary">Send it</Button>
-          <Button variant="quiet">Show the request</Button>
+          <Button>Show the request</Button>
         </div>
       </>
     );

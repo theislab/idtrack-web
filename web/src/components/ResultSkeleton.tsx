@@ -122,14 +122,14 @@ function Actions({ edit }: { edit: ReactNode }) {
       {edit}
       <span className="answer__actions-room" aria-hidden="true">
         <span className="hovercard answer__more">
-          <button type="button" tabIndex={-1} className="hovercard__trigger button button--quiet">
+          <button type="button" tabIndex={-1} className="hovercard__trigger button button--secondary">
             Copy
             <svg viewBox="0 0 10 10" width="10" height="10" focusable="false">
               <path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
             </svg>
           </button>
         </span>
-        <button type="button" tabIndex={-1} className="button button--quiet">
+        <button type="button" tabIndex={-1} className="button button--secondary">
           Cite
         </button>
       </span>

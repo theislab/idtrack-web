@@ -8,11 +8,11 @@
 import { BENCHMARKS, historyOf, organismWord, rateRange, rateText } from "../../lib/benchmarks";
 import { HistoryKey } from "./HistoryMark";
 import { Prose } from "../ui";
-import { HoverCard } from "../v2/HoverCard";
 import { Tabs } from "../v2/Tabs";
 import { AccuracyPanel } from "./Benchmarks";
 import { Rates } from "./Rates";
 import { ComparisonLimits, NotRanking, ToolsPanel } from "./Tools";
+import { Menu } from "../v2/Menu";
 
 /** The other tools on the same lines: first that it is not a ranking, then panel g, then the comparison's limits. */
 function OtherTools() {
@@ -35,11 +35,7 @@ function AccuracyLede() {
   return (
     <p className="method-section__lede">
       IDTrack agrees with{" "}
-      <HoverCard
-        className="accuracy__apart"
-        triggerClassName="accuracy__apart-button"
-        trigger={<>a separate reading</>}
-      >
+      <Menu className="accuracy__apart" triggerClassName="accuracy__apart-button" trigger={<>a separate reading</>}>
         <span className="accuracy__judged-card">
           The benchmarks of <a href={BENCHMARKS.repository}>idtrack-reproducibility</a> read every expected answer
           themselves, by code written apart from IDTrack&apos;s. In their words:{" "}
@@ -47,7 +43,7 @@ function AccuracyLede() {
             <Prose text={BENCHMARKS.truth} />
           </q>
         </span>
-      </HoverCard>{" "}
+      </Menu>{" "}
       of Ensembl&apos;s records and the authorities on{" "}
       <span className="mono">{rateText(range.low.row.rate, range.low.row).text}</span> ({at(range.low)}) to{" "}
       <span className="mono">{rateText(range.high.row.rate, range.high.row).text}</span> ({at(range.high)}) of the lines

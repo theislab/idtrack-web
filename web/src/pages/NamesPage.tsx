@@ -14,7 +14,6 @@ import { SettingsLine } from "../components/SettingsLine";
 import { NameMatches as Matches } from "../components/NameMatches";
 import { Button, Field, Mono, Skeleton, Switch, TextInput } from "../components/ui";
 import { Expandable } from "../components/v2/Expandable";
-import { HoverCard } from "../components/v2/HoverCard";
 import { Segmented } from "../components/v2/Segmented";
 import { nameExamples } from "../lib/batchExamples";
 import { useShowcase } from "../lib/showcase";
@@ -31,6 +30,7 @@ import { usePhone } from "../lib/usePhone";
 import { useRequest, type RequestState } from "../lib/useRequest";
 import { namePieces, type SettingPiece } from "../lib/settingWords";
 import "../styles/tables.css";
+import { Menu } from "../components/v2/Menu";
 
 /** The page's head: the same in every state, and drawn into the page the server sends before the code runs
  *  (scripts/prerender.ts). */
@@ -442,7 +442,7 @@ function NamesFolded({
         {question === "genes" ? "The name: " : "The gene: "}
         <Mono>{asked}</Mono> · {lineText(namePieces(release, question === "genes" && foldCase, releases))}.
       </span>{" "}
-      <Button variant="quiet" className="names-folded__change" aria-expanded="false" onClick={onChange}>
+      <Button className="names-folded__change" aria-expanded="false" onClick={onChange}>
         Change
       </Button>
     </p>
@@ -794,8 +794,7 @@ function VersionChoice({
   return (
     <p className="names-version-line names-version-choice">
       <Mono>{gene}</Mono> is written without its version: pick one of its{" "}
-      <HoverCard
-        hover={false}
+      <Menu
         className="names-try__menu"
         triggerClassName="names-versions-menu__button"
         label={`${count} of ${gene}: pick one`}
@@ -835,7 +834,7 @@ function VersionChoice({
             })}
           </ul>
         )}
-      </HoverCard>
+      </Menu>
       , or give a release.
     </p>
   );
@@ -873,8 +872,7 @@ function useFollow(
 function TryExamples({ label, values, onPick }: { label: string; values: string[]; onPick: (value: string) => void }) {
   return (
     <div className="names-try">
-      <HoverCard
-        hover={false}
+      <Menu
         className="names-try__menu"
         triggerClassName="names-try__button"
         trigger={
@@ -906,7 +904,7 @@ function TryExamples({ label, values, onPick }: { label: string; values: string[
             <p className="muted">Reading this graph&rsquo;s examples…</p>
           )
         }
-      </HoverCard>
+      </Menu>
     </div>
   );
 }

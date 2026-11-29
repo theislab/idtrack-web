@@ -417,7 +417,6 @@ export function DatabaseMatrix({
       {foldable && unfolded ? (
         <p className="dbm__fold">
           <Button
-            variant="quiet"
             onClick={() => {
               setUnfolded(false);
             }}

@@ -33,6 +33,7 @@ import { FigureKey } from "./FigureKey";
 import { HistoryKey, TaskHistoryGlyph } from "./HistoryMark";
 import { WrongAxis } from "./WrongAxis";
 import { Segmented } from "../v2/Segmented";
+import { Menu } from "../v2/Menu";
 
 const TASKS = Object.entries(BENCHMARKS.tools.tasks);
 
@@ -164,7 +165,7 @@ function ToolLines({ tool }: { tool: Tool }) {
   const r = tool.reading;
   const pc = (n: number) => `${String(n)}\u00a0%`;
   return (
-    <HoverCard className="tools__read" triggerClassName="tools__read-button" trigger={<>Its lines, read</>}>
+    <Menu className="tools__read" triggerClassName="tools__read-button" trigger={<>Its lines, read</>}>
       <span className="accuracy__judged-card">
         <span className="tools__reading">
           Lines kept of those posed, coverage (kept lines with an answer) and lines the service did not answer:
@@ -192,7 +193,7 @@ function ToolLines({ tool }: { tool: Tool }) {
           </>
         ) : null}
       </span>
-    </HoverCard>
+    </Menu>
   );
 }
 

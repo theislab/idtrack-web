@@ -1817,8 +1817,8 @@ th[aria-sort] .sort-state {
   color: var(--ink-3);
 }
 
-.batch-figure-head__meta .toggletip__term,
-.batch-figure-head__setting .toggletip__term {
+.batch-figure-head__meta .hovercard__trigger,
+.batch-figure-head__setting .hovercard__trigger {
   font: inherit;
   color: var(--ink-1);
 }
@@ -1946,7 +1946,7 @@ th[aria-sort] .sort-state {
   transition: background 0.4s;
 }
 
-.b-decided__term .toggletip__term {
+.b-decided__term .hovercard__trigger {
   font: inherit;
   color: var(--ink-1);
 }
@@ -2510,7 +2510,7 @@ th[aria-sort] .sort-state {
 }
 
 /* A column's name that explains itself on a press keeps the head's one style. */
-.table thead th .toggletip__term {
+.table thead th .hovercard__trigger {
   font: inherit;
   text-transform: inherit;
   letter-spacing: inherit;
@@ -2563,7 +2563,7 @@ th[aria-sort] .sort-state {
   min-width: 0;
 }
 
-.count__label .toggletip__term {
+.count__label .hovercard__trigger {
   font-size: var(--text-sm);
   font-weight: var(--weight-strong);
   color: var(--ink-1);
@@ -2624,7 +2624,7 @@ th[aria-sort] .sort-state {
   margin-right: var(--space-2);
 }
 
-.counts__term .toggletip__term {
+.counts__term .hovercard__trigger {
   font: inherit;
   color: var(--ink-2);
 }

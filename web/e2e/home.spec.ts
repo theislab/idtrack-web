@@ -181,12 +181,12 @@ test("a conversion from the hero: the hero gives way to the answer under the for
 }, info) => {
   await page.goto(`/convert?organism=${data.organism}`);
   const form = page.getByRole("form", { name: "Conversion" });
-  await form.getByLabel("Identifier").fill(data.symbol.identifier);
+  await form.getByLabel("Identifier", { exact: true }).fill(data.symbol.identifier);
   // Every setting is folded in one line that says them, and opens on a press.
   const fold = form.getByRole("button", { name: /^Settings/ });
   await expect(fold).toHaveAttribute("aria-expanded", "false");
   await fold.click();
-  await expect(form.getByLabel("To release")).toBeVisible();
+  await expect(form.getByLabel("To release", { exact: true })).toBeVisible();
   await form.getByRole("button", { name: "Convert" }).click();
   await waitForResult(page);
   await expect(page.locator(".convert-landing")).toHaveCount(0);

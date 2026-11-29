@@ -4,6 +4,7 @@
 // while it closes (`--dur-exit`, then gone; inert meanwhile). With `expanded`, the page holds the state (a form opens
 // its folded settings where one of their values is refused).
 import { useId, useState, type ReactNode } from "react";
+import { FoldChevron } from "./fold";
 import { useExit } from "./useExit";
 
 export function Expandable({
@@ -33,7 +34,7 @@ export function Expandable({
     <div className={`expandable${open ? " expandable--open" : ""} ${className}`}>
       <button
         type="button"
-        className="expandable__summary"
+        className="expandable__summary fold__row"
         aria-expanded={open}
         aria-controls={`${id}-body`}
         id={`${id}-summary`}
@@ -42,7 +43,7 @@ export function Expandable({
           onExpandedChange?.(!open);
         }}
       >
-        <span className="expandable__chevron" aria-hidden="true" />
+        <FoldChevron />
         <span className="expandable__title">{summary}</span>
         {meta !== undefined && meta !== null ? <span className="expandable__meta">{meta}</span> : null}
       </button>

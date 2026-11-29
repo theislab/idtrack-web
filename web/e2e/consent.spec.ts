@@ -207,8 +207,8 @@ test("whatever the tag measures, only the site's page views leave, by path and n
   await expect.poll(() => hits.length).toBeGreaterThan(0);
   // Over an answer the form is folded into the verdict's query: Edit unfolds it, and a second identifier is sent.
   await page.getByRole("button", { name: "Edit the conversion" }).click();
-  await page.getByLabel("Identifier").fill(data.long.identifier);
-  await page.getByLabel("Identifier").press("Enter");
+  await page.getByLabel("Identifier", { exact: true }).fill(data.long.identifier);
+  await page.getByLabel("Identifier", { exact: true }).press("Enter");
   await expect(page).toHaveURL(new RegExp(data.long.identifier));
   await expect(page.locator("article.result")).toBeVisible();
   await page.goBack();

@@ -11,7 +11,8 @@ import { Field } from "../src/components/ui";
 import { Drawer } from "../src/components/v2/Drawer";
 import { Expandable } from "../src/components/v2/Expandable";
 import { HoverCard } from "../src/components/v2/HoverCard";
-import { besideOf, BESIDE_ROOM } from "../src/components/v2/placeCard";
+import { Fold } from "../src/components/v2/fold";
+import { Menu } from "../src/components/v2/Menu";
 import { Segmented } from "../src/components/v2/Segmented";
 import { Tabs } from "../src/components/v2/Tabs";
 import { resetAddress } from "./disclose";
@@ -101,144 +102,121 @@ describe("an expandable row", () => {
   });
 });
 
-describe("a hover card", () => {
-  it("opens on a press and closes on Escape", () => {
-    render(
-      <HoverCard trigger="Term" label="What it means">
-        <p>the meaning</p>
-      </HoverCard>,
-    );
-    const trigger = screen.getByRole("button", { name: "What it means" });
-    fireEvent.click(trigger);
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("the meaning")).toBeTruthy();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByText("the meaning")).toBeNull();
-  });
-
-  it("is pinned by a press: the pointer leaving keeps it; a second press, Escape or a press outside closes it", () => {
+describe("a hint", () => {
+  it("shows its note to the pointer and to the keyboard's focus, hides it when they leave; a press does nothing more", () => {
     vi.useFakeTimers();
     try {
       render(
         <>
-          <HoverCard trigger="Term" label="What it means">
-            <p>the meaning</p>
-          </HoverCard>
+          <HoverCard trigger="Term">the meaning</HoverCard>
           <p>elsewhere</p>
         </>,
       );
-      const trigger = screen.getByRole("button", { name: "What it means" });
-      const wrapper = trigger.parentElement;
-      if (!wrapper) throw new Error("the trigger has no wrapper");
-      const leave = () => {
-        fireEvent.pointerLeave(wrapper, { pointerType: "mouse" });
-        act(() => {
-          vi.advanceTimersByTime(400);
-        });
-      };
-      // Opened by pointing: it closes 200 ms after the pointer leaves.
+      const term = screen.getByText("Term");
+      const wrapper = term.closest(".hovercard");
+      if (!(wrapper instanceof HTMLElement)) throw new Error("no wrapper");
+      const note = () => document.querySelector(".hint-note");
+      // No button: a hint is no control of a press.
+      expect(screen.queryByRole("button")).toBeNull();
+      fireEvent.click(term);
+      expect(note()).toBeNull();
       fireEvent.pointerEnter(wrapper, { pointerType: "mouse" });
       act(() => {
-        vi.advanceTimersByTime(400);
+        vi.advanceTimersByTime(300);
       });
-      expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      leave();
-      expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      // Opened by a press: pinned while the pointer crosses the page.
-      fireEvent.click(trigger, { detail: 1 });
-      leave();
-      fireEvent.blur(trigger, { relatedTarget: null });
+      expect(note()?.textContent).toBe("the meaning");
+      // A press while it shows changes nothing.
+      fireEvent.click(term);
       act(() => {
-        vi.advanceTimersByTime(400);
+        vi.advanceTimersByTime(300);
       });
-      expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      // A press on a card the pointer opened pins it too.
-      fireEvent.click(trigger, { detail: 1 });
-      expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      fireEvent.pointerEnter(wrapper, { pointerType: "mouse" });
+      expect(note()).not.toBeNull();
+      fireEvent.pointerLeave(wrapper, { pointerType: "mouse" });
       act(() => {
-        vi.advanceTimersByTime(400);
+        vi.advanceTimersByTime(600);
       });
-      fireEvent.click(trigger, { detail: 1 });
-      leave();
-      expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      fireEvent.pointerDown(screen.getByText("elsewhere"));
-      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(note()).toBeNull();
+      // The keyboard's focus shows it, Escape hides it.
+      fireEvent.focus(term);
+      expect(note()).not.toBeNull();
+      fireEvent.keyDown(document, { key: "Escape" });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(note()).toBeNull();
+      // A touch shows it, a touch elsewhere hides it.
+      fireEvent.pointerDown(term, { pointerType: "touch" });
+      expect(note()).not.toBeNull();
+      fireEvent.pointerDown(screen.getByText("elsewhere"), { pointerType: "touch" });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(note()).toBeNull();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("is a tab stop of its own where it scrolls, and takes the focus when a press pins it", () => {
+  it("is described by its note while it shows, and its note is inert: nothing in it is a control", () => {
     vi.useFakeTimers();
-    const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
-    const client = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
-    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 672 });
-    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 473 });
     try {
       render(
-        <HoverCard trigger="Key" label="Key of the figure">
-          <ul>
-            <li>an entry</li>
-          </ul>
+        <HoverCard trigger="Term">
+          the meaning <a href="/x">a link</a>
         </HoverCard>,
       );
-      const trigger = screen.getByRole("button", { name: "Key of the figure" });
-      fireEvent.click(trigger, { detail: 0 });
-      act(() => {
-        vi.runAllTimers();
-      });
-      const card = screen.getByRole("region", { name: "Key of the figure" });
-      expect(card.tabIndex).toBe(0);
-      expect(document.activeElement).toBe(card);
-      // Tab from the trigger of a pinned card goes into it: the card itself first.
-      trigger.focus();
-      fireEvent.keyDown(trigger, { key: "Tab" });
-      expect(document.activeElement).toBe(card);
+      const term = screen.getByText("Term");
+      fireEvent.focus(term);
+      const described = (term.getAttribute("aria-describedby") ?? "").split(" ")[0] ?? "";
+      expect(document.getElementById(described)?.textContent).toContain("the meaning");
+      expect(document.getElementById(described)?.getAttribute("role")).toBe("tooltip");
+      const note = document.querySelector(".hint-note");
+      expect(note?.closest("[inert]")).not.toBeNull();
     } finally {
-      if (height) Object.defineProperty(HTMLElement.prototype, "scrollHeight", height);
-      if (client) Object.defineProperty(HTMLElement.prototype, "clientHeight", client);
       vi.useRealTimers();
     }
   });
 });
 
-describe("a figure's Key", () => {
-  it("stands beside its drawing where the window has 360 px free, else it flows", () => {
-    // 2560 px: the column ends at 1896, 664 px are free at its right.
-    expect(besideOf({ left: 664, right: 1896 }, 2560)).toEqual({ left: 1920, width: 420 });
-    // 1440 px: 104 px free on either side; the Key flows under the signature line.
-    expect(besideOf({ left: 104, right: 1336 }, 1440)).toBeNull();
-    // Room at the left only.
-    expect(besideOf({ left: 500, right: 1420 }, 1440)?.width).toBeGreaterThanOrEqual(BESIDE_ROOM);
+describe("a menu", () => {
+  it("opens on a press only: pointing opens nothing; a second press, Escape or a press outside closes it", () => {
+    render(
+      <>
+        <Menu trigger="View">
+          <button type="button">Fit</button>
+        </Menu>
+        <p>elsewhere</p>
+      </>,
+    );
+    const trigger = screen.getByRole("button", { name: /View/ });
+    expect(trigger.textContent).toContain("▾");
+    fireEvent.pointerEnter(trigger, { pointerType: "mouse" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(trigger, { detail: 1 });
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(trigger, { detail: 1 });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(trigger, { detail: 1 });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(trigger, { detail: 1 });
+    fireEvent.pointerDown(screen.getByText("elsewhere"));
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
 });
 
-describe("a hover card that does something when pressed", () => {
-  it("acts on a press, shows its card to the pointer and to the keyboard's focus, and is described by its text", () => {
-    let pressed = 0;
-    render(
-      <>
-        <HoverCard
-          trigger="10 names"
-          describedBy="about"
-          onPress={() => {
-            pressed += 1;
-          }}
-        >
-          <span>read at 50 · to 115</span>
-        </HoverCard>
-        <span id="about" hidden>
-          read at 50 · to 115
-        </span>
-      </>,
-    );
-    const trigger = screen.getByRole("button", { name: "10 names" });
-    expect(trigger.getAttribute("aria-expanded")).toBeNull();
-    expect(trigger.getAttribute("aria-describedby")).toBe("about");
-    fireEvent.click(trigger);
-    expect(pressed).toBe(1);
-    expect(document.querySelector(".hovercard__card")).toBeNull();
+describe("a fold", () => {
+  it("begins with its chevron, opens on a press only and folds on the next", () => {
+    render(<Fold summary="Why">the reason</Fold>);
+    const toggle = screen.getByRole("button", { name: "Why" });
+    expect(toggle.firstElementChild?.classList.contains("fold__chevron")).toBe(true);
+    fireEvent.pointerEnter(toggle, { pointerType: "mouse" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("the reason")).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
 });
 
@@ -256,14 +234,11 @@ describe("a field's hint", () => {
     // The mark is named after its field ("Hint: From release"), so a list of controls says which hint each is; the
     // field is still found by its own label, exactly; the mark's description is the hint.
     expect(screen.getAllByLabelText("From release")).toHaveLength(1);
-    const mark = screen.getByRole("button", { name: "Hint: From release" });
-    expect(mark.getAttribute("aria-describedby")).toBe(described?.id);
+    const mark = screen.getByRole("img", { name: "Hint: From release" });
     expect(mark.querySelector("svg.info-mark")).not.toBeNull();
-    expect(screen.queryByRole("region", { name: "Hint: From release" })).toBeNull();
-    fireEvent.click(mark);
-    expect(screen.getByRole("region", { name: "Hint: From release" }).textContent).toBe(
-      "The release of the dataset's annotation.",
-    );
+    expect(document.querySelector(".hint-note")).toBeNull();
+    fireEvent.focus(mark);
+    expect(document.querySelector(".hint-note")?.textContent).toBe("The release of the dataset's annotation.");
   });
 });
 

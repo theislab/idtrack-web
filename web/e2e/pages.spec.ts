@@ -186,12 +186,12 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   }
   await expect(rows).toHaveCount(data.batch.length);
   // The sort is chosen in Filter and sort, the one place that orders the rows; the head shows it, without buttons.
-  await page.getByLabel("Sort by").selectOption("identifier|desc");
+  await page.getByLabel("Sort by", { exact: true }).selectOption("identifier|desc");
   if (!isPhone(info)) await expect(table.locator("th[aria-sort=descending]")).toContainText("Identifier");
   await expect(table.locator("thead button")).toHaveCount(0);
   const sorted = [...data.batch].sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
   await expect(rows.first().locator("td").nth(1)).toContainText(sorted[0] ?? "");
-  await page.getByLabel("Sort by").selectOption("order|asc");
+  await page.getByLabel("Sort by", { exact: true }).selectOption("order|asc");
 
   // A row opens to every candidate, ranked as the api ranks them, and links to the conversion with its path.
   const index = parsed.results.findIndex((r) => r.candidates.length > 0);
@@ -348,7 +348,7 @@ test("the batch before a list: what will appear, and an example to try", async (
   expect(value.split("\n")[0]).toBe(first?.identifier);
   // The examples fill the setting too, folded under its line (which says it).
   await page.getByRole("button", { name: /^Settings / }).click();
-  await expect(page.getByLabel("From release")).toHaveValue(
+  await expect(page.getByLabel("From release", { exact: true })).toHaveValue(
     first?.from_release === null || first === undefined ? "" : String(first.from_release),
   );
   await page.getByRole("button", { name: /^Convert/ }).click();
@@ -592,7 +592,7 @@ test("keyboard alone: from the page's start to an answer", async ({ page }) => {
   let found = false;
   for (let i = 0; i < 30 && !found; i++) {
     await page.keyboard.press("Tab");
-    found = await page.getByLabel("Identifier").evaluate((input) => input === document.activeElement);
+    found = await page.getByLabel("Identifier", { exact: true }).evaluate((input) => input === document.activeElement);
   }
   expect(found).toBe(true);
   await page.keyboard.type(data.symbol.identifier);

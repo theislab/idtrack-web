@@ -169,12 +169,13 @@ function withDates(state: "loading" | "done" | "failed", children: ReactNode, gi
 }
 
 describe("a release with its date", () => {
-  it("is the number in a hover card that gives the date, opened by a press and closed by Escape", () => {
+  it("is the number as a hint that gives the date, shown on focus and pointing, hidden by Escape; no button", () => {
     withDates("done", <ReleaseDate release={67} />);
-    const trigger = screen.getByRole("button", { name: "67" });
-    expect(trigger.textContent).toBe("67");
+    expect(screen.queryByRole("button")).toBeNull();
+    const trigger = screen.getByText("67");
     fireEvent.click(trigger);
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.queryByText(/Ensembl published release 67/)).toBeNull();
+    fireEvent.focus(trigger);
     expect(screen.getByText(`Ensembl published release 67 in ${monthYear(sent(67))}.`)).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByText(/Ensembl published release 67/)).toBeNull();

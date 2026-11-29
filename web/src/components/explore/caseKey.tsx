@@ -2,7 +2,7 @@
 // drawn by the same components and classes as the sketches.
 import type { ReactNode } from "react";
 import type { ConversionResult } from "../../api/types";
-import type { LegendEntry } from "../figure/Legend";
+import type { LegendEntry } from "../figure/legendEntries";
 import { pathKeyOf } from "../path/key";
 
 /** A swatch in the sketches' classes, around its marks. */

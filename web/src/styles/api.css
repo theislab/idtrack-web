@@ -2197,7 +2197,6 @@
 
 /* A quiet button of the page is a word on the paper, never a box, even at rest with a transparent frame (the frame's
    width is its padding). */
-.api-page .button--quiet {
-  border-width: 0;
+.api-page .button--secondary {
   padding: 1px calc(var(--space-2) + 1px);
 }

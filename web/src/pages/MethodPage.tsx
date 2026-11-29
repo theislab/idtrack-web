@@ -24,6 +24,7 @@ import { limitationBody } from "../lib/method/limitations";
 import { MethodStages } from "../components/method/MethodFigure";
 import { BENCHMARKS, benchmarkFile, measuredGraph } from "../lib/benchmarks";
 import "../styles/method.css";
+import { Menu } from "../components/v2/Menu";
 
 /** The bounds of this server as it reports them (`/limits`), in words. */
 function limitRows(l: LimitsResponse): [string, string, string | undefined][] {
@@ -279,7 +280,7 @@ function KnownLimitations() {
       </p>
       <Limitations />
       <p className="method-using__sources small">
-        <HoverCard className="method-sources" triggerClassName="method-sources__button" trigger={<>Sources</>}>
+        <Menu className="method-sources" triggerClassName="method-sources__button" trigger={<>Sources</>}>
           <span className="method-sources__card">
             Each limitation of <a href={docs.limitations.source}>IDTrack&apos;s documentation</a> by its lead, read at{" "}
             <Mono>{docs.docsCommit.slice(0, 12)}</Mono>, whose changes since the release{" "}
@@ -290,7 +291,7 @@ function KnownLimitations() {
             </a>{" "}
             (at <Mono>{BENCHMARKS.commit.slice(0, 12)}</Mono>).
           </span>
-        </HoverCard>
+        </Menu>
       </p>
     </>
   );

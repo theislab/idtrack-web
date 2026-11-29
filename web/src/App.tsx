@@ -240,7 +240,6 @@ function ReloadNotice() {
       </p>
       <div className="notice__actions">
         <Button
-          variant="quiet"
           onClick={() => {
             setShown(false);
           }}

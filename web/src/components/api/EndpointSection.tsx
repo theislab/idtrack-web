@@ -564,9 +564,7 @@ function TryIt({
         <Button type="submit" variant="primary" disabled={state.state === "loading"}>
           {state.state === "loading" ? "Sending…" : `Send ${endpoint.method}`}
         </Button>
-        <Button variant="quiet" onClick={reset}>
-          Reset to the example
-        </Button>
+        <Button onClick={reset}>Reset to the example</Button>
       </div>
       <div className="tryit__answer" aria-busy={state.state === "loading"}>
         {state.state === "done" ? (

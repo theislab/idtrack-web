@@ -8,9 +8,10 @@ import type { ConversionResult } from "../api/types";
 import { evidenceOf, type EvidenceAsk, type EvidenceMark } from "../lib/evidence";
 import { detailWithout, meaningAdds, sentenceCase } from "../lib/evidenceWords";
 import { useVocabulary } from "../lib/vocabularyContext";
-import { Toggletip } from "./Toggletip";
 import { Link, Prose } from "./ui";
 import "../styles/evidence.css";
+import { Menu } from "./v2/Menu";
+import { HoverCard } from "./v2/HoverCard";
 
 /** A mark's glyph: a caution's triangle, a note's dot (a shape, never colour alone). */
 export function EvidenceGlyph({ tone }: { tone: EvidenceMark["tone"] }) {
@@ -120,15 +121,19 @@ function Mark({ mark, links, lines }: { mark: EvidenceMark; links: EvidenceLinks
   const words = mark.label.replace(/`/g, "");
   return (
     <li className={`evidence__mark evidence__mark--${mark.tone}`}>
-      <Toggletip
-        tip={<EvidenceCard mark={mark} links={links} />}
+      <Menu
         label={`${mark.tone === "caution" ? "Caution" : "Note"}: ${words}`}
+        trigger={
+          <>
+            <EvidenceGlyph tone={mark.tone} />
+            <span className="evidence__label">
+              <Prose text={lines ? mark.line : mark.label} />
+            </span>
+          </>
+        }
       >
-        <EvidenceGlyph tone={mark.tone} />
-        <span className="evidence__label">
-          <Prose text={lines ? mark.line : mark.label} />
-        </span>
-      </Toggletip>
+        {<EvidenceCard mark={mark} links={links} />}
+      </Menu>
     </li>
   );
 }
@@ -171,12 +176,14 @@ export function Evidence({
       ))}
       {rest > 0 ? (
         <li className="evidence__mark evidence__mark--more">
-          <Toggletip
+          <HoverCard
             label={`${rest} more: ${marks
               .slice(shown.length)
               .map((m) => m.label.replace(/`/g, ""))
               .join("; ")}`}
-            tip={
+            trigger={<>+ {rest} more</>}
+          >
+            {
               <span className="evidence__card">
                 {marks.slice(shown.length).map((m) => (
                   <span key={`${m.kind}|${m.label}`} className="evidence__card-detail">
@@ -185,9 +192,7 @@ export function Evidence({
                 ))}
               </span>
             }
-          >
-            + {rest} more
-          </Toggletip>
+          </HoverCard>
         </li>
       ) : null}
     </ul>

@@ -97,9 +97,11 @@ describe("panel a", () => {
 
   it("opens a menu of ways on from an identifier", () => {
     show("homo_sapiens", "convert_tp53");
-    const term = document.querySelector<HTMLButtonElement>(".answer__id .toggletip__term");
+    // A menu: a box that ends in ▾, opened by a press.
+    const term = document.querySelector<HTMLButtonElement>(".answer__id.menu__trigger, .answer__id .menu__trigger");
     expect(term).toBeTruthy();
     if (!term) return;
+    expect(term.textContent).toContain("▾");
     fireEvent.click(term);
     // The answer is not offered converted again where it is (it would give itself).
     expect(screen.queryByRole("link", { name: /^Convert it/ })).toBeNull();

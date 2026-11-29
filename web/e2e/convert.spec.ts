@@ -26,7 +26,7 @@ interface Result {
 
 test("convert a symbol from the form", async ({ page }, info) => {
   await page.goto(`/convert?organism=${data.organism}`);
-  await page.getByLabel("Identifier").fill(data.symbol.identifier);
+  await page.getByLabel("Identifier", { exact: true }).fill(data.symbol.identifier);
   await page.getByRole("button", { name: "Convert", exact: true }).click();
   await waitForResult(page);
   await expect(page).toHaveURL(new RegExp(`id=${data.symbol.identifier}`));
@@ -579,8 +579,8 @@ test("Convert's settings line says the target and what differs from a default; t
   // ...and are one press away, in their fields.
   await line.click();
   await expect(page.getByRole("switch", { name: "Allow bridges" })).toBeChecked();
-  await expect(page.getByLabel("Source database")).toHaveValue("");
-  await expect(page.getByLabel("From release")).toHaveValue("");
+  await expect(page.getByLabel("Source database", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("From release", { exact: true })).toHaveValue("");
   // A choice that differs from its default is on the line.
   await page.getByRole("switch", { name: "Allow bridges" }).uncheck();
   await expect(line).toContainText("no bridges");

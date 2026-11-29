@@ -22,7 +22,6 @@ import { nameView } from "../../lib/router";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { Evidence } from "../Evidence";
 import { evidenceOf } from "../../lib/evidence";
-import { HoverCard } from "../v2/HoverCard";
 import { api } from "../../api/client";
 import { useRequest } from "../../lib/useRequest";
 import { Link, Mono } from "../ui";
@@ -34,6 +33,7 @@ import { useWidth } from "../figure/useWidth";
 import { activeRuns, CASE_SKETCH, lastRelease } from "../../lib/explore/sketch";
 import { galleryKey } from "./caseKey";
 import { InfoMark } from "../v2/InfoMark";
+import { Menu } from "../v2/Menu";
 
 type ShowcaseCase = ShowcaseResponse["cases"][number];
 
@@ -323,7 +323,7 @@ export function CaseGallery({
                       {text.title}
                     </Link>
                   </Card>
-                  <HoverCard
+                  <Menu
                     className="case__about"
                     triggerClassName="case__about-button"
                     label={`About this case: ${text.title.toLowerCase()}, ${query.identifier}`}
@@ -339,7 +339,7 @@ export function CaseGallery({
                     <p className="case__open-line">
                       <Link to={caseHref(query)}>Open the answer</Link>
                     </p>
-                  </HoverCard>
+                  </Menu>
                 </div>
                 <p className="case__line">
                   <Mono>{query.identifier}</Mono>

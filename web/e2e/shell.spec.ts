@@ -222,7 +222,7 @@ test.describe("state that survives", () => {
     const list = page.getByLabel("Identifiers", { exact: true });
     await list.fill(data.batch.join("\n"));
     await page.getByRole("button", { name: /^Settings / }).click();
-    await page.getByLabel("To release").fill("");
+    await page.getByLabel("To release", { exact: true }).fill("");
     await page.getByRole("button", { name: /^Convert \d/ }).click();
     await expect(page.getByRole("button", { name: "Download and cite" })).toBeVisible();
     await expect.poll(async () => (await focused(page)).tag).toMatch(/^H[23]$/);

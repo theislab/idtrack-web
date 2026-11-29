@@ -4,7 +4,7 @@
 // typed; the one order of organisms; the conversions kept as recent.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { HoverCard } from "../src/components/v2/HoverCard";
+import { Menu } from "../src/components/v2/Menu";
 import { placeCard } from "../src/components/v2/placeCard";
 import { ensemblSpecies, idShaped, matchScore, ranked } from "../src/lib/palette";
 import { addRecent, clearRecent, readRecent } from "../src/lib/recent";
@@ -49,16 +49,16 @@ describe("where a card goes", () => {
   });
 });
 
-describe("a card that closes", () => {
+describe("a menu that closes", () => {
   it("gives the focus back to its trigger when it held it (Escape, a choice)", () => {
     render(
-      <HoverCard trigger="Organism" label="Organism" hover={false}>
+      <Menu trigger="Organism" label="Organism">
         {(close) => (
           <button type="button" onClick={close}>
             Pig
           </button>
         )}
-      </HoverCard>,
+      </Menu>,
     );
     const trigger = screen.getByRole("button", { name: "Organism" });
     fireEvent.click(trigger);
@@ -76,13 +76,13 @@ describe("a card that closes", () => {
   it("is drawn over the page, outside a frame that would clip it", () => {
     render(
       <div style={{ overflow: "hidden" }} data-testid="clip">
-        <HoverCard trigger="Term" label="What it means">
-          <p>the meaning</p>
-        </HoverCard>
+        <Menu trigger="Actions" label="What it holds">
+          <p>the list</p>
+        </Menu>
       </div>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "What it means" }));
-    const card = screen.getByRole("region", { name: "What it means" });
+    fireEvent.click(screen.getByRole("button", { name: "What it holds" }));
+    const card = screen.getByRole("region", { name: "What it holds" });
     expect(screen.getByTestId("clip").contains(card)).toBe(false);
     expect(card.closest(".hovercard__layer")).not.toBeNull();
   });

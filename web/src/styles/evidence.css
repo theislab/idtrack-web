@@ -1,72 +1,5 @@
-/* The evidence marks of an answer (components/Evidence.tsx) and the toggletip they open (components/Toggletip.tsx).
-   A caution: a small triangle in the state's warning ink; a note: a dot in the third ink. Words always beside. The
-   card is placed by the rule of every card (Toggletip.tsx: fixed in the window, below or above its term, inside the
-   window's edges and below the masthead) and opens and closes as every card does (v2.css, "Hover card"). */
-
-.toggletip {
-  position: relative;
-  display: inline-flex;
-  align-items: baseline;
-  max-width: 100%;
-}
-
-.toggletip__term {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  min-height: 24px;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  text-decoration: underline dotted var(--line-control);
-  text-underline-offset: 3px;
-}
-
-.toggletip.is-open .toggletip__term {
-  text-decoration-color: var(--ink-1);
-}
-
-.toggletip__card {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 70;
-  display: block;
-  width: max-content;
-  max-width: min(26rem, calc(100vw - 32px));
-  max-height: calc(100dvh - 96px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-pop);
-  color: var(--ink-1);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  line-height: 1.5;
-  letter-spacing: normal;
-  text-transform: none;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  animation: v2-pop var(--dur-2) var(--ease-out);
-}
-
-.toggletip__card--above {
-  animation-name: v2-pop-up;
-}
-
-.toggletip__card--closing {
-  pointer-events: none;
-  animation: v2-out var(--dur-exit) var(--ease-in-out) forwards;
-}
+/* The evidence marks of an answer (components/Evidence.tsx): a caution, a small triangle in the state's warning ink;
+   a note, a dot in the third ink. Words always beside. */
 
 /* The marks */
 .evidence {
@@ -84,12 +17,12 @@
   max-width: 100%;
 }
 
-.evidence__mark--caution .toggletip__term {
+.evidence__mark--caution .hovercard__trigger {
   color: var(--ink-1);
 }
 
-.evidence__mark--note .toggletip__term,
-.evidence__mark--more .toggletip__term {
+.evidence__mark--note .hovercard__trigger,
+.evidence__mark--more .hovercard__trigger {
   color: var(--ink-2);
 }
 
@@ -116,7 +49,7 @@
 }
 
 /* A table cell's marks keep a finger's target (24 px, WCAG 2.5.8) in their smaller type. */
-.evidence--compact .toggletip__term {
+.evidence--compact .hovercard__trigger {
   min-height: 24px;
 }
 
@@ -170,10 +103,6 @@
   .evidence__glyph--caution path,
   .evidence__glyph--note circle {
     fill: CanvasText;
-  }
-
-  .toggletip__card {
-    border-color: CanvasText;
   }
 }
 

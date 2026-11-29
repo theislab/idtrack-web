@@ -34,10 +34,7 @@ export function PaletteFailure({ title, text, retry, onClose }: Statement & { on
         </h2>
         <p>{text}</p>
         <div className="notice__actions">
-          <Button onClick={retry}>Try again</Button>{" "}
-          <Button variant="quiet" onClick={onClose}>
-            Close
-          </Button>
+          <Button onClick={retry}>Try again</Button> <Button onClick={onClose}>Close</Button>
         </div>
       </div>
     </dialog>

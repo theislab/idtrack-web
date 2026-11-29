@@ -45,7 +45,7 @@ test("a release that is not a number is said in the graph's terms, and nothing i
   await expect(page.getByRole("alert")).toContainText("graph holds releases");
   await expect(page.getByRole("button", { name: "Convert without the to release" })).toBeVisible();
   expect(asked).toEqual([]);
-  await expect(page.getByLabel("To release")).toHaveValue("abc");
+  await expect(page.getByLabel("To release", { exact: true })).toHaveValue("abc");
   await expect(page.getByText("A release is a whole number.")).toBeVisible();
 });
 
@@ -58,7 +58,7 @@ test("an empty identifier is caught before asking", async ({ page }) => {
   await page.goto(`/convert?organism=${data.organism}`);
   await page.getByRole("button", { name: "Convert", exact: true }).click();
   await expect(page.getByText("Enter an identifier to convert.")).toBeVisible();
-  await expect(page.getByLabel("Identifier")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel("Identifier", { exact: true })).toHaveAttribute("aria-invalid", "true");
 });
 
 test("the api unreachable, then back", async ({ page }, info) => {

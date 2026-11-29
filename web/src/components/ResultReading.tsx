@@ -32,6 +32,7 @@ import { Button, CopyButton, Mono, Readout, Select, TableFrame } from "./ui";
 import { useWidth } from "./figure/useWidth";
 import { placeLayout, type PlaceRow } from "../lib/places";
 import { textWidth } from "./figure/labels";
+import { FoldChevron } from "./v2/fold";
 
 /** An id beside another of the same stable id: the shared part muted, the version strong (`ENSG00000141510` `.6`). */
 function IdPair({ id, other, strong }: { id: string; other: string | null; strong?: boolean }) {
@@ -288,7 +289,6 @@ function EventPeers({
     <>
       {text}{" "}
       <Button
-        variant="quiet"
         className="steps__peers-toggle"
         aria-expanded={open}
         onClick={() => {
@@ -499,7 +499,7 @@ export const ReadingPanel = memo(function ReadingPanel({
               The first {rowsShown} of {order.length} steps.{" "}
             </span>
           ) : null}
-          <Button variant="quiet" aria-expanded={rowsShown >= order.length} onClick={() => setEveryStep((v) => !v)}>
+          <Button aria-expanded={rowsShown >= order.length} onClick={() => setEveryStep((v) => !v)}>
             {rowsShown < order.length ? `Show all ${order.length} steps` : `Show the first ${STEPS_PHONE}`}
           </Button>
         </p>
@@ -667,7 +667,10 @@ function Folded({ summary, children }: { summary: string; children: React.ReactN
         setOpen(event.currentTarget.open);
       }}
     >
-      <summary className="disclosure__summary">{summary}</summary>
+      <summary className="disclosure__summary">
+        <FoldChevron />
+        {summary}
+      </summary>
       <div className="disclosure__body">{open ? children : null}</div>
     </details>
   );

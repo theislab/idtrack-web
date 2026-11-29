@@ -69,7 +69,8 @@ import { Pen } from "./figure/Pen";
 import { penRole } from "./figure/penRole";
 import { usePen } from "./figure/usePen";
 import { answerHue, isEvent, type Glyph, type Hue } from "./figure/glyph";
-import { FigureLegend, type LegendEntry } from "./figure/Legend";
+import { FigureLegend } from "./figure/Legend";
+import type { LegendEntry } from "./figure/legendEntries";
 import { middleCut, placeYears, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { assemblyBands, bandRange, scaleOf, shortNames, type Band } from "./figure/releases";
@@ -79,7 +80,7 @@ import { useWidth } from "./figure/useWidth";
 
 import { Plate } from "./figure/Plate";
 import { Button } from "./ui";
-import { HoverCard } from "./v2/HoverCard";
+import { Menu } from "./v2/Menu";
 
 /** The ranking record of a candidate, in idtrack's order, where the api's vocabulary is not at hand. */
 const RECORD = [
@@ -299,7 +300,6 @@ export function PathView({
           <span className="mono">{model.candidates[highlight].api.target}</span>, is drawn strong, as chosen in the
           decision.{" "}
           <Button
-            variant="quiet"
             onClick={() => {
               store.setCandidate(null);
             }}
@@ -316,7 +316,6 @@ export function PathView({
               ? `${capped} of the ${bestCount} best answers are drawn (as many lanes as the width holds)${bestCount < model.candidates.length ? `, of ${model.candidates.length} candidates` : ""}; the reading and the table list all.`
               : `${drawn ?? 0} of ${model.candidates.length} candidates are drawn (the best and the next in rank, at most ${rowsPerLane} targets per gene); the reading and the table list all.`}{" "}
           <Button
-            variant="quiet"
             onClick={() => {
               startTransition(() => {
                 setShowAll((v) => !v);
@@ -1258,19 +1257,11 @@ function HorizontalPath({
       <div className="pv-toolbar">
         {lead}
         <div className="pv-toolbar__tools" role="group" aria-label="Zoom of the path">
-          <HoverCard
-            hover={false}
+          <Menu
             className="pv-views"
             triggerClassName="pv-tool pv-views__trigger"
             label="View: zoom, other spans of releases, and the releases in view"
-            trigger={
-              <>
-                View
-                <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
-                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </>
-            }
+            trigger={<>View</>}
           >
             {(close) => {
               // A view chosen closes the popover and gives the focus back to its button.
@@ -1350,7 +1341,7 @@ function HorizontalPath({
                 </div>
               );
             }}
-          </HoverCard>
+          </Menu>
         </div>
       </div>
       {view[0] > r0 || view[1] < rN ? (
@@ -1915,19 +1906,11 @@ function VerticalPath({
       <div className="pv-toolbar">
         {lead}
         <div className="pv-toolbar__tools" role="group" aria-label="Scale of the path">
-          <HoverCard
-            hover={false}
+          <Menu
             className="pv-views"
             triggerClassName="pv-tool pv-views__trigger"
             label="View: the spacing of the releases, and every release"
-            trigger={
-              <>
-                View
-                <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
-                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </>
-            }
+            trigger={<>View</>}
           >
             <div className="pv-views__list">
               <ZoomButtons
@@ -1946,7 +1929,7 @@ function VerticalPath({
               </button>
               <BandReleases bands={bands} />
             </div>
-          </HoverCard>
+          </Menu>
         </div>
       </div>
       <div className={`pv-canvas${drawWidth > width ? " pv-canvas--wide" : ""}`}>

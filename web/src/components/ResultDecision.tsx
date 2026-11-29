@@ -13,11 +13,12 @@ import { useVocabulary } from "../lib/vocabularyContext";
 import { RECORD, SUCCESSOR_CRITERIA } from "../lib/resultWords";
 import { IdMenu, SymbolOf, type IdContext } from "./IdMenu";
 import { CriterionTerm, CriterionValue, ScoreValue, Term } from "./ResultParts";
-import { Toggletip } from "./Toggletip";
 import { usePhone } from "../lib/usePhone";
 import { navigate } from "../lib/router";
 import { Button, Mono, Prose, TableFrame } from "./ui";
 import { Expandable } from "./v2/Expandable";
+import { FoldChevron } from "./v2/fold";
+import { HoverCard } from "./v2/HoverCard";
 
 /** The candidates of the first ranks that every drawing of the path holds (a phone's drawing holds four): each of them
  *  can be drawn strong on the Path tab from its row. */
@@ -148,7 +149,7 @@ function CompareRun({
             aria-controls={open ? id : undefined}
             onClick={() => setOpen((o) => !o)}
           >
-            <span className="expandable__chevron" aria-hidden="true" />
+            <FoldChevron />
             {runWords(state, items)}
           </button>
         </th>
@@ -215,9 +216,8 @@ function DecisionText({ decision, context }: { decision: Decision; context: IdCo
         <IdMenu id={runner.target} release={context.toRelease} context={context} />
         <SymbolOf gene={runner.gene} context={context} except={runner.target} lead=" " /> (rank{" "}
         {decision.runnerUp.index + 1}), decided by{" "}
-        <Toggletip
-          className="decision__key"
-          tip={
+        <HoverCard triggerClassName="decision__key" trigger={<>{spaced(decision.key)}</>}>
+          {
             <span className="term__card">
               {criterion.meaning ? (
                 <span className="term__meaning decision__meaning">
@@ -232,9 +232,7 @@ function DecisionText({ decision, context }: { decision: Decision; context: IdCo
               <code className="term__code mono">{criterion.code}</code>
             </span>
           }
-        >
-          {spaced(decision.key)}
-        </Toggletip>
+        </HoverCard>
         {at >= 0 && vocabulary.criteria.length ? (
           <>
             , criterion {at + 1} of the {vocabulary.criteria.length} in IDTrack&apos;s order
@@ -274,12 +272,7 @@ function DecisionText({ decision, context }: { decision: Decision; context: IdCo
       </div>
       {vocabulary.criteria.length ? (
         <p className="decision__more">
-          <Button
-            variant="quiet"
-            className="compare__toggle"
-            aria-expanded={meanings}
-            onClick={() => setMeanings((m) => !m)}
-          >
+          <Button className="compare__toggle" aria-expanded={meanings} onClick={() => setMeanings((m) => !m)}>
             {meanings ? "Hide what each criterion means" : "Show what each criterion means"}
           </Button>
         </p>
@@ -417,17 +410,14 @@ function CandidateRow({
         <td data-label="Target">
           <IdMenu id={c.target} release={context.toRelease} context={context} strong={c.best} answer />
           {rival ? (
-            <Toggletip
-              className="tag cand__rival"
-              tip={
+            <HoverCard triggerClassName="tag cand__rival" trigger={<>bridged too, through other ids</>}>
+              {
                 <span className="term__card">
                   It is reached by a bridge from the same gene through ids the bridge taken does not pass; it ranks
                   below only by the bridge&apos;s gap in releases (the verdict&apos;s caution says so).
                 </span>
               }
-            >
-              bridged too, through other ids
-            </Toggletip>
+            </HoverCard>
           ) : null}
           {c.target === c.gene ? (
             <>
@@ -485,7 +475,6 @@ function CandidateRow({
         </td>
         <td className="cand__more" data-label="">
           <Button
-            variant="quiet"
             className="cand__toggle"
             aria-expanded={expanded}
             aria-label={`${expanded ? "Hide" : "Show"} the ranking of candidate ${i + 1}, ${c.target}`}
@@ -719,10 +708,10 @@ function Pager({
         {groupedInteger(first)}–{groupedInteger(last)} of {groupedInteger(rows)}
         {rows !== total ? ` (of ${groupedInteger(total)})` : ""}
       </span>
-      <Button variant="quiet" disabled={at === 0} onClick={() => onPage(at - 1)}>
+      <Button disabled={at === 0} onClick={() => onPage(at - 1)}>
         <span aria-hidden="true">← </span>Previous
       </Button>
-      <Button variant="quiet" disabled={at >= pages - 1} onClick={() => onPage(at + 1)}>
+      <Button disabled={at >= pages - 1} onClick={() => onPage(at + 1)}>
         Next<span aria-hidden="true"> →</span>
       </Button>
     </nav>

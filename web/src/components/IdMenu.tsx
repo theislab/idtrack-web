@@ -1,4 +1,4 @@
-// Every identifier of an answer is a way on: a press opens a small menu of what can be done with it on this site
+// Every identifier of an answer is a way on: a menu (a box that ends in ▾); a press opens a small menu of what can be done with it on this site
 // (convert it from the release it holds at, read its names there, open it in Convert to choose another database),
 // Ensembl's own record of a gene's history, and a copy. The page is a hub, not a dead end. The menu says only what
 // a link does; it asks nothing of the api by itself.
@@ -8,7 +8,7 @@ import { convertHref, plainConversion } from "../lib/convertParameters";
 import { databaseLabel } from "../lib/databases";
 import { href } from "../lib/router";
 import type { Symbols } from "../lib/symbols";
-import { Toggletip } from "./Toggletip";
+import { Menu } from "./v2/Menu";
 import { CopyButton, Link } from "./ui";
 
 /** What a menu needs of the answer it stands in. */
@@ -173,11 +173,13 @@ export function IdMenu({
       ),
     });
   return (
-    <Toggletip
-      hover={false}
-      className={`idmenu ${className}`}
+    <Menu
+      className="idmenu"
+      triggerClassName={`idmenu__trigger ${className}`}
       label={`${id}: what to do with it`}
-      tip={(close) => (
+      trigger={children ?? <span className={`mono ${strong ? "mono--strong" : ""}`}>{id}</span>}
+    >
+      {(close) => (
         <span className="idmenu__card">
           <span className="idmenu__id mono">{id}</span>
           <span className="idmenu__items">
@@ -199,8 +201,6 @@ export function IdMenu({
           </span>
         </span>
       )}
-    >
-      {children ?? <span className={`mono ${strong ? "mono--strong" : ""}`}>{id}</span>}
-    </Toggletip>
+    </Menu>
   );
 }

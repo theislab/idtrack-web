@@ -34,7 +34,7 @@ import { useRequest, waitsToRetry } from "../lib/useRequest";
 import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { Button, Mono } from "./ui";
 import { ReleaseDate } from "./ReleaseDate";
-import { Toggletip } from "./Toggletip";
+import { Fold } from "./v2/fold";
 import { HoverCard } from "./v2/HoverCard";
 
 export function ListLine({
@@ -90,7 +90,7 @@ function InferenceLine({
     return (
       <p className="list-release list-release--inference">
         IDTrack&rsquo;s source inference of the list could not be asked.{" "}
-        <Button variant="quiet" className="list-release__press" onClick={answer.retry}>
+        <Button className="list-release__press" onClick={answer.retry}>
           Ask again
         </Button>
       </p>
@@ -140,16 +140,17 @@ function InferenceLine({
           .{" "}
         </>
       )}
-      <HoverCard
-        trigger={`Read it at ${String(reading.release)}`}
-        triggerClassName="list-release__press"
-        className="list-release__card"
-        onPress={() => {
+      <Button
+        className="list-release__press"
+        onClick={() => {
           actions.onReadAt(inferredOf(inference, reading.release, answer.answer.requestId));
         }}
       >
+        {`Read it at ${String(reading.release)}`}
+      </Button>{" "}
+      <Fold summary="Why" name="Why the list is read there">
         {explanation}
-      </HoverCard>
+      </Fold>
     </p>
   );
 }
@@ -280,12 +281,10 @@ function TraceLine({
     <p className="list-release list-release--trace">
       Read at <Mono>{inferred.release}</Mono>, the release the list looks like
       {changeWords ? <>: {changeWords}</> : null}.{" "}
-      <HoverCard
-        trigger="Read each at its own release"
-        triggerClassName="list-release__press"
-        className="list-release__card"
-        onPress={actions.onReadEach}
-      >
+      <Button className="list-release__press" onClick={actions.onReadEach}>
+        Read each at its own release
+      </Button>{" "}
+      <Fold summary="Why" name="Why each row is read where it is">
         <span className="list-release__card-text">
           <span>
             Every row is read at <Mono>{inferred.release}</Mono>, the release IDTrack&rsquo;s source inference gave the
@@ -313,7 +312,7 @@ function TraceLine({
           </span>{" "}
           <span>A press reads each identifier at its own release again, the latest where it exists.</span>
         </span>
-      </HoverCard>
+      </Fold>
     </p>
   );
 }
@@ -382,7 +381,7 @@ function ElsewhereLine({
     return (
       <p className="list-release list-release--elsewhere">
         The server&rsquo;s other graphs could not be asked about the identifiers not found here.{" "}
-        <Button variant="quiet" className="list-release__press" onClick={answer.retry}>
+        <Button className="list-release__press" onClick={answer.retry}>
           Ask again
         </Button>
       </p>
@@ -438,10 +437,12 @@ function ElsewhereLine({
 export function PartsNote({ parts }: { parts: readonly PartAnswer[] }) {
   const sum = parts.reduce((n, p) => n + p.identifiers, 0);
   return (
-    <Toggletip
-      className="batch-figure-head__parts"
+    <HoverCard
+      triggerClassName="batch-figure-head__parts"
       label={`Asked in ${String(parts.length)} requests: how`}
-      tip={
+      trigger={<>in {parts.length} requests</>}
+    >
+      {
         <span className="toggletip__text">
           The list&rsquo;s <Mono>{groupedInteger(sum)}</Mono> different identifiers are more than one request takes:
           they were asked in <Mono>{parts.length}</Mono> requests, one after another, each name with its copies in one
@@ -457,8 +458,6 @@ export function PartsNote({ parts }: { parts: readonly PartAnswer[] }) {
           .
         </span>
       }
-    >
-      in {parts.length} requests
-    </Toggletip>
+    </HoverCard>
   );
 }

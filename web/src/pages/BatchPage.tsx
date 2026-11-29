@@ -24,7 +24,6 @@ import { BatchResults, type BatchAnswer } from "../components/BatchResults";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { SettingsLine } from "../components/SettingsLine";
 import { Button, Field, Link, Mono, Select, Skeleton, Switch, TextInput } from "../components/ui";
-import { HoverCard } from "../components/v2/HoverCard";
 import { announce } from "../lib/announce";
 import {
   BATCH_CONVERT_DRAFT,
@@ -63,6 +62,7 @@ import { useRequest } from "../lib/useRequest";
 import { useLimits } from "../lib/vocabularyContext";
 import { href, navigate, useLocation } from "../lib/router";
 import "../styles/tables.css";
+import { Menu } from "../components/v2/Menu";
 
 /** A list longer than this many characters is read only once typing pauses (a few hundred ms), and kept for the
  *  session then too: reading a list of tens of thousands of lines at every key would hold the page. */
@@ -740,13 +740,7 @@ function FoldedList({
         The list: <Mono>{groupedInteger(count)}</Mono> {count === 1 ? "identifier" : "identifiers"}
         {lines !== null && lines !== count ? ` (${groupedInteger(lines)} lines)` : ""}.
       </span>{" "}
-      <Button
-        variant="quiet"
-        className="batch-folded__open"
-        aria-expanded="false"
-        aria-controls="batch-form"
-        onClick={onOpen}
-      >
+      <Button className="batch-folded__open" aria-expanded="false" aria-controls="batch-form" onClick={onOpen}>
         Change the list or the setting
       </Button>
     </p>
@@ -954,7 +948,7 @@ function FileButton({ onNote, onText }: { onNote: (note: string) => void; onText
         onChange={onFile}
         tabIndex={-1}
       />
-      <Button variant="quiet" className="batch-form__upload" onClick={() => fileInput.current?.click()}>
+      <Button className="batch-form__upload" onClick={() => fileInput.current?.click()}>
         Upload a file…
       </Button>
     </div>
@@ -1066,21 +1060,16 @@ function ExampleSets({
         <ul className="batch-examples__list">
           {examples.map((set, k) => (
             <li key={set.identifiers.join("|")}>
-              <HoverCard
-                trigger={exampleKind(set)}
-                triggerClassName="example batch-examples__set"
-                className="batch-examples__card"
-                describedBy={`batch-example-${String(k)}`}
-                onPress={() => {
+              <button
+                type="button"
+                className="example batch-examples__set"
+                aria-describedby={`batch-example-${String(k)}`}
+                onClick={() => {
                   onTake(set);
                 }}
               >
-                <span className="batch-examples__first mono">
-                  {set.identifiers.slice(0, 3).join(", ")}
-                  {set.identifiers.length > 3 ? ", …" : ""}
-                </span>
-                <span className="batch-examples__words-of">{exampleWords(set, snapshot)}</span>
-              </HoverCard>
+                {exampleKind(set)}
+              </button>
               <span id={`batch-example-${String(k)}`} hidden>
                 {`${set.identifiers.slice(0, 3).join(", ")}${set.identifiers.length > 3 ? ", …" : ""}; ${exampleWords(set, snapshot)}`}
               </span>
@@ -1090,7 +1079,6 @@ function ExampleSets({
       </div>
       <div className="batch-examples__menu">
         <Button
-          variant="quiet"
           className="batch-examples__open"
           aria-expanded={open}
           aria-controls={menuId}
@@ -1307,11 +1295,7 @@ function ForeignAuthorityNote({ organism, database }: { organism: string; databa
   return (
     <p className="batch-form__foreign">
       Another organism&rsquo;s names:{" "}
-      <HoverCard
-        trigger="no orthology"
-        triggerClassName="batch-form__foreign-term"
-        className="batch-form__foreign-card"
-      >
+      <Menu trigger="no orthology" triggerClassName="batch-form__foreign-term" className="batch-form__foreign-card">
         <span className="batch-form__foreign-text">
           {databaseLabel(database)} is the name authority of{" "}
           {names.map((name, i) => (
@@ -1325,7 +1309,7 @@ function ForeignAuthorityNote({ organism, database }: { organism: string; databa
           computes no orthology (
           <Link to={`${href("/method", { about: "limitations" })}#method-using`}>Within one organism</Link>).
         </span>
-      </HoverCard>
+      </Menu>
     </p>
   );
 }
@@ -1380,7 +1364,7 @@ function Converting({
               </span>
             ) : null}
             .{" "}
-            <Button variant="quiet" className="batch-parts__cancel" onClick={onCancel}>
+            <Button className="batch-parts__cancel" onClick={onCancel}>
               Cancel
             </Button>
           </p>

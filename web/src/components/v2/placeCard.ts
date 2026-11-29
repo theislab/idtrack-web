@@ -1,4 +1,4 @@
-// Where a hover card, a popover or a toggletip's card goes (HoverCard.tsx, Toggletip.tsx): below its trigger where it
+// Where a surface over the page goes (a hint's note, HoverCard.tsx; a menu's list, Menu.tsx): below its trigger where it
 // fits, else above, else on the side with more room with its own scroll; aligned with the trigger's left, else its
 // right; at least 16 px inside every edge of the window and 8 px below the masthead where the masthead stands over the
 // page, 8 px from its trigger.
@@ -59,25 +59,4 @@ export function roomOf(anchor: Element): Room {
   if (anchor.closest("dialog")) return { width, height };
   const mast = document.querySelector(".mast")?.getBoundingClientRect();
   return { width, height, top: mast && mast.bottom > 0 ? mast.bottom + GAP : EDGE };
-}
-
-/** The room a Key needs beside its drawing (its card's least width), and the gap between them. */
-export const BESIDE_ROOM = 360;
-const BESIDE_GAP = 24;
-
-/** Where a figure's Key stands: beside its drawing (`drawing`'s box, in the window's coordinates) where the window
- *  has `BESIDE_ROOM` px free at its right (else its left), the card's left and width; null where neither side has the
- *  room (the Key then flows under the signature line). */
-export function besideOf(
-  drawing: { left: number; right: number },
-  windowWidth: number,
-): { left: number; width: number } | null {
-  const right = windowWidth - EDGE - (drawing.right + BESIDE_GAP);
-  if (right >= BESIDE_ROOM) return { left: drawing.right + BESIDE_GAP, width: Math.min(420, right) };
-  const left = drawing.left - BESIDE_GAP - EDGE;
-  if (left >= BESIDE_ROOM) {
-    const width = Math.min(420, left);
-    return { left: drawing.left - BESIDE_GAP - width, width };
-  }
-  return null;
 }

@@ -6,9 +6,8 @@
 // scan that finds rules no code names.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Toggletip } from "../src/components/Toggletip";
+import { Menu as ActionMenu } from "../src/components/v2/Menu";
 import { Expandable } from "../src/components/v2/Expandable";
-import { HoverCard } from "../src/components/v2/HoverCard";
 import { addressedScroll } from "../src/components/v2/overflow";
 import { placeCard } from "../src/components/v2/placeCard";
 import { Segmented } from "../src/components/v2/Segmented";
@@ -81,12 +80,12 @@ describe("a tab's count", () => {
   });
 });
 
-describe("a toggletip that closes while it holds the focus", () => {
+describe("a menu that closes while it holds the focus", () => {
   function Menu() {
     return (
-      <Toggletip hover={false} label="ENSG1: what to do with it" tip={<a href="/convert">Open it in Convert</a>}>
-        ENSG1
-      </Toggletip>
+      <ActionMenu label="ENSG1: what to do with it" trigger="ENSG1">
+        <a href="/convert">Open it in Convert</a>
+      </ActionMenu>
     );
   }
   it("gives the focus back to its term on Escape", () => {
@@ -138,43 +137,6 @@ describe("an expandable row", () => {
     });
     expect(screen.queryByText("the body")).toBeNull();
     vi.useRealTimers();
-  });
-});
-
-describe("a hover card opened by the focus", () => {
-  it("is read, not entered: Tab goes on; Enter on its trigger moves the focus into it and keeps it open", async () => {
-    // The keyboard's focus (`:focus-visible`) opens a hover card; jsdom matches every element to it.
-    const matches = Object.getOwnPropertyDescriptor(Element.prototype, "matches")?.value as (
-      this: Element,
-      selector: string,
-    ) => boolean;
-    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
-      return selector === ":focus-visible" ? true : matches.call(this, selector);
-    });
-    vi.useFakeTimers();
-    render(
-      <HoverCard trigger="(i)" label="About this case">
-        <a href="/docs">The documentation</a>
-      </HoverCard>,
-    );
-    const trigger = screen.getByRole("button", { name: "About this case" });
-    act(() => {
-      trigger.focus();
-    });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10);
-    });
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    // Tab is not held: the browser moves on past the card.
-    const tab = fireEvent.keyDown(trigger, { key: "Tab" });
-    expect(tab).toBe(true);
-    expect(document.activeElement).toBe(trigger);
-    // Enter (a click of detail 0) enters the card and keeps it open.
-    fireEvent.click(trigger, { detail: 0 });
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement?.textContent).toBe("The documentation");
-    vi.useRealTimers();
-    vi.restoreAllMocks();
   });
 });
 

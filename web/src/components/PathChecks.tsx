@@ -43,7 +43,7 @@ function ThroughList({ bridge, model }: { bridge: Bridge; model: PathModel }) {
         })}
       </ul>
       {rest > 0 || all ? (
-        <Button variant="quiet" className="bridge-through__more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+        <Button className="bridge-through__more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
           {all ? "Fewer" : `and ${rest} more`}
         </Button>
       ) : null}
@@ -119,7 +119,7 @@ function BridgeTable({
       </TableFrame>
       {bridges.length > BRIDGES_SHOWN ? (
         <p className="bridges__more">
-          <Button variant="quiet" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          <Button aria-expanded={all} onClick={() => setAll((v) => !v)}>
             {all ? `Show the first ${BRIDGES_SHOWN}` : `Show all ${groupedInteger(bridges.length)}`}
           </Button>
         </p>
@@ -170,7 +170,7 @@ export function BridgesConsidered({ path, model, id }: { path: ExplainedPath; mo
             {byPlace.size ? (
               <span className="muted"> ({[...byPlace].map(([places, n]) => `${n} ${spaced(places)}`).join(", ")})</span>
             ) : null}{" "}
-            <Button variant="quiet" aria-expanded={refusedOpen} onClick={() => setRefusedOpen((v) => !v)}>
+            <Button aria-expanded={refusedOpen} onClick={() => setRefusedOpen((v) => !v)}>
               {refusedOpen ? "Hide the refused" : `Show the ${refused.length} refused`}
             </Button>
           </p>

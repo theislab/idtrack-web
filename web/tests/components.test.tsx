@@ -139,10 +139,11 @@ describe("ResultView", () => {
     expect(document.querySelector(".answer__targets")).toBeNull();
     // One statement: the idtrack reason text is not repeated as a sentence; its code is there, its meaning on focus.
     expect(document.body.textContent).not.toContain(vocabulary.reasons.get("no_id_in_final_database") ?? "-");
-    const term = document.querySelector<HTMLButtonElement>(".answer__codes .term button");
+    // A hint: its meaning shows on the keyboard's focus (or pointing), never on a press alone.
+    const term = document.querySelector<HTMLElement>(".answer__codes .hint__term");
     expect(term?.textContent).toBe("no id in final database");
-    if (term) fireEvent.click(term);
-    expect(document.querySelector(".answer__codes .term")?.textContent).toContain(
+    if (term) fireEvent.focus(term);
+    expect(document.querySelector(".hint-note")?.textContent).toContain(
       prose(vocabulary.reasons.get("no_id_in_final_database") ?? "-").replace(/`/g, ""),
     );
   });
@@ -164,10 +165,10 @@ describe("ResultView", () => {
     expect(result.decided_by).toBe("annotation");
     openTab(/^Decision/);
     // The criterion's meaning and how it ranks are a press away, on the criterion named in the decision's sentence.
-    const key = document.querySelector<HTMLElement>(".decision__key .toggletip__term");
+    const key = document.querySelector<HTMLElement>(".decision__key.hint__term, .decision__key .hint__term");
     expect(key?.textContent).toBe("annotation");
-    if (key) fireEvent.click(key);
-    const decision = document.querySelector(".decision")?.textContent ?? "";
+    if (key) fireEvent.focus(key);
+    const decision = `${document.querySelector(".decision")?.textContent ?? ""} ${document.querySelector(".hint-note")?.textContent ?? ""}`;
     const meaning = vocabulary.criteria.find((c) => c.code === "annotation")?.meaning ?? "-";
     expect(decision).toContain(prose(meaning).replace(/`/g, ""));
     const runnerUp = result.candidates.find((c) => !c.best)?.annotation;
