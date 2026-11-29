@@ -89,7 +89,11 @@ export function Field({ label, hint, error, children, className = "" }: FieldPro
         <label className="field__label" htmlFor={id}>
           {label}
         </label>
-        {hint && hintId ? <Hint descriptionId={hintId}>{hint}</Hint> : null}
+        {hint && hintId ? (
+          <Hint descriptionId={hintId} label={label}>
+            {hint}
+          </Hint>
+        ) : null}
       </span>
       {children({ id, describedBy })}
       {error ? (
@@ -158,7 +162,11 @@ export function Switch({
           </span>
           {label}
         </label>
-        {hint ? <Hint descriptionId={`${id}-hint`}>{hint}</Hint> : null}
+        {hint ? (
+          <Hint descriptionId={`${id}-hint`} label={label}>
+            {hint}
+          </Hint>
+        ) : null}
       </span>
     </div>
   );
@@ -231,7 +239,7 @@ export function CopyButton({
         </span>
         <span className="copy__face copy__face--over" data-shown={state === "copied"}>
           <svg viewBox="0 0 16 16" width="12" height="12" focusable="false">
-            <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
           {label.length >= "Copied".length + 2 ? "Copied" : null}
         </span>

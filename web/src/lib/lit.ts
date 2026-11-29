@@ -2,7 +2,7 @@
 // identifier lights it wherever it is drawn on the page (a lane, the gutter's name, the verdict's query or answer),
 // one id at a time. Ids are compared by their stable id (an Ensembl id without its version), so a lane lights the
 // versions it holds. A mark subscribes by its id (`useLit`) and carries `data-lit` while lit (`litProps`); pointing
-// away clears the light within 120 ms, at once on the next id pointed at.
+// away clears the light 80 ms later (`UNLIT_MS`), at once on the next id pointed at.
 import { useSyncExternalStore } from "react";
 import { stableId } from "./pathReading";
 

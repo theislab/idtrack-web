@@ -135,7 +135,7 @@
 /* Labels of values in sentence case, in the text's face (monospace is for data). */
 .answer__label {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
 }
@@ -238,7 +238,7 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   min-width: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-regular);
   letter-spacing: normal;
   line-height: var(--leading-tight);
@@ -256,7 +256,7 @@
 @media (min-width: 900px) {
   .answer__query-id,
   .answer__query-probe-text {
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
   }
 }
 
@@ -368,7 +368,7 @@
 
 .answer__headline {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-medium);
   line-height: 1.25;
   letter-spacing: -0.012em;
@@ -381,7 +381,7 @@
 
 .answer__reached-label {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
 }
@@ -454,7 +454,7 @@
 
 .answer__actions .button {
   min-height: 30px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   border-color: var(--line);
 }
 
@@ -482,7 +482,7 @@
 .answer__facts dt {
   align-self: end;
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
 }
@@ -552,7 +552,7 @@ a.anatomy__link:hover {
 
 .anatomy__name {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
   margin-bottom: 2px;
@@ -590,7 +590,7 @@ a.anatomy__link:hover {
 
 .anatomy__line--quiet {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .anatomy__strip {
@@ -635,7 +635,7 @@ a.anatomy__link:hover {
 
 .anatomy__status {
   margin-top: 2px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-strong);
   color: var(--ink-2);
 }
@@ -803,7 +803,7 @@ a.anatomy__link:hover .anatomy__go {
   margin: var(--space-1) 0 0;
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--line);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -912,7 +912,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .pv-axis .pv-axis__title {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: var(--weight-medium);
   fill: var(--ink-2);
   letter-spacing: 0.01em;
@@ -974,25 +974,10 @@ a.anatomy__link:hover .anatomy__go {
   fill: transparent;
 }
 
-.pv-step--history {
-  --step: var(--hue-history);
-}
-
-.pv-step--event {
-  --step: var(--hue-event);
-}
-
-.pv-step--external {
-  --step: var(--hue-external);
-}
-
-.pv-step--ink {
-  --step: var(--ink-2);
-}
-
+/* A step's joining line is ink at the path's weight (3 px on the path, 1 px on a relative); hue lives at its knot. */
 .pv-step .pv-line,
 .pv-line.pv-step {
-  stroke: var(--step);
+  stroke: var(--ink-1);
 }
 
 .pv-step--external .pv-line,
@@ -1007,8 +992,8 @@ a.anatomy__link:hover .anatomy__go {
 
 .pv-weak .pv-line,
 .pv-line.pv-weak {
-  stroke-width: var(--thread-2);
-  opacity: 0.5;
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-1);
 }
 
 .pv-weak .fig-glyph,
@@ -1021,8 +1006,7 @@ a.anatomy__link:hover .anatomy__go {
    candidates' genes, thin but legible. */
 .pv-event.pv-weak .pv-line,
 .pv-line.pv-event.pv-weak {
-  stroke-width: var(--thread-2);
-  opacity: 1;
+  stroke: var(--ink-2);
 }
 
 .pv-event.pv-weak .fig-glyph {
@@ -1152,21 +1136,21 @@ a.anatomy__link:hover .anatomy__go {
 
 .pv-tip__facts dt {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   padding-top: 1px;
 }
 
 .pv-tip__facts dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   overflow-wrap: anywhere;
 }
 
 .pv-tip__hint {
   margin-top: var(--space-2);
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .pv__more,
@@ -1176,7 +1160,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .fig-swatch .pv-line {
-  stroke: var(--step);
+  stroke: var(--ink-1);
   stroke-width: var(--thread-3);
   stroke-dasharray: 5 3;
 }
@@ -1206,7 +1190,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .reading__note {
   grid-column: 1 / -1;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .reading__title {
@@ -1230,7 +1214,7 @@ a.anatomy__link:hover .anatomy__go {
 .reading__key {
   max-width: var(--measure-caption);
   margin-top: var(--space-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .steps {
@@ -1272,13 +1256,13 @@ a.anatomy__link:hover .anatomy__go {
   width: 2.5em;
   text-align: right;
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .steps__when {
   white-space: nowrap;
   color: var(--ink-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   border-left: 3px solid var(--step);
 }
 
@@ -1319,7 +1303,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .steps__what {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -1347,14 +1331,14 @@ a.anatomy__link:hover .anatomy__go {
 .steps__walk {
   display: inline-block;
   margin-left: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-1);
 }
 
 .steps__score {
   white-space: nowrap;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -1404,7 +1388,7 @@ a.anatomy__link:hover .anatomy__go {
 .steps__peers-toggle.button--quiet {
   min-height: 24px;
   padding: 0 var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   margin-left: var(--space-1);
 }
 
@@ -1415,7 +1399,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .steps__facts {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -1529,7 +1513,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .decision__fallback {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
   max-width: 100ch;
 }
@@ -1540,9 +1524,9 @@ a.anatomy__link:hover .anatomy__go {
   display: grid;
   gap: var(--space-2);
   max-width: var(--measure-caption);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
-  animation: v2-rise var(--dur-3) var(--ease-out);
+  animation: arrive var(--dur-2) var(--ease-out);
 }
 
 .decision__meanings p {
@@ -1566,10 +1550,10 @@ a.anatomy__link:hover .anatomy__go {
 
 .compare__toggle.button--quiet {
   min-height: 32px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
-  text-underline-offset: 0.2em;
+  text-underline-offset: 3px;
   padding: 0 var(--space-1);
 }
 
@@ -1583,7 +1567,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .compare thead th {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
   background: var(--surface-sunk);
@@ -1593,7 +1577,7 @@ a.anatomy__link:hover .anatomy__go {
 .compare thead th .mono {
   text-transform: none;
   letter-spacing: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-size-adjust: none;
   color: var(--ink-1);
 }
@@ -1611,7 +1595,7 @@ a.anatomy__link:hover .anatomy__go {
 .compare__n {
   width: 2.5em;
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-size-adjust: none;
   text-align: right;
 }
@@ -1630,7 +1614,7 @@ a.anatomy__link:hover .anatomy__go {
   display: block;
   white-space: normal;
   font-weight: var(--weight-regular);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
   max-width: 56ch;
   margin-top: 2px;
@@ -1638,7 +1622,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .compare__state {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .compare__row--decides > * {
@@ -1677,7 +1661,7 @@ a.anatomy__link:hover .anatomy__go {
   border: 0;
   background: none;
   font: inherit;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   text-align: left;
   color: var(--ink-3);
   cursor: pointer;
@@ -1692,7 +1676,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .compare__run.is-open > .compare__row {
-  animation: v2-rise var(--dur-3) var(--ease-out);
+  animation: arrive var(--dur-2) var(--ease-out);
 }
 
 .compare__row--after .mono {
@@ -1728,7 +1712,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .table--candidates .mono {
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-size-adjust: none;
 }
 
@@ -1771,7 +1755,7 @@ a.anatomy__link:hover .anatomy__go {
 .cand__through {
   min-width: 120px;
   max-width: 240px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -1794,7 +1778,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .cand__toggle.button--quiet {
   min-height: 26px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   padding: 0 var(--space-2);
   border-color: var(--line);
 }
@@ -1811,7 +1795,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .record__head {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
   margin-bottom: var(--space-2);
@@ -1835,7 +1819,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .record__item dt {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1848,7 +1832,7 @@ a.anatomy__link:hover .anatomy__go {
 .record__item dd.mono {
   white-space: normal;
   overflow-wrap: anywhere;
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-size-adjust: none;
 }
 
@@ -1858,7 +1842,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .record__n {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-size-adjust: none;
   color: var(--ink-3);
   margin-right: 2px;
@@ -1895,7 +1879,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .bridge-verdict {
   font-weight: var(--weight-strong);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   padding: 1px 8px;
   border-radius: 999px;
 }
@@ -1923,7 +1907,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .raw__link {
   margin-right: auto;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-size-adjust: none;
   overflow-wrap: anywhere;
   color: var(--ink-2);
@@ -2043,7 +2027,7 @@ a.anatomy__link:hover .anatomy__go {
     content: attr(data-label);
     display: block;
     font-family: var(--font-sans);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     color: var(--ink-3);
   }
@@ -2165,7 +2149,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .pv-stubs path {
   fill: none;
-  stroke: var(--hue-event);
+  stroke: var(--thread-context);
   stroke-width: var(--thread-2);
   stroke-linecap: round;
   pointer-events: none;
@@ -2173,8 +2157,8 @@ a.anatomy__link:hover .anatomy__go {
 
 .pv-stubs__count {
   font-family: var(--font-mono);
-  font-size: 10px;
-  fill: var(--hue-event);
+  font-size: var(--text-2xs);
+  fill: var(--ink-3);
   paint-order: stroke;
   stroke: var(--fig-ground, var(--surface));
   stroke-width: 3px;
@@ -2218,7 +2202,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .pv-relatives__count {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   fill: var(--ink-3);
   paint-order: stroke;
   stroke: var(--fig-ground, var(--surface));
@@ -2238,12 +2222,13 @@ a.anatomy__link:hover .anatomy__go {
   text-decoration: underline solid var(--accent);
 }
 
-/* The assembly bands lie at 60 % of their tint under the path: the paper leads, the threads are the drawing. */
-.pv-svg .fig-band--b {
-  opacity: 0.6;
-}
-
 @media (forced-colors: active) {
+  .pv-line {
+    stroke: CanvasText;
+  }
+
+  .pv-weak .pv-line,
+  .pv-line.pv-weak,
   .pv-relative__thread,
   .pv-relatives__tuft path {
     stroke: GrayText;
@@ -2333,7 +2318,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .idmenu__note {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-regular);
   color: var(--ink-3);
 }
@@ -2378,7 +2363,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .pager__where {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -2459,7 +2444,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .crossing__kind {
   grid-column: 2;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -2498,7 +2483,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .crossing__words {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -2639,7 +2624,7 @@ a.anatomy__link:hover .anatomy__go {
 
 .pv-key__lead {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -2724,7 +2709,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 .places-fig__versions {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   fill: var(--ink-3);
 }
 
@@ -2748,7 +2733,7 @@ a.anatomy__link:hover .anatomy__go {
 .bridges__more .button {
   min-height: 24px;
   padding: 0 var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .bridges__summary {
@@ -2785,7 +2770,7 @@ a.anatomy__link:hover .anatomy__go {
 }
 
 th.cand__path {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
 }
@@ -2933,7 +2918,7 @@ th.cand__path {
   display: block;
   margin-top: var(--space-1);
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* The candidates' head and the best answer's row are each one band (on the row, not on every cell). */

@@ -128,10 +128,8 @@
   border-radius: var(--radius-pill);
   font-size: var(--text-md);
   text-decoration: none;
-  box-shadow: var(--elev-1);
   transition:
     transform var(--dur-1) var(--ease-out),
-    box-shadow var(--dur-2) var(--ease-out),
     background var(--dur-1);
 }
 
@@ -144,14 +142,14 @@
   color: var(--ink-1);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
-  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
   transition: text-decoration-color var(--dur-1);
 }
 
 @media (hover: hover) {
   .hero2__primary:hover {
     transform: translateY(-1px);
-    box-shadow: var(--elev-2);
   }
 
   .hero2__secondary:hover {
@@ -171,7 +169,7 @@
   background: var(--surface);
   box-shadow: var(--elev-2);
   transform: translate(16px, -120%);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
   white-space: nowrap;
   pointer-events: none;
@@ -242,7 +240,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-4);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -364,7 +362,7 @@
   transform: translateX(-50%);
   width: min(100%, var(--content));
   padding: 0 var(--space-5);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 @media (max-width: 899px) {

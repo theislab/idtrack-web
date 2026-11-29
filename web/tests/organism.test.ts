@@ -21,7 +21,6 @@ import {
 import { organismNamed } from "../src/lib/explore/organismAddress";
 import { matrixPlaceholder, readMatrix } from "../src/lib/explore/databaseMatrix";
 import { countDecades } from "../src/lib/explore/countAxis";
-import { bestSteps } from "../src/lib/home/caseKinds";
 import { groupedInteger } from "../src/lib/numbers";
 import {
   completePart,
@@ -32,6 +31,7 @@ import {
   sourcesOf,
 } from "../scripts/idtrack-docs.ts";
 import { conversions, description, fixture } from "./fixtures";
+import { journeySteps } from "../src/lib/path/steps";
 
 describe("database names, for one organism", () => {
   it("call only the organism's own first symbol database its name authority", () => {
@@ -206,7 +206,7 @@ describe("Ensembl's id history, read for a person", () => {
 
   it("places each case at the release of the step that makes it its kind, and finds the cases through a release", () => {
     const split = conversions().find((c) =>
-      bestSteps(c.result).some((s) => s.reason === "split" || s.reason === "split_and_merge"),
+      journeySteps(c.result).some((s) => s.reason === "split" || s.reason === "split_and_merge"),
     );
     expect(split).toBeDefined();
     if (!split) return;

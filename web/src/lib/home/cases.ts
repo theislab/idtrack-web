@@ -8,6 +8,7 @@ import { databaseLabel } from "../databases";
 import { crossesAssembly } from "../path/assembly";
 import { journeySteps, stableId } from "../path/steps";
 import { otherMeaningGenes, type CaseKind } from "./caseKinds";
+import { plural } from "../numbers";
 
 /** A conversion as the page's address writes it (`/convert?organism=&id=&from=&to=&db=`). */
 export interface CaseQuery {
@@ -109,7 +110,6 @@ export const KIND_TEXT: Record<CaseKind, KindText> = {
   },
 };
 
-const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 const isHistory = (s: PathStep) => s.kind === "history" || s.kind === "self_loop";
 /** A history step's releases in Ensembl's direction ("64→65"). */
 const releasesOf = (s: PathStep) => `${s.old_release ?? "—"}→${s.new_release ?? "—"}`;
@@ -127,13 +127,13 @@ export function caseLine(kind: CaseKind, result: ConversionResult, assemblyName:
   switch (kind) {
     case "lineage": {
       const ids = new Set(history.flatMap((s) => [s.source, s.target]).flatMap((id) => (id ? [stableId(id)] : [])));
-      return `${count(history.length, "step")} through ${count(ids.size, "stable id")}, on every assembly.`;
+      return `${plural(history.length, "step")} through ${plural(ids.size, "stable id")}, on every assembly.`;
     }
     case "new_version": {
       const versions = history.filter((s) => s.reason === "new_version");
       const releases = versions.flatMap((s) => [s.old_release, s.new_release]).filter((r): r is number => r !== null);
       const span = releases.length ? `, releases ${Math.min(...releases)}–${Math.max(...releases)}` : "";
-      return `${count(versions.length, "new version")}${span}.`;
+      return `${plural(versions.length, "new version")}${span}.`;
     }
     case "replaced": {
       const step = history.find((s) => s.reason === "replaced");
@@ -150,7 +150,7 @@ export function caseLine(kind: CaseKind, result: ConversionResult, assemblyName:
     case "handoff": {
       const across = history.filter(crossesAssembly);
       const names = [...new Set(across.map((s) => `${assemblyName(s.old_assembly)} → ${assemblyName(s.assembly)}`))];
-      return `${count(across.length, "step")} across assemblies: ${names.join(", ")}.`;
+      return `${plural(across.length, "step")} across assemblies: ${names.join(", ")}.`;
     }
     case "bridge": {
       const near = steps.find((s) => s.kind === "bridge_near");
@@ -166,9 +166,9 @@ export function caseLine(kind: CaseKind, result: ConversionResult, assemblyName:
       return `${database} at ${result.to_release}: ${targets.slice(0, 2).join(", ")}${more}.`;
     }
     case "tie":
-      return `${count(new Set(best.map((c) => stableId(c.gene))).size, "gene")} tie; IDTrack picks none.`;
+      return `${plural(new Set(best.map((c) => stableId(c.gene))).size, "gene")} tie; IDTrack picks none.`;
     case "other_release":
-      return `It names ${count(otherMeaningGenes(result).length, "other gene")} at other releases.`;
+      return `It names ${plural(otherMeaningGenes(result).length, "other gene")} at other releases.`;
     case "retired":
       return `No gene answers it at ${result.to_release}.`;
     case "refused":

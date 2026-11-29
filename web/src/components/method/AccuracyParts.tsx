@@ -26,6 +26,7 @@ import { Expandable } from "../v2/Expandable";
 import { HoverCard } from "../v2/HoverCard";
 import { HistoryGlyph } from "./HistoryMark";
 import { WrongMark } from "./WrongAxis";
+import { InfoMark } from "../v2/InfoMark";
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -111,13 +112,7 @@ export function FamilyName({ family }: { family: Family }) {
         className="accuracy__about"
         triggerClassName="accuracy__about-button"
         label={`What ${family.title} is judged against`}
-        trigger={
-          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
-            <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.3" />
-            <path d="M8 7.2v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            <circle cx="8" cy="4.9" r="0.9" fill="currentColor" />
-          </svg>
-        }
+        trigger={<InfoMark />}
       >
         <span className="accuracy__measures">
           <span className="accuracy__card-line accuracy__card-lead">

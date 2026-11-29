@@ -5,7 +5,7 @@
 //   least `MIN_WIDTH` releases (and kept inside the graph's releases), so that a path of a few releases is drawn at a
 //   scale where it can be read.
 import type { ConversionResult } from "../../api/types";
-import { bestSteps } from "../home/caseKinds";
+import { journeySteps } from "../path/steps";
 
 const MIN_WIDTH = 14;
 const MARGIN = 2;
@@ -30,7 +30,7 @@ export function windowOf(span: readonly [number, number], releases: readonly num
  *  it reached (through the gene's translation and transcript where the id is attached to one) to the gene it enters,
  *  as the two genes the bridge joins and the id it passes through (`path.bridges` names a bridge by its two genes). */
 export function pathBridges(result: ConversionResult): { source: string; target: string; through: string }[] {
-  const steps = bestSteps(result);
+  const steps = journeySteps(result);
   return steps.flatMap((near, i) => {
     if (near.kind !== "bridge_near" || near.source === null) return [];
     let end = near.target;

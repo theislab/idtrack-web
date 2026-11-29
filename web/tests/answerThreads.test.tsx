@@ -15,11 +15,17 @@ import { databaseLabel } from "../src/lib/databases";
 import { buildModel, ensemblPair } from "../src/lib/pathModel";
 import { stableId } from "../src/lib/pathReading";
 import { eventSteps, familyIds, relativesOf, runsText } from "../src/lib/pathRelatives";
-import { briefPieces, settingText } from "../src/lib/settingWords";
+import { briefPieces, settingPieces, type SettingFacts } from "../src/lib/settingWords";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { resetAddress } from "./disclose";
 import { description, fixture, recorded, vocabularyResponse } from "./fixtures";
+
+/** The settings line as plain text, as the pages draw its pieces (one piece after another, " · " between). */
+const plainSetting = (facts: SettingFacts, brief = false) =>
+  settingPieces(facts, brief)
+    .map((piece) => piece.map((p) => p.text).join(""))
+    .join(" · ");
 
 const vocabulary = readVocabulary(vocabularyResponse());
 const answer = (organism: string, name: string) => JSON.parse(fixture(organism, name).raw) as ConversionResult;
@@ -157,7 +163,7 @@ describe("the verdict's words", () => {
     );
     expect(brief({ ...facts, paths: "none" as never })).toBe("to release 115 · Ensembl gene · no path");
     // The whole line (A list's) is unchanged.
-    expect(settingText({ ...facts, many: true })).toBe(
+    expect(plainSetting({ ...facts, many: true })).toBe(
       "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed",
     );
   });

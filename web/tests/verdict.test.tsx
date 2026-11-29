@@ -16,10 +16,9 @@ import { meaningAdds, standingClaim, verdictOrder } from "../src/lib/evidenceWor
 import docs from "../src/generated/idtrack_docs.json";
 import { outcomeWords, referenceRis, referenceText } from "../src/lib/answerProvenance";
 import { evidenceOf } from "../src/lib/evidence";
-import { bestSteps } from "../src/lib/home/caseKinds";
 import { answerFacts, examplesOf, placeholderOf, plainClause } from "../src/lib/home/examples";
 import { sketchOf } from "../src/lib/path/sketch";
-import { convolution } from "../src/lib/path/steps";
+import { convolution, journeySteps } from "../src/lib/path/steps";
 import { HORIZONTAL_METRICS, layoutPath } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
 import { readVocabulary } from "../src/lib/vocabulary";
@@ -338,7 +337,7 @@ describe("the examples of Convert", () => {
     expect(texts("convert_showcase_tie")).toEqual(["walked backward", "across three assemblies", "a tie of 3 genes"]);
     // The bridge's meaning names the identifier the path crosses through, as the path names it.
     const merge = load("convert_showcase_merge");
-    const through = bestSteps(merge).find((s) => s.kind === "bridge_near")?.target;
+    const through = journeySteps(merge).find((s) => s.kind === "bridge_near")?.target;
     expect(through).toBeTruthy();
     expect(answerFacts(merge).find((f) => f.text === "through a bridge")?.meaning).toContain(`(${through ?? ""})`);
   });
@@ -346,7 +345,7 @@ describe("the examples of Convert", () => {
   it("say what each path holds in one plain clause, counted from its steps, with no term of the method", () => {
     const merge = load("convert_showcase_merge");
     const sketch = sketchOf(merge);
-    const steps = bestSteps(merge).filter((s) => s.kind === "history");
+    const steps = journeySteps(merge).filter((s) => s.kind === "history");
     const splits = steps.filter((s) => s.splits > 0).length;
     const merges = steps.filter((s) => s.merges > 0).length;
     const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];

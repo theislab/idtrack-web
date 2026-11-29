@@ -12,7 +12,7 @@ import { MethodStages } from "../src/components/method/MethodFigure";
 import { readMatrix } from "../src/lib/explore/databaseMatrix";
 import { runs } from "../src/lib/explore/runs";
 import { releaseScale, shortNames } from "../src/components/figure/releases";
-import { bestSteps, CASE_KINDS, holdsKind, isRenamedAnswer } from "../src/lib/home/caseKinds";
+import { CASE_KINDS, holdsKind, isRenamedAnswer } from "../src/lib/home/caseKinds";
 import { crossesAssembly } from "../src/lib/path/assembly";
 import { caseLine, KIND_TEXT } from "../src/lib/home/cases";
 import { facts } from "../src/lib/explore/facts";
@@ -34,7 +34,7 @@ import {
 } from "../src/lib/home/journeys";
 import { clearEnds } from "../src/lib/home/rowMarks";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
-import { convolution } from "../src/lib/path/steps";
+import { convolution, journeySteps } from "../src/lib/path/steps";
 import {
   apportion,
   chooseJourneys,
@@ -66,7 +66,7 @@ describe("the figure of one answer", () => {
     for (const result of withPath) {
       const model = figureModel(result);
       if (!model || result.from_release === null) continue;
-      const steps = bestSteps(result);
+      const steps = journeySteps(result);
       expect(model.steps.map((s) => s.step)).toEqual(steps);
       expect(model.steps.map((s) => s.number)).toEqual(steps.map((_, i) => i + 1));
       for (const s of model.steps) {
@@ -124,7 +124,7 @@ describe("the journeys", () => {
     for (const result of withPath) {
       const model = journeyModel(result);
       if (!model || result.from_release === null) continue;
-      expect(model.marks.map((m) => m.step)).toEqual(bestSteps(result));
+      expect(model.marks.map((m) => m.step)).toEqual(journeySteps(result));
       for (const c of model.crossings) for (const d of c.databases) expect(isEnsembl(d)).toBe(false);
       const read = model.crossings.find((c) => c.role === "read");
       expect(read?.databases ?? []).toEqual(result.from_databases.filter((d) => !isEnsembl(d)));
@@ -442,9 +442,9 @@ describe("the kinds of the cases", () => {
   it("are read from the answer's own fields", () => {
     for (const result of answers) {
       expect(holdsKind("tie", result)).toBe(result.status === "tie" && result.tie);
-      const reasons = new Set(bestSteps(result).map((s) => s.reason));
+      const reasons = new Set(journeySteps(result).map((s) => s.reason));
       expect(holdsKind("merge", result)).toBe(reasons.has("merge") && result.candidates.some((c) => c.best));
-      expect(holdsKind("handoff", result)).toBe(bestSteps(result).some(crossesAssembly));
+      expect(holdsKind("handoff", result)).toBe(journeySteps(result).some(crossesAssembly));
       expect(holdsKind("bridge", result)).toBe(reasons.has("bridge_near") && reasons.has("bridge_far"));
       expect(holdsKind("renamed", result)).toBe(reasons.has("final") && isRenamedAnswer(result));
       expect(holdsKind("retired", result)).toBe(

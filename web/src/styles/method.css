@@ -506,7 +506,7 @@
 }
 
 .method-terms--full dt code {
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   overflow-wrap: anywhere;
 }
 
@@ -551,7 +551,7 @@
 }
 
 .method-kind__figure figcaption {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .method-kind p {
@@ -628,12 +628,12 @@
 }
 
 .method-criteria__fields {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
 .method-source {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -680,7 +680,7 @@
 }
 
 .read-fig__label {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -695,7 +695,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -720,7 +720,7 @@
   gap: var(--space-2);
   margin: 0;
   width: min(380px, calc(100vw - 48px));
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -779,7 +779,7 @@
 
 .read-fig__state {
   position: relative;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .read-fig__step--matched {
@@ -830,7 +830,7 @@
 }
 
 .read-fig__out dt {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -852,7 +852,7 @@
 .defined__card {
   display: grid;
   gap: var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -901,11 +901,11 @@
 }
 
 .bridge-checks__verdict {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .bridge-checks__places {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -942,7 +942,7 @@
    answer's filled, the runner-up's open), a faint dashed line below, where nothing is compared. */
 .rank-fig__reached {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1008,7 +1008,7 @@
 
 .rank-fig__group th {
   padding-block: var(--space-3) var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
 }
@@ -1018,7 +1018,7 @@
 }
 
 .rank-fig__state {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -1129,7 +1129,7 @@
 
 .answer-fig__edge {
   fill: none;
-  stroke: var(--hue-external);
+  stroke: var(--ink-1);
   stroke-width: var(--thread-1);
   stroke-dasharray: 4 3;
 }
@@ -1195,7 +1195,7 @@
 }
 
 .limitations-list__link {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .method-using__sources {
@@ -1263,7 +1263,7 @@
   align-items: center;
   gap: 2px;
   margin-right: var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
@@ -1351,7 +1351,7 @@
 
   .rank-fig__table .rank-fig__value {
     grid-column: 2 / -1;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
 
   .rank-fig__table .rank-fig__value::before {
@@ -1383,7 +1383,7 @@
 
 .cell-digest__whole {
   display: block;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
@@ -1433,7 +1433,7 @@
 .figure-key__body {
   display: grid;
   gap: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-2);
 }

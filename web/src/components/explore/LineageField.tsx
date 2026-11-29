@@ -32,7 +32,7 @@ import { href, navigate, useViewName } from "../../lib/router";
 import { readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../hero/canvas";
 import { createField, fanSampling, fieldAt, placeOf, sampledGaps, type Field, type FieldFrame } from "../hero/field";
 import { sampledWords } from "../../lib/hero/words";
-import { textWidth } from "../figure/labels";
+import { FIG_TEXT, textWidth } from "../figure/labels";
 import { assemblyBands } from "../figure/releases";
 import { ErrorPanel } from "../ErrorPanel";
 import { CaptionMore } from "../v2/CaptionMore";
@@ -714,7 +714,7 @@ function FieldAxis({
   const ends: number[] = [];
   const rows = bands.map((band) => {
     const x = xOf(band.first);
-    const w = textWidth(`${band.first} ${band.name}`, 12, "sans") + 14;
+    const w = textWidth(`${band.first} ${band.name}`, FIG_TEXT, "sans") + 14;
     const row = ends.findIndex((end) => x > end + 4);
     const r = row < 0 ? Math.min(1, ends.length) : row;
     ends[r] = x + w;

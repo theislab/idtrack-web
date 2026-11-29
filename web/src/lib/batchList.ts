@@ -17,11 +17,6 @@ export function normalizeLines(text: string): string {
   return text.split(LINE_ENDS).join("\n");
 }
 
-/** One identifier per line; a line of a table gives the cell of its first column. Empty lines are skipped. */
-export function parseList(text: string): string[] {
-  return parseTable(text).identifiers;
-}
-
 /** The separators of a table's cells, in the order in which one is chosen for a text. */
 const SEPARATORS = ["\t", ",", ";"] as const;
 export type Separator = (typeof SEPARATORS)[number];

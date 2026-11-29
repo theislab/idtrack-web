@@ -1,5 +1,7 @@
 // A value converted for reading (bytes to GiB, a share to a percentage) with the exact value it came from: shown on
-// hover and focus, kept open by a press (a toggletip), and the value's accessible description.
+// hover and focus, kept open by a press (a toggletip), and the value's accessible description. The tip stands beside
+// the button, not inside it, so the button's name is the reading alone and the exact value is read once, as its
+// description.
 import { useEffect, useId, useRef, useState } from "react";
 import type { Reading } from "../lib/load";
 
@@ -17,29 +19,31 @@ export function Exact({ reading, className = "" }: { reading: Reading; className
     return () => element?.removeEventListener("exact-dismiss", unpin);
   }, []);
   return (
-    <button
-      ref={button}
-      type="button"
-      className={`exact ${pinned ? "exact--pinned" : ""} ${className}`}
-      aria-describedby={id}
-      onClick={() => {
-        setPinned((p) => !p);
-      }}
-      onBlur={() => {
-        setPinned(false);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && pinned) {
-          event.stopPropagation();
-          event.preventDefault();
+    <span className="exact-wrap">
+      <button
+        ref={button}
+        type="button"
+        className={`exact ${pinned ? "exact--pinned" : ""} ${className}`}
+        aria-describedby={id}
+        onClick={() => {
+          setPinned((p) => !p);
+        }}
+        onBlur={() => {
           setPinned(false);
-        }
-      }}
-    >
-      <span className="mono">{reading.text}</span>
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && pinned) {
+            event.stopPropagation();
+            event.preventDefault();
+            setPinned(false);
+          }
+        }}
+      >
+        <span className="mono">{reading.text}</span>
+      </button>
       <span role="tooltip" id={id} className="exact__tip">
         {reading.exact}
       </span>
-    </button>
+    </span>
   );
 }

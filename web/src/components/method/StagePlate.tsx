@@ -23,7 +23,7 @@ import { Pen } from "../figure/Pen";
 import { assemblyBands } from "../figure/releases";
 import { useRoving } from "../figure/roving";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
-import { penRole, type PenRole } from "../figure/usePen";
+import { penRole, type PenRole } from "../figure/penRole";
 
 const at = (act: Stage) => ACTS.indexOf(act);
 
@@ -310,7 +310,6 @@ export function StageDrawing({ result, graph, geometry, act, drawing, svgRef, su
             top={g.bandsTop}
             bottom={g.height}
             labelY={13}
-            outerY={27}
             ranges={false}
             view={[g.scale.x0 - g.scale.step / 2, g.scale.x1 + g.scale.step / 2]}
           />

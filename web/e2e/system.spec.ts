@@ -137,6 +137,33 @@ test.describe("every page at every width", () => {
   }
 });
 
+test.describe("six steps of type", () => {
+  for (const [name, url, ready] of PAGES) {
+    test(`${name}: at most six sizes of the scale in use, each a step of it`, async ({ page }, info) => {
+      test.skip(!info.project.name.endsWith("light"), "once per width");
+      await page.goto(url);
+      await ready(page);
+      const sizes = await page.evaluate(() => {
+        const seen = new Set<number>();
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const element = node.parentElement;
+          if (!element || !node.textContent?.trim() || element.closest(".visually-hidden, [hidden], svg title"))
+            continue;
+          const box = element.getBoundingClientRect();
+          if (!box.width || !box.height || getComputedStyle(element).visibility === "hidden") continue;
+          seen.add(Math.round(parseFloat(getComputedStyle(element).fontSize) * 2) / 2);
+        }
+        return [...seen].sort((x, y) => x - y);
+      });
+      // The scale's six steps and the home's display steps (tokens.css); a page uses at most six.
+      for (const size of sizes)
+        expect([11, 13.5, 15, 17, 28, 40, 44, 72], `${name}: ${String(size)} px`).toContain(size);
+      expect(sizes.length, `${name}: ${sizes.join(", ")}`).toBeLessThanOrEqual(6);
+    });
+  }
+});
+
 test("the masthead: glass, the same places on every page, what scrolls into view stops below it", async ({
   page,
 }, info) => {
@@ -376,7 +403,7 @@ test.describe("one heading system on every page", () => {
         }
         for (const s of found.sections) {
           expect(s.face, `${name} ${width}: ${s.text}`).toBe("Source Serif 4 Variable");
-          expect(s.size, `${name} ${width}: ${s.text}`).toBe(width >= 720 ? 28 : 21);
+          expect(s.size, `${name} ${width}: ${s.text}`).toBe(width >= 720 ? 28 : 17);
         }
         for (const w of found.weights) expect(["400", "520", "640"], `${name} ${width}: weight ${w}`).toContain(w);
         // Names over an answer: the head is the title alone, the answer the screen's subject.
@@ -564,7 +591,10 @@ async function cardsOut(page: Page): Promise<string[]> {
     const out: string[] = [];
     const w = document.documentElement.clientWidth;
     const h = window.innerHeight;
-    for (const card of document.querySelectorAll(".hovercard__card, dialog[open] .drawer__sheet")) {
+    // A Key that flows under its signature line stands in the page, not over it: it is no card over the window.
+    for (const card of document.querySelectorAll(
+      ".hovercard__card:not(.hovercard__card--flow), dialog[open] .drawer__sheet",
+    )) {
       const r = card.getBoundingClientRect();
       if (r.width === 0) continue;
       const sheet = card.classList.contains("drawer__sheet");
@@ -657,6 +687,68 @@ test.describe("cards and menus", () => {
     await expect(hint).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByRole("region", { name: "Hint" })).toBeVisible();
   });
+});
+
+test("a plate's Key opens beside or under its drawing, never over it, and stays while the pointer crosses the figure", async ({
+  page,
+}) => {
+  await page.goto(convertUrl(data.long));
+  await waitForResult(page);
+  const plate = page
+    .locator("figure.plate")
+    .filter({ has: page.locator(".plate__key") })
+    .first();
+  const key = plate.locator(".plate__key");
+  await key.scrollIntoViewIfNeeded();
+  await key.click();
+  await expect(key).toHaveAttribute("aria-expanded", "true");
+  const card = page.getByRole("region", { name: "Key of the figure" });
+  await expect(card).toBeVisible();
+  // Never over the drawing: its box and the drawing's do not meet.
+  const drawing = await plate.locator(".plate__drawing").boundingBox();
+  const box = await card.boundingBox();
+  if (drawing && box) {
+    const meet =
+      box.x < drawing.x + drawing.width &&
+      drawing.x < box.x + box.width &&
+      box.y < drawing.y + drawing.height &&
+      drawing.y < box.y + box.height;
+    expect(meet).toBe(false);
+  }
+  // Everything in it is reached by keyboard (a card that scrolls is a tab stop: axe's scrollable-region-focusable).
+  await expectAccessible(page);
+  // Pinned by the press: the pointer crossing the figure keeps it.
+  if (drawing) await page.mouse.move(drawing.x + drawing.width / 2, drawing.y + drawing.height / 2, { steps: 5 });
+  await page.waitForTimeout(400);
+  await expect(key).toHaveAttribute("aria-expanded", "true");
+  // Escape folds it (a note the pointer showed on the drawing is hidden by the first Escape, the Key by the next).
+  await page.keyboard.press("Escape");
+  if ((await key.getAttribute("aria-expanded")) === "true") await page.keyboard.press("Escape");
+  await expect(key).toHaveAttribute("aria-expanded", "false");
+});
+
+test("every inner plate's release rule stands at one place in the column", async ({ page }, info) => {
+  // Names' lanes and the five fields draw on the plates' one gutter (components/figure/gutter.ts); so does Convert's
+  // plate where the graph has examples.
+  for (const address of [
+    `/names?organism=${data.organism}&name=${encodeURIComponent(data.name)}`,
+    `/organisms?organism=${data.organism}&tab=graphs`,
+  ]) {
+    await page.goto(address);
+    // A rule is a line of no height: it is read by its box, once drawn.
+    const line = page.locator("figure.plate line.fig-axis__line").first();
+    await expect(line).toBeAttached({ timeout: 60_000 });
+    const rule = await line.evaluate((l) => {
+      const r = l.getBoundingClientRect();
+      return { x: r.left, width: r.width };
+    });
+    const column = await page.locator("figure.plate").first().boundingBox();
+    if (!column) throw new Error("no plate");
+    const width = column.width;
+    const gutter = isPhone(info) ? 0 : 2 * ((width - 11 * 24) / 12 + 24);
+    expect(Math.abs(rule.x - (column.x + gutter)), address).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(rule.x + rule.width - (column.x + width)), address).toBeLessThanOrEqual(1.5);
+  }
 });
 
 test.describe("tab lists", () => {

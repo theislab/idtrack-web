@@ -88,6 +88,18 @@ const CHECKS: Check[] = [
       ),
   },
   {
+    // The site's code alone (knip.json marks it with "!"): a file or an export that no page, script or build runs is
+    // stale, even where a test calls it. A seam for the tests is tagged `@internal`; an export read by the build
+    // through Vite, `@public`.
+    name: "knip (production)",
+    command: [bin("knip"), "--production"],
+    count: (output) =>
+      plural(
+        [...output.matchAll(/^[A-Z][\w ]+ \((\d+)\)$/gm)].reduce((sum, m) => sum + Number(m[1]), 0),
+        "finding",
+      ),
+  },
+  {
     name: "unit tests",
     command: [bin("vitest"), "run"],
     count: (output) => {

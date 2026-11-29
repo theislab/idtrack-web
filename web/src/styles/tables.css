@@ -10,7 +10,7 @@
 
 .setting__label {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -131,14 +131,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-}
-
-.rband--alt {
-  background: var(--surface-sunk);
-}
-
-.rband--edge {
-  box-shadow: inset 1px 0 0 var(--line-strong);
+  border-left: 1px dashed var(--line-strong);
 }
 
 /* ---- Batch: the form ------------------------------------------------------------------------------------------ */
@@ -252,7 +245,7 @@
 /* Under a target database that is another organism's name authority: one quiet line. */
 .batch-form__foreign {
   margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -288,8 +281,10 @@
   min-height: 0;
   padding: 0;
   border: 0;
-  color: var(--accent);
+  color: var(--ink-1);
   text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
@@ -329,8 +324,10 @@
   padding: 0;
   border: 0;
   min-height: 32px;
-  color: var(--accent);
+  color: var(--ink-1);
   text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
@@ -409,8 +406,8 @@
   padding: 0;
 }
 
-/* Under the head of a list's answer, one quiet line (components/BatchListLine.tsx): its presses are accent links in
-   the sentence, no box. Its place is held from the answer's first frame at the height its words take at this width,
+/* Under the head of a list's answer, one quiet line (components/BatchListLine.tsx): its presses are links in the
+   sentence, in ink, no box. Its place is held from the answer's first frame at the height its words take at this width,
    so nothing under it moves when they arrive: what the list's inference says is one line; the reading's trace and the
    other graphs' answer take more on a narrow screen. */
 .list-release {
@@ -471,8 +468,10 @@
   background: none;
   font: inherit;
   font-weight: var(--weight-medium);
-  color: var(--accent);
+  color: var(--ink-1);
   text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -678,7 +677,7 @@
 
 .batch-key__source {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .batch-key__terms {
@@ -763,10 +762,6 @@
   margin-bottom: var(--space-3);
 }
 
-.travel__band {
-  fill: var(--surface-sunk);
-}
-
 .travel__edge {
   stroke: var(--line-strong);
   stroke-width: 1;
@@ -807,7 +802,7 @@
 
 .batch-readat__data {
   margin-top: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
   line-height: 1.6;
 }
@@ -913,7 +908,7 @@
 }
 
 .batch-tools__line > .batch-names .batch-names__label {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-strong);
   color: var(--ink-2);
 }
@@ -925,7 +920,7 @@
 }
 
 .batch-tools__sort-label {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-strong);
   color: var(--ink-2);
 }
@@ -970,7 +965,7 @@
 
 .chip__count {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-size-adjust: none;
 }
 
@@ -980,7 +975,7 @@
 
 .batch-tools__shown {
   margin: var(--space-3) 0 var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1129,7 +1124,7 @@ th[aria-sort] .sort-state {
 
 .fact__label {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1160,7 +1155,7 @@ th[aria-sort] .sort-state {
 }
 
 .table--batch-candidates {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .table--batch-candidates thead th {
@@ -1226,7 +1221,7 @@ th[aria-sort] .sort-state {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
-  animation: v2-rise var(--dur-2) var(--ease-out);
+  animation: arrive var(--dur-2) var(--ease-out);
 }
 
 .names-about {
@@ -1305,8 +1300,10 @@ th[aria-sort] .sort-state {
   padding: 0;
   border: 0;
   min-height: 32px;
-  color: var(--accent);
+  color: var(--ink-1);
   text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
@@ -1327,7 +1324,8 @@ th[aria-sort] .sort-state {
   color: var(--ink-1);
   font: inherit;
   font-size: var(--text-sm);
-  text-decoration: underline;
+  text-decoration: underline dotted var(--line-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -1381,7 +1379,7 @@ th[aria-sort] .sort-state {
 
 .names-versions-menu__releases {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* A gene id without its version: what IDTrack reads at a release, or its versions in one menu with their releases. */
@@ -1468,7 +1466,7 @@ th[aria-sort] .sort-state {
 
 .names-lane__name .sub {
   display: block;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -1525,7 +1523,7 @@ th[aria-sort] .sort-state {
 
 .names-of__gutter .names-db {
   grid-column: 1 / -1;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -1582,20 +1580,20 @@ th[aria-sort] .sort-state {
 }
 
 .batch-names__state {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
 .link-button {
   font: inherit;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-1);
   background: none;
   border: 0;
   padding: 2px 0;
   margin-left: var(--space-1);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
@@ -1608,7 +1606,7 @@ th[aria-sort] .sort-state {
 .batch-tools__group-label {
   flex: 0 0 8.5em;
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1671,7 +1669,7 @@ th[aria-sort] .sort-state {
 
 .sub-lead {
   display: block;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -1698,7 +1696,7 @@ th[aria-sort] .sort-state {
 .emark-line__limitation {
   display: block;
   margin-top: 2px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -1706,7 +1704,7 @@ th[aria-sort] .sort-state {
 
 .batch-form__over {
   margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--state-danger);
   max-width: var(--measure-caption);
 }
@@ -1721,7 +1719,7 @@ th[aria-sort] .sort-state {
 
 .batch-form__table-note {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -1741,7 +1739,7 @@ th[aria-sort] .sort-state {
 /* The answer in one sentence, with its counts: the screen's focal element. */
 .names-verdict {
   margin: 0 0 var(--space-4);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   line-height: 1.4;
   color: var(--ink-1);
   overflow-wrap: anywhere;
@@ -1754,7 +1752,7 @@ th[aria-sort] .sort-state {
   align-items: center;
   gap: var(--space-2) var(--space-3);
   margin: var(--space-2) 0 var(--space-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .names-find .input {
@@ -1815,7 +1813,7 @@ th[aria-sort] .sort-state {
   align-items: baseline;
   gap: var(--space-1) var(--space-5);
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1845,16 +1843,9 @@ th[aria-sort] .sort-state {
   overflow: visible;
 }
 
-.events__bar--history {
-  fill: var(--hue-history);
-}
-
-.events__bar--event {
-  fill: var(--hue-event);
-}
-
-.events__bar--handoff {
-  fill: var(--hue-handoff);
+/* A column of the steps taken at a release: ink; its knots on the cap carry the hue. */
+.events__bar {
+  fill: var(--ink-3);
 }
 
 .crossed {
@@ -1909,7 +1900,7 @@ th[aria-sort] .sort-state {
 }
 
 .gene-line__names {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-strong);
   color: var(--ink-2);
   overflow-wrap: anywhere;
@@ -1973,7 +1964,7 @@ th[aria-sort] .sort-state {
   margin: 0;
   padding-left: 1.6em;
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
 }
 
 .criteria-tip__list li.is-decided {
@@ -1999,7 +1990,7 @@ th[aria-sort] .sort-state {
 .batch-detail__decision-label {
   display: block;
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -2030,7 +2021,7 @@ th[aria-sort] .sort-state {
 
 .batch-examples__label {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -2043,8 +2034,8 @@ th[aria-sort] .sort-state {
   gap: var(--space-2) var(--space-5);
 }
 
-/* The examples are words, not boxes: a quiet underline, as the Convert page's examples; each a touch target of its own,
-   at least 24 px each way, apart (WCAG 2.2, 2.5.8). */
+/* The examples are words, not boxes: a set to try opens its card, so it is a term, dotted; each a touch target of
+   its own, at least 24 px each way, apart (WCAG 2.2, 2.5.8). */
 .batch-examples__set {
   display: inline-flex;
   align-items: center;
@@ -2053,6 +2044,9 @@ th[aria-sort] .sort-state {
   font-family: var(--font-sans);
   font-size-adjust: none;
   font-size: var(--text-sm);
+  text-decoration: underline dotted var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .batch-examples__card .hovercard__card {
@@ -2067,7 +2061,7 @@ th[aria-sort] .sort-state {
 }
 
 .batch-examples__words-of {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -2082,7 +2076,7 @@ th[aria-sort] .sort-state {
   font-size: var(--text-sm);
   color: var(--ink-2);
   text-decoration: underline dotted var(--line-strong);
-  text-underline-offset: 4px;
+  text-underline-offset: 3px;
 }
 
 .batch-examples__sets:not([hidden]) {
@@ -2119,7 +2113,7 @@ th[aria-sort] .sort-state {
 
 .batch-examples__waiting {
   margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -2142,7 +2136,7 @@ th[aria-sort] .sort-state {
 
 .batch-form__file-note {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -2326,7 +2320,7 @@ th[aria-sort] .sort-state {
     width: auto;
     grid-row: 1 / span 9;
     font-family: var(--font-sans);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--ink-3);
   }
 
@@ -2470,14 +2464,8 @@ th[aria-sort] .sort-state {
 }
 
 @media (forced-colors: active) {
-  .events__bar--history,
-  .events__bar--event,
-  .events__bar--handoff {
+  .events__bar {
     fill: CanvasText;
-  }
-
-  .travel__band {
-    fill: Canvas;
   }
 
   .threads__line {
@@ -2560,7 +2548,7 @@ th[aria-sort] .sort-state {
 }
 
 .count__value {
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-medium);
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -2582,12 +2570,12 @@ th[aria-sort] .sort-state {
 }
 
 .count__unit {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
 .count__sub {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-caption);
   color: var(--ink-3);
 }
@@ -2599,7 +2587,7 @@ th[aria-sort] .sort-state {
 .count__show,
 .crossed__show {
   font: inherit;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   min-height: 24px;
   padding: 0 var(--space-3);
   border: 1px solid var(--line-control);
@@ -2632,7 +2620,7 @@ th[aria-sort] .sort-state {
 
 .counts__none-label {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   margin-right: var(--space-2);
 }
 
@@ -2695,7 +2683,7 @@ th[aria-sort] .sort-state {
 
 .file__kind {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -2728,7 +2716,7 @@ th[aria-sort] .sort-state {
 .file__facts {
   margin: 0;
   max-width: var(--measure-caption);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-caption);
   color: var(--ink-3);
 }
@@ -2744,7 +2732,7 @@ th[aria-sort] .sort-state {
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-1) var(--space-3);
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-caption);
 }
 
@@ -2789,7 +2777,7 @@ th[aria-sort] .sort-state {
 
 .file__filter {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -2840,7 +2828,7 @@ th[aria-sort] .sort-state {
 }
 
 .infer__assemblies {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-caption);
   color: var(--ink-3);
 }
@@ -2950,7 +2938,7 @@ th[aria-sort] .sort-state {
 
 .batch-form__once {
   margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-caption);
   color: var(--ink-2);
   max-width: var(--measure-caption);

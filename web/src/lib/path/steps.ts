@@ -1,19 +1,28 @@
 // The steps of an answer, counted and written one way on every page. A journey's steps are the steps of its best
 // answer's path as the answer's "In words" table lists them: the first best candidate's `path`, then its
-// `final_path` (lib/home/caseKinds.ts `bestSteps`). Where every candidate's steps are meant (the explained path of
+// `final_path` (`journeySteps`). Where every candidate's steps are meant (the explained path of
 // all candidates, as the answer's Path tab draws it), the count says so ("36 steps over 3 candidates"). A history step
 // is written in Ensembl's direction, its earlier id first, whichever way the walk went; the walk's own direction is
 // said beside it. How convoluted an answer is, for choosing and ordering examples, is one graded measure read from
 // the same path (`convolution`), stated in words by `CONVOLUTION_WORDS`.
-import type { ConversionResult, PathStep } from "../../api/types";
-import { bestSteps } from "../home/caseKinds";
+import type { Candidate, ConversionResult, PathStep } from "../../api/types";
 import { groupedInteger, noun, plural } from "../numbers";
 import { buildModel } from "../pathModel";
 import { crossesAssembly } from "./assembly";
 
-/** The steps of a journey: the best answer's path as "In words" lists them. */
+/** The steps of one candidate, in order (its path, then its final path). */
+function candidateSteps(result: ConversionResult, candidate: Candidate): PathStep[] {
+  const steps = result.path?.steps ?? [];
+  return [...candidate.path, ...candidate.final_path]
+    .map((i) => steps[i])
+    .filter((s): s is PathStep => s !== undefined);
+}
+
+/** The steps of a journey: the best answer's path as "In words" lists them, the first best candidate's steps in order
+ *  (none without a best candidate). The one count of a journey's steps on every page. */
 export function journeySteps(result: ConversionResult): PathStep[] {
-  return bestSteps(result);
+  const best = result.candidates.find((c) => c.best);
+  return best ? candidateSteps(result, best) : [];
 }
 
 /** The steps of a journey in words ("15 steps"). */

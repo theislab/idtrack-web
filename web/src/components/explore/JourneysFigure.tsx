@@ -78,7 +78,8 @@ import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { GeneBar, StepGlyph } from "../figure/glyphs";
 import { Pen } from "../figure/Pen";
-import { penRole, usePen } from "../figure/usePen";
+import { penRole } from "../figure/penRole";
+import { usePen } from "../figure/usePen";
 import { isEvent, type Glyph } from "../figure/glyph";
 import { FIG_TEXT, middleCut, placeLabels, textWidth, wrapWords } from "../figure/labels";
 import { assemblyBands, releaseScale } from "../figure/releases";
@@ -536,7 +537,7 @@ export function JourneysFigure({
 
   // The row of years under the axis takes its room out of the figure's: the rows fill what is left.
   const years = useYearRow(graph.releases, width);
-  const yearRoom = years.length ? YEAR_ROW : 0;
+  const yearRoom = YEAR_ROW;
   const rowsFit = fit - yearRoom;
   // The journeys the room holds, chosen by the one rule; then the events among them.
   const sets = chooseJourneys(
@@ -978,7 +979,7 @@ export function JourneysFigure({
         }}
       >
         {/* The assembly bands, one column each from their names down to the axis */}
-        <Bands bands={bands} scale={scale} top={0} bottom={bottom} labelY={13} outerY={27} ranges={false} />
+        <Bands bands={bands} scale={scale} top={0} bottom={bottom} labelY={13} ranges={false} />
         <ReleaseTicks scale={scale} y={axisY} releases={releases} bounds={[0, width]} years={years} />
         {/* Release-wide events: a mark over the rows, each a link to that release of the graph's history; on pointing
             at its column or focusing it, its leader and its guides through the sets whose journeys take it, and its

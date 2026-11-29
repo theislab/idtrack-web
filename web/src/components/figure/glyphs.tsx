@@ -3,7 +3,7 @@
 // external database, an assembly handoff); the shape says it again, so that colour is never the only code.
 import type { ReactNode } from "react";
 import { HUE, type Glyph, type Hue } from "./glyph";
-import { penRole, type PenRole } from "./usePen";
+import { penRole, type PenRole } from "./penRole";
 
 /** A knot's size: "thick" on the path followed (a 3 px thread), 9 px across; "thin" on a thinner thread, 7 px. */
 export type Size = "thin" | "thick";

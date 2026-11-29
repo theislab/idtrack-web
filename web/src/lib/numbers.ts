@@ -26,19 +26,6 @@ export function pythonFloat(value: number): string {
   return `${sign}${whole}.${fraction || "0"}`;
 }
 
-/** A float shortened for a small space: at most `significant` digits, marked with "…" when anything was cut. */
-export function shortFloat(value: number, significant = 3): { text: string; shortened: boolean } {
-  const full = pythonFloat(value);
-  // Cut the api's own text, never round: 0.9999 must not read as 1.0, and no arithmetic error can enter.
-  const match = /^(-?)(\d+)\.(\d+)$/.exec(full);
-  if (!match) return { text: full, shortened: false }; // exponent notation: already short
-  const [, sign = "", whole = "", fraction = ""] = match;
-  const leadingZeros = whole === "0" ? (/^0*/.exec(fraction)?.[0].length ?? 0) : 0;
-  const keep = whole === "0" ? leadingZeros + significant : Math.max(1, significant - whole.length);
-  if (fraction.length <= keep) return { text: full, shortened: false };
-  return { text: `${sign}${whole}.${fraction.slice(0, keep)}…`, shortened: true };
-}
-
 /** One formatter for every count: making an ICU formatter per call (`toLocaleString`) costs about 15 µs, and a page of
  *  figures formats thousands of counts. */
 const GROUPED = new Intl.NumberFormat("en-US");

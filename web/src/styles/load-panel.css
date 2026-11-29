@@ -63,7 +63,7 @@
   padding: 0;
   list-style: none;
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .load-key__state {
@@ -150,7 +150,7 @@
 }
 
 .load-figure .exact--strong .mono {
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-size-adjust: none;
   font-weight: var(--weight-medium);
   letter-spacing: -0.02em;
@@ -173,7 +173,7 @@
 }
 
 .load-caption {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.55;
   color: var(--ink-3);
   max-width: 78ch;
@@ -230,7 +230,7 @@
 
 .load-stat__label {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -241,13 +241,13 @@
 
 .load-stat__note {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
   line-height: 1.5;
 }
 
 .load-stats .exact--strong .mono {
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-size-adjust: none;
   font-weight: var(--weight-medium);
   letter-spacing: -0.02em;
@@ -255,7 +255,7 @@
 
 .load-missing {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .load-facts {
@@ -282,9 +282,13 @@
   max-height: 320px;
 }
 
-/* An exact value on hover and focus. */
-.exact {
+/* An exact value on hover and focus: its tip beside the button, in the value's wrapper. */
+.exact-wrap {
   position: relative;
+  display: inline-block;
+}
+
+.exact {
   display: inline-block;
   font: inherit;
   color: inherit;
@@ -296,7 +300,7 @@
   border-radius: 2px;
   cursor: help;
   text-decoration: underline dotted var(--line-strong);
-  text-underline-offset: 0.22em;
+  text-underline-offset: 3px;
 }
 
 .exact__tip {
@@ -318,14 +322,14 @@
   pointer-events: none;
 }
 
-.exact:hover .exact__tip,
-.exact:focus-visible .exact__tip,
-.exact--pinned .exact__tip {
+.exact:hover + .exact__tip,
+.exact:focus-visible + .exact__tip,
+.exact--pinned + .exact__tip {
   display: block;
 }
 
 /* Escape hid it: it stays hidden until the pointer and focus have left the value. */
-.exact.exact--dismissed .exact__tip {
+.exact.exact--dismissed + .exact__tip {
   display: none;
 }
 
@@ -429,7 +433,7 @@
 }
 
 .load-chart__readout {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
   min-height: 1.5em;
 }

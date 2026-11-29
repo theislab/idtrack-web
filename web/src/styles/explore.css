@@ -101,7 +101,7 @@
   background: none;
   color: var(--ink-2);
   font: inherit;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
@@ -121,7 +121,7 @@
 .journeys-story__sets {
   margin: 0;
   padding-left: var(--space-4);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -152,7 +152,7 @@
   border-top: 1px solid var(--line);
   columns: 2 30rem;
   column-gap: var(--space-7);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -209,7 +209,7 @@
 
 .graphs-sum__fact dd {
   margin: 2px 0 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
@@ -253,7 +253,7 @@
 .arows__common {
   display: block;
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-size-adjust: none;
   font-style: normal;
 }
@@ -445,7 +445,7 @@
   align-items: center;
   justify-content: flex-end;
   text-align: right;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.1;
   color: var(--ink-2);
   white-space: nowrap;
@@ -560,7 +560,7 @@
 /* An id and its version kept (a re-mapping to itself): outlined in the history hue. */
 .idh__kept {
   fill: var(--surface);
-  stroke: var(--hue-history);
+  stroke: var(--ink-1);
   stroke-width: 1;
 }
 
@@ -648,7 +648,7 @@
 .idh-cases__n {
   flex: none;
   min-width: 1.6em;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
   text-align: right;
 }
@@ -701,7 +701,7 @@
   }
 
   .idh-rows__label {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     line-height: 1.2;
   }
 }
@@ -841,7 +841,7 @@
 }
 
 .db-meanings__row dt {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-1);
   overflow-wrap: anywhere;
 }
@@ -859,7 +859,7 @@
 .db-meanings__from {
   display: block;
   margin-top: 2px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -887,7 +887,7 @@
   padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   white-space: normal;
   overflow-wrap: break-word;
 }
@@ -895,7 +895,7 @@
 /* The builds side by side: the common name on its own line under the binomial. */
 .explore-table__common {
   display: block;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -947,7 +947,7 @@
 
 .build-panel__part h4 {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-regular);
   color: var(--ink-3);
 }
@@ -956,7 +956,7 @@
 .readout__sub {
   display: block;
   margin-top: 2px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -965,7 +965,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface-sunk);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   white-space: nowrap;
 }
 
@@ -1077,7 +1077,7 @@
   position: absolute;
   left: 4px;
   line-height: 1;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* A key in a caption's words: each swatch inline, on the text's middle. */
@@ -1089,7 +1089,7 @@
 .dbm__fold {
   max-width: var(--measure-caption);
   margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1183,7 +1183,7 @@
 }
 
 .assembly-row__facts dt {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
 }
@@ -1338,14 +1338,16 @@
   stroke-linejoin: round;
 }
 
+/* The steps between the lines of the field: ink (hue lives at the knots); a fan of a split or merge in the
+   context's ink. */
 .lineage-field__edge {
   fill: none;
-  stroke: var(--hue-history);
+  stroke: var(--ink-1);
   stroke-width: var(--thread-1);
 }
 
 .lineage-field__edge--fan {
-  stroke: var(--hue-event);
+  stroke: var(--thread-context);
 }
 
 /* A family the field does not draw: a band of its own above the field, on the same releases. */
@@ -1423,7 +1425,7 @@
   bottom: 12px;
   padding-left: 6px;
   border-left: 1px solid var(--line-strong);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -1526,7 +1528,7 @@
 .gfield__names {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 190px;
+  width: calc(var(--plate-gutter) - var(--space-3));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1543,7 +1545,7 @@
 }
 
 .gfield__common {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 

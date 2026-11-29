@@ -164,7 +164,7 @@
 }
 
 .answer__more-note {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-regular);
   color: var(--ink-3);
 }
@@ -273,7 +273,7 @@
   display: flex;
   align-items: center;
   margin: calc(-1 * var(--space-4)) 0 calc(-1 * var(--space-2));
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -323,7 +323,7 @@
 /* Under the query: the settings it was asked with that differ from the defaults (none: nothing is written). */
 .answer__asked {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-3);
 }
@@ -449,7 +449,7 @@
 }
 
 .convert-edit--opening > .convert-edit__clip {
-  animation: edit-words-in var(--dur-2) var(--ease-out) 60ms both;
+  animation: arrive var(--dur-2) var(--ease-out) 60ms both;
 }
 
 .convert-edit--closing {
@@ -477,12 +477,6 @@
 
   to {
     grid-template-rows: 0fr;
-  }
-}
-
-@keyframes edit-words-in {
-  from {
-    opacity: 0;
   }
 }
 
@@ -540,14 +534,7 @@
 
 .result-arrived .answer__body > *,
 .result-arrived .result__rest > * {
-  animation: answer-in var(--dur-2) var(--ease-out) both;
-}
-
-@keyframes answer-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
+  animation: arrive var(--dur-2) var(--ease-out) both;
 }
 
 /* A gene's head among many targets keeps its symbol's line before the symbol comes: nothing moves when it arrives. */
@@ -569,12 +556,6 @@
 @media (max-width: 640px) {
   .result--v2 .answer__actions {
     margin-left: calc(-1 * var(--space-3));
-  }
-}
-
-@media (max-width: 480px) {
-  .result__tabs .tabs__tab {
-    padding-inline: var(--space-2);
   }
 }
 
@@ -694,7 +675,7 @@
 .answer__lit[data-lit] .mono {
   text-decoration: underline solid var(--accent);
   text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
+  text-underline-offset: 3px;
 }
 
 @media (forced-colors: active) {
@@ -730,7 +711,7 @@
 }
 
 .gene-thread__kind {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -758,14 +739,14 @@
 }
 
 .gene-thread__crossing {
-  stroke: var(--hue-external);
+  stroke: var(--ink-1);
   stroke-width: var(--thread-1);
   stroke-dasharray: 3 2;
 }
 
 .gene-thread__label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   fill: var(--ink-1);
 }
 

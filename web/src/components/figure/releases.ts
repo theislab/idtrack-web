@@ -42,14 +42,6 @@ function position(axis: Axis, release: number): number {
   return lo + (release - a) / (b - a || 1);
 }
 
-/** The left edge of a release's cell and its width, as fractions of the axis. */
-export function cell(axis: Axis, release: number): { left: number; width: number } | null {
-  const i = axis.index.get(release);
-  if (i === undefined) return null;
-  const n = axis.releases.length;
-  return { left: i / n, width: 1 / n };
-}
-
 export interface Run {
   first: number;
   last: number;

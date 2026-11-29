@@ -16,11 +16,14 @@ export interface LegendEntry {
   text: ReactNode;
 }
 
+/** The entries whose marks light in the drawing while the entry is pointed at (a step's glyph; a thread is everywhere). */
+const LIT = new Set<string>(["version", "event", "loop", "handoff", "read", "bridge", "final", "identity", "form"]);
+
 export function FigureLegend({ entries, label = "Legend of the figure" }: { entries: LegendEntry[]; label?: string }) {
   return (
     <ul className="fig-legend" aria-label={label}>
       {entries.map((e) => (
-        <li key={e.key}>
+        <li key={e.key} data-glyph={e.glyph && LIT.has(e.glyph) ? e.glyph : undefined}>
           {e.swatch ??
             (e.glyph ? (
               <GlyphSwatch glyph={e.glyph} event={e.event ?? false} {...(e.hue ? { hue: e.hue } : {})} />

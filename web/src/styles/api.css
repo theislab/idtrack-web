@@ -65,7 +65,7 @@
 }
 
 .api-toc__head {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
   margin-bottom: var(--space-2);
@@ -111,7 +111,7 @@
 .api-toc__count {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   color: var(--ink-3);
 }
 
@@ -164,7 +164,7 @@
   min-height: 24px;
   align-items: center;
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   padding-left: var(--space-4);
   font-weight: var(--weight-regular);
 }
@@ -280,20 +280,20 @@
 }
 
 .api-card__request {
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
 
 .api-card__source {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
 .api-raw {
   margin: 0;
   max-height: 220px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* The bounds: each a line (its name, its value, a quiet tag where it is an allowance this server does not apply)
@@ -308,7 +308,7 @@
 .api-bounds__row {
   break-inside: avoid;
   border-bottom: 1px solid var(--line);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .api-bounds__row summary {
@@ -417,7 +417,7 @@
   left: 0;
   top: var(--space-3);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -551,7 +551,7 @@
 
 .endpoint__counts {
   grid-area: counts;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -635,7 +635,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -662,7 +662,6 @@
 /* An endpoint's tabs: Try it, Parameters, Response, Examples. */
 .endpoint__tabs .tabs__tab {
   min-height: 40px;
-  font-size: var(--text-sm);
 }
 
 .endpoint__tabs .tabs__panel {
@@ -796,13 +795,13 @@
 }
 
 .params__type .mono {
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-size-adjust: none;
   color: var(--ink-2);
 }
 
 .params__flag {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -813,7 +812,7 @@
 
 .params__in {
   margin-left: auto;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -828,7 +827,7 @@
 .params__meta {
   display: block;
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   margin-top: 2px;
 }
 
@@ -852,7 +851,7 @@
 }
 
 .answers-fold__label {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
   margin-right: var(--space-2);
@@ -886,20 +885,20 @@
 }
 
 .answers__note {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
 .answers__types {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* The headers a status carries, each its name with the document's description on a hover card. */
 .answers__headers {
   display: block;
   margin-top: 2px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -920,7 +919,7 @@
 }
 
 .api-header__trigger .mono {
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-size-adjust: none;
 }
 
@@ -944,7 +943,7 @@
 
 .api-header-list__where {
   margin-left: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -977,14 +976,14 @@
 
 .schema__count {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-family: var(--font-mono);
   margin-left: var(--space-1);
 }
 
 .schema__about {
   padding: var(--space-2) var(--space-3) 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
   max-width: var(--measure);
 }
@@ -996,14 +995,14 @@
 }
 
 .api-columns td {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
 }
 
 .api-columns__group th {
   padding-top: var(--space-3);
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
   text-transform: none;
@@ -1030,27 +1029,27 @@
 }
 
 .schema__row dt .mono {
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-size-adjust: none;
 }
 
 .schema__type {
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-size-adjust: none;
   margin-left: var(--space-2);
 }
 
 .schema__optional {
   margin-left: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
 .schema__row dd {
   margin: 2px 0 0;
   color: var(--ink-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.55;
 }
 
@@ -1082,7 +1081,7 @@
 .code-tabs__tab {
   position: relative;
   font: inherit;
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-size-adjust: none;
   font-weight: var(--weight-medium);
   color: var(--ink-3);
@@ -1115,7 +1114,7 @@
   margin: 0;
   padding: var(--space-3) var(--space-4);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-size-adjust: none;
   line-height: 1.65;
   color: var(--ink-1);
@@ -1134,7 +1133,7 @@
 }
 
 .code-block__label {
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-size-adjust: none;
   color: var(--ink-3);
   padding: var(--space-2) var(--space-4) 0;
@@ -1188,7 +1187,7 @@
 }
 
 .tryit__label {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
@@ -1217,7 +1216,7 @@
 }
 
 .tryit__body {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   min-height: 72px;
 }
 
@@ -1285,7 +1284,7 @@
   display: block;
   white-space: nowrap;
   color: var(--ink-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .exchange__meaning {
@@ -1302,7 +1301,7 @@
 
 .exchange__type {
   margin-left: auto;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1312,7 +1311,7 @@
   max-height: 440px;
   overflow: auto;
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   line-height: 1.6;
   background: var(--surface-sunk);
   border: 1px solid var(--line);
@@ -1348,7 +1347,7 @@
 
 /* The error codes of a status, each a link to its meaning in the table of error codes. */
 .answers__codes {
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   line-height: 1.7;
 }
 
@@ -1374,7 +1373,7 @@
 }
 
 .exchange__note {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1461,7 +1460,7 @@
 
 .segmented__option {
   position: relative;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
   cursor: pointer;
@@ -1678,7 +1677,7 @@
 }
 
 .api-annotated dt {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -1691,7 +1690,7 @@
 
 .api-annotated dd {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
   line-height: 1.5;
 }
@@ -1751,7 +1750,7 @@
 
 .api-contents__programs-name {
   width: 100%;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -1885,7 +1884,7 @@
 
   .api-errors td:nth-child(3) {
     color: var(--ink-3);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
 
   .api-errors td:nth-child(3)::before {
@@ -2028,16 +2027,6 @@
   min-width: 0;
 }
 
-@media (max-width: 640px) {
-  .endpoint__tabs .tabs__list {
-    gap: 0;
-  }
-
-  .endpoint__tabs .tabs__tab {
-    padding: 0 var(--space-2);
-  }
-}
-
 /* ---- An answer as text and as drawn (components/api/DrawnAnswer.tsx): the JSON's first lines beside the best
    path's sketch, set in a plate. A knot pointed at marks its step's lines with a bar of ink at their left; the
    marked knot wears a ring of the accent, the others step back. The text's room is twelve lines; it scrolls. ---- */
@@ -2130,7 +2119,7 @@
 
 .drawn__note {
   min-height: 2lh;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-caption);
   color: var(--ink-2);
 }
@@ -2177,7 +2166,7 @@
 }
 
 .answer-sample__request {
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }

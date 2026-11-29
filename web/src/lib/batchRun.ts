@@ -250,6 +250,8 @@ function asRequestError(error: unknown): AnyRequestError {
 /** The api asked for a batch (a function so that tests may stand in for it). */
 type Ask = (organism: string, body: BatchRequest, signal: AbortSignal) => Promise<Answer<BatchResponse>>;
 let ask: Ask = (organism, body, signal) => api.batch(organism, body, signal);
+/** Stand in for the api's batch (tests).
+ *  @internal */
 export function setBatchAsker(next: Ask | null): void {
   ask = next ?? ((organism, body, signal) => api.batch(organism, body, signal));
 }
@@ -639,7 +641,8 @@ export function cancelBatch(organism: string): void {
   });
 }
 
-/** Forget every run (tests). */
+/** Forget every run (tests).
+ *  @internal */
 export function resetBatchRuns(): void {
   for (const c of controllers.values()) c.abort();
   for (const stop of recoveries.values()) stop();

@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/*.ts", "tests/**/*.test.{ts,tsx}", "e2e/**/*.spec.ts", "src/prerender.tsx"],
-  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.ts", "tests/**/*.{ts,tsx}", "e2e/**/*.ts"],
+  "entry": ["scripts/*.ts!", "src/prerender.tsx!", "tests/**/*.test.{ts,tsx}", "e2e/**/*.spec.ts"],
+  "project": ["src/**/*.{ts,tsx}!", "scripts/**/*.ts!", "tests/**/*.{ts,tsx}", "e2e/**/*.ts"],
+  "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["Rscript"]
 }

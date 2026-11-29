@@ -502,7 +502,7 @@ function CpuSection({ status, samples, top, titleId }: SectionProps) {
                 · <Value reading={percent(share)} strong /> of the workers&apos; capacity
               </>
             )}
-            <Hint descriptionId={`${titleId}-capacity`}>
+            <Hint descriptionId={`${titleId}-capacity`} label="the workers' capacity">
               One core for each of the {groupedInteger(status.workers_alive)} workers alive: a worker runs one search at
               a time, and a search holds Python&apos;s interpreter lock. The master and each worker&apos;s other threads
               use the cores too, so the share can pass 100 % for a moment.
@@ -517,7 +517,9 @@ function CpuSection({ status, samples, top, titleId }: SectionProps) {
           <>
             <Value reading={percent(status.cpu.share_of_available)} /> of the{" "}
             {groupedInteger(status.cpu.cores_available)} cores available
-            <Hint descriptionId={`${titleId}-cores`}>The cores available: {coresSource(status)}.</Hint>
+            <Hint descriptionId={`${titleId}-cores`} label="the cores available">
+              The cores available: {coresSource(status)}.
+            </Hint>
           </>
         )}
       </p>
@@ -564,7 +566,7 @@ function MemorySection({ status, samples, top, titleId, state }: SectionProps & 
                 <Value reading={gib(status.memory.limit_bytes)} />
               </>
             )}
-            <Hint descriptionId={`${titleId}-pss`}>
+            <Hint descriptionId={`${titleId}-pss`} label="the server's memory">
               The server&apos;s own footprint: its processes&apos; PSS summed, each resident page divided by the number
               of processes sharing it, so the graphs, loaded once by the master before it forks the workers, count once
               in all. The limit: {memorySource(status)}.

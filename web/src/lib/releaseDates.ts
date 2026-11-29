@@ -32,11 +32,6 @@ export function monthYear(date: Pick<ReleaseDate, "year" | "month">): string {
   return month === undefined ? `${String(date.year)}-${String(date.month)}` : `${month} ${String(date.year)}`;
 }
 
-/** The year Ensembl published a release, or null where the api states no date. */
-export function yearOf(dates: ReleaseDates, release: number): number | null {
-  return dates.get(release)?.year ?? null;
-}
-
 /** The releases of a graph (`releases`, any order) that Ensembl published in a calendar year, ascending. */
 export function releasesOfYear(dates: ReleaseDates, releases: readonly number[], year: number): number[] {
   return releases.filter((release) => dates.get(release)?.year === year).sort((a, b) => a - b);

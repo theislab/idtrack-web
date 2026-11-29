@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
 import { caseHref, caseQueryOf } from "../src/lib/home/links";
-import { convertUrl, data, expectAccessible, shot, waitForResult } from "./helpers";
+import { convertUrl, data, expectAccessible, shot, systemColoursOf, waitForResult } from "./helpers";
 
 async function showcaseOf(page: Page, organism: string): Promise<ShowcaseResponse> {
   return (await (await page.request.get(`/api/v1/organisms/${organism}/showcase`)).json()) as ShowcaseResponse;
@@ -147,42 +147,7 @@ test("in forced colours of a dark scheme the rings take the system's colours, no
   test.skip((await field.getAttribute("data-mode")) !== "canvas2d", "the pixels are read from a 2D still");
   // Every inked pixel is a mix of the system's colours (its text colour laid on its ground; its grey text, a thread
   // of the context and the rings' retirements, on either): none of the dark theme's indigo ramp or silver.
-  const seen = await field.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
-    const system = (name: string) => {
-      const probe = document.body.appendChild(document.createElement("span"));
-      probe.style.color = name;
-      const rgb = (getComputedStyle(probe).color.match(/\d+/g) ?? []).slice(0, 3).map(Number);
-      probe.remove();
-      return rgb;
-    };
-    const [text, ground, grey] = ["CanvasText", "Canvas", "GrayText"].map(system);
-    // The distance of a colour from the mixes of two colours (the segment between them).
-    const off = (p: number[], a: number[], b: number[]) => {
-      const d = a.map((v, k) => (b[k] ?? 0) - v);
-      const t = Math.max(
-        0,
-        Math.min(
-          1,
-          d.reduce((s, v, k) => s + v * ((p[k] ?? 0) - (a[k] ?? 0)), 0) / (d.reduce((s, v) => s + v * v, 0) || 1),
-        ),
-      );
-      return Math.hypot(...p.map((v, k) => v - ((a[k] ?? 0) + t * (d[k] ?? 0))));
-    };
-    const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
-    let inked = 0;
-    let coloured = 0;
-    let greyText = 0;
-    for (let i = 0; i < data.length; i += 16) {
-      if ((data[i + 3] ?? 0) < 30) continue;
-      inked++;
-      const p = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
-      if (text && ground && grey) {
-        if (Math.hypot(...p.map((v, k) => v - (grey[k] ?? 0))) < 24) greyText++;
-        if (Math.min(off(p, ground, text), off(p, ground, grey), off(p, text, grey)) > 24) coloured++;
-      }
-    }
-    return { inked, coloured, greyText };
-  });
+  const seen = await systemColoursOf(field.locator("canvas"));
   expect(seen.inked).toBeGreaterThan(1000);
   expect(seen.coloured / seen.inked, "pixels of a colour of the site").toBeLessThan(0.01);
   expect(seen.greyText, "the rings' retirements in the grey text").toBeGreaterThan(0);

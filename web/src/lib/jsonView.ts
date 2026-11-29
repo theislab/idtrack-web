@@ -83,12 +83,6 @@ export function indentJson(raw: string, indent = 2): Token[] | null {
   return out;
 }
 
-/** The indented text (the tokens joined). */
-export function indentedText(raw: string, indent = 2): string | null {
-  const tokens = indentJson(raw, indent);
-  return tokens ? tokens.map((t) => t.text).join("") : null;
-}
-
 const QUOTE = 34;
 const BACKSLASH = 92;
 

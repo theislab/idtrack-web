@@ -41,7 +41,8 @@
   --state-warn-surface: #fbf3e6;
 
   /* Type: Inter for the interface and prose, Source Serif 4 for display headings, JetBrains Mono for data. One scale
-     of nine steps; nothing is set outside it (no em-derived or fluid sizes). 11 px is the floor, in figures too. */
+     of six steps (40, 28, 17, 15, 13.5, 11) and the home's two display steps; nothing is set outside it (no
+     em-derived or fluid sizes). 11 px is the floor, in figures too. */
   --font-sans: "Inter Variable", "Inter", "Inter Fallback", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-display:
     "Source Serif 4 Variable", "Source Serif 4", "Source Serif 4 Fallback", "Iowan Old Style", Georgia, serif;
@@ -49,14 +50,11 @@
     "JetBrains Mono Variable", "JetBrains Mono", "JetBrains Mono Fallback", "JetBrains Mono Fallback Consolas",
     "JetBrains Mono Fallback Courier", ui-monospace, monospace;
   --text-2xs: 0.6875rem;
-  --text-xs: 0.75rem;
   --text-sm: 0.84375rem;
   --text-md: 0.9375rem;
   --text-lg: 1.0625rem;
-  --text-xl: 1.3125rem;
   --text-2xl: 1.75rem;
   --text-3xl: 2.5rem;
-  --text-4xl: 3rem;
 
   /* Three weights, for every face: text, the voice of a control or a label, and what is strong (a heading, a status,
      an answer). Nothing is set in a weight of its own (tests/typescale.test.ts reads every stylesheet). */
@@ -163,6 +161,10 @@
   --rhythm-first: 32px;
   --rhythm-block: 48px;
   --rhythm-section: 96px;
+
+  /* The plates' one gutter (components/figure/gutter.ts, `ruleSpan`): two of the twelve columns and their two gaps,
+     so the release rule starts at the third column (x 313.3 at 1440 px); used on an element as wide as the column. */
+  --plate-gutter: calc((100% - 11 * var(--grid-gap)) / 6 + 2 * var(--grid-gap));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -185,6 +187,7 @@
 
 @media (max-width: 640px) {
   :root {
+    --rhythm-title: 32px;
     --rhythm-section: 64px;
   }
 }
@@ -193,7 +196,7 @@
 @media (max-width: 719px) {
   :root {
     --heading-title: var(--text-2xl);
-    --heading-section: var(--text-xl);
+    --heading-section: var(--text-lg);
   }
 }
 

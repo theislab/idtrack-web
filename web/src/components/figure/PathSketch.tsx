@@ -13,7 +13,8 @@ import { sketchOf } from "../../lib/path/sketch";
 import { answerHue } from "./glyph";
 import { StepGlyph } from "./glyphs";
 import { Pen } from "./Pen";
-import { penRole, usePen, type PenControl, type PenStart } from "./usePen";
+import { penRole } from "./penRole";
+import { usePen, type PenControl, type PenStart } from "./usePen";
 
 /** The room kept round the marks, px. */
 const PAD = 5;

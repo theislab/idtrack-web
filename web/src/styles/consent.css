@@ -19,7 +19,7 @@ html {
   inset: auto 0 0;
   border-top: 1px solid var(--line);
   background: var(--surface);
-  animation: v2-rise var(--dur-3) var(--ease-out);
+  animation: arrive var(--dur-2) var(--ease-out);
 }
 
 .consent__inner {
@@ -79,7 +79,7 @@ html {
   }
 
   .consent__text {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
 
   .consent__wide {
@@ -98,7 +98,7 @@ html {
     min-width: 0;
     min-height: 32px;
     padding: 0 10px;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
 }
 

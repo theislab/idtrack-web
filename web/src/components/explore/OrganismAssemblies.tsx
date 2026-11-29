@@ -91,24 +91,23 @@ export function AssemblyNames({
         className="anames__row"
         aria-expanded={open}
         aria-controls={`${id}-facts`}
+        aria-describedby={`${id}-serves`}
         onClick={() => {
           setOpen((o) => !o);
         }}
       >
-        <span className="visually-hidden">The assemblies: </span>
+        {/* Its name is its visible label, whole (WCAG 2.5.3); what each assembly serves is its description. */}
         {assemblies.map((a, i) => (
           <span key={a.assembly} className="anames__name">
-            {i ? (
-              <span className="anames__dot" aria-hidden="true">
-                {" · "}
-              </span>
-            ) : null}
+            {i ? <span className="anames__dot">{" · "}</span> : null}
             <span className="anames__assembly mono">{a.name ?? String(a.assembly)}</span>
-            <span className="visually-hidden"> serves {servesText(a)}</span>
             {a.assembly === d.primary_assembly ? <span className="anames__primary">, primary</span> : null}
           </span>
         ))}
       </button>
+      <span id={`${id}-serves`} hidden>
+        {`The assemblies: ${assemblies.map((a) => `${a.name ?? String(a.assembly)} serves ${servesText(a)}`).join("; ")}.`}
+      </span>
       <div id={`${id}-facts`} className="anames__facts" hidden={!open}>
         {open
           ? assemblies.map((a) => (

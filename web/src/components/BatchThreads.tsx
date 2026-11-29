@@ -355,7 +355,7 @@ export function ThreadsRule({ description }: { description: GraphDescription }) 
   const years = useYearRow(description.releases, width);
   return (
     <div ref={ref}>
-      <svg className="threads__rule" width={width} height={44 + (years.length ? YEAR_ROW : 0)} aria-hidden="true">
+      <svg className="threads__rule" width={width} height={44 + YEAR_ROW} aria-hidden="true">
         <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} ranges />
         <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[0, width]} years={years} />
       </svg>

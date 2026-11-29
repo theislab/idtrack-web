@@ -69,13 +69,6 @@ export function settingPieces(facts: SettingFacts, brief = false): SettingPiece[
   return pieces;
 }
 
-/** The line as plain text. */
-export function settingText(facts: SettingFacts, brief = false): string {
-  return settingPieces(facts, brief)
-    .map((piece) => piece.map((p) => p.text).join(""))
-    .join(" · ");
-}
-
 /** The line's pieces where it is brief (Convert, A list and Names): the target always ("to release 115 · Ensembl
  *  gene"), then only what differs from a default (a release read, a source database, no bridges, no path); the whole
  *  setting is in the fields the line opens. A setting that differs from its default is always on the line. */

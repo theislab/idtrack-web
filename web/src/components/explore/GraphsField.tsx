@@ -139,7 +139,7 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
         </>
       }
       rule={
-        <svg className="gfield__axis" width={width} height={26 + (years.length ? YEAR_ROW : 0)} aria-hidden="true">
+        <svg className="gfield__axis" width={width} height={26 + YEAR_ROW} aria-hidden="true">
           <ReleaseTicks
             scale={geometry.scale}
             y={2}

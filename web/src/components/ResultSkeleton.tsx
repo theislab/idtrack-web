@@ -4,10 +4,12 @@
 // arrives. The drawing's place holds the view transition's `path` (an example pressed on Convert grows into it) and the
 // axis its `release-rule` (the line that continues), so a press that opens a thread is carried across while the answer
 // is computed.
-import { useEffect, type ReactNode } from "react";
+import { useCallback, useEffect, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { GraphDescription } from "../api/types";
-import { assemblyBands } from "./figure/releases";
+import { assemblyNames } from "./figure/assemblyNames";
+import { assemblyBands, releaseScale } from "./figure/releases";
+import { useWidth } from "./figure/useWidth";
 import { useViewName } from "../lib/router";
 import { usePhone } from "../lib/usePhone";
 import { Skeleton } from "./ui";
@@ -36,6 +38,23 @@ export function ResultSkeleton({
   const drawingRef = useViewName("path");
   const ruleRef = useViewName("release-rule");
   const total = description.releases.length || 1;
+  // The assemblies' names by the axis's own rule (components/figure/axis.tsx, `assemblyNames`): a name that would run
+  // over the next assembly's hairline is left out, the first and the current always stand.
+  const axis = useWidth<HTMLDivElement>();
+  const scale = releaseScale(description.releases, 0, axis.width);
+  const named = assemblyNames(bands, scale, [0, axis.width], false);
+  const axisRef = axis.ref;
+  const holdAxis = useCallback(
+    (element: HTMLDivElement | null) => {
+      const stop = ruleRef(element);
+      axisRef(element);
+      return () => {
+        stop();
+        axisRef(null);
+      };
+    },
+    [ruleRef, axisRef],
+  );
   return (
     <div className="result result--v2 result--loading" aria-label="Converting">
       <p className="visually-hidden">Converting…</p>
@@ -70,7 +89,7 @@ export function ResultSkeleton({
       </div>
       <div className="skeleton-panel" ref={drawingRef}>
         <Skeleton width="24%" height={12} />
-        <div className="skeleton-axis" aria-hidden="true" ref={ruleRef}>
+        <div className="skeleton-axis" aria-hidden="true" ref={holdAxis}>
           {bands.map((band) => (
             <div
               key={band.assembly}
@@ -80,7 +99,9 @@ export function ResultSkeleton({
                 flexBasis: `${((band.last - band.first + 1) / total) * 100}%`,
               }}
             >
-              <span className="skeleton-axis__name">{band.name}</span>
+              {named.has(`${band.assembly}-${band.first}`) ? (
+                <span className="skeleton-axis__name">{named.get(`${band.assembly}-${band.first}`)?.text}</span>
+              ) : null}
             </div>
           ))}
           <div className="skeleton-axis__track">
@@ -104,7 +125,7 @@ function Actions({ edit }: { edit: ReactNode }) {
           <button type="button" tabIndex={-1} className="hovercard__trigger button button--quiet">
             Copy
             <svg viewBox="0 0 10 10" width="10" height="10" focusable="false">
-              <path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
             </svg>
           </button>
         </span>

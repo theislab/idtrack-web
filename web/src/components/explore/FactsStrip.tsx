@@ -13,7 +13,7 @@ export function FactsStrip({ organisms }: { organisms: readonly GraphDescription
   return (
     <p className="graphs-sum">
       <span className="graphs-sum__line">{graphsSentence(organisms)}</span>{" "}
-      <HoverCard className="graphs-sum__all" triggerClassName="caption-more__toggle" trigger="All counts">
+      <HoverCard className="graphs-sum__all" triggerClassName="card-term" trigger="All counts">
         <dl className="graphs-sum__list">
           {list.map((f) => (
             <div key={f.key} className="graphs-sum__fact">

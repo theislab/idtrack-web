@@ -7,9 +7,8 @@
 /** The faces of the figures' text. */
 export type Face = "mono" | "sans";
 
-/** The figures' text size in pixels (`--text-2xs`, the floor) and the larger one for titles in a figure. */
+/** The figures' text size in pixels (`--text-2xs`, the floor): every label of a drawing. */
 export const FIG_TEXT = 11;
-const FIG_TEXT_LARGE = 12;
 
 /** JetBrains Mono's advance is 600 units of 1000 for every character; at the figures' sizes the browser rounds it
  *  to whole pixels (7 px at 11 px, measured in Chromium), so the placer reckons with 0.64 of the size. */
@@ -49,7 +48,7 @@ export function textWidth(text: string, size = FIG_TEXT, face: Face = "mono", we
 }
 
 /** Words set on as many lines of at most `width` pixels as they need (a word is never cut). */
-export function wrapWords(text: string, width: number, size = FIG_TEXT_LARGE, face: Face = "sans"): string[] {
+export function wrapWords(text: string, width: number, size = FIG_TEXT, face: Face = "sans"): string[] {
   const lines: string[] = [];
   let line = "";
   for (const word of text.split(" ")) {
@@ -164,8 +163,9 @@ const YEAR_GAP = 12;
 
 /** The row of years under a release rule, placed by one rule for every figure: each year begins at the first release
  *  published in it (`x` of that release); one that would run past the rule's end (`bounds`) ends there instead, still
- *  over its release; a year that would touch one placed before it is left out (the first is tried first, then the
- *  others in order, so the first and the last of a phone's row both stand). */
+ *  over its release. The first and the last year are placed first, so both always stand (a visitor who thinks in
+ *  years reads where the axis begins and where today is); then the others in order, each left out where it would
+ *  touch one placed before it. */
 export function placeYears(
   row: readonly { release: number; year: number }[],
   x: (release: number) => number,
@@ -181,11 +181,11 @@ export function placeYears(
       rows: ["years"],
     };
   });
-  return placeLabels(requests, { bounds, gap: YEAR_GAP });
+  const ends = requests.length > 1 ? [requests[0], requests[requests.length - 1]] : requests;
+  const ordered = [...ends, ...requests.slice(1, -1)].filter((r): r is LabelRequest => r !== undefined);
+  return placeLabels(ordered, { bounds, gap: YEAR_GAP });
 }
 
-/** Labels stacked along one line (a phone's timeline): each at its wanted place or pushed down below the one before,
- *  never closer than `pitch`; the caller joins a pushed label to its place with a leader. */
 export function stackLabels<T extends { at: number }>(wanted: readonly T[], pitch: number): (T & { placed: number })[] {
   let floor = -Infinity;
   return [...wanted]
@@ -197,13 +197,38 @@ export function stackLabels<T extends { at: number }>(wanted: readonly T[], pitc
     });
 }
 
-/** The most characters of a request on the signature line; a longer one is cut in its middle. */
+/** The most characters of a request on the signature line; a longer one is cut (`cutRequest`). */
 const REQUEST_ROOM = 72;
 
-/** A request cut in its middle to `room` characters (its start, the method and the endpoint, and its end stay). */
+/** A parameter that is a switch of how the answer was read (`explain=true`, `allow_bridges=false`), never what names
+ *  the picture's source. */
+const SWITCH = /=(true|false)$/;
+
+/** A request cut to `room` characters where it can be, keeping what names the picture's source: first its switches go
+ *  (`&…` marks that some went), then the middle of its path (`GET …/homo_sapiens/convert?…`); the identifier, the
+ *  releases, a database asked and every other value stay whole, however long the line becomes. A request without a
+ *  query is cut in its middle (its start, the method and the endpoint, and its end stay). The whole request is on the
+ *  line's title, for a screen reader, and in Copy. */
 export function cutRequest(request: string, room = REQUEST_ROOM): string {
   if (request.length <= room) return request;
-  const head = Math.ceil((room - 1) * 0.62);
-  const tail = room - 1 - head;
-  return `${request.slice(0, head)}…${request.slice(request.length - tail)}`;
+  const at = request.indexOf("?");
+  if (at < 0) {
+    const head = Math.ceil((room - 1) * 0.62);
+    const tail = room - 1 - head;
+    return `${request.slice(0, head)}…${request.slice(request.length - tail)}`;
+  }
+  const path = request.slice(0, at);
+  const params = request.slice(at + 1).split("&");
+  const kept = params.filter((p) => !SWITCH.test(p));
+  const query = kept.join("&") + (kept.length < params.length ? (kept.length ? "&…" : "…") : "");
+  const whole = `${path}?${query}`;
+  if (whole.length <= room) return whole;
+  // The path's middle: the method, then its last two parts (the organism and the endpoint).
+  const space = path.indexOf(" ");
+  const method = space < 0 ? "" : path.slice(0, space);
+  const address = space < 0 ? path : path.slice(space + 1);
+  const parts = address.split("/").filter(Boolean);
+  if (parts.length <= 2) return whole;
+  const short = `…/${parts.slice(-2).join("/")}`;
+  return `${method ? `${method} ` : ""}${short}?${query}`;
 }

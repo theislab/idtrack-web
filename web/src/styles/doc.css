@@ -357,7 +357,7 @@
   overflow-x: auto;
   border-left: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   line-height: var(--leading-caption);
   white-space: pre;
 }

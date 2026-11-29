@@ -14,11 +14,12 @@
   position: relative;
 }
 
-/* The list's rule is a line drawn at its foot, so the chosen tab's bar lies over it. */
+/* The list's rule is a line drawn at its foot, so the chosen tab's bar lies over it. Every tab list of the site is
+   drawn one way: its first tab's word flush with the column's edge, 24 px between tabs, the bar under the word. */
 .tabs__list {
   position: relative;
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-5);
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
@@ -107,7 +108,7 @@
   display: inline-flex;
   gap: var(--space-2);
   min-height: 48px;
-  padding: 0 var(--space-4);
+  padding: 0;
   border: 0;
   background: none;
   font: inherit;
@@ -165,7 +166,6 @@
 @media (max-width: 640px) {
   .tabs__tab {
     gap: 6px;
-    padding: 0 var(--space-3);
     font-size: var(--text-sm);
   }
 
@@ -211,19 +211,20 @@
   min-width: 0;
   padding-top: var(--space-6);
   outline: none;
-  animation: v2-rise var(--dur-2) var(--ease-out);
+  animation: arrive var(--dur-2) var(--ease-out);
+}
+
+/* The one arrival of every content block (a page, a tab's panel, an answer, a part that comes in): opacity over
+   200 ms, no rise, no scale. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
 }
 
 .tabs__panel:focus-visible {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--focus-offset);
-}
-
-@keyframes v2-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
 }
 
 /* ---- Segmented ----------------------------------------------------------------------------------------------- */
@@ -262,18 +263,19 @@
     box-shadow var(--dur-2);
 }
 
+/* The option in hand: on the surface, marked by a 1 px line of the strong rule (flat paper: no shadow). */
 .segmented__option[aria-checked="true"] {
   background: var(--surface);
   color: var(--ink-1);
-  box-shadow: var(--elev-1);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 /* Once measured, the chosen option's surface is one pill that slides from option to option under the words. */
 .segmented__pill {
   position: absolute;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
   background: var(--surface);
-  box-shadow: var(--elev-1);
   transition:
     left var(--dur-3) var(--ease-in-out),
     top var(--dur-3) var(--ease-in-out),
@@ -473,7 +475,7 @@
 .drawer__title {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-strong);
   outline: none;
 }
@@ -702,7 +704,7 @@
 .palette__group {
   display: block;
   padding: var(--space-3) var(--space-3) var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
 }
@@ -739,7 +741,7 @@
 
 .palette__detail {
   margin-left: auto;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
   overflow-wrap: anywhere;
   text-align: right;
@@ -802,11 +804,27 @@
   color: var(--ink-1);
   font: inherit;
   font-weight: var(--weight-medium);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
+  text-decoration: none;
   cursor: pointer;
   min-height: 24px;
+}
+
+/* A fold is a chevron word (no underline: the two underlines are a link's and a term's): the chevron turns as it
+   opens. */
+.caption-more__toggle::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 6px;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  transform: translateY(-3px) rotate(45deg);
+  transition: transform var(--dur-1) var(--ease-out);
+}
+
+.caption-more__toggle[aria-expanded="true"]::after {
+  transform: translateY(0) rotate(-135deg);
 }
 
 /* Where the system asks for less transparency, the scrims hide more of what lies behind them. */

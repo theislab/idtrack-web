@@ -3,14 +3,7 @@
 // data only.
 import { describe, expect, it } from "vitest";
 import type { BatchResponse, ConversionResult } from "../src/api/types";
-import {
-  cellKind,
-  detectHeader,
-  looksLikeSpreadsheetDate,
-  parseList,
-  parseTable,
-  splitCells,
-} from "../src/lib/batchList";
+import { cellKind, detectHeader, looksLikeSpreadsheetDate, parseTable, splitCells } from "../src/lib/batchList";
 import { batchProvenance, rowTable, spreadsheetSafe } from "../src/lib/batchExport";
 import { verdictOf } from "../src/lib/batchInference";
 import { batchRows, filterRows, readKind, sharedAnswers } from "../src/lib/batchTable";
@@ -21,19 +14,19 @@ import { description, fixture, vocabularyResponse } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 
-describe("parseList", () => {
+describe("a list read as a table (parseTable), one identifier a line", () => {
   it("reads one identifier per line and the first cell of a table", () => {
-    expect(parseList("INS\n\n PDX1 \r\nGCG\tglucagon\nNM_000207\tx\nA\tB\n")).toEqual([
+    expect(parseTable("INS\n\n PDX1 \r\nGCG\tglucagon\nNM_000207\tx\nA\tB\n").identifiers).toEqual([
       "INS",
       "PDX1",
       "GCG",
       "NM_000207",
       "A",
     ]);
-    expect(parseList("INS,x\nPDX1,y")).toEqual(["INS", "PDX1"]);
+    expect(parseTable("INS,x\nPDX1,y").identifiers).toEqual(["INS", "PDX1"]);
   });
   it("keeps the order and repeats", () => {
-    expect(parseList("b\na\nb")).toEqual(["b", "a", "b"]);
+    expect(parseTable("b\na\nb").identifiers).toEqual(["b", "a", "b"]);
   });
 });
 

@@ -26,9 +26,6 @@ import {
   type PenTiming,
 } from "../../lib/motion";
 
-/** The role of an element in a draw (its `data-pen`). */
-export type PenRole = "context" | "path" | "track" | "knot" | "label";
-
 /** When a draw starts: "now" (on arrival, once per key in a page session), "view" (when 30 % of the figure is in
  *  view, once per key; undrawn until then), "call" (finished at rest; `play()` draws it, each time it is called). */
 export type PenStart = "now" | "view" | "call";
@@ -53,14 +50,9 @@ export interface PenControl {
   finish: () => void;
 }
 
-/** The keys drawn in this page session (a figure drawn again stands finished). */
+/** The keys drawn to their end in this page session (a figure seen drawn stands finished when it is drawn again; one
+ *  whose draw was taken away before its end, by a page that moved on or by React's StrictMode, is drawn again). */
 const drawn = new Set<string>();
-
-/** The attributes of an element's role in a draw (`{...penRole("knot")}`); none for null. */
-export function penRole(role: PenRole | null | undefined, order?: number): Record<string, string> {
-  if (!role) return {};
-  return order === undefined ? { "data-pen": role } : { "data-pen": role, "data-pen-order": String(order) };
-}
 
 interface Point {
   x: number;
@@ -371,6 +363,13 @@ class PenDriver implements PenControl {
   private run: Run | null = null;
   private listeners = new Set<() => void>();
   state: PenControl["state"] = "idle";
+  /** What a draw that reaches its end does (the hook marks its key drawn); a draw taken away does not. */
+  private onEnd: (() => void) | null = null;
+
+  /** Do `end` when a draw reaches its end (null: nothing). */
+  whenEnded(end: (() => void) | null): void {
+    this.onEnd = end;
+  }
 
   constructor(private readonly root: RefObject<SVGSVGElement | SVGGElement | null>) {}
 
@@ -397,7 +396,7 @@ class PenDriver implements PenControl {
   /** Make a draw (held at its start where `paused`): none under reduced motion, in forced colours, or where the
    *  figure has no path to draw. */
   begin(paused: boolean): Run | null {
-    this.finish();
+    this.stop();
     const element = this.root.current;
     if (!element || reducedMotion() || forcedColors()) return null;
     const run = begin(element);
@@ -465,7 +464,15 @@ class PenDriver implements PenControl {
     this.set("paused");
   };
 
+  /** End the draw at once, as seen: the figure stands finished (its key is drawn). */
   readonly finish = (): void => {
+    const had = this.run !== null;
+    this.stop();
+    if (had) this.onEnd?.();
+  };
+
+  /** Take the draw away, unseen (the figure goes, or draws anew): its key is not drawn. */
+  readonly stop = (): void => {
     const run = this.run;
     if (!run) return;
     cancelAnimationFrame(run.frame);
@@ -474,6 +481,17 @@ class PenDriver implements PenControl {
     this.set("idle");
   };
 }
+
+/** Whether `element` is laid out and at least `share` of its height stands inside the window now. */
+function inView(element: Element, share: number): boolean {
+  const box = element.getBoundingClientRect();
+  if (box.height <= 0) return false;
+  const shown = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+  return shown / box.height >= share;
+}
+
+/** The share of a figure in view at which a draw started "view" begins (DESIGN.md, the pen). */
+const VIEW_SHARE = 0.3;
 
 /** Draw a figure's path once (see the head of this file). `root`: the figure's svg (or the group that holds its
  *  marks and its `<Pen />`). `key`: what is drawn (an answer, a sketch); null draws nothing. The control returned is
@@ -485,36 +503,52 @@ export function usePen(
   const [driver] = useState(() => new PenDriver(root));
   useSyncExternalStore(driver.subscribe, driver.getState, driver.getState);
 
-  // A figure seen for its key's first time in this page session draws itself; one that waits to be in view stands
-  // undrawn (held at the draw's start) until 30 % of it is.
+  // A figure not yet seen drawn in this page session draws itself; one that waits to be in view stands undrawn (held
+  // at the draw's start) until 30 % of it is. Its key is drawn when the draw reaches its end (or is finished at
+  // once): a draw taken away before (the figure gone, React's StrictMode) leaves it undrawn, to be drawn again.
   useLayoutEffect(() => {
     if (start === "call" || key === null || drawn.has(key)) return;
-    if (start === "now") drawn.add(key);
-    driver.begin(start === "view");
-    return driver.finish;
+    driver.whenEnded(() => drawn.add(key));
+    // A figure that stands finished at once (reduced motion, forced colours, nothing to draw) is seen as it is.
+    if (!driver.begin(start === "view") && start === "now") drawn.add(key);
+    return () => {
+      driver.whenEnded(null);
+      driver.stop();
+    };
   }, [driver, key, start]);
 
+  // "view": the observer is attached once the page has laid the figure out (after its first frame), and a draw begins
+  // only when the figure is truly 30 % in the window at that moment, so that a figure the page has not yet placed
+  // (still at the top while the figures above take their height) never spends its one telling below the fold.
   useLayoutEffect(() => {
     const element = root.current;
     if (start !== "view" || key === null || drawn.has(key) || !element) return;
     const go = () => {
-      drawn.add(key);
       driver.play(1);
     };
     if (typeof IntersectionObserver !== "function") {
       go();
       return;
     }
+    let check = 0;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((e) => e.intersectionRatio >= 0.3)) return;
-        observer.disconnect();
-        go();
+        if (!entries.some((e) => e.intersectionRatio >= VIEW_SHARE)) return;
+        cancelAnimationFrame(check);
+        check = requestAnimationFrame(() => {
+          if (!inView(element, VIEW_SHARE)) return;
+          observer.disconnect();
+          go();
+        });
       },
-      { threshold: [0.3] },
+      { threshold: [0, 0.1, 0.2, VIEW_SHARE, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] },
     );
-    observer.observe(element);
+    const attach = requestAnimationFrame(() => {
+      observer.observe(element);
+    });
     return () => {
+      cancelAnimationFrame(attach);
+      cancelAnimationFrame(check);
       observer.disconnect();
     };
   }, [driver, root, start, key]);

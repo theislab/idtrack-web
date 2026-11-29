@@ -11,10 +11,9 @@
 // each act on that act's own case (lib/method/cases.ts), and the page says so.
 import type { ShowcaseQuery, ShowcaseResponse } from "../../api/client";
 import type { ConversionResult, PathStep } from "../../api/types";
-import { bestSteps } from "../home/caseKinds";
 import { databaseLabel } from "../databases";
 import { groupedInteger, noun, pythonFloat } from "../numbers";
-import { byConvolution, CONVOLUTION_WORDS, ensemblSteps } from "../path/steps";
+import { byConvolution, CONVOLUTION_WORDS, ensemblSteps, journeySteps } from "../path/steps";
 import { matchParts, spaced, type Vocabulary } from "../vocabulary";
 import type { Stage } from "./cases";
 
@@ -42,7 +41,7 @@ const isHistory = (s: PathStep) => s.kind === "history" || s.kind === "self_loop
 /** Whether an answer can be played through all five acts: its best path takes a bridge and passes a split or merge,
  *  and two or more candidates were ranked. */
 export function playsEveryAct(result: ConversionResult): boolean {
-  const steps = bestSteps(result);
+  const steps = journeySteps(result);
   return (
     steps.some((s) => s.kind === "bridge_near") &&
     steps.some((s) => isHistory(s) && EVENTS.has(s.reason)) &&

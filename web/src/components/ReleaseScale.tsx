@@ -4,6 +4,8 @@
 import { groupedInteger } from "../lib/numbers";
 import { placeLabels as place, placeYears, textWidth, type PlacedLabel } from "./figure/labels";
 import { bandRange, shortNames, tickLabels, type Axis, type AxisBand as Band, type Run } from "./figure/releases";
+import type { Glyph } from "./figure/glyph";
+import { StepGlyph } from "./figure/glyphs";
 import { useWidth } from "./figure/useWidth";
 import { spanOf } from "../lib/releaseDates";
 import { useReleaseDates } from "../lib/releaseDatesContext";
@@ -193,14 +195,14 @@ function scaleWords(axis: Axis, bands: Band[]): string {
   return `Releases ${String(first)} to ${String(last)}. ${served}.`;
 }
 
-/** The assembly bands behind a lane or bars: the second, fourth... band shaded, a hairline where the assembly changes. */
+/** The assemblies behind a lane or bars: a dashed hairline where the assembly changes; no band is filled. */
 export function BandBackdrop({ bands }: { bands: Band[] }) {
   return (
     <>
-      {bands.map((band, i) => (
+      {bands.slice(1).map((band) => (
         <span
           key={`${band.assembly}-${band.first}`}
-          className={`rband ${i % 2 ? "rband--alt" : ""} ${i ? "rband--edge" : ""}`}
+          className="rband"
           style={{ left: pct(band.left), width: pct(band.width) }}
           aria-hidden="true"
         />
@@ -209,10 +211,11 @@ export function BandBackdrop({ bands }: { bands: Band[] }) {
   );
 }
 
-/** The steps of Ensembl's history on a batch's best paths, release by release: a column at each release where a path
- *  took a step, as tall as the number of identifiers that stepped there, stacked by kind in its family's hue (history,
- *  splits and merges, assembly changes; DESIGN.md, the figure grammar). The tallest columns carry the number of identifiers that stepped there, where
- *  they have room. */
+/** The steps of Ensembl's history on a batch's best paths, release by release: a column in ink at each release where a
+ *  path took a step, as tall as the number of identifiers that stepped there, and on its cap the knot of each family
+ *  of step taken there (an assembly change, a split or merge, a step of the id history: DESIGN.md, the figure grammar;
+ *  hue lives at the knots). The tallest columns carry the number of identifiers that stepped there, where they have
+ *  room. */
 export function EventStrip({
   axis,
   bands,
@@ -241,13 +244,11 @@ export function EventStrip({
   const barWidth = Math.max(2, Math.min(10, cell - 1));
   const scale = (count: number) => ((base - top) * count) / max;
   const x = (release: number) => (((axis.index.get(release) ?? 0) + 0.5) / n) * width;
-  const order: [string, string][] = [
-    ["handoff", "handoff"],
-    ["split", "event"],
-    ["merge", "event"],
-    ["replaced", "history"],
-    ["version", "history"],
-    ["remap", "history"],
+  // The families of step, from the cap up, each drawn as its knot: the kinds of each family.
+  const families: [Glyph, readonly string[]][] = [
+    ["handoff", ["handoff"]],
+    ["event", ["split", "merge"]],
+    ["version", ["replaced", "version", "remap"]],
   ];
   const tallest = [...totals].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 6);
   const named = (release: number) => groupedInteger(rows.get(release) ?? 0);
@@ -268,18 +269,6 @@ export function EventStrip({
       {width ? (
         <svg className="events__plot" width={width} height={height} aria-hidden="true">
           {bands.map((band, i) =>
-            i % 2 ? (
-              <rect
-                key={`r-${band.first}`}
-                className="travel__band"
-                x={band.left * width}
-                y={0}
-                width={band.width * width}
-                height={base}
-              />
-            ) : null,
-          )}
-          {bands.map((band, i) =>
             i ? (
               <line
                 key={band.first}
@@ -292,28 +281,16 @@ export function EventStrip({
             ) : null,
           )}
           {columns.map(([release, kinds]) => {
-            let y = base;
             const cx = x(release);
             const stepped = rows.get(release) ?? sumOf(kinds);
-            const share = stepped / Math.max(1, sumOf(kinds));
+            const h = Math.max(1.5, scale(stepped));
+            const taken = families.filter(([, of]) => of.some((kind) => (kinds.get(kind) ?? 0) > 0));
             return (
               <g key={release}>
-                {order.map(([kind, hue]) => {
-                  const count = kinds.get(kind) ?? 0;
-                  if (!count) return null;
-                  const h = Math.max(1.5, scale(count * share));
-                  y -= h;
-                  return (
-                    <rect
-                      key={kind}
-                      className={`events__bar events__bar--${hue}`}
-                      x={cx - barWidth / 2}
-                      y={y}
-                      width={barWidth}
-                      height={h}
-                    />
-                  );
-                })}
+                <rect className="events__bar" x={cx - barWidth / 2} y={base - h} width={barWidth} height={h} />
+                {taken.map(([glyph], i) => (
+                  <StepGlyph key={glyph} glyph={glyph} x={cx} y={base - h - 6 - i * 10} size="thin" />
+                ))}
               </g>
             );
           })}

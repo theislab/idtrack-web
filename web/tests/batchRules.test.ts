@@ -13,11 +13,17 @@ import {
   readInference,
   readingOf,
 } from "../src/lib/batchInference";
-import { settingText } from "../src/lib/settingWords";
+import { settingPieces, type SettingFacts } from "../src/lib/settingWords";
 import { batchProvenance, methodsSentence } from "../src/lib/batchExport";
 import { batchRows, decidedByScoreAmongGenes, renamedRows } from "../src/lib/batchTable";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { description, fixture, vocabularyResponse } from "./fixtures";
+
+/** The settings line as plain text, as the pages draw its pieces (one piece after another, " · " between). */
+const plainSetting = (facts: SettingFacts, brief = false) =>
+  settingPieces(facts, brief)
+    .map((piece) => piece.map((p) => p.text).join(""))
+    .join(" · ");
 
 const vocabulary = readVocabulary(vocabularyResponse());
 const all = (JSON.parse(fixture("sus_scrofa", "batch_json").raw) as { results: ConversionResult[] }).results;
@@ -262,10 +268,10 @@ describe("the settings in one line", () => {
       allowBridges: true,
       many: true,
     };
-    expect(settingText(facts)).toBe(
+    expect(plainSetting(facts)).toBe(
       "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed",
     );
-    expect(settingText({ ...facts, many: false, from: "67", allowBridges: false, paths: "none" })).toBe(
+    expect(plainSetting({ ...facts, many: false, from: "67", allowBridges: false, paths: "none" })).toBe(
       "from 67 to 115 · Ensembl gene · read in any database · no bridges · no path",
     );
   });

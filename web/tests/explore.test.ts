@@ -11,7 +11,6 @@ import { handoffsOf, mappingOf } from "../src/lib/explore/handoffs";
 import { changed, historyColumns, niceMax } from "../src/lib/explore/history";
 import { holdsStage } from "../src/lib/method/cases";
 import { layoutLineages } from "../src/lib/hero/lineageLayout";
-import { chipName } from "../src/lib/explore/chips";
 import {
   keyMove,
   LEAST_SPAN,
@@ -26,6 +25,7 @@ import { journeySets, setReading } from "../src/lib/home/journeys";
 import { filterChoices, filteredSets, rankedSets, setLabels, setWords } from "../src/lib/home/useJourneys";
 import { graphsSentence } from "../src/lib/explore/facts";
 import { BANDS, graphsGeometry } from "../src/lib/explore/graphsField";
+import { ruleSpan } from "../src/components/figure/gutter";
 import { groupedInteger } from "../src/lib/numbers";
 import { changesOf, forReaders, learnRefTitles, plain } from "../scripts/idtrack-docs.ts";
 
@@ -221,11 +221,6 @@ describe("an organism's lineage field", () => {
     expect(path.d.match(/[ML]/g)).toEqual(["M", "L"]);
     expect(path.at.x).toBe(16);
   });
-
-  it("names an organism's chip by its common name", () => {
-    expect(chipName("sus_scrofa")).toBe("Pig");
-    expect(chipName("homo_sapiens")).toBe("Human");
-  });
 });
 
 describe("Explore's journeys, cut to their difference", () => {
@@ -291,10 +286,10 @@ describe("Explore's graphs as fields", () => {
       // The pig begins at 56: later on the axis than the human graph, which begins at 48.
       const [human, pig] = g.bands;
       expect((pig?.x0 ?? 0) - (human?.x0 ?? 0)).toBeCloseTo(8 * g.scale.step, 6);
-      // On a wide figure the bands stand 16 px apart, the names in a gutter of 200 px.
+      // On a wide figure the bands stand 16 px apart, the names in the plates' one gutter: the field on the one rule.
       if (!g.narrow) {
         expect((pig?.top ?? 0) - (human?.bottom ?? 0)).toBe(BANDS.GAP);
-        expect(g.scale.x0).toBe(BANDS.GUTTER + BANDS.PAD);
+        expect([g.scale.x0, g.scale.x1]).toEqual([ruleSpan(width).x0, ruleSpan(width).x1]);
       }
     }
   });

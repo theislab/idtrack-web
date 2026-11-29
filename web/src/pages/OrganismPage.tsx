@@ -304,7 +304,7 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
         keyExtra={<HistoryLegend genes={false} kept={false} />}
         rule={
           <div className="idh-rows__axis" ref={ref} aria-hidden="true">
-            <svg width={width} height={26 + (years.length ? YEAR_ROW : 0)}>
+            <svg width={width} height={26 + YEAR_ROW}>
               <ReleaseTicks scale={scale} y={2} releases={releases} years={years} />
             </svg>
           </div>
@@ -600,9 +600,9 @@ function MatrixPanel({ description: d }: { description: GraphDescription }) {
               </svg>{" "}
               A conversion to the release can end in the database;{" "}
               <svg width="22" height="10" aria-hidden="true">
-                <rect x="1" y="0" width="20" height="10" className="fig-band--b" />
+                <line x1="11" x2="11" y1="0" y2="10" className="fig-band__edge" />
               </svg>{" "}
-              the assembly that serves the release, alternately shaded.
+              where the assembly that serves the releases changes.
             </p>
           }
           more={
@@ -1029,7 +1029,7 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
   const years = useYearRow(d.releases, width);
   const headRule = (
     <>
-      <svg className="ostrip__axis" width={width} height={26 + (years.length ? YEAR_ROW : 0)} aria-hidden="true">
+      <svg className="ostrip__axis" width={width} height={26 + YEAR_ROW} aria-hidden="true">
         <ReleaseTicks scale={scale} y={2} releases={d.releases} bounds={[0, width]} years={years} />
       </svg>
       <AssemblyNames description={d} assemblies={assemblies} handoffs={handoffs} />

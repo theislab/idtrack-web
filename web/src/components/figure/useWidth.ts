@@ -1,9 +1,9 @@
 // The width of a figure's frame, kept current, so that a figure is laid out for its real width (labels keep their
-// size) and its frame never changes height when it is drawn. No layout is read during a commit: one ResizeObserver for
-// every figure reports each frame's width after the browser's own layout, before the paint, and the figures take it at
-// once (flushSync), so the first frame painted is already drawn at its width.
+// size) and its frame never changes height when it is drawn. The first width of a frame is taken when the ref is given
+// the element, in the commit's layout phase (as a layout effect is: React draws again before the paint), so the first
+// frame painted is already drawn at its width; later changes come from one ResizeObserver for every figure, as an
+// ordinary update (no synchronous flush in its callback).
 import { useMemo, useState } from "react";
-import { flushSync } from "react-dom";
 
 const setters = new Map<Element, (width: number) => void>();
 let observer: ResizeObserver | null = null;
@@ -11,10 +11,7 @@ let observer: ResizeObserver | null = null;
 function watch(element: Element, set: (width: number) => void): () => void {
   if (typeof ResizeObserver === "undefined") return () => undefined;
   observer ??= new ResizeObserver((entries) => {
-    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the first frame painted is drawn at its width (above)
-    flushSync(() => {
-      for (const entry of entries) setters.get(entry.target)?.(entry.contentRect.width);
-    });
+    for (const entry of entries) setters.get(entry.target)?.(entry.contentRect.width);
   });
   setters.set(element, set);
   observer.observe(element);
@@ -36,15 +33,17 @@ export function useWidth<T extends HTMLElement>(fallback = 960) {
   });
   const ref = useMemo(() => {
     const held: { element: T | null; stop: (() => void) | null } = { element: null, stop: null };
+    const take = (value: number) => {
+      const next = Math.round(value);
+      if (next > 0) setWidth((w) => (Math.abs(w - next) >= 1 ? next : w));
+    };
     const attach = (element: T | null) => {
       held.stop?.();
       held.stop = null;
       held.element = element;
       if (!element) return;
-      held.stop = watch(element, (value) => {
-        const next = Math.round(value);
-        if (next > 0) setWidth((w) => (Math.abs(w - next) >= 1 ? next : w));
-      });
+      take(element.getBoundingClientRect().width);
+      held.stop = watch(element, take);
     };
     return Object.defineProperty(attach, "current", { get: () => held.element }) as typeof attach & {
       readonly current: T | null;

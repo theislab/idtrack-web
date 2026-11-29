@@ -46,12 +46,6 @@ export function readAtCounts(results: readonly ConversionResult[]): { byRelease:
   return { byRelease, none };
 }
 
-/** The result was read at another release than its target: its answer was followed through Ensembl's history. */
-export function travelled(result: ConversionResult): boolean {
-  const at = readAt(result);
-  return at !== null && at !== result.to_release;
-}
-
 /** How an identifier was read, in one class for filtering (the first that applies, in this order): answered as
  *  another item's copy, through a synonym, with letter case or separators ignored, a version newer than the graph read
  *  as the latest, as written; or not read at all. */

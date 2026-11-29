@@ -29,7 +29,9 @@ const PAGES: Record<string, { page: Exclude<Route["page"], "organism" | "redirec
   "/accessibility/de": { page: "accessibility-de", title: "Barrierefreiheit" },
 };
 
-/** The paths of the pages (the server answers each with the page and 200; the sitemap lists them). */
+/** The paths of the pages (the server answers each with the page and 200; the sitemap lists them): read by the build
+ *  (scripts/prerender.ts loads this module through Vite).
+ *  @public */
 export const PAGE_PATHS: readonly string[] = Object.keys(PAGES);
 
 /** The page of a path, read as the server reads it (`api/idtrack_web_api/frontend.py`, `PAGE_ROUTES`): percent-decoded

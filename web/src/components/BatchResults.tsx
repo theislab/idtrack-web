@@ -582,7 +582,7 @@ function BesideSelect({
         <label className="batch-names__label" htmlFor="batch-names">
           Beside each gene
         </label>
-        <Hint descriptionId="batch-names-hint">
+        <Hint descriptionId="batch-names-hint" label="Beside each gene">
           {names.state === "loading"
             ? "Asking the server…"
             : names.state === "failed"
@@ -2309,7 +2309,7 @@ function Row({
           {spreadsheetDate(row) ? (
             <span className="sub batch-date">
               looks like a spreadsheet date{" "}
-              <Hint descriptionId={`batch-date-${String(row.index)}`}>
+              <Hint descriptionId={`batch-date-${String(row.index)}`} label="a spreadsheet date">
                 <Mono>{r.query_id}</Mono> has the form of a date a spreadsheet makes of a symbol it opens; the symbol
                 cannot be read back from it. Convert the column as its source wrote it, before a spreadsheet opened it.
               </Hint>

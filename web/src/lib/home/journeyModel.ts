@@ -6,8 +6,7 @@
 import type { Candidate, ConversionResult, PathStep } from "../../api/types";
 import { glyphOf } from "../../components/figure/glyph";
 import { isEnsembl } from "../databases";
-import { stableId } from "../path/steps";
-import { bestSteps } from "./caseKinds";
+import { journeySteps, stableId } from "../path/steps";
 
 type MarkKind = "version" | "event" | "loop" | "handoff" | "entry" | "bridge" | "final" | "identity";
 
@@ -66,7 +65,7 @@ export function journeyModel(result: ConversionResult): JourneyModel | null {
   if (!best.length || result.from_release === null || !result.path) return null;
   const from = result.from_release;
   const to = result.to_release;
-  const marks = marksOf(bestSteps(result), to);
+  const marks = marksOf(journeySteps(result), to);
   const crossings: Crossing[] = [];
   const read = result.from_databases.filter((d) => !isEnsembl(d));
   if (read.length) crossings.push({ at: from, databases: read, role: "read" });

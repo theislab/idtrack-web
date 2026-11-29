@@ -4,10 +4,11 @@
 // what changed into a release stands at that release; a transition between releases apart is kept whole in the note.
 import { scaleLinear } from "d3-scale";
 import type { ConversionResult, HistoryResponse, PathStep, ShowcaseResponse } from "../../api/types";
-import { bestSteps, isCaseKind } from "../home/caseKinds";
+import { isCaseKind } from "../home/caseKinds";
 import { crossesAssembly } from "../path/assembly";
 import { KIND_TEXT } from "../home/cases";
 import { groupedInteger, plural } from "../numbers";
+import { journeySteps } from "../path/steps";
 
 type HistoryTransition = HistoryResponse["transitions"][number];
 export type ShowcaseCase = ShowcaseResponse["cases"][number];
@@ -161,7 +162,7 @@ function laterRelease(step: PathStep): number | null {
 /** The step of a showcase case that makes it the kind it is (a replacement, a split, a merge, an assembly change, a
  *  bridge, a new version; for a lineage its first change of assembly); null for a kind no single step makes. */
 function caseStep(kind: string, result: ConversionResult): PathStep | null {
-  const steps = bestSteps(result);
+  const steps = journeySteps(result);
   const find = (test: (s: PathStep) => boolean) => steps.find(test) ?? null;
   switch (kind) {
     case "replaced":
@@ -203,7 +204,7 @@ export function casesThrough(marks: readonly CaseMark[], release: number): CaseM
   return marks.filter(
     (m) =>
       m.case.result !== null &&
-      bestSteps(m.case.result).some(
+      journeySteps(m.case.result).some(
         (s) => (s.kind === "history" || s.kind === "self_loop") && laterRelease(s) === release,
       ),
   );

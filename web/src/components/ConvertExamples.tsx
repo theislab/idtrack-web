@@ -22,11 +22,10 @@ import { PathSketch } from "./figure/PathSketch";
 import { Plate } from "./figure/Plate";
 import { releaseScale } from "./figure/releases";
 import type { PenControl } from "./figure/usePen";
+import { ruleSpan } from "./figure/gutter";
 import { useWidth } from "./figure/useWidth";
 import { HoverCard } from "./v2/HoverCard";
 
-/** The gutter of the examples' names (a phone sets the name over its lanes instead). */
-const GUTTER = 200;
 /** The pitch of an example's lanes, the most height of a group, and a phone's height of a group, px. */
 const LANE_PITCH = 6;
 const GROUP_MAX = 56;
@@ -105,13 +104,13 @@ export function ConvertExamples({
   const phone = usePhone();
   const { ref, width: measured } = useWidth<HTMLDivElement>(1232);
   const width = Math.max(240, measured);
-  // The one scale of the plate: every release of the graph, the rule's and every group's (within the plot, right of
-  // the gutter; a phone's plot is the column's width).
-  const plotX = phone ? 0 : GUTTER;
+  // The one scale of the plate: every release of the graph, the rule's and every group's, on the plates' one rule
+  // (`ruleSpan`: right of the gutter that holds the examples' names; a phone's plot is the column's width).
+  const plotX = phone ? 0 : ruleSpan(width).x0;
   const plotW = Math.max(96, width - plotX);
-  const scale = releaseScale(description.releases, GROUP_PAD, plotW - GROUP_PAD);
+  const scale = releaseScale(description.releases, 0, plotW);
   const years = useYearRow(description.releases, plotW);
-  const ruleHeight = 26 + (years.length ? YEAR_ROW : 0);
+  const ruleHeight = 26 + YEAR_ROW;
   // Each sketch's pen and svg, by its example's identifier: pointing at an example or focusing it draws its path once
   // more; a press names its svg for the view transition.
   const pens = useRef(new Map<string, PenControl>());

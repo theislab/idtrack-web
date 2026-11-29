@@ -24,11 +24,10 @@ import {
   sortRows,
   statusCounts,
   tieWords,
-  travelled,
 } from "../src/lib/batchTable";
 import { releaseRanges } from "../src/lib/numbers";
 import { groupByGene, nameCounts } from "../src/lib/nameGroups";
-import { axisOf, bandsOf, cell, runsOf, tickLabels } from "../src/components/figure/releases";
+import { axisOf, bandsOf, runsOf, tickLabels } from "../src/components/figure/releases";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { ORGANISMS, conversions, description, fixture, vocabularyResponse } from "./fixtures";
@@ -108,12 +107,6 @@ describe("the batch's counts", () => {
       expect(copies.length).toBeGreaterThan(0);
       for (const r of copies) expect(r.match?.split(":")).toContain("copy");
     }
-  });
-
-  it("travel is a release read other than the target", () => {
-    const results = batch("homo_sapiens");
-    for (const r of results)
-      expect(travelled(r)).toBe(r.graph_id !== null && r.from_release !== null && r.from_release !== r.to_release);
   });
 
   it("a result the graph did not match is read at no release, whatever release the request gave", () => {
@@ -305,7 +298,6 @@ describe("the release axis", () => {
     ]);
     expect(runs[0]?.left).toBeCloseTo(1 / 8, 12);
     expect(runs[0]?.width).toBeCloseTo(2 / 8, 12);
-    expect(cell(axis, 99)).toBeNull();
     expect(runsOf(axis, [99])).toEqual([]);
   });
 });

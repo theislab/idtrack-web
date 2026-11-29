@@ -3,7 +3,6 @@
 // truth read from IDTrack's own code; the vocabulary's three states.
 import { describe, expect, it } from "vitest";
 import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
-import { bestSteps } from "../src/lib/home/caseKinds";
 import {
   BENCHMARKS,
   judgedText,
@@ -16,7 +15,7 @@ import {
   comparable,
 } from "../src/lib/benchmarks";
 import { holdsStage, showcaseCase, type Stage } from "../src/lib/method/cases";
-import { convolution } from "../src/lib/path/steps";
+import { convolution, journeySteps } from "../src/lib/path/steps";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary } from "../src/lib/vocabulary";
 import { conversions, vocabularyResponse } from "./fixtures";
 
@@ -50,7 +49,7 @@ describe("each stage's case", () => {
   it("is the walk's most convoluted answer that walks through a split without a bridge, not the longest chain", () => {
     const chosen = showcaseCase("walk", showcaseOf(results), v);
     const eligible = results.filter(
-      (r) => holdsStage("walk", r) && !bestSteps(r).some((s) => s.kind === "bridge_near"),
+      (r) => holdsStage("walk", r) && !journeySteps(r).some((s) => s.kind === "bridge_near"),
     );
     expect(eligible.length).toBeGreaterThan(0);
     if (!chosen) throw new Error("no walk case chosen");
@@ -61,7 +60,7 @@ describe("each stage's case", () => {
     }
     // An answer that is a long chain of new versions of one id but changes id once is never chosen over one that
     // changes id, splits and merges more often, however many steps it takes.
-    const chain = eligible.reduce((a, b) => (bestSteps(b).length > bestSteps(a).length ? b : a));
+    const chain = eligible.reduce((a, b) => (journeySteps(b).length > journeySteps(a).length ? b : a));
     if (convolution(chain).total < c.total) expect(chosen.result.query_id).not.toBe(chain.query_id);
   }, 30_000);
 

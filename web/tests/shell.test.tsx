@@ -18,7 +18,7 @@ import { Link } from "../src/components/ui";
 import { NO_VOCABULARY } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { useWidth } from "../src/components/figure/useWidth";
-import { decodeFile, linesWithControls, normalizeLines, parseList } from "../src/lib/batchList";
+import { decodeFile, linesWithControls, normalizeLines, parseTable } from "../src/lib/batchList";
 import { isChunkError } from "../src/lib/chunks";
 import { draftOver, isText, keepDraftOver, readDraft, writeDraft } from "../src/lib/drafts";
 import { lazyPart } from "../src/lib/lazyPart";
@@ -252,7 +252,7 @@ describe("what was typed", () => {
 
 describe("a list of identifiers", () => {
   it("splits at every common line ending, as the field shows it", () => {
-    expect(parseList("INS\rTP53\r\nBRCA2\nPDX1 MYC\u0085EGFR")).toEqual([
+    expect(parseTable("INS\rTP53\r\nBRCA2\nPDX1 MYC\u0085EGFR").identifiers).toEqual([
       "INS",
       "TP53",
       "BRCA2",

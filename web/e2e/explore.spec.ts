@@ -24,7 +24,7 @@ import { storiesOf } from "../src/lib/explore/gallery";
 import { journeySets } from "../src/lib/home/journeys";
 import { filterChoices, rankedSets } from "../src/lib/home/useJourneys";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
-import { data, expectAccessible, shot } from "./helpers";
+import { data, expectAccessible, shot, systemColoursOf } from "./helpers";
 
 async function organisms(page: Page): Promise<GraphDescription[]> {
   return ((await (await page.request.get("/api/v1/organisms")).json()) as { organisms: GraphDescription[] }).organisms;
@@ -148,7 +148,11 @@ test("Explore: Ensembl's id history from the server's counts, and the assembly c
   // The assemblies: every change of the serving assembly, with whether Ensembl maps it, in IDTrack's words, in the
   // facts its name opens under the rule.
   const assemblies = page.getByRole("region", { name: "Assemblies", exact: true });
-  await assemblies.getByRole("button", { name: /^The assemblies: / }).click();
+  // The row's name is its visible label, whole (WCAG 2.5.3); what each assembly serves is its description.
+  const row = assemblies.locator(".anames__row");
+  await expect(row).toHaveAccessibleName((await row.innerText()).replace(/\s+/g, " ").trim());
+  await expect(row).toHaveAccessibleDescription(/^The assemblies: .+ serves /);
+  await row.click();
   for (const h of handoffsOf(graph))
     await expect(assemblies.locator(".anames__facts")).toContainText(MAPPING_WORDS[h.mapping]);
   {
@@ -831,14 +835,16 @@ test("Organism: the head is the graph's field as a strip on its assemblies, ever
   await expect(page.locator(".page-head .lede")).toHaveText(
     `${graph.releases.length} releases, ${graph.assemblies.length} ${graph.assemblies.length === 1 ? "assembly" : "assemblies"}, ${groupedInteger(answer.genes)} gene ids.`,
   );
-  // The strip draws the ids of /lineages?limit=1500, on a band for each run of releases an assembly serves.
+  // The strip draws the ids of /lineages?limit=1500, with a hairline where the assembly that serves the releases
+  // changes (no band is filled).
   const strip = page.locator(".ostrip");
   await expect(strip).toHaveAttribute("data-ids", String(answer.ids.length));
   await expect(strip).toHaveAttribute("data-first-id", answer.ids[0] ?? "");
   const runs = graph.releases.filter(
     (r, i) => i === 0 || graph.serving_assembly[String(r)] !== graph.serving_assembly[String(graph.releases[i - 1])],
   ).length;
-  await expect(strip.locator(".ostrip__bands .fig-band, .ostrip__bands .fig-band--b")).toHaveCount(runs);
+  await expect(strip.locator(".ostrip__bands .fig-band__edge")).toHaveCount(runs - 1);
+  await expect(strip.locator(".ostrip__bands rect")).toHaveCount(0);
   // No WebGL context is made by the strip.
   await page.waitForTimeout(1500);
   expect(await contextsInPage(page)).toBe(0);
@@ -847,7 +853,7 @@ test("Organism: the head is the graph's field as a strip on its assemblies, ever
   const region = page.getByRole("region", { name: "Assemblies", exact: true });
   // One press opens them all, one control however many assemblies.
   await expect(region.getByRole("button")).toHaveCount(1);
-  await region.getByRole("button", { name: /^The assemblies: / }).click();
+  await region.locator(".anames__row").click();
   for (const a of graph.assemblies) {
     const facts = region
       .locator(".anames__one")
@@ -873,4 +879,23 @@ test("Organism: the head is the graph's field as a strip on its assemblies, ever
   await page.getByRole("radio", { name: "Counts per release" }).click();
   await expect(page.locator(".ostrip")).toHaveCount(1);
   await expectAccessible(page);
+});
+
+test("in forced colours of a dark scheme an organism's strip and its History field take the system's colours", async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith("desktop-light"), "the scheme is set here");
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark", reducedMotion: "reduce" });
+  for (const [address, canvas] of [
+    [`/organisms/${data.organism}`, ".ostrip canvas"],
+    [`/organisms/${data.organism}?tab=history`, ".lineage-field canvas"],
+  ] as const) {
+    await page.goto(address);
+    const drawn = page.locator(canvas).first();
+    await expect(drawn).toBeVisible({ timeout: 60_000 });
+    // Drawn once its lineages came: inked pixels, every one a mix of the system's colours, none of the dark ramp.
+    await expect.poll(async () => (await systemColoursOf(drawn)).inked, { timeout: 60_000 }).toBeGreaterThan(500);
+    const seen = await systemColoursOf(drawn);
+    expect(seen.coloured / seen.inked, `${address}: pixels of a colour of the site`).toBeLessThan(0.01);
+  }
 });

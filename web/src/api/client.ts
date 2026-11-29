@@ -365,7 +365,8 @@ export function forgetAnswers(keep: Record<string, Answer<unknown>> = {}): void 
   for (const listener of generationListeners) listener();
 }
 
-/** The number of answers held (for the tests). */
+/** The number of answers held (for the tests).
+ *  @internal */
 export function heldAnswers(): number {
   return held.size;
 }

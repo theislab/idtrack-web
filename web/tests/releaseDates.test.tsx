@@ -24,7 +24,6 @@ import {
   spanOf,
   typedYear,
   withDate,
-  yearOf,
   yearRow,
   yearsShown,
   type ReleaseDates,
@@ -55,8 +54,6 @@ describe("the dates", () => {
     for (const release of [48, 67, 115])
       expect(dateOf(dates, release)).toEqual(answer.releases.find((d) => d.release === release));
     expect(dateOf(dates, 999)).toBeNull();
-    expect(yearOf(dates, 67)).toBe(sent(67).year);
-    expect(yearOf(NO_DATES, 67)).toBeNull();
   });
 
   it("are written as a month and a year, as Ensembl's archive pages name the month", () => {

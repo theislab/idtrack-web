@@ -26,7 +26,8 @@ import { useVocabulary } from "../../lib/vocabularyContext";
 import { assemblyBands, releaseScale } from "../figure/releases";
 import { ReplayControls } from "../figure/Replay";
 import { Pen } from "../figure/Pen";
-import { penRole, usePen } from "../figure/usePen";
+import { penRole } from "../figure/penRole";
+import { usePen } from "../figure/usePen";
 import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { GeneBar, StepGlyph } from "../figure/glyphs";
@@ -113,7 +114,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
   const productY = (p: number) => productTop + ((1 - p) / (1 - productFloor || 1)) * (productBottom - productTop);
   const axisY = hasScores ? productBottom + 18 : scoreBottom + 18;
   const years = useYearRow(releases, width);
-  const height = figureHeight(model.lanes, hasScores) + (years.length ? YEAR_ROW : 0);
+  const height = figureHeight(model.lanes, hasScores) + YEAR_ROW;
   const bands = assemblyBands(description);
 
   const laneOf = useMemo(() => new Map(model.genes.map((g) => [g.node.id, g.lane])), [model]);
@@ -495,7 +496,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
           aria-label={`The path of ${model.result.query_id} from release ${model.result.from_release ?? "—"} to ${model.result.to_release}: ${model.steps.length} steps. Arrow keys move along its genes and steps.`}
           className={`hero-figure__svg${walking ? " is-walking" : ""}`}
         >
-          <Bands bands={bands} scale={scale} top={0} bottom={axisY} labelY={14} outerY={30} />
+          <Bands bands={bands} scale={scale} top={0} bottom={axisY} labelY={14} />
           {hasScores ? (
             <ScoreTrack
               items={model.steps

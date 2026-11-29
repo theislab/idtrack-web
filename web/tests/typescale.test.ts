@@ -27,8 +27,24 @@ describe("the type system", () => {
     const design = readFileSync(join(import.meta.dirname, "..", "DESIGN.md"), "utf8");
     const section = /\n### Type\n([\s\S]*?)\n### /.exec(design)?.[1] ?? "";
     const tabled = new Set([...section.matchAll(/^\| `(--text-[\w-]+)` \|/gm)].map((m) => m[1] ?? ""));
-    expect(declared.size).toBeGreaterThanOrEqual(9);
     expect([...tabled].sort()).toEqual([...declared].sort());
+  });
+
+  it("has six steps of type, 40, 28, 17, 15, 13.5 and 11 px, and the home's two display steps", () => {
+    const tokens = readFileSync(join(STYLES, "tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const steps = Object.fromEntries(
+      [...tokens.matchAll(/(--text-[\w-]+)\s*:\s*([\d.]+)rem;/g)].map((m) => [m[1] ?? "", Number(m[2]) * 16]),
+    );
+    expect(steps).toEqual({
+      "--text-2xs": 11,
+      "--text-sm": 13.5,
+      "--text-md": 15,
+      "--text-lg": 17,
+      "--text-2xl": 28,
+      "--text-3xl": 40,
+      "--text-display": 72,
+      "--text-display-narrow": 44,
+    });
   });
 
   it("sets every weight with one of the three tokens", () => {

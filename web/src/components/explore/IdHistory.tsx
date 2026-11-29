@@ -185,7 +185,7 @@ export function IdHistory({
   const keptBase = keptTop + keptH;
   const axisY = (compact ? fanMid + fanH : keptBase) + 6;
   const years = useYearRow(axis ? axisReleases : [], width);
-  const height = axis ? axisY + 26 + (years.length ? YEAR_ROW : 0) : axisY + 2;
+  const height = axis ? axisY + 26 + YEAR_ROW : axisY + 2;
   const drawn = columns.filter((c) => !c.first);
   const upMax = share ? 1 : (maxima?.up ?? niceMax(Math.max(0, ...columns.map(changed))));
   const downMax = share ? 1 : (maxima?.down ?? niceMax(Math.max(0, ...drawn.map((c) => c.created))));
@@ -248,7 +248,7 @@ export function IdHistory({
             <rect width={1.6} height={3} className="idh__hatch" />
           </pattern>
         </defs>
-        <Bands bands={bands} scale={scale} top={bandsTop} bottom={axisY} labels={!compact} labelY={13} outerY={27} />
+        <Bands bands={bands} scale={scale} top={bandsTop} bottom={axisY} labels={!compact} labelY={13} />
         {compact ? null : (
           <g className="idh__genes">
             <line x1={scale.x0} x2={scale.x1} y1={genesTop + genesH} y2={genesTop + genesH} className="idh__base" />

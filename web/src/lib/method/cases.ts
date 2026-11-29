@@ -10,7 +10,6 @@
 import type { ShowcaseQuery, ShowcaseResponse } from "../../api/client";
 import type { ConversionResult } from "../../api/types";
 import type { CaseQuery } from "../home/cases";
-import { bestSteps } from "../home/caseKinds";
 import { convolution, journeySteps } from "../path/steps";
 import { matchParts, type Vocabulary } from "../vocabulary";
 
@@ -53,7 +52,7 @@ export const STAGE_CASES: StageCase[] = [
 
 /** Whether an answer shows what its stage's figure is drawn for. */
 export function holdsStage(stage: Stage, result: ConversionResult): boolean {
-  const reasons = new Set(bestSteps(result).map((s) => s.reason));
+  const reasons = new Set(journeySteps(result).map((s) => s.reason));
   switch (stage) {
     case "read":
       return result.match !== null && result.match !== "exact";

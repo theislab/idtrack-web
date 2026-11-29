@@ -1,6 +1,6 @@
 // What the end-to-end tests share: the graph's test data, screenshots of each flow, the accessibility check.
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -296,5 +296,47 @@ export async function underlinesOf(
 export async function withoutViewTransitions(page: Page): Promise<void> {
   await page.addInitScript(() => {
     delete (Document.prototype as { startViewTransition?: unknown }).startViewTransition;
+  });
+}
+
+/** The inked pixels of a 2D canvas under forced colours, sorted by colour: how many are inked, how many are of a colour
+ *  that is no mix of the system's text, ground and grey text (a colour of the site's own, which forced colours
+ *  replace), and how many are the grey text. */
+export async function systemColoursOf(canvas: Locator): Promise<{ inked: number; coloured: number; greyText: number }> {
+  return canvas.evaluate((element: HTMLCanvasElement) => {
+    const system = (name: string) => {
+      const probe = document.body.appendChild(document.createElement("span"));
+      probe.style.color = name;
+      const rgb = (getComputedStyle(probe).color.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+      probe.remove();
+      return rgb;
+    };
+    const [text, ground, grey] = ["CanvasText", "Canvas", "GrayText"].map(system);
+    // The distance of a colour from the mixes of two colours (the segment between them).
+    const off = (p: number[], a: number[], b: number[]) => {
+      const d = a.map((v, k) => (b[k] ?? 0) - v);
+      const t = Math.max(
+        0,
+        Math.min(
+          1,
+          d.reduce((s, v, k) => s + v * ((p[k] ?? 0) - (a[k] ?? 0)), 0) / (d.reduce((s, v) => s + v * v, 0) || 1),
+        ),
+      );
+      return Math.hypot(...p.map((v, k) => v - ((a[k] ?? 0) + t * (d[k] ?? 0))));
+    };
+    const data = element.getContext("2d")?.getImageData(0, 0, element.width, element.height).data ?? [];
+    let inked = 0;
+    let coloured = 0;
+    let greyText = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      if ((data[i + 3] ?? 0) < 30) continue;
+      inked++;
+      const p = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
+      if (text && ground && grey) {
+        if (Math.hypot(...p.map((v, k) => v - (grey[k] ?? 0))) < 24) greyText++;
+        if (Math.min(off(p, ground, text), off(p, ground, grey), off(p, text, grey)) > 24) coloured++;
+      }
+    }
+    return { inked, coloured, greyText };
   });
 }

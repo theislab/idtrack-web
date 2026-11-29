@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 // v2's disclosure components behave as DIRECTION.md says (keyboard, screen readers, the address), and the theme button
 // goes round its three themes.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ThemeSwitch } from "../src/components/ThemeSwitch";
 import { listen } from "../src/lib/announce";
 import { nextTheme, themeLabel } from "../src/lib/theme";
@@ -11,6 +11,7 @@ import { Field } from "../src/components/ui";
 import { Drawer } from "../src/components/v2/Drawer";
 import { Expandable } from "../src/components/v2/Expandable";
 import { HoverCard } from "../src/components/v2/HoverCard";
+import { besideOf, BESIDE_ROOM } from "../src/components/v2/placeCard";
 import { Segmented } from "../src/components/v2/Segmented";
 import { Tabs } from "../src/components/v2/Tabs";
 import { resetAddress } from "./disclose";
@@ -114,6 +115,103 @@ describe("a hover card", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByText("the meaning")).toBeNull();
   });
+
+  it("is pinned by a press: the pointer leaving keeps it; a second press, Escape or a press outside closes it", () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <>
+          <HoverCard trigger="Term" label="What it means">
+            <p>the meaning</p>
+          </HoverCard>
+          <p>elsewhere</p>
+        </>,
+      );
+      const trigger = screen.getByRole("button", { name: "What it means" });
+      const wrapper = trigger.parentElement;
+      if (!wrapper) throw new Error("the trigger has no wrapper");
+      const leave = () => {
+        fireEvent.pointerLeave(wrapper, { pointerType: "mouse" });
+        act(() => {
+          vi.advanceTimersByTime(400);
+        });
+      };
+      // Opened by pointing: it closes 200 ms after the pointer leaves.
+      fireEvent.pointerEnter(wrapper, { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
+      leave();
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      // Opened by a press: pinned while the pointer crosses the page.
+      fireEvent.click(trigger, { detail: 1 });
+      leave();
+      fireEvent.blur(trigger, { relatedTarget: null });
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
+      // A press on a card the pointer opened pins it too.
+      fireEvent.click(trigger, { detail: 1 });
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.pointerEnter(wrapper, { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      fireEvent.click(trigger, { detail: 1 });
+      leave();
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
+      fireEvent.pointerDown(screen.getByText("elsewhere"));
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is a tab stop of its own where it scrolls, and takes the focus when a press pins it", () => {
+    vi.useFakeTimers();
+    const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    const client = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 672 });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 473 });
+    try {
+      render(
+        <HoverCard trigger="Key" label="Key of the figure">
+          <ul>
+            <li>an entry</li>
+          </ul>
+        </HoverCard>,
+      );
+      const trigger = screen.getByRole("button", { name: "Key of the figure" });
+      fireEvent.click(trigger, { detail: 0 });
+      act(() => {
+        vi.runAllTimers();
+      });
+      const card = screen.getByRole("region", { name: "Key of the figure" });
+      expect(card.tabIndex).toBe(0);
+      expect(document.activeElement).toBe(card);
+      // Tab from the trigger of a pinned card goes into it: the card itself first.
+      trigger.focus();
+      fireEvent.keyDown(trigger, { key: "Tab" });
+      expect(document.activeElement).toBe(card);
+    } finally {
+      if (height) Object.defineProperty(HTMLElement.prototype, "scrollHeight", height);
+      if (client) Object.defineProperty(HTMLElement.prototype, "clientHeight", client);
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("a figure's Key", () => {
+  it("stands beside its drawing where the window has 360 px free, else it flows", () => {
+    // 2560 px: the column ends at 1896, 664 px are free at its right.
+    expect(besideOf({ left: 664, right: 1896 }, 2560)).toEqual({ left: 1920, width: 420 });
+    // 1440 px: 104 px free on either side; the Key flows under the signature line.
+    expect(besideOf({ left: 104, right: 1336 }, 1440)).toBeNull();
+    // Room at the left only.
+    expect(besideOf({ left: 500, right: 1420 }, 1440)?.width).toBeGreaterThanOrEqual(BESIDE_ROOM);
+  });
 });
 
 describe("a hover card that does something when pressed", () => {
@@ -155,13 +253,17 @@ describe("a field's hint", () => {
     const described = document.getElementById(input.getAttribute("aria-describedby") ?? "");
     expect(described?.textContent).toBe("The release of the dataset's annotation.");
     expect(described?.hidden).toBe(true);
-    // The mark's name never repeats the label (a field is found by its label alone); its description is the hint.
-    expect(screen.getAllByLabelText(/From release/)).toHaveLength(1);
-    const mark = screen.getByRole("button", { name: "Hint" });
+    // The mark is named after its field ("Hint: From release"), so a list of controls says which hint each is; the
+    // field is still found by its own label, exactly; the mark's description is the hint.
+    expect(screen.getAllByLabelText("From release")).toHaveLength(1);
+    const mark = screen.getByRole("button", { name: "Hint: From release" });
     expect(mark.getAttribute("aria-describedby")).toBe(described?.id);
-    expect(screen.queryByRole("region", { name: "Hint" })).toBeNull();
+    expect(mark.querySelector("svg.info-mark")).not.toBeNull();
+    expect(screen.queryByRole("region", { name: "Hint: From release" })).toBeNull();
     fireEvent.click(mark);
-    expect(screen.getByRole("region", { name: "Hint" }).textContent).toBe("The release of the dataset's annotation.");
+    expect(screen.getByRole("region", { name: "Hint: From release" }).textContent).toBe(
+      "The release of the dataset's annotation.",
+    );
   });
 });
 

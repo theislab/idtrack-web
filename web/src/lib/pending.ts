@@ -40,7 +40,8 @@ export function beginWait(): () => void {
   };
 }
 
-/** How many waits are in hand (for a test). */
+/** How many waits are in hand (for a test).
+ *  @internal */
 export function waitsInHand(): number {
   return waits.size;
 }

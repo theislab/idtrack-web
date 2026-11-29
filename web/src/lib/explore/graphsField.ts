@@ -6,10 +6,11 @@
 import type { GraphDescription } from "../../api/types";
 import { assemblyBands, releaseScale, type ReleaseScale } from "../../components/figure/releases";
 import { releasesOf } from "../home/links";
+import { ruleSpan } from "../../components/figure/gutter";
 
 /** A band's height, the air between two bands, the gutter of names, the room over the first band for the names of its
  *  assembly changes, and on a phone the line of a band's name over it (px). */
-export const BANDS = { HEIGHT: 72, GAP: 16, GUTTER: 200, HEAD: 16, NAME: 22, PAD: 6 } as const;
+export const BANDS = { HEIGHT: 72, GAP: 16, HEAD: 16, NAME: 22 } as const;
 
 /** Below this width the names stand over their bands, not in a gutter. */
 const NARROW = 640;
@@ -40,8 +41,10 @@ export interface GraphsGeometry {
 
 export function graphsGeometry(width: number, graphs: readonly GraphDescription[]): GraphsGeometry {
   const narrow = width < NARROW;
-  const left = (narrow ? 0 : BANDS.GUTTER) + BANDS.PAD;
-  const scale = releaseScale(releasesOf(graphs), left, Math.max(left + 1, width - BANDS.PAD));
+  // The plates' one rule (`ruleSpan`): the graphs' names in its gutter, the field from the start of the third column to
+  // the column's end; a phone's from edge to edge, the names over the bands.
+  const left = narrow ? 0 : ruleSpan(width).x0;
+  const scale = releaseScale(releasesOf(graphs), left, Math.max(left + 1, width));
   // A phone gives each band a line of its name and a line of its assembly changes' names over it; a wide figure keeps
   // the names in the gutter, and the names of a band's changes stand in the air over it.
   const pitch = narrow ? BANDS.NAME + BANDS.HEAD + BANDS.HEIGHT + BANDS.GAP : BANDS.HEIGHT + BANDS.GAP;

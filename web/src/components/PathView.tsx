@@ -66,7 +66,8 @@ import { useVocabulary } from "../lib/vocabularyContext";
 import { Bands } from "./figure/axis";
 import { GeneBar, GlyphSwatch, StepGlyph } from "./figure/glyphs";
 import { Pen } from "./figure/Pen";
-import { penRole, usePen } from "./figure/usePen";
+import { penRole } from "./figure/penRole";
+import { usePen } from "./figure/usePen";
 import { answerHue, isEvent, type Glyph, type Hue } from "./figure/glyph";
 import { FigureLegend, type LegendEntry } from "./figure/Legend";
 import { middleCut, placeYears, stackLabels, textWidth, type PlacedLabel } from "./figure/labels";
@@ -918,9 +919,9 @@ function drawnSpan(model: PathModel, limit: number): [number, number] | null {
 function ZoomButtons({ onOut, onIn, out, into }: { onOut: () => void; onIn: () => void; out: string; into: string }) {
   const glyph = (plus: boolean) => (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      <path d={plus ? "M4.8 7h4.4M7 4.8v4.4" : "M4.8 7h4.4"} stroke="currentColor" strokeWidth="1.3" />
+      <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d={plus ? "M4.8 7h4.4M7 4.8v4.4" : "M4.8 7h4.4"} stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
   return (
@@ -1080,7 +1081,7 @@ function HorizontalPath({
       ),
     [years, scale, left, plotR],
   );
-  const height = plotBottom + BOTTOM + (yearsPlaced.size ? YEAR_ROW : 0);
+  const height = plotBottom + BOTTOM + YEAR_ROW;
   const toXY = useCallback((t: number, s: number): [number, number] => [t, s + TOP], []);
   const fans = useMemo(
     () =>
@@ -1266,7 +1267,7 @@ function HorizontalPath({
               <>
                 View
                 <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
-                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
                 </svg>
               </>
             }
@@ -1386,7 +1387,6 @@ function HorizontalPath({
               top={0}
               bottom={plotBottom}
               labelY={13}
-              outerY={27}
               view={[left, plotR]}
               ranges={false}
             />
@@ -1511,12 +1511,7 @@ function HorizontalPath({
                 {p.text}
               </text>
             ))}
-            <text
-              className="pv-axis__title"
-              x={(left + plotR) / 2}
-              y={plotBottom + 40 + (yearsPlaced.size ? YEAR_ROW : 0)}
-              textAnchor="middle"
-            >
+            <text className="pv-axis__title" x={(left + plotR) / 2} y={plotBottom + 40 + YEAR_ROW} textAnchor="middle">
               Ensembl release
             </text>
           </g>
@@ -1929,7 +1924,7 @@ function VerticalPath({
               <>
                 View
                 <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
-                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
                 </svg>
               </>
             }
@@ -1967,18 +1962,8 @@ function VerticalPath({
           {bands.map((band, i) => {
             if (band.last < a || band.first > b) return null;
             const y0 = scale(Math.max(band.first, a) - 0.5);
-            const y1 = scale(Math.min(band.last, b) + 0.5);
-            return (
-              <g key={band.assembly}>
-                <rect
-                  className={i % 2 ? "fig-band fig-band--b" : "fig-band"}
-                  x={0}
-                  y={y0}
-                  width={drawWidth}
-                  height={Math.max(0, y1 - y0)}
-                />
-                <line className="fig-band__edge" x1={0} x2={drawWidth} y1={y0} y2={y0} />
-              </g>
+            return i === 0 ? null : (
+              <line key={band.assembly} className="fig-band__edge" x1={0} x2={drawWidth} y1={y0} y2={y0} />
             );
           })}
           <g className="pv-axis" aria-hidden="true">

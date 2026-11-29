@@ -2,9 +2,15 @@
 // recorded answer of the real pig and human graphs; the Server-Timing header is read as sent.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { indentedText, indentJson, rawValueAt } from "../src/lib/jsonView";
+import { indentJson, rawValueAt } from "../src/lib/jsonView";
 import { parseServerTiming } from "../src/lib/serverTiming";
 import { ORGANISMS, recorded } from "./fixtures";
+
+/** The indented text the viewer draws: its tokens joined. */
+const indentedText = (raw: string) =>
+  indentJson(raw, 2)
+    ?.map((t) => t.text)
+    .join("") ?? null;
 
 /** The text without the white space between tokens (strings kept whole). */
 function squeeze(text: string): string {

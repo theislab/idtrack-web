@@ -8,9 +8,15 @@ import type { ConversionResult } from "../src/api/types";
 import { cellAt, cellBox, stripKind, stripLayout, stripRuns, type CellKind } from "../src/lib/batchStrip";
 import { addThreads, DENSE, inkOf, pitchOf, stillAt, threadsHeight, threadsOf } from "../src/lib/batchThreads";
 import { batchRows, listReading, readAt, readingDiffers, type BatchRow } from "../src/lib/batchTable";
-import { namePieces, settingText, type SettingFacts } from "../src/lib/settingWords";
+import { namePieces, settingPieces, type SettingFacts } from "../src/lib/settingWords";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { conversions, fixture, vocabularyResponse } from "./fixtures";
+
+/** The settings line as plain text, as the pages draw its pieces (one piece after another, " · " between). */
+const plainSetting = (facts: SettingFacts, brief = false) =>
+  settingPieces(facts, brief)
+    .map((piece) => piece.map((p) => p.text).join(""))
+    .join(" · ");
 
 const vocabulary = readVocabulary(vocabularyResponse());
 
@@ -174,22 +180,22 @@ describe("the settings line of a list", () => {
     paths: "every",
   };
   it("says the target and nothing else at the defaults", () => {
-    expect(settingText(base, true)).toBe("to release 115 · Ensembl gene");
+    expect(plainSetting(base, true)).toBe("to release 115 · Ensembl gene");
   });
   it("says every setting that is not a default, each changed in turn", () => {
-    expect(settingText({ ...base, from: 67 }, true)).toBe("from 67 to release 115 · Ensembl gene");
-    expect(settingText({ ...base, to: 98 }, true)).toBe("to release 98 · Ensembl gene");
-    expect(settingText({ ...base, finalDatabase: "HGNC Symbol" }, true)).toContain("HGNC Symbol");
-    expect(settingText({ ...base, fromDatabase: "RefSeq_mRNA" }, true)).toContain("read in RefSeq");
-    expect(settingText({ ...base, allowBridges: false }, true)).toContain("no bridges");
-    expect(settingText({ ...base, paths: "none" }, true)).toContain("without the paths");
+    expect(plainSetting({ ...base, from: 67 }, true)).toBe("from 67 to release 115 · Ensembl gene");
+    expect(plainSetting({ ...base, to: 98 }, true)).toBe("to release 98 · Ensembl gene");
+    expect(plainSetting({ ...base, finalDatabase: "HGNC Symbol" }, true)).toContain("HGNC Symbol");
+    expect(plainSetting({ ...base, fromDatabase: "RefSeq_mRNA" }, true)).toContain("read in RefSeq");
+    expect(plainSetting({ ...base, allowBridges: false }, true)).toContain("no bridges");
+    expect(plainSetting({ ...base, paths: "none" }, true)).toContain("without the paths");
     // A text that is no release of the graph (a year typed, which its field answers with that year's releases) is
     // never written as a release.
-    expect(settingText({ ...base, from: "2012" }, true)).toBe(
+    expect(plainSetting({ ...base, from: "2012" }, true)).toBe(
       "from 2012, not a release, to release 115 · Ensembl gene",
     );
-    expect(settingText({ ...base, to: "2012" }, true)).toBe("to 2012, not a release · Ensembl gene");
-    expect(settingText({ ...base, from: "2012", many: false })).toContain("from 2012, not a release, to 115");
+    expect(plainSetting({ ...base, to: "2012" }, true)).toBe("to 2012, not a release · Ensembl gene");
+    expect(plainSetting({ ...base, from: "2012", many: false })).toContain("from 2012, not a release, to 115");
     expect(namePieces("2012", false, base.releases).map((p) => p.map((t) => t.text).join(""))).toEqual([
       "at 2012, not a release",
     ]);
@@ -199,7 +205,7 @@ describe("the settings line of a list", () => {
     ]);
     expect(namePieces("", false, base.releases).map((p) => p.map((t) => t.text).join(""))).toEqual(["every release"]);
     // The whole line stays the whole setting.
-    expect(settingText(base)).toBe(
+    expect(plainSetting(base)).toBe(
       "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed · with every path",
     );
   });

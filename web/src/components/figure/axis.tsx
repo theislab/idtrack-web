@@ -1,14 +1,19 @@
-// The release axis and the assembly bands of every SVG figure (DESIGN.md, "The figure grammar"): the bands behind the
-// drawing, alternately shaded, each named by one rule (its name and releases, its name, its short name, inside the
-// band; else on the row under the names, centred on its band over a bracket that spans the band, the bands then
-// beginning under that row so that no band's edge crosses a name), and the release axis under it (a tick per release where there is room,
-// longer every fifth, the first and last release and the round ones labelled where they do not touch).
-import { bandRange, labelEvery, shortNames, type Band, type ReleaseScale } from "./releases";
+// The release axis and the assemblies of every SVG figure (DESIGN.md, "The figure grammar"): an assembly is a dashed
+// 1 px hairline at its first release with its name over it, in the monospaced face at 11 px, as the home and the five
+// fields draw it; no band is filled. The names stand on one row above the drawing, the hairlines beginning under that
+// row, so no line crosses a name. One rule names them at every width: each name begins at its hairline (the first at
+// the rule's start) in the first of its forms (its name and releases, its name, its short name) that ends before the
+// next assembly's hairline; a name with no such form is left out (the Key, the assemblies' row and the figure's words
+// name every assembly), except the first and the current assembly, which are always named and may run on over the
+// next one's place, where no other name then stands. The release axis under it: a tick per release where there is
+// room, longer every fifth, the first and last release and the round ones labelled where they do not touch.
+import { assemblyNames } from "./assemblyNames";
+import { bandRange, labelEvery, type Band, type ReleaseScale } from "./releases";
 import { FIG_TEXT, placeLabels, placeYears, type LabelRequest, type PlacedLabel } from "./labels";
 
-/** The assembly bands as columns behind a figure. `labelY`: the baseline of the names inside the bands; `outerY`: the
- *  baseline of a second row of names, for the name of a band that has no room inside, with a bracket under it that spans
- *  its own band (none: such a band is named by its short name where it fits, and always in the figure's caption). `view`: the extent drawn (a zoomed figure). */
+/** The assemblies of a figure: a dashed hairline at each change, from `top` (under the names' row where names are
+ *  drawn) to `bottom`, and each assembly's name by the rule above, its baseline at `labelY`. `view`: the extent drawn
+ *  (a zoomed figure). */
 export function Bands({
   bands,
   scale,
@@ -17,7 +22,6 @@ export function Bands({
   labels = true,
   ranges = true,
   labelY,
-  outerY,
   view,
 }: {
   bands: Band[];
@@ -25,112 +29,49 @@ export function Bands({
   top: number;
   bottom: number;
   labels?: boolean;
-  /** Write each band's releases after its name where it has room (false: the name alone, its releases on pointing). */
+  /** Write each assembly's releases after its name where it has room (false: the name alone, its releases on
+   *  pointing). */
   ranges?: boolean;
   labelY?: number;
-  outerY?: number;
   view?: [number, number];
 }) {
   const [v0, v1] = view ?? [scale.x0, scale.x1];
-  const short = shortNames(bands.map((b) => b.name));
-  const extent = (band: Band) => {
-    const left = scale.x(band.first - 0.5);
-    const right = scale.x(band.last + 0.5);
-    return { left, right, l: Math.max(left, v0), r: Math.min(right, v1) };
-  };
-  const inside: LabelRequest[] = bands.map((band) => {
-    const { l, r } = extent(band);
-    const name = band.name;
-    const forms = [...(ranges ? [`${name} ${bandRange(band)}`] : []), name, short.get(name) ?? name].filter(
-      (f, i, all) => all.indexOf(f) === i,
-    );
-    return {
-      key: `${band.assembly}-${band.first}`,
-      anchor: l + 6,
-      forms,
-      align: "start",
-      rows: ["in"],
-      bounds: [l + 6, r - 4],
-    };
-  });
-  const placedInside = labels ? placeLabels(inside, { bounds: [v0, v1] }) : new Map<string, PlacedLabel>();
-  const outside: LabelRequest[] =
-    labels && outerY !== undefined
-      ? bands
-          .filter((band) => !placedInside.has(`${band.assembly}-${band.first}`))
-          .map((band) => {
-            const { l, r } = extent(band);
-            return {
-              key: `${band.assembly}-${band.first}`,
-              anchor: (l + r) / 2,
-              forms: [band.name, short.get(band.name) ?? band.name],
-              align: "center" as const,
-              rows: ["out"],
-            };
-          })
-          .filter((request) => request.anchor >= v0 && request.anchor <= v1)
-      : [];
-  const placedOutside = placeLabels(outside, {
-    bounds: [v0, v1],
-  });
-  // A name set on the second row stands over its neighbours' place: the bands then begin under that row (and its
-  // bracket), so that the name and every name above it stand on the figure's ground and no band's edge crosses one.
-  const bandTop = placedOutside.size && outerY !== undefined ? Math.max(top, outerY + 6) : top;
+  const placed = labels ? assemblyNames(bands, scale, [v0, v1], ranges) : new Map<string, PlacedLabel>();
+  const baseline = labelY ?? top + 14;
+  // The hairlines begin under the names' row, so that no line crosses a name.
+  const lineTop = placed.size ? Math.max(top, baseline + 5) : top;
   return (
     <g className="fig-bands" aria-hidden="true">
       {bands.map((band, i) => {
-        const { left, right } = extent(band);
+        const x = scale.x(band.first - 0.5);
+        if (i === 0 || x < v0 || x > v1) return null;
         return (
-          <g key={`${band.assembly}-${band.first}`}>
-            <rect
-              x={left}
-              y={bandTop}
-              width={Math.max(0, right - left)}
-              height={Math.max(0, bottom - bandTop)}
-              className={i % 2 ? "fig-band fig-band--b" : "fig-band"}
-            />
-            {i > 0 ? <line x1={left} x2={left} y1={bandTop} y2={bottom} className="fig-band__edge" /> : null}
-          </g>
+          <line
+            key={`${band.assembly}-${band.first}`}
+            x1={x}
+            x2={x}
+            y1={lineTop}
+            y2={bottom}
+            className="fig-band__edge"
+          />
         );
       })}
       {bands.map((band) => {
         const key = `${band.assembly}-${band.first}`;
-        const inner = placedInside.get(key);
-        const outer = placedOutside.get(key);
+        const name = placed.get(key);
+        if (!name) return null;
         return (
-          <g key={`label-${key}`}>
-            {inner ? (
-              <text x={inner.x} y={labelY ?? top + 14} className="fig-band__name">
-                {ranges ? null : <title>{`${band.name}, releases ${bandRange(band)}`}</title>}
-                {inner.text.startsWith(`${band.name} `) ? (
-                  <>
-                    {band.name}
-                    <tspan className="fig-band__range"> {bandRange(band)}</tspan>
-                  </>
-                ) : (
-                  inner.text
-                )}
-              </text>
-            ) : null}
-            {outer && outerY !== undefined ? (
+          <text key={`label-${key}`} x={name.x} y={baseline} className="fig-band__name">
+            {ranges ? null : <title>{`${band.name}, releases ${bandRange(band)}`}</title>}
+            {name.text.startsWith(`${band.name} `) ? (
               <>
-                {/* The name stands over its neighbours' ground: a bracket under it spans its own band, edge to edge,
-                    so the name is read as that band's and no other's. */}
-                <path
-                  className="fig-band__bracket"
-                  d={(() => {
-                    const { l, r } = extent(band);
-                    const y = outerY + 4;
-                    return `M${(l + 1).toFixed(1)},${y - 3}V${y}H${(r - 1).toFixed(1)}V${y - 3}`;
-                  })()}
-                />
-                <text x={outer.x} y={outerY} textAnchor={outer.anchor} className="fig-band__name fig-band__name--out">
-                  {ranges ? null : <title>{`${band.name}, releases ${bandRange(band)}`}</title>}
-                  {outer.text}
-                </text>
+                {band.name}
+                <tspan className="fig-band__range"> {bandRange(band)}</tspan>
               </>
-            ) : null}
-          </g>
+            ) : (
+              name.text
+            )}
+          </text>
         );
       })}
     </g>
@@ -185,11 +126,19 @@ export function ReleaseTicks({
           {p.text}
         </text>
       ))}
-      {[...yearsPlaced.values()].map((p) => (
-        <text key={`year-${p.key}`} x={p.x} y={y + 12 + 2 * FIG_TEXT} textAnchor={p.anchor} className="fig-axis__year">
-          {p.text}
-        </text>
-      ))}
+      {[...yearsPlaced.values()]
+        .sort((a, b) => a.t0 - b.t0)
+        .map((p) => (
+          <text
+            key={`year-${p.key}`}
+            x={p.x}
+            y={y + 12 + 2 * FIG_TEXT}
+            textAnchor={p.anchor}
+            className="fig-axis__year"
+          >
+            {p.text}
+          </text>
+        ))}
     </g>
   );
 }

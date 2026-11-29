@@ -253,7 +253,7 @@
 
 .mast__out {
   margin-left: 3px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -397,7 +397,7 @@
 }
 
 .org-chip__common {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -549,7 +549,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 48px;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-medium);
   color: var(--ink-3);
   text-decoration: none;
@@ -575,6 +575,10 @@
   .sections__inner {
     padding: 0 var(--space-4);
   }
+
+  .sections__link {
+    font-size: var(--text-sm);
+  }
 }
 
 /* The footer: two quiet rows, each its words at the column's left edge and its links at its right (SiteFooter.tsx):
@@ -583,7 +587,7 @@
 .foot {
   border-top: 1px solid var(--line);
   color: var(--ink-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .foot__inner {

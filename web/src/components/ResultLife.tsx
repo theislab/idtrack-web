@@ -270,13 +270,7 @@ export function GeneThread({
             : []),
         ]}
         rule={
-          <svg
-            className="gene-thread__rule"
-            width={width}
-            height={26 + (years.length ? YEAR_ROW : 0)}
-            aria-hidden="true"
-            focusable="false"
-          >
+          <svg className="gene-thread__rule" width={width} height={26 + YEAR_ROW} aria-hidden="true" focusable="false">
             <g transform={`translate(${String(left)},0)`}>
               <ReleaseTicks scale={scale} y={0.5} releases={description.releases} bounds={[0, plotW]} years={years} />
             </g>

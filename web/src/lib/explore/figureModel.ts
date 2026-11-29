@@ -2,8 +2,8 @@
 // it, laid along the releases. Every node and step is the api's object, kept whole; the model only adds where each sits
 // on the release axis (the releases at which the path holds each gene) and which steps cross assemblies.
 import type { Candidate, ConversionResult, PathNode, PathStep } from "../../api/types";
-import { bestSteps } from "../home/caseKinds";
 import { crossesAssembly } from "../path/assembly";
+import { journeySteps } from "../path/steps";
 
 /** A gene of the path, over the releases the path holds it (from where the walk enters it to where it leaves). */
 export interface FigureGene {
@@ -62,7 +62,7 @@ export function figureModel(result: ConversionResult): FigureModel | null {
   const answer = result.candidates.find((c) => c.best);
   const path = result.path;
   if (!answer || !path || result.from_release === null) return null;
-  const steps = bestSteps(result);
+  const steps = journeySteps(result);
   const nodes = new Map(path.nodes.map((n) => [n.id, n]));
   const from = result.from_release;
   const to = result.to_release;

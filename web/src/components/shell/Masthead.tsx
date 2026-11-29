@@ -91,7 +91,7 @@ function OrganismChip() {
     <>
       <span className="org-chip__name">{short}</span>
       <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" focusable="false">
-        <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     </>
   );
@@ -360,7 +360,7 @@ export function Masthead() {
             }}
           >
             <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">
-              <path d="M2.5 5h11M2.5 11h11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M2.5 5h11M2.5 11h11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
         </div>

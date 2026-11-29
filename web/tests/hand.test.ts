@@ -1,6 +1,7 @@
-// The hand of the piece, read from every stylesheet and every figure component (DESIGN.md, "The direction" and "How
-// the page behaves"): three weights of line and no other; no mark moves through a false value (no transition or
-// animation of a mark's geometry, no number that counts); the pen's numbers are the tokens'.
+// The hand of the piece, read from every stylesheet, every component and page, and every canvas (DESIGN.md, "The
+// direction" and "How the page behaves"): three weights of line and no other; hue at the knots alone (a joining line,
+// an arch, a fork, a column is ink); no mark moves through a false value (no transition or animation of a mark's
+// geometry or place, no number that counts); the pen's numbers are the tokens'.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -17,6 +18,7 @@ function files(dir: string, test: (name: string) => boolean): { name: string; te
 
 const sheets = files(STYLES, (f) => f.endsWith(".css"));
 const components = files(join(SRC, "components"), (f) => f.endsWith(".tsx") || f.endsWith(".ts"));
+const pages = files(join(SRC, "pages"), (f) => f.endsWith(".tsx"));
 const scripts = [...components, ...files(join(SRC, "lib"), (f) => f.endsWith(".ts") || f.endsWith(".tsx"))];
 
 /** Each rule of a sheet: its selector and its declarations (comments removed; nested at-rules flattened). */
@@ -59,12 +61,27 @@ describe("three weights of line", () => {
     expect(off).toEqual([]);
   });
 
-  it("draws the figure components' strokes in the three weights", () => {
+  it("draws every component's and page's strokes in the three weights (an interface icon at a glyph's 1.5)", () => {
     const off: string[] = [];
-    for (const { name, text } of files(join(SRC, "components", "figure"), (f) => f.endsWith(".tsx"))) {
+    for (const { name, text } of [...components, ...pages].filter(({ name }) => name.endsWith(".tsx"))) {
+      // The owner's mark is drawn to its own design (Logo.tsx, logoPaths.ts).
+      if (name === "Logo.tsx") continue;
       for (const m of text.matchAll(/strokeWidth=\{?"?([^"}\s]+)"?\}?/g)) {
         const value = m[1] ?? "";
         if (!WEIGHT.test(value)) off.push(`${name}: strokeWidth ${value}`);
+      }
+    }
+    expect(off).toEqual([]);
+  });
+
+  it("draws the canvases' lines in the three weights, times the device's pixel ratio", () => {
+    const off: string[] = [];
+    for (const { name, text } of scripts) {
+      for (const m of text.matchAll(/lineWidth\s*=\s*([\d.]+)\s*(\*\s*dpr)?\s*;/g)) {
+        const value = Number(m[1]);
+        // A halo of the ground under a line (wider than the line it clears) is the paper, not a line.
+        const halo = /paper|ground/.test(text.slice(Math.max(0, m.index - 120), m.index));
+        if (![1, 1.5, 3].includes(value) && !halo) off.push(`${name}: lineWidth ${m[0]}`);
       }
     }
     expect(off).toEqual([]);
@@ -80,14 +97,22 @@ describe("three weights of line", () => {
   });
 });
 
-/** The geometry of a mark: a change of one of these moves the mark through values it does not hold. */
-const GEOMETRY = /(^|[\s,])(width|height|r|cx|cy|x|y|d|x1|x2|y1|y2|top|left|right|bottom|inset|all)(?=[\s,]|$)/;
+/** The geometry and the place of a mark: a change of one of these moves the mark through values it does not hold. */
+const GEOMETRY =
+  /(^|[\s,])(width|height|r|cx|cy|x|y|d|x1|x2|y1|y2|top|left|right|bottom|inset|all|transform|translate|scale|rotate)(?=[\s,]|$)/;
 
 /** What may change its size by a transition because it is layout, not a value: a row or a caption that opens and
  *  folds (its grid rows); the bar under the chosen tab and the pill of a segmented control, which follow the choice
  *  (a control, not a mark of a value). */
 const LAYOUT = "grid-template-rows";
 const LAYOUT_SELECTOR = /^\.(tabs__bar|segmented__pill)\b/;
+
+/** The controls whose own place or turn may move (none is a mark of a value): a chevron that turns, a button's press
+ *  of 1 px, the switch's knob, the masthead that slides away and back and its round buttons, the load monitor's
+ *  pill, an arrow that nudges, and a journeys row that unfolds into its lanes (the unfold the direction keeps, a
+ *  disclosure, as an opened row's height is). */
+const CONTROL_SELECTOR =
+  /chevron|__mark\b|::before|::after|^\.button\b|switch__thumb|^\.mast\b|^\.mast__palette|theme-button|load-monitor__shown|hero2__primary|anatomy__go|^\.jr-lane$/;
 
 /** The properties a rule's transitions move. */
 function transitioned(body: string): string[] {
@@ -102,7 +127,10 @@ describe("no mark moves through a false value", () => {
     for (const { name, text } of sheets) {
       for (const rule of rules(text)) {
         if (rule.selector.split(",").every((part) => LAYOUT_SELECTOR.test(part.trim()))) continue;
-        const geometry = transitioned(rule.body).filter((p) => GEOMETRY.test(` ${p} `));
+        const control = rule.selector.split(",").every((part) => CONTROL_SELECTOR.test(part.trim()));
+        const geometry = transitioned(rule.body)
+          .filter((p) => GEOMETRY.test(` ${p} `))
+          .filter((p) => !(control && /^(transform|translate|scale|rotate)$/.test(p)));
         if (geometry.length) moved.push(`${name}: ${rule.selector} { ${geometry.join(", ")} }`);
       }
     }
@@ -145,5 +173,26 @@ describe("the pen's numbers", () => {
     expect(tokens).toContain(`--pen-pace: ${String(PEN_PACE)};`);
     expect(tokens).toContain(`--dur-draw-min: ${String(DRAW_MIN_MS)}ms;`);
     expect(tokens).toContain(`--dur-draw-max: ${String(DRAW_MAX_MS)}ms;`);
+  });
+});
+
+/** A step's hue, as a token (`--hue-history` …) or as the hue a glyph's family sets (`--hue`, `--step`). */
+const HUE = /var\(--(hue(-history|-event|-external|-handoff)?|step)\b/;
+
+/** What may carry a step's hue in its stroke: a knot (a glyph, its swatch in a key), a mark of a step's value at its
+ *  knot (the score's stem; a release-wide event's tick on the bands' head; the In words table's mark), and the
+ *  interface's confirmation tick (no drawing). */
+const KNOT = /glyph|swatch|fig-score__stem|jr-event__tick|steps__mark|copied-check/;
+
+describe("hue at the knots alone", () => {
+  it("strokes no line, arch, fork or column in a step's hue: those are ink", () => {
+    const hued: string[] = [];
+    for (const { name, text } of sheets) {
+      for (const rule of rules(text)) {
+        if (KNOT.test(rule.selector)) continue;
+        for (const value of values(rule.body, "stroke")) if (HUE.test(value)) hued.push(`${name}: ${rule.selector}`);
+      }
+    }
+    expect(hued).toEqual([]);
   });
 });

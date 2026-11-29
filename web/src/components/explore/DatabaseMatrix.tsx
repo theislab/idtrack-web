@@ -335,7 +335,7 @@ export function DatabaseMatrix({
                 setHover(null);
               }}
             >
-              <Bands bands={bands} scale={scale} top={0} bottom={height - FOOT + 4} labelY={13} outerY={27} />
+              <Bands bands={bands} scale={scale} top={0} bottom={height - FOOT + 4} labelY={13} />
               {matrix.databases.map((d, i) => (
                 <g key={d.name}>
                   {i % 2 === 0 ? (

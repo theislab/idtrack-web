@@ -16,6 +16,10 @@ export const OrganismPage = lazyPart(() => import("../pages/OrganismPage").then(
 // The api page is loaded on its first visit (its reference and console are not needed for a conversion).
 export const ApiPage = lazyPart(() => import("../pages/ApiPage").then((m) => ({ default: m.ApiPage })));
 
+// The page of an address that leads nowhere, loaded when it is reached (its drawing is the art's: never in the first
+// code of a page that has a place).
+export const NotFound = lazyPart(() => import("../components/NotFound").then((m) => ({ default: m.NotFound })));
+
 // The site's own pages (legal notice, privacy, licences, accessibility), each loaded on its first visit.
 export const LegalPage = lazyPart(() => import("../pages/site/LegalPage").then((m) => ({ default: m.LegalPage })));
 export const PrivacyPage = lazyPart(() =>
@@ -49,6 +53,7 @@ export function preloadRoute(path: string, search = ""): Promise<void> {
     licences: LicencesPage,
     accessibility: AccessibilityPage,
     "accessibility-de": AccessibilityPage,
+    none: NotFound,
   }[route.page as string];
   if (route.page === "convert" && new URLSearchParams(search).has("id")) void ResultView.preload();
   return part?.preload() ?? Promise.resolve();

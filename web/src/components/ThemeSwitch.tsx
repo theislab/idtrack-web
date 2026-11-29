@@ -24,11 +24,11 @@ function Icon({ theme }: { theme: Theme }) {
   if (theme === "light")
     return (
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="1.5" />
         <path
           d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"
           stroke="currentColor"
-          strokeWidth="1.4"
+          strokeWidth="1.5"
           strokeLinecap="round"
         />
       </svg>
@@ -40,15 +40,15 @@ function Icon({ theme }: { theme: Theme }) {
           d="M13.4 10.2A5.6 5.6 0 0 1 5.8 2.6a5.6 5.6 0 1 0 7.6 7.6Z"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.4"
+          strokeWidth="1.5"
           strokeLinejoin="round"
         />
       </svg>
     );
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <rect x="1.7" y="2.5" width="12.6" height="8.6" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M5.5 13.8h5M8 11.1v2.7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <rect x="1.7" y="2.5" width="12.6" height="8.6" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5.5 13.8h5M8 11.1v2.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }

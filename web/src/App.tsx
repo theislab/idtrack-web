@@ -5,7 +5,6 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Announcer } from "./components/Announcer";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ErrorPanel } from "./components/ErrorPanel";
-import { NotFound } from "./components/NotFound";
 import { Consent } from "./components/shell/Consent";
 import { ConvertSections, Masthead } from "./components/shell/Masthead";
 import { SiteFooter } from "./components/shell/SiteFooter";
@@ -28,6 +27,7 @@ import {
   LicencesPage,
   MethodPage,
   NamesPage,
+  NotFound,
   OrganismPage,
   OrganismsIndex,
   PrivacyPage,
@@ -77,7 +77,12 @@ function Page() {
   useEffect(() => {
     if (redirectTo !== null) navigate(redirectTo + window.location.search, { replace: true });
   }, [redirectTo]);
-  if (route.page === "none") return <NotFound path={path} />;
+  if (route.page === "none")
+    return (
+      <Part path={path}>
+        <NotFound path={path} />
+      </Part>
+    );
   if (route.page === "redirect") return <PageLoading />;
   if (route.page === "method")
     return (

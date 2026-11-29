@@ -62,8 +62,6 @@ const KIND_FIGURES: Record<string, ReactNode> = {
 
 const HANDOFF = (
   <svg className="kind-fig" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-    <rect x={0} y={0} width={MID} height={H} className="fig-band fig-band--a" />
-    <rect x={MID} y={0} width={MID} height={H} className="fig-band fig-band--b" />
     <line x1={MID} x2={MID} y1={0} y2={H} className="fig-band__edge" />
     <GeneBar x0={8} x1={MID - 3} y={C} />
     <GeneBar x0={MID + 3} x1={W - 8} y={C} />

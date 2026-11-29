@@ -473,7 +473,11 @@ function TryIt({
                     <Mono>{p.name}</Mono>
                     {p.required ? <span className="tryit__required"> required</span> : null}
                   </label>
-                  {hint ? <Hint descriptionId={hintId}>{hint}</Hint> : null}
+                  {hint ? (
+                    <Hint descriptionId={hintId} label={p.name}>
+                      {hint}
+                    </Hint>
+                  ) : null}
                 </span>
                 {p.kind === "boolean" || p.kind === "enum" ? (
                   <span className="select">

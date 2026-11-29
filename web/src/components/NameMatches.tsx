@@ -22,6 +22,7 @@ import { FigureNote } from "./figure/FigureNote";
 import { StepGlyph } from "./figure/glyphs";
 import { placeLabels, type PlacedLabel } from "./figure/labels";
 import { useRoving, type Roving } from "./figure/roving";
+import { ruleSpan } from "./figure/gutter";
 import { useWidth } from "./figure/useWidth";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Button, Link, Mono, TextInput } from "./ui";
@@ -32,8 +33,6 @@ import { HoverCard } from "./v2/HoverCard";
 const PAGE = 12;
 /** Rows of the names of a gene drawn at first. */
 const ROWS = 40;
-/** The gutter of the lanes' names, on a plate wider than a phone's (on a phone each name stands over its lane). */
-const GUTTER = 240;
 /** A lane: its version labels, then its thread. */
 const LANE_H = 26;
 const THREAD_Y = 18;
@@ -62,7 +61,8 @@ export function NameMatches({
 }) {
   const counts = useMemo(() => nameCounts(matches), [matches]);
   const { ref, width } = useWidth<HTMLDivElement>(1232);
-  const gutter = width >= 609 ? GUTTER : 0;
+  // The lanes' names stand in the plates' one gutter (`ruleSpan`; on a phone each name stands over its lane).
+  const gutter = ruleSpan(width).gutter;
   const scale = useMemo(
     () => releaseScale(description.releases, 0, Math.max(1, width - gutter)),
     [description, width, gutter],
@@ -177,7 +177,7 @@ function NamesRule({ description, gutter }: { description: GraphDescription; gut
   const years = useYearRow(description.releases, width - gutter);
   return (
     <div ref={ref}>
-      <svg className="names-rule" width={width} height={44 + (years.length ? YEAR_ROW : 0)} aria-hidden="true">
+      <svg className="names-rule" width={width} height={44 + YEAR_ROW} aria-hidden="true">
         <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} ranges={false} />
         <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[gutter, width]} years={years} />
       </svg>

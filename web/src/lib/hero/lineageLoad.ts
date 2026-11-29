@@ -1,6 +1,6 @@
 // The lineages of a graph laid out, for the home's picture and the History tab's field alike: the api client asks
 // `GET /organisms/{organism}/lineages` (its checks of the answer's form, its refusals stated, its answers shared for
-// the page session), and the page's one worker (./lineageWorker.ts) reads the text the api sent and lays it out
+// the page session), and a worker made for each load (./lineageWorker.ts, ended when it answers) reads the text the api sent and lays it out
 // (./lineageLayout.ts), sending the layout back with its typed arrays moved, not copied, so that a slow phone's thread
 // stays free. The worker's address passes through the page's one Trusted Types policy of its own (`idtrack-worker`,
 // the server's Content-Security-Policy), made once for the page. Where the browser runs no worker, or the worker

@@ -3,14 +3,15 @@
 // draws exactly the answer's best path (a lane per stable gene id it passes through, a knot per step every page
 // counts, each in its glyph), and the pen times a draw from the path's length, draws a key once a page session and
 // draws nothing under reduced motion.
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useRef } from "react";
+import { StrictMode, useRef } from "react";
 import type { ConversionResult } from "../src/api/types";
 import { glyphOf } from "../src/components/figure/glyph";
 import { PathSketch } from "../src/components/figure/PathSketch";
 import { Pen } from "../src/components/figure/Pen";
-import { penRole, usePen } from "../src/components/figure/usePen";
+import { penRole } from "../src/components/figure/penRole";
+import { usePen, type PenControl } from "../src/components/figure/usePen";
 import { DRAW_MAX_MS, DRAW_MIN_MS, drawDuration, PEN_PACE, penTiming, RING_MS, CONTEXT_MS } from "../src/lib/motion";
 import { sketchOf } from "../src/lib/path/sketch";
 import { journeySteps } from "../src/lib/path/steps";
@@ -129,6 +130,9 @@ interface Made {
   target: Element;
   delay: number;
   duration: number;
+  /** The properties its keyframes move. */
+  moves: string[];
+  cancelled: boolean;
 }
 
 function browserLike(made: Made[], reduced: boolean) {
@@ -166,22 +170,40 @@ function browserLike(made: Made[], reduced: boolean) {
   };
   (Element.prototype as unknown as Record<string, unknown>)["animate"] = function (
     this: Element,
-    _frames: Keyframe[],
+    frames: Keyframe[],
     timing: KeyframeAnimationOptions,
   ) {
-    made.push({ target: this, delay: timing.delay ?? 0, duration: Number(timing.duration ?? 0) });
+    const moves = [...new Set(frames.flatMap((f) => Object.keys(f)))].filter(
+      (k) => !["offset", "easing", "composite"].includes(k),
+    );
+    const record: Made = {
+      target: this,
+      delay: timing.delay ?? 0,
+      duration: Number(timing.duration ?? 0),
+      moves,
+      cancelled: false,
+    };
+    made.push(record);
     const still = () => {
       // An animation of the test's DOM is recorded, never run.
     };
-    return { currentTime: 0, play: still, pause: still, cancel: still } as unknown as Animation;
+    return {
+      currentTime: 0,
+      play: still,
+      pause: still,
+      cancel: () => {
+        record.cancelled = true;
+      },
+    } as unknown as Animation;
   };
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduced && query.includes("reduced-motion") }));
 }
 
 /** A figure of one path: three lines in a row, 900 px in all, with a knot at the end of the second. */
-function Figure({ drawKey }: { drawKey: string }) {
+function Figure({ drawKey, control }: { drawKey: string; control?: (pen: PenControl) => void }) {
   const ref = useRef<SVGSVGElement>(null);
-  usePen(ref, { key: drawKey });
+  const pen = usePen(ref, { key: drawKey });
+  control?.(pen);
   return (
     <svg ref={ref}>
       <line x1={0} y1={0} x2={300} y2={0} {...penRole("path", 0)} />
@@ -219,14 +241,59 @@ describe("the pen", () => {
     expect([context?.delay, context?.duration]).toEqual([0, 200]);
   });
 
-  it("draws a key once a page session: the figure drawn again stands finished", () => {
+  it("draws a key once a page session: a figure seen drawn to its end stands finished when drawn again", () => {
     browserLike(made, false);
-    const first = render(<Figure drawKey="pen-test-b" />);
+    const held: { pen: PenControl | null } = { pen: null };
+    const first = render(
+      <Figure
+        drawKey="pen-test-b"
+        control={(p) => {
+          held.pen = p;
+        }}
+      />,
+    );
     const once = made.length;
     expect(once).toBeGreaterThan(0);
+    // The draw reaches its end (finished, as at its last frame).
+    act(() => {
+      held.pen?.finish();
+    });
     first.unmount();
     render(<Figure drawKey="pen-test-b" />);
     expect(made.length).toBe(once);
+  });
+
+  it("draws again a figure whose draw was taken away before its end", () => {
+    browserLike(made, false);
+    const first = render(<Figure drawKey="pen-test-d" />);
+    const once = made.length;
+    expect(once).toBeGreaterThan(0);
+    // Unmounted mid-draw: its animations are cancelled and its key is not drawn.
+    first.unmount();
+    expect(made.every((m) => m.cancelled)).toBe(true);
+    render(<Figure drawKey="pen-test-d" />);
+    expect(made.length).toBe(2 * once);
+  });
+
+  it("draws under StrictMode: the effect run twice leaves one draw in hand, not cancelled", () => {
+    browserLike(made, false);
+    render(
+      <StrictMode>
+        <Figure drawKey="pen-test-e" />
+      </StrictMode>,
+    );
+    const live = made.filter((m) => !m.cancelled);
+    expect(live.length).toBeGreaterThan(0);
+    expect(live.filter((m) => m.target.tagName === "line" && m.target.hasAttribute("data-pen"))).toHaveLength(3);
+  });
+
+  it("moves nothing but opacity, transform and a stroke's dash: no mark travels through a value it never had", () => {
+    browserLike(made, false);
+    render(<Figure drawKey="pen-test-f" />);
+    const moved = new Set(made.flatMap((m) => m.moves));
+    expect(moved.size).toBeGreaterThan(0);
+    for (const property of moved)
+      expect(["opacity", "transform", "strokeDashoffset", "strokeDasharray"], property).toContain(property);
   });
 
   it("draws nothing under reduced motion: the figure stands finished at once", () => {

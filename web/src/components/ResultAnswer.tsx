@@ -62,6 +62,7 @@ import { useRequest } from "../lib/useRequest";
 import { CiteReference } from "./CiteReference";
 import { RetiredLife } from "./ResultLife";
 import { Button, CopyButton, Link, Mono, Prose } from "./ui";
+import { InfoMark } from "./v2/InfoMark";
 
 /** The targets of one gene shown at once in the answer, before "and N more" (the rest on request). */
 export const TARGETS_SHOWN = 6;
@@ -292,7 +293,7 @@ function Actions({
           <>
             Copy
             <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false">
-              <path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M2 3.5 L5 6.5 L8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
             </svg>
           </>
         }
@@ -663,7 +664,7 @@ function CautionLines({
                 className="answer__caution-card"
                 triggerClassName="hint__trigger answer__caution-why"
                 label={`What “${words}” rests on`}
-                trigger={<span className="hint__mark" aria-hidden="true" />}
+                trigger={<InfoMark />}
               >
                 <EvidenceCard mark={mark} links={{ readAtHref, askHref }} />
               </HoverCard>

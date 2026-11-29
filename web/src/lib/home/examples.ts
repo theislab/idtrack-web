@@ -6,8 +6,8 @@
 import type { ConversionResult, ShowcaseResponse } from "../../api/types";
 import { stableId } from "../pathReading";
 import { sketchOf } from "../path/sketch";
-import { convolution } from "../path/steps";
-import { bestSteps, isCaseKind, type CaseKind } from "./caseKinds";
+import { convolution, journeySteps } from "../path/steps";
+import { isCaseKind, type CaseKind } from "./caseKinds";
 import { KIND_TEXT, type CaseQuery } from "./cases";
 import { caseQueryOf } from "./links";
 
@@ -20,7 +20,7 @@ export interface AnswerFact {
 /** The identifiers a best path crosses its bridges through (the shared identifier of each bridge, as the path names
  *  it), in the order of the walk. */
 function bridgeIds(result: ConversionResult): string[] {
-  return bestSteps(result).flatMap((s) => (s.kind === "bridge_near" ? [s.target] : []));
+  return journeySteps(result).flatMap((s) => (s.kind === "bridge_near" ? [s.target] : []));
 }
 
 /** What an answer's own fields say a reader should know before reading it as a plain line, each with its meaning:
@@ -85,7 +85,7 @@ const counted = (n: number, one: string, many = `${one}s`) => `${countWords(n)} 
 /** The genome assemblies a best path's steps lie on, in the order the walk meets them. */
 function assembliesOf(result: ConversionResult): number[] {
   const seen: number[] = [];
-  for (const s of bestSteps(result))
+  for (const s of journeySteps(result))
     for (const a of [s.old_assembly, s.assembly]) if (a !== null && !seen.includes(a)) seen.push(a);
   return seen;
 }
@@ -94,7 +94,7 @@ function assembliesOf(result: ConversionResult): number[] {
  *  sketch's lanes) and Ensembl's splits and merges among its steps ("Six gene ids, three splits, two merges"). Counts
  *  are words; the releases stand at the sketch's ends, the way it runs in time and the rest in its card. */
 export function plainClause(result: ConversionResult): string {
-  const steps = bestSteps(result).filter((s) => s.kind === "history");
+  const steps = journeySteps(result).filter((s) => s.kind === "history");
   const ids = sketchOf(result)?.lanes.length ?? 0;
   const splits = steps.filter((s) => s.splits > 0).length;
   const merges = steps.filter((s) => s.merges > 0).length;

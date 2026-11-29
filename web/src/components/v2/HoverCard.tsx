@@ -1,7 +1,18 @@
 // A hover card and a popover (DIRECTION.md, "The disclosure components"). The trigger is a button; the card, raised
 // above the page, opens on a press (Enter or Space) and, for a hover card, after 350 ms of pointing with a mouse or at
-// once on the keyboard's focus. It stays while the pointer is on the trigger or the card and closes 200 ms after the
-// pointer (or the focus) has left both (WCAG 1.4.13); Escape closes it from anywhere; a press outside closes it.
+// once on the keyboard's focus. A card opened by pointing or by the focus stays while the pointer is on the trigger or
+// the card and closes 200 ms after the pointer (or the focus) has left both (WCAG 1.4.13). A card opened by a press is
+// pinned: it stays until a second press of its trigger, Escape, a press outside, or the focus moving on to another
+// element; the pointer leaving does not close it, so it can be read beside what it explains. Escape closes a card
+// from anywhere.
+//
+// A card whose content is taller than its room scrolls inside and is then a tab stop of its own (WCAG 2.1.1): Tab
+// from its trigger reaches it, and a press that pins it gives it the focus, so its end can be read by keyboard.
+//
+// A figure's Key (`beside`, components/figure/Plate.tsx) never opens over the drawing it explains: beside the drawing
+// where the window has 360 px free at its right or its left; else in the page's flow, under the signature line, as a
+// legend that moves nothing above it (opened by a press only, since pointing must not move the page; a press outside
+// does not fold it, since folding would move what the press aimed at).
 //
 // One rule places every card, whatever holds its trigger: it is drawn over the page (in the body, or in the dialog
 // that holds its trigger), never clipped by a frame that scrolls or folds; it opens below its trigger where it fits,
@@ -29,16 +40,25 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { EDGE, placeCard, roomOf } from "./placeCard";
+import { InfoMark } from "./InfoMark";
+import { besideOf, EDGE, placeCard, roomOf } from "./placeCard";
 import { useExit } from "./useExit";
 
 const OPEN_MS = 350;
 const CLOSE_MS = 200;
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /** The cards leaving now (their exit's fade), each ended when another card opens. */
 const leaving = new Set<() => void>();
+
+/** The stops of a card for Tab: the card itself where it scrolls (it is then a tab stop), then its controls. */
+function stopsOf(card: HTMLElement | null): HTMLElement[] {
+  if (!card) return [];
+  const inner = [...card.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  return card.tabIndex === 0 ? [card, ...inner] : inner;
+}
 
 /** Give the focus back to a card's trigger, marked for the moment so that this focus opens no card. */
 function giveBack(triggerId: string): void {
@@ -59,6 +79,7 @@ export function HoverCard({
   onOpenChange,
   onPress,
   describedBy,
+  beside,
 }: {
   /** What the trigger shows. */
   trigger: ReactNode;
@@ -75,6 +96,9 @@ export function HoverCard({
   onPress?: () => void;
   /** The id of a text that describes the trigger (read by a screen reader with its name). */
   describedBy?: string;
+  /** A figure's Key: the drawing it explains (`drawing`) and the place under the signature line where it flows where
+   *  there is no room beside the drawing (`flow`). See the head of this file. */
+  beside?: { drawing: () => Element | null; flow: () => Element | null };
 }) {
   const id = useId();
   const [open, setOpenState] = useState(false);
@@ -93,20 +117,31 @@ export function HoverCard({
   const card = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const refocus = useRef(0);
-  // How the card was opened: by a press (it may be entered with Tab), or by the focus or pointing (it is only read).
+  // How the card was opened: by a press (it is pinned and may be entered with Tab), or by the focus or pointing (it is
+  // only read).
   const pressed = useRef(false);
+  // A Key's place, chosen as it opens: beside its drawing, or in the flow under the signature line.
+  const [flowing, setFlowing] = useState(false);
+  /** Whether a Key opened now would flow (no room beside its drawing). */
+  const wouldFlow = () => {
+    const drawing = beside?.drawing();
+    return Boolean(drawing && !besideOf(drawing.getBoundingClientRect(), document.documentElement.clientWidth));
+  };
   const triggerId = `${id}-trigger`;
   const cardId = `${id}-card`;
   // Opened: drawn over the page, in the dialog that holds the trigger where one does (a modal's page is inert).
   const setOpen = useCallback(
     (value: boolean) => {
       if (value) {
-        setHost(document.getElementById(triggerId)?.closest("dialog") ?? document.body);
+        const flow = wouldFlow() ? (beside?.flow() ?? null) : null;
+        setFlowing(flow !== null);
+        setHost(flow ?? document.getElementById(triggerId)?.closest("dialog") ?? document.body);
         for (const end of [...leaving]) end();
       }
       setOpenState(value);
       onOpenChange?.(value);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `beside` gives functions read at the moment of opening
     [onOpenChange, triggerId],
   );
   const later = (value: boolean, ms: number) => {
@@ -143,7 +178,8 @@ export function HoverCard({
       close();
     };
     const outside = (event: PointerEvent) => {
-      if (inside(event.target)) return;
+      // A Key in the flow stays: folding it under the press would move what the press aimed at.
+      if (inside(event.target) || flowing) return;
       const held = Boolean(card.current?.contains(document.activeElement));
       setOpen(false);
       // A press on what takes no focus would leave it on the page's body: it goes back to the trigger.
@@ -166,6 +202,15 @@ export function HoverCard({
     const element = card.current;
     const anchor = button.current;
     if (!element || !anchor) return;
+    /** A card that scrolls inside is a tab stop of its own; one that fits is not. */
+    const stop = () => {
+      if (element.scrollHeight > element.clientHeight + 1) element.tabIndex = 0;
+      else element.removeAttribute("tabindex");
+    };
+    if (flowing) {
+      stop();
+      return;
+    }
     const place = () => {
       Object.assign(element.style, {
         left: "0px",
@@ -179,6 +224,24 @@ export function HoverCard({
       // A card wider than the window's room (a family's own width) takes the room, 16 px inside each edge.
       const room = document.documentElement.clientWidth - 2 * EDGE;
       if (element.offsetWidth > room) Object.assign(element.style, { width: `${room}px`, minWidth: "0px" });
+      const drawing = beside?.drawing();
+      const by = drawing ? besideOf(drawing.getBoundingClientRect(), document.documentElement.clientWidth) : null;
+      if (drawing && by) {
+        // Beside its drawing: level with the drawing's top (below the masthead), as tall as the window allows.
+        const box = drawing.getBoundingClientRect();
+        const least = roomOf(anchor).top ?? EDGE;
+        const top = Math.max(least, Math.min(box.top, window.innerHeight - EDGE - element.offsetHeight));
+        Object.assign(element.style, {
+          left: `${by.left}px`,
+          top: `${top}px`,
+          width: `${by.width}px`,
+          maxWidth: `${by.width}px`,
+          maxHeight: `${window.innerHeight - top - EDGE}px`,
+        });
+        element.classList.remove("hovercard__card--above");
+        stop();
+        return;
+      }
       const at = placeCard(
         anchor.getBoundingClientRect(),
         { width: element.offsetWidth, height: element.offsetHeight },
@@ -188,6 +251,7 @@ export function HoverCard({
       element.style.top = `${at.top}px`;
       if (at.maxHeight !== null) element.style.maxHeight = `${at.maxHeight}px`;
       element.classList.toggle("hovercard__card--above", at.above);
+      stop();
     };
     place();
     let frame = 0;
@@ -205,14 +269,19 @@ export function HoverCard({
       window.removeEventListener("resize", again);
       observer?.disconnect();
     };
-  }, [shown, host]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `beside` gives functions read at each placing
+  }, [shown, host, flowing]);
+  /** Whether the card in hand is pinned (opened by a press): pointing away and a focus that goes nowhere keep it. */
+  const pinned = () => open && pressed.current;
+  /** A card's opening by pointing or focus: none for a Key that would flow (pointing must not move the page). */
+  const mayHover = () => !(beside && !open && wouldFlow());
   const pointing = hover
     ? {
         onPointerEnter: (event: ReactPointerEvent) => {
-          if (event.pointerType === "mouse") later(true, open ? 0 : OPEN_MS);
+          if (event.pointerType === "mouse" && mayHover()) later(true, open ? 0 : OPEN_MS);
         },
         onPointerLeave: (event: ReactPointerEvent) => {
-          if (event.pointerType === "mouse") later(false, CLOSE_MS);
+          if (event.pointerType === "mouse" && !pinned()) later(false, CLOSE_MS);
         },
       }
     : {};
@@ -221,23 +290,24 @@ export function HoverCard({
   const focusing = hover
     ? {
         onFocus: (event: ReactFocusEvent<HTMLButtonElement>) => {
-          if (!event.target.hasAttribute("data-given-back") && event.target.matches(":focus-visible")) later(true, 0);
+          if (!event.target.hasAttribute("data-given-back") && event.target.matches(":focus-visible") && mayHover())
+            later(true, 0);
         },
         onBlur: (event: ReactFocusEvent<HTMLButtonElement>) => {
-          if (!inside(event.relatedTarget)) later(false, CLOSE_MS);
+          if (!inside(event.relatedTarget) && !(pinned() && event.relatedTarget === null)) later(false, CLOSE_MS);
         },
       }
     : {};
   const onTriggerKey = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== "Tab" || event.shiftKey || !open || onPress || !pressed.current) return;
-    const first = card.current?.querySelector<HTMLElement>(FOCUSABLE);
+    const first = stopsOf(card.current)[0];
     if (!first) return;
     event.preventDefault();
     first.focus();
   };
   const onCardKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Tab" || !card.current) return;
-    const all = [...card.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const all = stopsOf(card.current);
     if (event.shiftKey && document.activeElement === all[0]) {
       event.preventDefault();
       giveBack(triggerId);
@@ -256,10 +326,11 @@ export function HoverCard({
         role={onPress ? undefined : "region"}
         aria-label={onPress ? undefined : label}
         aria-hidden={onPress ? true : undefined}
-        className={`hovercard__card${closing ? " hovercard__card--closing" : ""}`}
+        className={`hovercard__card${flowing ? " hovercard__card--flow" : ""}${closing ? " hovercard__card--closing" : ""}`}
         onKeyDown={onCardKey}
         onBlur={(event) => {
-          if (hover && !inside(event.relatedTarget)) later(false, CLOSE_MS);
+          if (hover && !inside(event.relatedTarget) && !(pinned() && event.relatedTarget === null))
+            later(false, CLOSE_MS);
         }}
         {...pointing}
       >
@@ -283,13 +354,19 @@ export function HoverCard({
           if (onPress) {
             setOpen(false);
             onPress();
-          } else if (open && !pressed.current && event.detail === 0) {
-            // Enter or Space on the trigger of a card the focus opened: the card is entered, not closed.
+          } else if (open && !pressed.current) {
+            // A press on the trigger of a card the focus or the pointer opened pins it; from the keyboard, the card
+            // is entered.
             pressed.current = true;
-            card.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+            if (event.detail === 0) stopsOf(card.current)[0]?.focus();
           } else {
             pressed.current = !open;
             setOpen(!open);
+            // A card pinned by a press that scrolls inside takes the focus, so its end can be read by keyboard.
+            if (!open)
+              refocus.current = window.setTimeout(() => {
+                if (card.current?.tabIndex === 0) card.current.focus({ preventScroll: true });
+              }, 0);
           }
         }}
         onKeyDown={onTriggerKey}
@@ -302,16 +379,25 @@ export function HoverCard({
   );
 }
 
-/** A field's explanation (DIRECTION.md, rule 5): an (i) beside its label, its card holding the hint; the hint is also
- *  the field's description (`descriptionId`, a copy that is never shown), so a screen reader reads it with the field.
- *  The mark is named "Hint" and described by the hint, so that its name never repeats the field's label (a field is
- *  found by its label alone). */
-export function Hint({ children, descriptionId }: { children: ReactNode; descriptionId: string }) {
+/** A field's explanation (DIRECTION.md, rule 5): an (i) beside its label (`InfoMark`), its card holding the hint; the
+ *  hint is also the field's description (`descriptionId`, a copy that is never shown), so a screen reader reads it with
+ *  the field. The mark is named after the field it explains ("Hint: CPU", `label`), so that a list of controls says
+ *  which hint each is, and the field itself is still found by its label alone. */
+export function Hint({
+  children,
+  descriptionId,
+  label,
+}: {
+  children: ReactNode;
+  descriptionId: string;
+  /** The field's label, as it reads (the mark's name is "Hint: " and it). */
+  label: string;
+}) {
   return (
     <>
       <HoverCard
-        trigger={<span className="hint__mark" aria-hidden="true" />}
-        label="Hint"
+        trigger={<InfoMark />}
+        label={`Hint: ${label}`}
         describedBy={descriptionId}
         className="hint"
         triggerClassName="hint__trigger"

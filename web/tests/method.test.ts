@@ -5,7 +5,6 @@
 // person.
 import { describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
-import { bestSteps } from "../src/lib/home/caseKinds";
 import { answerLayout } from "../src/lib/method/answerLayout";
 import { holdsStage } from "../src/lib/method/cases";
 import { ACT_GAP_MS, ACTS, actLine, actsOf, bridgeOf, lineText, playable, playsEveryAct } from "../src/lib/method/play";
@@ -14,7 +13,7 @@ import { PLATE_CANDIDATES, plateGeometry } from "../src/lib/method/stagePlate";
 import { windowOf } from "../src/lib/method/stageFigure";
 import { DRAW_MAX_MS, penTiming } from "../src/lib/motion";
 import { pythonFloat } from "../src/lib/numbers";
-import { convolution } from "../src/lib/path/steps";
+import { convolution, journeySteps } from "../src/lib/path/steps";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { conversions, description, SHOWCASE_ORGANISMS, showcaseOf, vocabularyResponse } from "./fixtures";
 
@@ -48,7 +47,7 @@ describe("the answer played", () => {
       expect(fits[0]?.result.query_id ?? null, organism).toBe(CHOSEN[organism]);
       // The three conditions, read from the answer's own fields, and nothing else decides who fits.
       for (const r of all) {
-        const steps = bestSteps(r);
+        const steps = journeySteps(r);
         const holds =
           steps.some((s) => s.kind === "bridge_near") &&
           steps.some((s) => s.kind === "history" && ["split", "merge", "split_and_merge"].includes(s.reason)) &&
