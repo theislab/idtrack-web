@@ -39,7 +39,7 @@ import { Plate } from "./figure/Plate";
 import { releaseScale } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
 import { readInks, watchTheme } from "./figure/canvas";
-import { createStrip, flatFrame, placer, type Strip } from "./explore/field";
+import { createStrip, flatFrame, placer, threadEnds, type Strip } from "./explore/field";
 import { Link, Mono } from "./ui";
 
 const SECTIONS: [string, string][] = [
@@ -202,9 +202,10 @@ function EndedFigure({ ended }: { ended: Ended }) {
     return place(n > 1 ? k / (n - 1) : 0, layout.y[index * n + k] ?? 0);
   };
   // The cap stands where the thread ends: at the right edge of its last release (the boundary after it, where Ensembl's
-  // history of it stops), a bar of 11 by 2 px on whole pixels.
+  // history of it stops), as the strip draws the thread there (field.ts, `threadEnds`), a bar of 11 by 2 px on whole
+  // pixels.
   const last = at(thread.last);
-  const end = { x: Math.round(last.x + step / 2), y: Math.round(last.y) };
+  const end = { x: Math.round(threadEnds(layout, frame, thread.last).right), y: Math.round(last.y) };
   const start = at(thread.first);
   const scale = releaseScale(layout.releases, 0, plotW);
   const years = useYearRow(layout.releases, plotW);

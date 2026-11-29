@@ -44,6 +44,7 @@ import { deviceRatio, readInks, reducedMotion, watchTheme, watchVisible, type In
 import {
   createField,
   fieldAt,
+  fieldCounts,
   LINES_DRAWN,
   placeOf,
   sampledGaps,
@@ -276,6 +277,8 @@ function FieldView({
   const organism = description.organism;
   // The gaps whose fans the field does not all draw at this size (field.ts, `sampledGaps`).
   const sampled = useMemo(() => (frame ? sampledGaps(layout, frame, deviceRatio()) : []), [layout, frame]);
+  // How many of its rows the field draws at this size (field.ts, `fieldCounts`), said in its More.
+  const counts = useMemo(() => (frame ? fieldCounts(layout, frame, deviceRatio()) : null), [layout, frame]);
   // An id searched (or named by the address) that the field does not draw: its family, asked of the API, drawn above.
   const absent = useAbsentFamily(organism, found && !found.drawn ? found.name : null);
   const family = absent?.state === "found" ? absent.layout : null;
@@ -474,8 +477,12 @@ function FieldView({
           {sampled.length
             ? ` A fan is drawn where its id's row is one drawn: ${sampled.map(sampledWords).join("; ")}.`
             : ""}{" "}
-          {LINES_DRAWN} These are Ensembl&apos;s edges, not IDTrack&apos;s reading of a path. The View menu moves along
-          the releases; focus the field and use the arrow keys to move along a line and between lines, + and − to zoom.
+          {LINES_DRAWN}
+          {counts && counts.every > 1
+            ? ` At this size one row in ${groupedInteger(counts.every)} is drawn: ${groupedInteger(counts.drawn)} of the ${groupedInteger(counts.shown)} ids.`
+            : ""}{" "}
+          These are Ensembl&apos;s edges, not IDTrack&apos;s reading of a path. The View menu moves along the releases;
+          focus the field and use the arrow keys to move along a line and between lines, + and − to zoom.
         </>
       }
       rule={frame && size ? <FieldRule layout={layout} frame={frame} width={size.width} /> : <FieldRuleRoom />}
