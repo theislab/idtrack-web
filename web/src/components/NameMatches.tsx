@@ -1,23 +1,29 @@
-// The answer of a names lookup as a figure. The genes a name names: one group per gene (its id, its name at the graph's
-// last release, whose card gives each database's and its versions), one lane per database on the graph's releases with
-// the assemblies that serve them, holding every version, and the exact releases of each version written beside it; the
-// genes paged; the lanes' marks in the caption's Key card. The names of a gene: one row per attachment, its lane and its
-// exact releases. Pointing at a lane names the first and last release of each of its runs on the scale above.
-import { useMemo, useState, type ReactNode } from "react";
+// The answer of a names lookup as a plate (DESIGN.md, "The batch and the names"). The genes a name names: one group
+// per gene (its id, its count of versions, its name at the graph's last release, whose card gives each database's
+// name), one lane per database over the graph's releases: a thread in --thread-3 over the releases at which the
+// database attaches the name to the gene, dashed where the name is one of its synonyms, a history tick with its label
+// where the version changes; a hairline between genes; the release rule under the plate. The names of a gene: one
+// lane per attachment. Pointing at a stretch (one version on one lane) gives its version and exact releases, as its
+// note does for the keyboard: the plate is one tab stop, the arrow keys move along the stretches. Drawn along time once.
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { GraphDescription, NameMatch } from "../api/types";
 import { convertHref, plainConversion } from "../lib/convertParameters";
 import { databaseLabel } from "../lib/databases";
+import { useDrawAlong } from "../lib/drawAlong";
 import { groupByGene, nameCounts, turnsOf, type GeneGroup, type NameCounts, type NameLane } from "../lib/nameGroups";
 import { groupedInteger, releaseRanges } from "../lib/numbers";
-import { axisOf, bandsOf, runsOf, type Axis, type AxisBand, type Run } from "./figure/releases";
+import { assemblyBands, releaseScale, runsOf, axisOf, type ReleaseScale } from "./figure/releases";
 import { href } from "../lib/router";
 import { useRequest } from "../lib/useRequest";
 import { statusTitle } from "../lib/vocabulary";
-import { BandBackdrop, LaneEnds, RangesText, ReleaseLane, ReleaseScale } from "./ReleaseScale";
+import { Bands, ReleaseTicks } from "./figure/axis";
+import { FigureNote } from "./figure/FigureNote";
+import { StepGlyph } from "./figure/glyphs";
 import { placeLabels, type PlacedLabel } from "./figure/labels";
+import { useRoving, type Roving } from "./figure/roving";
 import { useWidth } from "./figure/useWidth";
-import { Button, Link, Mono, TableFrame, TextInput } from "./ui";
+import { Button, Link, Mono, TextInput } from "./ui";
 import { Plate } from "./figure/Plate";
 import { HoverCard } from "./v2/HoverCard";
 
@@ -25,6 +31,11 @@ import { HoverCard } from "./v2/HoverCard";
 const PAGE = 12;
 /** Rows of the names of a gene drawn at first. */
 const ROWS = 40;
+/** The gutter of the lanes' names, on a plate wider than a phone's (on a phone each name stands over its lane). */
+const GUTTER = 240;
+/** A lane: its version labels, then its thread. */
+const LANE_H = 26;
+const THREAD_Y = 18;
 
 export function NameMatches({
   matches,
@@ -48,10 +59,13 @@ export function NameMatches({
   /** What was asked (the name, or the gene), for the sentence above the figure. */
   asked?: string;
 }) {
-  const axis = useMemo(() => axisOf(description.releases), [description]);
-  const bands = useMemo(() => bandsOf(axis, description), [axis, description]);
   const counts = useMemo(() => nameCounts(matches), [matches]);
-  const [pointed, setPointed] = useState<Run[] | null>(null);
+  const { ref, width } = useWidth<HTMLDivElement>(1232);
+  const gutter = width >= 609 ? GUTTER : 0;
+  const scale = useMemo(
+    () => releaseScale(description.releases, 0, Math.max(1, width - gutter)),
+    [description, width, gutter],
+  );
   if (!matches.length) {
     return (
       <div className="empty empty--small">
@@ -59,110 +73,119 @@ export function NameMatches({
       </div>
     );
   }
-  const marks =
-    release !== null && axis.index.has(release) ? [{ release, label: `${release}`, kind: "target" as const }] : [];
-  const scale = <ReleaseScale axis={axis} bands={bands} marks={marks} highlight={pointed ?? []} />;
+  const marked = release !== null && description.releases.includes(release) ? release : null;
+  const lanes: LanesProps = { description, scale, gutter, release: marked, address };
   return (
-    <Plate
-      className="names-figure"
-      claim={
-        first === "gene" ? (
-          <>One group per gene, one lane per database: the releases at which it attaches the name to the gene.</>
-        ) : (
-          <>One row per attachment: the releases at which the database attaches the name to the gene.</>
-        )
-      }
-      request={endpoint}
-      keyExtra={<Legend marks={marks.length > 0} />}
-      more={
-        <>
-          <Mono>{groupedInteger(counts.attachments)}</Mono> {counts.attachments === 1 ? "attachment" : "attachments"} in
-          all, {counts.synonyms ? <Mono>{groupedInteger(counts.synonyms)}</Mono> : "none"} as{" "}
-          {counts.synonyms === 1 ? "a synonym" : "synonyms"}.{" "}
-          {first === "gene" ? (
-            <>
-              Each group is an Ensembl id, in each of its versions, with what the databases of its names call it at the
-              graph&rsquo;s last release, <Mono>{description.snapshot_release}</Mono> (converted there by{" "}
-              <Mono>POST …/convert/batch</Mono>). Every version stands on its database&rsquo;s lane (a tick where the
-              version changes, the version written above its segment where it has room), filled where the name is the
-              database&rsquo;s name of the gene, hatched where it is one of its synonyms. Where a database&rsquo;s name
-              of the gene becomes a synonym, a mark on the synonym&rsquo;s lane says from which release and what the
-              database names the gene there (that gene version converted into the database at that release). Beside each
-              lane, each version&rsquo;s exact releases (the first two, and the rest on a press).
-            </>
+    <div className="names-answer" ref={ref}>
+      <Plate
+        className="names-figure"
+        claim={
+          first === "gene" ? (
+            <>Each lane: the releases at which a database attaches the name to the gene.</>
           ) : (
-            <>
-              Filled: the name the database gives; hatched: one of its synonyms; the releases are written beside the
-              lane, every release included.
-            </>
-          )}{" "}
-          Behind the lanes, the assemblies that serve the releases; pointing at a lane names the first and last release
-          of each run on the scale.
-        </>
-      }
-    >
-      {first === "gene" ? (
-        <GenesNamed
-          matches={matches}
-          description={description}
-          address={address}
-          axis={axis}
-          bands={bands}
-          release={marks.length ? release : null}
-          scale={scale}
-          setPointed={setPointed}
-          asked={asked ?? ""}
-          counts={counts}
-        />
-      ) : (
-        <NamesOf
-          matches={matches}
-          description={description}
-          address={address}
-          axis={axis}
-          bands={bands}
-          release={marks.length ? release : null}
-          scale={scale}
-          setPointed={setPointed}
-          counts={counts}
-          asked={asked ?? ""}
-        />
-      )}
-    </Plate>
+            <>Each lane: the releases at which a database attaches the name to the gene.</>
+          )
+        }
+        request={endpoint}
+        keyExtra={<Legend marks={marked !== null} />}
+        rule={<NamesRule description={description} gutter={gutter} />}
+        summary={
+          first === "gene"
+            ? `${groupedInteger(counts.genes)} genes in ${groupedInteger(counts.databases)} databases, ${groupedInteger(counts.attachments)} attachments; each lane's exact releases are on its stretches.`
+            : `${groupedInteger(counts.attachments)} names in ${groupedInteger(counts.databases)} databases; each lane's exact releases are on its stretch.`
+        }
+        more={
+          <>
+            <Mono>{groupedInteger(counts.attachments)}</Mono> {counts.attachments === 1 ? "attachment" : "attachments"}{" "}
+            in all, {counts.synonyms ? <Mono>{groupedInteger(counts.synonyms)}</Mono> : "none"} as{" "}
+            {counts.synonyms === 1 ? "a synonym" : "synonyms"}.{" "}
+            {first === "gene" ? (
+              <>
+                Each group is an Ensembl id, in each of its versions, with what the databases of its names call it at
+                the graph&rsquo;s last release, <Mono>{description.snapshot_release}</Mono> (converted there by{" "}
+                <Mono>POST …/convert/batch</Mono>). Every version stands on its database&rsquo;s lane, a tick and its
+                label where the version changes; the thread is dashed where the name is one of the database&rsquo;s
+                synonyms. Where a database&rsquo;s name of the gene becomes a synonym, a label on the synonym&rsquo;s
+                lane says from which release and what the database names the gene there (that gene version converted
+                into the database at that release).
+              </>
+            ) : (
+              <>The thread is dashed where the name is one of the database&rsquo;s synonyms.</>
+            )}{" "}
+            Pointing at a stretch, or the arrow keys on the figure, give its version and its exact releases. Behind the
+            lanes, the assemblies that serve the releases.
+          </>
+        }
+      >
+        {first === "gene" ? (
+          <GenesNamed matches={matches} lanes={lanes} asked={asked ?? ""} counts={counts} />
+        ) : (
+          <NamesOf matches={matches} lanes={lanes} counts={counts} asked={asked ?? ""} />
+        )}
+      </Plate>
+    </div>
   );
 }
 
-/** The marks of the lanes, in the figure's Key card. */
+/** What every lane is drawn with. */
+interface LanesProps {
+  description: GraphDescription;
+  scale: ReleaseScale;
+  gutter: number;
+  release: number | null;
+  address: Record<string, string>;
+}
+
+/** The marks of the lanes, in the plate's Key card (the lanes' own marks). */
 function Legend({ marks }: { marks: boolean }) {
   return (
     <ul className="names-legend">
       <li className="names-legend__item">
-        <span className="names-legend__swatch" aria-hidden="true">
-          <span className="rlane__run rlane__run--fill" />
-        </span>
-        filled: the database&rsquo;s name of the gene
+        <svg className="fig-swatch" width={30} height={16} aria-hidden="true">
+          <line className="names-thread" x1={2} x2={28} y1={8} y2={8} />
+        </svg>
+        the database&rsquo;s name of the gene
       </li>
       <li className="names-legend__item">
-        <span className="names-legend__swatch" aria-hidden="true">
-          <span className="rlane__run rlane__run--synonym" />
-        </span>
-        hatched: one of its synonyms
+        <svg className="fig-swatch" width={30} height={16} aria-hidden="true">
+          <line className="names-thread names-thread--synonym" x1={2} x2={28} y1={8} y2={8} />
+        </svg>
+        dashed: one of its synonyms
       </li>
       <li className="names-legend__item">
-        <span className="names-legend__swatch names-legend__swatch--tick" aria-hidden="true">
-          <span className="rlane__version" />
-        </span>
+        <svg className="fig-swatch" width={30} height={16} aria-hidden="true">
+          <line className="names-thread" x1={2} x2={28} y1={8} y2={8} />
+          <StepGlyph glyph="version" x={15} y={8} size="thin" />
+        </svg>
         a tick: the gene&rsquo;s next version
       </li>
       {marks ? (
         <li className="names-legend__item">
-          <span className="names-legend__swatch names-legend__swatch--mark" aria-hidden="true">
-            <span className="rlane__mark" />
-          </span>
+          <svg className="fig-swatch" width={30} height={16} aria-hidden="true">
+            <line className="names-mark" x1={15} x2={15} y1={1} y2={15} />
+          </svg>
           the release asked
         </li>
       ) : null}
     </ul>
+  );
+}
+
+/** The release rule under the lanes: the assemblies named in their bands, then the releases, under the lanes alone. */
+function NamesRule({ description, gutter }: { description: GraphDescription; gutter: number }) {
+  const { ref, width } = useWidth<HTMLDivElement>(1232);
+  const scale = useMemo(
+    () => releaseScale(description.releases, gutter, Math.max(gutter + 1, width)),
+    [description, gutter, width],
+  );
+  const bands = useMemo(() => assemblyBands(description), [description]);
+  return (
+    <div ref={ref}>
+      <svg className="names-rule" width={width} height={44} aria-hidden="true">
+        <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} />
+        <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[gutter, width]} />
+      </svg>
+    </div>
   );
 }
 
@@ -302,31 +325,227 @@ function GeneNow({
   );
 }
 
+// ---- The lanes ---------------------------------------------------------------------------------------------------
+
+/** One stretch of the plate: one version of the gene (or one attachment) on one lane, which the keyboard and the
+ *  pointer reach. */
+interface Stretch {
+  lane: NameLane;
+  part: NameMatch;
+}
+
+/** A stretch in words: its database, its version or name, its exact releases (the note, and its accessible name). */
+function stretchWords({ lane, part }: Stretch, first: "gene" | "name"): string {
+  const what = first === "gene" ? part.gene : part.name;
+  return `${databaseLabel(lane.database)}${lane.synonym ? ", a synonym" : ""}: ${what} at ${
+    part.releases.length === 1 ? "release" : "releases"
+  } ${releaseRanges(part.releases)}`;
+}
+
+/** The labels of a lane's version ticks and of a turn into a synonym, placed where they have room. */
+function laneLabels(
+  lane: NameLane,
+  scale: ReleaseScale,
+  turns: { release: number; names: string[] | null }[],
+): PlacedLabel[] {
+  const requests = [
+    ...turns.map((t) => ({
+      key: `turn-${String(t.release)}`,
+      anchor: scale.x(t.release) - scale.step / 2 + 4,
+      forms: t.names?.length
+        ? [`from ${String(t.release)} named ${t.names.join(", ")}`, `named ${t.names.join(", ")}`]
+        : [`a synonym from ${String(t.release)}`],
+      align: "start" as const,
+      rows: ["v"],
+    })),
+    ...lane.parts.map((p, i) => ({
+      key: p.gene,
+      anchor: i ? scale.x(Math.min(...p.releases)) - scale.step / 2 : scale.x(Math.min(...p.releases)),
+      forms: [/\.\d+$/.exec(p.gene)?.[0] ?? ""],
+      align: i ? ("center" as const) : ("start" as const),
+      rows: ["v"],
+    })),
+  ];
+  return [...placeLabels(requests, { bounds: [0, scale.x1], gap: 4 }).values()];
+}
+
+const NO_TURNS: { release: number; names: string[] | null }[] = [];
+
+/** A lane: the bands behind, a thread over each run of its releases (dashed for a synonym), a tick and its label where
+ *  the version changes, the release asked marked; each stretch a hit area the keyboard and the pointer reach. */
+function Lane({
+  lane,
+  lanes,
+  stretches,
+  roving,
+  first,
+  turns = NO_TURNS,
+}: {
+  lane: NameLane;
+  lanes: LanesProps;
+  /** The stretches of this lane with their index on the plate. */
+  stretches: { index: number; stretch: Stretch }[];
+  roving: Roving;
+  first: "gene" | "name";
+  turns?: { release: number; names: string[] | null }[];
+}) {
+  const { scale, description, release } = lanes;
+  const axis = useMemo(() => axisOf(description.releases), [description]);
+  const runs = useMemo(() => runsOf(axis, lane.releases), [axis, lane]);
+  const bands = useMemo(() => assemblyBands(description), [description]);
+  const x0 = (r: number) => scale.x(r) - scale.step / 2;
+  const x1 = (r: number) => scale.x(r) + scale.step / 2;
+  const labels = laneLabels(lane, scale, turns);
+  const width = scale.x1;
+  return (
+    <svg className="names-lane__svg" width={width} height={LANE_H} aria-hidden="false" focusable="false">
+      <Bands bands={bands} scale={scale} top={0} bottom={LANE_H} labels={false} />
+      {runs.map((run) => (
+        <line
+          key={run.first}
+          className={`names-thread${lane.synonym ? " names-thread--synonym" : ""}`}
+          data-first={run.first}
+          data-last={run.last}
+          x1={x0(run.first)}
+          x2={x1(run.last)}
+          y1={THREAD_Y}
+          y2={THREAD_Y}
+        />
+      ))}
+      {lane.parts.slice(1).map((p) => (
+        <StepGlyph key={p.gene} glyph="version" x={x0(Math.min(...p.releases))} y={THREAD_Y} size="thin" />
+      ))}
+      {release !== null ? (
+        <line className="names-mark" x1={scale.x(release)} x2={scale.x(release)} y1={4} y2={LANE_H - 2} />
+      ) : null}
+      {labels.map((l) => (
+        <text key={l.key} className="fig-text names-label" x={l.x} y={10} textAnchor={l.anchor}>
+          {l.text}
+        </text>
+      ))}
+      {stretches.map(({ index, stretch }) => {
+        const lo = Math.min(...stretch.part.releases);
+        const hi = Math.max(...stretch.part.releases);
+        return (
+          <g key={index}>
+            {roving.focused === index ? (
+              <rect
+                className="fig-focus"
+                x={x0(lo) - 1}
+                y={THREAD_Y - 6}
+                width={Math.max(4, x1(hi) - x0(lo) + 2)}
+                height={12}
+              />
+            ) : null}
+            <rect
+              className="fig-hit names-hit"
+              x={x0(lo)}
+              y={0}
+              width={Math.max(4, x1(hi) - x0(lo))}
+              height={LANE_H}
+              role="img"
+              aria-label={stretchWords(stretch, first)}
+              {...roving.bind(index)}
+            />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** The note of the stretch shown, over its lane. */
+function StretchNote({ stretch, first }: { stretch: Stretch; first: "gene" | "name" }) {
+  return (
+    <>
+      <span className="fig-note__title">
+        <Mono>{first === "gene" ? stretch.part.gene : stretch.part.name}</Mono>
+      </span>
+      <span>
+        {databaseLabel(stretch.lane.database)}
+        {stretch.lane.synonym ? ", one of its synonyms" : ""}
+        {first === "gene" && stretch.part.name ? (
+          <>
+            {" "}
+            as <Mono>{stretch.part.name}</Mono>
+          </>
+        ) : null}
+      </span>
+      <span>
+        {stretch.part.releases.length === 1 ? "release" : "releases"}{" "}
+        <Mono>{releaseRanges(stretch.part.releases)}</Mono>
+      </span>
+    </>
+  );
+}
+
+/** A lane's row of the plate's table: its name in the gutter (over the lane under 720 px), the lane, and the note of
+ *  its stretch shown. */
+function LaneRow({
+  gutter,
+  children,
+  note,
+  width,
+  pointer,
+  className = "",
+}: {
+  gutter: ReactNode;
+  children: ReactNode;
+  note: ReactNode;
+  width: number;
+  pointer: Roving["note"];
+  className?: string;
+}) {
+  return (
+    <tr className={`names-lane ${className}`}>
+      <th scope="row" className="names-lane__name">
+        {gutter}
+      </th>
+      <td className="names-lane__track">
+        {children}
+        {note ? (
+          <FigureNote x={width / 2} y={LANE_H + 4} width={width} pointer={pointer}>
+            {note}
+          </FigureNote>
+        ) : null}
+      </td>
+    </tr>
+  );
+}
+
+/** The plate's table: no frame and no header band (its head is for a screen reader), the gutter at its width. */
+function LanesTable({ gutter, label, children }: { gutter: number; label: string; children: ReactNode }) {
+  return (
+    <table className="names-table" aria-label={label}>
+      <colgroup>
+        <col style={{ width: gutter ? `${String(gutter)}px` : undefined }} />
+        <col />
+      </colgroup>
+      <thead className="visually-hidden">
+        <tr>
+          <th scope="col">Database</th>
+          <th scope="col">Releases</th>
+        </tr>
+      </thead>
+      {children}
+    </table>
+  );
+}
+
 // ---- The genes a name names --------------------------------------------------------------------------------------
 
 function GenesNamed({
   matches,
-  description,
-  address,
-  axis,
-  bands,
-  release,
-  scale,
-  setPointed,
+  lanes,
   asked,
   counts,
 }: {
   matches: NameMatch[];
-  description: GraphDescription;
-  address: Record<string, string>;
-  axis: Axis;
-  bands: AxisBand[];
-  release: number | null;
-  scale: ReactNode;
-  setPointed: (runs: Run[] | null) => void;
+  lanes: LanesProps;
   asked: string;
   counts: NameCounts;
 }) {
+  const { description, address, gutter, scale } = lanes;
   const organism = description.organism;
   const groups = useMemo(() => groupByGene(matches), [matches]);
   const [shown, setShown] = useState(PAGE);
@@ -342,12 +561,20 @@ function GenesNamed({
   const page = found.slice(0, shown);
   const today = useToday(description, page);
   const turnNames = useTurnNames(description, page);
+  const stretches = useMemo(
+    () => page.flatMap((g) => g.lanes.flatMap((lane) => lane.parts.map((part) => ({ lane, part })))),
+    [page],
+  );
+  const plate = useRef<HTMLDivElement>(null);
+  const roving = useRoving(stretches.length, () => plate.current);
+  useDrawAlong(plate, `names-${organism}-${asked}-${String(lanes.release)}`, 900);
   // The figure is first drawn once what the genes are called today has come (one short request per database), so that
   // its sentence and its genes' heads are drawn at their height once, and nothing under them moves; more genes shown
   // later say they are being asked in their own heads.
   const [drawn, setDrawn] = useState(false);
   if (!drawn && today !== "loading") setDrawn(true);
   if (!drawn && today === "loading") return <div className="names-skeleton" aria-hidden="true" />;
+  let at = 0;
   return (
     <>
       <p className="names-verdict" tabIndex={-1}>
@@ -356,15 +583,12 @@ function GenesNamed({
             <Mono>{asked}</Mono>{" "}
           </>
         ) : null}
-        names {groups.length === 1 ? "one gene" : `${groupedInteger(groups.length)} genes`}{" "}
-        <span className="names-verdict__counts">
-          (<Mono>{groupedInteger(counts.versions)}</Mono> {counts.versions === 1 ? "version" : "versions"}) in{" "}
-          {counts.databases === 1 ? "one database" : `${groupedInteger(counts.databases)} databases`}
-        </span>
-        {release !== null ? (
+        names {groups.length === 1 ? "one gene" : `${groupedInteger(groups.length)} genes`} in{" "}
+        {counts.databases === 1 ? "one database" : `${groupedInteger(counts.databases)} databases`}
+        {lanes.release !== null ? (
           <>
             {" "}
-            at release <Mono>{release}</Mono>
+            at release <Mono>{lanes.release}</Mono>
           </>
         ) : null}
         .
@@ -390,26 +614,15 @@ function GenesNamed({
           </span>
         </div>
       ) : null}
-      <TableFrame label={`The genes ${asked} names`} className="table-frame--cards">
-        <table className="table table--names table--names-genes table--cards">
-          <thead>
-            <tr>
-              <th scope="col">Database</th>
-              <th scope="col" className="names-lane-head">
-                <span className="names-lane-head__title">Releases</span>
-                {scale}
-              </th>
-              <th scope="col" className="names-exact-head">
-                Exact releases, by version
-              </th>
-            </tr>
-          </thead>
+      <div className="names-plate" ref={plate} role="region" aria-label={`The genes ${asked} names`}>
+        <LanesTable gutter={gutter} label={`The genes ${asked} names, one lane per database`}>
           {page.map((group) => (
             <tbody key={group.gene} className="names-gene">
               <tr className="names-gene__head">
-                <th scope="rowgroup" colSpan={3}>
-                  <span className="names-gene__id">
+                <th scope="rowgroup" colSpan={2}>
+                  <span className="names-gene__line">
                     <Link
+                      className="names-gene__id"
                       to={href("/names", {
                         ...address,
                         organism,
@@ -420,37 +633,55 @@ function GenesNamed({
                     >
                       <Mono strong>{group.gene}</Mono>
                     </Link>
+                    <span className="names-gene__versions">
+                      <Mono>{groupedInteger(group.versions.length)}</Mono>{" "}
+                      {group.versions.length === 1 ? "version" : "versions"}
+                    </span>
                     <GeneNow group={group} today={today} snapshot={description.snapshot_release} />
+                    <Link
+                      className="row-link names-gene__convert"
+                      to={convertHref(organism, plainConversion(group.gene))}
+                    >
+                      Convert<span className="visually-hidden"> {group.gene}</span>
+                    </Link>
                   </span>
-                  <Link
-                    className="row-link names-gene__convert"
-                    to={convertHref(organism, plainConversion(group.gene))}
-                  >
-                    Convert<span className="visually-hidden"> {group.gene}</span>
-                  </Link>
                 </th>
               </tr>
-              {group.lanes.map((lane) => (
-                <LaneRow
-                  key={`${lane.database}|${String(lane.synonym)}`}
-                  turns={turnsOf(group)
-                    .filter((t) => lane.synonym && t.database === lane.database)
-                    .map((t) => ({
-                      release: t.release,
-                      names: turnNames?.get(`${t.database}|${String(t.release)}|${t.version}`) ?? null,
-                    }))}
-                  lane={lane}
-                  asked={asked}
-                  axis={axis}
-                  bands={bands}
-                  release={release}
-                  setPointed={setPointed}
-                />
-              ))}
+              {group.lanes.map((lane) => {
+                const mine = lane.parts.map((part) => ({ index: at++, stretch: { lane, part } }));
+                const open = mine.find((m) => m.index === roving.shown);
+                const turns = turnsOf(group)
+                  .filter((t) => lane.synonym && t.database === lane.database)
+                  .map((t) => ({
+                    release: t.release,
+                    names: turnNames?.get(`${t.database}|${String(t.release)}|${t.version}`) ?? null,
+                  }));
+                return (
+                  <LaneRow
+                    key={`${lane.database}|${String(lane.synonym)}`}
+                    width={scale.x1}
+                    pointer={roving.note}
+                    gutter={
+                      <>
+                        {databaseLabel(lane.database)}
+                        {lane.synonym ? <span className="tag">synonym</span> : null}
+                        {lane.parts.some((p) => p.name !== asked) ? (
+                          <span className="sub">
+                            as <Mono>{[...new Set(lane.parts.map((p) => p.name))].join(", ")}</Mono>
+                          </span>
+                        ) : null}
+                      </>
+                    }
+                    note={open ? <StretchNote stretch={open.stretch} first="gene" /> : null}
+                  >
+                    <Lane lane={lane} lanes={lanes} stretches={mine} roving={roving} first="gene" turns={turns} />
+                  </LaneRow>
+                );
+              })}
             </tbody>
           ))}
-        </table>
-      </TableFrame>
+        </LanesTable>
+      </div>
       {shown < found.length ? (
         <div className="names-more">
           <Button
@@ -534,271 +765,87 @@ function useTurnNames(description: GraphDescription, groups: readonly GeneGroup[
   return answer.state === "done" ? answer.answer.data : null;
 }
 
-/** The versions of a lane written above their segments where they have room (all are in the column beside), clear
- *  of the hairlines where the assembly changes, as of every other label. */
-function VersionLabels({ lane, axis, bands }: { lane: NameLane; axis: Axis; bands: AxisBand[] }) {
-  const { ref, width } = useWidth<HTMLSpanElement>(0);
-  const n = axis.releases.length;
-  const edges: [number, number][] = bands.slice(1).map((b) => [b.left * width - 1, b.left * width + 1]);
-  const placed = width
-    ? placeLabels(
-        lane.parts.map((p) => {
-          const at = p.releases.map((r) => axis.index.get(r) ?? 0);
-          const mid = (Math.min(...at) + Math.max(...at) + 1) / 2 / n;
-          return {
-            key: p.gene,
-            anchor: mid * width,
-            forms: [/\.\d+$/.exec(p.gene)?.[0] ?? ""],
-            align: "center" as const,
-            rows: ["v"],
-          };
-        }),
-        { bounds: [0, width], gap: 3, taken: new Map([["v", edges]]) },
-      )
-    : new Map<string, PlacedLabel>();
-  return (
-    <span className="names-versions" ref={ref} aria-hidden="true">
-      {[...placed.values()].map((label) => (
-        <span key={label.key} className="names-versions__label" style={{ left: `${(label.t0 - 1).toFixed(2)}px` }}>
-          {label.text}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/** Each version's exact releases on one line, the first few at once and the rest on a press. */
-function ExactReleases({ parts }: { parts: readonly NameMatch[] }) {
-  const [all, setAll] = useState(false);
-  const shown = all || parts.length <= 3 ? parts : parts.slice(0, 2);
-  return (
-    <>
-      {shown.map((p) => (
-        <span key={p.gene} className="names-exact__line">
-          <Mono>{/\.\d+$/.exec(p.gene)?.[0] ?? p.gene}</Mono> <RangesText releases={p.releases} />
-        </span>
-      ))}
-      {parts.length > shown.length || all ? (
-        <button
-          type="button"
-          className="link-button names-exact__more"
-          aria-expanded={all}
-          onClick={() => {
-            setAll(!all);
-          }}
-        >
-          {all ? "fewer" : `+ ${String(parts.length - shown.length)} versions`}
-        </button>
-      ) : null}
-    </>
-  );
-}
-
-function LaneRow({
-  lane,
-  asked,
-  axis,
-  bands,
-  release,
-  setPointed,
-  turns,
-}: {
-  lane: NameLane;
-  /** The name asked: a lane whose name is written otherwise (in another letter case) says so. */
-  asked: string;
-  axis: Axis;
-  bands: AxisBand[];
-  release: number | null;
-  setPointed: (runs: Run[] | null) => void;
-  /** Where the database's name turns into this synonym lane, with the name it gives the gene there (if known). */
-  turns: { release: number; names: string[] | null }[];
-}) {
-  const runs = useMemo(() => runsOf(axis, lane.releases), [axis, lane]);
-  const n = axis.releases.length;
-  // A tick where the version changes: at the first release of each version after the first.
-  const ticks = lane.parts.slice(1).flatMap((p) => {
-    const at = axis.index.get(Math.min(...p.releases));
-    return at === undefined ? [] : [{ left: at / n, version: p.gene }];
-  });
-  return (
-    <tr
-      className="names-lane-row"
-      onMouseEnter={() => {
-        setPointed(runs);
-      }}
-      onMouseLeave={() => {
-        setPointed(null);
-      }}
-    >
-      <td data-label="Database" className="names-db">
-        {databaseLabel(lane.database)}
-        {lane.synonym ? <span className="tag">synonym</span> : null}
-        {lane.parts.some((p) => p.name !== asked) ? (
-          <span className="sub">
-            as <Mono>{[...new Set(lane.parts.map((p) => p.name))].join(", ")}</Mono>
-          </span>
-        ) : null}
-      </td>
-      <td data-label="Releases" className="names-lane">
-        <span className="names-lane__bands" aria-hidden="true">
-          <BandBackdrop bands={bands} />
-        </span>
-        <VersionLabels lane={lane} axis={axis} bands={bands} />
-        <span className="names-lane__track">
-          <ReleaseLane axis={axis} bands={[]} runs={runs} variant={lane.synonym ? "synonym" : "fill"} mark={release} />
-          {ticks.map((t) => (
-            <span
-              key={t.version}
-              className="rlane__version"
-              style={{ left: `${(t.left * 100).toFixed(4)}%` }}
-              aria-hidden="true"
-            />
-          ))}
-          {turns.map((t) => {
-            const at = axis.index.get(t.release);
-            if (at === undefined) return null;
-            return (
-              <span
-                key={t.release}
-                className={`names-turn ${at / n < 0.4 ? "names-turn--right" : ""}`}
-                style={{ left: `${((at / n) * 100).toFixed(4)}%` }}
-              >
-                <span className="names-turn__label">
-                  {t.names?.length ? (
-                    <>
-                      from <Mono>{t.release}</Mono> named <Mono strong>{t.names.join(", ")}</Mono>
-                    </>
-                  ) : (
-                    <>
-                      a synonym from <Mono>{t.release}</Mono>
-                    </>
-                  )}
-                </span>
-              </span>
-            );
-          })}
-        </span>
-        <LaneEnds axis={axis} />
-      </td>
-      <td data-label="Exact releases" className="names-exact cell-ranges">
-        <ExactReleases parts={lane.parts} />
-      </td>
-    </tr>
-  );
-}
-
 // ---- The names of a gene -----------------------------------------------------------------------------------------
 
 function NamesOf({
   matches,
-  description,
-  address,
-  axis,
-  bands,
-  release,
-  scale,
-  setPointed,
+  lanes,
   counts,
   asked,
 }: {
   matches: NameMatch[];
-  description: GraphDescription;
-  address: Record<string, string>;
-  axis: Axis;
-  bands: AxisBand[];
-  release: number | null;
-  scale: ReactNode;
-  setPointed: (runs: Run[] | null) => void;
+  lanes: LanesProps;
   counts: NameCounts;
   asked: string;
 }) {
+  const { description, address, gutter, scale } = lanes;
   const organism = description.organism;
-  const runs = useMemo(() => matches.map((m) => runsOf(axis, m.releases)), [axis, matches]);
   const [shown, setShown] = useState(ROWS);
   const rows = matches.slice(0, shown);
+  const plate = useRef<HTMLDivElement>(null);
+  const roving = useRoving(rows.length, () => plate.current);
+  useDrawAlong(plate, `names-of-${organism}-${asked}-${String(lanes.release)}`, 900);
   return (
     <>
       <p className="names-verdict" tabIndex={-1}>
         <Mono>{asked || matches[0]?.gene}</Mono> has{" "}
         {counts.names === 1 ? "one name" : `${groupedInteger(counts.names)} names`} in{" "}
         {counts.databases === 1 ? "one database" : `${groupedInteger(counts.databases)} databases`}
-        {release !== null ? (
+        {lanes.release !== null ? (
           <>
             {" "}
-            at release <Mono>{release}</Mono>
+            at release <Mono>{lanes.release}</Mono>
           </>
         ) : null}
         .
       </p>
-      <TableFrame label={`The names of ${matches[0]?.gene ?? "the gene"}`} className="table-frame--cards">
-        <table className="table table--names table--cards">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Database</th>
-              <th scope="col" className="names-lane-head">
-                <span className="names-lane-head__title">Releases</span>
-                {scale}
-              </th>
-              <th scope="col" className="names-exact-head">
-                Exact releases
-              </th>
-              <th scope="col">
-                <span className="visually-hidden">Convert</span>
-              </th>
-            </tr>
-          </thead>
+      <div
+        className="names-plate"
+        ref={plate}
+        role="region"
+        aria-label={`The names of ${matches[0]?.gene ?? "the gene"}`}
+      >
+        <LanesTable gutter={gutter} label={`The names of ${matches[0]?.gene ?? "the gene"}, one lane per attachment`}>
           <tbody>
             {rows.map((m, i) => {
+              const lane: NameLane = { database: m.database, synonym: m.synonym, parts: [m], releases: m.releases };
               const previous = matches[i - 1];
               const start = previous?.database !== m.database;
               return (
-                <tr
+                <LaneRow
                   key={i}
-                  className={start ? "is-group-start" : undefined}
-                  onMouseEnter={() => {
-                    setPointed(runs[i] ?? []);
-                  }}
-                  onMouseLeave={() => {
-                    setPointed(null);
-                  }}
+                  className={`names-of${start && i ? " names-of--group" : ""}`}
+                  width={scale.x1}
+                  pointer={roving.note}
+                  gutter={
+                    <>
+                      <Link to={href("/names", { ...address, organism, name: m.name, ask: null })}>
+                        <Mono>{m.name}</Mono>
+                      </Link>{" "}
+                      <span className={`names-db ${start ? "" : "is-repeat"}`}>
+                        {databaseLabel(m.database)}
+                        {m.synonym ? <span className="tag">synonym</span> : null}
+                      </span>{" "}
+                      <Link className="row-link names-convert" to={convertHref(organism, plainConversion(m.name))}>
+                        Convert<span className="visually-hidden"> {m.name}</span>
+                      </Link>
+                    </>
+                  }
+                  note={roving.shown === i ? <StretchNote stretch={{ lane, part: m }} first="name" /> : null}
                 >
-                  <td data-label="Name" className="names-subject">
-                    <Link to={href("/names", { ...address, organism, name: m.name, ask: null })}>
-                      <Mono>{m.name}</Mono>
-                    </Link>
-                  </td>
-                  <td data-label="Database" className={`names-db ${start ? "" : "is-repeat"}`}>
-                    {databaseLabel(m.database)}
-                    {m.synonym ? <span className="tag">synonym</span> : null}
-                  </td>
-                  <td data-label="Releases" className="names-lane">
-                    <span className="names-lane__bands" aria-hidden="true">
-                      <BandBackdrop bands={bands} />
-                    </span>
-                    <ReleaseLane
-                      axis={axis}
-                      bands={[]}
-                      runs={runs[i] ?? []}
-                      variant={m.synonym ? "synonym" : "fill"}
-                      mark={release}
-                    />
-                    <LaneEnds axis={axis} />
-                  </td>
-                  <td data-label="Exact releases" className="names-exact cell-ranges">
-                    <RangesText releases={m.releases} />
-                  </td>
-                  <td data-label="" className="names-convert">
-                    <Link className="row-link" to={convertHref(organism, plainConversion(m.name))}>
-                      Convert<span className="visually-hidden"> {m.name}</span>
-                    </Link>
-                  </td>
-                </tr>
+                  <Lane
+                    lane={lane}
+                    lanes={lanes}
+                    stretches={[{ index: i, stretch: { lane, part: m } }]}
+                    roving={roving}
+                    first="name"
+                  />
+                </LaneRow>
               );
             })}
           </tbody>
-        </table>
-      </TableFrame>
+        </LanesTable>
+      </div>
       {shown < matches.length ? (
         <div className="names-more">
           <Button

@@ -159,7 +159,7 @@ test("after Accept then Decline, a page change sends nothing to Google, and its 
   await page.getByRole("navigation", { name: "Convert" }).getByRole("link", { name: "A list" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Convert a list" })).toBeVisible();
   await page.getByRole("navigation", { name: "Convert" }).getByRole("link", { name: "Names" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /What a name names/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Names, release by release/ })).toBeVisible();
   await page.waitForTimeout(500);
   expect(asked.length).toBe(before.requests);
   expect((await events(page)).length).toBe(before.events);
@@ -182,7 +182,7 @@ test("a consent withdrawn in one tab stops the others", async ({ context, baseUR
   await expect.poll(() => flag(second)).toBe(true);
   await expect(notice(second)).toHaveCount(0);
   await second.getByRole("navigation", { name: "Convert" }).getByRole("link", { name: "Names" }).click();
-  await expect(second.getByRole("heading", { level: 1, name: /What a name names/ })).toBeVisible();
+  await expect(second.getByRole("heading", { level: 1, name: /Names, release by release/ })).toBeVisible();
   await second.waitForTimeout(500);
   expect((await events(second)).length).toBe(1);
 });

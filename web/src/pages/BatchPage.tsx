@@ -79,10 +79,7 @@ export function BatchHead() {
   return (
     <header className="page-head">
       <h1>Convert a list</h1>
-      <p className="lede">
-        Paste gene ids or symbols, or a column from a spreadsheet, and get each one&rsquo;s gene and symbol at the
-        release you choose.
-      </p>
+      <p className="lede">Paste gene ids or symbols, and get each one&rsquo;s gene at the release you choose.</p>
     </header>
   );
 }
@@ -615,6 +612,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
         </div>
         <div className="batch-form__setting">
           <SettingsLine
+            brief
             facts={factsOf(settings, description.snapshot_release)}
             expanded={settingOpen}
             controls="batch-setting"

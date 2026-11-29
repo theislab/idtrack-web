@@ -70,7 +70,7 @@ test.describe("never a white page", () => {
     await expectDrawn(page, errors);
     await shot(page, info, "s2-offline-page");
     await context.setOffline(false);
-    await expect(page.getByRole("heading", { level: 1, name: /What a name names/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Names, release by release/ })).toBeVisible();
   });
 
   test("offline, a conversion says the browser is offline and is asked again when it is back", async ({
@@ -228,7 +228,7 @@ test.describe("state that survives", () => {
       `The batch of ${data.batch.length} identifiers is answered`,
     );
     await page.getByRole("navigation", { name: "Convert" }).getByRole("link", { name: "Names" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: /What a name names/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Names, release by release/ })).toBeVisible();
     await page.goBack();
     await expect(page.getByLabel("Identifiers", { exact: true })).toHaveValue(data.batch.join("\n"));
     await expect(page.getByRole("button", { name: "Download and cite" })).toBeVisible();
@@ -352,7 +352,7 @@ test.describe("the page never asks twice", () => {
     await page.goto(convertUrl(data.symbol));
     await waitForResult(page);
     await page.getByRole("navigation", { name: "Convert" }).getByRole("link", { name: "Names" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: /What a name names/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Names, release by release/ })).toBeVisible();
     await page.goBack();
     await waitForResult(page);
     // Written into the page by the server: never asked.

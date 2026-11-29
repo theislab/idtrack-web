@@ -435,33 +435,39 @@ describe("the names' lanes", () => {
         const counts = nameCounts(matches);
         const summary = document.querySelector(".names-verdict")?.textContent ?? "";
         expect(summary).toContain(counts.genes === 1 ? "names one gene" : `names ${String(counts.genes)} genes`);
-        expect(summary).toContain(`(${String(counts.versions)} version`);
         expect(summary).toContain(counts.databases === 1 ? "one database" : `${String(counts.databases)} databases`);
         const axis = axisOf(graph.releases);
-        // Every version's releases on a press of its lane's "+ N versions".
-        for (const more of [...region.querySelectorAll<HTMLButtonElement>(".names-exact__more")]) fireEvent.click(more);
         groups.slice(0, 12).forEach((group, g) => {
           const body = bodies[g];
           if (!body) throw new Error(`no group ${String(g)}`);
           expect(body.querySelector(".names-gene__id")?.textContent).toContain(group.gene);
-          const lanes = body.querySelectorAll("tr.names-lane-row");
+          // A gene's row: its id, its count of versions and its name today.
+          expect(body.querySelector(".names-gene__versions")?.textContent).toContain(
+            `${String(group.versions.length)} version`,
+          );
+          const lanes = body.querySelectorAll("tr.names-lane");
           expect(lanes).toHaveLength(group.lanes.length);
           group.lanes.forEach((lane, l) => {
             const row = lanes[l];
             if (!row) throw new Error("no lane");
-            expect(row.querySelectorAll(".rlane__run")).toHaveLength(runsOf(axis, lane.releases).length);
-            expect(row.querySelectorAll(".rlane__run--synonym").length > 0).toBe(lane.synonym);
-            const lines = [...row.querySelectorAll(".names-exact__line")].map((e) => e.textContent);
-            expect(lines).toHaveLength(lane.parts.length);
+            // Each lane's threads are the API's releases for that database, run by run.
+            const threads = [...row.querySelectorAll(".names-thread")];
+            const runs = runsOf(axis, lane.releases);
+            expect(
+              threads.map((t) => [Number(t.getAttribute("data-first")), Number(t.getAttribute("data-last"))]),
+            ).toEqual(runs.map((r) => [r.first, r.last]));
+            expect(row.querySelectorAll(".names-thread--synonym").length > 0).toBe(lane.synonym);
+            // Each version on the lane is one stretch, its exact releases in its name (its note says them too).
+            const stretches = [...row.querySelectorAll(".names-hit")].map((e) => e.getAttribute("aria-label") ?? "");
+            expect(stretches).toHaveLength(lane.parts.length);
             lane.parts.forEach((part, k) => {
-              expect(lines[k]).toContain(releaseRanges(part.releases));
-              expect(lines[k]).toContain(/\.\d+$/.exec(part.gene)?.[0] ?? part.gene);
+              expect(stretches[k]).toContain(releaseRanges(part.releases));
+              expect(stretches[k]).toContain(part.gene);
             });
           });
         });
-        // Every match is written once, as its version's line.
-        const all = [...region.querySelectorAll(".names-exact__line")];
-        expect(all).toHaveLength(
+        // Every match is one stretch.
+        expect(region.querySelectorAll(".names-hit")).toHaveLength(
           groups.slice(0, 12).reduce((n, g) => n + g.lanes.reduce((m, l) => m + l.parts.length, 0), 0),
         );
       });
@@ -481,16 +487,19 @@ describe("the names' lanes", () => {
         />,
       );
       const region = screen.getByRole("region", { name: /^The names of / });
-      const rows = within(region).getAllByRole("row").slice(1);
+      const rows = [...region.querySelectorAll("tr.names-lane")];
       expect(rows).toHaveLength(Math.min(matches.length, 40));
       const axis = axisOf(graph.releases);
       matches.slice(0, 40).forEach((m, i) => {
         const row = rows[i];
         if (!row) throw new Error(`no row ${String(i)}`);
-        expect(row.textContent).toContain(releaseRanges(m.releases));
+        expect(row.querySelector(".names-hit")?.getAttribute("aria-label")).toContain(releaseRanges(m.releases));
         expect(row.textContent).toContain(m.name);
-        expect(row.querySelectorAll(".rlane__run")).toHaveLength(runsOf(axis, m.releases).length);
-        expect(row.querySelectorAll(".rlane__run--synonym").length > 0).toBe(m.synonym);
+        const threads = [...row.querySelectorAll(".names-thread")];
+        expect(threads.map((t) => [Number(t.getAttribute("data-first")), Number(t.getAttribute("data-last"))])).toEqual(
+          runsOf(axis, m.releases).map((r) => [r.first, r.last]),
+        );
+        expect(row.querySelectorAll(".names-thread--synonym").length > 0).toBe(m.synonym);
       });
     });
   }

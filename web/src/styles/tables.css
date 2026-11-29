@@ -141,56 +141,6 @@
   box-shadow: inset 1px 0 0 var(--line-strong);
 }
 
-.rlane {
-  position: relative;
-  display: block;
-  height: 16px;
-  min-width: 120px;
-  border-radius: 2px;
-  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 1px no-repeat;
-}
-
-.rlane__run {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  border-radius: 2px;
-  z-index: 1;
-}
-
-.rlane__run--fill {
-  background: var(--ink-2);
-}
-
-/* A synonym: the same releases, hatched and outlined, so that it is told from a name without colour. */
-.rlane__run--synonym {
-  background: repeating-linear-gradient(135deg, var(--ink-3) 0 1.5px, transparent 1.5px 4px);
-  box-shadow: inset 0 0 0 1px var(--ink-3);
-}
-
-.rlane__mark {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 0;
-  border-left: 1.5px solid var(--ink-1);
-  z-index: 2;
-}
-
-.rlane-text {
-  display: block;
-  font-size: var(--text-xs);
-  font-size-adjust: none;
-  color: var(--ink-3);
-  line-height: 1.35;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.rlane-ends {
-  display: none;
-}
-
 /* ---- Batch: the form ------------------------------------------------------------------------------------------ */
 
 .batch-form {
@@ -555,72 +505,126 @@
   scroll-margin-top: calc(var(--masthead-height) + var(--space-4));
 }
 
-/* The statuses: one bar, each segment as wide as its count; fills from the states' inks, a hatch where a status
-   shares a tone with another. Colour is never alone: the legend and the table name every status. */
-.sfill--converted {
-  background: var(--state-ok);
-}
-
-.sfill--tie {
-  background: var(--state-warn);
-}
-
-.sfill--no_target {
-  background: repeating-linear-gradient(135deg, var(--state-warn) 0 3px, transparent 3px 6px);
-  box-shadow: inset 0 0 0 1.5px var(--state-warn);
-}
-
-.sfill--not_found {
-  background: var(--ink-3);
-}
-
-.sfill--unknown_version {
-  background: repeating-linear-gradient(135deg, var(--ink-3) 0 3px, transparent 3px 6px);
-  box-shadow: inset 0 0 0 1.5px var(--ink-3);
-}
-
-.sfill--no_conversion {
-  background: var(--ink-1);
-}
-
-.sfill--error {
-  background: var(--state-danger);
-}
-
-.sfill--other {
-  background: repeating-linear-gradient(45deg, var(--ink-2) 0 2px, transparent 2px 5px);
-  box-shadow: inset 0 0 0 1.5px var(--ink-2);
-}
-
-.batch-bar-figure {
+/* The list's strip (components/BatchStrip.tsx): one cell per identifier in the order of the list, 12 px tall at the
+   column's width; under it, on one line, the statuses counted, the answers that need care and the Key. An
+   answer is a line of ink on the baseline (--thread-3), an answer with a caution a 9 px rise in the warning ink, a tie
+   that rise as an outline, no answer an open dot in the danger ink. No other colour. */
+.batch-strip-line {
   margin: 0;
+  display: grid;
+  gap: var(--space-2);
 }
 
-/* The bar and its key, the figure's caption, on one line: the bar takes the room the key leaves (at least half the
-   line); below 900 px the key goes under the bar. The key is the statuses in words with their counts, and one card,
-   Key, of what the bar draws and what each status means. */
-.batch-bar-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-6);
-}
-
-.batch-bar-line > .sbar {
-  flex: 1 1 50%;
+.batch-strip-line > .strip {
   min-width: 0;
 }
 
-.batch-bar-figure__key {
-  flex: 0 1 auto;
+.batch-strip-line__key {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--ink-1);
 }
 
-.batch-bar-figure__key > .slegend {
+.batch-strip-line__dot {
+  color: var(--ink-3);
+}
+
+.strip {
+  position: relative;
+}
+
+.strip__drawing {
+  display: block;
+  padding: 2px 0;
+  border-radius: var(--radius);
+}
+
+.strip__drawing:focus-visible {
+  outline: none;
+}
+
+.strip__svg {
+  display: block;
+  overflow: visible;
+  cursor: pointer;
+}
+
+.strip__answer {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-3);
+  stroke-linecap: butt;
+}
+
+.strip__care {
+  fill: var(--state-warn);
+}
+
+.strip__tie {
+  fill: none;
+  stroke: var(--state-warn);
+  stroke-width: var(--thread-1);
+}
+
+.strip__none {
+  fill: var(--paper);
+  stroke: var(--state-danger);
+  stroke-width: var(--thread-1);
+}
+
+.strip__lit {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: var(--thread-1);
+  pointer-events: none;
+}
+
+.strip__swatch {
+  display: inline-block;
+  flex: none;
+  vertical-align: -1px;
+}
+
+.strip__note-caution {
+  color: var(--state-warn);
+}
+
+/* The answers that need care: a quiet press that shows only them in the table (pressed while it does). */
+.batch-care {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-1);
+  cursor: pointer;
+  text-decoration: underline dotted var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.batch-care[aria-pressed="true"] {
+  text-decoration: underline solid var(--accent);
+  text-decoration-thickness: 2px;
+}
+
+.batch-key__marks {
+  list-style: none;
   margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.batch-key__marks li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .batch-key__button {
@@ -681,101 +685,67 @@
 }
 
 .batch-key__term dd {
-  margin: 2px 0 0 calc(12px + var(--space-2));
+  margin: 2px 0 0;
   color: var(--ink-2);
 }
 
-@media (max-width: 900px) {
-  .batch-bar-line > .sbar {
-    flex-basis: 100%;
-  }
-}
-
-/* The statuses in proportion: a grid of one track per status (BatchResults sets the tracks), the gaps inside the
-   bar's width, a share of a few at least --sbar-min wide; nothing drawn past the bar's edge. */
-.sbar {
-  --sbar-min: 3px;
-
+/* Through the releases (components/BatchThreads.tsx): a plate of level threads, one per identifier with an answer,
+   in the order of the list; knots in their hues; a grain where it is read and answered at one release; above 140
+   identifiers a field of their density on a canvas. Under the plate, what the best paths crossed. */
+.batch-releases-panel {
   display: grid;
-  gap: 2px;
-  height: 10px;
-  overflow: clip;
+  gap: var(--rhythm-block);
 }
 
-.sbar__segment {
-  min-width: 0;
+.threads {
+  position: relative;
 }
 
-.sbar__segment:first-child {
-  border-radius: var(--radius) 0 0 var(--radius);
+.threads__drawing {
+  position: relative;
 }
 
-.sbar__segment:last-child {
-  border-radius: 0 var(--radius) var(--radius) 0;
+.threads__drawing:focus-visible {
+  outline: none;
 }
 
-.sbar__segment:only-child {
-  border-radius: var(--radius);
+.threads__svg {
+  display: block;
+  overflow: visible;
+  cursor: pointer;
 }
 
-/* The key of the statuses: each status present, its count and the api's meaning, in plain sight. */
-
-/* The key of the statuses: each status present, its count and its name, whose card gives the api's meaning. */
-.slegend {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-6);
+.threads__svg--over {
+  position: absolute;
+  inset: 0 auto auto 0;
 }
 
-.slegend__item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.slegend__swatch,
-.chip__swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  flex: none;
-}
-
-.slegend__name {
-  font-weight: var(--weight-medium);
-}
-
-.slegend__count {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
-  line-height: 1.1;
+.threads__field {
+  display: block;
   color: var(--ink-1);
-  font-variant-numeric: tabular-nums slashed-zero;
 }
 
-/* The releases read at: bars over the graph's releases, the scale under them. */
-.batch-readat {
-  margin: var(--space-5) 0 0;
+.threads__lines.has-shown .threads__thread:not(.is-shown) {
+  opacity: 0.45;
+}
+
+.threads__grain {
+  fill: var(--ink-1);
+}
+
+.threads__kind + .threads__kind::before {
+  content: " · ";
+  color: var(--ink-3);
+}
+
+.threads__kind {
+  color: var(--hue);
 }
 
 .batch-readat__title {
   font-size: var(--text-sm);
   font-weight: var(--weight-strong);
   margin-bottom: var(--space-3);
-}
-
-.travel {
-  position: relative;
-}
-
-.travel__plot {
-  display: block;
-  overflow: visible;
 }
 
 .travel__band {
@@ -793,42 +763,6 @@
   stroke-width: 1;
 }
 
-.travel__target {
-  stroke: var(--ink-1);
-  stroke-width: 1;
-}
-
-.travel__stay {
-  fill: var(--ink-2);
-}
-
-.travel__arc path {
-  fill: none;
-  stroke: var(--hue-history);
-  stroke-opacity: 0.72;
-  stroke-linecap: butt;
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 0;
-  animation: travel-draw 0.7s var(--ease) both;
-  transition: stroke-opacity 0.15s;
-}
-
-.travel__arc:hover path {
-  stroke-opacity: 1;
-}
-
-.travel__arc circle {
-  fill: var(--surface);
-  stroke: var(--hue-history);
-  stroke-width: 1.5;
-}
-
-@keyframes travel-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-
 .travel__count {
   position: absolute;
   padding: 0 3px;
@@ -841,10 +775,6 @@
   border-radius: 2px;
   white-space: nowrap;
   pointer-events: none;
-}
-
-.travel__count--stay {
-  font-weight: var(--weight-strong);
 }
 
 .batch-readat__data > .mono {
@@ -1508,165 +1438,118 @@ th[aria-sort] .sort-state {
   gap: var(--space-2);
 }
 
-.names-legend__swatch {
-  position: relative;
-  display: inline-block;
-  width: 22px;
-  height: 10px;
+/* The lanes (components/NameMatches.tsx): a plate without frame or header band. Each gene its head (its id, its
+   count of versions, its name today, Convert), a hairline between genes; each lane a row of the gutter's database and
+   its thread over the releases: --thread-3 in ink, dashed for a synonym, a history tick and its label where the
+   version changes, the release asked a dashed hairline. Under 720 px the database stands over its lane. */
+.names-plate {
+  min-width: 0;
 }
 
-.names-legend__swatch .rlane__run {
-  inset: 0;
-}
-
-.names-legend__swatch--mark {
-  width: 10px;
-}
-
-.names-legend__swatch--tick .rlane__version {
-  left: 10px;
-}
-
-.names-legend__swatch--mark .rlane__mark {
-  left: 4px;
-  top: -2px;
-  bottom: -2px;
-}
-
-.table--names > tbody > tr > td {
-  vertical-align: middle;
-  padding-top: 4px;
-  padding-bottom: 4px;
-}
-
-.table--names thead th {
-  vertical-align: bottom;
-}
-
-.table--names th.names-lane-head {
+.names-table {
   width: 100%;
-  min-width: 260px;
-  padding-bottom: 2px;
-  text-transform: none;
-  letter-spacing: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.names-gene + .names-gene > .names-gene__head > th {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+}
+
+.names-gene__head > th {
+  padding: 0 0 var(--space-1);
+  text-align: left;
   font-weight: var(--weight-regular);
 }
 
-.names-lane-head__title {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-strong);
-  margin-bottom: 4px;
+.names-gene__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
 }
 
-.table--names td.names-lane {
-  position: relative;
-  min-width: 260px;
-}
-
-/* The assembly bands run down the whole lane column, behind every lane, as on the scale above. */
-.names-lane__bands {
-  position: absolute;
-  inset: 0 var(--space-3) 0 var(--space-3);
-  pointer-events: none;
-}
-
-.names-lane .rlane,
-.names-lane__track,
-.names-versions {
-  position: relative;
-  z-index: 1;
-}
-
-/* The versions written above their segments, where they have room. */
-.names-versions {
-  display: block;
-  height: 13px;
-}
-
-.names-versions__label {
-  position: absolute;
-  top: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  line-height: 13px;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-/* Where a database's name becomes one of its synonyms: a mark, and the name the database gives the gene there. */
-.names-turn {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 0;
-  border-left: 1.5px solid var(--hue-event);
-  z-index: 3;
-}
-
-.names-turn__label {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  transform: translateY(-50%);
-  padding: 0 4px;
-  font-size: var(--text-xs);
-  line-height: 16px;
-  white-space: nowrap;
-  color: var(--ink-1);
-  background: var(--surface);
-  border-radius: 2px;
-}
-
-.names-turn__label .mono {
-  white-space: nowrap;
-  overflow-wrap: normal;
-}
-
-.names-turn--right .names-turn__label {
-  right: auto;
-  left: 6px;
-}
-
-.names-exact__more {
-  margin-left: 0;
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
-.table--names tr.is-group-start > td {
-  border-top: 1px solid var(--line-strong);
-}
-
-.table--names tbody tr:first-child > td {
-  border-top: 0;
-}
-
-.table--names .is-repeat {
-  color: var(--ink-3);
-}
-
-.table--names td.names-exact {
-  min-width: 9ch;
-  max-width: 22ch;
-}
-
-.table--names td.names-exact .rlane-text {
+.names-gene__versions {
   color: var(--ink-2);
 }
 
-.table--names > tbody > tr:hover > td,
-.table--names > tbody > tr:focus-within > td {
-  background: color-mix(in srgb, var(--surface-sunk) 70%, transparent);
+.names-lane > th,
+.names-lane > td {
+  padding: 0;
+  vertical-align: middle;
 }
 
-.table--names tbody tr:hover .rlane__run--fill,
-.table--names tbody tr:focus-within .rlane__run--fill {
-  background: var(--ink-1);
+.names-lane__name {
+  min-width: 0;
+  padding-right: var(--space-3);
+  text-align: left;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+
+.names-lane__name .sub {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+}
+
+.names-lane__track {
+  position: relative;
+  min-width: 0;
+}
+
+.names-lane__svg {
+  display: block;
+  overflow: visible;
+}
+
+.names-thread {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-3);
+  stroke-linecap: butt;
+}
+
+.names-thread--synonym {
+  stroke-dasharray: 6 4;
+}
+
+.names-mark {
+  stroke: var(--ink-2);
+  stroke-width: var(--thread-1);
+  stroke-dasharray: 2 2;
+}
+
+.names-label {
+  fill: var(--ink-3);
+}
+
+.names-hit {
+  cursor: default;
+}
+
+.names-hit:focus-visible {
+  outline: none;
+}
+
+.names-of--group > th,
+.names-of--group > td {
+  border-top: 1px solid var(--line);
+}
+
+.names-of .names-lane__name .mono {
+  margin-right: var(--space-2);
 }
 
 .names-db {
   white-space: nowrap;
+}
+
+.names-db.is-repeat {
+  color: var(--ink-3);
 }
 
 .names-db .tag {
@@ -1793,7 +1676,7 @@ th[aria-sort] .sort-state {
 
 .batch-shared {
   margin-top: 3px;
-  color: var(--state-warn);
+  color: var(--ink-2);
 }
 
 .sub-lead {
@@ -1871,9 +1754,9 @@ th[aria-sort] .sort-state {
 
 /* The answer in one sentence, with its counts: the screen's focal element. */
 .names-verdict {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-lg);
-  line-height: 1.5;
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-xl);
+  line-height: 1.4;
   color: var(--ink-1);
   overflow-wrap: anywhere;
 }
@@ -1896,34 +1779,12 @@ th[aria-sort] .sort-state {
   width: min(100%, 300px);
 }
 
-.table--names-genes > tbody.names-gene > tr.names-gene__head > th {
-  text-align: left;
-  font-weight: var(--weight-regular);
-  text-transform: none;
-  letter-spacing: 0;
-  padding-top: var(--space-3);
-  padding-bottom: var(--space-1);
-  border-top: 1px solid var(--line-strong);
-}
-
-.table--names-genes > tbody.names-gene:first-of-type > tr.names-gene__head > th {
-  border-top: 0;
-}
-
-.names-gene__head > th {
-  display: table-cell;
-}
-
 .names-gene__id {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  margin-right: var(--space-4);
+  font-size: var(--text-sm);
 }
 
 .names-gene__convert {
-  float: right;
+  margin-left: auto;
 }
 
 /* What a gene is called now: its name at the graph's last release, whose card gives each database's and its
@@ -1964,47 +1825,6 @@ th[aria-sort] .sort-state {
   gap: 2px;
 }
 
-.table--names-genes tr.names-lane-row > td {
-  border-top: 0;
-}
-
-.names-lane__track {
-  position: relative;
-  display: block;
-}
-
-.rlane__version {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  width: 0;
-  border-left: 2px solid var(--surface);
-  z-index: 3;
-  pointer-events: none;
-}
-
-/* Each version's exact releases, one after another: `.4 48–49 · .5 50–54`. */
-.names-exact__line {
-  display: inline-block;
-  margin-right: 0.75em;
-  white-space: nowrap;
-  font-size: var(--text-xs);
-}
-
-.names-exact__line > .mono:first-child {
-  color: var(--ink-1);
-  font-weight: var(--weight-strong);
-}
-
-.names-exact__line .rlane-text {
-  display: inline;
-}
-
-.table--names-genes td.names-exact {
-  max-width: none;
-  min-width: 16ch;
-}
-
 /* ---- Batch: the head's line of times, the key of the statuses, the counts, panel c, the downloads ---------------- */
 
 .batch-figure-head__meta {
@@ -2027,31 +1847,10 @@ th[aria-sort] .sort-state {
   white-space: nowrap;
 }
 
-.slegend__swatch {
-  align-self: baseline;
-}
-
-/* Panel c: where the identifiers were read and where their paths stepped, beside what the paths crossed. */
-.batch-releases {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
-  gap: var(--space-6);
-  align-items: start;
-}
-
-.batch-releases .batch-readat {
-  margin: 0;
-  min-width: 0;
-}
-
 .batch-crossed {
   margin: 0;
   min-width: 0;
-}
-
-.travel__leader {
-  stroke: var(--ink-3);
-  stroke-width: var(--thread-1);
+  max-width: 44rem;
 }
 
 .events {
@@ -2101,24 +1900,12 @@ th[aria-sort] .sort-state {
   border-radius: 1px;
 }
 
+/* A count's bar in ink: the hue is the glyph's, at its knot. */
 .crossed__fill {
   display: block;
   height: 100%;
   border-radius: 1px;
-  background: var(--hue-history);
-}
-
-.crossed__fill--event {
-  background: var(--hue-event);
-}
-
-.crossed__fill--handoff {
-  background: var(--hue-handoff);
-}
-
-.crossed__fill--bridge,
-.crossed__fill--read {
-  background: var(--hue-external);
+  background: var(--ink-2);
 }
 
 .crossed__count {
@@ -2408,19 +2195,9 @@ th[aria-sort] .sort-state {
   color: var(--ink-1);
 }
 
-@media (max-width: 1100px) {
-  .batch-releases {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 640px) {
   .batch-names__select {
     width: 100%;
-  }
-
-  .slegend {
-    column-gap: var(--space-4);
   }
 
   .count {
@@ -2660,113 +2437,28 @@ th[aria-sort] .sort-state {
     white-space: nowrap;
   }
 
-  /* A match on a phone: the gene (or name) and its link to convert, the name and the database, the lane across the
-     card with the axis's ends under it, and the exact releases. */
-  .table--names > tbody > tr {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "subject subject convert"
-      "name db db"
-      "lane lane lane"
-      "exact exact exact";
-    gap: 2px var(--space-3);
-    padding: var(--space-3) var(--space-2);
-  }
-
-  .table--names > tbody > tr > td {
-    display: block;
-    width: auto;
-    padding: 0;
-    text-align: left;
-    min-width: 0;
-  }
-
-  .table--names > tbody > tr > td::before {
-    content: none;
-  }
-
-  .table--names td.names-subject {
-    grid-area: subject;
-  }
-
-  .table--names td.names-db {
-    grid-area: db;
-    white-space: normal;
-    font-size: var(--text-xs);
-    color: var(--ink-2);
-  }
-
-  .table--names td.names-lane {
-    grid-area: lane;
-    min-width: 0;
-    padding-top: var(--space-2);
-  }
-
-  .table--names td.names-exact {
-    grid-area: exact;
-    max-width: none;
-  }
-
-  .table--names td.names-convert {
-    grid-area: convert;
-    text-align: right;
-  }
-
-  .rlane-ends {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    color: var(--ink-3);
-    margin-top: 2px;
-  }
-
-  .table--names tr.is-group-start > td {
-    border-top: 0;
-  }
-
-  /* A gene on a phone: one card, its id, versions, today's names and its link to convert, then each database's lane
-     with the axis's ends under it and each version's exact releases. */
-  .table--names-genes > tbody.names-gene {
-    border-bottom: 1px solid var(--line-strong);
-    padding: var(--space-2) 0 var(--space-3);
-  }
-
-  .table--names-genes > tbody > tr.names-gene__head,
-  .table--names-genes > tbody > tr.names-lane-row {
-    border-bottom: 0;
-  }
-
-  .table--names-genes > tbody > tr.names-gene__head {
-    display: block;
-    padding: var(--space-2) var(--space-2) 0;
-  }
-
-  .table--names-genes > tbody.names-gene > tr.names-gene__head > th {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-3);
-    padding: 0;
-    border-top: 0;
-  }
-
-  .table--names-genes > tbody > tr.names-lane-row {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "db"
-      "lane"
-      "exact";
-    padding: var(--space-2) var(--space-2) 0;
-  }
-
   .names-gene__convert {
-    float: none;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+
+  .names-table,
+  .names-table > tbody,
+  .names-lane,
+  .names-lane > th,
+  .names-lane > td,
+  .names-gene__head,
+  .names-gene__head > th {
+    display: block;
+  }
+
+  .names-table > colgroup {
+    display: none;
+  }
+
+  .names-lane__name {
+    padding-top: var(--space-1);
   }
 
   .batch-tools__group {
@@ -2796,10 +2488,6 @@ th[aria-sort] .sort-state {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .travel__arc path {
-    animation: none;
-  }
-
   .batch-form__gauge-fill,
   .batch-toggle__mark,
   .chip {
@@ -2808,12 +2496,31 @@ th[aria-sort] .sort-state {
 }
 
 @media (forced-colors: active) {
-  .sbar__segment,
-  .slegend__swatch,
-  .chip__swatch,
-  .rlane__run {
-    forced-color-adjust: none;
-    border: 1px solid CanvasText;
+  .names-thread,
+  .names-mark {
+    stroke: CanvasText;
+  }
+
+  .names-label {
+    fill: CanvasText;
+  }
+
+  .strip__answer,
+  .strip__tie,
+  .strip__none {
+    stroke: CanvasText;
+  }
+
+  .strip__care {
+    fill: CanvasText;
+  }
+
+  .strip__none {
+    fill: Canvas;
+  }
+
+  .strip__lit {
+    stroke: Highlight;
   }
 }
 

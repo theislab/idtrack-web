@@ -35,7 +35,7 @@ import "../styles/tables.css";
 export function NamesHead({ folded = false }: { folded?: boolean }) {
   return (
     <header className={`page-head${folded ? " page-head--folded" : ""}`}>
-      <h1>What a name names, and what a gene is called</h1>
+      <h1>Names, release by release</h1>
       {folded ? null : (
         <p className="lede">Each answer gives the database that attaches a name to a gene, and the exact releases.</p>
       )}
@@ -163,19 +163,22 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
         <h2 id="names-question" className="visually-hidden">
           {question === "genes" ? "Genes a name names" : "Names of a gene"}
         </h2>
-        <Segmented<Question>
-          className="names-choice"
-          label="The question"
-          value={question}
-          onChange={(next) => {
-            setFormOpen(false);
-            choose(next);
-          }}
-          options={[
-            { value: "genes", label: "A name → its genes" },
-            { value: "names", label: "A gene → its names" },
-          ]}
-        />
+        {/* Once a question is answered, the choice of the two folds with the form (Change opens both). */}
+        {opened ? (
+          <Segmented<Question>
+            className="names-choice"
+            label="The question"
+            value={question}
+            onChange={(next) => {
+              setFormOpen(false);
+              choose(next);
+            }}
+            options={[
+              { value: "genes", label: "A name → its genes" },
+              { value: "names", label: "A gene → its names" },
+            ]}
+          />
+        ) : null}
         {opened ? null : (
           <NamesFolded
             question={question}
@@ -417,8 +420,9 @@ function UnversionedGene({
   );
 }
 
-/** A question once asked, folded to one line that says it ("The name: INS · every release · exact letter case"), and
- *  Change, which opens its form with the focus in its field. */
+/** A question once asked, folded to one line that says it, the release and what is not a default ("The name: INS ·
+ *  every release", "… · at release 98 · any letter case"), and Change, which opens its form with the focus in its
+ *  field. */
 function NamesFolded({
   question,
   asked,
@@ -437,7 +441,7 @@ function NamesFolded({
       <span>
         {question === "genes" ? "The name: " : "The gene: "}
         <Mono>{asked}</Mono> · {releaseWords(release)}
-        {question === "genes" ? ` · ${foldCase ? "any letter case" : "exact letter case"}` : ""}.
+        {question === "genes" && foldCase ? " · any letter case" : ""}.
       </span>{" "}
       <Button variant="quiet" className="names-folded__change" aria-expanded="false" onClick={onChange}>
         Change
@@ -546,7 +550,8 @@ function NameForm({
         </Button>
       </div>
       <SettingsLine id={settingsId} open={settingsOpen} setOpen={setSettingsOpen}>
-        {releaseWords(release)} · {foldCase ? "any letter case" : "exact letter case"}
+        {releaseWords(release)}
+        {foldCase ? " · any letter case" : ""}
       </SettingsLine>
       <div id={settingsId} className="names-form__settings" role="group" aria-label="Settings" hidden={!settingsOpen}>
         <ReleaseInput

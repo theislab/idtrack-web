@@ -1,14 +1,15 @@
 // The settings folded in one line of quiet words, the same on every page of Convert (one identifier, a list, the head
-// of a list's answer): an optional label above, every setting in force in A list's words (lib/settingWords.ts), a
-// chevron, or the word of what a press does ("Change"). A press opens the fields the line says.
+// of a list's answer): an optional label above, every setting in force in A list's words, or (`brief`) the target and
+// what is not a default (lib/settingWords.ts), a chevron, or the word of what a press does ("Change"). A press opens
+// the fields the line says.
 import type { ReactNode, Ref } from "react";
-import { briefPieces, settingPieces, type SettingFacts } from "../lib/settingWords";
+import { settingPieces, type SettingFacts } from "../lib/settingWords";
 import "../styles/settings-line.css";
 
 function SettingWords({ facts, brief }: { facts: SettingFacts; brief: boolean }) {
   return (
     <>
-      {(brief ? briefPieces(facts) : settingPieces(facts)).map((piece, i) => (
+      {settingPieces(facts, brief).map((piece, i) => (
         <span key={i} className="settings-line__piece">
           {i ? " · " : ""}
           {piece.map((part, k) =>
@@ -39,6 +40,8 @@ export function SettingsLine({
   brief = false,
 }: {
   facts: SettingFacts;
+  /** Say the target and only what is not a default (the whole is in the opened settings). */
+  brief?: boolean;
   /** The quiet label above the words (none in an answer's head). */
   label?: string | null;
   /** What the line says before the setting (the organism, where the form chooses it). */

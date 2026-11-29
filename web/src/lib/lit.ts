@@ -55,6 +55,15 @@ export function useLit(id: string | null): boolean {
   );
 }
 
+/** The key lit now (`litKey` of the id), or null: for a figure that draws many ids at once (a list's strip). */
+export function useLitKey(): string | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => lit,
+    () => null,
+  );
+}
+
 /** The attributes of an element that lights `id` on pointing and focus, and carries `data-lit` while it is lit. */
 export function litProps(
   id: string,

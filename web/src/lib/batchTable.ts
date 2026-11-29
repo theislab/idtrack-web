@@ -79,6 +79,84 @@ export function readKind(result: ConversionResult): ReadKind {
   return "written";
 }
 
+/** The caution that already says a row's reading (the api's `cautions[].code`): a row whose evidence holds it says how
+ *  it was read in that caution, never folded, and not a second time in its reading. */
+const READ_CAUTION: Partial<Record<ReadKind, string>> = {
+  copy: "match_copy",
+  synonym: "match_synonym",
+  case: "match_case",
+  separator: "match_separator",
+  newer_version: "match_version_newer_than_graph",
+};
+
+/** A caution of the row says how it was read (through a synonym, without letter case, as a copy…). */
+export function cautionSaysReading(row: Pick<BatchRow, "read" | "evidence">): boolean {
+  const caution = READ_CAUTION[row.read];
+  return caution !== undefined && row.evidence.some((m) => m.tone === "caution" && m.kind === caution);
+}
+
+/** How a row was read, in two parts: the way (`READ_WORDS`) and the release with how it came about ("at 115,
+ *  inferred"; null where it was not read). `fromList`: the release the list was read at by IDTrack's inference. */
+export interface Reading {
+  kind: ReadKind;
+  release: string | null;
+}
+
+export function readingOf(row: Pick<BatchRow, "read" | "result">, fromList: number | null = null): Reading {
+  const r = row.result;
+  const how = releaseHow(r);
+  const given = (release: number | null) => (fromList !== null && release === fromList ? "from the list" : "as given");
+  const release =
+    how === "none"
+      ? null
+      : `at ${String(r.from_release)}, ${
+          how === "inferred"
+            ? "inferred"
+            : how === "fallback"
+              ? `not ${String(r.from_release_given)} ${given(r.from_release_given)}`
+              : given(r.from_release)
+        }`;
+  return { kind: row.read, release };
+}
+
+/** The list's reading: the way and the release most of its read rows share (each the commonest; null where no row
+ *  was read). Said once over the table; a row says only how its own reading differs. */
+export function listReading(
+  rows: readonly Pick<BatchRow, "read" | "result">[],
+  fromList: number | null = null,
+): Reading | null {
+  const kinds = new Map<ReadKind, number>();
+  const releases = new Map<string, number>();
+  for (const row of rows) {
+    if (row.result.graph_id === null) continue;
+    const reading = readingOf(row, fromList);
+    kinds.set(reading.kind, (kinds.get(reading.kind) ?? 0) + 1);
+    if (reading.release !== null) releases.set(reading.release, (releases.get(reading.release) ?? 0) + 1);
+  }
+  const mode = <K>(m: Map<K, number>): K | null => {
+    let best: K | null = null;
+    let n = 0;
+    for (const [k, c] of m) if (c > n) [best, n] = [k, c];
+    return best;
+  };
+  const kind = mode(kinds);
+  return kind === null ? null : { kind, release: mode(releases) };
+}
+
+/** What a row says of its reading where it differs from the list's: its way, unless a caution of the row says it
+ *  (or the row was not read: its status says so); its release, unless a caution says it (a release given that the
+ *  graph does not hold). Null where the row says nothing. */
+export function readingDiffers(row: BatchRow, list: Reading | null, fromList: number | null = null): string | null {
+  if (row.result.graph_id === null) return null;
+  const own = readingOf(row, fromList);
+  const said = new Set(row.evidence.filter((m) => m.tone === "caution").map((m) => m.kind));
+  const caution = READ_CAUTION[own.kind];
+  const kind = own.kind !== list?.kind && !(caution && said.has(caution)) ? READ_WORDS[own.kind] : null;
+  const release =
+    own.release !== null && own.release !== list?.release && !said.has("read_at_another_release") ? own.release : null;
+  return [kind, release].filter((p) => p !== null).join(", ") || null;
+}
+
 /** How the release an identifier was read at came about: given, set aside for another (the graph does not hold the
  *  identifier at the release given), or inferred by the engine; none when it was not read. */
 export type ReleaseHow = "given" | "fallback" | "inferred" | "none";
@@ -578,14 +656,6 @@ export function countBy<K>(
     ...order.filter((k) => counts.has(k)).map((k): [K, number] => [k, counts.get(k) ?? 0]),
     ...[...counts.entries()].filter(([k]) => !order.includes(k)),
   ];
-}
-
-/** The statuses drawn with a fill of their own (tables.css): a state's ink, or a hatch where two share a tone. */
-const FILLED = new Set(["converted", "tie", "no_target", "not_found", "unknown_version", "no_conversion", "error"]);
-
-/** The mark of a status in the figure; a status the page does not know is drawn with the mark of any other. */
-export function statusFill(status: string): string {
-  return `sfill sfill--${FILLED.has(status) ? status : "other"}`;
 }
 
 const PREFIX_WORDS: Record<string, string> = {

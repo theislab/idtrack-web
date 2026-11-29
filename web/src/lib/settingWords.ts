@@ -1,6 +1,9 @@
 // The settings of a conversion in one line of words, the same on every page of Convert (one identifier, a list, the
-// answer of a list): every setting in force said, the defaults too, so that the folded line is the whole setting.
-// "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed".
+// answer of a list): every setting in force said, the defaults too, so that the folded line is the whole setting
+// ("each from its own release to 115 · Ensembl gene · read in any database · bridges allowed"); or, `brief` (Convert,
+// A list and Names alike), the target and only what is not a default ("to release 115 · Ensembl gene", "from 67 to
+// release 115 · HGNC Symbol · no bridges"), the whole in the opened settings. A setting that differs from its default
+// is always on the line.
 import { databaseLabel } from "./databases";
 
 export interface SettingFacts {
@@ -24,8 +27,10 @@ export type SettingPiece = { text: string; release?: boolean }[];
 
 const text = (value: string | number | null) => (value === null ? "" : String(value).trim());
 
-/** The line's pieces, in order: the releases, the target database, the source database, the bridges (and the paths). */
-export function settingPieces(facts: SettingFacts): SettingPiece[] {
+/** The line's pieces, in order: the releases, the target database, the source database, the bridges (and the paths);
+ *  `brief`: the target, and the others only where they are not the default (`briefPieces`). */
+export function settingPieces(facts: SettingFacts, brief = false): SettingPiece[] {
+  if (brief) return briefPieces(facts);
   const from = text(facts.from);
   const to = text(facts.to) || String(facts.snapshot);
   const pieces: SettingPiece[] = [
@@ -46,13 +51,13 @@ export function settingPieces(facts: SettingFacts): SettingPiece[] {
 }
 
 /** The line as plain text. */
-export function settingText(facts: SettingFacts): string {
-  return settingPieces(facts)
+export function settingText(facts: SettingFacts, brief = false): string {
+  return settingPieces(facts, brief)
     .map((piece) => piece.map((p) => p.text).join(""))
     .join(" · ");
 }
 
-/** The line's pieces where it is brief (Convert's one identifier): the target always ("to release 115 · Ensembl
+/** The line's pieces where it is brief (Convert, A list and Names): the target always ("to release 115 · Ensembl
  *  gene"), then only what differs from a default (a release read, a source database, no bridges, no path); the whole
  *  setting is in the fields the line opens. A setting that differs from its default is always on the line. */
 export function briefPieces(facts: SettingFacts): SettingPiece[] {
