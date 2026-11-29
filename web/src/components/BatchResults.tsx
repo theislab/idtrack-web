@@ -89,8 +89,17 @@ import { readDraft, writeDraft, isText } from "../lib/drafts";
 import { authorityOf } from "../lib/symbols";
 import { citationOf } from "../lib/answerProvenance";
 import { limitationAt, LIMITATION_OF } from "../lib/evidence";
-import { BatchThreads, stemFamilies, ThreadsRule } from "./BatchThreads";
-import { DENSE, fieldWords, kindsOf, marksDrawn, oneBundle, stillAt, threadsOf } from "../lib/batchThreads";
+import { BatchThreads, ThreadsRule } from "./BatchThreads";
+import {
+  DENSE,
+  fieldWords,
+  kindsOf,
+  marksDrawn,
+  oneBundle,
+  stemFamilies,
+  stillAt,
+  threadsOf,
+} from "../lib/batchThreads";
 import { markGlyph } from "../lib/path/hue";
 import type { KnotKind } from "../lib/path/lineage";
 import { Mark } from "./path/marks";

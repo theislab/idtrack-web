@@ -314,7 +314,8 @@ function useKnots(
     setFocus(next);
     setHidden(false);
     tell(next, "focus");
-    knotAt(next)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const knot = knotAt(next);
+    if (typeof knot?.scrollIntoView === "function") knot.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   // Leaving the drawing clears its hint a moment later, so that the pointer can move onto the hint (WCAG 1.4.13).
   const timer = useRef<number | null>(null);

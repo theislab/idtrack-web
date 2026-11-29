@@ -8,7 +8,7 @@
 // (1 − e^−d): a thousand identifiers are a field, and a field of threads that all share their two ends is one bundle.
 // Every mark is read from the batch's answer.
 import { lineageOf, type KnotKind } from "./path/lineage";
-import { readAt, type BatchRow } from "./batchTable";
+import { readAt, type BatchRow, type BatchSummary } from "./batchTable";
 import { groupedInteger } from "./numbers";
 
 /** A mark on a thread: its kind, and its place along time (release `r`, at `at` of its column: 0 the centre, 0.5 the
@@ -181,4 +181,26 @@ export function fieldWords(count: number, bundle: boolean): string {
   return bundle
     ? `The ${groupedInteger(count)} threads share their two ends: one bundle ${String(BUNDLE)} px tall.`
     : `Above ${String(DENSE)} identifiers the threads are added up, each over its own row of the field (${String(PITCH.span)} px): the ink is as dark as the threads over it are many (1 − e^−${String(GAIN)}d for d threads).`;
+}
+
+/** The step families on a stem's cap, from the cap up, each drawn as the engine's mark (a step across an assembly
+ *  change in the frame it carries on a path). */
+export const STEM_FAMILIES: { kinds: readonly string[]; mark: KnotKind; framed?: boolean }[] = [
+  { kinds: ["handoff"], mark: "event", framed: true },
+  { kinds: ["split", "merge"], mark: "event" },
+  { kinds: ["replaced", "version"], mark: "version" },
+  { kinds: ["remap"], mark: "loop" },
+];
+
+/** The families whose marks the stems draw (each family once, in the order of the caps), for the plate's Key. */
+export function stemFamilies(summary: BatchSummary): { mark: KnotKind; framed: boolean }[] {
+  const held = new Set(
+    [...summary.events.values()].flatMap((kinds) =>
+      [...kinds.entries()].filter(([, n]) => n > 0).map(([k]) => k as string),
+    ),
+  );
+  return STEM_FAMILIES.filter((f) => f.kinds.some((k) => held.has(k))).map((f) => ({
+    mark: f.mark,
+    framed: f.framed ?? false,
+  }));
 }

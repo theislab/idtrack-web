@@ -18,6 +18,7 @@ import {
   marksDrawn,
   oneBundle,
   pitchOf,
+  STEM_FAMILIES,
   threadsHeight,
   type Thread,
 } from "../lib/batchThreads";
@@ -181,28 +182,6 @@ function Field({
   return <canvas ref={canvas} className="threads__field" style={{ width, height }} aria-hidden="true" />;
 }
 
-/** The step families on a stem's cap, from the cap up, each drawn as the engine's mark (a step across an assembly
- *  change in the frame it carries on a path). */
-const FAMILIES: { kinds: readonly string[]; mark: KnotKind; framed?: boolean }[] = [
-  { kinds: ["handoff"], mark: "event", framed: true },
-  { kinds: ["split", "merge"], mark: "event" },
-  { kinds: ["replaced", "version"], mark: "version" },
-  { kinds: ["remap"], mark: "loop" },
-];
-
-/** The families whose marks the stems draw (each family once, in the order of the caps), for the plate's Key. */
-export function stemFamilies(summary: BatchSummary): { mark: KnotKind; framed: boolean }[] {
-  const held = new Set(
-    [...summary.events.values()].flatMap((kinds) =>
-      [...kinds.entries()].filter(([, n]) => n > 0).map(([k]) => k as string),
-    ),
-  );
-  return FAMILIES.filter((f) => f.kinds.some((k) => held.has(k))).map((f) => ({
-    mark: f.mark,
-    framed: f.framed ?? false,
-  }));
-}
-
 /** The steps of Ensembl's history on the best paths: at each boundary where a path stepped (before the step's later
  *  release), a stem of 1 px in ink as tall as the identifiers that stepped there (the tallest `STEMS.height`), the
  *  marks of its families on its cap. Its counts are in the plate's More and in its words for a screen reader. */
@@ -224,7 +203,7 @@ function Stems({ summary, scale, width }: { summary: BatchSummary; scale: Releas
         const n = summary.eventRows.get(release) ?? 0;
         const x = snap(xAt(scale, release - 0.5), 1, dpr);
         const h = Math.max(2, Math.round((STEMS.height * n) / max));
-        const taken = FAMILIES.filter((f) => f.kinds.some((k) => (kinds.get(k as never) ?? 0) > 0));
+        const taken = STEM_FAMILIES.filter((f) => f.kinds.some((k) => (kinds.get(k as never) ?? 0) > 0));
         return (
           <g key={release} className="threads__stem" data-release={release} data-count={n}>
             <path className="threads__stem-line" d={`M${x.toFixed(2)},${String(base)}V${String(base - h)}`} />
