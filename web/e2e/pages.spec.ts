@@ -592,10 +592,15 @@ test("Method: the five acts one at a time, the citation in a drawer, the data, t
   const cite = page.getByRole("button", { name: "Cite IDTrack" });
   await cite.click();
   const drawer = page.getByRole("dialog", { name: "Cite IDTrack" });
-  // The reference opens as text, with the version that answers here; BibTeX and RIS are a press away.
-  await expect(drawer.locator("pre.raw--cite")).toContainText(`(version ${version.idtrack_version})`);
-  await drawer.getByRole("radio", { name: "BibTeX" }).click();
-  await expect(drawer.locator("pre.raw--cite")).toContainText(`version = {${version.idtrack_version}}`);
+  // The reference as text, then as BibTeX and as RIS, one under another, each with the version that answers here.
+  await expect(drawer.locator("pre.raw--cite")).toHaveCount(3);
+  await expect(drawer.getByRole("region", { name: "Citation in text" })).toContainText(
+    `(version ${version.idtrack_version})`,
+  );
+  await expect(drawer.getByRole("region", { name: "Citation in BibTeX" })).toContainText(
+    `version = {${version.idtrack_version}}`,
+  );
+  await expect(drawer.getByRole("region", { name: "Citation in RIS" })).toContainText(version.idtrack_version);
   await expectAccessible(page);
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);

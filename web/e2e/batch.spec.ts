@@ -903,8 +903,9 @@ test("a refused setting never takes away the answer shown: it stays under the er
   const head = page.locator(".batch-figure-head__line");
   await expect(head).toBeVisible();
   // A release the graph does not hold (and no year): the api refuses it.
-  // Change opens the form with its setting unfolded.
-  await page.getByRole("button", { name: "Change the list or the setting" }).click();
+  // The list's menu changes it: the form opens with its setting unfolded.
+  await page.getByRole("button", { name: /^The list/ }).click();
+  await page.getByRole("button", { name: /^Change the list or the setting/ }).click();
   await page.getByLabel("To release", { exact: true }).fill("999");
   await page.getByRole("button", { name: /^Convert/ }).click();
   await expect(page.getByRole("alert")).toBeVisible();
