@@ -191,9 +191,12 @@ describe("ResultView", () => {
     const notes = document.querySelector(".answer__notes")?.textContent ?? "";
     const evidence = document.querySelector(".answer__cautions")?.textContent ?? "";
     for (const code of entry.result.reasons) {
-      if (code === "read_at_another_release")
-        expect(evidence.toLowerCase()).toContain(`read at release ${entry.result.from_release}`);
-      else expect(notes).toContain((vocabulary.reasons.get(code) ?? code).replace(/`/g, ""));
+      if (code === "read_at_another_release") {
+        // Its line on the verdict: the release given is not held, and the release it was read at.
+        const line = entry.result.cautions.find((c) => c.code === code)?.line ?? "-";
+        expect(evidence).toContain(line.replace(/`/g, ""));
+        expect(evidence).toContain(`it was read at ${entry.result.from_release}, where it does`);
+      } else expect(notes).toContain((vocabulary.reasons.get(code) ?? code).replace(/`/g, ""));
     }
   });
 

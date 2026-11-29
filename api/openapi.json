@@ -32,7 +32,7 @@
                   "openapi": "/api/v1/openapi.json",
                   "llms_txt": "/llms.txt",
                   "llms_full_txt": "/llms-full.txt",
-                  "reference": null,
+                  "reference": "/developers",
                   "vocabulary": "/api/v1/vocabulary",
                   "releases": "/api/v1/releases",
                   "limits": "/api/v1/limits",
@@ -278,9 +278,9 @@
                   "$ref": "#/components/schemas/StatusResponse"
                 },
                 "example": {
-                  "sampled_at": "2026-11-28T23:12:20.041Z",
-                  "started_at": "2026-11-28T23:09:09.255Z",
-                  "uptime_seconds": 190.78623920492828,
+                  "sampled_at": "2026-11-29T15:43:46.720Z",
+                  "started_at": "2026-11-29T15:41:50.220Z",
+                  "uptime_seconds": 116.50075522204861,
                   "sample_interval_seconds": 1.0,
                   "memory_sample_interval_seconds": 5.0,
                   "cache_seconds": 1.0,
@@ -289,92 +289,92 @@
                   "workers_exited": 0,
                   "last_worker_exit_at": null,
                   "master": {
-                    "started_at": "2026-11-28T23:09:09.255Z",
+                    "started_at": "2026-11-29T15:41:50.220Z",
                     "cpu_share": 0.0,
-                    "cpu_seconds": 201.41,
-                    "rss_bytes": 5160345600,
-                    "pss_bytes": 1961890816,
-                    "uss_bytes": 353742848,
-                    "cpu_sample_age_seconds": 0.47883091401308775,
-                    "memory_sample_age_seconds": 2.4795847022905946
+                    "cpu_seconds": 134.08,
+                    "rss_bytes": 5259042816,
+                    "pss_bytes": 1793457152,
+                    "uss_bytes": 20938752,
+                    "cpu_sample_age_seconds": 0.6312815044075251,
+                    "memory_sample_age_seconds": 2.6088571730069816
                   },
                   "workers": [
                     {
                       "worker": 1,
-                      "started_at": "2026-11-28T23:12:01.897Z",
+                      "started_at": "2026-11-29T15:43:13.305Z",
                       "cpu_share": 0.0,
-                      "cpu_seconds": 2.8600000000000003,
-                      "rss_bytes": 5212209152,
-                      "pss_bytes": 2027469824,
-                      "uss_bytes": 428978176,
-                      "cpu_sample_age_seconds": 0.15880913194268942,
-                      "memory_sample_age_seconds": 2.159420548006892,
-                      "requests": 83,
+                      "cpu_seconds": 1.13,
+                      "rss_bytes": 5274095616,
+                      "pss_bytes": 1895135232,
+                      "uss_bytes": 207224832,
+                      "cpu_sample_age_seconds": 0.6314438353292644,
+                      "memory_sample_age_seconds": 2.6323716891929507,
+                      "requests": 7,
                       "in_flight": 0,
                       "searches_running": 0,
                       "searches_waiting": 0,
                       "sending_bytes": 0,
-                      "last_60_seconds": 83,
-                      "errors_4xx": 5,
+                      "last_60_seconds": 7,
+                      "errors_4xx": 1,
                       "errors_5xx": 0
                     },
                     {
                       "worker": 2,
-                      "started_at": "2026-11-28T23:12:02.105Z",
-                      "cpu_share": 0.009996271062262562,
-                      "cpu_seconds": 3.8,
-                      "rss_bytes": 5292498944,
-                      "pss_bytes": 2111416320,
-                      "uss_bytes": 519274496,
-                      "cpu_sample_age_seconds": 0.47909089736640453,
-                      "memory_sample_age_seconds": 2.663667355198413,
-                      "requests": 128,
+                      "started_at": "2026-11-29T15:43:13.420Z",
+                      "cpu_share": 0.009997928380875992,
+                      "cpu_seconds": 0.8099999999999999,
+                      "rss_bytes": 5254012928,
+                      "pss_bytes": 1792926720,
+                      "uss_bytes": 22806528,
+                      "cpu_sample_age_seconds": 0.6085329372435808,
+                      "memory_sample_age_seconds": 2.6578482990153134,
+                      "requests": 7,
                       "in_flight": 0,
                       "searches_running": 0,
                       "searches_waiting": 0,
                       "sending_bytes": 0,
-                      "last_60_seconds": 128,
-                      "errors_4xx": 10,
+                      "last_60_seconds": 7,
+                      "errors_4xx": 1,
                       "errors_5xx": 0
                     }
                   ],
                   "cpu": {
-                    "cores_used": 0.009996271062262562,
-                    "share_of_available": 0.0006247669413914102,
+                    "cores_used": 0.009997928380875992,
+                    "share_of_available": 0.0006248705238047495,
                     "cores_available": 16.0,
                     "affinity_cores": 16,
                     "quota_cores": null,
                     "source": "affinity"
                   },
                   "memory": {
-                    "rss_bytes": 15665053696,
-                    "pss_bytes": 6100776960,
-                    "uss_bytes": 1301995520,
+                    "rss_bytes": 15787151360,
+                    "pss_bytes": 5481519104,
+                    "uss_bytes": 250970112,
                     "limit_bytes": 193273528320,
-                    "limit_used_bytes": 103198576640,
+                    "limit_used_bytes": 26099093504,
                     "source": "cgroup"
                   },
                   "requests": {
-                    "total": 211,
+                    "total": 14,
                     "in_flight": 0,
                     "searches_running": 0,
                     "searches_waiting": 0,
                     "connections_waiting": 0,
                     "searches_queued": 0,
                     "sending_bytes": 0,
-                    "last_60_seconds": 211,
-                    "errors_4xx": 15,
+                    "last_60_seconds": 14,
+                    "errors_4xx": 2,
                     "errors_5xx": 0,
                     "lost": 0,
                     "status_requests": 1,
                     "latency": {
-                      "count": 211,
+                      "count": 14,
                       "most_recent": 1000,
                       "window_seconds": 300.0,
-                      "p50_ms": 8.285479620099068,
-                      "p95_ms": 104.09049084410071,
-                      "p99_ms": 539.6785470657051,
-                      "max_ms": 1241.8870190158486
+                      "p50_ms": 11.13568665459752,
+                      "p95_ms": 360.64543202519417,
+                      "p99_ms": 360.64543202519417,
+                      "max_ms": 360.64543202519417
                     }
                   },
                   "history": {
@@ -382,15 +382,21 @@
                     "most_samples": 90,
                     "samples": [
                       {
-                        "sampled_at": "2026-11-28T23:12:02.202Z",
+                        "sampled_at": "2026-11-29T15:43:13.454Z",
                         "cores_used": null,
                         "pss_bytes": null,
                         "waiting": 0
                       },
                       {
-                        "sampled_at": "2026-11-28T23:12:12.744Z",
-                        "cores_used": 0.47975254567268644,
-                        "pss_bytes": 5627374592,
+                        "sampled_at": "2026-11-29T15:43:23.633Z",
+                        "cores_used": 0.009994815101898886,
+                        "pss_bytes": 5274946560,
+                        "waiting": 0
+                      },
+                      {
+                        "sampled_at": "2026-11-29T15:43:33.861Z",
+                        "cores_used": 0.0,
+                        "pss_bytes": 5274700800,
                         "waiting": 0
                       }
                     ]
@@ -420,7 +426,7 @@
                   "graphs_file_bytes": 353295162,
                   "unavailable": []
                 },
-                "x-recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus)"
+                "x-recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus); trimmed: `history.samples` to its first 3 of 4 items"
               }
             },
             "headers": {
@@ -479,8 +485,8 @@
                   "graph_format_version": 6,
                   "manifest": {
                     "key": "idtrack/6/manifest.json",
-                    "sha256": "d22c0f2522ebd386f341ec15bf3233428bf11f519833cf1ca2584875cea1e3fe",
-                    "size": 4549
+                    "sha256": "f3488707e7841946f0cb828e9f8e7ff30aade393eef576fdcd4301105ab96b78",
+                    "size": 4554
                   },
                   "graphs": [
                     {
@@ -1637,7 +1643,7 @@
                         "translation"
                       ],
                       "format_version": 6,
-                      "package_version": "none: built from a source folder, not an installed idtrack",
+                      "package_version": null,
                       "package_commit": "23239cfeef786ccb999609cf3f0303041d0f09e7",
                       "content_digest": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
                       "build_date": "2026-11-22T18:27:50Z",
@@ -1655,7 +1661,8 @@
                         "nodes": 3715701,
                         "non_reference_genes": 25908,
                         "places": 415994
-                      }
+                      },
+                      "package_version_note": "none: built from a source folder, not an installed idtrack"
                     }
                   ],
                   "names": [
@@ -2263,7 +2270,7 @@
                     "translation"
                   ],
                   "format_version": 6,
-                  "package_version": "none: built from a source folder, not an installed idtrack",
+                  "package_version": null,
                   "package_commit": "23239cfeef786ccb999609cf3f0303041d0f09e7",
                   "content_digest": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
                   "build_date": "2026-11-22T18:27:50Z",
@@ -2281,7 +2288,8 @@
                     "nodes": 3715701,
                     "non_reference_genes": 25908,
                     "places": 415994
-                  }
+                  },
+                  "package_version_note": "none: built from a source folder, not an installed idtrack"
                 },
                 "x-recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus)"
               }
@@ -3515,6 +3523,7 @@
                             "code": "lowest_score",
                             "tone": "note",
                             "label": "lowest Ensembl score 0.997105",
+                            "line": "The lowest of Ensembl's mapping scores on the path is 0.997105, at 95→96.",
                             "text": "The lowest of Ensembl's mapping scores on the path of the best answer is 0.997105, at releases 95 → 96 (`ENSG00000256453.1` → `ENSG00000256453.2`). The candidate's score is the product of the scores along its path.",
                             "limitation": null,
                             "alert": false,
@@ -4974,7 +4983,8 @@
                           {
                             "code": "split_ranked",
                             "tone": "note",
-                            "label": "a split: its successors ranked by score, not by place",
+                            "label": "a split: its successors ranked by annotation, not by place",
+                            "line": "At the split at 71→72 the successors were ranked by the genes' annotation, not by which lies where the old gene lay.",
                             "text": "At Ensembl's split and merge at releases 71 → 72 (`ENSG00000267973.1` → `ENSG00000270834.1`) the runner-up leaves the best answer's path, and 7 other genes were reached: the successors are ranked by the genes' annotation, not by which lies where the old gene lay.",
                             "limitation": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",
                             "alert": false,
@@ -5613,7 +5623,7 @@
                     },
                     {
                       "query": {
-                        "identifier": "ARD1A",
+                        "identifier": "CBWD3",
                         "from_release": null,
                         "to_release": null,
                         "final_database": null,
@@ -5622,7 +5632,7 @@
                       "kind": "other_release",
                       "cautions": [
                         "match_synonym",
-                        "other_release_same_gene"
+                        "other_release"
                       ]
                     },
                     {
@@ -6199,7 +6209,7 @@
                       "many_to_one": 0
                     }
                   ],
-                  "compute_seconds": 51.871
+                  "compute_seconds": 23.408
                 },
                 "x-recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus); trimmed: `transitions` to its first 6 of 54 items"
               }
@@ -7985,6 +7995,7 @@
                       "code": "lowest_score",
                       "tone": "note",
                       "label": "lowest Ensembl score 0.981094",
+                      "line": "The lowest of Ensembl's mapping scores on the path is 0.981094, at 97→98.",
                       "text": "The lowest of Ensembl's mapping scores on the path of the best answer is 0.981094, at releases 97 → 98 (`ENSG00000138678.11` → `ENSG00000138678.11`). The candidate's score is the product of the scores along its path.",
                       "limitation": null,
                       "alert": false,
@@ -8530,6 +8541,7 @@
                             "code": "one_gene",
                             "tone": "note",
                             "label": "all 12 ids of one gene",
+                            "line": "The 12 targets are every id `ENSG00000141510.20` carries in CCDS: IDTrack converts the gene, not the id alone.",
                             "text": "The 12 targets are the ids `ENSG00000141510.20` carries in CCDS at release 115. IDTrack converts at the level of the gene: the identifier is read as its gene and followed as a gene, and the answer in the database asked is every id of the best gene there, not the counterpart of `TP53` alone.",
                             "limitation": null,
                             "alert": false,
@@ -8540,6 +8552,7 @@
                             "code": "cross_reference",
                             "tone": "note",
                             "label": "CCDS: Ensembl's cross-references",
+                            "line": "The ids of CCDS reach the graph as Ensembl's cross-references: the database's own file can say otherwise.",
                             "text": "the answer's ids are CCDS's: the answer is the gene Ensembl's cross-references give, and the database's own file can give another gene, or none.",
                             "limitation": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#ensembl-s-cross-references-against-the-databases-own-files",
                             "alert": false,
@@ -8911,6 +8924,7 @@
                             "code": "one_gene",
                             "tone": "note",
                             "label": "all 12 ids of one gene",
+                            "line": "The 12 targets are every id `ENSG00000141510.20` carries in CCDS label: IDTrack converts the gene, not the id alone.",
                             "text": "The 12 targets are the ids `ENSG00000141510.20` carries in CCDS label at release 115. IDTrack converts at the level of the gene: the identifier is read as its gene and followed as a gene, and the answer in the database asked is every id of the best gene there, not the counterpart of `TP53` alone.",
                             "limitation": null,
                             "alert": false,
@@ -9904,7 +9918,8 @@
                     ],
                     "identifiers": 7,
                     "not_found": 0
-                  }
+                  },
+                  "not_counted": []
                 },
                 "x-recorded": "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus)"
               }
@@ -16733,7 +16748,7 @@
                 "message": "must be a whole number from 0 to 999999999, written in digits only, not \"115.0\""
               }
             ],
-            "request_id": "417394c8576a47ab8fb42ea5211c432d",
+            "request_id": "300424edc8f24638bd1a1c55ad502ef2",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16757,7 +16772,7 @@
               "to_release"
             ],
             "details": null,
-            "request_id": "f3e9b7dbb64042cab6a7eac6d213b72e",
+            "request_id": "33834976c3634d2fb2809e967a5ae3ae",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16773,7 +16788,7 @@
             "argument": "identifier",
             "allowed": null,
             "details": null,
-            "request_id": "487b626826b8469f9089c94fd9ddb4ac",
+            "request_id": "229141fe85a246959183cd46440945f3",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16858,7 +16873,7 @@
               115
             ],
             "details": null,
-            "request_id": "84c975782f3f4983b33f3cbd9e0faf67",
+            "request_id": "40c135666fca4fa986b4ff43f6629c88",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16902,7 +16917,7 @@
               "miRBase label"
             ],
             "details": null,
-            "request_id": "16ed106e41884fdf817834ec9cfca72e",
+            "request_id": "24545c4c3e2c4742ab4852df6ff7164f",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16918,7 +16933,7 @@
             "argument": "gene",
             "allowed": null,
             "details": null,
-            "request_id": "8820e313e3bb48b7863228cdfa9099b6",
+            "request_id": "c502fd378658483882834303c215ab26",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16934,7 +16949,7 @@
             "argument": "identifier",
             "allowed": null,
             "details": null,
-            "request_id": "66fc4bb9e0314d86b324c75b4f1ed821",
+            "request_id": "dbbaebe5da214885859e14552a9a0781",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16950,7 +16965,7 @@
             "argument": "final_database",
             "allowed": null,
             "details": null,
-            "request_id": "6e467aa72d4046fb945e6bba9cbffe2f",
+            "request_id": "1c1e6c0b6abf40b8baaf82e70b362bc0",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16972,7 +16987,7 @@
               "sus_scrofa"
             ],
             "details": null,
-            "request_id": "1ba048f8a0784c9293e9f8a63bf7f9e0",
+            "request_id": "104447c4b0d24440bab4729a6829321c",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16990,7 +17005,7 @@
               "POST"
             ],
             "details": null,
-            "request_id": "1d5c4e7e10da42ec8f773e082cffe53d",
+            "request_id": "751e0812a9d243818427727798c64d9e",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -17017,7 +17032,7 @@
                 "given": 1001
               }
             ],
-            "request_id": "0888a843f0cb4113b2fe6d81298536b4",
+            "request_id": "24fafb3fdfc5454cbac491798c27a690",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -17033,7 +17048,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "d0eec69261eb4cd987f83e29c0e58945",
+            "request_id": "b3e0cd60f60945f8acc45a6f4c45ea44",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -17059,7 +17074,7 @@
                 "given": 17049
               }
             ],
-            "request_id": "1af50428d7bc4b3d88687324aba6378f",
+            "request_id": "3259a418eb424349abca93c99a9dedf5",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -17075,7 +17090,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "32fbeb7ad8fa4c6e835070e348aa7428",
+            "request_id": "ff0ad96c3004416ba73ed35b79e8664a",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -17087,11 +17102,11 @@
         "value": {
           "error": {
             "code": "response_too_large",
-            "message": "The answer is larger than the 33554432 bytes this server sends (writing it stopped at 33612871 bytes); ask without `explain` (the paths are most of the answer) or send fewer identifiers per request.",
+            "message": "The answer is larger than the 33554432 bytes this server sends (writing it stopped at 33685433 bytes); ask without `explain` (the paths are most of the answer) or send fewer identifiers per request.",
             "argument": "explain",
             "allowed": null,
             "details": null,
-            "request_id": "248dbbc39a9b4f19b21639952770932f",
+            "request_id": "561ad83fb52f48a4b6eb0799f5916194",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -17117,7 +17132,7 @@
                 "given": 2000000
               }
             ],
-            "request_id": "0f068470e1e048e29efa178ecd9851a0",
+            "request_id": "9f2d76ea16274a3290c963b980daa944",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -17133,7 +17148,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "d1bf8efa8e51406d97d3a8c8a515e3c7",
+            "request_id": "e9702fd245b94580aecc9e26f06688dd",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -17149,7 +17164,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "34ef959205314ae3b926aaab69a6e616",
+            "request_id": "6ce4b1e89ee24b0b9629efb9916ce14c",
             "retry_after": 1,
             "allowance": "searches",
             "progress": null

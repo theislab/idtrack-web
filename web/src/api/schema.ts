@@ -3911,7 +3911,7 @@ export interface operations {
            *       "openapi": "/api/v1/openapi.json",
            *       "llms_txt": "/llms.txt",
            *       "llms_full_txt": "/llms-full.txt",
-           *       "reference": null,
+           *       "reference": "/developers",
            *       "vocabulary": "/api/v1/vocabulary",
            *       "releases": "/api/v1/releases",
            *       "limits": "/api/v1/limits",
@@ -4115,9 +4115,9 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "sampled_at": "2026-11-28T23:12:20.041Z",
-           *       "started_at": "2026-11-28T23:09:09.255Z",
-           *       "uptime_seconds": 190.78623920492828,
+           *       "sampled_at": "2026-11-29T15:43:46.720Z",
+           *       "started_at": "2026-11-29T15:41:50.220Z",
+           *       "uptime_seconds": 116.50075522204861,
            *       "sample_interval_seconds": 1,
            *       "memory_sample_interval_seconds": 5,
            *       "cache_seconds": 1,
@@ -4126,92 +4126,92 @@ export interface operations {
            *       "workers_exited": 0,
            *       "last_worker_exit_at": null,
            *       "master": {
-           *         "started_at": "2026-11-28T23:09:09.255Z",
+           *         "started_at": "2026-11-29T15:41:50.220Z",
            *         "cpu_share": 0,
-           *         "cpu_seconds": 201.41,
-           *         "rss_bytes": 5160345600,
-           *         "pss_bytes": 1961890816,
-           *         "uss_bytes": 353742848,
-           *         "cpu_sample_age_seconds": 0.47883091401308775,
-           *         "memory_sample_age_seconds": 2.4795847022905946
+           *         "cpu_seconds": 134.08,
+           *         "rss_bytes": 5259042816,
+           *         "pss_bytes": 1793457152,
+           *         "uss_bytes": 20938752,
+           *         "cpu_sample_age_seconds": 0.6312815044075251,
+           *         "memory_sample_age_seconds": 2.6088571730069816
            *       },
            *       "workers": [
            *         {
            *           "worker": 1,
-           *           "started_at": "2026-11-28T23:12:01.897Z",
+           *           "started_at": "2026-11-29T15:43:13.305Z",
            *           "cpu_share": 0,
-           *           "cpu_seconds": 2.8600000000000003,
-           *           "rss_bytes": 5212209152,
-           *           "pss_bytes": 2027469824,
-           *           "uss_bytes": 428978176,
-           *           "cpu_sample_age_seconds": 0.15880913194268942,
-           *           "memory_sample_age_seconds": 2.159420548006892,
-           *           "requests": 83,
+           *           "cpu_seconds": 1.13,
+           *           "rss_bytes": 5274095616,
+           *           "pss_bytes": 1895135232,
+           *           "uss_bytes": 207224832,
+           *           "cpu_sample_age_seconds": 0.6314438353292644,
+           *           "memory_sample_age_seconds": 2.6323716891929507,
+           *           "requests": 7,
            *           "in_flight": 0,
            *           "searches_running": 0,
            *           "searches_waiting": 0,
            *           "sending_bytes": 0,
-           *           "last_60_seconds": 83,
-           *           "errors_4xx": 5,
+           *           "last_60_seconds": 7,
+           *           "errors_4xx": 1,
            *           "errors_5xx": 0
            *         },
            *         {
            *           "worker": 2,
-           *           "started_at": "2026-11-28T23:12:02.105Z",
-           *           "cpu_share": 0.009996271062262562,
-           *           "cpu_seconds": 3.8,
-           *           "rss_bytes": 5292498944,
-           *           "pss_bytes": 2111416320,
-           *           "uss_bytes": 519274496,
-           *           "cpu_sample_age_seconds": 0.47909089736640453,
-           *           "memory_sample_age_seconds": 2.663667355198413,
-           *           "requests": 128,
+           *           "started_at": "2026-11-29T15:43:13.420Z",
+           *           "cpu_share": 0.009997928380875992,
+           *           "cpu_seconds": 0.8099999999999999,
+           *           "rss_bytes": 5254012928,
+           *           "pss_bytes": 1792926720,
+           *           "uss_bytes": 22806528,
+           *           "cpu_sample_age_seconds": 0.6085329372435808,
+           *           "memory_sample_age_seconds": 2.6578482990153134,
+           *           "requests": 7,
            *           "in_flight": 0,
            *           "searches_running": 0,
            *           "searches_waiting": 0,
            *           "sending_bytes": 0,
-           *           "last_60_seconds": 128,
-           *           "errors_4xx": 10,
+           *           "last_60_seconds": 7,
+           *           "errors_4xx": 1,
            *           "errors_5xx": 0
            *         }
            *       ],
            *       "cpu": {
-           *         "cores_used": 0.009996271062262562,
-           *         "share_of_available": 0.0006247669413914102,
+           *         "cores_used": 0.009997928380875992,
+           *         "share_of_available": 0.0006248705238047495,
            *         "cores_available": 16,
            *         "affinity_cores": 16,
            *         "quota_cores": null,
            *         "source": "affinity"
            *       },
            *       "memory": {
-           *         "rss_bytes": 15665053696,
-           *         "pss_bytes": 6100776960,
-           *         "uss_bytes": 1301995520,
+           *         "rss_bytes": 15787151360,
+           *         "pss_bytes": 5481519104,
+           *         "uss_bytes": 250970112,
            *         "limit_bytes": 193273528320,
-           *         "limit_used_bytes": 103198576640,
+           *         "limit_used_bytes": 26099093504,
            *         "source": "cgroup"
            *       },
            *       "requests": {
-           *         "total": 211,
+           *         "total": 14,
            *         "in_flight": 0,
            *         "searches_running": 0,
            *         "searches_waiting": 0,
            *         "connections_waiting": 0,
            *         "searches_queued": 0,
            *         "sending_bytes": 0,
-           *         "last_60_seconds": 211,
-           *         "errors_4xx": 15,
+           *         "last_60_seconds": 14,
+           *         "errors_4xx": 2,
            *         "errors_5xx": 0,
            *         "lost": 0,
            *         "status_requests": 1,
            *         "latency": {
-           *           "count": 211,
+           *           "count": 14,
            *           "most_recent": 1000,
            *           "window_seconds": 300,
-           *           "p50_ms": 8.285479620099068,
-           *           "p95_ms": 104.09049084410071,
-           *           "p99_ms": 539.6785470657051,
-           *           "max_ms": 1241.8870190158486
+           *           "p50_ms": 11.13568665459752,
+           *           "p95_ms": 360.64543202519417,
+           *           "p99_ms": 360.64543202519417,
+           *           "max_ms": 360.64543202519417
            *         }
            *       },
            *       "history": {
@@ -4219,15 +4219,21 @@ export interface operations {
            *         "most_samples": 90,
            *         "samples": [
            *           {
-           *             "sampled_at": "2026-11-28T23:12:02.202Z",
+           *             "sampled_at": "2026-11-29T15:43:13.454Z",
            *             "cores_used": null,
            *             "pss_bytes": null,
            *             "waiting": 0
            *           },
            *           {
-           *             "sampled_at": "2026-11-28T23:12:12.744Z",
-           *             "cores_used": 0.47975254567268644,
-           *             "pss_bytes": 5627374592,
+           *             "sampled_at": "2026-11-29T15:43:23.633Z",
+           *             "cores_used": 0.009994815101898886,
+           *             "pss_bytes": 5274946560,
+           *             "waiting": 0
+           *           },
+           *           {
+           *             "sampled_at": "2026-11-29T15:43:33.861Z",
+           *             "cores_used": 0,
+           *             "pss_bytes": 5274700800,
            *             "waiting": 0
            *           }
            *         ]
@@ -4297,8 +4303,8 @@ export interface operations {
            *       "graph_format_version": 6,
            *       "manifest": {
            *         "key": "idtrack/6/manifest.json",
-           *         "sha256": "d22c0f2522ebd386f341ec15bf3233428bf11f519833cf1ca2584875cea1e3fe",
-           *         "size": 4549
+           *         "sha256": "f3488707e7841946f0cb828e9f8e7ff30aade393eef576fdcd4301105ab96b78",
+           *         "size": 4554
            *       },
            *       "graphs": [
            *         {
@@ -5355,7 +5361,7 @@ export interface operations {
            *             "translation"
            *           ],
            *           "format_version": 6,
-           *           "package_version": "none: built from a source folder, not an installed idtrack",
+           *           "package_version": null,
            *           "package_commit": "23239cfeef786ccb999609cf3f0303041d0f09e7",
            *           "content_digest": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
            *           "build_date": "2026-11-22T18:27:50Z",
@@ -5373,7 +5379,8 @@ export interface operations {
            *             "nodes": 3715701,
            *             "non_reference_genes": 25908,
            *             "places": 415994
-           *           }
+           *           },
+           *           "package_version_note": "none: built from a source folder, not an installed idtrack"
            *         }
            *       ],
            *       "names": [
@@ -5951,7 +5958,7 @@ export interface operations {
            *         "translation"
            *       ],
            *       "format_version": 6,
-           *       "package_version": "none: built from a source folder, not an installed idtrack",
+           *       "package_version": null,
            *       "package_commit": "23239cfeef786ccb999609cf3f0303041d0f09e7",
            *       "content_digest": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
            *       "build_date": "2026-11-22T18:27:50Z",
@@ -5969,7 +5976,8 @@ export interface operations {
            *         "nodes": 3715701,
            *         "non_reference_genes": 25908,
            *         "places": 415994
-           *       }
+           *       },
+           *       "package_version_note": "none: built from a source folder, not an installed idtrack"
            *     }
            */
           "application/json": components["schemas"]["GraphDescription"];
@@ -7076,6 +7084,7 @@ export interface operations {
            *                 "code": "lowest_score",
            *                 "tone": "note",
            *                 "label": "lowest Ensembl score 0.997105",
+           *                 "line": "The lowest of Ensembl's mapping scores on the path is 0.997105, at 95→96.",
            *                 "text": "The lowest of Ensembl's mapping scores on the path of the best answer is 0.997105, at releases 95 → 96 (`ENSG00000256453.1` → `ENSG00000256453.2`). The candidate's score is the product of the scores along its path.",
            *                 "limitation": null,
            *                 "alert": false,
@@ -8535,7 +8544,8 @@ export interface operations {
            *               {
            *                 "code": "split_ranked",
            *                 "tone": "note",
-           *                 "label": "a split: its successors ranked by score, not by place",
+           *                 "label": "a split: its successors ranked by annotation, not by place",
+           *                 "line": "At the split at 71→72 the successors were ranked by the genes' annotation, not by which lies where the old gene lay.",
            *                 "text": "At Ensembl's split and merge at releases 71 → 72 (`ENSG00000267973.1` → `ENSG00000270834.1`) the runner-up leaves the best answer's path, and 7 other genes were reached: the successors are ranked by the genes' annotation, not by which lies where the old gene lay.",
            *                 "limitation": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",
            *                 "alert": false,
@@ -9136,7 +9146,7 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ARD1A",
+           *             "identifier": "CBWD3",
            *             "from_release": null,
            *             "to_release": null,
            *             "final_database": null,
@@ -9145,7 +9155,7 @@ export interface operations {
            *           "kind": "other_release",
            *           "cautions": [
            *             "match_synonym",
-           *             "other_release_same_gene"
+           *             "other_release"
            *           ]
            *         },
            *         {
@@ -9684,7 +9694,7 @@ export interface operations {
            *           "many_to_one": 0
            *         }
            *       ],
-           *       "compute_seconds": 51.871
+           *       "compute_seconds": 23.408
            *     }
            */
           "application/json": components["schemas"]["HistoryResponse"];
@@ -11288,6 +11298,7 @@ export interface operations {
            *           "code": "lowest_score",
            *           "tone": "note",
            *           "label": "lowest Ensembl score 0.981094",
+           *           "line": "The lowest of Ensembl's mapping scores on the path is 0.981094, at 97→98.",
            *           "text": "The lowest of Ensembl's mapping scores on the path of the best answer is 0.981094, at releases 97 → 98 (`ENSG00000138678.11` → `ENSG00000138678.11`). The candidate's score is the product of the scores along its path.",
            *           "limitation": null,
            *           "alert": false,
@@ -11731,6 +11742,7 @@ export interface operations {
            *                 "code": "one_gene",
            *                 "tone": "note",
            *                 "label": "all 12 ids of one gene",
+           *                 "line": "The 12 targets are every id `ENSG00000141510.20` carries in CCDS: IDTrack converts the gene, not the id alone.",
            *                 "text": "The 12 targets are the ids `ENSG00000141510.20` carries in CCDS at release 115. IDTrack converts at the level of the gene: the identifier is read as its gene and followed as a gene, and the answer in the database asked is every id of the best gene there, not the counterpart of `TP53` alone.",
            *                 "limitation": null,
            *                 "alert": false,
@@ -11741,6 +11753,7 @@ export interface operations {
            *                 "code": "cross_reference",
            *                 "tone": "note",
            *                 "label": "CCDS: Ensembl's cross-references",
+           *                 "line": "The ids of CCDS reach the graph as Ensembl's cross-references: the database's own file can say otherwise.",
            *                 "text": "the answer's ids are CCDS's: the answer is the gene Ensembl's cross-references give, and the database's own file can give another gene, or none.",
            *                 "limitation": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#ensembl-s-cross-references-against-the-databases-own-files",
            *                 "alert": false,
@@ -12112,6 +12125,7 @@ export interface operations {
            *                 "code": "one_gene",
            *                 "tone": "note",
            *                 "label": "all 12 ids of one gene",
+           *                 "line": "The 12 targets are every id `ENSG00000141510.20` carries in CCDS label: IDTrack converts the gene, not the id alone.",
            *                 "text": "The 12 targets are the ids `ENSG00000141510.20` carries in CCDS label at release 115. IDTrack converts at the level of the gene: the identifier is read as its gene and followed as a gene, and the answer in the database asked is every id of the best gene there, not the counterpart of `TP53` alone.",
            *                 "limitation": null,
            *                 "alert": false,
@@ -12768,7 +12782,8 @@ export interface operations {
            *         ],
            *         "identifiers": 7,
            *         "not_found": 0
-           *       }
+           *       },
+           *       "not_counted": []
            *     }
            */
           "application/json": components["schemas"]["SourceInferenceResponse"];

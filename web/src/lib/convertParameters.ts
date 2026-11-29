@@ -54,6 +54,23 @@ export function convertHref(organism: string, p: ConvertParameters): string {
   });
 }
 
+/** The query of the api's conversion of an address's parameters, as the page asks it (null: nothing to ask: no
+ *  identifier, or a release that is no whole number, which the page states instead). The server sends the same request
+ *  with an answer's page, as a preload (`api/idtrack_web_api/frontend.py`, `conversion_preload`), so that the page's
+ *  request is answered by it. */
+export function conversionQuery(p: ConvertParameters) {
+  if (!p.identifier || typeof p.fromRelease === "string" || typeof p.toRelease === "string") return null;
+  return {
+    identifier: p.identifier,
+    from_release: p.fromRelease,
+    to_release: p.toRelease,
+    final_database: p.finalDatabase,
+    from_database: p.fromDatabase,
+    explain: p.explain,
+    allow_bridges: p.allowBridges,
+  };
+}
+
 /** The parameters of a conversion of one identifier with everything else at the api's defaults. */
 export function plainConversion(identifier: string): ConvertParameters {
   return {

@@ -54,11 +54,11 @@ describe("the gallery of cases", () => {
         model?.lanes.map((l) => l.id),
       );
       expect(sketch?.querySelectorAll(".sketch__knot")).toHaveLength(model?.knots.length ?? -1);
-      // Every caution of its answer stands on the card, none folded.
+      // Every caution of its answer stands on the card, none folded, by its one sentence that says why.
       const cautions = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
       const shown = [...card.querySelectorAll(".case__evidence li")].map((li) => li.textContent.trim());
       expect(shown).toHaveLength(cautions.length);
-      for (const c of cautions) expect(shown.some((t) => t.includes(c.label.replace(/`/g, "")))).toBe(true);
+      for (const c of cautions) expect(shown.some((t) => t.includes(c.line.replace(/`/g, "")))).toBe(true);
     });
     // The sheet is one plate: one figure, one signature line, the request it was drawn from.
     expect(document.querySelectorAll("figure.plate")).toHaveLength(1);

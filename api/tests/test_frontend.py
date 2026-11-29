@@ -9,6 +9,7 @@ import os
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import parse_qsl
 
 import pytest
 
@@ -20,6 +21,7 @@ from idtrack_web_api.frontend import (
     PRELOAD_ID,
     REVALIDATE,
     accepts_gzip,
+    conversion_preload,
     frame_of,
 )
 
@@ -435,6 +437,22 @@ def test_the_routes_are_the_pages_routes() -> None:
     assert frame_of("/organisms/sus_scrofa", has_identifier=False) == "organism"
     for path in ("/legal/fr", "/licences/de", "/nothing", "/organisms/a/b"):
         assert not PAGE_ROUTES.match(path), path
+
+
+def test_an_answers_conversion_goes_with_its_page(web: TestClient) -> None:
+    """An answer's page is sent with its conversion as a preload (``Link``): the API's address exactly as the page asks
+    it (``web/tests/fixtures/answer_preloads.json``, which ``web/tests/convertParameters.test.ts`` holds the page to);
+    none where the page asks nothing, nor on any other page."""
+    listed = json.loads((Path(__file__).parents[2] / "web/tests/fixtures/answer_preloads.json").read_text("utf-8"))
+    for item in listed["answers"]:
+        params = dict(parse_qsl(item["query"], keep_blank_values=True))
+        assert conversion_preload(listed["organism"], params) == item["request"], item
+        response = web.get(f"/convert?organism=pig&{item['query']}", headers={"Accept": "text/html"})
+        expected = None if item["request"] is None else f"<{item['request']}>; rel=preload; as=fetch; crossorigin"
+        assert response.headers.get("link") == expected, item
+    assert "link" not in web.get("/convert?organism=pig", headers={"Accept": "text/html"}).headers
+    assert "link" not in web.get("/convert?id=TP53&organism=nowhere", headers={"Accept": "text/html"}).headers
+    assert conversion_preload("sus_scrofa", {"id": "TP53"}, frozenset({"id"})) is None  # read otherwise: not sent
 
 
 def test_an_address_of_an_odd_form_is_a_page_as_the_page_reads_it(web: TestClient) -> None:

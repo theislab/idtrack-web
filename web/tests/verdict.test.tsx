@@ -95,9 +95,12 @@ describe("a reading at other releases", () => {
     const result = show("convert_other_release_rnr1");
     const caution = result.cautions.find((c) => c.code === "other_release");
     expect(caution?.read_at).not.toBeNull();
+    // Its line: another gene may be meant (an alert), then the api's one sentence of what and why.
+    expect(caution?.alert).toBe(true);
     const line = [...document.querySelectorAll(".answer__caution")].find((l) =>
-      l.textContent.toLowerCase().includes((caution?.label ?? "-").toLowerCase()),
+      l.textContent.toLowerCase().includes((caution?.line ?? "-").replace(/`/g, "").toLowerCase().slice(1)),
     );
+    expect(line?.textContent).toMatch(/^Another gene may be the one meant: at releases/);
     expect(line?.querySelector("a")?.textContent).toBe(`Read it at release ${caution?.read_at ?? ""} →`);
     // One way on to that reading: the link stands once on the caution's line.
     expect(line?.querySelectorAll("a")).toHaveLength(1);

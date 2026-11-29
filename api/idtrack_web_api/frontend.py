@@ -59,12 +59,15 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import quote, quote_plus
 
 from starlette.responses import FileResponse, Response
 
 from idtrack_web_api.guard import page_policy
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from starlette.datastructures import Headers
 
 #: The suffixes of the files sent compressed (text; WOFF2 and images are compressed already).
@@ -135,6 +138,56 @@ PATH_SLOT = "%PATH%"
 #: How long a client may keep ``/robots.txt`` and ``/sitemap.xml`` before it asks again (they change with a new build
 #: or another set of graphs).
 SITE_TEXT_CACHE = "public, max-age=3600"
+
+
+#: The parameters of an answer's address the page reads (``web/src/lib/convertParameters.ts`` ``readParameters``).
+_ADDRESS_KEYS = ("id", "from", "to", "db", "from_db", "bridges", "explain")
+#: The largest release the API reads (its parameters' bound).
+_RELEASE_MAX = 999_999_999
+
+
+def _form_encoded(value: str) -> str:
+    """Return a value as a browser's ``URLSearchParams`` writes it (``*-._`` and letters and digits kept, ``+``)."""
+    return quote_plus(value, safe="*").replace("~", "%7E")
+
+
+def conversion_preload(organism: str, params: Mapping[str, str], repeated: frozenset[str] = frozenset()) -> str | None:
+    """Return the API's address of the conversion an answer's address asks for, exactly as the page will ask it.
+
+    The page reads the address (``readParameters``), asks ``GET /api/v1/organisms/{organism}/convert`` with the
+    query ``conversionQuery`` makes, written by its client (``queryString``: values left out where empty); the server
+    sends that address with the page as a preload (``Link``), so that the conversion starts with the document and the
+    page's own request is answered by it. ``None`` where the page asks nothing (no identifier, a release that is no
+    whole number) or reads the address otherwise (a parameter given twice).
+
+    Args:
+        organism: The graph's production name (as the page resolves the address's organism).
+        params: The address's query parameters.
+        repeated: The parameters given more than once.
+
+    Returns:
+        str | None: The address.
+    """
+    if repeated & set(_ADDRESS_KEYS) or not params.get("id"):
+        return None
+    releases: dict[str, int | None] = {}
+    for key, name in (("from", "from_release"), ("to", "to_release")):
+        text = (params.get(key) or "").strip()
+        if not text:
+            releases[name] = None
+        elif text.isdigit() and int(text) <= _RELEASE_MAX:
+            releases[name] = int(text)
+        else:
+            return None  # the page says the release is none and asks nothing
+    query: list[tuple[str, str]] = [("identifier", params["id"])]
+    query += [(name, str(value)) for name, value in releases.items() if value is not None]
+    query += [
+        (name, params[key]) for key, name in (("db", "final_database"), ("from_db", "from_database")) if params.get(key)
+    ]
+    query.append(("explain", "false" if params.get("explain") == "false" else "true"))
+    query.append(("allow_bridges", "false" if params.get("bridges") == "false" else "true"))
+    written = "&".join(f"{_form_encoded(k)}={_form_encoded(v)}" for k, v in query)
+    return f"/api/v1/organisms/{quote(organism, safe='')}/convert?{written}"
 
 
 def frame_of(path: str, *, has_identifier: bool) -> str:
@@ -460,6 +513,7 @@ class Frontend:
         site: str = "",
         canonical: str = "/",
         card: tuple[str, str] | None = None,
+        preload: str | None = None,
     ) -> Response:
         """Return the answer for a file of the build.
 
@@ -471,6 +525,8 @@ class Frontend:
             site: For the page: the site's address, written into its canonical address and link cards.
             canonical: For the page: its canonical path.
             card: For a graph's page: its own title and description.
+            preload: For an answer's page: the API's address of its conversion (:py:func:`conversion_preload`), sent as
+                a ``Link`` to fetch it with the document.
 
         Returns:
             Response: The file, compressed when the client accepts it, with ``Cache-Control``, ``ETag`` and
@@ -479,7 +535,10 @@ class Frontend:
         relative = target.relative_to(self.root)
         cache = IMMUTABLE if relative.parts[0] == HASHED_FOLDER and len(relative.parts) > 1 else REVALIDATE
         if target == self.index and target.is_file():
-            return self._answer_page(headers, status, frame, site, canonical, card)
+            answered = self._answer_page(headers, status, frame, site, canonical, card)
+            if preload is not None and answered.status_code == 200:
+                answered.headers["Link"] = f"<{preload}>; rel=preload; as=fetch; crossorigin"
+            return answered
         if not target.is_file():  # a hashed file of the build at the start, since removed from disk
             data = self._kept[target]
             media = media_type(target)

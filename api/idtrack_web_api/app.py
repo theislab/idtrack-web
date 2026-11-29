@@ -52,6 +52,7 @@ from idtrack_web_api.frontend import (
     SITE_TEXT_CACHE,
     Frontend,
     accepts_gzip,
+    conversion_preload,
     frame_of,
     prefers_html,
     robots_txt,
@@ -1932,6 +1933,10 @@ def _serve_frontend(
                     canonical = f"/organisms/{name}"  # its production name, whatever name the address used
                     card = cards.get(name)
             frame = frame_of(f"/{path}", has_identifier="id" in request.query_params) if page else "none"
+            # An answer's conversion goes with the document (its address as the page will ask it).
+            asked = resolve(request.query_params.get("organism") or "") if frame == "answer" else None
+            params = request.query_params
+            repeated = frozenset(k for k in params if len(params.getlist(k)) > 1)
             return files.answer(
                 files.index,
                 request.headers,
@@ -1940,6 +1945,7 @@ def _serve_frontend(
                 site=site_of(request),
                 canonical=canonical,
                 card=card,
+                preload=None if asked is None else conversion_preload(asked, params, repeated),
             )
         msg = "not_found"
         raise ApiError(msg, f"There is no file /{path}.")

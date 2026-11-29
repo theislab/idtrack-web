@@ -27,6 +27,7 @@ import { SettingsLine } from "../components/SettingsLine";
 import { settingPieces } from "../lib/settingWords";
 import { Button, Field, Select, Switch, TextInput } from "../components/ui";
 import {
+  conversionQuery,
   convertHref,
   plainConversion,
   readParameters,
@@ -168,19 +169,7 @@ function ConvertForOrganism({
       : typeof parameters.toRelease === "string"
         ? ({ field: "toRelease", value: parameters.toRelease, label: "the to release" } as const)
         : null;
-  const query =
-    parameters.identifier && !notRelease
-      ? {
-          identifier: parameters.identifier,
-          // A release that is not a number goes to the api as written: its refusal is the message shown.
-          from_release: parameters.fromRelease as number | null,
-          to_release: parameters.toRelease as number | null,
-          final_database: parameters.finalDatabase,
-          from_database: parameters.fromDatabase,
-          explain: parameters.explain,
-          allow_bridges: parameters.allowBridges,
-        }
-      : null;
+  const query = notRelease ? null : conversionQuery(parameters);
   const key = query ? `${organism}|${JSON.stringify(query)}` : null;
   // A conversion the person cancelled while it was on its way: asked no more until Convert is pressed again.
   const [cancelled, setCancelled] = useState<string | null>(null);

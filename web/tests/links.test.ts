@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readParameters, releaseOf, RELEASE_MAX } from "../src/lib/convertParameters";
+import { API_BASE, queryString } from "../src/api/client";
+import { conversionQuery, readParameters, releaseOf, RELEASE_MAX } from "../src/lib/convertParameters";
+import preloads from "./fixtures/answer_preloads.json";
 import { DEFAULT_DOCS, docsPage, setDocsRoot } from "../src/lib/links";
 
 describe("the documentation's address", () => {
@@ -52,5 +54,17 @@ describe("a release in the address of a conversion", () => {
     expect(releaseOf("99999999999999999")).toBe("99999999999999999");
     expect(readParameters(new URLSearchParams("id=TP53&to=99999999999999999")).toRelease).toBe("99999999999999999");
     expect(releaseOf("latest")).toBe("latest");
+  });
+});
+
+describe("an answer's conversion", () => {
+  it("is asked exactly as the server preloads it with the answer's page (the list both read)", () => {
+    for (const { query, request } of preloads.answers) {
+      const asked = conversionQuery(readParameters(new URLSearchParams(query)));
+      const address = asked
+        ? `${API_BASE}/organisms/${encodeURIComponent(preloads.organism)}/convert${queryString(asked)}`
+        : null;
+      expect(address, query).toBe(request);
+    }
   });
 });

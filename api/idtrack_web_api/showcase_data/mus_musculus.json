@@ -690,16 +690,16 @@
    "explain": true,
    "final_database": null,
    "from_release": null,
-   "identifier": "EG328479",
+   "identifier": "EG627924",
    "to_release": null,
    "measure": {
-    "id_changes": 1,
+    "id_changes": 0,
     "splits": 0,
-    "merges": 1,
+    "merges": 0,
     "bridges": 0,
     "handoffs": 1,
-    "history": 6,
-    "total": 3
+    "history": 3,
+    "total": 1
    }
   },
   {
@@ -723,8 +723,8 @@
  "found": {
   "rule": "Every history edge between two stable ids of the graph is read through IDTrack's public graph interface (the lineages of every gene id). The chains of such edges, each edge taken at or after the release the one before it ends, are weighed edge by edge as the measure weighs a step (a change of id, the width of the split and of the merge it is part of, a change of assembly), and the 2,000 heaviest chains with a first id and a last id no heavier chain has are kept, at most three of one family of ids. Each chain gives up to seven conversions: its first id from the release of its first edge to the last release, and the version read there from its own release; its last id from the release of its last edge back to the first release, and the version read there; and the first id's name (else the last id's), read at the first release at which the graph answers in one of the organism's name databases (its symbol databases, then NCBI's symbols: the first that names the gene there) and answered in the first of them the graph answers in at its last release (and, where that is another, also in the database that names it), and the same name read without a release as an Ensembl gene. Every answer is scored by the measure (convolution). The cases: repeatedly the highest-scoring answer that holds a kind no case has yet, of a family of ids no case has yet, whose cautions are those the kind allows, taken as the kind it holds that the fewest allowed answers hold; in the file by the measure. The journeys: in each of the three forms of query, the highest-scoring answers with a best answer and its path whose cautions every kind allows, one per family of ids, none of a case's family. Ties by the history steps, then by the identifier.",
   "script": "scripts/make_showcase.py",
-  "commit": "0bfbb5d4868dc6505463c074c86326ed2211d5bc",
-  "date": "2026-11-28",
+  "commit": "8962b0515429ec3f36acbe653ea3b5e45b9c8204",
+  "date": "2026-11-29",
   "graph": {
    "content_digest": "a0663af01bd72b7785c06a69de0eadb7cfc4bf5faa27d8a328fec22a9bf963fc",
    "package_version": "none: built from a source folder, not an installed idtrack",
