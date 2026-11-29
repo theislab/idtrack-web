@@ -88,7 +88,8 @@ export function relativesOf(model: PathModel, families: readonly LineagesRespons
       const [from, to, r0, r1, score] = edge;
       if (r0 !== old || r1 !== next || typeof from !== "number" || typeof to !== "number") continue;
       const weight = typeof score === "number" ? score : null;
-      if (from === e && to !== l && !passed.some((r) => r.id === family.ids[to])) passed.push(relative(to, "passed", weight));
+      if (from === e && to !== l && !passed.some((r) => r.id === family.ids[to]))
+        passed.push(relative(to, "passed", weight));
       if (to === l && from !== e && !merged.some((r) => r.id === family.ids[from]))
         merged.push(relative(from, "merged", weight));
     }

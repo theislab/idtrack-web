@@ -549,8 +549,9 @@ code {
     border-color: var(--ink-2);
   }
 
+  /* A quiet button has no border (no box at rest): its frame under the pointer is drawn inside it instead. */
   .button--quiet:hover {
-    border-color: var(--line);
+    box-shadow: inset 0 0 0 1px var(--line);
     color: var(--ink-1);
     background: var(--surface-sunk);
   }
@@ -587,12 +588,14 @@ code {
   }
 }
 
+/* A quiet action is a word: no border at rest, so it is no box on any page (the 1 px it had is given to its padding,
+   so its place and size do not change); the focus ring and the hover state as every button's. */
 .button--quiet {
-  border-color: transparent;
+  border-width: 0;
   background: transparent;
   color: var(--ink-2);
   min-height: 32px;
-  padding: 0 var(--space-2);
+  padding: 0 calc(var(--space-2) + 1px);
   font-weight: var(--weight-medium);
 }
 

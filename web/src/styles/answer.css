@@ -595,11 +595,6 @@
   font-weight: var(--weight-medium);
 }
 
-/* Every quiet action of an answer is a word: no frame ("Show all", the tie's guidance, Copy and Cite, "Draw all"). */
-.result--v2 .button--quiet {
-  border-width: 0;
-}
-
 /* ---- The verdict's marks: the thread in miniature, the status's glyph, Edit among the quiet actions ------------ */
 
 /* An answer that did not travel keeps the plain arrow, as wide as its releases' words. */
