@@ -123,6 +123,9 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
     await expect(tools.locator(".tools__apart")).toHaveCount(apart.length);
   }
   await page.getByRole("button", { name: "Cite IDTrack" }).click();
+  // The reference opens as text; BibTeX is a press away (components/CiteReference.tsx, one for every page).
+  await expect(page.locator("pre.raw--cite")).toContainText("IDTrack: Cross-Temporal");
+  await page.getByRole("radio", { name: "BibTeX" }).click();
   await expect(page.locator("pre.raw--cite")).toContainText("year = {");
   await expectAccessible(page);
   await shot(page, info, "29-method-evidence");

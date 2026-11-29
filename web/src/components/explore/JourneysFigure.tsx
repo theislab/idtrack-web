@@ -225,18 +225,36 @@ function AlikeList({
   );
 }
 
+/** How far a row's glyph reaches to each side of its place on the line (the widest thin glyph's half, and a gap). */
+const MARK_HALF = 6;
+
 /** The count of the journeys a row of one shape stands for, beside it where there is room (before its start, else
- *  after its end), else just above its line's start; drawn apart from the row's link (its name says it), and left out
- *  on the row whose ids are written. */
-function AlikeCount({ n, ends, y, width }: { n: number; ends: { lo: number; hi: number }; y: number; width: number }) {
+ *  after its end), else just above its line, at the first place from its start where it stands over none of the row's
+ *  marks; drawn apart from the row's link (its name says it), and left out on the row whose ids are written. */
+function AlikeCount({
+  n,
+  ends,
+  y,
+  width,
+}: {
+  n: number;
+  ends: { lo: number; hi: number; marks: readonly number[] };
+  y: number;
+  width: number;
+}) {
   const text = `${n} journeys`;
   const w = textWidth(text, FIG_TEXT, "sans");
+  const clearAt = (x: number) => ends.marks.every((m) => m + MARK_HALF < x || m - MARK_HALF > x + w);
+  const above = () => {
+    const tries = [ends.lo + 8, ...[...ends.marks].sort((a, b) => a - b).map((m) => m + MARK_HALF + 1)];
+    return tries.find((x) => x + w <= width - 2 && clearAt(x)) ?? ends.lo + 8;
+  };
   const place =
     ends.lo - 10 - w >= 2
       ? { x: ends.lo - 10, y: y + 4, anchor: "end" as const }
       : ends.hi + 10 + w <= width - 2
         ? { x: ends.hi + 10, y: y + 4, anchor: "start" as const }
-        : { x: ends.lo + 8, y: y - 5, anchor: "start" as const };
+        : { x: above(), y: y - 5, anchor: "start" as const };
   return (
     <text x={place.x} y={place.y} textAnchor={place.anchor} className="fig-text fig-text--sans jr-alike">
       {text}
@@ -575,6 +593,8 @@ export function JourneysFigure({
       lo: Math.min(placed.start, placed.end, scale.x(m.lo)),
       hi: Math.max(placed.start, placed.end, scale.x(m.hi)),
       segments: ends !== null ? [] : segmentsOf(m, placed.start, placed.end, (r) => scale.x(r)),
+      // Where the row's marks stand (its steps' glyphs, its start and its end), for words placed over its line.
+      marks: [placed.start, placed.end, ...xs],
     };
   });
 
