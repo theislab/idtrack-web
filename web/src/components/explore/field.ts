@@ -1723,6 +1723,7 @@ export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, op
   let ended = false;
   let told = false;
   let printing = false;
+  const media = typeof window.matchMedia === "function" ? window.matchMedia("print") : null;
   const stop = () => {
     if (job) cancelAnimationFrame(job);
     job = 0;
@@ -1730,6 +1731,8 @@ export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, op
   function paint(atOnce = false) {
     if (!context || ended || !size) return;
     stop();
+    // Print media in force (a page laid out again for print draws its plates at once, in the print's inks).
+    const print = printing || (media?.matches ?? false);
     const { dpr, width, height } = devicePixels(size.w, size.h);
     sizeCanvas(canvas, size.w, size.h, width, height);
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -1737,11 +1740,11 @@ export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, op
     const work = stillWork(
       [{ layout, frame: size.frame }],
       dpr,
-      printing ? PRINT_INKS : inks,
+      print ? PRINT_INKS : inks,
       { tone: options.tone ?? "field", strong },
       { width: size.w, height: size.h },
     );
-    if (printing || atOnce) {
+    if (print || atOnce) {
       // For print, in one pass: the page is printed as it stands when the browser asks.
       work.next(Infinity);
       work.put(context, Infinity);
@@ -1783,7 +1786,6 @@ export function createStrip(canvas: HTMLCanvasElement, layout: LineageLayout, op
     printing = false;
     paint(true);
   };
-  const media = typeof window.matchMedia === "function" ? window.matchMedia("print") : null;
   const onMedia = (event: MediaQueryListEvent) => {
     if (event.matches) toPrint();
     else fromPrint();

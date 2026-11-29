@@ -936,17 +936,18 @@ test("History: the field holds its drawing while another tab is shown, and a ret
   const field = page.locator(".lineage-field__box");
   await expect(field).toHaveAttribute("data-mode", /webgl2|canvas2d/, { timeout: 30_000 });
   const painted = () => page.evaluate(() => (window as unknown as { painted: number }).painted);
-  // Drawn whole (the count no longer grows).
+  // Drawn whole: painted, and the count no longer grows for three seconds.
   let before = -1;
+  let still = 0;
   await expect
     .poll(
       async () => {
         const now = await painted();
-        const settled = now === before;
+        still = now > 0 && now === before ? still + 1 : 0;
         before = now;
-        return settled;
+        return still >= 3;
       },
-      { timeout: 30_000, intervals: [1000] },
+      { timeout: 45_000, intervals: [1000] },
     )
     .toBe(true);
   await page.getByRole("tab", { name: "Composition" }).click();

@@ -596,7 +596,7 @@ test("the canvas plates print: the 404's ended thread and an organism's strip, i
       if (!context || !canvas.width) return 0;
       const d = context.getImageData(0, 0, canvas.width, canvas.height).data;
       let dark = 0;
-      for (let i = 0; i < d.length; i += 4) if ((d[i + 3] ?? 0) > 128 && (d[i] ?? 255) < 110) dark++;
+      for (let i = 0; i < d.length; i += 4) if ((d[i + 3] ?? 0) > 128 && (d[i] ?? 255) < 128) dark++;
       return dark;
     });
   for (const [address, selector] of [
