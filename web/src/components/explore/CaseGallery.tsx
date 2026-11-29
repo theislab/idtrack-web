@@ -10,7 +10,7 @@
 // `path`). The sheet is one plate: its signature line says what is drawn, its Key (exactly the marks its sketches
 // draw) and the request.
 import { docsPage } from "../../lib/links";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ConversionResult, GraphDescription, ShowcaseResponse } from "../../api/types";
 import { isCaseKind, type CaseKind } from "../../lib/home/caseKinds";
 import { answerWords, caseLine, KIND_TEXT } from "../../lib/home/cases";
@@ -28,6 +28,7 @@ import { Link, Mono, Prose } from "../ui";
 import { Mark } from "../path/marks";
 import { PathDrawing } from "../path/PathDrawing";
 import { Plate } from "../figure/Plate";
+import { assemblyBands, type Band } from "../figure/releases";
 import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
 import { activeRuns, CASE_SKETCH, lastRelease } from "../../lib/explore/sketch";
@@ -151,6 +152,7 @@ function CaseDrawing({
   first,
   last,
   label,
+  bands,
   onPen,
   onSvg,
 }: {
@@ -159,6 +161,8 @@ function CaseDrawing({
   first: number;
   last: number;
   label: string;
+  /** The graph's assemblies: an answer's drawing marks where the serving assembly changes in its span. */
+  bands: Band[];
   onPen: (pen: PenControl | null) => void;
   onSvg: (svg: SVGSVGElement | null) => void;
 }) {
@@ -176,6 +180,7 @@ function CaseDrawing({
           scale="row"
           width={w}
           gutter={false}
+          bands={bands}
           className="sketch"
           pen="call"
           penKey={`case|${result.query_id}|${String(result.from_release)}|${String(result.to_release)}`}
@@ -212,6 +217,7 @@ export function CaseGallery({
   const vocabulary = useVocabulary();
   const H = level === 2 ? "h2" : "h3";
   const Card = level === 2 ? "h3" : "h4";
+  const bands = useMemo(() => assemblyBands(graph), [graph]);
   const assemblyName = (key: number) => graph.assemblies.find((a) => a.assembly === key)?.name ?? String(key);
   const id = useId();
   const shown = cases.filter(
@@ -280,6 +286,7 @@ export function CaseGallery({
         legend={galleryKey(
           shown.map((c) => c.result),
           ended,
+          bands,
         )}
         more={
           <>
@@ -324,6 +331,7 @@ export function CaseGallery({
                   first={first}
                   last={last}
                   label={sketchLabel(item.kind, item.result, lifeOf(item.result))}
+                  bands={bands}
                   onPen={(pen) => {
                     if (pen) pens.current.set(key, pen);
                     else pens.current.delete(key);

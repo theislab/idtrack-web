@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { ConversionResult } from "../../api/types";
 import type { LegendEntry } from "../figure/legendEntries";
+import type { Band } from "../figure/releases";
 import { pathKeyOf } from "../path/key";
 import { Mark } from "../path/marks";
 import { markGlyph } from "../../lib/path/hue";
@@ -17,8 +18,12 @@ function swatch(children: ReactNode): ReactNode {
 }
 
 /** The key of the sheet: exactly the marks its sketches draw (the path drawing's Key), and a life that ended. */
-export function galleryKey(results: readonly ConversionResult[], lives: boolean): LegendEntry[] {
-  const entries: LegendEntry[] = pathKeyOf(results, "row");
+export function galleryKey(
+  results: readonly ConversionResult[],
+  lives: boolean,
+  bands: readonly Band[],
+): LegendEntry[] {
+  const entries: LegendEntry[] = pathKeyOf(results, "row", bands);
   if (lives)
     entries.push({
       key: "ended",

@@ -84,11 +84,11 @@ describe("the gallery of cases", () => {
 
   it("has a key of exactly the marks its sketches draw", () => {
     const results = drawn.flatMap((c) => (c.result ? [c.result] : []));
-    const keys = galleryKey(results, false).map((e) => e.key);
+    const keys = galleryKey(results, false, []).map((e) => e.key);
     expect(keys).toEqual(pathKeyOf(results, "row").map((e) => e.key));
     expect(keys).toContain("read");
     expect(keys.includes("ended")).toBe(false);
-    expect(new Set(galleryKey(results, true).map((e) => e.key))).toContain("ended");
+    expect(new Set(galleryKey(results, true, []).map((e) => e.key))).toContain("ended");
   });
 
   it("draws a gene that answers nothing as its life, to its last release, and an empty answer", () => {

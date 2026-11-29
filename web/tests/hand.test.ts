@@ -180,9 +180,8 @@ describe("the pen's numbers", () => {
 const HUE = /var\(--(hue(-history|-event|-external|-handoff)?|step)\b/;
 
 /** What may carry a step's hue in its stroke: a knot (a glyph, its swatch in a key), a mark of a step's value at its
- *  knot (the score's stem; a release-wide event's tick on the bands' head; the In words table's mark), and the
- *  interface's confirmation tick (no drawing). */
-const KNOT = /glyph|swatch|fig-score__stem|jr-event__tick|steps__mark|copied-check/;
+ *  knot (the In words table's mark), and the interface's confirmation tick (no drawing). */
+const KNOT = /glyph|swatch|steps__mark|copied-check/;
 
 describe("hue at the knots alone", () => {
   it("strokes no line, arch, fork or column in a step's hue: those are ink", () => {

@@ -1821,13 +1821,27 @@
   fill: var(--ink-1);
 }
 
+.fig-swatch .key-tick {
+  stroke: var(--hue-history);
+  stroke-width: var(--thread-1);
+}
+
+.key-knot {
+  fill: var(--hue-event);
+}
+
 @media (forced-colors: active) {
   .key-line,
   .key-hairline {
     stroke: CanvasText;
   }
 
-  .key-dot {
+  .key-dot,
+  .key-knot {
     fill: CanvasText;
+  }
+
+  .key-tick {
+    stroke: CanvasText;
   }
 }

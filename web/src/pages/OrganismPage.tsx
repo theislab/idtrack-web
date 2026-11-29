@@ -95,12 +95,27 @@ function keySwatch(children: ReactNode): ReactNode {
   );
 }
 
-/** The Key of an organism's strip: its lines and the assemblies' hairlines. */
+/** The Key of an organism's strip: its lines, the renderer's ticks and knots, and the assemblies' hairlines. */
 const STRIP_KEY: LegendEntry[] = [
   {
     key: "line",
     swatch: keySwatch(<path d="M2,6.5H28M6,10.5H24" className="key-line" />),
     text: "A gene id, a line over the releases at which a version of it is active",
+  },
+  {
+    key: "tick",
+    swatch: keySwatch(
+      <>
+        <line x1={2} x2={28} y1={8} y2={8} className="key-hairline" />
+        <line x1={15} x2={15} y1={4} y2={12} className="key-tick" />
+      </>,
+    ),
+    text: "A new version, or on a boundary one id continued by another on its row",
+  },
+  {
+    key: "knot",
+    swatch: keySwatch(<circle cx={15} cy={8} r={2.5} className="key-knot" />),
+    text: "A split or a merge of Ensembl's mapping",
   },
   {
     key: "assembly",
