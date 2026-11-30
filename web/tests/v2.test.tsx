@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// v2's disclosure components behave as DIRECTION.md says (keyboard, screen readers, the address), and the theme button
+// v2's disclosure components behave as they promise (keyboard, screen readers, the address), and the theme button
 // goes round its three themes.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";

@@ -102,7 +102,7 @@
   --focus-color: var(--ink-1);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  /* v2 (DIRECTION.md, "The visual language"): the display steps of the hero and a page's title, rounder shapes,
+  /* v2: the display steps of the hero and a page's title, rounder shapes,
      elevation by soft shadows, and the motion of a change of state. */
   --text-display: 4.5rem;
   --text-display-narrow: 2.75rem;

@@ -1,5 +1,5 @@
-// An expandable row (DIRECTION.md, "The disclosure components"): a summary on one line (what it is, and a quiet count
-// or word) that opens its body below with a height transition, and closes it with one too (DIRECTION.md, "Motion":
+// An expandable row: a summary on one line (what it is, and a quiet count
+// or word) that opens its body below with a height transition, and closes it with one too (
 // every closing moves). A button with `aria-expanded`; the body a region labelled by the summary, drawn while open and
 // while it closes (`--dur-exit`, then gone; inert meanwhile). With `expanded`, the page holds the state (a form opens
 // its folded settings where one of their values is refused).

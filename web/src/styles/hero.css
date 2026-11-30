@@ -1,4 +1,4 @@
-/* The home (DIRECTION.md, "The home: the hero"): one screen. The words stand in its upper left, in the content column;
+/* The home: one screen. The words stand in its upper left, in the content column;
    the picture is drawn in the room they and the caption leave (components/hero/HeroField.tsx measures their boxes),
    never under a word; the caption at the foot, in one quiet line. Nothing here is a control but the two calls to
    action. */

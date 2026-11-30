@@ -1,4 +1,4 @@
-// A segmented control (DIRECTION.md, "The disclosure components"): two to five views of one thing in a pill track,
+// A segmented control: two to five views of one thing in a pill track,
 // one chosen, its pill sliding to the option chosen. A radio group: the arrow keys move and choose; one tab stop. Wider
 // than its room (a phone), it scrolls sideways with the chosen option in view and a fade at each edge with more
 // options beyond.

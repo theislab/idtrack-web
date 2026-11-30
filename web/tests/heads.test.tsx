@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Every page's head (DIRECTION.md, "The shell": a calm head): one title and one sentence under it, nothing beside them;
+// Every page's head, a calm head: one title and one sentence under it, nothing beside them;
 // a label over the title only where the page names its section (the Convert section's pages have its tabs instead).
 // What a page says more is said in its first panel.
 import { render } from "@testing-library/react";

@@ -1,4 +1,4 @@
-// What closes leaves with a short fade (DIRECTION.md, "Motion": every change of state moves): a card, a drawer or the
+// What closes leaves with a short fade (every change of state moves): a card, a drawer or the
 // palette asked to close is kept drawn for `--dur-exit` (160 ms, tokens.css) with its closing class, then goes. Under
 // reduced motion, and where the browser cannot say (a test's DOM), it goes at once.
 import { useCallback, useEffect, useState } from "react";

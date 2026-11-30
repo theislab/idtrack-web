@@ -58,7 +58,7 @@ function systemColour(name: string, fallback: Rgb): Rgb {
 }
 
 /** The inks of forced colours: every mark in the system's text colour (its kinds told apart by shape), a thread of
- *  the context in its grey text, on the system's ground (DIRECTION3, section 11). Whatever the system's scheme, a
+ *  the context in its grey text, on the system's ground. Whatever the system's scheme, a
  *  picture is drawn by the light theme's grammar (the text colour laid on the ground by density): the dark theme's
  *  own ramp, glow and silver are colours of the site, which forced colours replace. */
 function forcedInks(fallback: Inks): Inks {
@@ -286,7 +286,7 @@ export interface FrameStats {
   meanDrawMs: number;
 }
 
-/** A picture's renderer, the same for the three pictures and the History tab's field: placed by `resize` (the size of
+/** A picture's renderer, the same for the home's picture and the History tab's field: placed by `resize` (the size of
  *  its canvas in CSS px and where in it the picture stands, `P`), inked by `setColours`, lit by the pointer
  *  (`setPointer` takes what the page found under it, `lift`, and returns what the renderer found there, or -1), run
  *  only while seen. */

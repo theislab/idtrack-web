@@ -1,4 +1,4 @@
-// The command palette (DIRECTION.md, "The disclosure components"): ⌘K or Ctrl K anywhere, or the masthead's button.
+// The command palette: ⌘K or Ctrl K anywhere, or the masthead's button.
 // One field and a list: the conversions this browser opened last; what is typed converted in the organism in view
 // (or in the graph whose Ensembl ids it is shaped like), or looked up as a name; every page and the views the
 // addresses name (Method's stages, accuracy and uses; Explore's graphs; each organism, to use it or to open its graph

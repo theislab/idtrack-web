@@ -90,7 +90,7 @@
   margin-left: 6px;
 }
 
-/* Labels in the sans face, in sentence case (DIRECTION.md, "Type"); values in the monospaced face. */
+/* Labels in the sans face, in sentence case; values in the monospaced face. */
 .load-monitor__label,
 .load-monitor__word {
   font-family: var(--font-sans);

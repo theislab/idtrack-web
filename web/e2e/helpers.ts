@@ -230,7 +230,7 @@ interface Box {
   area: number;
 }
 
-/** Every box in the first viewport (or within `scope`, a selector), as the first-sight counting rule counts them: a
+/** Every box in the first viewport (or within `scope`, a selector), as a first screen's boxes are counted: a
  *  field, a floating surface and a table are the three kinds the site allows; a figure's marks are not boxes. */
 export async function boxesOf(page: Page, scope = "body"): Promise<Box[]> {
   return page.evaluate((selector) => {

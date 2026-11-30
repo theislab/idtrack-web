@@ -1,5 +1,5 @@
-// What a reader does to reach what an answer keeps behind its tabs, segmented views and expandable rows (DIRECTION.md,
-// "The disclosure components"); and the address put back between tests (a tab is kept in it).
+// What a reader does to reach what an answer keeps behind its tabs, segmented views and expandable rows; and
+// the address put back between tests (a tab is kept in it).
 import { fireEvent, screen } from "@testing-library/react";
 
 /** Choose the tab of that name. */

@@ -38,7 +38,7 @@ const plainSetting = (facts: SettingFacts, brief = false) =>
 
 const vocabulary = readVocabulary(vocabularyResponse());
 
-/** The review brief's list of eight as the human graph answered it (five recorded), and a list of 1,000 made of every
+/** A list of eight mixed identifiers as the human graph answered it (five recorded), and a list of 1,000 made of every
  *  recorded conversion of both graphs, in turn. */
 const eight = (JSON.parse(fixture("homo_sapiens", "batch_json").raw) as { results: ConversionResult[] }).results;
 const all = conversions().map((c) => c.result);

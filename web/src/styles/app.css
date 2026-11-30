@@ -229,8 +229,8 @@ code {
   color: var(--ink-3);
 }
 
-/* A label: an eyebrow over a title, the name of a value, a column's head. Sentence case in the interface's face
-   (DIRECTION.md, "The visual language"): the monospaced face is for data only, so code inside a label keeps its own. */
+/* A label: an eyebrow over a title, the name of a value, a column's head. Sentence case in the interface's face:
+   the monospaced face is for data only, so code inside a label keeps its own. */
 .eyebrow,
 .label {
   font-family: var(--font-sans);
@@ -315,7 +315,7 @@ code {
   width: 100%;
 }
 
-/* Every page's head (DIRECTION.md, "The shell": a calm head): the title and one sentence under it, nothing beside
+/* Every page's head, a calm head: the title and one sentence under it, nothing beside
    them; a label over the title where the page names its section (the Convert section's own pages have its tabs
    instead). What a page adds (a scope note, a choice of organism) follows under them. */
 .page-head {

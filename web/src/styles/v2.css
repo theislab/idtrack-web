@@ -1,4 +1,4 @@
-/* The disclosure components of v2 (DIRECTION.md, "The disclosure components"): tabs, a segmented control, an
+/* The disclosure components of v2: tabs, a segmented control, an
    expandable row, a drawer, a hover card, the command palette; and the Convert page's landing. Every change of state
    moves (none under reduced motion: the durations are 0 there, tokens.css). */
 
@@ -758,7 +758,7 @@
   color: var(--ink-3);
 }
 
-/* ---- A caption's claim, and the rest on a press (DIRECTION.md, rule 4) --------------------------------------- */
+/* ---- A caption's claim, and the rest on a press ------------------------------------------------------ */
 
 /* The rest unfolds under the claim as an expandable row does: from no height (its starting style) to its own over
    200 ms, and back over 160 ms while it closes (fold.ts keeps it drawn for the exit). */

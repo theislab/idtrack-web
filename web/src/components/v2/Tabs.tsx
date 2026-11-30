@@ -1,4 +1,4 @@
-// Tabs (DIRECTION.md, "The disclosure components"): a list of tabs, each with a label and an optional quiet count, a
+// Tabs: a list of tabs, each with a label and an optional quiet count, a
 // sliding indicator under the chosen one, and one panel. The arrow keys move between tabs and choose (automatic
 // activation), Home and End go to the ends; Tab leaves to the panel. Only the chosen panel is drawn, and it follows
 // the choice a moment later (a deferred value), so the tab answers at once. A tab marked `keep` stays drawn, hidden,

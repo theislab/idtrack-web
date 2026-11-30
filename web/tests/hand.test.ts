@@ -64,7 +64,7 @@ describe("three weights of line", () => {
   it("draws every component's and page's strokes in the three weights (an interface icon at a glyph's 1.5)", () => {
     const off: string[] = [];
     for (const { name, text } of [...components, ...pages].filter(({ name }) => name.endsWith(".tsx"))) {
-      // The owner's mark is drawn to its own design (Logo.tsx, logoPaths.ts).
+      // IDTrack's mark is drawn to its own design (Logo.tsx, logoPaths.ts).
       if (name === "Logo.tsx") continue;
       for (const m of text.matchAll(/strokeWidth=\{?"?([^"}\s]+)"?\}?/g)) {
         const value = m[1] ?? "";
@@ -109,7 +109,7 @@ const LAYOUT_SELECTOR = /^\.(tabs__bar|segmented__pill)\b/;
 
 /** The controls whose own place or turn may move (none is a mark of a value): a chevron that turns, a button's press
  *  of 1 px, the switch's knob, the masthead that slides away and back and its round buttons, the load monitor's
- *  pill, an arrow that nudges, and a journeys row that unfolds into its lanes (the unfold the direction keeps, a
+ *  pill, an arrow that nudges, and a journeys row that unfolds into its lanes (a
  *  disclosure, as an opened row's height is). */
 const CONTROL_SELECTOR =
   /chevron|__mark\b|::before|::after|^\.button\b|switch__thumb|^\.mast\b|^\.mast__palette|theme-button|hero2__primary|anatomy__go|^\.jr-lane$/;

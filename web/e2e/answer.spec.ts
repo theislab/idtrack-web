@@ -560,7 +560,7 @@ test.describe("the answer on the paper", () => {
       const transparent = (c: string) => c === "transparent" || /rgba\(.*,\s*0\)$/.test(c);
       for (const element of [root, ...root.querySelectorAll<HTMLElement>("*")]) {
         if (element.closest("svg, .hovercard__card")) continue;
-        // A box is a container of 1 500 px² or more (the counting rule's); a glyph's ring is no box.
+        // A box is a container of 1 500 px² or more (the size a first screen's boxes are counted from); a glyph's ring is no box.
         const box = element.getBoundingClientRect();
         if (box.width * box.height < 1500) continue;
         const s = getComputedStyle(element);

@@ -75,7 +75,7 @@ async function firstScreenWords(page: Page): Promise<number> {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement;
       if (!parent || parent.closest(".visually-hidden, [aria-hidden='true'] title, header.mast, footer.foot")) continue;
-      // An axis counts as its two ends, however many ticks it labels (the review brief's counting rule).
+      // An axis counts as its two ends, however many ticks it labels (an axis's ticks are one number).
       if (parent.closest(".fig-axis")) continue;
       const style = getComputedStyle(parent);
       if (style.visibility === "hidden" || style.display === "none") continue;
@@ -309,7 +309,7 @@ test("the plate is one tab stop whose arrow keys move along what is drawn; the f
   const phone = info.project.name.startsWith("phone");
   // The first-sight limit of words (140 at a laptop's size with the masthead's 15, 70 on a phone): the drawing's own
   // labels (its lanes' ids, its candidates) count, as the counting rule counts them; the limit decides whether a screen
-  // is over (the review's ruling on the limits and the direction's aims).
+  // is over.
   expect(await firstScreenWords(page)).toBeLessThanOrEqual(phone ? 70 : 125);
   await expectAccessible(page);
 });

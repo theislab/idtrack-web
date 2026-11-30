@@ -1,4 +1,4 @@
-/* The masthead and the footer (DIRECTION.md, "The shell"). One bar of glass over the page, the only glass of the site:
+/* The masthead and the footer. One bar of glass over the page, the only glass of the site:
    the mark and IDTrack, four sections, then the server's state, the organism, the palette and
    the theme. It stays in view where the screen can spare it (641 px wide and 600 px tall); elsewhere it scrolls away
    with the page and slides back in when the page is scrolled up. */
@@ -231,7 +231,7 @@
 }
 
 /* The current section: the ink and a hairline under its word, never a filled box (the first screen's boxes are the
-   page's own: DIRECTION.md, the first principle). A border, so that forced colours keep it. */
+   page's own). A border, so that forced colours keep it. */
 .mast__link[aria-current="page"] {
   color: var(--ink-1);
 }

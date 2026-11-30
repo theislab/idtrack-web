@@ -192,7 +192,7 @@ describe("the rings", () => {
       // of the window's.
       const ends = pictureEnds(r);
       expect(ends.right, String(width)).toBe(width > right - box.left + 96 ? width - 48 : right);
-      // One rule for every picture's width: the rings' ends are the reach the lineages and the cords are given.
+      // One rule for the picture's width: the rings' ends are the reach `reachOf` gives the window.
       expect(ends.right, String(width)).toBe(reachOf(width, right));
       expect(place.cx + place.outer + reach, String(width)).toBeLessThanOrEqual(ends.right + 1e-6);
       expect(place.cx - place.outer - reach, String(width)).toBeGreaterThanOrEqual(ends.left - 1e-6);

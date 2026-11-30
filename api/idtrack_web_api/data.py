@@ -5,7 +5,7 @@ A release of graphs is published (:py:mod:`idtrack_web_api.publish`) as immutabl
 ``idtrack/<graph format version>/<organism>/<sha256>.lineages.json`` (the lineages of its gene ids, computed by the
 publisher: :py:mod:`idtrack_web_api.lineages`), beside a small manifest (``idtrack/<format>/manifest.json`` by default)
 that lists, per organism, each file's key, SHA-256 and size and what the graph is (snapshot release, content digest,
-the IDTrack that built it). A store is either a folder with that layout (the owner's Hetzner node) or an
+the IDTrack that built it). A store is either a folder with that layout (a Hetzner node) or an
 S3-compatible bucket (Cloudflare R2).
 
 At start the server reads the manifest, makes every file it needs local (a folder store: in place; a bucket: in the

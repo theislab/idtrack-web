@@ -407,7 +407,7 @@ test("focus is an outline, kept as the highlight colour in forced colours", asyn
 });
 
 test.describe("one heading system on every page", () => {
-  // The home's headline is the display, its only use (DIRECTION.md, "The visual language"); every other page's title
+  // The home's headline is the display, its only use; every other page's title
   // is the title tier.
   for (const [name, url, ready] of PAGES.filter(([page]) => page !== "home")) {
     test(`${name}: the title, the sections' serif tier, three weights, one head`, async ({ page }, info) => {

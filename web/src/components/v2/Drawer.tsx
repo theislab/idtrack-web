@@ -1,4 +1,4 @@
-// A drawer (DIRECTION.md, "The disclosure components"): a side sheet over the page, from the right on a wide screen
+// A drawer: a side sheet over the page, from the right on a wide screen
 // and from the bottom on a phone, with its own scroll. A native modal <dialog>: focus moves to its title when it opens,
 // the page behind is inert, Escape, the close button or a press on the dimmed page closes it (it glides out in 160 ms,
 // at once under reduced motion), and focus returns to what opened it. Escape is offered first to the drawer's content

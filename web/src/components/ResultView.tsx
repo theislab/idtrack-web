@@ -1,4 +1,4 @@
-// One conversion's answer (DIRECTION.md, "The answer"): the verdict first (the query, the answer, its status, the
+// One conversion's answer: the verdict first (the query, the answer, its status, the
 // cautions, and the actions), then the rest behind tabs kept in the address (`?tab=`): the path (drawn, or in words),
 // the decision and every candidate, how the identifier was read, the evidence to weigh, and the record (the facts, how
 // the answer was reached, the api's answer as sent). Only the tab shown is drawn, so that the largest answer opens
