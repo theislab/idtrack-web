@@ -128,6 +128,26 @@ describe("the id lifted", () => {
   });
 });
 
+describe("the keyboard's lift", () => {
+  it("is let go when focus leaves the field, the address naming no id", async () => {
+    render(<LineageField description={description("sus_scrofa")} />);
+    const field = await screen.findByRole("application");
+    const readout = () => document.querySelector(".lineage-field__readout")?.textContent ?? "";
+    const resting = readout();
+    act(() => {
+      field.focus();
+    });
+    act(() => {
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    });
+    expect(readout()).not.toBe(resting);
+    act(() => {
+      field.blur();
+    });
+    expect(readout()).toBe(resting);
+  });
+});
+
 describe("the lift of a family and the field's search", () => {
   const layout = layoutLineages(lineages);
   const frame = viewFrame(400, 300, [0, 1]);

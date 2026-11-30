@@ -671,8 +671,15 @@ function FamilyLit({
   const drawn = useMemo(() => familyDrawing(layout, id, frame), [layout, id, frame]);
   return (
     <g className="lineage-field__family" aria-hidden="true">
-      {/* The veil stops above the release axis, whose names stay readable. */}
-      <rect x={0} y={0} width={width} height={Math.max(0, frame.near.bottom + 12)} className="lineage-field__veil" />
+      {/* The veil lies over the lines alone: the assemblies' names over them and the release axis under them stay
+          readable. */}
+      <rect
+        x={0}
+        y={Math.max(0, frame.near.top - 4)}
+        width={width}
+        height={Math.max(0, frame.near.bottom + 12 - Math.max(0, frame.near.top - 4))}
+        className="lineage-field__veil"
+      />
       {drawn.edges.map((e, i) => (
         <path key={`e${i}`} d={e.d} className={`lineage-field__edge${e.fan ? " lineage-field__edge--fan" : ""}`} />
       ))}
