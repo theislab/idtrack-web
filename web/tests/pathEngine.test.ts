@@ -280,7 +280,7 @@ describe("the layout at three scales", () => {
       return null;
     };
     let back = 0;
-    for (const frame of [FRAMES[0], FRAMES[2]]) {
+    for (const frame of FRAMES.filter((x) => x.options.scale === "full")) {
       if (!frame) throw new Error("no frame");
       for (const a of DRAWN) {
         const layout = layoutOf(a, frame, 2);
@@ -313,6 +313,32 @@ describe("the layout at three scales", () => {
 });
 
 describe("a phone's drawing down the page", () => {
+  it("draws a tie as a tie: each tied answer its square with '=' and its id; only candidates not answers counted", () => {
+    let ties = 0;
+    for (const frame of FRAMES.filter((x) => x.name.startsWith("down"))) {
+      if (!frame) throw new Error("no frame");
+      for (const a of DRAWN) {
+        const lineage = lineageOf(a.result);
+        const tied = lineage?.candidates.filter((c) => c.tie) ?? [];
+        if (!lineage || !tied.length) continue;
+        ties += 1;
+        const layout = layoutOf(a, frame, 2);
+        expect(layout.down, a.name).not.toBeNull();
+        const drawn = Math.min(tied.length, CANDIDATE_CAP);
+        expect(
+          layout.candidates.filter((c) => c.tie),
+          a.name,
+        ).toHaveLength(drawn);
+        expect(
+          layout.labels.filter((l) => l.role === "candidate" && l.text.startsWith("=")),
+          a.name,
+        ).toHaveLength(drawn);
+        expect(layout.counted.candidates, a.name).toBe(lineage.candidates.length - drawn);
+      }
+    }
+    expect(ties).toBeGreaterThan(0);
+  });
+
   it(
     "begins 4 px over its highest mark, label, loose end or rule: no room above it, nothing over its top",
     { timeout: 600_000 },

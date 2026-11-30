@@ -862,7 +862,9 @@ interface CountLabel {
 
 /** The candidates drawn (full): the best-ranked six (every one where all are asked), a tie's other answers among them. */
 function drawnCandidates(ctx: Ctx): LineageCandidate[] {
-  if (!ctx.full || ctx.frame.down) return [];
+  if (!ctx.full) return [];
+  // Down the page a tie's other answers are drawn (they are answers, on every width); the other candidates counted.
+  if (ctx.frame.down) return ctx.lineage.candidates.filter((c) => c.tie).slice(0, CANDIDATE_CAP);
   return ctx.lineage.candidates.slice(0, ctx.frame.options.allCandidates ? undefined : CANDIDATE_CAP);
 }
 
@@ -951,8 +953,10 @@ function candidatesOf(
     ...ctx.knots.filter((k) => within(k.x)).flatMap((k) => [k.box.y0, k.box.y1]),
     ...taken.counts.filter((c) => within(c.x)).flatMap((c) => [c.y - ASCENT, c.y + DESCENT]),
   ];
-  const edge = back ? Math.max(...ys, ctx.laneY(ctx.lineage.lanes.length - 1)) : Math.min(...ys, ctx.laneY(0));
-  const away = back ? 1 : -1;
+  // Down the page the rows stand right of the lanes (left of them stand the rule and its numbers).
+  const after = back || ctx.frame.down === true;
+  const edge = after ? Math.max(...ys, ctx.laneY(ctx.lineage.lanes.length - 1)) : Math.min(...ys, ctx.laneY(0));
+  const away = after ? 1 : -1;
   // The rows nest: a candidate that parts nearer the answer stands nearer the path, so that no candidate's curve
   // crosses another's row (among those that part at one knot, the best-ranked nearest).
   const order = drawn
@@ -1429,7 +1433,7 @@ function downOf(lineage: Lineage, options: LayoutOptions, top: number): PathLayo
     height: Math.ceil(bottom + 16),
     labels,
     assemblies,
-    counted: { ...turned.counted, candidates: lineage.candidates.length },
+    counted: { ...turned.counted, candidates: lineage.candidates.length - turned.candidates.length },
     down: rule,
   };
 }
@@ -1448,7 +1452,7 @@ function turn(l: PathLayout): PathLayout {
     track: turnPath(l.track),
     knots: l.knots.map((k) => ({ ...k, x: k.y, y: k.x, angle: Math.PI / 2 - k.angle, box: b(k.box) })),
     loose: l.loose.map((q) => ({ ...q, d: turnPath(q.d), points: q.points.map(p) })),
-    candidates: [],
+    candidates: l.candidates.map((c) => ({ ...c, x: c.y, y: c.x, d: turnPath(c.d), points: c.points.map(p) })),
     folds: l.folds.map((fo) => ({ ...fo })),
   };
 }
@@ -1483,6 +1487,7 @@ function downLabels(
     lines: [
       ...l.pieces.map((q) => ({ points: q.points, width: 6 })),
       ...l.loose.map((q) => ({ points: q.points, width: 1 })),
+      ...l.candidates.map((q) => ({ points: q.points, width: 2 })),
     ],
   });
   const starts = lineage.lanes.map((_, i) => {
@@ -1630,6 +1635,30 @@ function downLabels(
       ],
       640,
     );
+  }
+  // A tie's answers: right of the rightmost square, a line each in the order of the squares from the left, "=" and
+  // the id (the squares stand a lane's pitch apart, too close for words beside each), from the answers' row down.
+  const tied = [...l.candidates].sort((p, q) => p.x - q.x);
+  const right = Math.max(...tied.map((c) => c.x));
+  let row = 0;
+  for (const c of tied) {
+    const id = lineage.candidates.find((cc) => cc.index === c.index)?.target ?? "";
+    const label = {
+      key: `candidate-${String(c.index)}`,
+      role: "candidate" as const,
+      face: "mono" as const,
+      strong: true,
+      knot: null,
+      lane: null,
+      x: right + 8,
+      anchor: "start" as const,
+    };
+    // The next free line from the answers' row down (a lane's id may stand on that row).
+    for (let tries = 0; tries < 8; tries++, row++) {
+      const y = (tied[0]?.y ?? c.y) + BASELINE + row * CANDIDATE_PITCH;
+      if (labels.put({ ...label, y, text: `=  ${id}` }) || labels.put({ ...label, y, text: "=" })) break;
+    }
+    row++;
   }
   return labels.out;
 }
