@@ -429,11 +429,11 @@ export function BatchThreads({
         >
           {/* Each assembly's first release: a dashed hairline behind the threads (named on the rule under them). */}
           <Bands bands={bands} scale={scale} top={0} bottom={height} labels={false} />
-          {blocks.map((b) => {
+          {blocks.map((b, bi) => {
             if (b.kind === "bundle")
               return <Bundle key={`bundle-${String(b.top)}`} block={b} scale={scale} width={width} />;
             if (b.kind === "field") return null;
-            const offset = ordered.indexOf(b.threads[0] as Thread);
+            const offset = blocks.slice(0, bi).reduce((sum, x) => sum + x.threads.length, 0);
             return b.threads.map((t, k) => (
               <ThreadLine
                 key={t.index}
@@ -486,7 +486,7 @@ export function ThreadsRule({ description }: { description: GraphDescription }) 
     <div ref={ref}>
       <svg className="threads__rule" width={width} height={44 + YEAR_ROW} aria-hidden="true">
         {/* Each assembly named at the start of its span; its hairline carries the boundary (no range numbers). */}
-        <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} />
+        <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} ranges={false} />
         <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[0, width]} years={years} />
       </svg>
     </div>

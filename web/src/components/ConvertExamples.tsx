@@ -29,12 +29,19 @@ const PHONE_EXAMPLES = 2;
 
 /** Where an example's entry gene lies off the reference sequence, in words ("Read on GRCh37 HG1287_PATCH, outside the
  *  reference sequence."), the assembly named as the graph names it; null where it lies on the reference. */
-function offReferenceWords(example: Example, description: GraphDescription): string | null {
+/** Where the example's entry gene lies, where that is off the reference sequence at the release read: the assembly
+ *  and the region ("GRCh37 HG1287_PATCH"), or null. */
+function offReferencePlace(example: Example, description: GraphDescription): string | null {
   const off = example.offReference;
   if (!off) return null;
   const assembly =
     description.assemblies.find((a) => a.assembly === off.assembly)?.name ?? `assembly ${String(off.assembly)}`;
-  return `Read on ${assembly} ${off.region}, outside the reference sequence.`;
+  return `${assembly} ${off.region}`;
+}
+
+function offReferenceWords(example: Example, description: GraphDescription): string | null {
+  const place = offReferencePlace(example, description);
+  return place ? `Read on ${place}, outside the reference sequence.` : null;
 }
 
 /** The examples' plate. Its room is held while the showcase is on its way (nothing moves when they come); where the
@@ -126,6 +133,12 @@ export function ConvertExamples({
                       <bdi>{e.query.identifier}</bdi>
                     </span>
                     <span className="convert-example__kind">{e.title}</span>
+                    {/* Seen, not only heard: an example read off the reference sequence says where, under its kind. */}
+                    {e.offReference ? (
+                      <span className="convert-example__where" aria-hidden="true">
+                        on {offReferencePlace(e, description)}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="convert-example__figure" aria-hidden="true">
                     <PathDrawing

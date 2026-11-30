@@ -42,7 +42,7 @@ export function readInference(answer: SourceInferenceResponse): ReleaseInference
     counts,
     identifiers: inference.identifiers,
     notFound: inference.not_found,
-    notCounted: answer.not_counted ?? [],
+    notCounted: answer.not_counted,
   };
 }
 

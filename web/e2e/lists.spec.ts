@@ -101,3 +101,24 @@ test("the Convert section's three forms draw their main action at one height and
   expect(await look(`/convert?organism=${data.organism}`)).toEqual(names);
   expect(names.height).toBe(56);
 });
+
+test("a list's row lit by the pointer is tinted, never underlined as a link", async ({ page }, info) => {
+  test.skip(isPhone(info), "pointing with a mouse");
+  await convertList(page);
+  const row = page.locator("table.table--batch > tbody").first();
+  await row.locator("td").nth(1).hover();
+  await expect(row).toHaveAttribute("data-lit", /.*/);
+  const decoration = await row.evaluate((e) => getComputedStyle(e).textDecorationLine);
+  expect(decoration).toBe("none");
+  // No text of the lit row but a link (solid) or a hint (dotted) draws an underline.
+  const underlined = await row.evaluate(
+    (e) =>
+      [...e.querySelectorAll("td *")].filter(
+        (n) =>
+          getComputedStyle(n).textDecorationLine.includes("underline") &&
+          getComputedStyle(n).textDecorationStyle !== "dotted" &&
+          !n.closest("a"),
+      ).length,
+  );
+  expect(underlined).toBe(0);
+});

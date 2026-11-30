@@ -144,6 +144,13 @@
   color: var(--ink-3);
 }
 
+/* Where an example's gene lies off the reference sequence (a patch), under its kind: the quiet ink, the site's
+   smallest step. */
+.convert-example__where {
+  font-size: var(--text-2xs);
+  color: var(--ink-3);
+}
+
 .convert-example__figure {
   grid-area: 1 / 1 / 2 / 3;
   display: block;
