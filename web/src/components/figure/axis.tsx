@@ -73,7 +73,6 @@ export function Bands({
         if (!name) return null;
         return (
           <text key={`label-${key}`} x={name.x} y={baseline} className="fig-band__name">
-            {ranges ? null : <title>{`${band.name}, releases ${bandRange(band)}`}</title>}
             {name.text.startsWith(`${band.name} `) ? (
               <>
                 {band.name}
