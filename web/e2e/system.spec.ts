@@ -303,9 +303,15 @@ test("the load monitor holds no empty room, and neither a new value nor a state 
         await document.fonts.ready;
       });
       // A state that warns is drawn in the warning ink (its word and its dot), a failing one in the danger ink.
-      const ink = { busy: "warn", memory: "warn", saturated: "warn", late: "warn", refused: "danger", unreadable: "danger", unreachable: "danger" }[
-        state as string
-      ];
+      const ink = {
+        busy: "warn",
+        memory: "warn",
+        saturated: "warn",
+        late: "warn",
+        refused: "danger",
+        unreadable: "danger",
+        unreachable: "danger",
+      }[state as string];
       if (ink && widest) {
         const read = await trigger.evaluate((element, which) => {
           const probe = document.createElement("span");
@@ -317,13 +323,16 @@ test("the load monitor holds no empty room, and neither a new value nor a state 
           const word = element.querySelector(".load-monitor__word");
           const painted = (e: Element | null) => {
             if (!e) return null;
+            // Its shape is painted by its background (a fill, a gradient) and its ring (an inset shadow).
             const style = getComputedStyle(e);
-            return [style.color, style.backgroundColor, style.borderTopColor];
+            return `${style.backgroundColor} ${style.backgroundImage} ${style.boxShadow}`;
           };
           return { want, dot: painted(dot), word: word ? getComputedStyle(word).color : null };
         }, ink);
-        if (read.word !== null && read.word !== read.want) wrong.push(`${state}: its word in ${read.word}, not ${read.want}`);
-        if (!read.dot?.includes(read.want)) wrong.push(`${state}: its dot in ${JSON.stringify(read.dot)}, not ${read.want}`);
+        if (read.word !== null && read.word !== read.want)
+          wrong.push(`${state}: its word in ${read.word}, not ${read.want}`);
+        if (!read.dot?.includes(read.want))
+          wrong.push(`${state}: its dot in ${JSON.stringify(read.dot)}, not ${read.want}`);
       }
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
@@ -787,7 +796,9 @@ test("a phone's signature line: three rows at most, the request cut at its separ
           .map((c) => Math.round(c.getBoundingClientRect().top / 4)),
       );
       const claim = sign.querySelector(".plate__claim");
-      const one = claim ? claim.getBoundingClientRect().height <= parseFloat(getComputedStyle(claim).lineHeight) + 1 : true;
+      const one = claim
+        ? claim.getBoundingClientRect().height <= parseFloat(getComputedStyle(claim).lineHeight) + 1
+        : true;
       const request = sign.querySelector(".plate__request [aria-hidden]")?.textContent ?? "";
       return { rows: rows.size, one, request };
     }),
@@ -874,7 +885,12 @@ test.describe("tab lists", () => {
   }, info) => {
     const phone = isPhone(info);
     let lists = 0;
-    for (const address of [convertUrl(data.long), `/organisms/${data.organism}`, "/method", `/organisms?organism=${data.organism}`]) {
+    for (const address of [
+      convertUrl(data.long),
+      `/organisms/${data.organism}`,
+      "/method",
+      `/organisms?organism=${data.organism}`,
+    ]) {
       await page.goto(address);
       if (address.includes("id=")) await waitForResult(page);
       await expect(page.locator("footer.foot")).toBeVisible();
@@ -903,7 +919,10 @@ test.describe("tab lists", () => {
       lists += read.length;
       for (const list of read) {
         if (list.scrolled) continue;
-        expect(Math.abs(list.first - list.edge), `${address}: first tab at ${String(list.first)}, column ${String(list.edge)}`).toBeLessThanOrEqual(1.5);
+        expect(
+          Math.abs(list.first - list.edge),
+          `${address}: first tab at ${String(list.first)}, column ${String(list.edge)}`,
+        ).toBeLessThanOrEqual(1.5);
         for (const gap of list.gaps) expect(gap, `${address}: gap between tabs`).toBe(24);
         expect(list.sizes, address).toEqual([phone ? "13.5px" : "15px"]);
       }

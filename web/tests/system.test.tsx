@@ -158,14 +158,18 @@ describe("a plate", () => {
   });
 
   it("sets its signature line at its head by measure where the drawing is taller than the window, else at its foot", () => {
-    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
       return this.classList.contains("plate__drawing") && this.dataset["tall"] !== undefined ? 2000 : 200;
     });
     onTestFinished(() => {
       height.mockRestore();
     });
     const order = (container: HTMLElement) =>
-      [...(container.querySelector("figure")?.children ?? [])].map((c) => c.className).filter((c) => c.startsWith("plate__"));
+      [...(container.querySelector("figure")?.children ?? [])]
+        .map((c) => c.className)
+        .filter((c) => c.startsWith("plate__"));
     const short = render(
       <Plate claim="Short" request="GET /a" legend={[{ key: "event", glyph: "event", text: "A split or a merge" }]}>
         <svg aria-hidden="true" />
@@ -198,7 +202,9 @@ describe("a plate", () => {
     const phone = css.slice(css.indexOf("@media (max-width: 640px)", css.indexOf(".plate__more")));
     // Row 1: the Key and More; row 2: the claim, one line high, cut at a word; row 3: the request.
     expect(rule(".plate__sign > .fold__toggle", phone)).toMatch(/order:\s*1/);
-    expect(rule(".plate__claim", phone)).toMatch(/order:\s*2[\s\S]*flex-basis:\s*100%[\s\S]*max-height:\s*calc\(1em \* var\(--leading-caption\)\)[\s\S]*overflow:\s*hidden/);
+    expect(rule(".plate__claim", phone)).toMatch(
+      /order:\s*2[\s\S]*flex-basis:\s*100%[\s\S]*max-height:\s*calc\(1em \* var\(--leading-caption\)\)[\s\S]*overflow:\s*hidden/,
+    );
     expect(rule(".plate__request", phone)).toMatch(/order:\s*3[\s\S]*flex-basis:\s*100%/);
   });
 
@@ -291,7 +297,9 @@ describe("a plate", () => {
             expect(text, text).toContain(o);
           for (const part of text.includes("?") ? (text.split("?")[1] ?? "").split("&") : [])
             expect(part === "…" || params.includes(part), `${text}: ${part}`).toBe(true);
-          const naming = params.filter((p) => /^(id|identifier|name|from_release|to_release|release|final_database)=/.test(p));
+          const naming = params.filter((p) =>
+            /^(id|identifier|name|from_release|to_release|release|final_database)=/.test(p),
+          );
           if (textWidth(`…/${o}/…?${naming.join("&")}`) <= room)
             for (const kept of naming) expect(text, text).toContain(kept);
         }

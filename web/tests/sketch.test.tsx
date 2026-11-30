@@ -245,9 +245,9 @@ describe("the pen", () => {
       for (const f of now) f(0);
     };
     const share = { shown: 0.2 };
-    const box = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
-      () => ({ top: 0, bottom: 100 * share.shown, height: 100 }) as DOMRect,
-    );
+    const box = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(() => ({ top: 0, bottom: 100 * share.shown, height: 100 }) as DOMRect);
     vi.stubGlobal("innerHeight", 100 * 0.2);
     const held: { pen: PenControl | null } = { pen: null };
     function Waiting() {

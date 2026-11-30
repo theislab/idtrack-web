@@ -93,7 +93,10 @@ export function HoverCard({
     };
     // A touch elsewhere hides a note a touch showed.
     const elsewhere = (event: PointerEvent) => {
-      if (event.target instanceof Node && (root.current?.contains(event.target) || note.current?.contains(event.target)))
+      if (
+        event.target instanceof Node &&
+        (root.current?.contains(event.target) || note.current?.contains(event.target))
+      )
         return;
       setShown(false);
     };

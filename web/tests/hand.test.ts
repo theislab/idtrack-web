@@ -217,13 +217,18 @@ describe("two underlines and no other", () => {
       for (const rule of rules(text)) {
         const shorthand = values(rule.body, "text-decoration").filter((v) => v.includes("underline"));
         if (!shorthand.length) continue;
-        if (!values(rule.body, "text-decoration-thickness").every((v) => v === "1px") ||
-          !values(rule.body, "text-decoration-thickness").length)
+        if (
+          !values(rule.body, "text-decoration-thickness").every((v) => v === "1px") ||
+          !values(rule.body, "text-decoration-thickness").length
+        )
           faults.push(`${name}: ${rule.selector}: thickness`);
         if (shorthand.some((v) => v.includes("dotted"))) continue;
-        const colours = [...values(rule.body, "text-decoration-color"), ...shorthand.map((v) => v.replace(/underline|solid/g, "").trim())]
-          .filter(Boolean);
-        if (colours.some((c) => !/^var\(--ink-[13]\)$/.test(c))) faults.push(`${name}: ${rule.selector}: ${colours.join(", ")}`);
+        const colours = [
+          ...values(rule.body, "text-decoration-color"),
+          ...shorthand.map((v) => v.replace(/underline|solid/g, "").trim()),
+        ].filter(Boolean);
+        if (colours.some((c) => !/^var\(--ink-[13]\)$/.test(c)))
+          faults.push(`${name}: ${rule.selector}: ${colours.join(", ")}`);
       }
     }
     expect(faults).toEqual([]);

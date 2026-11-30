@@ -544,11 +544,14 @@ test("Explore: a gallery card is its drawing, its title the link to its answer; 
     await expect(card.locator(".case__title a")).toHaveAttribute("href", /\/convert\?/);
     await expect(card.locator("button, [aria-expanded], .hint__term")).toHaveCount(0);
   }
-  // The sheet's signature line stands at its head (the sheet is taller than the window); its More says each kind.
+  // The sheet's signature line stands at its head where the sheet is taller than the window, else at its foot (the
+  // plate's rule, by measure); its More says each kind.
   const plate = page.locator(".home-cases figure.plate");
   const sign = await plate.locator(".plate__sign").boundingBox();
   const sheet = await page.locator("ol.cases").boundingBox();
-  expect((sign?.y ?? 0) < (sheet?.y ?? 0)).toBe(true);
+  const drawing = await plate.locator(".plate__drawing").boundingBox();
+  const room = await page.evaluate(() => window.innerHeight - 64);
+  expect((sign?.y ?? 0) < (sheet?.y ?? 0)).toBe((drawing?.height ?? 0) > room);
   await plate.getByRole("button", { name: "More about this figure" }).click();
   await expect(plate.locator(".plate__more .cases__kind")).not.toHaveCount(0);
   // The cards stand on rows of one height: the kinds' names of one row share their line.

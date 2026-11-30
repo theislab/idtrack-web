@@ -145,6 +145,8 @@ if (import.meta.main) {
   console.log(unused.length ? `${unused.length} classes styled and never named` : "every class styled is named");
   const properties = unusedProperties();
   for (const u of properties) console.log(`${u.file}:${u.line}: ${u.name} is defined but never read`);
-  console.log(properties.length ? `${properties.length} properties defined and never read` : "every property defined is read");
+  console.log(
+    properties.length ? `${properties.length} properties defined and never read` : "every property defined is read",
+  );
   process.exit(unused.length || properties.length ? 1 : 0);
 }
