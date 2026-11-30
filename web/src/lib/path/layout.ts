@@ -1498,6 +1498,7 @@ function downLabels(
     return Math.min(...ys, ...own);
   });
   // Each id right of its lane, and right of every loose end and other thread that crosses its row.
+  // (A tie's answers' uprights pass behind the ids, cut by their halo, as a candidate's thread does across.)
   const lines = [...l.loose.map((q) => q.points), ...l.pieces.map((q) => q.points)];
   const places = lineage.lanes.map((_, i) => {
     const y = (starts[i] ?? 0) + BASELINE;
@@ -1714,10 +1715,11 @@ function downYears(el: Elastic, x: number, numbers: readonly DrawnLabel[]): Down
     const own = numbers.find((n) => n.key === `release-${String(release)}`);
     const base = own?.y ?? el.x(release, 0) + 3.5;
     const others = numbers.filter((n) => n !== own);
-    const free = (y: number) => !others.some((n) => overlaps(grow(n.box, 1), textBox(x - 9, y, "0000", "end", "sans")));
+    const free = (y: number) => !others.some((n) => overlaps(grow(n.box, 1), textBox(0, y, "0000", "start", "sans")));
     const below = base + YEAR_LINE;
     const above = base - YEAR_LINE;
-    return [{ release, x: x - 9, y: free(below) || !free(above) ? below : above }];
+    // Set from the drawing's left edge: a year is wider than the room of the numbers.
+    return [{ release, x: 0, y: free(below) || !free(above) ? below : above }];
   });
 }
 

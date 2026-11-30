@@ -45,6 +45,7 @@ import { placeYears } from "../figure/labels";
 import { Pen } from "../figure/Pen";
 import { penRole } from "../figure/penRole";
 import { usePen, type PenControl, type PenStart } from "../figure/usePen";
+import { markHue } from "../../lib/path/hue";
 import { useReleaseDates } from "../../lib/releaseDatesContext";
 import { useYearRow } from "../../lib/useYearRow";
 import { useViewName, type ViewName } from "../../lib/router";
@@ -532,6 +533,8 @@ function hintPlace(k: DrawnKnot, layout: PathLayout): { left: number; top: numbe
 
 /** The context, drawn first (the pen shows it at once): the assemblies, the rule, the loose ends, the candidates. */
 function Context({ layout, years, strong }: { layout: PathLayout; years: readonly YearMark[]; strong: number | null }) {
+  // A tie's answers are of the database the best answer is in: their squares take its hue (ink for an Ensembl gene).
+  const tieHue = markHue(layout.knots[layout.knots.length - 1]?.kind ?? "answer");
   return (
     <>
       {layout.assemblies.map((a) => (
@@ -558,7 +561,7 @@ function Context({ layout, years, strong }: { layout: PathLayout; years: readonl
       {layout.candidates.map((c) => (
         <g
           key={`cand-${String(c.index)}`}
-          className={`pd-candidate${c.tie ? " pd-candidate--tie" : ""}${strong === c.index ? " pd-candidate--strong" : ""}`}
+          className={`pd-candidate${c.tie ? ` pd-candidate--tie fig-hue--${tieHue}` : ""}${strong === c.index ? " pd-candidate--strong" : ""}`}
           data-candidate={c.index}
           {...penRole("context")}
         >
@@ -649,7 +652,7 @@ function RuleDown({ rule }: { rule: DownRule }) {
       {rule.years.map((y) => {
         const year = dates.get(y.release)?.year;
         return year === undefined ? null : (
-          <text key={`year-${String(y.release)}`} className="fig-axis__year" x={f(y.x)} y={f(y.y)} textAnchor="end">
+          <text key={`year-${String(y.release)}`} className="fig-axis__year" x={f(y.x)} y={f(y.y)}>
             {year}
           </text>
         );

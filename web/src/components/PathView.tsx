@@ -88,7 +88,7 @@ export function PathView({ model, description, highlight: store, lead = null, re
               onDown={setDown}
               pen="now"
               penKey={`answer|${description.organism}|${r.query_id}|${String(r.from_release)}|${String(r.to_release)}|${r.final_database ?? ""}`}
-              label={`The path of ${r.query_id}; the arrow keys go along it. ${pathSummary(model)}`}
+              label={`The path of ${r.query_id}; the arrow keys go along its knots (the other candidates are listed in the decision). ${pathSummary(model)}`}
             />
           ) : (
             <div className="pv-frame--waiting" aria-hidden="true" />
