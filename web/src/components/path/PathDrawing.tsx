@@ -40,6 +40,7 @@ import type { Highlight } from "../../lib/highlight";
 import { useLitKey, litKey } from "../../lib/lit";
 import { stepSentence } from "../../lib/path/steps";
 import type { Band } from "../figure/releases";
+import { Bands } from "../figure/axis";
 import { ruleSpan } from "../figure/gutter";
 import { placeYears } from "../figure/labels";
 import { Pen } from "../figure/Pen";
@@ -51,7 +52,7 @@ import { useYearRow } from "../../lib/useYearRow";
 import { useViewName, type ViewName } from "../../lib/router";
 import type { YearMark } from "../../lib/releaseDates";
 import { Mark } from "./marks";
-import { f } from "../../lib/path/geometry";
+import { f, snap } from "../../lib/path/geometry";
 
 export interface PathStepEvent {
   /** The knot (the same key in every drawing of the answer) and the first step of `journeySteps` it stands for. */
@@ -771,6 +772,42 @@ export function PathRule({ rule: el, width }: { rule: Elastic; width: number }) 
 
 /** The height of a plate's rule with its numbers and its row of years, px. */
 export const PATH_RULE_HEIGHT = 40;
+
+/** The height of a plate of rows' row of assembly names, px. */
+export const PATH_NAMES_HEIGHT = 22;
+
+/** The assemblies' names of a plate of rows, once, over its first row (lib/path/layout.ts, `plateRule`): each at the
+ *  head of its hairline by the one rule of the figures' names (`Bands`, `assemblyNames`), the hairline begun under it
+ *  at the place the rows draw theirs. */
+export function PathNames({ rule: el, bands, width }: { rule: Elastic; bands: readonly Band[]; width: number }) {
+  const dpr = useDevicePixelRatio();
+  const scale = useMemo(() => {
+    // A place between releases (r + 0.5, an assembly's boundary) on the elastic rule, on whole device pixels as the
+    // rows draw it.
+    const x = (v: number) => {
+      const r = Math.floor(v);
+      return snap(el.x(r, v - r), 1, dpr);
+    };
+    return { first: el.first, last: el.last, x0: el.x0, x1: el.x1, x, step: el.pitch, releases: [] as number[] };
+  }, [el, dpr]);
+  const shown = useMemo(
+    () => bands.filter((b) => b.last >= el.first && b.first <= el.last),
+    [bands, el.first, el.last],
+  );
+  if (shown.length < 2) return null;
+  return (
+    <svg
+      className="pd-plate-names"
+      width={width}
+      height={PATH_NAMES_HEIGHT}
+      style={{ display: "block" }}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <Bands bands={[...shown]} scale={scale} top={0} bottom={PATH_NAMES_HEIGHT} labels ranges={false} />
+    </svg>
+  );
+}
 
 /** A drawing's rule: the hairline cut at its folds, a tick a busy release, its numbers, the folds' marks and counts,
  *  the row of years. */

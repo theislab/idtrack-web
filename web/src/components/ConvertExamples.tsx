@@ -22,7 +22,7 @@ import { Plate } from "./figure/Plate";
 import { assemblyBands } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
 import { pathKeyOf } from "./path/key";
-import { PathDrawing, PathRule } from "./path/PathDrawing";
+import { PathDrawing, PathNames, PathRule } from "./path/PathDrawing";
 
 /** The examples a phone shows (the most convoluted first). */
 const PHONE_EXAMPLES = 2;
@@ -117,6 +117,7 @@ export function ConvertExamples({
           request={`GET /api/v1/organisms/${organism}/showcase`}
           rule={rule ? <PathRule rule={rule} width={width} /> : null}
         >
+          {rule ? <PathNames rule={rule} bands={bands} width={width} /> : null}
           <ul className="convert-examples__list" ref={list}>
             {examples.map((e, k) => (
               <li key={`${e.kind}-${e.query.identifier}`} data-example={e.query.identifier}>

@@ -34,7 +34,7 @@ import { lineageOf } from "../../lib/path/lineage";
 import { plateRule } from "../../lib/path/layout";
 import { journeySteps } from "../../lib/path/steps";
 import { nameView, navigate } from "../../lib/router";
-import { PathDrawing, PathRule } from "../path/PathDrawing";
+import { PathDrawing, PathNames, PathRule } from "../path/PathDrawing";
 import { ruleSpan } from "../figure/gutter";
 import { assemblyBands } from "../figure/releases";
 import type { PenControl } from "../figure/usePen";
@@ -209,6 +209,7 @@ export function JourneysFigure({
       }
     >
       {waiting ? <Waiting /> : null}
+      {!waiting && rule ? <PathNames rule={rule} bands={bands} width={width} /> : null}
       {waiting
         ? null
         : sets.map((set, s) => (

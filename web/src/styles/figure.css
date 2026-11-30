@@ -590,8 +590,9 @@
 
 /* A tie's answers in another database: the answer's hue, as the best answer's square. */
 .pd-candidate--tie.fig-hue--external .pd-candidate__end {
-  fill: var(--hue);
-  stroke: var(--hue);
+  color: var(--hue);
+  fill: currentcolor;
+  stroke: currentcolor;
 }
 
 .pd-candidate--strong .pd-candidate__end {
