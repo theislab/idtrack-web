@@ -15,7 +15,7 @@ import { createStrip, flatFrame, pickAt, type Strip } from "./field";
 import { Bands } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { assemblyBands } from "../figure/releases";
-import { STRIP, stripScale } from "../../lib/explore/strip";
+import { noteAbove, STRIP, stripScale } from "../../lib/explore/strip";
 
 export function OrganismStrip({
   description: d,
@@ -153,7 +153,7 @@ export function OrganismStrip({
         {line && layout && picked && id ? (
           <FigureNote
             x={line.at.x}
-            {...(line.at.y > STRIP.HEIGHT / 2 ? { y: line.at.y - 12, above: true } : { y: line.at.y + 12 })}
+            {...(noteAbove(line.at.y) ? { y: line.at.y - 12, above: true } : { y: line.at.y + 12 })}
             width={width}
           >
             <p className="fig-note__title mono">{id}</p>

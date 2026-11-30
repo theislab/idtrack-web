@@ -77,3 +77,12 @@ describe("the History field's assemblies", () => {
     for (const sheet of sheets) expect(sheet).not.toContain("lineage-field__change");
   });
 });
+
+describe("the strip's card", () => {
+  it("never hangs onto the release rule under the strip: above its point wherever it would", async () => {
+    const { noteAbove, NOTE_ROOM, STRIP } = await import("../src/lib/explore/strip");
+    for (let y = 0; y <= STRIP.HEIGHT; y++) if (!noteAbove(y)) expect(y + NOTE_ROOM).toBeLessThanOrEqual(STRIP.HEIGHT);
+    expect(noteAbove(STRIP.HEIGHT * 0.4)).toBe(true);
+    expect(noteAbove(10)).toBe(false);
+  });
+});
