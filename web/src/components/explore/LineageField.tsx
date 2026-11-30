@@ -48,8 +48,7 @@ import {
   fieldCounts,
   LINES_DRAWN,
   placeOf,
-  sampledGaps,
-  sampledWords,
+  fansWords,
   type Field,
   type FieldFrame,
 } from "./field";
@@ -283,8 +282,6 @@ function FieldView({
   const n = layout.releases.length;
   const frame = useMemo(() => (size ? viewFrame(size.width, size.height, view) : null), [size, view]);
   const organism = description.organism;
-  // The gaps whose fans the field does not all draw at this size (field.ts, `sampledGaps`).
-  const sampled = useMemo(() => (frame ? sampledGaps(layout, frame) : []), [layout, frame]);
   // How many of its rows the field draws at this size (field.ts, `fieldCounts`), said in its More.
   const counts = useMemo(() => (frame ? fieldCounts(layout, frame) : null), [layout, frame]);
   // An id searched (or named by the address) that the field does not draw: its family, asked of the API, drawn above.
@@ -299,8 +296,7 @@ function FieldView({
     canvas.className = "lineage-field__canvas";
     canvas.setAttribute("aria-hidden", "true");
     element.prepend(canvas);
-    // The renderer says when its mode or canvas changes (its programs compiled, or WebGL given up); the canvas it draws
-    // on may then be one of its own in this one's place.
+    // The renderer says when its canvas changes; the canvas it draws on may then be one of its own in this one's place.
     let made: Field | null = null;
     const changed = () => {
       if (!made) return;
@@ -472,10 +468,7 @@ function FieldView({
           between two rows is a curve in the lines&apos; ink; one that continues an id on its own row is a tick on the
           boundary; a split or a merge has one knot where its curves meet, on the id they leave or reach. A new version
           is ticked where the rows drawn stand 6 pixels apart or more.
-          {sampled.length
-            ? ` A fan is drawn where its id's row is one drawn: ${sampled.map(sampledWords).join("; ")}.`
-            : ""}{" "}
-          {LINES_DRAWN}
+          {counts && counts.fansDrawn < counts.fans ? ` ${fansWords(counts)}.` : ""} {LINES_DRAWN}
           {counts && counts.every > 1
             ? ` At this size one row in ${groupedInteger(counts.every)} is drawn: ${groupedInteger(counts.drawn)} of the ${groupedInteger(counts.shown)} ids.`
             : ""}{" "}

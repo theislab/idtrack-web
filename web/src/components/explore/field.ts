@@ -189,36 +189,9 @@ export function fieldCounts(layout: LineageLayout, frame: FieldFrame, knot = KNO
   };
 }
 
-/** A gap between two releases whose fans are not all drawn: its releases, its fans and those drawn. */
-export interface SampledGap {
-  from: number;
-  to: number;
-  fans: number;
-  drawn: number;
-}
-
-/** The gaps of a frame whose fans are not all drawn (`fansDrawn`). */
-export function sampledGaps(layout: LineageLayout, frame: FieldFrame, knot = KNOT): SampledGap[] {
-  const key = (f: Fan) => `${String(f.hub)}|${String(f.gap)}|${String(f.out)}`;
-  const shown = new Set(fansDrawn(layout, frame, knot).map(key));
-  const byGap = new Map<number, SampledGap>();
-  for (const fan of fansOf(layout)) {
-    const gap = byGap.get(fan.gap) ?? {
-      from: layout.releases[fan.gap] ?? 0,
-      to: layout.releases[fan.gap + 1] ?? 0,
-      fans: 0,
-      drawn: 0,
-    };
-    gap.fans++;
-    if (shown.has(key(fan))) gap.drawn++;
-    byGap.set(fan.gap, gap);
-  }
-  return [...byGap.values()].filter((g) => g.drawn < g.fans).sort((p, q) => p.from - q.from);
-}
-
-/** The words of a sampled gap: how many fans it holds and how many are drawn. */
-export function sampledWords(gap: SampledGap): string {
-  return `${groupedInteger(gap.drawn)} of ${groupedInteger(gap.fans)} fans at ${String(gap.from)} to ${String(gap.to)} drawn, the largest whose knots stand clear of one another on the rows drawn`;
+/** The words of the fans a frame draws (`FieldCounts`): how many of them, and which, in one sentence. */
+export function fansWords(counts: FieldCounts): string {
+  return `${groupedInteger(counts.fansDrawn)} of the ${groupedInteger(counts.fans)} fans are drawn: at each release gap the largest whose knots stand clear of one another on the rows drawn`;
 }
 
 /** The light theme's inks: the strip of the 404 and the inks of a print. */

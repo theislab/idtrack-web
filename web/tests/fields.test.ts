@@ -22,13 +22,11 @@ import {
   ticksDrawn,
   pickAt,
   placeOf,
-  sampledGaps,
-  sampledWords,
+  fansWords,
   threadEnds,
   type FieldFrame,
 } from "../src/components/explore/field";
 import { DOT_FLOATS, EDGE_FLOATS, idAt, layoutLineages, type LineageLayout } from "../src/lib/explore/lineageLayout";
-import { groupedInteger } from "../src/lib/numbers";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -450,7 +448,6 @@ describe("the lineages' field", () => {
     const tall = flatFrame(0, 800, 0, 1200);
     const low = flatFrame(0, 800, 0, 120);
     expect(fieldCounts(sheaves, tall)).toMatchObject({ fans, fansDrawn: fans });
-    expect(sampledGaps(sheaves, tall)).toEqual([]);
     const counts = fieldCounts(sheaves, low);
     expect(counts.fansDrawn).toBeLessThan(fans);
     expect(counts.fansDrawn).toBeGreaterThan(0);
@@ -461,9 +458,9 @@ describe("the lineages' field", () => {
     // No two knots touch: their discs and rings apart.
     const ys = knots.map((k) => k.y).sort((a, b) => a - b);
     for (let j = 1; j < ys.length; j++) expect((ys[j] ?? 0) - (ys[j - 1] ?? 0)).toBeGreaterThanOrEqual(2 * (2 + 1));
-    expect(sampledGaps(sheaves, low)).toEqual([{ from: 11, to: 12, fans, drawn: counts.fansDrawn }]);
-    expect(sampledWords({ from: 11, to: 12, fans: 2705, drawn: 310 })).toBe(
-      `310 of ${groupedInteger(2705)} fans at 11 to 12 drawn, the largest whose knots stand clear of one another on the rows drawn`,
+    // Said in one sentence with the sums, never once a gap.
+    expect(fansWords(counts)).toBe(
+      `${String(counts.fansDrawn)} of the ${String(fans)} fans are drawn: at each release gap the largest whose knots stand clear of one another on the rows drawn`,
     );
   });
 

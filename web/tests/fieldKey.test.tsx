@@ -35,6 +35,12 @@ describe("the lineage fields' one Key", () => {
     expect(read("pages/OrganismPage.tsx")).not.toContain("STRIP_KEY");
   });
 
+  it("says of the graphs' fields what they do: a band takes no press, its graph's name is the link", () => {
+    const graphs = read("components/explore/GraphsField.tsx");
+    expect(graphs).not.toMatch(/a press opens that graph|Enter opens the graph|on to the next band/);
+    expect(graphs).toContain("a graph&apos;s name opens its page");
+  });
+
   it("names only tokens some stylesheet defines", () => {
     // Defined in a stylesheet, or set by the code on an element (a style's custom property).
     const code = readdirSync(SRC, { recursive: true, encoding: "utf8" })

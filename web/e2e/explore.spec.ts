@@ -971,9 +971,11 @@ test("Organism: the head is the graph's field as a strip on its assemblies, ever
   await expect(page.locator(".page-head .lede")).toHaveText(
     `${graph.releases.length} releases, ${graph.assemblies.length} ${graph.assemblies.length === 1 ? "assembly" : "assemblies"}.`,
   );
-  // The claim is one line from the first paint (it does not wait for the counts, which are in More).
+  // The claim counts what the strip draws of the graph's gene ids, once the lineages have come: never the ids given.
   await expect(page.locator(".organism-figure .plate__claim")).toHaveText(
-    `The ${organismName(data.organism)} graph's gene ids, a line each`,
+    new RegExp(
+      `^[0-9\\s\u2009\u202f]+ of the ${groupedInteger(answer.genes)} gene ids of the ${organismName(data.organism)} graph(, one row in [0-9]+)?$`,
+    ),
   );
   // The way to the graph's stories stands once, directly under the strip's signature line.
   const onward = page.locator(".organism-onward a");
