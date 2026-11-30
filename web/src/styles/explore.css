@@ -1856,3 +1856,11 @@
     stroke: CanvasText;
   }
 }
+
+/* On a phone Explore's first screen is its journeys: the page's lede gives way to the figure's own claim (the first
+   screen's budget of words on a phone). */
+@media (max-width: 640px) {
+  .explore-lede {
+    display: none;
+  }
+}

@@ -14,6 +14,6 @@ export function failureWords(endpoint: string, error: AnyRequestError, plan: Nex
     if (error.status !== null) return `${endpoint}: a gateway answered ${String(error.status)}; ${next}.`;
     return `${endpoint}: no answer; ${next}.`;
   }
-  if (error instanceof TimeoutError) return `${endpoint} did not answer in time; reload the page to ask again.`;
+  if (error instanceof TimeoutError) return `${endpoint} did not answer in time; ${next}.`;
   return `the answer of ${endpoint} is not of the form its document gives; ${next}.`;
 }

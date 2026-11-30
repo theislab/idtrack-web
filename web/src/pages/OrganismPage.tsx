@@ -446,7 +446,9 @@ export function ExploreHead() {
   return (
     <header className="page-head">
       <h1>Stories from Ensembl&apos;s history</h1>
-      <p className="lede">Real identifiers this server answered, and what Ensembl&apos;s history did to them.</p>
+      <p className="lede explore-lede">
+        Real identifiers this server answered, and what Ensembl&apos;s history did to them.
+      </p>
     </header>
   );
 }

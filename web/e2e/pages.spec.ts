@@ -593,10 +593,10 @@ test("Method: the five acts one at a time, the citation in a drawer, the data, t
   const ladder = page.locator("ol.method-criteria > li");
   await expect(ladder).toHaveCount(vocabulary.criteria.length);
   await expect(ladder.locator(".method-criteria__code")).toHaveText(vocabulary.criteria.map((c) => c.code));
-  // The arrow keys move along the acts' thread, choosing each.
-  await acts.focus();
+  // The arrow keys move along the acts' tabs, choosing each.
+  await acts.getByRole("tab", { name: "Rank" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(acts).toHaveAttribute("aria-valuetext", "Act 5 of 5: Answer");
+  await expect(acts.getByRole("tab", { name: "Answer" })).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(/stage=answer/);
   // The citation: a drawer, opened and closed by keyboard, focus back on its opener.
   const version = (await (await page.request.get("/api/v1/version")).json()) as { idtrack_version: string };

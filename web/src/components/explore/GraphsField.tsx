@@ -20,6 +20,7 @@ import { commonName, organismName } from "../../lib/organismNames";
 import { href, nameView, navigate } from "../../lib/router";
 import { useRequest, type RequestState } from "../../lib/useRequest";
 import { failureWords } from "../../lib/hero/failure";
+import { nextAskOf } from "../../lib/useRequest";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { readInks, reducedMotion, watchTheme, watchVisible } from "../figure/canvas";
 import { bandAt, bandLift, bandsPlace, createBands, fieldAt, LINES_DRAWN, type Bands, type FieldPlace } from "./field";
@@ -83,7 +84,7 @@ function BandFailure({ graph, band, answer }: { graph: GraphDescription; band: G
     <p className="gfield__failed" role="status" style={{ top: band.top, height: band.bottom - band.top }}>
       <span>
         The lines of the <em>{organismName(graph.organism)}</em> graph could not be drawn:{" "}
-        {failureWords(endpoint, answer.error)}
+        {failureWords(endpoint, answer.error, nextAskOf(answer.error) ?? { by: "press", label: "Try again" })}
       </span>{" "}
       <Button onClick={answer.retry}>Try again</Button>
     </p>

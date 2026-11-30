@@ -115,6 +115,10 @@ test("Explore: the replay writes the product of the scores so far and ends on th
   await page.goto(`/organisms?organism=${data.organism}`);
   // At rest the replay is one button; started, it steps on with Next.
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // Its claim is one phrase, without a full stop; a fact about the showcase stands in its More.
+  await expect(page.locator(".hero-figure .plate__claim")).toHaveText(
+    "The best path's gene versions over their releases",
+  );
   const play = page.getByRole("button", { name: "Replay the path" });
   await play.scrollIntoViewIfNeeded();
   await play.click();

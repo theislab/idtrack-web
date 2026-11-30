@@ -278,7 +278,7 @@ export function CaseGallery({
         <H id={`${id}-title`}>What can happen</H>
       </div>
       <Plate
-        claim={`${plural(count, "case")} of this graph, each drawn from its answer${
+        claim={`${plural(count, "case")} of this graph${
           total !== null && total > shown.length ? ", one up close below" : ""
         }`}
         request={`GET /api/v1/organisms/${graph.organism}/showcase`}
@@ -304,7 +304,9 @@ export function CaseGallery({
             </span>
           </>
         }
-        summary={`${plural(shown.length, "case")} of Ensembl's history in the ${organismName(graph.organism)} graph, each its answer's path over releases ${String(first)} to ${String(last)}.`}
+        summary={`${plural(count, "case")} of Ensembl's history in the ${organismName(graph.organism)} graph${
+          total !== null && total > shown.length ? ", one of them up close below" : ""
+        }, each its answer's path over releases ${String(first)} to ${String(last)}.`}
       >
         <ol className="cases" ref={sheet}>
           {shown.map((item, i) => {

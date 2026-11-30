@@ -48,7 +48,10 @@ const BACKOFF_SECONDS = [5, 10, 20, 40, 60] as const;
 /** What happens next after a failure: asked again after a wait (`seconds`, counted from the failure), when the
  *  browser's connection returns (it is offline), when the server answers again (its wait is longer than this page
  *  waits by itself), or not by itself (null: the person asks again). */
-export type NextAsk = { by: "wait"; seconds: number } | { by: "connection" } | { by: "server" } | null;
+/** What happens next after a failure: asked again after a wait, when the connection or the server returns, by a press
+ *  of the figure's own button (`press`: the figure offers it), or by a reload (null). */
+export type NextAsk =
+  { by: "wait"; seconds: number } | { by: "connection" } | { by: "server" } | { by: "press"; label: string } | null;
 
 /** The plan of a failure, the `failures`-th in a row of its read (the rule above). */
 export function planOf(error: AnyRequestError, failures: number): NextAsk {
@@ -84,6 +87,7 @@ export function nextAskWords(next: NextAsk): string {
   if (next === null) return "reload the page to ask again";
   if (next.by === "connection") return "it is asked again when the connection returns";
   if (next.by === "server") return "it is asked again when the server answers";
+  if (next.by === "press") return `press ${next.label} to ask again`;
   return `it is asked again in ${String(next.seconds)} s`;
 }
 

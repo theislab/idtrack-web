@@ -36,8 +36,10 @@ import { StepGlyph } from "../figure/glyphs";
 import { useRoving } from "../figure/roving";
 import { useWidth } from "../figure/useWidth";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
+import { ruleSpan } from "../figure/gutter";
 import { ReleaseDate } from "../ReleaseDate";
 
+/** The left gutter of the figure where the plates' one gutter is gone (a phone): its parts' names and scales. */
 const LEFT = 64;
 const RIGHT = 12;
 /** The rows of the assemblies' names above the bands (an organism's page): the names inside, then the names of the
@@ -61,6 +63,7 @@ const GUTTER_LINE = 14;
  *  them (a side drawn to the other's scale, holding few ids) has its words on lines of their own past its far end,
  *  outside the part, so that no word stands on another. */
 function PartLabels({
+  left,
   name,
   y0,
   y1,
@@ -68,6 +71,8 @@ function PartLabels({
   zero = true,
   bottomMax = false,
 }: {
+  /** Where the release rule begins: the scale's values stand right-aligned before it. */
+  left: number;
   name: ReactNode;
   /** The top and the bottom of the part. */
   y0: number;
@@ -88,11 +93,11 @@ function PartLabels({
   const nameY = roomy ? (y0 + y1) / 2 + 4 : away(2);
   return (
     <>
-      <text x={LEFT - 6} y={maxY} textAnchor="end" className="fig-text idh__tick">
+      <text x={left - 6} y={maxY} textAnchor="end" className="fig-text idh__tick">
         {max}
       </text>
       {zero ? (
-        <text x={LEFT - 6} y={bottomMax ? y0 + 8 : y1} textAnchor="end" className="fig-text idh__tick">
+        <text x={left - 6} y={bottomMax ? y0 + 8 : y1} textAnchor="end" className="fig-text idh__tick">
           0
         </text>
       ) : null}
@@ -140,7 +145,13 @@ export function IdHistory({
   const axisReleases = releases ?? description.releases;
   // In compact form the axis is that of Explore's assemblies (4 px in, 8 px from the right), and the scales' values
   // are written beside the row, not in it.
-  const scale = compact ? releaseScale(axisReleases, 4, width - 8) : releaseScale(axisReleases, LEFT, width - RIGHT);
+  // On an organism's page the rule stands where every inner plate's does (`ruleSpan`: the plates' gutter to the
+  // column's edge), the parts' names and scales in the gutter; on a phone, where the gutter is gone, in its own.
+  const span = ruleSpan(width);
+  const left = span.gutter ? span.x0 : LEFT;
+  const scale = compact
+    ? releaseScale(axisReleases, 4, width - 8)
+    : releaseScale(axisReleases, left, span.gutter ? span.x1 : width - RIGHT);
   const bands = assemblyBands(description);
   const placed = marks.filter((m) => m.release !== null);
   // Each mark (a glyph and its number, about 22 px wide) takes the first row where it stands clear of the marks already
@@ -243,14 +254,15 @@ export function IdHistory({
           <g className="idh__genes">
             <line x1={scale.x0} x2={scale.x1} y1={genesTop + genesH} y2={genesTop + genesH} className="idh__base" />
             <path d={line} className="idh__line" />
-            <PartLabels name="genes" y0={genesTop} y1={genesTop + genesH} max={groupedInteger(genesMax)} />
+            <PartLabels left={left} name="genes" y0={genesTop} y1={genesTop + genesH} max={groupedInteger(genesMax)} />
           </g>
         )}
         <line x1={scale.x0} x2={scale.x1} y1={base} y2={base} className="idh__base" />
         {compact ? null : (
           <>
-            <PartLabels name="changed" y0={base - upH} y1={base} max={groupedInteger(upMax)} />
+            <PartLabels left={left} name="changed" y0={base - upH} y1={base} max={groupedInteger(upMax)} />
             <PartLabels
+              left={left}
               name="created"
               y0={base}
               y1={base + downH}
@@ -265,10 +277,10 @@ export function IdHistory({
             <line x1={scale.x0} x2={scale.x1} y1={fanMid} y2={fanMid} className="idh__base idh__base--fan" />
             {compact ? null : (
               <>
-                <text x={LEFT - 6} y={fanMid - fanH + 8} textAnchor="end" className="fig-text idh__tick">
+                <text x={left - 6} y={fanMid - fanH + 8} textAnchor="end" className="fig-text idh__tick">
                   {groupedInteger(fanMax)}
                 </text>
-                <text x={LEFT - 6} y={fanMid + fanH} textAnchor="end" className="fig-text idh__tick">
+                <text x={left - 6} y={fanMid + fanH} textAnchor="end" className="fig-text idh__tick">
                   {groupedInteger(fanMax)}
                 </text>
                 <text x={4} y={fanMid - 6} className="fig-text fig-text--sans idh__axis-name">
@@ -284,7 +296,7 @@ export function IdHistory({
         {compact ? null : (
           <>
             <line x1={scale.x0} x2={scale.x1} y1={keptBase} y2={keptBase} className="idh__base" />
-            <PartLabels name="kept" y0={keptTop} y1={keptBase} max={groupedInteger(keptMax)} />
+            <PartLabels left={left} name="kept" y0={keptTop} y1={keptBase} max={groupedInteger(keptMax)} />
           </>
         )}
         {columns.map((c, i) => {
@@ -406,8 +418,8 @@ export function IdHistory({
           {through(shown).length ? (
             <p className="fig-note__quiet">
               {through(shown).length === 1
-                ? "1 conversion of this server passes through it (listed under the figure)"
-                : `${String(through(shown).length)} conversions of this server pass through it (listed under the figure)`}
+                ? "1 conversion of this server passes through it"
+                : `${String(through(shown).length)} conversions of this server pass through it`}
             </p>
           ) : null}
         </FigureNote>

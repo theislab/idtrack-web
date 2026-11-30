@@ -433,6 +433,7 @@ test("the weakest part is named by what its own lines ask: pig's handoff 66 to 6
   // A cell holds one rate and its dot; the counts and the weakest part are one fold a family, nothing opening inside.
   await expect(page.locator(".bench__cell .bench__hard")).toHaveCount(0);
   // The family's two folds are rows of the column's width, one under the other (never side by side, a tab row's look).
+  await expect(page.locator(".bench__folds").first()).toBeVisible();
   const rows = await page
     .locator(".bench__folds")
     .first()

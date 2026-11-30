@@ -302,6 +302,7 @@ test("Organism: History's Counts, a column is a hint: a short note on pointing, 
   await page.getByRole("radio", { name: "Counts", exact: true }).click();
   const figure = page.getByRole("group", { name: /^Ensembl's id history of the/ });
   const hits = figure.locator(".idh__hit");
+  await expect(hits.first()).toBeAttached();
   const count = await hits.count();
   expect(count).toBeGreaterThan(2);
   // Every column's note is at most 40 words (a hint is small and inert).
@@ -914,6 +915,9 @@ test("The graphs: a band whose lineages fail says so in its place, naming its gr
   await expect(failed).toContainText(`The lines of the ${organismName(failing)} graph could not be drawn`);
   await expect(failed).toContainText(`GET /api/v1/organisms/${failing}/lineages answered 500`);
   await expect(failed.getByRole("button", { name: "Try again" })).toBeVisible();
+  // Its next step is the button beside it, never a reload.
+  await expect(failed).toContainText("internal_error; press Try again to ask again.");
+  await expect(failed).not.toContainText("reload the page");
   // Every other band is drawn: its names carry their ids, the failed one none.
   await expect(page.locator(".gfield__names li[data-ids]")).toHaveCount(graphs.length - 1);
   await expect(page.locator(`.gfield__names li[data-organism="${failing}"]`)).not.toHaveAttribute("data-ids", /./);

@@ -102,22 +102,17 @@ export function JourneyUpClose({
         </div>
       ) : null}
       <Plate
-        claim={
-          <>
-            The best path&apos;s gene versions over their releases
-            {longest !== null && longest <= 1 ? (
-              <>
-                {" "}
-                No answer of this graph&apos;s showcase takes more than {longest === 1 ? "one step" : "a step"} of
-                Ensembl&apos;s history.
-              </>
-            ) : null}
-          </>
-        }
+        claim="The best path's gene versions over their releases"
         request={request}
         legend={pathKeyOf([result], "full", assemblyBands(graph))}
         more={
           <>
+            {longest !== null && longest <= 1 ? (
+              <>
+                No answer of this graph&apos;s showcase takes more than {longest === 1 ? "one step" : "a step"} of
+                Ensembl&apos;s history.{" "}
+              </>
+            ) : null}
             Answered once when the server started; the answer&apos;s explained path, every candidate&apos;s, holds{" "}
             {allStepsText(result)}, of which the best answer&apos;s path takes {journeyStepsText(result)}: its gene
             versions on assemblies {assemblies}, {history.length} steps of Ensembl&apos;s id history (
