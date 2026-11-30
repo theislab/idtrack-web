@@ -11,7 +11,7 @@ import type { LineageLayout } from "../../lib/explore/lineageLayout";
 import { organismName } from "../../lib/organismNames";
 import { useViewName } from "../../lib/router";
 import { readInks, reducedMotion, watchTheme } from "../figure/canvas";
-import { createStrip, flatFrame, pickAt, type Strip } from "./field";
+import { createStrip, flatFrame, lineSampling, pickAt, type Strip } from "./field";
 import { Bands } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { assemblyBands } from "../figure/releases";
@@ -81,7 +81,7 @@ export function OrganismStrip({
     if (!layout) return;
     const current = picked ?? middle(layout);
     if (!current) return;
-    const next = keyMove(layout, current, event.key);
+    const next = keyMove(layout, current, event.key, lineSampling(layout, frame));
     if (next === undefined) return;
     event.preventDefault();
     if (next) setPicked(next);

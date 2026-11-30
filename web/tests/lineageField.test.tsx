@@ -10,7 +10,14 @@ import { layoutLineages, stableName } from "../src/lib/explore/lineageLayout";
 import type * as FieldModule from "../src/components/explore/field";
 import type * as LineageView from "../src/lib/explore/lineageView";
 import { description } from "./fixtures";
-import { familyDrawing, idsStarting, linePath, viewFrame } from "../src/lib/explore/lineageView";
+import {
+  familyDrawing,
+  familyFrame,
+  idsStarting,
+  linePath,
+  releasesInView,
+  viewFrame,
+} from "../src/lib/explore/lineageView";
 
 const linePathOf = (layout: Parameters<typeof linePath>[0], id: number, frame: Parameters<typeof linePath>[2]) =>
   linePath(layout, { id, k: 0 }, frame).d;
@@ -71,7 +78,7 @@ vi.mock("../src/components/explore/field", async (importOriginal) => {
   };
 });
 
-const { familyFrame, LineageField, releasesInView } = await import("../src/components/explore/LineageField");
+const { LineageField } = await import("../src/components/explore/LineageField");
 
 afterEach(cleanup);
 

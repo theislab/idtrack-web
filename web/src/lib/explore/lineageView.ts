@@ -63,10 +63,11 @@ export interface Picked {
   k: number;
 }
 
-/** Where a key moves the pick: ← → along the id's releases (to the next release it is active at), ↑ ↓ to the line
- *  beside it at that release, Home and End to its first and last release; null where it cannot move, undefined for
- *  a key that does not move it. */
-export function keyMove(layout: LineageLayout, current: Picked, key: string): Picked | null | undefined {
+/** Where a key moves the pick: ← → along the id's releases (to the next release it is active at), ↑ ↓ to the next
+ *  line drawn beside it at that release (a row drawn: one in `every`, as the renderer draws them), Home and End to its
+ *  first and last release; null where it cannot move (past the last line drawn: a figure of bands goes on to the
+ *  next band), undefined for a key that does not move it. */
+export function keyMove(layout: LineageLayout, current: Picked, key: string, every = 1): Picked | null | undefined {
   const n = layout.releases.length;
   const active = (k: number) => !Number.isNaN(layout.y[current.id * n + k] ?? Number.NaN);
   if (key === "ArrowRight" || key === "ArrowLeft") {
@@ -76,10 +77,14 @@ export function keyMove(layout: LineageLayout, current: Picked, key: string): Pi
   }
   if (key === "ArrowUp" || key === "ArrowDown") {
     const column = layout.columns[current.k] ?? new Int32Array();
+    const drawn = (id: number) => (layout.rows[id] ?? -1) >= 0 && (layout.rows[id] ?? 0) % every === 0;
     const at = column.indexOf(current.id);
-    const j = at < 0 ? Math.floor(column.length / 2) : at + (key === "ArrowDown" ? 1 : -1);
-    const other = column[Math.max(0, Math.min(column.length - 1, j))];
-    return other === undefined ? null : { id: other, k: current.k };
+    const step = key === "ArrowDown" ? 1 : -1;
+    for (let j = at < 0 ? Math.floor(column.length / 2) : at + step; j >= 0 && j < column.length; j += step) {
+      const other = column[j];
+      if (other !== undefined && drawn(other)) return { id: other, k: current.k };
+    }
+    return null;
   }
   if (key === "Home" || key === "End") {
     const runs = runsOf(layout, current.id);
@@ -169,4 +174,31 @@ export function idsStarting(layout: LineageLayout, typed: string, most = 8): str
     if (out.length >= most) break;
   }
   return out;
+}
+
+/** The frame of a family's band: the field's releases and view across (the same x as the field's), its rows inside
+ *  the band's own box, `FAMILY_PAD` px from its top and its foot, so that no line of the family is cut. */
+export function familyFrame(width: number, height: number, view: readonly [number, number]): FieldFrame {
+  const field = viewFrame(width, height, view);
+  const rows = { top: FAMILY_PAD, bottom: Math.max(FAMILY_PAD, height - FAMILY_PAD) };
+  return { far: { ...field.far, ...rows }, near: { ...field.near, ...rows } };
+}
+
+/** How far a family's rows stand inside its band, px. */
+const FAMILY_PAD = 8;
+
+/** The releases in view on the field (their x inside its width): the words over it and its rule say these. */
+export function releasesInView(layout: LineageLayout, frame: FieldFrame, width: number): number[] {
+  return layout.releases.filter((r) => {
+    const x = fieldX(layout, frame, r);
+    return x >= -0.5 && x <= width + 0.5;
+  });
+}
+
+/** The x of a release on the field as it is viewed (a fraction of a release between two: the graph's releases are
+ *  consecutive). */
+export function fieldX(layout: LineageLayout, frame: FieldFrame, release: number): number {
+  const n = layout.releases.length;
+  const first = layout.releases[0] ?? release;
+  return placeOf(frame, n > 1 ? (release - first) / (n - 1) : 0.5, 0).x;
 }

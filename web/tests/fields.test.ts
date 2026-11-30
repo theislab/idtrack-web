@@ -5,6 +5,7 @@
 // the event hue per fan drawn, ticks of the history hue; the reveal, the held drawing; the bands and strips.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LineagesResponse } from "../src/api/types";
+import { fixture } from "./fixtures";
 import { devicePixels, type Inks } from "../src/components/figure/canvas";
 import {
   bandAt,
@@ -650,5 +651,30 @@ describe("the field on other pages (bands and strips)", () => {
     expect(shown).toEqual([...shown].sort((a, b) => a - b));
     expect(shown.at(-1)).toBe(800);
     strip.destroy();
+  });
+});
+
+describe("the outline of a recorded lineage", () => {
+  it("begins at full spread (the rows in use at the first release are the ids alive) and never holds fewer rows than ids", () => {
+    const families = [
+      ["homo_sapiens", "lineage_of_showcase_merge"],
+      ["homo_sapiens", "lineage_of_split_id"],
+      ["homo_sapiens", "lineage_of_tp53"],
+      ["sus_scrofa", "lineage_of_split_and_merge_back"],
+    ] as const;
+    for (const [organism, name] of families) {
+      const layout = layoutLineages(JSON.parse(fixture(organism, name).raw) as LineagesResponse);
+      const n = layout.releases.length;
+      for (let k = 0; k < n; k++) {
+        const alive: number[] = [];
+        for (let id = 0; id < layout.ids.length; id++)
+          if (!Number.isNaN(layout.y[id * n + k] ?? Number.NaN)) alive.push(layout.rows[id] ?? 0);
+        const extent = alive.length ? Math.max(...alive) - Math.min(...alive) + 1 : 0;
+        // Each id alive holds a row of its own; the rows between are held free by ids retired or not yet made.
+        expect(new Set(alive).size, `${name} at ${String(layout.releases[k])}`).toBe(alive.length);
+        expect(extent, `${name} at ${String(layout.releases[k])}`).toBeGreaterThanOrEqual(alive.length);
+        if (k === 0) expect(extent, `${name}: no cone at the first release`).toBe(alive.length);
+      }
+    }
   });
 });

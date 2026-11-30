@@ -26,6 +26,9 @@ import { api, ApiError } from "../../api/client";
 import { useLineageLayout } from "../../lib/explore/useLineageLayout";
 import {
   familyDrawing,
+  familyFrame,
+  fieldX,
+  releasesInView,
   AXIS_ROOM,
   idsStarting,
   keyMove,
@@ -47,6 +50,7 @@ import {
   fieldAt,
   fieldCounts,
   LINES_DRAWN,
+  lineSampling,
   placeOf,
   fansWords,
   type Field,
@@ -432,7 +436,7 @@ function FieldView({
       event.preventDefault();
       return;
     }
-    const next = keyMove(layout, current, event.key);
+    const next = keyMove(layout, current, event.key, frame ? lineSampling(layout, frame) : 1);
     if (next === undefined) return;
     event.preventDefault();
     if (!next) return;
@@ -702,17 +706,6 @@ function FamilyLit({
   );
 }
 
-/** The frame of a family's band: the field's releases and view across (the same x as the field's), its rows inside
- *  the band's own box, `FAMILY_PAD` px from its top and its foot, so that no line of the family is cut. */
-export function familyFrame(width: number, height: number, view: readonly [number, number]): FieldFrame {
-  const field = viewFrame(width, height, view);
-  const rows = { top: FAMILY_PAD, bottom: Math.max(FAMILY_PAD, height - FAMILY_PAD) };
-  return { far: { ...field.far, ...rows }, near: { ...field.near, ...rows } };
-}
-
-/** How far a family's rows stand inside its band, px. */
-const FAMILY_PAD = 8;
-
 /** A family the field does not draw, on a band of its own above it, on the field's releases and view: its ids' lines,
  *  its edges, the id searched strongest. */
 function FamilyBand({
@@ -805,22 +798,6 @@ function AbsentWords({ name, organism, said }: { name: string; organism: string;
 /** The room of the field's release rule while the field is not yet placed. */
 function FieldRuleRoom() {
   return <div className="lineage-field__rule" style={{ height: 26 + YEAR_ROW }} aria-hidden="true" />;
-}
-
-/** The releases in view on the field (their x inside its width): the words over it and its rule say these. */
-export function releasesInView(layout: LineageLayout, frame: FieldFrame, width: number): number[] {
-  return layout.releases.filter((r) => {
-    const x = fieldX(layout, frame, r);
-    return x >= -0.5 && x <= width + 0.5;
-  });
-}
-
-/** The x of a release on the field as it is viewed (a fraction of a release between two: the graph's releases are
- *  consecutive). */
-function fieldX(layout: LineageLayout, frame: FieldFrame, release: number): number {
-  const n = layout.releases.length;
-  const first = layout.releases[0] ?? release;
-  return placeOf(frame, n > 1 ? (release - first) / (n - 1) : 0.5, 0).x;
 }
 
 /** A release scale of the field's own x (its view, zoomed or not), over [x0, x1], for the figures' rules of names and

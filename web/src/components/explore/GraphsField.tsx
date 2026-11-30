@@ -32,11 +32,13 @@ import {
   fieldCounts,
   flatFrame,
   LINES_DRAWN,
+  lineSampling,
   ticksDrawn,
   type Bands,
   type FieldPlace,
 } from "./field";
 import { fieldKey } from "./fieldKey";
+import { noteAbove } from "../../lib/explore/strip";
 import { ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { Plate } from "../figure/Plate";
@@ -414,7 +416,8 @@ function BandsView({
     if (!current) return;
     const layout = layoutOf(current.band);
     if (!layout) return;
-    const next = keyMove(layout, current, event.key);
+    const bandFrame = frameOf(current.band);
+    const next = keyMove(layout, current, event.key, bandFrame ? lineSampling(layout, bandFrame) : 1);
     if (next === undefined) return;
     event.preventDefault();
     if (next) {
@@ -434,6 +437,8 @@ function BandsView({
   const pickedFrame = picked ? frameOf(picked.band) : undefined;
   const line = picked && pickedLayout && pickedFrame ? linePath(pickedLayout, picked, pickedFrame) : null;
   const words = picked && pickedLayout ? pickWords(pickedLayout, graphs[picked.band], picked) : "";
+  // The card stands clear of the next band: under its point only where it ends inside the point's own band.
+  const pickedBand = picked ? geometry.bands[picked.band] : undefined;
   return (
     <div
       ref={box}
@@ -488,7 +493,8 @@ function BandsView({
             );
           });
         })}
-        {line && focused ? (
+        {line ? (
+          // What is picked, by the pointer or the keyboard, in every mode (with motion or without): its line and ring.
           <g className="gfield__picked" aria-hidden="true">
             <path d={line.d} className="gfield__line" />
             <circle cx={line.at.x} cy={line.at.y} r={4} className="gfield__at" />
@@ -499,7 +505,13 @@ function BandsView({
         {focused ? words : ""}
       </p>
       {picked && line ? (
-        <FigureNote x={line.at.x} y={line.at.y + 12} width={width}>
+        <FigureNote
+          x={line.at.x}
+          {...(noteAbove(line.at.y - (pickedBand?.top ?? 0), (pickedBand?.bottom ?? 0) - (pickedBand?.top ?? 0))
+            ? { y: line.at.y - 12, above: true }
+            : { y: line.at.y + 12 })}
+          width={width}
+        >
           <p className="fig-note__title mono">{pickedLayout?.ids[picked.id]}</p>
           <p>
             <em>{organismName(graphs[picked.band]?.organism ?? "")}</em> · release{" "}

@@ -221,6 +221,20 @@ describe("an organism's lineage field", () => {
     expect(other?.k).toBe(1);
     expect(Number.isNaN(layout.y[(other?.id ?? 0) * 4 + 1] ?? Number.NaN)).toBe(false);
     expect(keyMove(layout, { id: c, k: 1 }, "x")).toBeUndefined();
+    // Up and down go to the next line drawn (a row in `every`), and past the last one to nothing (a figure of bands
+    // then goes on to the next band), never staying on the same id.
+    for (const every of [1, 2])
+      for (let k = 0; k < 4; k++)
+        for (const id of layout.columns[k] ?? [])
+          for (const key of ["ArrowUp", "ArrowDown"]) {
+            const next = keyMove(layout, { id, k }, key, every);
+            if (next === null) continue;
+            expect(next?.id).not.toBe(id);
+            expect((layout.rows[next?.id ?? 0] ?? 0) % every).toBe(0);
+          }
+    const column = [...(layout.columns[1] ?? [])];
+    const lastDrawn = column[column.length - 1];
+    if (lastDrawn !== undefined) expect(keyMove(layout, { id: lastDrawn, k: 1 }, "ArrowDown")).toBeNull();
     // The line of A: active at 10 and 11 only, one stretch of two points.
     const path = linePath(layout, { id: layout.ids.indexOf("A"), k: 0 }, viewFrame(1000, 540, [0, 1]));
     expect(path.d.match(/[ML]/g)).toEqual(["M", "L"]);
