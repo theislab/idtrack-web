@@ -442,8 +442,10 @@ function FieldView({
     if (x < view[0] || x > view[1]) setView((v) => moveView(v, { delta: x < v[0] ? x - v[0] : x - v[1] }));
   };
 
-  const shownFrom = layout.releases[Math.round(view[0] * (n - 1))] ?? 0;
-  const shownTo = layout.releases[Math.round(view[1] * (n - 1))] ?? 0;
+  // The releases in view: the words over the field and the rule under it read them from one function.
+  const inView = frame && size ? releasesInView(layout, frame, size.width) : [];
+  const shownFrom = inView[0] ?? layout.releases[Math.round(view[0] * (n - 1))] ?? 0;
+  const shownTo = inView[inView.length - 1] ?? layout.releases[Math.round(view[1] * (n - 1))] ?? 0;
   const whole = view[0] <= 0 && view[1] >= 1;
   const last = description.releases[description.releases.length - 1];
   return (
@@ -805,6 +807,14 @@ function FieldRuleRoom() {
   return <div className="lineage-field__rule" style={{ height: 26 + YEAR_ROW }} aria-hidden="true" />;
 }
 
+/** The releases in view on the field (their x inside its width): the words over it and its rule say these. */
+export function releasesInView(layout: LineageLayout, frame: FieldFrame, width: number): number[] {
+  return layout.releases.filter((r) => {
+    const x = fieldX(layout, frame, r);
+    return x >= -0.5 && x <= width + 0.5;
+  });
+}
+
 /** The x of a release on the field as it is viewed (a fraction of a release between two: the graph's releases are
  *  consecutive). */
 function fieldX(layout: LineageLayout, frame: FieldFrame, release: number): number {
@@ -867,8 +877,10 @@ function FieldAxis({
  *  of the site, and the row of years under it; it follows the view as the field is zoomed and moved. */
 function FieldRule({ layout, frame, width }: { layout: LineageLayout; frame: FieldFrame; width: number }) {
   const x = (release: number) => fieldX(layout, frame, release);
-  const shown = layout.releases.filter((r) => x(r) >= -0.5 && x(r) <= width + 0.5);
-  const scale = fieldScale(shown, x, x(shown[0] ?? 0), x(shown[shown.length - 1] ?? 0));
+  const shown = releasesInView(layout, frame, width);
+  // The hairline spans the drawing: from its first release (or the field's left edge, zoomed in) to its last.
+  const ends = [layout.releases[0] ?? 0, layout.releases[layout.releases.length - 1] ?? 0];
+  const scale = fieldScale(shown, x, Math.max(0, x(ends[0] ?? 0)), Math.min(width, x(ends[1] ?? 0)));
   const years = useYearRow(shown, width);
   return (
     <svg className="lineage-field__rule" width={width} height={26 + YEAR_ROW} aria-hidden="true">

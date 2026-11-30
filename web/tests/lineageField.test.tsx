@@ -71,7 +71,7 @@ vi.mock("../src/components/explore/field", async (importOriginal) => {
   };
 });
 
-const { familyFrame, LineageField } = await import("../src/components/explore/LineageField");
+const { familyFrame, LineageField, releasesInView } = await import("../src/components/explore/LineageField");
 
 afterEach(cleanup);
 
@@ -190,5 +190,15 @@ describe("a family the field does not draw", () => {
           expect(y, `${String(height)} ${String(id)}`).toBeLessThanOrEqual(height);
         }
       }
+  });
+});
+
+describe("the releases in view", () => {
+  it("are those whose place is inside the field, for its words and its rule alike, zoomed or not", () => {
+    const layout = layoutLineages(lineages);
+    expect(releasesInView(layout, viewFrame(800, 300, [0, 1]), 800)).toEqual([10, 11, 12, 13]);
+    const zoomed = releasesInView(layout, viewFrame(800, 300, [0.5, 1]), 800);
+    expect(zoomed[zoomed.length - 1]).toBe(13);
+    expect(zoomed).not.toContain(10);
   });
 });
