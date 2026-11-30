@@ -641,12 +641,15 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
   const plateHeight = () =>
     page.locator(".journeys-story figure.plate").evaluate((e) => Math.round(e.getBoundingClientRect().height));
   const atRest = await plateHeight();
+  // Each row's place within the plate and its height (a hover may scroll the page: the plate's own top is the origin).
   const rowBoxes = () =>
-    page
-      .locator(".journeys-story .jr-row")
-      .evaluateAll((els) =>
-        els.map((e) => [Math.round(e.getBoundingClientRect().y), Math.round(e.getBoundingClientRect().height)]),
-      );
+    page.locator(".journeys-story figure.plate").evaluate((plate) => {
+      const top = plate.getBoundingClientRect().top;
+      return [...plate.querySelectorAll(".jr-row")].map((e) => {
+        const r = e.getBoundingClientRect();
+        return [Math.round(r.top - top), Math.round(r.height)];
+      });
+    });
   const restRows = await rowBoxes();
   for (let k = 0; k < drawn; k++) {
     await rows.nth(k).hover();
