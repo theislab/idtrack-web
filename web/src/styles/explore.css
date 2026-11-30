@@ -115,7 +115,7 @@
 /* The link's one underline, on the id itself: the name stands out of the anchor's flow at desktop widths (the
    gutter), where an underline set on the anchor never reaches it. */
 .jr-row__id {
-  text-decoration: underline solid var(--line-strong);
+  text-decoration: underline solid var(--ink-3);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
