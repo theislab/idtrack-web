@@ -6,7 +6,7 @@
 // Rates.tsx: each family a track on one logarithmic axis, the five organisms on it, the organism in view in ink, its
 // rate and judged share in the columns; every organism's numbers one press away, the matrix under it), each family
 // drawn whole (Benchmarks.tsx, AccuracyPanel) and the other tools on the same lines (Tools.tsx: first that it is not a
-// ranking, then panel g, then the comparison's limits as IDTrack's documentation states them). Every number is the
+// ranking, then the tools' panel, then the comparison's limits as IDTrack's documentation states them). Every number is the
 // benchmarks' published results' (src/generated/benchmarks.json).
 import {
   BENCHMARKS,
@@ -26,7 +26,7 @@ import { AccuracyPanel } from "./Benchmarks";
 import { Rates } from "./Rates";
 import { ComparisonLimits, NotRanking, ToolsPanel } from "./Tools";
 
-/** The other tools on the same lines: first that it is not a ranking, then panel g, then the comparison's limits. */
+/** The other tools on the same lines: first that it is not a ranking, then the tools' panel, then the comparison's limits. */
 function OtherTools() {
   return (
     <>

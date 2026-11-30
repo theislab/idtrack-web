@@ -1,7 +1,7 @@
 // The other tools asked the same lines (family G of the benchmarks, src/generated/benchmarks.json), the tab "Other
-// tools" of How often it is right: first, in the caution's tone, that it is not a ranking and why; then panel g, one
+// tools" of How often it is right: first, in the caution's tone, that it is not a ranking and why; then the panel, one
 // sentence over every task, and the tasks a to e as five rows that open, each to its claim, its numbers and its table:
-// each tool beside IDTrack on the logarithmic axis of panel f. What is measured is a disagreement with the truth, for
+// each tool beside IDTrack on the logarithmic axis of the families' panel. What is measured is a disagreement with the truth, for
 // IDTrack as for the tools ("disagreement share"), since the family's reading finds many of a tool's disagreements
 // right under another reading; under each tool's name what that reading found truly wrong, and one gesture away its
 // lines and IDTrack's own wrong lines on the same row read the same way; then the comparison's limits, when another
@@ -71,7 +71,7 @@ function Rate({
   );
 }
 
-/** A tool's wrong share beside IDTrack's on the same lines, on the logarithmic axis of panel f. */
+/** A tool's wrong share beside IDTrack's on the same lines, on the logarithmic axis of the families' panel. */
 function ToolStrip({ cell }: { cell: ToolCell }) {
   const tool = toolWrongShare(cell);
   const ours = idtrackWrongShare(cell);
@@ -274,9 +274,8 @@ function ToolsTable({ task }: { task: string }) {
   );
 }
 
-/** Panel g's Key: the marks of its cells. */
+/** The tools' Key: the marks of its cells (what the numbers are is in its More). */
 const PANEL_G_LEGEND: LegendEntry[] = [
-  { key: "rates", text: "The numbers: right / judged, the tool's · IDTrack's, to four decimals" },
   {
     key: "tool",
     swatch: (
@@ -307,10 +306,6 @@ const PANEL_G_LEGEND: LegendEntry[] = [
     ),
     text: "IDTrack with no disagreement (a ring at the left end); where a published 1 only bounds it, the ring stands at that bound",
   },
-  {
-    key: "truly",
-    text: "Under a tool's name: of its disagreements read, the share the family's reading finds truly wrong",
-  },
   { key: "history", swatch: <HistoryKey />, text: "After a task: of the families its lines are drawn from" },
 ];
 
@@ -328,12 +323,18 @@ function TaskBody({ task }: { task: string }) {
 
 export function ToolsPanel() {
   return (
-    <section className="method-panel" aria-label="g, the same lines asked of other tools">
+    <section className="method-panel" aria-label="The same lines asked of other tools">
       <p className="tools__headline">{toolsHeadline()}</p>
       <Plate
-        claim="g The tools' and IDTrack's disagreement shares, on f's axis"
+        claim="The tools' and IDTrack's disagreement shares, on the families' axis"
         request={`idtrack-reproducibility ${BENCHMARKS.commit.slice(0, 7)}: ${BENCHMARKS.tools.table}`}
         legend={PANEL_G_LEGEND}
+        more={
+          <>
+            The numbers: right / judged, the tool&apos;s · IDTrack&apos;s, to four decimals. Under a tool&apos;s name:
+            of its disagreements read, the share the family&apos;s reading finds truly wrong.
+          </>
+        }
         className="tools-plate"
       >
         <ul className="tool-tasks" aria-label="The tasks of the lines">
@@ -350,7 +351,7 @@ export function ToolsPanel() {
   );
 }
 
-/** How panel g is read, then what IDTrack's documentation says of the comparison, in one fold, flat: its limits, when
+/** How the panel is read, then what IDTrack's documentation says of the comparison, in one fold, flat: its limits, when
  *  another tool is the better choice, and where IDTrack was wrong on these lines (the table of causes). */
 export function ComparisonLimits() {
   const c = docs.comparison;

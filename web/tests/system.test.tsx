@@ -80,7 +80,7 @@ describe("a plate", () => {
         </Plate>,
       );
       fireEvent.click(screen.getByRole("button", { name: "Key" }));
-      const legend = screen.getByRole("region", { name: "Key of the figure" });
+      const legend = screen.getByRole("region", { name: /^Key of the figure:/ });
       expect(legend.classList.contains("plate__legend--beside")).toBe(true);
       expect(legend.closest(".hovercard__card")).toBeNull();
     } finally {
@@ -113,7 +113,7 @@ describe("a plate", () => {
     expect(key.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(key);
     expect(key.getAttribute("aria-expanded")).toBe("true");
-    const legend = screen.getByRole("region", { name: "Key of the figure" });
+    const legend = screen.getByRole("region", { name: /^Key of the figure:/ });
     expect(legend.classList.contains("plate__legend--beside")).toBe(false);
     // In the page's flow, after the signature line: never over the drawing.
     expect(legend.previousElementSibling?.tagName).toBe("FIGCAPTION");

@@ -112,8 +112,12 @@
   z-index: 1;
 }
 
+/* The link's one underline, on the id itself: the name stands out of the anchor's flow at desktop widths (the
+   gutter), where an underline set on the anchor never reaches it. */
 .jr-row__id {
-  text-decoration: inherit;
+  text-decoration: underline solid var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .jr-row > svg {
@@ -150,7 +154,17 @@
 
 .jr-row__link:focus-visible::after {
   outline: var(--focus-width) solid var(--focus-color);
-  outline-offset: 2px;
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+/* At a desktop's width the name stands in the gutter, out of the link's flow: the link takes its row's box itself, so
+   that it has the size it is pressed and pointed at by, and its focus ring rings the row from inside. */
+@media (min-width: 641px) {
+  .jr-row__link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
 }
 
 /* On a phone the gutter is gone: a row's name stands over its drawing. */
@@ -744,12 +758,6 @@
 .idh__mark-number {
   font-size: var(--text-2xs);
   fill: var(--ink-2);
-}
-
-.idh__note-cases ul {
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
 }
 
 /* The rows of Explore's history share one axis, drawn once under them at the rows' own left edge. */

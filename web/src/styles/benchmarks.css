@@ -501,16 +501,11 @@
   padding-bottom: var(--space-4);
 }
 
-/* Under each family, two folds side by side: its counts and weakest parts, and its truth; each opens across the row. */
+/* Under each family, two folds stacked as rows of the column's width (a fold's row, never the look of a tab row): its
+   counts and weakest parts, then its truth. */
 .bench__folds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-6);
+  display: grid;
   font-size: var(--text-sm);
-}
-
-.bench__fold.expandable--open {
-  flex-basis: 100%;
 }
 
 .bench__counts-grid {

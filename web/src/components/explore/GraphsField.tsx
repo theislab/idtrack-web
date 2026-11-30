@@ -4,9 +4,9 @@
 // whose releases begin later begins further right; each change of a graph's serving assembly a dashed hairline in its
 // band with the assembly's name over it. One WebGL2 context draws every band (the still on a 2D canvas without a GPU
 // and under reduced motion); the bands reveal together along time once and then hold still. The pointer brightens a
-// line's family and names its id; a press on a band opens that graph's page. An SVG over the canvas holds the
-// keyboard's focus: ← → along a line's releases, ↑ ↓ to the lines beside it (and on into the next band), Enter opens
-// the band's graph. The figure is one plate under the release rule shared by all the bands.
+// line's family and names its id; a press on a mark does nothing more (each band's name is the link to its graph's
+// page). An SVG over the canvas holds the keyboard's focus: ← → along a line's releases, ↑ ↓ to the lines beside it
+// (and on into the next band). The figure is one plate under the release rule shared by all the bands.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { GraphDescription } from "../../api/types";
 import { graphsGeometry, type GraphBand } from "../../lib/explore/graphsField";
@@ -177,8 +177,8 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
           Each band is one graph&apos;s lineages as this server holds them ready (its first {groupedInteger(BAND_LIMIT)}{" "}
           gene ids, whole families), each id a line at its own row from its first release, seen square on. {LINES_DRAWN}{" "}
           Every band stands on the one axis of releases under it, from its graph&apos;s first release to its last. Point
-          at a line for its id, its releases and its family; a press opens that graph&apos;s page. Focus the figure: ← →
-          along a line, ↑ ↓ to the lines beside it and on to the next band, Enter opens the graph.
+          at a line for its id, its releases and its family; each band&apos;s name is the link to its graph&apos;s page.
+          Focus the figure: ← → along a line, ↑ ↓ to the lines beside it and on to the next band.
         </>
       }
       rule={

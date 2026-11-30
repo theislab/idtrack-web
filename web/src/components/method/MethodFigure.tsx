@@ -1,8 +1,8 @@
 // How IDTrack answers, as a play in five acts on one real answer of this server: one plate on which the answer the
 // stated rule chooses from the showcase of the graph in view (lib/method/play.ts) is drawn by the site's one path
 // drawing (StagePlate.tsx) and played act by act, Read, Walk, Bridge, Rank, Answer, each act a place of the pen along
-// the walk and a step lit (lib/method/stageActs.ts); under it the acts as five knots on one thread with the site's one replay control
-// (Play, then Pause, Previous and Next); under that the act's title, its one claim and one exact line of what happened
+// the walk and a step lit (lib/method/stageActs.ts); under it the acts as a row of tabs with the site's one replay
+// control (Play, then Pause and Continue: a tab chosen during a play shows that act paused); under that the act's title, its one claim and one exact line of what happened
 // in this answer; then, one press away, the act up close (its figure: the read ladder, the walk's steps and scores,
 // the bridges considered, the criteria, the fan into the database asked), how it works and
 // its terms, every word of meaning IDTrack's: the api's vocabulary (`GET /api/v1/vocabulary`, IDTrack's own tables)
@@ -289,12 +289,11 @@ function usePlay(act: Stage, choose: (act: Stage) => void, stage: PlayDrawing, k
       choose("read");
       setState({ ...REST, playing: true, pending: "read" });
     },
-    // A step shows the act chosen, paused at its place: Continue draws it and plays on from it.
-    step: (delta: number) => {
+    // An act chosen during a play (its tab) shows it, paused at its place: Continue draws it and plays on from it.
+    to: (next: Stage) => {
       forget();
       paused.current = true;
       begun.current = null;
-      const next = ACTS[Math.max(0, Math.min(ACTS.length - 1, ACTS.indexOf(act) + delta))] ?? act;
       const { pen, perAct } = own.current;
       if (perAct) pen?.finish();
       else pen?.seek(target(next));
@@ -488,8 +487,6 @@ function Transport({
             play.rest();
             onStep(ACTS[at === ACTS.length - 1 ? 0 : at + 1] ?? act);
           }}
-          onBack={() => undefined}
-          onForward={() => undefined}
           readout={readout}
         />
       ) : (
@@ -500,14 +497,7 @@ function Transport({
           total={ACTS.length - 1}
           running={state.playing && !state.paused}
           onPlay={play.play}
-          onBack={() => {
-            play.step(-1);
-          }}
-          onForward={() => {
-            play.step(1);
-          }}
           readout={readout}
-          unit="act"
         />
       )}
       {state.ended && (drawn.played?.all.length ?? 0) > 1 ? (
@@ -566,6 +556,10 @@ export function MethodStages() {
         act={act}
         panelId={panelId}
         onChoose={(a) => {
+          if (play.state.playing) {
+            play.to(a);
+            return;
+          }
           play.rest();
           choose(a);
         }}

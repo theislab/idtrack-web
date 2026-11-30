@@ -1,10 +1,10 @@
 // The evidence of how often the method agrees with its truth, as the benchmark repository publishes it
-// (src/generated/benchmarks.json, made from idtrack-reproducibility's files at one commit): panel f, each family's rate
+// (src/generated/benchmarks.json, made from idtrack-reproducibility's files at one commit): the families' panel, each family's rate
 // of right answers per organism on the code of the release, one rate and its dot a cell; under each family two folds,
 // side by side: its counts (the interval per line, the wrong and undetermined lines, the other judge's rate, its
 // surely weakest part and its five surely weakest parts, with the interval clustered by the unit that made the lines)
 // and what it is judged against. Nothing that a fold reveals opens further. The other tools on the same lines are
-// panel g (Tools.tsx). Every number is the generated file's, which is the repository's; nothing is rounded here but in
+// the tools' panel (Tools.tsx). Every number is the generated file's, which is the repository's; nothing is rounded here but in
 // a drawing's place and in an interval computed from the counts where the published one has no width (said so), and a
 // rate the source rounded to 1 while some answer is wrong is never written as 1.
 import {
@@ -47,14 +47,11 @@ import "../../styles/benchmarks.css";
 const TREE = BENCHMARKS.tree;
 const ANSWERS = TREE.answers;
 
-/** A figure panel's head, as in a paper's figure: its letter and its title together at the left, the link to its
- *  source at the right (under the title where there is no room). */
-export function PanelHead({ letter, id, title, href }: { letter: string; id: string; title: string; href?: string }) {
+/** A figure panel's head: its title at the left (no letter: each view of How often it is right holds one figure), the
+ *  link to its source at the right (under the title where there is no room). */
+function PanelHead({ id, title, href }: { id: string; title: string; href?: string }) {
   return (
     <div className="bench-panel__head">
-      <span className="panel-letter" aria-hidden="true">
-        {letter}
-      </span>
       <h3 id={id}>{title}</h3>
       {href ? (
         <a className="bench-panel__docs" href={href}>
@@ -430,13 +427,12 @@ function JudgeLabel({ judge, read }: { judge: string; read: boolean }) {
   );
 }
 
-/** Panel f's Key: the marks of its cells. */
+/** The families' Key: the marks of its cells (what the numbers are is in its More). */
 const PANEL_F_LEGEND: LegendEntry[] = [
-  { key: "rate", text: "The number: right / judged, as published" },
   {
     key: "dot",
     swatch: <WrongMark share={1e-3} interval={[4e-4, 2.5e-3]} className="wrong-mark--legend" />,
-    text: "The wrong share of the answers judged (wrong / judged), its 95 % interval as a whisker, on a logarithmic axis from one in a million (left) to all (right), a line at every decade",
+    text: "The wrong share of the answers judged, its 95 % interval as a whisker",
   },
   {
     key: "none",
@@ -456,7 +452,6 @@ export function AccuracyPanel() {
   return (
     <section className="method-panel" aria-labelledby="method-evidence">
       <PanelHead
-        letter="f"
         id="method-evidence"
         title="How often IDTrack agrees with Ensembl's records"
         href={BENCHMARKS.repository}
@@ -488,12 +483,12 @@ export function AccuracyPanel() {
         legend={PANEL_F_LEGEND}
         more={
           <>
-            The number is the rate of right answers among those judged right or wrong (linked by the family&apos;s name
-            to its document), with its Wilson 95 % interval; the dot is the other share, wrong / judged, on a
-            logarithmic axis with a line at every decade, its whisker the same interval from the counts; its counts are
-            in the family&apos;s fold. Undetermined answers (where the truth cannot decide) are apart and never counted.
-            The interval is per line: one identifier gives many lines, which are not independent (in the methods&apos;
-            words, &ldquo;
+            The number is the rate of right answers among those judged right or wrong, as published (linked by the
+            family&apos;s name to its document), with its Wilson 95 % interval; the dot is the other share, wrong /
+            judged, on a logarithmic axis from one in a million (left) to all (right) with a line at every decade, its
+            whisker the same interval from the counts; its counts are in the family&apos;s fold. Undetermined answers
+            (where the truth cannot decide) are apart and never counted. The interval is per line: one identifier gives
+            many lines, which are not independent (in the methods&apos; words, &ldquo;
             <Prose text={intervals.wilson} />
             &rdquo;), and a line scored under two views counts twice. In the fold, the family&apos;s surely weakest part
             (the lowest upper end of its interval), named by what its own lines ask, with the interval of the cluster
@@ -563,7 +558,7 @@ export function AccuracyPanel() {
                   <tr className="bench__strata">
                     <td colSpan={BENCHMARK_ORGANISMS.length + 1}>
                       <div className="bench__folds">
-                        <Expandable summary="Counts and the weakest parts" className="bench__fold">
+                        <Expandable summary="Counts and the weakest parts">
                           <div className="bench__counts-grid">
                             {BENCHMARK_ORGANISMS.map((o) => (
                               <Counts key={o} family={family} organism={o} />
@@ -571,7 +566,7 @@ export function AccuracyPanel() {
                           </div>
                           <Strata family={family} />
                         </Expandable>
-                        <Expandable summary="Its truth" className="bench__fold">
+                        <Expandable summary="Its truth">
                           <Truth family={family} />
                         </Expandable>
                       </div>

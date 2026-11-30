@@ -143,10 +143,9 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
       const plate = page.locator("figure.play");
       if (!(await drawsAnAnswer(page))) continue;
       // The act named by the address is the act in hand, finished: no animation runs, nothing of the pen shows.
-      await expect(page.getByRole("slider", { name: "The act of the play" })).toHaveAttribute(
-        "aria-valuetext",
-        new RegExp(`${act}$`, "i"),
-      );
+      await expect(
+        page.getByRole("tablist", { name: "The acts of the play" }).getByRole("tab", { selected: true }),
+      ).toHaveAttribute("data-act", act);
       expect((await plateAnimations(page)).count, `${graph.organism} ${act}: nothing plays on arrival`).toBe(0);
       await expect(page.locator("svg.pd--full")).not.toHaveAttribute("data-pen-state", /./);
       // The act's step is ringed (where it names one), and at Rank the runner-up is drawn strong.
@@ -192,8 +191,10 @@ test("Continue after a step draws the act chosen and plays on; a hidden tab paus
   await transport.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page).toHaveURL(/stage=walk/, { timeout: 10_000 });
   await transport.getByRole("button", { name: "Pause" }).click();
-  await transport.getByRole("button", { name: "Previous act" }).click();
+  // The acts are tabs: one chosen during a play shows that act, paused; Continue plays on from it.
+  await page.getByRole("tablist", { name: "The acts of the play" }).getByRole("tab", { name: "Read" }).click();
   await expect(page).not.toHaveURL(/stage=/);
+  await expect(transport.getByRole("button", { name: /^(Previous|Next)/ })).toHaveCount(0);
   await transport.getByRole("button", { name: "Continue" }).click();
   // Read is drawn again by the pen, then the play goes on.
   await expect.poll(async () => (await plateAnimations(page)).count, { timeout: 5000 }).toBeGreaterThan(0);
@@ -295,12 +296,15 @@ test("the plate is one tab stop whose arrow keys move along what is drawn; the f
     await page.keyboard.press("Escape");
     await expect(page.getByRole("tooltip")).toHaveCount(0);
   }
-  // The acts' thread is one control over five knots; the act in hand's three rows are closed.
-  const thread = page.getByRole("slider", { name: "The act of the play" });
-  await expect(thread.locator(".acts__knot")).toHaveCount(5);
-  await thread.focus();
+  // The acts are one row of tabs in the tab row's look; the arrow keys, Home and End choose; the act in hand's three
+  // rows are closed.
+  const acts = page.getByRole("tablist", { name: "The acts of the play" });
+  await expect(acts.getByRole("tab")).toHaveCount(5);
+  await expect(acts).toHaveClass(/tabs__list/);
+  await acts.getByRole("tab", { selected: true }).focus();
   await page.keyboard.press("Home");
-  await expect(thread).toHaveAttribute("aria-valuetext", "Act 1 of 5: Read");
+  await expect(acts.getByRole("tab", { selected: true })).toHaveText("Read");
+  await expect(acts.getByRole("tab", { name: "Read" })).toBeFocused();
   for (const row of ["This act up close", "How it works", "Its terms"])
     await expect(page.getByRole("button", { name: row })).toHaveAttribute("aria-expanded", "false");
   // The first screen at arrival: the page's own words within the budget of its size.
@@ -428,6 +432,16 @@ test("the weakest part is named by what its own lines ask: pig's handoff 66 to 6
   await page.goto("/method?accuracy=family");
   // A cell holds one rate and its dot; the counts and the weakest part are one fold a family, nothing opening inside.
   await expect(page.locator(".bench__cell .bench__hard")).toHaveCount(0);
+  // The family's two folds are rows of the column's width, one under the other (never side by side, a tab row's look).
+  const rows = await page
+    .locator(".bench__folds")
+    .first()
+    .locator(":scope > .expandable")
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.width, r.top]));
+  expect(rows).toHaveLength(2);
+  expect(rows[0]?.[0]).toBe(rows[1]?.[0]);
+  expect(rows[0]?.[1]).toBe(rows[1]?.[1]);
+  expect(rows[1]?.[2] ?? 0).toBeGreaterThan(rows[0]?.[2] ?? 0);
   await page.getByRole("button", { name: "Counts and the weakest parts" }).first().click();
   const fold = page.getByRole("region", { name: "Counts and the weakest parts" }).first();
   await expect(fold.locator(".expandable__summary, summary")).toHaveCount(0);
@@ -436,13 +450,18 @@ test("the weakest part is named by what its own lines ask: pig's handoff 66 to 6
   );
 });
 
-test("other tools: the caution first, then panel g; the comparison's limits as IDTrack's documentation states them", async ({
+test("other tools: the caution first, then the tools' panel; the comparison's limits as IDTrack's documentation states them", async ({
   page,
 }) => {
   await page.goto("/method?accuracy=tools");
   const caution = page.getByRole("note").filter({ hasText: "Not a ranking of the tools." });
-  const panel = page.getByRole("region", { name: "g, the same lines asked of other tools" });
+  const panel = page.getByRole("region", { name: "The same lines asked of other tools" });
   await expect(caution).toBeVisible();
+  // No letters: each view holds one figure, and the claim names the axis it shares in words.
+  await expect(page.locator("#accuracy .panel-letter")).toHaveCount(0);
+  await expect(panel.locator(".plate__claim")).toHaveText(
+    "The tools' and IDTrack's disagreement shares, on the families' axis",
+  );
   const [a, b] = await Promise.all([caution.boundingBox(), panel.boundingBox()]);
   expect((a?.y ?? 0) < (b?.y ?? 0)).toBe(true);
   // How g is read and the comparison's limits as IDTrack's documentation states them: one fold, flat inside.
@@ -479,4 +498,30 @@ test("each act's rows: up close its own figure, the bridges considered led by th
     await expect(page.locator(".method-glossary")).toHaveCount(1);
   }
   await expectAccessible(page);
+});
+
+test("the three Keys of How often it is right name marks only: every entry its mark beside its words", async ({
+  page,
+}) => {
+  for (const view of ["/method#accuracy", "/method?accuracy=family#accuracy", "/method?accuracy=tools#accuracy"]) {
+    await page.goto(view);
+    const plate = page.locator("#accuracy figure.plate").first();
+    await plate.scrollIntoViewIfNeeded();
+    const key = plate.getByRole("button", { name: "Key" });
+    if ((await key.getAttribute("aria-expanded")) !== "true") await key.click();
+    const entries = plate.locator(".plate__legend .fig-legend > li");
+    expect(await entries.count(), view).toBeGreaterThan(1);
+    // Each entry begins with its mark: a swatch drawn (an svg or a shape of the figure), never a sentence alone.
+    const bare = await entries.evaluateAll(
+      (lis) =>
+        lis.filter(
+          (li) =>
+            !li.firstElementChild ||
+            (li.firstElementChild.tagName === "SPAN" &&
+              !li.firstElementChild.querySelector("*") &&
+              (li.firstElementChild.textContent ?? "").trim().length > 0),
+        ).length,
+    );
+    expect(bare, view).toBe(0);
+  }
 });

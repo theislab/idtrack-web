@@ -1277,9 +1277,11 @@ function assemble(lineage: Lineage, frame: Frame): PathLayout {
  *  release's row (the path has come from the upper left, so that place is free); where the ids do not fit beside the
  *  lanes, the lanes are numbered and the ids listed under the drawing. The candidates are counted under it. */
 export function layoutDown(lineage: Lineage, options: LayoutOptions): PathLayout {
-  // The drawing begins at its highest mark, label or loose end, 4 px under its top: no room is kept above it.
+  // The drawing begins at its highest mark, label, loose end or the start of its rule, 4 px under its top: no room is
+  // kept above it, and nothing of it (the rule's hairline included) stands above its top.
   const highest = (l: PathLayout) =>
     Math.min(
+      ...(l.down?.parts.map((p) => p[0]) ?? []),
       ...l.labels.map((x) => x.box.y0),
       ...l.knots.map((k) => k.box.y0),
       ...l.loose.flatMap((x) => x.points.map((p) => p[1])),

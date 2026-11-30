@@ -96,7 +96,8 @@ test("Explore: the cases are a specimen sheet: one sketch a card on one baseline
   const plate = page.locator(".home-cases figure.plate");
   await expect(plate.locator(".plate__request")).toHaveText(`GET /api/v1/organisms/${data.organism}/showcase`);
   await plate.getByRole("button", { name: "Key" }).click();
-  const key = page.getByRole("region", { name: "Key of the figure" });
+  // Each open Key a region named by its figure's claim (Keys opened stay open for the visit: the names stay unique).
+  const key = plate.getByRole("region", { name: /^Key of the figure: / });
   await expect(key.locator(".fig-legend li")).not.toHaveCount(0);
   expect(await key.locator(".fig-legend li").count()).toBe(await key.locator(".fig-legend li svg").count());
   await page.keyboard.press("Escape");

@@ -199,28 +199,10 @@ function FloorArrow() {
 
 const TREE = BENCHMARKS.tree;
 
-/** The plate's key: its marks, what the whisker leaves out, by which judge each family with two is read, and the two
- *  ends of the section's lede with their families and organisms. */
+/** The plate's Key: its marks, each as the table draws it. */
 function RatesKey() {
-  const range = rateRange();
-  const { version } = useOrganisms();
-  const server = version?.idtrack_version ?? "";
-  const same = server ? sameAnswersAs(server) : null;
-  const at = (x: NonNullable<typeof range>["low"]) =>
-    `${x.family.title.split(",")[0] ?? x.family.title}, ${organismWord(x.organism)}`;
-  const judgedBy = BENCHMARKS.families.flatMap((f) => {
-    const [first, ...others] = familyRows(f);
-    return first?.judge && others.length
-      ? [`${f.title.split(",")[0] ?? f.title} ${judgeWords(first.judge).split(":")[0] ?? ""}`]
-      : [];
-  });
   return (
     <ul className="fig-legend" aria-label="The marks of the rates">
-      <li>
-        Right of judged: the right answers of the lines judged, as published. Judged: the share of the lines the truth
-        could decide; the lines it cannot (undetermined) are not counted. Wrong share: the wrong answers of the lines
-        judged, on one logarithmic axis with a line at every decade
-      </li>
       <li>
         <span className="rates__swatch" aria-hidden="true">
           <span className="rates__dot rates__dot--own" />
@@ -245,34 +227,52 @@ function RatesKey() {
         </span>
         A wrong share below 10⁻⁶, its value in its note
       </li>
-      <li>
-        The whisker: Wilson&apos;s 95 % interval, which{" "}
-        {BENCHMARKS.intervals.wilson.replace(/^It /, "").replace(/\.$/, "")};{" "}
-        {BENCHMARKS.intervals.cluster.split(":")[0]} it understates the uncertainty, and the repository gives the
-        cluster bootstrap per stratum
-      </li>
-      {judgedBy.length ? <li>{judgedBy.join("; ")}: the judge its document says to read</li> : null}
+    </ul>
+  );
+}
+
+/** The plate's More: what its numbers are, what the whisker leaves out, by which judge each family with two is read,
+ *  the release measured and the two ends of the section's lede with their families and organisms. */
+function RatesMore() {
+  const range = rateRange();
+  const { version } = useOrganisms();
+  const server = version?.idtrack_version ?? "";
+  const same = server ? sameAnswersAs(server) : null;
+  const at = (x: NonNullable<typeof range>["low"]) =>
+    `${x.family.title.split(",")[0] ?? x.family.title}, ${organismWord(x.organism)}`;
+  const judgedBy = BENCHMARKS.families.flatMap((f) => {
+    const [first, ...others] = familyRows(f);
+    return first?.judge && others.length
+      ? [`${f.title.split(",")[0] ?? f.title} ${judgeWords(first.judge).split(":")[0] ?? ""}`]
+      : [];
+  });
+  return (
+    <>
+      Right of judged: the right answers of the lines judged, as published. Judged: the share of the lines the truth
+      could decide; the lines it cannot (undetermined) are not counted. Wrong share: the wrong answers of the lines
+      judged, on one logarithmic axis with a line at every decade. The whisker: Wilson&apos;s 95 % interval, which{" "}
+      {BENCHMARKS.intervals.wilson.replace(/^It /, "").replace(/\.$/, "")}; {BENCHMARKS.intervals.cluster.split(":")[0]}{" "}
+      it understates the uncertainty, and the repository gives the cluster bootstrap per stratum.
+      {judgedBy.length ? ` ${judgedBy.join("; ")}: the judge its document says to read.` : ""}
       {same ? (
-        <li>
-          <span>
-            Measured on IDTrack {TREE.answers.release}; this server&apos;s {server} gives the same answers, as{" "}
-            <a href={same.source}>
-              IDTrack&apos;s changes page<span aria-hidden="true">&nbsp;↗</span>
-            </a>{" "}
-            records
-          </span>
-        </li>
+        <>
+          {" "}
+          Measured on IDTrack {TREE.answers.release}; this server&apos;s {server} gives the same answers, as{" "}
+          <a href={same.source}>
+            IDTrack&apos;s changes page<span aria-hidden="true">&nbsp;↗</span>
+          </a>{" "}
+          records.
+        </>
       ) : null}
       {range ? (
-        <li>
-          <span>
-            The lede&apos;s ends: <span className="mono">{rateText(range.low.row.rate, range.low.row).text}</span>{" "}
-            {at(range.low)}; <span className="mono">{rateText(range.high.row.rate, range.high.row).text}</span>{" "}
-            {at(range.high)}
-          </span>
-        </li>
+        <>
+          {" "}
+          The lede&apos;s ends: <span className="mono">{rateText(range.low.row.rate, range.low.row).text}</span>{" "}
+          {at(range.low)}; <span className="mono">{rateText(range.high.row.rate, range.high.row).text}</span>{" "}
+          {at(range.high)}.
+        </>
       ) : null}
-    </ul>
+    </>
   );
 }
 
@@ -310,6 +310,7 @@ export function Rates() {
         claim={`Each family's wrong share in the organisms measured, the ${word} in ink${apart}`}
         request={`idtrack-reproducibility ${BENCHMARKS.commit.slice(0, 7)}: results/index.tsv, tree ${TREE.name} · IDTrack ${TREE.answers.release}`}
         keyExtra={<RatesKey />}
+        more={<RatesMore />}
         summary={`Each family's wrong share of the lines judged, on one logarithmic axis, in the ${String(order.length)} organisms the benchmarks asked; the ${word}'s (${organismName(inView)}) rate and judged share in the columns.`}
         className={`rates${seen ? " rates--shown" : ""}`}
       >

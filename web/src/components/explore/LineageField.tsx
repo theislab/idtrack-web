@@ -270,7 +270,14 @@ function FieldView({
   );
   const [query, setQuery] = useState(asked ?? "");
   const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
-  const [focused, setFocused] = useState(false);
+  // Escape lets go of the line lifted (a pointer has no other way to drop it).
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape" && store.get()) setPicked(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [store, setPicked]);
   const [mode, setMode] = useState<string | null>(null);
   const n = layout.releases.length;
   const frame = useMemo(() => (size ? viewFrame(size.width, size.height, view) : null), [size, view]);
@@ -397,11 +404,14 @@ function FieldView({
   };
 
   // Pointing at a line (or a touch) lifts it and reads it in the readout over the field, whose link converts it; the
-  // field takes no press, and the View menu moves the view.
+  // field takes no press, and the View menu moves the view. The line last pointed at stays lifted when the pointer
+  // crosses the paper between lines or leaves the field, so the readout's link can be reached and pressed; another
+  // line pointed at or Escape replaces it.
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "touch") return;
     const p = local(event);
-    setPicked(pick(p.x, p.y));
+    const found = pick(p.x, p.y);
+    if (found) setPicked(found);
   };
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "touch") return;
@@ -596,9 +606,6 @@ function FieldView({
         data-mode={mode ?? undefined}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== "touch" && !focused) setPicked(null);
-        }}
       >
         {frame && size ? <FieldAxis layout={layout} bands={bands} frame={frame} width={size.width} /> : null}
         <svg
@@ -610,11 +617,7 @@ function FieldView({
           tabIndex={0}
           onKeyDown={onKeyDown}
           onFocus={() => {
-            setFocused(true);
             if (!store.get()) setPicked(firstPick());
-          }}
-          onBlur={() => {
-            setFocused(false);
           }}
         >
           {frame && size ? <PickedMarks store={store} layout={layout} frame={frame} width={size.width} /> : null}

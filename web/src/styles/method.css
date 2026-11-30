@@ -73,7 +73,7 @@
   color: var(--ink-3);
 }
 
-/* Under the plate, on the grid: the acts' thread across columns 1 to 4 and the transport beside it in one row (columns
+/* Under the plate, on the grid: the acts' tabs across columns 1 to 4 and the transport beside it in one row (columns
    5 and 6), the act's text from column 7 (x 732 at 1440). */
 .play__under {
   display: grid;
@@ -146,78 +146,11 @@
   color: var(--ink-2);
 }
 
-/* The five acts as five knots on one thread: the act in hand filled, those played in ink, those ahead in the context's
-   ink; the thread to a knot in ink once that knot is played. */
-.acts {
-  display: flex;
-  align-items: flex-start;
-}
-
-.acts__knot {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  min-width: 76px;
-  min-height: 44px;
-  padding: 6px 0 0;
-  font-size: var(--text-sm);
-  color: var(--ink-3);
-  cursor: pointer;
-}
-
-.acts__thread {
-  position: absolute;
-  top: 12px;
-  right: 50%;
-  width: 100%;
-  border-top: var(--thread-1) solid var(--thread-context);
-}
-
-.acts__knot:first-child .acts__thread {
-  display: none;
-}
-
-.acts__knot--played .acts__thread,
-.acts__knot--now .acts__thread {
-  border-top-color: var(--ink-1);
-}
-
-.acts__mark {
-  position: relative;
-  width: 12px;
-  height: 12px;
-  border: var(--thread-2) solid var(--thread-context);
-  border-radius: 50%;
-  background: var(--paper);
-}
-
-.acts__knot--played .acts__mark {
-  border-color: var(--ink-1);
-}
-
-.acts__knot--now .acts__mark {
-  border-color: var(--ink-1);
-  background: var(--ink-1);
-}
-
-.acts__knot--played,
-.acts__knot--now {
-  color: var(--ink-1);
-}
-
-.acts__knot--now .acts__name {
-  font-weight: var(--weight-medium);
-}
-
-.acts:focus-visible {
-  outline: var(--focus-width) solid var(--focus-color);
-  outline-offset: var(--focus-offset);
-}
-
-@media (hover: hover) {
-  .acts__knot:hover .acts__mark {
-    border-color: var(--ink-1);
+/* The five acts: one row of tabs in the tab row's look (Tabs's `tabs__list`, `tabs__tab`, `tabs__bar`). On a narrow
+   phone the acts stand closer, so the five fit the column. */
+@media (max-width: 400px) {
+  .acts .tabs__list {
+    gap: var(--space-3);
   }
 }
 
@@ -276,42 +209,11 @@
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-  .acts {
-    width: 100%;
-  }
-
-  .acts__knot {
-    flex: 1;
-    min-width: 44px;
-  }
-
-  /* On a phone every knot keeps its name, at the drawing's step. */
-  .acts__name {
-    font-size: var(--text-2xs);
-  }
-}
-
-/* Forced colours: the typed string and the acts in the text's colour, the thread ahead the grey text's; the act in
-   hand is the highlight (the drawing's own forced colours are the path drawing's). */
+/* Forced colours: the typed string in the text's colour (the acts are tabs, the drawing's own forced colours are the
+   path drawing's). */
 @media (forced-colors: active) {
   .play__typed {
     color: CanvasText;
-  }
-
-  .acts__thread {
-    border-top-color: GrayText;
-  }
-
-  .acts__mark {
-    border-color: CanvasText;
-    background: Canvas;
-    forced-color-adjust: none;
-  }
-
-  .acts__knot--now .acts__mark {
-    border-color: Highlight;
-    background: Highlight;
   }
 }
 

@@ -158,7 +158,9 @@ export function Plate({
           Key
         </button>
       ) : null}
-      <span className="plate__claim">{claim}</span>
+      <span className="plate__claim" id={`${legendId}-claim`}>
+        {claim}
+      </span>
       {more !== undefined ? fold.toggle : null}
       <span className="plate__request mono">
         {cut === request ? (
@@ -179,13 +181,17 @@ export function Plate({
         id={legendId}
         ref={placeLegend}
         role="region"
-        aria-label="Key of the figure"
+        aria-labelledby={`${legendId}-of ${legendId}-claim`}
         className={`plate__legend${beside ? " plate__legend--beside" : ""}`}
         onPointerOver={(event) => {
           lightEntry(figure.current, event);
         }}
         onPointerLeave={() => figure.current?.removeAttribute("data-lit-glyph")}
       >
+        {/* Each open Key is named by its figure's claim: several stay open in a visit, each a region of its own. */}
+        <span id={`${legendId}-of`} hidden>
+          Key of the figure:
+        </span>
         {legend?.length ? <FigureLegend entries={legend} label="Key of the figure" /> : null}
         {keyExtra}
       </div>

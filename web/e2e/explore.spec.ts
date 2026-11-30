@@ -295,6 +295,55 @@ test("Organism: an address that names a release of the history shows that releas
   await expect(page.getByRole("tooltip")).toContainText(groupedInteger(column.genes));
 });
 
+test("Organism: History's Counts, a column is a hint: a short note on pointing, and a press selects nothing", async ({
+  page,
+}) => {
+  await page.goto(`/organisms/${data.organism}?tab=history`);
+  await page.getByRole("radio", { name: "Counts", exact: true }).click();
+  const figure = page.getByRole("group", { name: /^Ensembl's id history of the/ });
+  const hits = figure.locator(".idh__hit");
+  const count = await hits.count();
+  expect(count).toBeGreaterThan(2);
+  // Every column's note is at most 40 words (a hint is small and inert).
+  for (const k of [1, Math.floor(count / 2), count - 1]) {
+    await hits.nth(k).hover();
+    const note = page.locator(".fig-note:visible");
+    await expect(note).toHaveCount(1);
+    const words = ((await note.innerText()).match(/\S+/g) ?? []).length;
+    expect(words, `column ${String(k)}`).toBeLessThanOrEqual(40);
+    await expect(note.locator("a, button")).toHaveCount(0);
+  }
+  // A press on a column selects and holds nothing: once the pointer leaves, the note goes and no column stays lit.
+  await hits.nth(Math.floor(count / 2)).click();
+  await page.mouse.move(2, 2);
+  await expect(page.locator(".fig-note:visible")).toHaveCount(0);
+  await expect(figure.locator(".idh__hit--on")).toHaveCount(0);
+  await expect(page).toHaveURL(/tab=history/);
+});
+
+test("Organism: History's Ids, the line last pointed at stays read when the pointer leaves, so its link is pressed", async ({
+  page,
+}) => {
+  await page.goto(`/organisms/${data.organism}?tab=history`);
+  const field = page.locator(".lineage-field__box").first();
+  await expect(field).toBeVisible();
+  const box = await field.boundingBox();
+  if (!box) throw new Error("no field");
+  const readout = page.locator(".lineage-field__readout");
+  // Sweep across the field until a line is lifted, then leave the field the way the link stands (upward).
+  for (let y = box.y + box.height / 2; y < box.y + box.height - 2; y += 3) {
+    await page.mouse.move(box.x + box.width / 2, y);
+    if ((await readout.getByRole("link").count()) > 0) break;
+  }
+  const link = readout.getByRole("link", { name: /^Convert it from release \d+/ });
+  await expect(link).toHaveCount(1);
+  const id = (await readout.locator(".mono").first().innerText()).trim();
+  await page.mouse.move(box.x + box.width / 2, box.y - 60);
+  await expect(readout.locator(".mono").first()).toHaveText(id);
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/convert\\?organism=${data.organism}&id=${id}&from=\\d+`));
+});
+
 test("Explore: the page's title says what it holds; the stories, then the graphs side by side", async ({ page }) => {
   const graphsHeld = (await organisms(page)).length;
   await page.goto("/organisms");
@@ -577,6 +626,15 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
   await expect(figure.locator(".pd-label--lane")).toHaveCount(0);
   const rows = figure.locator("a.jr-row__link");
   const drawn = await rows.count();
+  // Each row is a link, and says so: its id in the gutter carries the link's solid underline at a desktop's width.
+  const idLine = await figure
+    .locator(".jr-row__id")
+    .first()
+    .evaluate((e) => {
+      const s = getComputedStyle(e);
+      return { line: s.textDecorationLine, style: s.textDecorationStyle };
+    });
+  expect(idLine).toEqual({ line: "underline", style: "solid" });
   const answered = figure.locator("a.jr-row__link[aria-label*=', read at release ']");
   test.skip((await answered.count()) === 0, "no journey of this graph's showcase has an answer to draw");
   await answered.first().focus();
@@ -816,10 +874,21 @@ test("The graphs: one field a graph on one release axis, each its graph's lineag
   await expect(page.locator(".gfield__box .visually-hidden")).toContainText(/release \d+/);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/tab=graphs/);
+  // Its More says what the marks do under the rule: pointing names a line; the band's name is the link.
+  const fieldPlate = page.locator(".explore-panel figure.plate").first();
+  await fieldPlate.getByRole("button", { name: "More about this figure" }).click();
+  await expect(fieldPlate.locator(".plate__more")).toContainText("each band's name is the link to its graph's page");
+  await expect(fieldPlate.locator(".plate__more")).not.toContainText(/a press opens|Enter opens/);
   const first = graphs[0]?.organism ?? "";
   await page.locator(`.gfield__names li[data-organism="${first}"] a.gfield__name`).click();
   await expect(page).toHaveURL(new RegExp(`/organisms/${first}$`));
   await page.goBack();
+  // Back on the tab, its arrival (the page's fade) ends before the colours are read: axe reads a colour mid-fade as
+  // the blend of the text and its ground.
+  await expect(page.getByRole("tab", { name: /^The graphs/ })).toHaveAttribute("aria-selected", "true");
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+  );
   await expectAccessible(page);
   await shot(page, info, "50-explore-graphs-fields");
 });

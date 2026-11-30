@@ -4,9 +4,9 @@
 // release (a column: versions followed by another version of the same id, by a version of another id, and ids
 // retired); below the axis, the ids created there; the fan of Ensembl's mapping, the gene versions it maps to two or
 // more (a split, above a midline) and those it maps two or more into (a merge, below); and the edges that keep an id and
-// its version (a re-mapping to itself). Every release is focusable with its exact counts, the transitions that end there
-// with their two releases, and the server's conversions whose path passes through it, named (a hint: a column opens
-// nothing; the list under the figure links each conversion). On
+// its version (a re-mapping to itself). Every release is focusable with its exact counts and how many of the server's
+// conversions pass through it, in a note of at most 40 words (a hint: pointing or focus shows it, a press does nothing
+// more and takes no focus; the list under the figure links each conversion). On
 // an organism's page the server's cases stand as numbered marks at the release of the step that makes each its kind,
 // keyed to the list under the figure.
 //
@@ -22,11 +22,9 @@ import {
   columnWords,
   fansCounted,
   historyColumns,
-  kindWords,
   niceMax,
   shares,
   type CaseMark,
-  transitionWords,
   type HistoryColumn,
 } from "../../lib/explore/history";
 import { groupedInteger } from "../../lib/numbers";
@@ -359,6 +357,9 @@ export function IdHistory({
               role="img"
               aria-label={columnLabel(c, i)}
               {...bound}
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
             />
           );
         })}
@@ -382,47 +383,32 @@ export function IdHistory({
             ) : null}
           </p>
           {shown.first ? (
-            <p>The graph&apos;s first release: its {groupedInteger(shown.created)} ids are where the graph begins.</p>
+            <p>The graph&apos;s first release: its ids begin here.</p>
           ) : (
             <p>
-              <span className="mono">{groupedInteger(shown.created)}</span> ids created here
-              {share && shownShare?.created !== undefined && shownShare.created !== null ? (
-                <span className="muted"> ({percent(shownShare.created)} of those active)</span>
+              <span className="mono">{groupedInteger(shown.versionChanges + shown.idChanges)}</span> changed,{" "}
+              <span className="mono">{groupedInteger(shown.retired)}</span> retired,{" "}
+              <span className="mono">{groupedInteger(shown.created)}</span> created
+              {share && shownShare?.changed !== undefined && shownShare.changed !== null ? (
+                <span className="muted">
+                  {" "}
+                  ({percent(shownShare.changed)} of those active before changed or retired)
+                </span>
               ) : null}
             </p>
           )}
-          {shown.into.length ? (
-            shown.into.map((t) => (
-              <p key={`${t.from_release}-${t.to_release}`} className="fig-note__quiet">
-                At <span className="mono">{t.from_release}</span> → <span className="mono">{t.to_release}</span>:{" "}
-                {transitionWords(t)}
-              </p>
-            ))
-          ) : (
-            <p className="fig-note__quiet">No history edge ends at this release.</p>
-          )}
-          {share && shownShare?.changed !== undefined && shownShare.changed !== null ? (
+          {!shown.first && shown.fanOut !== null && shown.fanIn !== null ? (
             <p className="fig-note__quiet">
-              Changed or retired: {percent(shownShare.changed)} of the gene ids active at the release before
-              {shownShare.fanOut !== null && shownShare.fanIn !== null
-                ? `; mapped to two or more: ${percent(shownShare.fanOut)}; receiving two or more: ${percent(shownShare.fanIn)}`
-                : ""}
+              <span className="mono">{groupedInteger(shown.fanOut)}</span> mapped to two or more,{" "}
+              <span className="mono">{groupedInteger(shown.fanIn)}</span> receiving two or more
             </p>
           ) : null}
           {through(shown).length ? (
-            <div className="idh__note-cases">
-              <p className="fig-note__quiet">Conversions of this server through this release:</p>
-              <ul>
-                {through(shown)
-                  .slice(0, 4)
-                  .map((m) => (
-                    <li key={m.number}>
-                      <span className="mono">{m.case.query.identifier}</span>{" "}
-                      <span className="muted">{kindWords(m.case.kind).toLowerCase()}</span>
-                    </li>
-                  ))}
-              </ul>
-            </div>
+            <p className="fig-note__quiet">
+              {through(shown).length === 1
+                ? "1 conversion of this server passes through it (listed under the figure)"
+                : `${String(through(shown).length)} conversions of this server pass through it (listed under the figure)`}
+            </p>
           ) : null}
         </FigureNote>
       ) : null}

@@ -267,20 +267,25 @@ describe("the layout at three scales", () => {
 });
 
 describe("a phone's drawing down the page", () => {
-  it("begins 4 px over its highest mark, label or loose end: no room is kept above it", { timeout: 600_000 }, () => {
-    const frame = FRAMES.find((f) => f.name === "down 358");
-    if (!frame) throw new Error("no frame");
-    for (const a of DRAWN) {
-      const layout = layoutOf(a, frame, 2);
-      const top = Math.min(
-        ...layout.labels.map((l) => l.box.y0),
-        ...layout.knots.map((k) => k.box.y0),
-        ...layout.loose.flatMap((l) => l.points.map((p) => p[1])),
-      );
-      expect(top, a.name).toBeGreaterThanOrEqual(3);
-      expect(top, a.name).toBeLessThan(5.5);
-    }
-  });
+  it(
+    "begins 4 px over its highest mark, label, loose end or rule: no room above it, nothing over its top",
+    { timeout: 600_000 },
+    () => {
+      const frame = FRAMES.find((f) => f.name === "down 358");
+      if (!frame) throw new Error("no frame");
+      for (const a of DRAWN) {
+        const layout = layoutOf(a, frame, 2);
+        const top = Math.min(
+          ...(layout.down?.parts.map((p) => p[0]) ?? []),
+          ...layout.labels.map((l) => l.box.y0),
+          ...layout.knots.map((k) => k.box.y0),
+          ...layout.loose.flatMap((l) => l.points.map((p) => p[1])),
+        );
+        expect(top, a.name).toBeGreaterThanOrEqual(3);
+        expect(top, a.name).toBeLessThan(5.5);
+      }
+    },
+  );
 
   it("gives a busy release 28 px and folds every run of four quiet releases", () => {
     const frame = FRAMES.find((f) => f.name === "down 358");

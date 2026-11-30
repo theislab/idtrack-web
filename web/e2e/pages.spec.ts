@@ -572,7 +572,7 @@ test("Explore: the graphs side by side, then one graph: assemblies, composition,
 
 test("Method: the five acts one at a time, the citation in a drawer, the data, the limits", async ({ page }, info) => {
   await page.goto("/method");
-  const acts = page.getByRole("slider", { name: "The act of the play" });
+  const acts = page.getByRole("tablist", { name: "The acts of the play" });
   for (const [tab, name] of [
     ["Read", "Read the identifier"],
     ["Walk", "Walk Ensembl's history"],
@@ -580,13 +580,13 @@ test("Method: the five acts one at a time, the citation in a drawer, the data, t
     ["Rank", "Rank the candidates"],
     ["Answer", "Answer in the database asked"],
   ] as const) {
-    await acts.locator(`[data-act="${tab.toLowerCase()}"]`).click();
-    await expect(acts).toHaveAttribute("aria-valuetext", new RegExp(`${tab}$`));
+    await acts.getByRole("tab", { name: tab }).click();
+    await expect(acts.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { name })).toBeVisible();
     // One act at a time: the address keeps it.
     if (tab !== "Read") await expect(page).toHaveURL(new RegExp(`stage=${tab.toLowerCase()}`));
   }
-  await acts.locator('[data-act="rank"]').click();
+  await acts.getByRole("tab", { name: "Rank" }).click();
   const vocabulary = (await (await page.request.get("/api/v1/vocabulary")).json()) as { criteria: { code: string }[] };
   // Every criterion in IDTrack's full words, in the order they decide: one press away, in the act's terms.
   await page.getByRole("button", { name: "Its terms" }).click();

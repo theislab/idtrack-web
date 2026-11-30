@@ -535,10 +535,10 @@ describe("the Method figure", () => {
         </VocabularyContext.Provider>
       </OrganismsProvider>,
     );
-    // One act at a time: each knot chosen in turn, every folded row under it opened, the words gathered.
+    // One act at a time: each act's tab chosen in turn, every folded row under it opened, the words gathered.
     let text = "";
     let order: (string | null)[] = [];
-    for (const knot of document.querySelectorAll<HTMLElement>(".acts__knot")) {
+    for (const knot of document.querySelectorAll<HTMLElement>('.acts [role="tab"]')) {
       fireEvent.click(knot);
       for (const row of document.querySelectorAll<HTMLElement>('.act__rows button[aria-expanded="false"]'))
         if (row.classList.contains("expandable__summary")) fireEvent.click(row);

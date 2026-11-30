@@ -24,8 +24,9 @@ export function ReplayControls({
   total: number;
   running: boolean;
   onPlay: () => void;
-  onBack: () => void;
-  onForward: () => void;
+  /** Previous and Next, beside Play once started; without them (Method's play, whose acts are tabs) Play stands alone. */
+  onBack?: () => void;
+  onForward?: () => void;
   readout: ReactNode;
   /** What one press of Previous or Next moves by, for their names ("step"; Method's play: "act"). */
   unit?: string;
@@ -37,7 +38,7 @@ export function ReplayControls({
         <button type="button" className="button replay__play" onClick={onPlay} aria-pressed={running}>
           {running ? "Pause" : cursor !== null && cursor < total ? "Continue" : start}
         </button>
-        {started ? (
+        {started && onBack && onForward ? (
           <>
             <button
               type="button"
