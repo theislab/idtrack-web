@@ -367,22 +367,18 @@ export function IdHistory({
         {fans && !compact ? (
           <>
             <line x1={scale.x0} x2={scale.x1} y1={fanMid} y2={fanMid} className="idh__base idh__base--fan" />
-            {compact ? null : (
-              <>
-                <text x={left - 6} y={fanMid - fanH + 8} textAnchor="end" className="fig-text idh__tick">
-                  {groupedInteger(fanMax)}
-                </text>
-                <text x={left - 6} y={fanMid + fanH} textAnchor="end" className="fig-text idh__tick">
-                  {groupedInteger(fanMax)}
-                </text>
-                <text x={4} y={fanMid - 6} className="fig-text fig-text--sans idh__axis-name">
-                  split
-                </text>
-                <text x={4} y={fanMid + 14} className="fig-text fig-text--sans idh__axis-name">
-                  merge
-                </text>
-              </>
-            )}
+            <text x={left - 6} y={fanMid - fanH + 8} textAnchor="end" className="fig-text idh__tick">
+              {groupedInteger(fanMax)}
+            </text>
+            <text x={left - 6} y={fanMid + fanH} textAnchor="end" className="fig-text idh__tick">
+              {groupedInteger(fanMax)}
+            </text>
+            <text x={4} y={fanMid - 6} className="fig-text fig-text--sans idh__axis-name">
+              split
+            </text>
+            <text x={4} y={fanMid + 14} className="fig-text fig-text--sans idh__axis-name">
+              merge
+            </text>
           </>
         ) : null}
         {compact ? null : (
@@ -422,7 +418,7 @@ export function IdHistory({
                 sized(share ? (s ?? 0) : (v ?? 0), fanMax, fanH);
               const out = fans ? fanValue(c.fanOut, shareOf[i]?.fanOut) : 0;
               const into = fans ? fanValue(c.fanIn, shareOf[i]?.fanIn) : 0;
-              const kept = compact ? 0 : sized(c.kept, keptMax, keptH);
+              const kept = sized(c.kept, keptMax, keptH);
               return (
                 <g key={c.release} className="idh__col">
                   {segment(c.versionChanges, "idh__version")}
