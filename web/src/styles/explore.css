@@ -513,10 +513,10 @@
 
 /* ---- The release-by-database matrix -------------------------------------------------------------------------- */
 
+/* The names stand in the plates' one gutter, so the matrix's releases begin where every inner plate's rule does. */
 .dbm {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-3);
+  grid-template-columns: var(--plate-gutter) minmax(0, 1fr);
   align-items: start;
 }
 
@@ -536,8 +536,8 @@
 .dbm__labels {
   list-style: none;
   margin: 0;
-  padding: 0;
-  max-width: 220px;
+  padding: 0 var(--space-3) 0 0;
+  min-width: 0;
 }
 
 .dbm__labels li {
@@ -589,11 +589,6 @@
   outline-offset: var(--focus-offset);
 }
 
-.dbm__zebra {
-  fill: var(--ink-1);
-  opacity: 0.025;
-}
-
 .dbm__run {
   stroke: var(--ink-2);
   stroke-width: var(--thread-3);
@@ -640,6 +635,21 @@
 
 .idh__hatch-ground {
   fill: var(--surface);
+}
+
+.idh__tick-moved,
+.idh__tick-created {
+  stroke: var(--ink-1);
+  stroke-width: 1;
+}
+
+.idh__tick-retired {
+  stroke: var(--thread-context);
+  stroke-width: 1;
+}
+
+.idh__knot {
+  fill: var(--hue);
 }
 
 .idh__retired {
@@ -704,10 +714,15 @@
   color: var(--ink-3);
 }
 
+/* Each graph's name in the plates' one gutter, its row on the shared rule's place. */
+.idh-rows__label {
+  padding-right: var(--space-4);
+  min-width: 0;
+}
+
 .idh-rows > li {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: var(--plate-gutter) minmax(0, 1fr);
   align-items: center;
   border-top: 1px solid var(--line);
   padding-top: var(--space-2);
@@ -767,7 +782,7 @@
 
 /* The rows of Explore's history share one axis, drawn once under them at the rows' own left edge. */
 .idh-rows__axis {
-  margin-left: calc(190px + var(--space-4));
+  margin-left: var(--plate-gutter);
   height: 26px;
 }
 
@@ -784,15 +799,6 @@
 }
 
 @media (max-width: 760px) {
-  .idh-rows > li {
-    grid-template-columns: 142px minmax(0, 1fr);
-    gap: var(--space-2);
-  }
-
-  .idh-rows__axis {
-    margin-left: calc(142px + var(--space-2));
-  }
-
   .idh-rows__label {
     font-size: var(--text-sm);
     line-height: 1.2;
@@ -894,8 +900,17 @@
     stroke: Highlight;
   }
 
-  .dbm__zebra {
-    fill: Canvas;
+  .idh__tick-moved,
+  .idh__tick-created {
+    stroke: CanvasText;
+  }
+
+  .idh__tick-retired {
+    stroke: GrayText;
+  }
+
+  .idh__knot {
+    fill: Highlight;
   }
 }
 

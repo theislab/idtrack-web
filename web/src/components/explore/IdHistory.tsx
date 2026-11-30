@@ -166,6 +166,41 @@ function ColumnNote({
   );
 }
 
+/** One release of a graph's row on Explore (compact form), in the site's hand: a 1 px tick up of the ids changed into
+ *  it (a new version of the same id or of another id) in ink, with the ids retired on top of it in the context's grey; a
+ *  1 px tick down of the ids created, in ink; and where Ensembl's mapping splits or merges there, a knot in hue at the
+ *  tick's cap (hue only at knots). */
+function CompactTick({
+  column: c,
+  x,
+  base,
+  up,
+  down,
+  created,
+}: {
+  column: HistoryColumn;
+  x: number;
+  base: number;
+  up: (v: number) => number;
+  down: (v: number) => number;
+  created: number;
+}) {
+  const moved = up(c.versionChanges + c.idChanges);
+  const retired = up(c.retired);
+  const top = base - moved - retired;
+  const fanned = (c.fanOut ?? 0) + (c.fanIn ?? 0) > 0;
+  return (
+    <g className="idh__tick-col">
+      {moved > 0 ? <line x1={x} x2={x} y1={base} y2={base - moved} className="idh__tick-moved" /> : null}
+      {retired > 0 ? <line x1={x} x2={x} y1={base - moved} y2={top} className="idh__tick-retired" /> : null}
+      {!c.first && created > 0 ? (
+        <line x1={x} x2={x} y1={base} y2={base + down(created)} className="idh__tick-created" />
+      ) : null}
+      {fanned ? <circle cx={x} cy={top - 2.5} r={2} className="idh__knot fig-hue--event" /> : null}
+    </g>
+  );
+}
+
 export function IdHistory({
   history,
   description,
@@ -232,8 +267,9 @@ export function IdHistory({
   // maximum takes less than its room.
   const upRoom = compact ? 46 : 104;
   const downRoom = compact ? 26 : 50;
-  const fanGap = compact ? 8 : 26;
-  const fanH = fans ? (compact ? 9 : 26) : 0;
+  // In compact form the fan is no row of its own: a split or merge is a knot on its release's tick.
+  const fanGap = compact ? 0 : 26;
+  const fanH = fans && !compact ? 26 : 0;
   const keptGap = compact ? 0 : 22;
   const keptH = compact ? 0 : 36;
   const genesTop = top;
@@ -328,7 +364,7 @@ export function IdHistory({
             />
           </>
         )}
-        {fans ? (
+        {fans && !compact ? (
           <>
             <line x1={scale.x0} x2={scale.x1} y1={fanMid} y2={fanMid} className="idh__base idh__base--fan" />
             {compact ? null : (
@@ -355,45 +391,60 @@ export function IdHistory({
             <PartLabels left={left} name="kept" y0={keptTop} y1={keptBase} max={groupedInteger(keptMax)} />
           </>
         )}
-        {columns.map((c, i) => {
-          const x = scale.x(c.release) - barW / 2;
-          let y = base;
-          // In share mode the three parts keep their proportions within the column's share.
-          const factor = share ? (shareOf[i]?.changed ?? 0) / Math.max(1, changed(c)) : 1;
-          const segment = (value: number, className: string, fill?: string) => {
-            if (value <= 0) return null;
-            const h = up(value * factor);
-            y -= h;
-            return <rect key={className} x={x} y={y} width={barW} height={h} className={className} fill={fill} />;
-          };
-          const created = share ? (shareOf[i]?.created ?? 0) : c.created;
-          const fanValue = (v: number | null, s: number | null | undefined) =>
-            sized(share ? (s ?? 0) : (v ?? 0), fanMax, fanH);
-          const out = fans ? fanValue(c.fanOut, shareOf[i]?.fanOut) : 0;
-          const into = fans ? fanValue(c.fanIn, shareOf[i]?.fanIn) : 0;
-          const kept = compact ? 0 : sized(c.kept, keptMax, keptH);
-          return (
-            <g key={c.release} className="idh__col">
-              {segment(c.versionChanges, "idh__version")}
-              {segment(c.idChanges, "idh__id", `url(#${hatch})`)}
-              {segment(c.retired, "idh__retired")}
-              {!c.first && created > 0 ? (
-                <rect x={x} y={base} width={barW} height={down(created)} className="idh__created" />
-              ) : null}
-              {out > 0 ? <rect x={x} y={fanMid - out} width={barW} height={out} className="idh__fan" /> : null}
-              {into > 0 ? <rect x={x} y={fanMid} width={barW} height={into} className="idh__fan" /> : null}
-              {kept > 0 ? (
-                <rect
-                  x={x + 0.5}
-                  y={keptBase - kept + 0.5}
-                  width={Math.max(0.5, barW - 1)}
-                  height={Math.max(0.5, kept - 0.5)}
-                  className="idh__kept"
-                />
-              ) : null}
-            </g>
-          );
-        })}
+        {compact
+          ? columns.map((c, i) => (
+              <CompactTick
+                key={c.release}
+                column={c}
+                x={Math.round(scale.x(c.release)) + 0.5}
+                base={base}
+                up={(v) => up(v * (share ? (shareOf[i]?.changed ?? 0) / Math.max(1, changed(c)) : 1))}
+                down={(v) => (v > 0 ? down(v) : 0)}
+                created={share ? (shareOf[i]?.created ?? 0) : c.created}
+              />
+            ))
+          : null}
+        {compact
+          ? null
+          : columns.map((c, i) => {
+              const x = scale.x(c.release) - barW / 2;
+              let y = base;
+              // In share mode the three parts keep their proportions within the column's share.
+              const factor = share ? (shareOf[i]?.changed ?? 0) / Math.max(1, changed(c)) : 1;
+              const segment = (value: number, className: string, fill?: string) => {
+                if (value <= 0) return null;
+                const h = up(value * factor);
+                y -= h;
+                return <rect key={className} x={x} y={y} width={barW} height={h} className={className} fill={fill} />;
+              };
+              const created = share ? (shareOf[i]?.created ?? 0) : c.created;
+              const fanValue = (v: number | null, s: number | null | undefined) =>
+                sized(share ? (s ?? 0) : (v ?? 0), fanMax, fanH);
+              const out = fans ? fanValue(c.fanOut, shareOf[i]?.fanOut) : 0;
+              const into = fans ? fanValue(c.fanIn, shareOf[i]?.fanIn) : 0;
+              const kept = compact ? 0 : sized(c.kept, keptMax, keptH);
+              return (
+                <g key={c.release} className="idh__col">
+                  {segment(c.versionChanges, "idh__version")}
+                  {segment(c.idChanges, "idh__id", `url(#${hatch})`)}
+                  {segment(c.retired, "idh__retired")}
+                  {!c.first && created > 0 ? (
+                    <rect x={x} y={base} width={barW} height={down(created)} className="idh__created" />
+                  ) : null}
+                  {out > 0 ? <rect x={x} y={fanMid - out} width={barW} height={out} className="idh__fan" /> : null}
+                  {into > 0 ? <rect x={x} y={fanMid} width={barW} height={into} className="idh__fan" /> : null}
+                  {kept > 0 ? (
+                    <rect
+                      x={x + 0.5}
+                      y={keptBase - kept + 0.5}
+                      width={Math.max(0.5, barW - 1)}
+                      height={Math.max(0.5, kept - 0.5)}
+                      className="idh__kept"
+                    />
+                  ) : null}
+                </g>
+              );
+            })}
         {placed.length ? (
           <g className="idh__marks" aria-hidden="true">
             {placed.map((m) => {

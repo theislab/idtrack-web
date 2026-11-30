@@ -193,7 +193,7 @@ test("Explore: Ensembl's id history from the server's counts, and the assembly c
   await expect(page.getByRole("list", { name: "The matrix, one database a line" }).locator("li")).toHaveText(
     ordered.map((d) => `${databaseLabel(d.name)}: releases ${releaseRanges(d.releases)}`),
   );
-  await page.getByRole("button", { name: /^What each database name holds/ }).click();
+  await page.getByRole("button", { name: /^What each name holds/ }).click();
   // Every name is either described (a row) or named once among those idtrack does not describe.
   const described = await page.locator(".db-meanings__row").count();
   const unsaid = await page.locator(".db-meanings__unsaid .mono").count();
@@ -382,6 +382,24 @@ test("Explore: the page's title says what it holds; the stories, then the graphs
   await expect(rows.first().locator("svg")).toBeVisible();
   await expect(page.locator(".idh-rows__scale")).toContainText("Every row on one scale");
   await expect(page.locator(".idh-rows .idh-rows__label .idh-rows__scale")).toHaveCount(0);
+  // In the site's hand: 1 px ticks, hue only at knots, no columns, hatching or fan rows; its Key names those marks.
+  const row = rows.first().locator("svg").first();
+  await expect(row.locator(".idh__tick-moved").first()).toBeAttached();
+  await expect(row.locator(".idh__version, .idh__id, .idh__retired, .idh__created, .idh__fan")).toHaveCount(0);
+  const widths = await row
+    .locator(".idh__tick-moved, .idh__tick-created, .idh__tick-retired")
+    .evaluateAll((ls) => [...new Set(ls.map((l) => getComputedStyle(l).strokeWidth))]);
+  expect(widths).toEqual(["1px"]);
+  const b = page.locator(".explore-panel").filter({ has: page.locator("#graphs-history") });
+  await b.getByRole("button", { name: "Key" }).click();
+  await expect(b.locator(".plate__legend .fig-legend li")).toHaveCount(4);
+  await b.getByRole("button", { name: "Key" }).click();
+  // Its rows stand on the shared rule's place: the rows' plot begins at the plates' gutter, as the fields' rule does.
+  const [plotX, fieldX] = await Promise.all([
+    page.locator(".idh-rows__axis .fig-axis__line").evaluate((e) => e.getBoundingClientRect().left),
+    page.locator(".gfield__axis .fig-axis__line").evaluate((e) => e.getBoundingClientRect().left),
+  ]);
+  expect(Math.abs(plotX - fieldX)).toBeLessThanOrEqual(5);
   const column = rows
     .first()
     .getByRole("img", { name: /^Release \d+:/ })

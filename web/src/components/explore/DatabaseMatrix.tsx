@@ -18,6 +18,7 @@ import { assemblyBands, releaseScale } from "../figure/releases";
 import { Bands, ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { useWidth } from "../figure/useWidth";
+import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { Link } from "../ui";
 import { FoldChevron } from "../v2/fold";
 
@@ -183,7 +184,10 @@ export function DatabaseMatrix({
   const room = stacked ? outerWidth : viewport;
   const cell = stacked ? (room - 8) / Math.max(1, columns) : Math.max(9, Math.floor((room - 8) / Math.max(1, columns)));
   const width = columns * cell + 8;
-  const height = HEAD + matrix.databases.length * ROW + FOOT;
+  // The rule under the rows with its row of years, as every inner plate's.
+  const years = useYearRow(releases, width);
+  const foot = FOOT + YEAR_ROW;
+  const height = HEAD + matrix.databases.length * ROW + foot;
   /** The centre of a row's strip. */
   const stripY = (i: number) => HEAD + i * ROW + (stacked ? 21 : ROW / 2);
   const scale = releaseScale(releases, 4, 4 + columns * cell);
@@ -262,7 +266,8 @@ export function DatabaseMatrix({
       }}
     >
       <FoldChevron />
-      {every} databases at every release
+      {every}
+      <span className="visually-hidden"> databases</span> at every release
     </button>
   );
   return (
@@ -309,18 +314,9 @@ export function DatabaseMatrix({
                 setHover(null);
               }}
             >
-              <Bands bands={bands} scale={scale} top={0} bottom={height - FOOT + 4} labelY={13} />
+              <Bands bands={bands} scale={scale} top={0} bottom={height - foot + 4} labelY={13} />
               {matrix.databases.map((d, i) => (
                 <g key={d.name}>
-                  {i % 2 === 0 ? (
-                    <rect
-                      x={scale.x0}
-                      y={HEAD + i * ROW}
-                      width={scale.x1 - scale.x0}
-                      height={ROW}
-                      className="dbm__zebra"
-                    />
-                  ) : null}
                   {runs(d.releases).map(([a, b]) => (
                     // A run of releases is a thread of the path's weight (3 px), never a bar.
                     <line
@@ -354,7 +350,13 @@ export function DatabaseMatrix({
               ) : null}
               {/* The end labels inside the svg with 3 px to spare: a browser whose digits are wider than measured still
                   draws them within the frame. */}
-              <ReleaseTicks scale={scale} y={height - FOOT + 4} releases={releases} bounds={[1, width - 3]} />
+              <ReleaseTicks
+                scale={scale}
+                y={height - foot + 4}
+                releases={releases}
+                bounds={[1, width - 3]}
+                years={years}
+              />
               {shown ? (
                 <rect
                   x={scale.x(first + shown.col - 0.5)}
@@ -398,7 +400,8 @@ export function DatabaseMatrix({
             }}
           >
             <FoldChevron />
-            {every} databases at every release
+            {every}
+            <span className="visually-hidden"> databases</span> at every release
           </button>
         </p>
       ) : null}

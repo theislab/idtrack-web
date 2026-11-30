@@ -203,6 +203,31 @@ function HistorySwatch({ kind }: { kind: "version" | "id" | "retired" | "created
   );
 }
 
+/** The Key of the graphs' rows of history (Explore's figure b): each mark as a row draws it. */
+function RowsLegend() {
+  const tick = (className: string, y1: number, y2: number) => (
+    <svg width="14" height="14" aria-hidden="true">
+      <line x1="7.5" x2="7.5" y1={y1} y2={y2} className={className} />
+    </svg>
+  );
+  return (
+    <ul className="fig-legend" aria-label="Legend">
+      <li>
+        {tick("idh__tick-moved", 13, 2)}A tick up: the ids changed into the release (a new version of the same id or of
+        another id)
+      </li>
+      <li>{tick("idh__tick-retired", 13, 2)}On top of it, in grey: the ids retired</li>
+      <li>{tick("idh__tick-created", 1, 12)}A tick down: the ids created</li>
+      <li>
+        <svg width="14" height="14" aria-hidden="true">
+          <circle cx="7" cy="7" r="2" className="idh__knot fig-hue--event" />
+        </svg>
+        A knot at a tick&apos;s cap: Ensembl&apos;s mapping splits or merges versions there
+      </li>
+    </ul>
+  );
+}
+
 function HistoryLegend({
   genes = true,
   marks = false,
@@ -381,7 +406,7 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
       <Plate
         claim="For each graph, what Ensembl's id history did at each release"
         request="GET /api/v1/organisms/{organism}/history"
-        keyExtra={<HistoryLegend genes={false} kept={false} />}
+        keyExtra={<RowsLegend />}
         rule={
           <div className="idh-rows__axis" ref={ref} aria-hidden="true">
             <svg width={width} height={26 + YEAR_ROW}>
@@ -391,13 +416,14 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
         }
         more={
           <>
-            On the release axis drawn once under the rows, as the server counted it from the graph when it started:
-            above the line, the history edges that end at the release and change or retire an id (a version followed by
-            another version of its id, by a version of another id, or an id retired); below it, the ids created there;
-            under them, the fan of Ensembl&apos;s mapping: the gene versions it maps to two or more (a split, upward)
-            and those that two or more are mapped to (a merge, downward).{" "}
+            On the release axis drawn once under the rows, as the server counted it from the graph when it started: each
+            release a 1 px tick. Above the line, the history edges that end at the release and change an id (a version
+            followed by another version of its id or by a version of another id), in ink, with the ids retired on top in
+            grey; below it, the ids created there. A knot in hue at a tick&apos;s cap marks a release where
+            Ensembl&apos;s mapping maps a gene version to two or more (a split) or two or more to one (a merge); their
+            counts are in the release&apos;s note.{" "}
             {share
-              ? "As shares: what changed into a release over the gene ids active at the release before it, and the ids created over those active at the release, every graph on one axis from 0 to 100 % (the splits and merges on 0 to 10 %)."
+              ? "As shares: what changed into a release over the gene ids active at the release before it, and the ids created over those active at the release, every graph on one axis from 0 to 100 %."
               : "As counts: every row on one scale, its largest values written above the rows, so that one height is one count in every row."}{" "}
             The edges that keep an id and its version (a re-mapping to itself) are counted in each release&apos;s note
             and drawn on each graph&apos;s page. The ids of a graph&apos;s first release are where the graph begins and
@@ -409,16 +435,11 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
       >
         <p className="idh-rows__scale">
           {share ? (
-            "Every row on one axis: 0 to 100 % of the gene ids active (the splits and merges on 0 to 10 %)"
+            "Every row on one axis: 0 to 100 % of the gene ids active"
           ) : maxima ? (
             <>
               Every row on one scale: <span className="mono">{groupedInteger(maxima.up)}</span> changed,{" "}
               <span className="mono">{groupedInteger(maxima.down)}</span> created
-              {maxima.fan === null ? null : (
-                <>
-                  , <span className="mono">{groupedInteger(maxima.fan)}</span> split or merged
-                </>
-              )}
             </>
           ) : (
             "\u00a0"
@@ -649,7 +670,7 @@ function MatrixPanel({ description: d }: { description: GraphDescription }) {
         <p className="muted">The databases of each release could not be read: {matrix.error.message}</p>
       ) : (
         <Plate
-          claim="Which databases a conversion to each release can end in"
+          claim="Where a conversion can end, release by release"
           request={`GET /api/v1/organisms/${d.organism}/databases`}
           legend={DATABASES_KEY}
           more={
@@ -701,12 +722,12 @@ function DatabaseMeanings({
   const unsaid = rows.filter(({ d }) => d.meaning === null && d.symbols === null);
   if (waiting)
     return (
-      <Expandable summary="What each database name holds" meta={`${rows.length} names`}>
+      <Expandable summary="What each name holds" meta={`${rows.length} names`}>
         <p className="small muted">The names are being read.</p>
       </Expandable>
     );
   return (
-    <Expandable summary="What each database name holds" meta={`${rows.length} names`}>
+    <Expandable summary="What each name holds" meta={`${rows.length} names`}>
       <p className="small muted db-meanings__lead">
         In IDTrack&apos;s words (
         <a href={DATABASE_MEANINGS_SOURCE}>
