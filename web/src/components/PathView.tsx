@@ -35,7 +35,6 @@ export function PathView({ model, description, highlight: store, lead = null, re
   const r = model.result;
   const bands = useMemo(() => assemblyBands(description), [description]);
   const [all, setAll] = useState(false);
-  const [down, setDown] = useState(false);
   const chosen = useSyncExternalStore(store.subscribe, store.candidate);
   const summaryId = `${useId().replace(/:/g, "")}-summary`;
   // The figure's Key also serves the verdict's miniature of the same path (which has none of its own): the marks the
@@ -81,7 +80,6 @@ export function PathView({ model, description, highlight: store, lead = null, re
               interactive
               othersNamed="Each is named in “In words”."
               onStep={onStep}
-              onDown={setDown}
               pen="now"
               penKey={`answer|${description.organism}|${r.query_id}|${String(r.from_release)}|${String(r.to_release)}|${r.final_database ?? ""}`}
               label={`The path of ${r.query_id}; the arrow keys go along its knots (the other candidates are listed in the decision). ${pathSummary(model)}`}
@@ -103,13 +101,7 @@ export function PathView({ model, description, highlight: store, lead = null, re
             </Button>
           </p>
         ) : null}
-        {width > 0 && down && others > 0 ? (
-          <p className="pv__more">
-            {others === 1 ? "One other candidate is" : `${String(others)} other candidates are`} not drawn on a narrow
-            screen; the decision lists {others === 1 ? "it" : "them"}.
-          </p>
-        ) : null}
-        {width > 0 && !down && others > CANDIDATE_CAP ? (
+        {width > 0 && others > CANDIDATE_CAP ? (
           <p className="pv__more">
             {all
               ? `All ${String(others)} other candidates are drawn.`

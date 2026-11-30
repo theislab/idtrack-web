@@ -1471,15 +1471,72 @@ function downOf(lineage: Lineage, options: LayoutOptions, top: number): PathLayo
     const y = snap(el.x(b.r, 0.5), 1, dpr);
     return { x: y, y0: DOWN.ruleX, y1: width - 2, name: null, cuts: hairlineCuts(y, labels, true) };
   });
+  const foot = footCandidates(lineage, options, width, bottom, dpr);
   return {
     ...turned,
     width,
-    height: Math.ceil(bottom + 16),
-    labels,
+    height: Math.ceil(foot.bottom + 16),
+    labels: [...labels, ...foot.labels],
     assemblies,
-    counted: { ...turned.counted, candidates: lineage.candidates.length - turned.candidates.length },
+    candidates: [...turned.candidates, ...foot.rows],
+    counted: { ...turned.counted, candidates: foot.more },
     down: rule,
   };
+}
+
+/** The candidates down the page that are not a tie's answers: a row each at the drawing's foot, under everything, the
+ *  best-ranked first (its open square, its rank and id), at most six unless all are asked, then "+n more
+ *  candidates". */
+function footCandidates(lineage: Lineage, options: LayoutOptions, width: number, top: number, dpr: number) {
+  const others = lineage.candidates.filter((c) => !c.tie);
+  const listed = options.allCandidates ? others : others.slice(0, CANDIDATE_CAP);
+  const more = others.length - listed.length;
+  const x = snap(DOWN.laneX, 1, dpr);
+  const rowY = (n: number) => snap(top + 22 + n * 14, 1, dpr);
+  const rows: DrawnCandidate[] = listed.map((c, n) => ({
+    index: c.index,
+    rank: c.rank,
+    tie: false,
+    d: "",
+    x,
+    y: rowY(n),
+    from: c.from,
+    points: [],
+  }));
+  const labels: DrawnLabel[] = rows.map((c) => {
+    const target = lineage.candidates.find((cc) => cc.index === c.index)?.target ?? "";
+    const whole = `${String(c.rank)}  ${target}`;
+    const text = x + 8 + textWidth(whole) <= width - 2 ? whole : `${String(c.rank)}  ${cutLaneId(target)}`;
+    const y = c.y + BASELINE;
+    return {
+      key: `candidate-${String(c.index)}`,
+      role: "candidate",
+      text,
+      x: x + 8,
+      y,
+      anchor: "start",
+      face: "mono",
+      ...quiet,
+      box: textBox(x + 8, y, text, "start", "mono"),
+    };
+  });
+  if (more > 0) {
+    const text = `+${String(more)} more ${more === 1 ? "candidate" : "candidates"}`;
+    const y = rowY(rows.length) + BASELINE;
+    labels.push({
+      key: "more",
+      role: "more",
+      text,
+      x: x - 4,
+      y,
+      anchor: "start",
+      face: "sans",
+      ...quiet,
+      box: textBox(x - 4, y, text, "start", "sans"),
+    });
+  }
+  const bottom = Math.max(top, ...labels.map((l) => l.box.y1));
+  return { rows, labels, more, bottom };
 }
 
 /** The geometry of a phone's drawing: the rule's place, the first lane's, the lanes' pitch. */

@@ -104,8 +104,6 @@ export interface PathDrawingProps {
   interactive?: boolean;
   /** Told of a knot pointed at or focused (null: none any more), so that the page lights what belongs to it. */
   onStep?: (event: PathStepEvent | null) => void;
-  /** Told whether a full drawing runs down the page (it does where it does not fit across its frame). */
-  onDown?: (down: boolean) => void;
   /** Where the page names a split's or merge's other ids (its loose ends name none), said in that knot's name and hint
    *  ("Each is named in words."). */
   othersNamed?: string;
@@ -383,11 +381,6 @@ export function PathDrawing(props: PathDrawingProps) {
   const own = useRef<SVGSVGElement | null>(null);
   usePathPen(own, props, layout !== null);
   useGround(own, layout);
-  const { onDown } = props;
-  const down = (layout?.down ?? null) !== null;
-  useEffect(() => {
-    onDown?.(down);
-  }, [onDown, down]);
   const named = useViewName(props.viewName ?? "path", props.viewName !== undefined);
   const years = useYearRow(layout?.rule?.releases ?? NO_RELEASES, width);
   const lit = useHighlight(highlight);
@@ -528,11 +521,14 @@ function ringedKnots(
 /** A ring round a knot: its mark's reach and 3 px. */
 const ringR = (k: DrawnKnot) => Math.max(k.box.x1 - k.x, k.box.y1 - k.y) + RING_REACH - 0.75;
 
-/** Where a knot's hint stands: under the knot, inside the drawing's width. */
-function hintPlace(k: DrawnKnot, layout: PathLayout): { left: number; top: number; width: number } {
+/** Where a knot's hint stands: off the drawing's marks, so that it covers no knot, fan or label of the walk ahead and
+ *  the pointer can go on along it. Across the page, under the drawing's rule at the knot's x; down the page, over the
+ *  knot (the walk ahead runs down from it), inside the drawing's width. */
+function hintPlace(k: DrawnKnot, layout: PathLayout): { left: number; top: number; width: number; transform?: string } {
   const width = Math.min(280, layout.width - 8);
   const left = Math.max(4, Math.min(layout.width - width - 4, k.x - width / 2));
-  return { left, top: k.box.y1 + 10, width };
+  if (layout.down) return { left, top: k.box.y0 - 10, width, transform: "translateY(-100%)" };
+  return { left, top: layout.height + 4, width };
 }
 
 /** The context, drawn first (the pen shows it at once): the assemblies, the rule, the loose ends, the candidates. */

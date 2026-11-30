@@ -368,7 +368,29 @@ describe("a row lit on a plate with a gutter", () => {
 });
 
 describe("a phone's drawing down the page", () => {
-  it("draws a tie as a tie: each tied answer its square with '=' and its id; only candidates not answers counted", () => {
+  it("draws the candidates that are not answers in rows at its foot, each with its rank and id, the best first", () => {
+    let seen = 0;
+    for (const frame of FRAMES.filter((x) => x.name.startsWith("down")))
+      for (const a of DRAWN) {
+        const lineage = lineageOf(a.result);
+        const others = lineage?.candidates.filter((c) => !c.tie) ?? [];
+        if (!others.length) continue;
+        seen += 1;
+        const layout = layoutOf(a, frame, 2);
+        const rows = layout.candidates.filter((c) => !c.tie);
+        expect(
+          rows.map((c) => c.rank),
+          a.name,
+        ).toEqual(others.slice(0, CANDIDATE_CAP).map((c) => c.rank));
+        for (const c of rows) {
+          const label = layout.labels.find((l) => l.key === `candidate-${String(c.index)}`);
+          expect(label?.text.startsWith(`${String(c.rank)}  `), a.name).toBe(true);
+        }
+      }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("draws a tie as a tie: each tied answer its square with '=' and its id; the other candidates at its foot", () => {
     let ties = 0;
     for (const frame of FRAMES.filter((x) => x.name.startsWith("down"))) {
       for (const a of DRAWN) {
@@ -387,7 +409,9 @@ describe("a phone's drawing down the page", () => {
           layout.labels.filter((l) => l.role === "candidate" && l.text.startsWith("=")),
           a.name,
         ).toHaveLength(drawn);
-        expect(layout.counted.candidates, a.name).toBe(lineage.candidates.length - drawn);
+        // The other candidates stand in rows at the foot, the best six; the rest counted.
+        const rest = lineage.candidates.length - tied.length;
+        expect(layout.counted.candidates, a.name).toBe(rest - Math.min(rest, CANDIDATE_CAP));
       }
     }
     expect(ties).toBeGreaterThan(0);
