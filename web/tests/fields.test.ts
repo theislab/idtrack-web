@@ -483,13 +483,16 @@ describe("the lineages' field", () => {
 
   it("draws no curve in a release gap narrower than 8 CSS px, and never two curves within the row pitch", () => {
     const layout = split(12);
-    // Four releases in 18 px: 6 px a gap, the fan its knot alone.
+    // Four releases in 18 px: 6 px a gap; a fan is drawn whole or not at all, so neither its curves nor its knot.
     curvesBegun.count = 0;
     const narrow = drawn(layout, flatFrame(0, 18, 0, 200), 1, 18, 200);
     expect(curvesBegun.count).toBe(0);
     const knots = narrow.filter((m) => m.kind === "disc" && m.colour === cssOf(lightInks.event));
-    expect(knots).toHaveLength(1);
-    // Wide enough: the ten curves between rows (the eleventh id continues G0 on its row) a row apart, all drawn.
+    expect(knots).toHaveLength(0);
+    // Wide enough, the fan's knot stands where its curves meet.
+    const wide = drawn(layout, flatFrame(0, 800, 0, 200), 1, 800, 200);
+    expect(wide.filter((m) => m.kind === "disc" && m.colour === cssOf(lightInks.event))).toHaveLength(1);
+    // The ten curves between rows (the eleventh id continues G0 on its row) a row apart, all drawn.
     curvesBegun.count = 0;
     drawn(layout, flatFrame(0, 800, 0, 200), 1, 800, 200);
     expect(curvesBegun.count).toBe(10);

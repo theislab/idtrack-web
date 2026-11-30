@@ -11,8 +11,9 @@
 //   never add up, and one knot: a disc of the event hue where they meet (on the id they leave, at its release; on the
 //   id they reach, at its), with a ring of the ground;
 // - an id continued by one other id on its row: a tick of the history hue on the boundary between them (where the
-//   other could not take its row, a curve in the lines' ink); a release gap narrower than 8 CSS px draws no curve (its
-//   knot alone marks a fan), and of the curves of one gap none runs within the line pitch of one drawn before it;
+//   other could not take its row, a curve in the lines' ink); a release gap narrower than 8 CSS px draws no curve
+//   (and no fan: a fan is drawn whole or not at all), and of the curves of one gap none runs within the line pitch of
+//   one drawn before it;
 // - a new version: a tick of the history hue, only where the lines drawn are 6 CSS pixels apart or more.
 // No hue lies anywhere but at a knot or a tick; nothing is a wash or a veil. Drawn once to a canvas of its own, then
 // shown from the left along time once (at once under reduced motion) and held: a field given no size (its tab hidden)
@@ -70,7 +71,7 @@ const LINE_PITCH = 4;
 const VERSION_PITCH = 6;
 /** A version's or a continuation's tick: its height in CSS pixels at most. */
 const TICK = 5;
-/** The CSS pixels a release gap needs for its curves to be drawn (under it a fan is its knot alone). */
+/** The CSS pixels a release gap needs for its curves (and a fan's knot) to be drawn. */
 const CURVE_ROOM = 8;
 
 /** One in how many of a layout's rows a frame draws (`LINE_PITCH`): the rows per 4 CSS pixels of the field's height,
@@ -123,16 +124,20 @@ function fansOf(layout: LineageLayout): Fan[] {
   return [...outs.values(), ...ins.values()].filter((f) => f.others.length > 1);
 }
 
-/** The fans a frame draws: those whose hub's row is drawn, and of those in one gap, the largest first, each whose knot
- *  stands clear of every knot kept before it (its disc and ring apart, `knotRadius`), so that knots never touch. */
+/** The fans a frame draws, whole or not at all: those whose hub's row and at least one other id's row are drawn, in a
+ *  release gap wide enough for their curves (`CURVE_ROOM`), so that a knot always stands where curves meet; and of
+ *  those in one gap, the largest first, each whose knot stands clear of every knot kept before it (its disc and ring
+ *  apart, `knotRadius`), so that knots never touch. */
 function fansDrawn(layout: LineageLayout, frame: FieldFrame, knot: number): Fan[] {
   const every = lineSampling(layout, frame);
   const place = placer(frame);
+  const { x } = releaseGrid(layout, frame);
+  const drawnRow = (i: number) => (layout.rows[i] ?? -1) >= 0 && (layout.rows[i] ?? 0) % every === 0;
   const apart = 2 * (knot + 1) + 1;
   const kept = new Map<number, number[]>();
   const out: Fan[] = [];
   const fans = fansOf(layout)
-    .filter((f) => (layout.rows[f.hub] ?? -1) >= 0 && (layout.rows[f.hub] ?? 0) % every === 0)
+    .filter((f) => drawnRow(f.hub) && f.others.some(drawnRow) && Math.abs(x(f.gap + 1) - x(f.gap)) >= CURVE_ROOM)
     .sort((p, q) => q.others.length - p.others.length || p.hub - q.hub);
   for (const fan of fans) {
     const y = place(0, rowY(layout, fan.hub)).y;
