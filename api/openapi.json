@@ -2322,7 +2322,7 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/Refusal400_index"
+            "$ref": "#/components/responses/Refusal400_describe_organism"
           },
           "404": {
             "$ref": "#/components/responses/Refusal404"
@@ -3024,7 +3024,7 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/Refusal400_index"
+            "$ref": "#/components/responses/Refusal400_describe_organism"
           },
           "404": {
             "$ref": "#/components/responses/Refusal404"
@@ -5028,7 +5028,7 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/Refusal400_index"
+            "$ref": "#/components/responses/Refusal400_describe_organism"
           },
           "404": {
             "$ref": "#/components/responses/Refusal404"
@@ -5679,7 +5679,7 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/Refusal400_index"
+            "$ref": "#/components/responses/Refusal400_describe_organism"
           },
           "404": {
             "$ref": "#/components/responses/Refusal404"
@@ -6242,7 +6242,7 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/Refusal400_index"
+            "$ref": "#/components/responses/Refusal400_describe_organism"
           },
           "404": {
             "$ref": "#/components/responses/Refusal404"
@@ -6288,9 +6288,9 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 50000,
+              "default": 12000,
               "minimum": 1,
-              "default": 12000
+              "maximum": 50000
             },
             "description": "The most gene ids to give, from 1 to 50000; omitted: 12000. A family is given whole or not at all, so the answer is the families that fit: every limit from one family's end to the next one's gives the same answer. `limit` and `id` are given alone: both is 400 `invalid_request`.",
             "x-excludes": [
@@ -6304,14 +6304,14 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 64
                 },
                 {
                   "type": "null"
                 }
               ],
-              "minLength": 1,
-              "maxLength": 64
+              "minLength": 1
             },
             "description": "A gene id of the graph, with or without its version: its whole family alone (the same lists, indices from the family's first id), in place of the first families up to `limit`; `unknown_identifier` for an id the graph's history does not hold, `missing_value` for an empty one. `limit` and `id` are given alone: both is 400 `invalid_request`.",
             "x-excludes": [
@@ -10430,7 +10430,7 @@
               "The id in the database asked is attached, at the target release, to a transcript or translation the gene had at another release, not to the gene itself.",
               "The graph does not hold the identifier at the release given; it was read at another release, where the graph holds it: the answer is what the identifier meant there.",
               "The identifier was read as a synonym, not as the name or id itself.",
-              "The item was read as the copy of another item of the batch (a name with `-1`, `.1` or `_1` appended).",
+              "The item was read as the copy of another item of the batch (a name with `-`, `.` or `_` and a number appended).",
               "The identifier matched only without letter case.",
               "The identifier matched only with its separators taken as one.",
               "The identifier's version is newer than any version the graph holds: it was read as the latest version held.",
@@ -10684,7 +10684,7 @@
               "The id in the database asked is attached, at the target release, to a transcript or translation the gene had at another release, not to the gene itself.",
               "The graph does not hold the identifier at the release given; it was read at another release, where the graph holds it: the answer is what the identifier meant there.",
               "The identifier was read as a synonym, not as the name or id itself.",
-              "The item was read as the copy of another item of the batch (a name with `-1`, `.1` or `_1` appended).",
+              "The item was read as the copy of another item of the batch (a name with `-`, `.` or `_` and a number appended).",
               "The identifier matched only without letter case.",
               "The identifier matched only with its separators taken as one.",
               "The identifier's version is newer than any version the graph holds: it was read as the latest version held.",
@@ -15448,7 +15448,7 @@
           },
           "read_copies": {
             "default": true,
-            "description": "`true` (IDTrack's reading of a batch): an item that is another item of the same batch with `-1`, `.1` or `_1` appended, and is itself no exact name, is answered as that item's copy (`match` begins with `copy:`), so an item's answer can depend on the other items of its batch; keep such names in one batch. `false`: every item is converted alone, as `GET .../convert` converts it.",
+            "description": "`true` (IDTrack's reading of a batch): an item that is another item of the same batch with `-`, `.` or `_` and a number appended, and is itself no exact name, is answered as that item's copy (`match` begins with `copy:`), so an item's answer can depend on the other items of its batch; keep such names in one batch. `false`: every item is converted alone, as `GET .../convert` converts it.",
             "title": "Read Copies",
             "type": "boolean"
           }
@@ -16351,6 +16351,43 @@
           "internal_error"
         ]
       },
+      "Refusal400_describe_organism": {
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "unknown_parameter": {
+                "$ref": "#/components/examples/unknown_parameter"
+              },
+              "invalid_request": {
+                "$ref": "#/components/examples/invalid_request"
+              }
+            }
+          }
+        },
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/X-Request-ID"
+          },
+          "Server-Timing": {
+            "$ref": "#/components/headers/Server-Timing"
+          },
+          "RateLimit-Policy": {
+            "$ref": "#/components/headers/RateLimit-Policy"
+          },
+          "RateLimit": {
+            "$ref": "#/components/headers/RateLimit"
+          }
+        },
+        "x-error-codes": [
+          "unknown_parameter",
+          "invalid_request"
+        ],
+        "x-retryable": []
+      },
       "Refusal404": {
         "description": "`unknown_organism`, an organism this server does not hold. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
@@ -16893,7 +16930,7 @@
         "x-retryable": []
       },
       "Refusal400_names_of": {
-        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_identifier`, an identifier this graph does not hold; `invalid_argument`, a value this endpoint does not accept. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_identifier`, an identifier this graph does not hold; `invalid_argument`, a value this endpoint does not accept; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -16917,6 +16954,9 @@
               },
               "invalid_argument": {
                 "$ref": "#/components/examples/invalid_argument"
+              },
+              "missing_value": {
+                "$ref": "#/components/examples/missing_value"
               }
             }
           }
@@ -16941,7 +16981,8 @@
           "invalid_identifier",
           "unknown_release",
           "unknown_identifier",
-          "invalid_argument"
+          "invalid_argument",
+          "missing_value"
         ],
         "x-retryable": []
       }

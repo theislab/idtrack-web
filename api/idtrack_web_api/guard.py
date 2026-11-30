@@ -427,8 +427,8 @@ class Guard:
     def kept_for(self, etag: str, client: str, *, searching: bool, count: bool = True) -> Kept | None:
         """Return the answer kept under *etag* that a client is sent from memory as a read.
 
-        Any kept answer of a request that does not search; of a search, only one its own request made (an answer of a
-        search kept for another client is sent as a search: :py:meth:`kept_as_search`).
+        Any kept answer of a request that does not search; of a search, only one its own request made: another
+        client's request of the same search is not given it, and searches.
 
         Args:
             etag: The tag.
@@ -744,6 +744,9 @@ class Guard:
             await send(message)
 
         async def refuse(error: ApiError) -> None:
+            if api and error.code == "rate_limited":
+                # A refusal for an allowance states the client's standing as every other answer does.
+                limits[:] = self.rate_headers(client, "read" if error.allowance == "reads" else "search")
             await finish(
                 {
                     "type": "http.response.start",

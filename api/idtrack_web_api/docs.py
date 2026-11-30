@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, urlencode
 
 from idtrack_web_api import limitations
+from idtrack_web_api.adapter import COPY_SUFFIX_WORDS
 from idtrack_web_api.cautions import CAUTIONS
 from idtrack_web_api.contract import ENDPOINT_ERRORS, _examples, index
 from idtrack_web_api.errors import CODES, RETRYABLE, retry_words
@@ -137,7 +138,7 @@ def llms_txt(base: str, document: dict[str, Any], held: list[dict[str, Any]] | N
             f'2. `POST {base}/api/v1/organisms/{organism}/convert/batch` with `{{"identifiers": [...], '
             '"from_release": <that release, or none>}`, at most `batch_max` per request, a name and its copies in '
             "one request: with `read_copies` at its default (`true`), an item that is another item of the same batch "
-            "with `-1`, `.1` or `_1` appended (through chains too: `TP53`, `TP53-1`, `TP53-1-2`) is read as that "
+            f"with {COPY_SUFFIX_WORDS} (through chains too: `TP53`, `TP53-1`, `TP53-1-2`) is read as that "
             "item's copy, so such items are kept together whole, never split between two requests."
         ),
         (
@@ -282,7 +283,7 @@ _READING_TEXT = """## Reading an answer
 - **The strength of the evidence** is in each candidate's ranking record (meanings: `candidate_fields`): `bridges` above 0 means the answer crossed between genes through an id two genes carried, which is IDTrack's inference, not Ensembl's history; with `explain=true`, a step's `places` of `places_apart` means Ensembl's history moved the gene to another place, and a node's `non_reference` that the gene lies outside the reference sequence (a haplotype, a patch). `score` is the product of Ensembl's mapping scores along the history of the path (1.0 without a scored event), as sent: one of the criteria that rank the candidates (`criteria` of the vocabulary), in their order. `decided_by` names the criterion that separated the best answer from the runner-up.
 - **Every result carries `cautions`**: the API's reading of its evidence by stated rules (`cautions` of the vocabulary: each code's meaning, whether it reads the path, and every section of IDTrack's limitations its marks can fall under), the same with or without `explain`. Each item has its `code`, `tone`, a short `label` for display, one `line` of 8 to 24 words that says what is doubtful and why (the line to show beside an answer), the whole with the result's values (`text`) and, where IDTrack documents one, the `limitation` that applies to this answer; `alert` is `true` where another gene may be meant; `ask`, where one conversion answers the doubt, is that conversion: send the result's own request with the fields `changes` names set to `ask`'s values; `read_at` is the release of another meaning of the string. `GET .../showcase/queries` names the codes each of its conversions carries: an example of a code, one request away ({SHOWCASE_CODES}). An item of `tone` `caution` makes the answer one to review before relying on it (a bridge, a gene that lies outside the reference sequence, a bare number read in an old numbering, a synonym, another meaning at other releases, ...); a `note` is an exact fact that is no fault. A pipeline that keeps `converted` and `tie` should keep the cautions beside each answer (the table's `cautions` column holds their codes) rather than trust the status alone.
 {SIGNS}
-- **A batch's answer depends on the batch** while `read_copies` is `true` (the default): an item that is another item of the same batch with `-1`, `.1` or `_1` appended, and is itself no exact name, is answered as that item's copy (`match` begins with `copy:`). Keep such names in one batch, or send `"read_copies": false` to convert every item alone, as `GET .../convert` does.
+- **A batch's answer depends on the batch** while `read_copies` is `true` (the default): an item that is another item of the same batch with {COPY_SUFFIX_WORDS}, and is itself no exact name, is answered as that item's copy (`match` begins with `copy:`). Keep such names in one batch, or send `"read_copies": false` to convert every item alone, as `GET .../convert` does.
 - **What the graph does not hold answers nothing** ({DATABASES_NOT_HELD}): the name authorities' own ids (HGNC, MGI and VGNC ids such as `HGNC:11998`), UniProt's secondary accessions, entry names and isoforms (`Q9Y6K9-2`), RNAcentral, and microarray probe sets (Affymetrix, Illumina and Agilent probes such as `201746_at`, which Ensembl maps but the graphs do not select): each is `not_found`; map them elsewhere, or ask by the symbol, the primary accession or the Ensembl id. The databases a graph holds: `external_databases` of `GET /api/v1/organisms/{organism}`; the values `final_database` takes at a release: `GET .../final-databases?to_release=`. Database names are matched as IDTrack matches them; send them as these lists write them. What each holds: `kind` of `GET /api/v1/organisms/{organism}/databases` (`ensembl`: an Ensembl gene id, `versioned` or not; `accession`; `label`: symbols and other names). For NCBI Gene ids ask `EntrezGene`; `NCBI gene (formerly Entrezgene)` holds NCBI's official symbols (its `labels_of` is `EntrezGene`).
 - One organism at a time: IDTrack converts within the organism's own graph; it does not map between species.
 - **A release is Ensembl's number** (`from_release`, `to_release`, every release of an answer); the month Ensembl published each is in `GET /api/v1/releases` (IDTrack's table: a month and a year, never a day, as Ensembl states them; the same for every graph; a release it does not list has no date). {SERIES}
@@ -291,6 +292,7 @@ _READING = (
     _READING_TEXT.replace("{FROM_RELEASE_RULE}", FROM_RELEASE_RULE)
     .replace("{SERIES}", RELEASE_SERIES)
     .replace("{SIGNS}", _signs())
+    .replace("{COPY_SUFFIX_WORDS}", COPY_SUFFIX_WORDS)
     .replace("{DATABASES_NOT_HELD}", limitations.link("databases-the-graph-does-not-hold"))
 )
 

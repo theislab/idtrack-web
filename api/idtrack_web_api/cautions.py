@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from idtrack.ids import NUMBERED_SUFFIX
 
 from idtrack_web_api import limitations
+from idtrack_web_api.adapter import COPY_SUFFIX_WORDS
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -177,7 +178,7 @@ CAUTIONS: dict[str, tuple[Tone, str, tuple[str, ...]]] = {
     ),
     "match_copy": (
         "caution",
-        "The item was read as the copy of another item of the batch (a name with `-1`, `.1` or `_1` appended).",
+        f"The item was read as the copy of another item of the batch (a name with {COPY_SUFFIX_WORDS}).",
         ("single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol",),
     ),
     "match_case": (
@@ -299,7 +300,9 @@ CAUTIONS: dict[str, tuple[Tone, str, tuple[str, ...]]] = {
             "No gene of the answer has an id in the database asked at the target release (`no_target`), but the "
             "database gives the gene ids at other releases: those releases are named, and the latest of them asked."
         ),
-        (),
+        # IDTrack's documented case of a database that names a gene at some releases only. The answer alone cannot
+        # tell that case from a database that simply names the gene later, so a mark names no section of its own.
+        ("mgi-s-symbols-of-mouse-releases-48-to-54-that-are-havana-ids",),
     ),
     "lowest_score": (
         "note",
@@ -1503,7 +1506,7 @@ def _match(c: _Context) -> list[Mark]:
     q, sp = _code(query.strip()), _code(spelling or "—")
     lines = {
         "match_synonym": f"{q} was read as a synonym, not as the name or id of the gene itself.",
-        "match_copy": f"{q} was read as the copy of another item of the batch, with `-1`, `.1` or `_1` appended.",
+        "match_copy": f"{q} was read as the copy of another item of the batch, with {COPY_SUFFIX_WORDS}.",
         "match_case": f"{q} matched {sp} only when letter case is ignored: the graph spells it otherwise.",
         "match_separator": f"{q} matched {sp} only with '-', '_' and '.' taken as one character.",
         "match_version_newer_than_graph": f"The version of {q} is newer than any the graph holds: read as its latest.",
@@ -1699,6 +1702,7 @@ def _target_at_other_releases(c: _Context) -> list[Mark]:
             f"The graph holds no {asked} id of {the_gene if len(genes) == 1 else 'these genes'} at release {to}; it "
             f"holds one at {_runs(held)}.",
             ask={"words": f"Ask to release {nearest}", "to_release": nearest},
+            limitation=None,
         )
     ]
 

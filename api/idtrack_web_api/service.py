@@ -94,6 +94,30 @@ def require_text(value: str, name: str, settings: Settings) -> str:
     return value
 
 
+def require_present(value: str, name: str, example: str) -> str:
+    """Return *value* stripped, or refuse an empty one with ``missing_value`` before it is looked up.
+
+    One rule for every required identifier or name of a query: an empty value (or white space alone) is a missing value
+    at every endpoint, never an unknown identifier.
+
+    Args:
+        value: The text.
+        name: The argument's name.
+        example: What to send, as the message names it (such as "a gene id, such as `ENSG00000141510`").
+
+    Returns:
+        str: The value without white space at its ends.
+
+    Raises:
+        ApiError: ``missing_value``.
+    """
+    stripped = value.strip()
+    if not stripped:
+        msg = "missing_value"
+        raise ApiError(msg, f"`{name}` is empty; send {example}.", argument=name)
+    return stripped
+
+
 def check_database_text(value: str | None, name: str) -> None:
     """Refuse a database name that is empty or longer than any database name.
 
@@ -147,13 +171,16 @@ def conversion_arguments(
     )
 
 
-def year_words(value: int) -> str | None:
+def year_words(value: int, argument: str | None = "from_release") -> str | None:
     """Return what a release argument that is a year means, by IDTrack's table of release dates (``None``: no year).
 
-    A year names the releases Ensembl published in it (the table's, never typed), not the release a list was made with.
+    A year names the releases Ensembl published in it (the table's, never typed). What to send instead depends on the
+    argument's role: the release a list was made with (``from_release``) is what source inference answers; a release to
+    convert to or to read at (``to_release``, ``release``) is chosen among the year's releases.
 
     Args:
         value: The value sent as a release.
+        argument: The argument it was sent as.
 
     Returns:
         str | None: The sentence, or ``None`` where the table dates no release in that year.
@@ -162,10 +189,21 @@ def year_words(value: int) -> str | None:
     if not published:
         return None
     named = ", ".join(map(str, published[:-1])) + (f" and {published[-1]}" if len(published) > 1 else str(published[0]))
+    kind = "release" if len(published) == 1 else "releases"
+    found = f"{value} is a year: Ensembl published {kind} {named} in {value} "
+    if argument == "from_release":
+        return (
+            f"{found}(`GET /api/v1/releases`). A year names candidates, not the release a list was made with: ask "
+            "`POST .../source-inference` and send its `from_release`."
+        )
+    if argument == "to_release":
+        return (
+            f"{found}(`GET /api/v1/releases`). Choose the release to convert to among them, or leave `to_release` out "
+            "for the graph's last release."
+        )
     return (
-        f"{value} is a year: Ensembl published {'release' if len(published) == 1 else 'releases'} {named} in {value} "
-        "(`GET /api/v1/releases`). A year names candidates, not the release a list was made with: ask `POST "
-        ".../source-inference` and send its `from_release`."
+        f"{found}(`GET /api/v1/releases`). Choose the release to read at among them, or leave `{argument}` out to "
+        "read every release."
     )
 
 
@@ -186,7 +224,7 @@ def answered(
         ApiError: The error, with IDTrack's message, argument and accepted values.
     """
     value = (releases or {}).get(problem.argument or "")
-    year = year_words(value) if problem.code == "unknown_release" and value is not None else None
+    year = year_words(value, problem.argument) if problem.code == "unknown_release" and value is not None else None
     if year is None:
         return ApiError(problem.code, problem.message, argument=problem.argument, allowed=problem.allowed)
     return ApiError(

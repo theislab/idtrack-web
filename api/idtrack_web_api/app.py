@@ -158,14 +158,23 @@ def utf8_query(query: bytes) -> None:
                 ) from None
 
 
-def _release_text(value: Any) -> Any:
-    """Read a release of the query: digits only (``115``; not ``115.0``, `` 115`` or ``+115``)."""
+def _whole_text(value: Any, bounds: str = "") -> Any:
+    """Read a whole number of the query: the one reader of every one.
+
+    Digits only (``115``; not ``115.0``, ``1e2``, `` 115`` or ``+115``); *bounds* names its range in the message
+    (`` from 0 to 999999999``).
+    """
     if isinstance(value, str):
         if not _DIGITS.fullmatch(value):
-            msg = f"must be a whole number from 0 to 999999999, written in digits only, not {json.dumps(value)[:80]}"
+            msg = f"must be a whole number{bounds}, written in digits only, not {json.dumps(value)[:80]}"
             raise ValueError(msg)
         return int(value)
     return value
+
+
+def _release_text(value: Any) -> Any:
+    """Read a release of the query (:py:func:`_whole_text`, with the releases' range)."""
+    return _whole_text(value, f" from 0 to {schemas.RELEASE_MAX}")
 
 
 def _boolean_text(value: Any) -> Any:
@@ -1187,6 +1196,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         graph: Annotated[LoadedGraph, Depends(graph_of)],
         limit: Annotated[
             int,
+            BeforeValidator(lambda value: _whole_text(value, f" from 1 to {lineages.LIMIT_MAX}")),
             Query(
                 ge=1,
                 le=lineages.LIMIT_MAX,
@@ -1207,7 +1217,8 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                     "one."
                 ),
                 examples=["ENSG00000141510"],
-                json_schema_extra={"minLength": 1, "maxLength": 64},
+                max_length=lineages.ID_MAX_LENGTH,
+                json_schema_extra={"minLength": 1},
             ),
         ] = None,
     ) -> Response:
@@ -1216,10 +1227,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                 msg = "invalid_request"
                 raise ApiError(msg, "Give `id` or `limit`, not both: `id` answers one family alone.", argument="id")
             table = lineage_tables[graph.organism]
-            base = id.strip()
-            if not base:
-                msg = "missing_value"
-                raise ApiError(msg, "`id` is empty; send a gene id, such as `ENSG00000141510`.", argument="id")
+            base = service.require_present(id, "id", "a gene id, such as `ENSG00000141510`")
             family = table.family_of.get(base)
             if family is None and _VERSIONED.match(base):
                 family = table.family_of.get(base.rsplit(".", 1)[0])
@@ -1670,9 +1678,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         ) = None,
     ) -> Response:
         service.require_text(name, "name", settings)
-        if not name.strip():
-            msg = "missing_value"
-            raise ApiError(msg, "`name` is empty; send the name to look up, such as `TP53`.", argument="name")
+        service.require_present(name, "name", "the name to look up, such as `TP53`")
         arguments = {"name": name, "fold_case": fold_case, "release": release}
         body = await on_search_thread(
             request,
@@ -1717,6 +1723,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         ) = None,
     ) -> Response:
         service.require_text(gene, "gene", settings)
+        service.require_present(gene, "gene", "an Ensembl gene id with version, such as `ENSG00000141510.20`")
         body = await on_search_thread(
             request,
             lambda _deadline: {

@@ -102,6 +102,9 @@ RELEASE_DATE_SOURCES: dict[str, str] = dict(_releases.RELEASE_DATE_SOURCES)
 #: ``_1``): IDTrack's own (``idtrack.ids.NUMBERED_SUFFIX``), by which ``API.convert_many`` answers such an item as a
 #: copy of the item it extends (``match`` ``copy:...``). The API converts the items tied by it in one call.
 NUMBERED_SUFFIX: re.Pattern[str] = _ids.NUMBERED_SUFFIX
+#: The words of that pattern, the one sentence every text of the API gives it: a separator of the pattern's and a number
+#: (any number, not only 1), appended.
+COPY_SUFFIX_WORDS = "`-`, `.` or `_` and a number appended"
 
 #: The ``type`` IDTrack writes in a batch item's ``error`` when that identifier's search ran over its budget.
 SEARCH_BUDGET_ERROR_TYPE: str = _errors.SearchBudgetExceededError.__name__
@@ -232,9 +235,9 @@ def batch_groups(identifiers: list[str]) -> list[list[str]]:
 
     ``API.convert_many`` answers an item as itself, except an item that extends another item of the batch by a
     numbered suffix (:py:data:`NUMBERED_SUFFIX`), which it may answer as that item's copy (IDTrack's rule for names
-    that a single-cell tool made unique: an item that is another item of the batch with ``-1``, ``.1`` or ``_1``
-    appended, and is itself no exact name at the release it is read at, is answered as that item: ``INS-1`` beside
-    ``INS``). Items tied so, directly or through a chain (``INS``, ``INS-1``, ``INS-1-1``), are one group; every
+    that a single-cell tool made unique: an item that is another item of the batch with ``-``, ``.`` or ``_`` and
+    a number appended, and is itself no exact name at the release it is read at, is answered as that item: ``INS-1``
+    beside ``INS``). Items tied so, directly or through a chain (``INS``, ``INS-1``, ``INS-1-1``), are one group; every
     other item is a group of its own. Converting each group by one ``convert_many`` call gives every item the answer
     that one call over the whole batch gives it (``tests/test_endpoints.py`` compares the two), and lets the API check
     the request's time between groups.

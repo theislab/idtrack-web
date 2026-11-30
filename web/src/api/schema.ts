@@ -3536,7 +3536,7 @@ export type components = {
       allow_bridges: boolean;
       /**
        * Read Copies
-       * @description `true` (IDTrack's reading of a batch): an item that is another item of the same batch with `-1`, `.1` or `_1` appended, and is itself no exact name, is answered as that item's copy (`match` begins with `copy:`), so an item's answer can depend on the other items of its batch; keep such names in one batch. `false`: every item is converted alone, as `GET .../convert` converts it.
+       * @description `true` (IDTrack's reading of a batch): an item that is another item of the same batch with `-`, `.` or `_` and a number appended, and is itself no exact name, is answered as that item's copy (`match` begins with `copy:`), so an item's answer can depend on the other items of its batch; keep such names in one batch. `false`: every item is converted alone, as `GET .../convert` converts it.
        * @default true
        */
       read_copies: boolean;
@@ -3665,6 +3665,19 @@ export type components = {
       headers: {
         "X-Request-ID": components["headers"]["X-Request-ID"];
         "Server-Timing": components["headers"]["Server-Timing"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["ErrorResponse"];
+      };
+    };
+    /** @description `unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.) */
+    Refusal400_describe_organism: {
+      headers: {
+        "X-Request-ID": components["headers"]["X-Request-ID"];
+        "Server-Timing": components["headers"]["Server-Timing"];
+        "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+        RateLimit: components["headers"]["RateLimit"];
         [name: string]: unknown;
       };
       content: {
@@ -3841,7 +3854,7 @@ export type components = {
         "application/json": components["schemas"]["ErrorResponse"];
       };
     };
-    /** @description `unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_identifier`, an identifier this graph does not hold; `invalid_argument`, a value this endpoint does not accept. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.) */
+    /** @description `unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_identifier`, an identifier this graph does not hold; `invalid_argument`, a value this endpoint does not accept; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.) */
     Refusal400_names_of: {
       headers: {
         "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5983,7 +5996,7 @@ export interface operations {
           "application/json": components["schemas"]["GraphDescription"];
         };
       };
-      400: components["responses"]["Refusal400_index"];
+      400: components["responses"]["Refusal400_describe_organism"];
       404: components["responses"]["Refusal404"];
       405: components["responses"]["Refusal405_index"];
       414: components["responses"]["Refusal414_index"];
@@ -6596,7 +6609,7 @@ export interface operations {
           "application/json": components["schemas"]["DatabasesResponse"];
         };
       };
-      400: components["responses"]["Refusal400_index"];
+      400: components["responses"]["Refusal400_describe_organism"];
       404: components["responses"]["Refusal404"];
       405: components["responses"]["Refusal405_index"];
       414: components["responses"]["Refusal414_index"];
@@ -8562,7 +8575,7 @@ export interface operations {
           "application/json": components["schemas"]["ShowcaseResponse"];
         };
       };
-      400: components["responses"]["Refusal400_index"];
+      400: components["responses"]["Refusal400_describe_organism"];
       404: components["responses"]["Refusal404"];
       405: components["responses"]["Refusal405_index"];
       414: components["responses"]["Refusal414_index"];
@@ -9175,7 +9188,7 @@ export interface operations {
           "application/json": components["schemas"]["ShowcaseQueriesResponse"];
         };
       };
-      400: components["responses"]["Refusal400_index"];
+      400: components["responses"]["Refusal400_describe_organism"];
       404: components["responses"]["Refusal404"];
       405: components["responses"]["Refusal405_index"];
       414: components["responses"]["Refusal414_index"];
@@ -9700,7 +9713,7 @@ export interface operations {
           "application/json": components["schemas"]["HistoryResponse"];
         };
       };
-      400: components["responses"]["Refusal400_index"];
+      400: components["responses"]["Refusal400_describe_organism"];
       404: components["responses"]["Refusal404"];
       405: components["responses"]["Refusal405_index"];
       414: components["responses"]["Refusal414_index"];

@@ -19,7 +19,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from idtrack_web_api import limitations
-from idtrack_web_api.adapter import RESULT_CLASSES, release_dates
+from idtrack_web_api.adapter import COPY_SUFFIX_WORDS, RESULT_CLASSES, release_dates
 
 _STRICT = ConfigDict(extra="forbid", strict=True, frozen=True)
 _ATTRIBUTE = re.compile(r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*) \((?P<type>.+?)\): (?P<text>.*)$")
@@ -1702,8 +1702,8 @@ class BatchRequest(BaseModel):
     read_copies: bool = Field(
         default=True,
         description=(
-            "`true` (IDTrack's reading of a batch): an item that is another item of the same batch with `-1`, `.1` or "
-            "`_1` appended, and is itself no exact name, is answered as that item's copy (`match` begins with "
+            "`true` (IDTrack's reading of a batch): an item that is another item of the same batch with "
+            f"{COPY_SUFFIX_WORDS}, and is itself no exact name, is answered as that item's copy (`match` begins with "
             "`copy:`), so an item's answer can depend on the other items of its batch; keep such names in one batch. "
             "`false`: every item is converted alone, as `GET .../convert` converts it."
         ),

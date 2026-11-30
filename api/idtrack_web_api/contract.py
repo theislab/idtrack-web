@@ -54,6 +54,9 @@ DESCRIPTION = (
 _EVERY = ("unknown_parameter", "uri_too_long", "method_not_allowed", "internal_error")
 #: Codes of an endpoint that reads from memory: its allowance of reads.
 _READ = (*_EVERY, "rate_limited")
+#: Codes of an endpoint under ``/organisms/{organism}`` that reads from memory: an organism the server does not hold,
+#: and one longer than the path parameter's bound (``maxLength``), refused before it is looked up.
+_ORGANISM = (*_READ, "unknown_organism", "invalid_request")
 #: Codes of every searching request: its allowances, the queue of searches, the client gone before its search, the
 #: request's time budget, the answer's bound, a malformed parameter, an identifier or name the API cannot pass on.
 _SEARCH = (
@@ -80,13 +83,13 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
     "list_releases": _READ,
     "limits": _READ,
     "list_organisms": _READ,
-    "describe_organism": (*_READ, "unknown_organism"),
-    "final_databases": (*_READ, "unknown_organism", "invalid_request", "unknown_release"),
-    "databases_by_release": (*_READ, "unknown_organism"),
-    "showcase": (*_READ, "unknown_organism"),
-    "showcase_queries": (*_READ, "unknown_organism"),
-    "history": (*_READ, "unknown_organism"),
-    "lineages": (*_READ, "unknown_organism", "invalid_request", "unknown_identifier", "missing_value"),
+    "describe_organism": _ORGANISM,
+    "final_databases": (*_ORGANISM, "unknown_release"),
+    "databases_by_release": _ORGANISM,
+    "showcase": _ORGANISM,
+    "showcase_queries": _ORGANISM,
+    "history": _ORGANISM,
+    "lineages": (*_ORGANISM, "unknown_identifier", "missing_value"),
     "convert": (
         *_SEARCH,
         "unknown_release",
@@ -106,7 +109,7 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
     "convert_batch": (*_SEARCH, *_BODY, "unknown_release", "unknown_database", "invalid_argument"),
     "source_inference": (*_SEARCH, *_BODY, "unknown_identifier"),
     "genes_named": (*_SEARCH, "unknown_release", "missing_value"),
-    "names_of": (*_SEARCH, "unknown_release", "unknown_identifier", "invalid_argument"),
+    "names_of": (*_SEARCH, "unknown_release", "unknown_identifier", "invalid_argument", "missing_value"),
 }
 
 #: Query parameters of an endpoint, by ``operationId``, that are given alone: each answers in place of the others, and

@@ -46,6 +46,9 @@ log = logging.getLogger(__name__)
 DEFAULT_LIMIT = 12_000
 #: The most gene ids one answer gives (about 2 MB of JSON for the human graph).
 LIMIT_MAX = 50_000
+#: The longest gene id `id` takes (characters, its version included): longer than any Ensembl stable id with version, so
+#: that a longer value is refused for its length (``invalid_request``) before it is looked up.
+ID_MAX_LENGTH = 64
 #: The limits whose answers the server writes at its start: those the site's pages ask for (the home's picture and an
 #: organism's History tab: ``web/src/components/hero/HeroField.tsx``, ``web/src/components/explore/LineageField.tsx``),
 #: the default and the largest.

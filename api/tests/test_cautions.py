@@ -381,6 +381,9 @@ def test_limitations_are_named_by_rules_read_from_the_answer_and_the_graph() -> 
     [other] = cautions_of(none, held)
     assert other["code"] == "target_at_other_releases" and other["ask"]["to_release"] == 61
     assert "61\N{EN DASH}62, 115" in other["text"]
+    # The class names IDTrack's documented case of a database that names a gene at some releases only (the vocabulary
+    # lists it); the answer alone cannot tell that case from a later name, so the mark links no section of its own.
+    assert CAUTIONS["target_at_other_releases"][2] and other["limitation"] is None
 
 
 def one_sentence(line: str) -> bool:
