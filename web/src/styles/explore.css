@@ -1766,8 +1766,12 @@
 
 /* The quiet way on to the graph's stories, at the page's foot. */
 .organism-onward {
-  margin: var(--rhythm-section) 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
+}
+
+.organism-onward--foot {
+  margin-top: var(--rhythm-section);
 }
 
 .organism-onward a::after {

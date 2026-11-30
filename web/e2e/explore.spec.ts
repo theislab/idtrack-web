@@ -972,7 +972,17 @@ test("Organism: the head is the graph's field as a strip on its assemblies, ever
   await expect(page.locator(".organism-figure .plate__claim")).toHaveText(
     `The ${organismName(data.organism)} graph's gene ids, a line each`,
   );
-  await expect(page.locator(".organism-onward a")).toHaveAttribute("href", `/organisms?organism=${data.organism}`);
+  // The way to the graph's stories stands once, directly under the strip's signature line.
+  const onward = page.locator(".organism-onward a");
+  await expect(onward).toHaveCount(1);
+  await expect(onward).toHaveAttribute("href", `/organisms?organism=${data.organism}`);
+  const [sign, way] = await Promise.all([
+    page.locator(".organism-figure .plate__sign").boundingBox(),
+    page.locator(".organism-onward").boundingBox(),
+  ]);
+  const gap = (way?.y ?? 0) - ((sign?.y ?? 0) + (sign?.height ?? 0));
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThan(24);
   // The strip draws the ids of /lineages?limit=1500, with a hairline where the assembly that serves the releases
   // changes (no band is filled).
   const strip = page.locator(".ostrip");

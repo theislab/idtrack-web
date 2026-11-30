@@ -1169,6 +1169,12 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
             <OrganismStrip description={d} layout={layout} width={width} />
           </Plate>
         )}
+        {/* The way on to the graph's stories, once, quietly, directly under the strip's signature line. */}
+        {fieldShown ? null : (
+          <p className="organism-onward">
+            <Link to={href("/organisms", { organism: d.organism })}>The stories of this graph</Link>
+          </p>
+        )}
       </section>
 
       <Tabs
@@ -1233,10 +1239,12 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
           },
         ]}
       />
-      {/* The way on to the graph's stories, at the page's foot as Explore's stories end on the graph's every id. */}
-      <p className="organism-onward">
-        <Link to={href("/organisms", { organism: d.organism })}>The stories of this graph</Link>
-      </p>
+      {/* Where the strip is closed (History's field), the way on to the graph's stories stands at the page's foot. */}
+      {fieldShown ? (
+        <p className="organism-onward organism-onward--foot">
+          <Link to={href("/organisms", { organism: d.organism })}>The stories of this graph</Link>
+        </p>
+      ) : null}
     </div>
   );
 }
