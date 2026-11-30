@@ -737,6 +737,11 @@
   pointer-events: none;
 }
 
+/* A step the page lights (an act of Method's stage, a row of the words): ringed in ink, the accent being the pointer's. */
+.pd-ring--lit {
+  stroke: var(--ink-1);
+}
+
 .pd-track {
   fill: none;
   stroke: none;
@@ -813,6 +818,10 @@
 
   .pd-ring {
     stroke: Highlight;
+  }
+
+  .pd-ring--lit {
+    stroke: CanvasText;
   }
 }
 

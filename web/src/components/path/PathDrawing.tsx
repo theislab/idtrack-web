@@ -406,6 +406,9 @@ export function PathDrawing(props: PathDrawingProps) {
   if (!layout || (scale === "mini" && layout.tight)) return null;
   const drawn = lineage ?? NO_LINEAGE;
   const ringed = ringedKnots(knots, [focus.focus, focus.pointed], lit.step, apiSteps);
+  // The pointer's and the keyboard's ring is the accent's; a step the page lights (Method's act, a row of the words)
+  // is ringed in ink, so that the two are told apart where both stand.
+  const pointer = new Set([focus.focus, focus.pointed].filter((i): i is number => i !== null));
   const strong = strongCandidate ?? lit.candidate;
   const hint = focus.hinted === null || !interactive ? undefined : knots[focus.hinted];
   const drawing = (
@@ -441,7 +444,13 @@ export function PathDrawing(props: PathDrawingProps) {
         {[...ringed].map((i) => {
           const k = knots[i];
           return k ? (
-            <circle key={`ring-${k.key}`} className="pd-ring" cx={f(k.x)} cy={f(k.y)} r={f(ringR(k))} />
+            <circle
+              key={`ring-${k.key}`}
+              className={pointer.has(i) ? "pd-ring" : "pd-ring pd-ring--lit"}
+              cx={f(k.x)}
+              cy={f(k.y)}
+              r={f(ringR(k))}
+            />
           ) : null;
         })}
         {layout.track ? <path className="pd-track" d={layout.track} {...penRole("track")} /> : null}

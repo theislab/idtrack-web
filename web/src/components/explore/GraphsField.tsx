@@ -39,7 +39,6 @@ import {
   type FieldPlace,
 } from "./field";
 import { fieldKey } from "./fieldKey";
-import { noteAbove } from "../../lib/explore/strip";
 import { ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { Plate } from "../figure/Plate";
@@ -444,8 +443,6 @@ function BandsView({
   const pickedFrame = picked ? frameOf(picked.band) : undefined;
   const line = picked && pickedLayout && pickedFrame ? linePath(pickedLayout, picked, pickedFrame) : null;
   const words = picked && pickedLayout ? pickWords(pickedLayout, graphs[picked.band], picked) : "";
-  // The card stands clear of the next band: under its point only where it ends inside the point's own band.
-  const pickedBand = picked ? geometry.bands[picked.band] : undefined;
   return (
     <div
       ref={box}
@@ -512,13 +509,7 @@ function BandsView({
         {focused ? words : ""}
       </p>
       {picked && line ? (
-        <FigureNote
-          x={line.at.x}
-          {...(noteAbove(line.at.y - (pickedBand?.top ?? 0), (pickedBand?.bottom ?? 0) - (pickedBand?.top ?? 0))
-            ? { y: line.at.y - 12, above: true }
-            : { y: line.at.y + 12 })}
-          width={width}
-        >
+        <FigureNote x={line.at.x} y={line.at.y + 12} width={width}>
           <p className="fig-note__title mono">{pickedLayout?.ids[picked.id]}</p>
           <p>
             <em>{organismName(graphs[picked.band]?.organism ?? "")}</em> · release{" "}
