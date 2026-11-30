@@ -105,6 +105,10 @@ function sketchLabel(kind: CaseKind, result: ConversionResult, life: SketchLife 
   } at release ${result.to_release}${lived} (${KIND_TEXT[kind].title.toLowerCase()}).`;
 }
 
+/** How far a life's drawing stands in from the card's edges, px: its empty answer at the end of the rule where the
+ *  other cards' answers stand (a row's last release is half a busy release in from its edge). */
+const LIFE_INSET = 8;
+
 /** A card's drawing: its answer's path, the site's one path drawing at row scale on its own rule (or a life where the
  *  answer reaches nothing), centred in the box every card gives it. */
 function CaseDrawing({
@@ -145,15 +149,17 @@ function CaseDrawing({
       ) : (
         // A gene that answers nothing: its life by the path drawing's own figure of a life (`layoutLife`), as the
         // command palette draws it: the thread to its last release, the cap after it, the ring read, the empty answer.
+        <div style={{ paddingInline: LIFE_INSET }}>
         <PathDrawing
           result={result}
           scale="mini"
-          width={w}
+          width={w - 2 * LIFE_INSET}
           height={HEIGHT}
           {...(life ? { life: { id: life.gene, active: life.active } } : {})}
           className="sketch case-life"
           svgRef={onSvg}
         />
+        </div>
       )}
     </div>
   );

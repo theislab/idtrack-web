@@ -975,22 +975,39 @@ function candidatesOf(
   // line (two hairlines of the context, steeply), never the path, a mark or a label.
   const order = drawn.map((_, j) => j).sort((a, b) => at(drawn, a).rank - at(drawn, b).rank || a - b);
   const rowOf = new Map(order.map((j, n) => [j, n]));
-  return drawn.map((c, j) => {
-    const [px, py] = at(parts, j);
-    const row = edge + away * (CANDIDATE_PITCH + 4 + (rowOf.get(j) ?? j) * CANDIDATE_PITCH);
-    const reach = Math.max(4, Math.min(ctx.frame.pitch, 60, Math.abs(xEnd - px)));
-    const cx = px + (back ? -reach : reach);
-    return {
-      index: c.index,
-      rank: c.rank,
-      tie: c.tie,
-      d: `M${f(px)},${f(py)}${curve(px, py, cx, row)}H${f(xEnd)}`,
-      x: xEnd,
-      y: row,
-      from: c.from,
-      points: [...curvePoints(px, py, cx, row), [xEnd, row]],
-    };
-  });
+  // A comb: candidates that leave one knot do not each run their own curve from it (their ink would add up into a
+  // blade): the first leaves the knot, each next one leaves the row of the one before it, where that row begins.
+  const rowY = (j: number) => edge + away * (CANDIDATE_PITCH + 4 + (rowOf.get(j) ?? j) * CANDIDATE_PITCH);
+  const before = new Map<number, number>();
+  for (const j of order) {
+    const prev = [...before.keys()].filter((k) => at(drawn, k).from === at(drawn, j).from).at(-1);
+    before.set(j, prev ?? -1);
+  }
+  const starts = new Map<number, Point>();
+  return order
+    .map((j) => {
+      const c = at(drawn, j);
+      const prev = before.get(j) ?? -1;
+      const [px, py] = prev >= 0 ? (starts.get(prev) ?? at(parts, j)) : at(parts, j);
+      const row = rowY(j);
+      const reach = Math.max(4, Math.min(ctx.frame.pitch, 60, Math.abs(xEnd - px)));
+      const cx = px + (back ? -reach : reach);
+      starts.set(j, [cx, row]);
+      return { j, c, px, py, row, cx };
+    })
+    .sort((p, q) => p.j - q.j)
+    .map(({ c, px, py, row, cx }) => {
+      return {
+        index: c.index,
+        rank: c.rank,
+        tie: c.tie,
+        d: `M${f(px)},${f(py)}${curve(px, py, cx, row)}H${f(xEnd)}`,
+        x: xEnd,
+        y: row,
+        from: c.from,
+        points: [...curvePoints(px, py, cx, row), [xEnd, row]],
+      };
+    });
 }
 
 /** The labels of a drawing, placed in their order of priority. */
