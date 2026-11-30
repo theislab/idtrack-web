@@ -50,3 +50,23 @@ console.log(
 console.log(
   `${kb(sum(later, "raw"))} KiB ${kb(sum(later, "gzip"))} KiB gzip  scripts loaded when a page needs them (${later.length}; the largest ${kb(later[0]?.raw ?? 0).trim()} KiB)`,
 );
+
+// What every page loads before its own scripts holds no figure: no source of the figures, the path drawings, the
+// home's picture, Explore's fields or the 404's drawing is in a script that index.html names (read from their source
+// maps). A figure's code arrives with the page that draws it.
+const FIGURE_SOURCE = /(^|\/)src\/(components\/(figure|path|hero|explore)\/|components\/NotFound\.tsx)/;
+const inEntry = [...named]
+  .filter((f) => f.endsWith(".js"))
+  .flatMap((f) => {
+    const map = join(dist, `${f}.map`);
+    try {
+      return (JSON.parse(readFileSync(map, "utf8")) as { sources: string[] }).sources.map((s) => `${f}: ${s}`);
+    } catch {
+      return [];
+    }
+  })
+  .filter((s) => FIGURE_SOURCE.test(s));
+if (inEntry.length) {
+  for (const s of inEntry) console.error(`a figure's source in what every page loads: ${s}`);
+  process.exit(1);
+}

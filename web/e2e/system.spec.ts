@@ -302,6 +302,29 @@ test("the load monitor holds no empty room, and neither a new value nor a state 
       await page.evaluate(async () => {
         await document.fonts.ready;
       });
+      // A state that warns is drawn in the warning ink (its word and its dot), a failing one in the danger ink.
+      const ink = { busy: "warn", memory: "warn", saturated: "warn", late: "warn", refused: "danger", unreadable: "danger", unreachable: "danger" }[
+        state as string
+      ];
+      if (ink && widest) {
+        const read = await trigger.evaluate((element, which) => {
+          const probe = document.createElement("span");
+          probe.style.color = `var(--state-${which})`;
+          document.body.append(probe);
+          const want = getComputedStyle(probe).color;
+          probe.remove();
+          const dot = element.querySelector(".load-dot");
+          const word = element.querySelector(".load-monitor__word");
+          const painted = (e: Element | null) => {
+            if (!e) return null;
+            const style = getComputedStyle(e);
+            return [style.color, style.backgroundColor, style.borderTopColor];
+          };
+          return { want, dot: painted(dot), word: word ? getComputedStyle(word).color : null };
+        }, ink);
+        if (read.word !== null && read.word !== read.want) wrong.push(`${state}: its word in ${read.word}, not ${read.want}`);
+        if (!read.dot?.includes(read.want)) wrong.push(`${state}: its dot in ${JSON.stringify(read.dot)}, not ${read.want}`);
+      }
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
         const box = await trigger.evaluate((element) => {
