@@ -64,9 +64,13 @@ function labelFaults(labels: readonly DrawnLabel[], layout: PathLayout, lines: r
     if (!inside(a.box, layout.width, layout.height)) out.push(`label "${a.text}" leaves the drawing`);
     for (const b of labels.slice(i + 1))
       if (overlaps(a.box, b.box)) out.push(`labels "${a.text}" and "${b.text}" touch`);
-    // A mark's box with the ring it takes when pointed at or focused.
-    for (const m of layout.knots)
-      if (overlaps(a.box, ringBox(m))) out.push(`label "${a.text}" touches mark ${m.key} (${m.kind}) or its ring`);
+    // A mark's box with the ring it takes when pointed at or focused; the ring's room is open to the mark's own label
+    // and to the names read and answered, never its box.
+    for (const m of layout.knots) {
+      const own = a.knot === m.key || a.role === "name";
+      if (overlaps(a.box, own ? m.box : ringBox(m)))
+        out.push(`label "${a.text}" touches mark ${m.key} (${m.kind})${own ? "" : " or its ring"}`);
+    }
     for (const l of lines) {
       // A candidate's thread of the context passes behind a lane's id, cut by its halo; nothing else does.
       if (a.role === "lane" && l.what.startsWith("candidate")) continue;

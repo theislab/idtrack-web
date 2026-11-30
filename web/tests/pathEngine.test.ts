@@ -311,6 +311,32 @@ describe("the layout at three scales", () => {
   });
 });
 
+describe("the labels of a full drawing across the page", () => {
+  it("writes both names, a version over its tick, and candidates in the order of rank", () => {
+    const frame = FRAMES[0];
+    if (!frame) throw new Error("no frame");
+    let versions = 0;
+    for (const a of DRAWN) {
+      const layout = layoutOf(a, frame, 1);
+      if (layout.down) continue;
+      const named = [layout.knots[0], layout.knots[layout.knots.length - 1]].filter((k) => k?.source.name);
+      expect(
+        layout.labels.filter((l) => l.role === "name"),
+        a.name,
+      ).toHaveLength(named.length);
+      versions += layout.labels.filter((l) => l.role === "version").length;
+      // The best-ranked candidate nearest the path: rows ordered by rank away from it.
+      const rows = [...layout.candidates].sort((p, q) => p.rank - q.rank).map((c) => c.y);
+      const away = lineageOf(a.result)?.back ? 1 : -1;
+      rows.forEach((y, i) => {
+        const next = rows[i + 1];
+        if (next !== undefined) expect(Math.sign(next - y), a.name).toBe(away);
+      });
+    }
+    expect(versions).toBeGreaterThan(0);
+  });
+});
+
 describe("a phone's drawing down the page", () => {
   it("draws a tie as a tie: each tied answer its square with '=' and its id; only candidates not answers counted", () => {
     let ties = 0;

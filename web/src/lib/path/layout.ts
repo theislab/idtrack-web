@@ -142,8 +142,10 @@ export interface DrawnFold {
   b: number;
   count: number;
   x: number;
-  /** The threads it cuts (their y). */
+  /** The threads it cuts (their y): the path's, marked by the break's two strokes. */
   ys: number[];
+  /** The candidates' threads it cuts: the gap of the ground alone, no strokes (the context stays calm). */
+  quiet: number[];
 }
 
 export interface DrawnRule {
@@ -416,13 +418,18 @@ interface Collider {
   /** The assemblies' hairlines: a line for every label but a lane's id, which never moves (the hairline is cut
    *  behind it instead). */
   hairlines?: { points: Point[]; width: number }[];
+  /** The marks: each its own box and the room its focus ring takes. That room is closed to the labels of other
+   *  marks, never to the mark's own label (a version over its tick) or to the names read and answered. */
+  marks?: { knot: string; box: Box; ring: Box }[];
 }
 
 /** Whether a label's box touches a label (0.5 px apart: rows of text 12 px apart stand), a mark (1 px) or a line
  *  (2 px). */
-function collides(box: Box, c: Collider, lane = false): boolean {
+function collides(box: Box, c: Collider, lane = false, own: { knot: string | null; name: boolean } = NO_OWN): boolean {
   if (c.labels.some((b) => overlaps(grow(box, 0.25), grow(b, 0.25)))) return true;
   if (c.boxes.some((b) => overlaps(grow(box, 1), b))) return true;
+  const g1 = grow(box, 1);
+  if ((c.marks ?? []).some((m) => overlaps(g1, own.name || m.knot === own.knot ? m.box : m.ring))) return true;
   const g = grow(box, 2);
   if (!lane && (c.hairlines ?? []).some((l) => lineTouches(l.points, l.width, g))) return true;
   return c.lines.some((l) => lineTouches(l.points, l.width, g));
@@ -440,13 +447,15 @@ export function hairlineParts(a: DrawnAssembly): [number, number][] {
   return parts;
 }
 
+const NO_OWN = { knot: null, name: false };
+
 /** How far an assembly's hairline is cut round a lane's id that stands across it, px. */
 const HAIRLINE_CUT = 3;
 
 /** The stretches of an assembly's hairline (at `x`, down the page `down`) cut behind the lanes' ids it crosses. */
 function hairlineCuts(at: number, labels: readonly DrawnLabel[], down: boolean): [number, number][] {
   return labels
-    .filter((l) => l.role === "lane")
+    .filter((l) => l.role === "lane" || l.role === "name")
     .map((l) => (down ? [l.box.y0, l.box.y1, l.box.x0, l.box.x1] : [l.box.x0, l.box.x1, l.box.y0, l.box.y1]))
     .filter(([a, b]) => a !== undefined && b !== undefined && a - HAIRLINE_CUT <= at && at <= b + HAIRLINE_CUT)
     .map(([, , c, d]) => [(c ?? 0) - HAIRLINE_CUT, (d ?? 0) + HAIRLINE_CUT]);
@@ -958,11 +967,9 @@ function candidatesOf(
   const after = back || ctx.frame.down === true;
   const edge = after ? Math.max(...ys, ctx.laneY(ctx.lineage.lanes.length - 1)) : Math.min(...ys, ctx.laneY(0));
   const away = after ? 1 : -1;
-  // The rows nest: a candidate that parts nearer the answer stands nearer the path, so that no candidate's curve
-  // crosses another's row (among those that part at one knot, the best-ranked nearest).
-  const order = drawn
-    .map((_, j) => j)
-    .sort((a, b) => Math.abs(xEnd - at(parts, a)[0]) - Math.abs(xEnd - at(parts, b)[0]) || a - b);
+  // The rows stand in the order of rank, the best nearest the path: a candidate's curve may cross another's level
+  // line (two hairlines of the context, steeply), never the path, a mark or a label.
+  const order = drawn.map((_, j) => j).sort((a, b) => at(drawn, a).rank - at(drawn, b).rank || a - b);
   const rowOf = new Map(order.map((j, n) => [j, n]));
   return drawn.map((c, j) => {
     const [px, py] = at(parts, j);
@@ -998,7 +1005,10 @@ class Labels {
   put(label: Omit<DrawnLabel, "box">, force = false, weight = 400): boolean {
     const box = textBox(label.x, label.y, label.text, label.anchor, label.face, weight);
     const within = box.x0 >= 0 && box.x1 <= this.width;
-    if (!force && (!within || collides(box, this.collider, label.role === "lane"))) return false;
+    const own = { knot: label.knot, name: label.role === "name" };
+    // A lane's id and the names read and answered never give way to a hairline: it is cut behind them.
+    const fixed = label.role === "lane" || label.role === "name";
+    if (!force && (!within || collides(box, this.collider, fixed, own))) return false;
     this.out.push({ ...label, box });
     this.collider.labels.push(box);
     return true;
@@ -1070,14 +1080,15 @@ function nameLabels(ctx: Ctx, labels: Labels): void {
       knot: k.key,
       lane: k.lanes[0],
     };
-    labels.first(
-      label,
-      [
-        { x: onward ? k.x - 4 : k.x + 4, y, anchor: onward ? "start" : "end" },
-        { x: k.x, y, anchor: onward ? "end" : "start" },
-      ],
-      640,
-    );
+    // Over its mark, else moved along its lane's line (then a line higher, then under it) until it is free.
+    const places: Pick<DrawnLabel, "x" | "y" | "anchor">[] = [];
+    for (const up of [0, 12, 24, 36, -28])
+      for (let dx = 0; dx <= 180; dx += 12)
+        places.push(
+          { x: onward ? k.x - 4 + dx : k.x + 4 - dx, y: y - up, anchor: onward ? "start" : "end" },
+          { x: onward ? k.x - dx : k.x + dx, y: y - up, anchor: onward ? "end" : "start" },
+        );
+    labels.first(label, places, 640);
   }
 }
 
@@ -1172,16 +1183,16 @@ function labelsOf(
   const { frame, full, d } = ctx;
   const el = frame.elastic;
   const dpr = frame.options.dpr ?? 1;
-  const hairlines =
-    el && full
-      ? boundaries(ctx.lineage, frame.options.bands).map((b) => {
-          const x = snap(el.x(b.r, 0.5), 1, dpr);
-          return { points: [[x, -1e4] as Point, [x, 1e4] as Point], width: 1 };
-        })
-      : [];
+  const hairlines = el
+    ? boundaries(ctx.lineage, frame.options.bands).map((b) => {
+        const x = snap(el.x(b.r, 0.5), 1, dpr);
+        return { points: [[x, -1e4] as Point, [x, 1e4] as Point], width: 1 };
+      })
+    : [];
   const labels = new Labels(frame.width, {
     hairlines,
-    boxes: [...ctx.knots.map((k) => ringBox(k)), ...parts.candidates.map((c) => boxAround(c.x, c.y, 3.75))],
+    marks: ctx.knots.map((k) => ({ knot: k.key, box: k.box, ring: ringBox(k) })),
+    boxes: parts.candidates.map((c) => boxAround(c.x, c.y, 3.75)),
     lines: [
       ...parts.pieces.map((p) => ({ points: p.points, width: full ? d.thread + 3 : d.thread })),
       ...parts.loose.map((l) => ({ points: l.points, width: 1 })),
@@ -1237,8 +1248,9 @@ function foldsOf(el: Elastic, pieces: readonly DrawnPiece[], candidates: readonl
         const b = p.points[i + 1];
         if (b?.[1] === a[1] && crosses(a[0], b[0])) ys.add(a[1]);
       });
-    for (const c of candidates) if (crosses(c.points[0]?.[0] ?? c.x, c.x)) ys.add(c.y);
-    return { a: fold.a, b: fold.b, count: fold.count, x: fx, ys: [...ys] };
+    const quiet = new Set<number>();
+    for (const c of candidates) if (crosses(c.points[0]?.[0] ?? c.x, c.x) && !ys.has(c.y)) quiet.add(c.y);
+    return { a: fold.a, b: fold.b, count: fold.count, x: fx, ys: [...ys], quiet: [...quiet] };
   });
 }
 
@@ -1340,7 +1352,7 @@ function assemble(lineage: Lineage, frame: Frame): PathLayout {
     loose: fans.loose.map((l) => ({ ...l, d: moveD(l.d), points: l.points.map(moveP) })),
     candidates: candidates.map((c) => ({ ...c, y: c.y + sy, d: moveD(c.d), points: c.points.map(moveP) })),
     labels: labels.map((l) => ({ ...l, y: l.y + sy, box: moveB(l.box) })),
-    folds: folds.map((fo) => ({ ...fo, ys: fo.ys.map((y) => y + sy) })),
+    folds: folds.map((fo) => ({ ...fo, ys: fo.ys.map((y) => y + sy), quiet: fo.quiet.map((y) => y + sy) })),
     rule: v.rule,
     assemblies: v.assemblies.map((a) => ({
       ...a,

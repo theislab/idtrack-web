@@ -173,7 +173,9 @@ function useGround(ref: React.RefObject<SVGSVGElement | null>, layout: PathLayou
 }
 
 /** A knot's name for a screen reader: its step in Ensembl's terms, or the release read and the answer. */
-function knotName(lineage: Lineage, knot: DrawnKnot, othersNamed?: string): string {
+function knotName(lineage: Lineage, knot: DrawnKnot, othersNamed?: string, bands?: readonly Band[]): string {
+  // An assembly by the name the graph gives it, as its hairline writes it.
+  const named = (n: number) => bands?.find((b) => b.assembly === n)?.name ?? `assembly ${String(n)}`;
   const k = knot.source;
   const step = k.steps[0] !== undefined ? lineage.steps[k.steps[0]] : undefined;
   const lane = lineage.lanes[k.lane]?.label ?? "";
@@ -190,7 +192,7 @@ function knotName(lineage: Lineage, knot: DrawnKnot, othersNamed?: string): stri
       return step
         ? `${stepSentence(step, {
             backward: lineage.back,
-            assembly: k.crossing ? [String(k.crossing[0]), String(k.crossing[1])] : null,
+            assembly: k.crossing ? [named(k.crossing[0]), named(k.crossing[1])] : null,
           })}${othersNamed && (k.splits || k.merges) ? ` ${othersNamed}` : ""}`
         : lane;
   }
@@ -400,7 +402,7 @@ export function PathDrawing(props: PathDrawingProps) {
             knot: k.key,
             step: apiSteps[k.source.steps[0] ?? -1] ?? null,
             how,
-            text: knotName(lineage, k, props.othersNamed),
+            text: knotName(lineage, k, props.othersNamed, props.bands),
           }
         : null,
     );
@@ -440,6 +442,7 @@ export function PathDrawing(props: PathDrawingProps) {
           interactive={interactive}
           point={focus.point}
           othersNamed={props.othersNamed}
+          bands={props.bands}
         />
         <Texts layout={layout} />
         {[...ringed].map((i) => {
@@ -466,7 +469,7 @@ export function PathDrawing(props: PathDrawingProps) {
           onPointerEnter={focus.stay}
           onPointerLeave={focus.leave}
         >
-          {knotName(drawn, hint, props.othersNamed)}
+          {knotName(drawn, hint, props.othersNamed, props.bands)}
         </div>
       ) : null}
     </div>
@@ -596,13 +599,36 @@ function Walk({ layout, lineage }: { layout: PathLayout; lineage: Lineage }) {
         return <line key={`lit-${laneId}`} className="pd-lit" x1={l.x0} x2={l.x1} y1={l.y} y2={l.y} data-lit="" />;
       })}
       {layout.folds.flatMap((fo) =>
+        fo.quiet.map((y) =>
+          layout.down ? (
+            <line
+              key={`gap-${String(fo.a)}-${f(y)}`}
+              className="pd-fold__halo"
+              x1={y}
+              x2={y}
+              y1={fo.x - 3}
+              y2={fo.x + 3}
+            />
+          ) : (
+            <line
+              key={`gap-${String(fo.a)}-${f(y)}`}
+              className="pd-fold__halo"
+              x1={fo.x - 3}
+              x2={fo.x + 3}
+              y1={y}
+              y2={y}
+            />
+          ),
+        ),
+      )}
+      {layout.folds.flatMap((fo) =>
         fo.ys.map((y) =>
           layout.down ? (
             <g key={`fold-${String(fo.a)}-${f(y)}`} className="pd-fold" {...penRole("context")}>
               <line className="pd-fold__halo" x1={y} x2={y} y1={fo.x - 3} y2={fo.x + 3} />
               <path
                 className="pd-fold__mark"
-                d={`M${f(y - 4)},${f(fo.x - 1)}L${f(y + 4)},${f(fo.x - 5)}M${f(y - 4)},${f(fo.x + 5)}L${f(y + 4)},${f(fo.x + 1)}`}
+                d={`M${f(y - 4)},${f(fo.x - 2)}L${f(y + 4)},${f(fo.x - 6)}M${f(y - 4)},${f(fo.x + 6)}L${f(y + 4)},${f(fo.x + 2)}`}
               />
             </g>
           ) : (
@@ -610,7 +636,7 @@ function Walk({ layout, lineage }: { layout: PathLayout; lineage: Lineage }) {
               <line className="pd-fold__halo" x1={fo.x - 3} x2={fo.x + 3} y1={y} y2={y} />
               <path
                 className="pd-fold__mark"
-                d={`M${f(fo.x - 5)},${f(y + 4)}L${f(fo.x - 1)},${f(y - 4)}M${f(fo.x + 1)},${f(y + 4)}L${f(fo.x + 5)},${f(y - 4)}`}
+                d={`M${f(fo.x - 6)},${f(y + 4)}L${f(fo.x - 2)},${f(y - 4)}M${f(fo.x + 2)},${f(y + 4)}L${f(fo.x + 6)},${f(y - 4)}`}
               />
             </g>
           ),
@@ -670,6 +696,7 @@ function Knots({
   interactive,
   point,
   othersNamed,
+  bands,
 }: {
   layout: PathLayout;
   lineage: Lineage;
@@ -677,6 +704,7 @@ function Knots({
   interactive: boolean;
   point: (i: number | null) => void;
   othersNamed: string | undefined;
+  bands: readonly Band[] | undefined;
 }) {
   return (
     <>
@@ -689,7 +717,7 @@ function Knots({
           data-step={k.source.steps[0]}
           data-steps={k.source.steps.join(" ")}
           role={interactive ? "img" : undefined}
-          aria-label={interactive ? knotName(lineage, k, othersNamed) : undefined}
+          aria-label={interactive ? knotName(lineage, k, othersNamed, bands) : undefined}
           onPointerEnter={interactive ? () => point(i) : undefined}
         >
           {interactive ? (
@@ -764,7 +792,15 @@ export function PathRule({ rule: el, width }: { rule: Elastic; width: number }) 
   const rule = useMemo(() => ruleLayout(null, el, 0.5, true, dpr), [el, dpr]);
   const years = useYearRow(rule.releases, width);
   return (
-    <svg className="pd-plate-rule" width={width} height={PATH_RULE_HEIGHT} aria-hidden="true" focusable="false">
+    // The break's strokes reach 4 px over the rule, past the svg's top: the svg does not clip them.
+    <svg
+      className="pd-plate-rule"
+      width={width}
+      height={PATH_RULE_HEIGHT}
+      style={{ overflow: "visible" }}
+      aria-hidden="true"
+      focusable="false"
+    >
       <Rule rule={rule} el={el} years={years} />
     </svg>
   );
