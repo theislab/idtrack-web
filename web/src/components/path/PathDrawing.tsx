@@ -531,6 +531,9 @@ function hintPlace(k: DrawnKnot, layout: PathLayout): { left: number; top: numbe
   return { left, top: layout.height + 4, width };
 }
 
+/** The labels that belong to the walk: each appears as the pen passes its place (the rest is the context's, at once). */
+const PATH_LABELS = new Set<string>(["lane", "name", "through", "rank", "count", "version"]);
+
 /** The context, drawn first (the pen shows it at once): the assemblies, the rule, the loose ends, the candidates. */
 function Context({ layout, years, strong }: { layout: PathLayout; years: readonly YearMark[]; strong: number | null }) {
   // A tie's answers are of the database the best answer is in: their squares take its hue (ink for an Ensembl gene).
@@ -556,7 +559,8 @@ function Context({ layout, years, strong }: { layout: PathLayout; years: readonl
       {layout.rule && layout.elastic ? <Rule rule={layout.rule} el={layout.elastic} years={years} /> : null}
       {layout.down ? <RuleDown rule={layout.down} /> : null}
       {layout.loose.map((l) => (
-        <path key={`${l.knot}-${l.side}-${String(l.j)}`} className="pd-loose" d={l.d} {...penRole("context")} />
+        // A knot's loose ends appear as the pen reaches the knot, not before.
+        <path key={`${l.knot}-${l.side}-${String(l.j)}`} className="pd-loose" d={l.d} {...penRole("label")} />
       ))}
       {layout.candidates.map((c) => (
         <g
@@ -620,7 +624,7 @@ function Walk({ layout, lineage }: { layout: PathLayout; lineage: Lineage }) {
       {layout.folds.flatMap((fo) =>
         fo.ys.map((y) =>
           layout.down ? (
-            <g key={`fold-${String(fo.a)}-${f(y)}`} className="pd-fold" {...penRole("context")}>
+            <g key={`fold-${String(fo.a)}-${f(y)}`} className="pd-fold" {...penRole("label")}>
               <line className="pd-fold__halo" x1={y} x2={y} y1={fo.x - 3} y2={fo.x + 3} />
               <path
                 className="pd-fold__mark"
@@ -628,7 +632,7 @@ function Walk({ layout, lineage }: { layout: PathLayout; lineage: Lineage }) {
               />
             </g>
           ) : (
-            <g key={`fold-${String(fo.a)}-${f(y)}`} className="pd-fold" {...penRole("context")}>
+            <g key={`fold-${String(fo.a)}-${f(y)}`} className="pd-fold" {...penRole("label")}>
               <line className="pd-fold__halo" x1={fo.x - 3} x2={fo.x + 3} y1={y} y2={y} />
               <path
                 className="pd-fold__mark"
@@ -753,7 +757,7 @@ function Texts({ layout }: { layout: PathLayout }) {
           x={f(l.x)}
           y={f(l.y)}
           textAnchor={l.anchor}
-          {...penRole(l.role === "lane" || l.role === "name" || l.role === "through" ? "label" : "context")}
+          {...penRole(PATH_LABELS.has(l.role) ? "label" : "context")}
         >
           {l.text}
         </text>
