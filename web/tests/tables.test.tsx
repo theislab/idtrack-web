@@ -526,6 +526,31 @@ describe("the names' lanes", () => {
     });
   }
 
+  it("says to a screen reader the attachments, names or genes and databases it draws, singular where one", () => {
+    const organism = "homo_sapiens";
+    const matches = (JSON.parse(fixture(organism, "names_of_ins_gene").raw) as NamesResponse).matches;
+    const graph = description(organism);
+    const summaryOf = (ms: typeof matches, first: "name" | "gene") => {
+      const view = render(
+        <NameMatches matches={ms} description={graph} empty="none" first={first} release={null} endpoint="GET" />,
+      );
+      const text = [...view.container.querySelectorAll(".visually-hidden")]
+        .map((e) => e.textContent)
+        .find((t) => / in \d+ databases?/.test(t));
+      view.unmount();
+      return text ?? "";
+    };
+    const n = (k: number, word: string) => `${String(k)} ${word}${k === 1 ? "" : "s"}`;
+    const names = new Set(matches.map((m) => m.name)).size;
+    const databases = new Set(matches.map((m) => m.database)).size;
+    expect(summaryOf(matches, "name")).toMatch(
+      new RegExp(`^${n(matches.length, "attachment")} of ${n(names, "name")} in ${n(databases, "database")};`),
+    );
+    const one = matches.slice(0, 1);
+    expect(summaryOf(one, "name")).toMatch(/^1 attachment of 1 name in 1 database;/);
+    expect(summaryOf(one, "gene")).toMatch(/^1 gene in 1 database, 1 attachment;/);
+  });
+
   it("labels each version once on its own stretch, never on another version's tick or the release asked", () => {
     // The lane of Vega gene under the name INS (human): .3 at 76 alone, .4 at 77 to 78, .5 at 79 to 80, .6 at 81 to 88.
     const graph = description("homo_sapiens");

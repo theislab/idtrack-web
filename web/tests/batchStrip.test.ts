@@ -14,6 +14,7 @@ import {
   BUNDLE,
   DENSE,
   markedThreads,
+  stemFamilies,
   threadBlocks,
   type Thread,
   inkOf,
@@ -189,6 +190,24 @@ describe("the threads through the releases", () => {
     expect(threadBlocks(spread).map((b) => b.kind)).toEqual(["field"]);
     expect(threadBlocks(one.slice(0, DENSE)).map((b) => b.kind)).toEqual(["lines"]);
     expect(threadBlocks([])).toEqual([]);
+  });
+
+  it("cap a stem with the marks of the steps counted there, never a crossing of assemblies as a split's disc", () => {
+    const events = new Map([
+      [
+        76,
+        new Map([
+          ["handoff", 25],
+          ["version", 21],
+          ["merge", 4],
+        ]),
+      ],
+      [98, new Map([["remap", 3]])],
+    ]);
+    const summary = { events } as never;
+    expect(stemFamilies(summary)).toEqual(["event", "version", "loop"]);
+    // A boundary where only assemblies changed draws no cap mark: its hairline says it.
+    expect(stemFamilies({ events: new Map([[76, new Map([["handoff", 2]])]]) } as never)).toEqual([]);
   });
 
   it("say when the list did not travel", () => {

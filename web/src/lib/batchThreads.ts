@@ -246,24 +246,21 @@ export function blockWords(blocks: readonly ThreadBlock[]): string {
   return words.join(" ");
 }
 
-/** The step families on a stem's cap, from the cap up, each drawn as the engine's mark (a step across an assembly
- *  change in the frame it carries on a path). */
-export const STEM_FAMILIES: { kinds: readonly string[]; mark: KnotKind; framed?: boolean }[] = [
-  { kinds: ["handoff"], mark: "event", framed: true },
+/** The step families on a stem's cap, from the cap up, each drawn as the engine's mark. A step across an assembly
+ *  change is not a family of its own: the assembly's dashed hairline through the stem says it (the plate's More counts
+ *  it), and its versions, splits and merges are in their own families. */
+export const STEM_FAMILIES: { kinds: readonly string[]; mark: KnotKind }[] = [
   { kinds: ["split", "merge"], mark: "event" },
   { kinds: ["replaced", "version"], mark: "version" },
   { kinds: ["remap"], mark: "loop" },
 ];
 
 /** The families whose marks the stems draw (each family once, in the order of the caps), for the plate's Key. */
-export function stemFamilies(summary: BatchSummary): { mark: KnotKind; framed: boolean }[] {
+export function stemFamilies(summary: BatchSummary): KnotKind[] {
   const held = new Set(
     [...summary.events.values()].flatMap((kinds) =>
       [...kinds.entries()].filter(([, n]) => n > 0).map(([k]) => k as string),
     ),
   );
-  return STEM_FAMILIES.filter((f) => f.kinds.some((k) => held.has(k))).map((f) => ({
-    mark: f.mark,
-    framed: f.framed ?? false,
-  }));
+  return STEM_FAMILIES.filter((f) => f.kinds.some((k) => held.has(k))).map((f) => f.mark);
 }

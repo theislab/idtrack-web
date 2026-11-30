@@ -248,14 +248,7 @@ function Stems({ summary, scale, width }: { summary: BatchSummary; scale: Releas
           <g key={release} className="threads__stem" data-release={release} data-count={n}>
             <path className="threads__stem-line" d={`M${x.toFixed(2)},${String(base)}V${String(base - h)}`} />
             {taken.map((f, i) => (
-              <Mark
-                key={f.mark + String(i)}
-                kind={f.mark}
-                x={x}
-                y={base - h - 6 - i * 9}
-                scale="mini"
-                framed={f.framed ?? false}
-              />
+              <Mark key={f.mark + String(i)} kind={f.mark} x={x} y={base - h - 6 - i * 9} scale="mini" />
             ))}
           </g>
         );

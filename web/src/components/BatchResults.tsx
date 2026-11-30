@@ -3025,15 +3025,7 @@ const THREAD_KEY: Record<KnotKind, string> = {
 };
 
 /** A Key's swatch: the threads' own mark on a stretch of thread, at the miniature's size. */
-function ThreadSwatch({
-  kind,
-  line = "pd-thread",
-  framed = false,
-}: {
-  kind: KnotKind | null;
-  line?: string;
-  framed?: boolean;
-}) {
+function ThreadSwatch({ kind, line = "pd-thread" }: { kind: KnotKind | null; line?: string }) {
   return (
     <svg
       className="fig-swatch pd pd--mini"
@@ -3047,7 +3039,7 @@ function ThreadSwatch({
         className={line}
         d={line === "threads__stem-line" ? "M15.5,15V3" : line === "fig-band__edge" ? "M15,15V1" : "M2,8H28"}
       />
-      {kind ? <Mark kind={kind} x={15} y={8} scale="mini" loopHalf={3} framed={framed} /> : null}
+      {kind ? <Mark kind={kind} x={15} y={8} scale="mini" loopHalf={3} /> : null}
     </svg>
   );
 }
@@ -3147,15 +3139,14 @@ function Releases({
                     swatch: <ThreadSwatch kind={null} line="threads__stem-line" />,
                     text: "Under the threads: the identifiers that stepped there, the step's marks on its cap",
                   },
-                  // The marks on the stems' caps that the threads do not draw (a step across an assembly change is
-                  // its framed mark).
+                  // The marks on the stems' caps that the threads do not draw.
                   ...stemFamilies(summary)
-                    .filter((f) => f.framed || !kinds.includes(f.mark))
-                    .map((f) => ({
-                      key: `stem-${f.framed ? "handoff" : f.mark}`,
-                      swatch: <ThreadSwatch kind={f.mark} framed={f.framed} />,
-                      lights: f.framed ? ("handoff" as const) : markGlyph(f.mark),
-                      text: f.framed ? "A step across an assembly change" : THREAD_KEY[f.mark],
+                    .filter((mark) => !kinds.includes(mark))
+                    .map((mark) => ({
+                      key: `stem-${mark}`,
+                      swatch: <ThreadSwatch kind={mark} />,
+                      lights: markGlyph(mark),
+                      text: THREAD_KEY[mark],
                     })),
                 ]
               : []),

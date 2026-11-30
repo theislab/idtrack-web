@@ -122,3 +122,35 @@ test("a list's row lit by the pointer is tinted, never underlined as a link", as
   );
   expect(underlined).toBe(0);
 });
+
+test("a switch in the address that is neither true nor false is said, and nothing is asked of the API", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/v1\/organisms\/[^/]+\/convert/.test(r.url())) asked.push(r.url());
+  });
+  for (const key of ["bridges", "explain"]) {
+    await page.goto(`/convert?organism=${data.organism}&id=${data.symbol.identifier}&${key}=maybe`);
+    await expect(page.getByText(`Not a value of ${key}: maybe`)).toBeVisible();
+    await expect(page.getByText("Nothing was asked of the API.")).toBeVisible();
+  }
+  expect(asked).toEqual([]);
+});
+
+test("Convert and Names follow a resize of a loaded page: never wider than the window", async ({ page }, info) => {
+  test.skip(isPhone(info), "a window narrowed on a desktop");
+  for (const path of [`/convert?organism=${data.organism}`, `/names?organism=${data.organism}&name=${data.name}`]) {
+    await page.setViewportSize({ width: 1279, height: 900 });
+    await page.goto(path);
+    await expect(page.locator("h1")).toBeVisible();
+    for (const width of [1100, 860, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const right = await page.evaluate(() =>
+        Math.max(0, ...[...document.querySelectorAll("figure.plate")].map((f) => f.getBoundingClientRect().right)),
+      );
+      expect(right).toBeLessThanOrEqual(width);
+    }
+  }
+});
