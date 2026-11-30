@@ -4,7 +4,8 @@
 // pointing, a touch shows the note and a touch elsewhere hides it.
 //
 // The note is small and inert: plain words, no link, no button, nothing to scroll (a fact a visitor needs to act stands
-// on the page, not only here). While it shows it is the hint's description (`role="tooltip"`), so a screen reader
+// on the page, not only here); its words are held inert, while the note itself takes the pointer, so it stays while the
+// pointer rests on it. While it shows it is the hint's description (`role="tooltip"`), so a screen reader
 // reads it with the hint the focus is on. WCAG 1.4.13 without a pinned state: the note stays while the hint or the note is pointed at
 // or the hint holds the focus, the pointer can move onto it, and Escape hides it without moving the pointer or the
 // focus. One note over the page at a time.
@@ -92,7 +93,8 @@ export function HoverCard({
     };
     // A touch elsewhere hides a note a touch showed.
     const elsewhere = (event: PointerEvent) => {
-      if (event.target instanceof Node && root.current?.contains(event.target)) return;
+      if (event.target instanceof Node && (root.current?.contains(event.target) || note.current?.contains(event.target)))
+        return;
       setShown(false);
     };
     // A page that turns hides the note before the old page is pictured (lib/router.ts).
@@ -152,10 +154,13 @@ export function HoverCard({
         id={noteId}
         role="tooltip"
         className={`hovercard__card hint-note${exit.closing ? " hovercard__card--closing" : ""}`}
-        inert
         {...pointing}
       >
-        {children}
+        {/* The note itself takes the pointer (it stays while pointed at); its words are inert, so nothing in them can
+            be pressed or focused. */}
+        <span className="hint-note__words" inert>
+          {children}
+        </span>
       </span>
     </span>
   ) : null;

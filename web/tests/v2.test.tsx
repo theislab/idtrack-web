@@ -157,7 +157,45 @@ describe("a hint", () => {
     }
   });
 
-  it("is described by its note while it shows, and its note is inert: nothing in it is a control", () => {
+  it("keeps its note while the pointer moves from the term onto the note, and hides it when both are left", () => {
+    vi.useFakeTimers();
+    try {
+      render(<HoverCard trigger="Term">the meaning</HoverCard>);
+      const wrapper = screen.getByText("Term").closest(".hovercard");
+      if (!wrapper) throw new Error("no hint");
+      const note = () => document.querySelector<HTMLElement>(".hint-note");
+      fireEvent.pointerEnter(wrapper, { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      const shown = note();
+      if (!shown) throw new Error("no note");
+      // The note takes the pointer: it is not inert itself (only its words are).
+      expect(shown.hasAttribute("inert")).toBe(false);
+      expect(shown.closest("[inert]")).toBeNull();
+      fireEvent.pointerLeave(wrapper, { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      fireEvent.pointerEnter(shown, { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(note()).not.toBeNull();
+      // A press on the note changes nothing.
+      fireEvent.pointerDown(shown, { pointerType: "mouse" });
+      expect(note()).not.toBeNull();
+      fireEvent.pointerLeave(shown, { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(note()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is described by its note while it shows, and its note's words are inert: nothing in it is a control", () => {
     vi.useFakeTimers();
     try {
       render(
@@ -170,8 +208,9 @@ describe("a hint", () => {
       const described = (term.getAttribute("aria-describedby") ?? "").split(" ")[0] ?? "";
       expect(document.getElementById(described)?.textContent).toContain("the meaning");
       expect(document.getElementById(described)?.getAttribute("role")).toBe("tooltip");
-      const note = document.querySelector(".hint-note");
-      expect(note?.closest("[inert]")).not.toBeNull();
+      const link = document.querySelector(".hint-note a");
+      expect(link?.closest("[inert]")).not.toBeNull();
+      expect(document.querySelector(".hint-note")?.closest("[inert]")).toBeNull();
     } finally {
       vi.useRealTimers();
     }

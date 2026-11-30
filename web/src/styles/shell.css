@@ -16,6 +16,8 @@
   border: 0;
   padding: var(--space-1) var(--space-2);
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-3);
   cursor: pointer;
 }
 

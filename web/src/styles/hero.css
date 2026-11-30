@@ -124,7 +124,7 @@
   font-weight: var(--weight-medium);
   color: var(--ink-1);
   text-decoration: underline;
-  text-decoration-color: var(--line-strong);
+  text-decoration-color: var(--ink-3);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: text-decoration-color var(--dur-1);

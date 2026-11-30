@@ -157,6 +157,51 @@ describe("a plate", () => {
     expect(parts.indexOf("plate__controls")).toBe(parts.indexOf("plate__drawing") - 1);
   });
 
+  it("sets its signature line at its head by measure where the drawing is taller than the window, else at its foot", () => {
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("plate__drawing") && this.dataset["tall"] !== undefined ? 2000 : 200;
+    });
+    onTestFinished(() => {
+      height.mockRestore();
+    });
+    const order = (container: HTMLElement) =>
+      [...(container.querySelector("figure")?.children ?? [])].map((c) => c.className).filter((c) => c.startsWith("plate__"));
+    const short = render(
+      <Plate claim="Short" request="GET /a" legend={[{ key: "event", glyph: "event", text: "A split or a merge" }]}>
+        <svg aria-hidden="true" />
+      </Plate>,
+    );
+    expect(order(short.container)).toEqual(["plate__drawing", "plate__sign"]);
+    short.unmount();
+    const tall = render(
+      <Plate claim="Tall" request="GET /a" legend={[{ key: "event", glyph: "event", text: "A split or a merge" }]}>
+        <svg aria-hidden="true" />
+      </Plate>,
+    );
+    const drawing = tall.container.querySelector<HTMLElement>(".plate__drawing");
+    if (!drawing) throw new Error("no drawing");
+    drawing.dataset["tall"] = "";
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(order(tall.container)).toEqual(["plate__sign", "plate__drawing"]);
+  });
+
+  it("sets the Key's baseline by its word, and a phone's signature line in three rows at most", () => {
+    const css = readFileSync(join(STYLES, "figure.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rule = (selector: string, from = css) =>
+      [...from.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => (m[1] ?? "").trim() === selector)?.[2] ?? "";
+    expect(rule(".plate__sign")).toMatch(/align-items:\s*baseline/);
+    expect(rule(".plate__key")).toMatch(/align-items:\s*baseline/);
+    expect(rule(".plate__key")).not.toMatch(/align-self/);
+    expect(rule(".plate__key > .key-glyph")).toMatch(/align-self:\s*center/);
+    const phone = css.slice(css.indexOf("@media (max-width: 640px)", css.indexOf(".plate__more")));
+    // Row 1: the Key and More; row 2: the claim, one line high, cut at a word; row 3: the request.
+    expect(rule(".plate__sign > .fold__toggle", phone)).toMatch(/order:\s*1/);
+    expect(rule(".plate__claim", phone)).toMatch(/order:\s*2[\s\S]*flex-basis:\s*100%[\s\S]*max-height:\s*calc\(1em \* var\(--leading-caption\)\)[\s\S]*overflow:\s*hidden/);
+    expect(rule(".plate__request", phone)).toMatch(/order:\s*3[\s\S]*flex-basis:\s*100%/);
+  });
+
   it("holds the page's release rule for the view transition while it is the first plate", () => {
     const { container } = render(
       <>
@@ -207,6 +252,9 @@ describe("a plate", () => {
     expect(short).toHaveLength(40);
     expect(short.endsWith("index.tsv")).toBe(true);
     expect(cutRequest("GET /api/v1/organisms", 288)).toBe("GET /api/v1/organisms");
+    // On a phone a conversion's query is cut at its separators: the identifier and every parameter name whole.
+    expect(cutRequest(answer, 358)).toBe("…/homo_sapiens/…?identifier=ENSG00000258574&…");
+    expect(cutRequest(answer, 288)).toBe("…?identifier=ENSG00000258574&…");
   });
 
   it("never wraps: every request a plate signs fits its line at 288, 328, 358 and 1232 px, for every organism", () => {
@@ -233,12 +281,17 @@ describe("a plate", () => {
           const room = width;
           const text = cutRequest(request, room);
           expect(textWidth(text), `${request} at ${String(width)} px: ${text}`).toBeLessThanOrEqual(room);
-          // What names the source stays: the organism always; the identifier and the releases wherever the line
-          // holds them with it (a conversion's whole request is longer than a phone's line: its middle is cut).
-          if (request.includes(`/${o}`)) expect(text, text).toContain(o);
-          const naming = (request.split("?")[1] ?? "")
-            .split("&")
-            .filter((p) => /^(id|identifier|name|from_release|to_release|release|final_database)=/.test(p));
+          // What names the source stays: the identifier or the name asked always whole; the organism
+          // wherever the line holds it with that parameter; the releases wherever the line holds them with both. The
+          // query is cut at its own separators only: every part of it is a whole parameter of the request, or "…".
+          const params = (request.split("?")[1] ?? "").split("&").filter(Boolean);
+          const first = params.find((p) => /^(id|identifier|name)=/.test(p));
+          if (first !== undefined) expect(text, text).toContain(first);
+          if (request.includes(`/${o}`) && (first === undefined || textWidth(`…/${o}/…?${first}&…`) <= room))
+            expect(text, text).toContain(o);
+          for (const part of text.includes("?") ? (text.split("?")[1] ?? "").split("&") : [])
+            expect(part === "…" || params.includes(part), `${text}: ${part}`).toBe(true);
+          const naming = params.filter((p) => /^(id|identifier|name|from_release|to_release|release|final_database)=/.test(p));
           if (textWidth(`…/${o}/…?${naming.join("&")}`) <= room)
             for (const kept of naming) expect(text, text).toContain(kept);
         }

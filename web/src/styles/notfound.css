@@ -182,6 +182,8 @@
   .notfound__link:hover {
     color: var(--ink-1);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--ink-1);
   }
 }
 

@@ -100,7 +100,7 @@
 .jr-row__link {
   display: block;
   color: var(--ink-1);
-  text-decoration: underline solid var(--line-strong);
+  text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
@@ -343,6 +343,8 @@
 .arows__link {
   display: block;
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-3);
   text-underline-offset: 3px;
 }
 
@@ -533,7 +535,8 @@
 .dbm__link {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-3);
   text-underline-offset: 3px;
 }
 

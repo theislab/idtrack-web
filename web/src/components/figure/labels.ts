@@ -182,8 +182,9 @@ function keepParams(request: string, keep: (p: string) => boolean): string {
  *  that it never wraps. What goes, in this order, until it fits: the switches (`explain=true`), the method word
  *  ("GET"), the API's base (`/api/v1` as "…"), the path's middle (`…/organisms/` as "…/"), the parameters that name
  *  no source (`limit=1500`), then the endpoint's name; the organism, the identifier, the releases and a database
- *  asked stay. Where even they do not fit (a conversion's request on a phone) the rest is cut in its middle, its
- *  start (the organism) and its end (the releases) kept. "…" marks every cut; the whole request is for a screen
+ *  asked stay. Where even they do not fit (a conversion's request on a phone) the query is cut at its own separators,
+ *  never inside a parameter: the identifier whole, then the parameters that fit, the rest as "…" (`cutQuery`). "…"
+ *  marks every cut; the whole request is for a screen
  *  reader, and in Copy. */
 export function cutRequest(request: string, room: number): string {
   const fits = (text: string) => textWidth(text) <= room;
@@ -201,15 +202,45 @@ export function cutRequest(request: string, room: number): string {
     text = step(text);
     if (fits(text)) return text;
   }
-  // Still too long (a conversion's request on a phone): cut in its middle, so that its start (the organism) and its
-  // end (the releases) stay.
+  // Still too long (a conversion's request on a phone): the query keeps whole parameters only, from its start (the
+  // identifier first), its middle given as "…"; where the path leaves no room for the identifier, the organism goes.
+  const query = cutQuery(text, fits);
+  if (query !== null) return query;
   const chars = Math.max(8, Math.floor(room / (MONO_ADVANCE * FIG_TEXT)));
-  const middle = (whole: string, n: number) => {
+  const head = Math.ceil((chars - 1) * 0.5);
+  return `${text.slice(0, head)}…${text.slice(text.length - (chars - 1 - head))}`;
+}
+
+/** A request whose query is cut at its own separators only (`&`): each parameter kept is whole, name and value, the
+ *  identifier (the first) always, then as many of the next as fit, the last kept too where it fits; what is dropped
+ *  stands as "…". The path is tried as it stands, then as "…" alone. Where not even the first parameter fits whole,
+ *  its name stays whole and its value is cut in its middle. Null for a request without a query. */
+function cutQuery(text: string, fits: (text: string) => boolean): string | null {
+  const at = text.indexOf("?");
+  if (at < 0) return null;
+  const params = text
+    .slice(at + 1)
+    .split("&")
+    .filter((p) => p !== "…");
+  const first = params[0];
+  if (first === undefined) return null;
+  const last = params[params.length - 1] ?? first;
+  const kept: string[][] = [params];
+  for (let k = params.length - 1; k >= 1; k--) {
+    if (k < params.length - 1) kept.push([...params.slice(0, k), "…", last]);
+    kept.push([...params.slice(0, k), "…"]);
+  }
+  for (const path of [...new Set([text.slice(0, at), "…"])])
+    for (const query of kept) {
+      const candidate = `${path}?${query.join("&")}`;
+      if (fits(candidate)) return candidate;
+    }
+  const name = first.includes("=") ? first.slice(0, first.indexOf("=") + 1) : "";
+  const value = first.slice(name.length);
+  for (let n = value.length - 1; n >= 4; n--) {
     const head = Math.ceil((n - 1) * 0.5);
-    return `${whole.slice(0, head)}…${whole.slice(whole.length - (n - 1 - head))}`;
-  };
-  // The path with the organism whole, the query cut in its middle where the path leaves it room.
-  const at = text.indexOf("?") + 1;
-  if (at > 0 && chars - at >= 8) return text.slice(0, at) + middle(text.slice(at), chars - at);
-  return middle(text, chars);
+    const candidate = `…?${name}${value.slice(0, head)}…${value.slice(value.length - (n - 1 - head))}&…`;
+    if (fits(candidate)) return candidate;
+  }
+  return null;
 }

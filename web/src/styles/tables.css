@@ -293,7 +293,7 @@
   border: 0;
   color: var(--ink-1);
   text-decoration: underline;
-  text-decoration-color: var(--line-strong);
+  text-decoration-color: var(--ink-3);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
@@ -336,7 +336,7 @@
   min-height: 32px;
   color: var(--ink-1);
   text-decoration: underline;
-  text-decoration-color: var(--line-strong);
+  text-decoration-color: var(--ink-3);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
@@ -645,9 +645,13 @@
   stroke-width: 1px;
 }
 
-/* A row whose cell of the strip is pointed at (lib/lit.ts): a quiet tint of the accent. */
+/* A row whose cell of the strip is pointed at (lib/lit.ts): a quiet tint of the accent and a hairline at its edge. */
 .table--batch > tbody[data-lit] > tr:first-child > td {
   background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.table--batch > tbody[data-lit] > tr:first-child > td:first-child {
+  box-shadow: inset 1px 0 0 var(--accent);
 }
 
 .strip__lit {
@@ -1511,6 +1515,8 @@ th[aria-sort] .sort-state {
   padding: 2px 0;
   margin-left: var(--space-1);
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-3);
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -1699,6 +1705,7 @@ th[aria-sort] .sort-state {
   font-size: var(--text-sm);
   font-weight: var(--weight-strong);
   text-decoration: underline dotted var(--line-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
 }

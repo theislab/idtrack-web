@@ -247,7 +247,9 @@
 }
 
 .case-tour__next-words {
-  text-decoration: underline 1px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-3);
   text-underline-offset: 3px;
 }
 
@@ -486,11 +488,9 @@
   gap: var(--space-1) var(--space-2);
 }
 
-/* An identifier of the verdict lit from the drawing (lib/lit.ts): the accent's underline. */
+/* An identifier of the verdict lit from the drawing (lib/lit.ts): full ink, no underline (the link's alone). */
 .answer__lit[data-lit] .mono {
-  text-decoration: underline solid var(--accent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  color: var(--ink-1);
 }
 
 @media (forced-colors: active) {
@@ -538,13 +538,7 @@
 
 /* The thread fades in once: nothing was walked, so no pen draws it. */
 .gene-thread__svg {
-  animation: gene-thread-in var(--dur-3) var(--ease-out) both;
-}
-
-@keyframes gene-thread-in {
-  from {
-    opacity: 0;
-  }
+  animation: arrive var(--dur-2) var(--ease-out) both;
 }
 
 .gene-thread__label {

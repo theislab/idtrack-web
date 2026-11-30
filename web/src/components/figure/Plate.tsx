@@ -7,14 +7,18 @@
 // page's flow, never over the drawing; pointing at an entry lights its marks; it stays open for the visit once opened),
 // then what is drawn (one claim, at most 14 words, no full stop), "More" where there is more to say (a fold), and at
 // the right the request the picture was drawn from, in the monospaced face, cut where it is long so that what names
-// the source stays (`cutRequest`). One `figcaption`. A picture that cannot sign its source is not drawn.
+// the source stays (`cutRequest`). One `figcaption`. A picture that cannot sign its source is not drawn. A drawing
+// taller than the window carries the line at its head, by measure (no page sets it). On a phone the line is three rows
+// at most: the Key with More beside it, the claim on one row cut at a word, the request on one row.
 import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
   type ReactNode,
 } from "react";
 import { useViewName } from "../../lib/router";
@@ -48,9 +52,6 @@ export interface PlateProps {
   summary?: string;
   /** The plate's own class, for its page's layout (never a frame: a plate has none). */
   className?: string;
-  /** Where the signature line stands: under the drawing, or at the plate's head for a figure taller than the window
-   *  (its Key is then found before the drawing). */
-  signAt?: "foot" | "head";
   /** The drawing. */
   children: ReactNode;
 }
@@ -69,6 +70,31 @@ function lightEntry(figure: HTMLElement | null, event: ReactPointerEvent) {
 const BESIDE_ROOM = 360;
 const BESIDE_GAP = 24;
 const EDGE = 16;
+/** What the masthead takes of the window's height: a drawing taller than the rest is a tall figure. */
+const MASTHEAD = 64;
+
+/** Whether a drawing is taller than the room the window leaves it (its signature line then stands at its head, so that
+ *  its Key is found before the drawing): measured when it is drawn, when it changes and when the window does. */
+function useTall(): [RefObject<HTMLDivElement | null>, boolean] {
+  const drawing = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(false);
+  useLayoutEffect(() => {
+    const element = drawing.current;
+    if (!element) return;
+    const measure = () => {
+      setTall(element.offsetHeight > window.innerHeight - MASTHEAD);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  return [drawing, tall];
+}
 
 /** Whether the window has `BESIDE_ROOM` px free at the right of the plate (its legend then stands there). */
 function roomBeside(figure: HTMLElement | null): boolean {
@@ -87,9 +113,10 @@ export function Plate({
   rule,
   summary,
   className = "",
-  signAt = "foot",
   children,
 }: PlateProps) {
+  const [drawing, tall] = useTall();
+  const signAt = tall ? "head" : "foot";
   const ruleRef = useViewName("release-rule", rule !== undefined);
   const fold = useFold();
   // The request is cut to the room of its line (the signature line's width): it never wraps.
@@ -169,7 +196,9 @@ export function Plate({
       {signAt === "head" ? sign : null}
       {signAt === "head" ? legendPanel : null}
       {controls !== undefined ? <div className="plate__controls">{controls}</div> : null}
-      <div className="plate__drawing">{children}</div>
+      <div className="plate__drawing" ref={drawing}>
+        {children}
+      </div>
       {rule !== undefined ? (
         <div className="plate__rule" ref={ruleRef}>
           {rule}

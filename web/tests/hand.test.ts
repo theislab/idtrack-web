@@ -195,3 +195,54 @@ describe("hue at the knots alone", () => {
     expect(hued).toEqual([]);
   });
 });
+
+describe("lighting never borrows the link's underline", () => {
+  it("sets no text decoration on anything lit, in any stylesheet (a lit word darkens; a lit row takes a hairline)", () => {
+    const underlined: string[] = [];
+    for (const { name, text } of sheets) {
+      for (const rule of rules(text)) {
+        if (!/\[data-lit\b/.test(rule.selector)) continue;
+        if (values(rule.body, "text-decoration(-line)?").some((v) => !/^none\b/.test(v)))
+          underlined.push(`${name}: ${rule.selector}`);
+      }
+    }
+    expect(underlined).toEqual([]);
+  });
+});
+
+describe("two underlines and no other", () => {
+  it("draws every underline 1 px thick; the link's solid one in the quiet ink (full ink when pointed at), never the pale rule's colour of the hint's dotted one", () => {
+    const faults: string[] = [];
+    for (const { name, text } of sheets) {
+      for (const rule of rules(text)) {
+        const shorthand = values(rule.body, "text-decoration").filter((v) => v.includes("underline"));
+        if (!shorthand.length) continue;
+        if (!values(rule.body, "text-decoration-thickness").every((v) => v === "1px") ||
+          !values(rule.body, "text-decoration-thickness").length)
+          faults.push(`${name}: ${rule.selector}: thickness`);
+        if (shorthand.some((v) => v.includes("dotted"))) continue;
+        const colours = [...values(rule.body, "text-decoration-color"), ...shorthand.map((v) => v.replace(/underline|solid/g, "").trim())]
+          .filter(Boolean);
+        if (colours.some((c) => !/^var\(--ink-[13]\)$/.test(c))) faults.push(`${name}: ${rule.selector}: ${colours.join(", ")}`);
+      }
+    }
+    expect(faults).toEqual([]);
+  });
+});
+
+describe("a plate's claim", () => {
+  it("is at most 14 words with no closing full stop, in every claim written as a string", () => {
+    const faults: string[] = [];
+    let read = 0;
+    for (const { name, text } of [...components, ...pages]) {
+      for (const m of text.matchAll(/\bclaim=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
+        const claim = (m[1] ?? m[2] ?? "").replace(/\$\{[^}]*\}/g, "x").trim();
+        read += 1;
+        if (claim.endsWith(".")) faults.push(`${name}: "${claim}" ends in a full stop`);
+        if (claim.split(/\s+/).length > 14) faults.push(`${name}: "${claim}" is over 14 words`);
+      }
+    }
+    expect(read).toBeGreaterThanOrEqual(5);
+    expect(faults).toEqual([]);
+  });
+});

@@ -14,6 +14,7 @@
   line-height: inherit;
   text-align: inherit;
   text-decoration: underline dotted color-mix(in srgb, currentcolor 45%, transparent);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 

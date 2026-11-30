@@ -304,15 +304,16 @@ function roved(event: globalThis.KeyboardEvent, group: HTMLElement): HTMLElement
   return next;
 }
 
-/** Hide a shown tip until the pointer leaves its value and focus leaves it. */
+/** Hide a shown tip until the pointer leaves its value and tip, and focus leaves it. */
 function dismissTip(element: HTMLElement): void {
   element.classList.add("exact--dismissed");
-  let pointed = element.matches(":hover");
+  const pointedAt = element.closest<HTMLElement>(".exact-wrap") ?? element;
+  let pointed = pointedAt.matches(":hover");
   let focused = element.matches(":focus");
   const end = () => {
     if (pointed || focused) return;
     element.classList.remove("exact--dismissed");
-    element.removeEventListener("pointerleave", left);
+    pointedAt.removeEventListener("pointerleave", left);
     element.removeEventListener("blur", blurred);
   };
   const left = () => {
@@ -323,7 +324,7 @@ function dismissTip(element: HTMLElement): void {
     focused = false;
     end();
   };
-  element.addEventListener("pointerleave", left);
+  pointedAt.addEventListener("pointerleave", left);
   element.addEventListener("blur", blurred);
 }
 
@@ -755,7 +756,7 @@ export default function LoadPanel({
       onEscape={() => {
         // Escape hides an exact value's tip shown by pointing, focus or a press first (WCAG 1.4.13); the next closes.
         const shown = drawer.current?.querySelector<HTMLElement>(
-          ".exact:is(:hover, :focus-visible):not(.exact--dismissed)",
+          ".exact-wrap:hover > .exact:not(.exact--dismissed), .exact:focus-visible:not(.exact--dismissed)",
         );
         if (!shown) return false;
         dismissTip(shown);

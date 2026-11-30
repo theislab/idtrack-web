@@ -271,6 +271,7 @@
   border-radius: 2px;
   cursor: help;
   text-decoration: underline dotted var(--line-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
@@ -290,10 +291,20 @@
   font-weight: var(--weight-regular);
   letter-spacing: 0;
   white-space: nowrap;
-  pointer-events: none;
 }
 
-.exact:hover + .exact__tip,
+/* The tip takes the pointer, and a bridge over the gap under it carries the pointer from the value onto it, so the tip
+   stays while either is pointed at (WCAG 1.4.13). */
+.exact__tip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 6px;
+}
+
+.exact-wrap:hover > .exact__tip,
 .exact:focus-visible + .exact__tip {
   display: block;
 }

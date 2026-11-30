@@ -722,6 +722,63 @@ test.describe("cards and menus", () => {
   });
 });
 
+test("a hint's note stays while the pointer moves from the term onto it, and hides when both are left", async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), "pointing: a mouse");
+  await page.goto(`/batch?organism=${data.organism}`);
+  const hint = page.getByRole("img", { name: /^Hint: / }).first();
+  await hint.scrollIntoViewIfNeeded();
+  const term = await hint.boundingBox();
+  if (!term) throw new Error("no hint");
+  await page.mouse.move(term.x + term.width / 2, term.y + term.height / 2);
+  const note = page.locator(".hint-note");
+  await expect(note).toBeVisible();
+  const box = await note.boundingBox();
+  if (!box) throw new Error("no note");
+  // Onto the note, across the gap between them, and rest there: it stays.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+  await page.waitForTimeout(800);
+  await expect(note).toBeVisible();
+  // The note takes the pointer itself (nothing in it is a control).
+  expect(
+    await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.closest(".hint-note") !== null,
+      [box.x + box.width / 2, box.y + box.height / 2],
+    ),
+  ).toBe(true);
+  // Leaving both hides it.
+  await page.mouse.move(2, 2, { steps: 4 });
+  await expect(note).toHaveCount(0);
+});
+
+test("a phone's signature line: three rows at most, the request cut at its separators", async ({ page }, info) => {
+  test.skip(!isPhone(info), "a phone's line");
+  await page.goto(convertUrl(data.long));
+  await waitForResult(page);
+  const lines = await page.locator("figure.plate > .plate__sign").evaluateAll((signs) =>
+    signs.map((sign) => {
+      const rows = new Set(
+        [...sign.children]
+          .filter((c) => !c.classList.contains("plate__more") && c.getClientRects().length > 0)
+          .map((c) => Math.round(c.getBoundingClientRect().top / 4)),
+      );
+      const claim = sign.querySelector(".plate__claim");
+      const one = claim ? claim.getBoundingClientRect().height <= parseFloat(getComputedStyle(claim).lineHeight) + 1 : true;
+      const request = sign.querySelector(".plate__request [aria-hidden]")?.textContent ?? "";
+      return { rows: rows.size, one, request };
+    }),
+  );
+  expect(lines.length).toBeGreaterThan(0);
+  for (const line of lines) {
+    expect(line.rows, JSON.stringify(line)).toBeLessThanOrEqual(3);
+    expect(line.one, JSON.stringify(line)).toBe(true);
+    // Each part of a cut query is a whole parameter (a name, "=", a value) or "…".
+    for (const part of line.request.includes("?") ? (line.request.split("?")[1] ?? "").split("&") : [])
+      expect(part === "…" || /^[a-z_]+=[^…]+$/.test(part), line.request).toBe(true);
+  }
+});
+
 test("a plate's Key opens beside or under its drawing, never over it, and stays while the pointer crosses the figure", async ({
   page,
 }) => {

@@ -278,7 +278,6 @@ export function CaseGallery({
         <H id={`${id}-title`}>What can happen</H>
       </div>
       <Plate
-        signAt="head"
         claim={`${plural(count, "case")} of this graph, each drawn from its answer${
           total !== null && total > shown.length ? ", one up close below" : ""
         }`}

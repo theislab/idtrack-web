@@ -630,6 +630,8 @@
   .foot a:hover {
     color: var(--ink-1);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--ink-1);
   }
 }
 
@@ -686,6 +688,7 @@
   min-height: 24px;
   line-height: 24px;
   text-decoration: underline;
+  text-decoration-color: var(--ink-3);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }

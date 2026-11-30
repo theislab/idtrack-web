@@ -274,6 +274,7 @@
   color: inherit;
   font: inherit;
   text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
   text-decoration-color: var(--ink-3);
   text-underline-offset: 3px;
   cursor: help;

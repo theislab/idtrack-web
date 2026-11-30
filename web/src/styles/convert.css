@@ -134,6 +134,7 @@
   color: var(--ink-1);
   overflow-wrap: anywhere;
   text-decoration: underline;
+  text-decoration-color: var(--ink-3);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }

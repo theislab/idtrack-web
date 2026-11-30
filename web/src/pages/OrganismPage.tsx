@@ -378,7 +378,7 @@ function HistoryIndexPanel({ organisms, releases }: { organisms: GraphDescriptio
         }))}
       />
       <Plate
-        claim="For each graph, what Ensembl's id history did at each release."
+        claim="For each graph, what Ensembl's id history did at each release"
         request="GET /api/v1/organisms/{organism}/history"
         keyExtra={<HistoryLegend genes={false} kept={false} />}
         rule={
@@ -940,7 +940,7 @@ function HistoryCounts({
     <section className="explore-panel" aria-labelledby="history-counts" aria-busy={answer.state === "loading"}>
       <PanelHead id="history-counts" level={3} title="Ensembl's id history, release by release" />
       <Plate
-        claim="What Ensembl's stable id history of genes did at each release of the graph."
+        claim="What Ensembl's stable id history of genes did at each release of the graph"
         request={`GET /api/v1/organisms/${d.organism}/history`}
         keyExtra={
           <HistoryLegend

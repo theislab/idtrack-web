@@ -330,8 +330,10 @@
   margin-top: var(--space-2);
 }
 
-/* The signature line: the claim, then Key and More as quiet words, and the request at the right in the monospaced
-   face; under 640 px the request takes a line of its own. What More opens stands under the line. */
+/* The signature line: the Key, the claim, More, and the request at the right in the monospaced face, all on the
+   baseline of their words (the Key's baseline is its word's, never its glyph's). On a phone (under 640 px) it is three
+   rows at most: the Key with More beside it, the claim on one row cut at a word (the rest of its line hidden, never a
+   word cut in its middle), the request on one row. What More opens stands under the line. */
 .plate__sign {
   display: flex;
   flex-wrap: wrap;
@@ -358,10 +360,12 @@
    sign, a step larger and firmer than the line's other words. */
 .plate__key {
   display: inline-flex;
-  align-items: center;
+
+  /* The word sets the button's baseline (the line's items share it); the glyph is centred beside it. */
+  align-items: baseline;
   gap: var(--space-2);
   min-height: 32px;
-  padding: 0 var(--space-3);
+  padding: 3px var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: none;
@@ -370,6 +374,9 @@
   font-weight: var(--weight-strong);
   color: var(--ink-1);
   cursor: pointer;
+}
+
+.plate__key > .key-glyph {
   align-self: center;
 }
 
@@ -475,9 +482,25 @@
 }
 
 @media (max-width: 640px) {
+  .plate__sign > .fold__toggle {
+    order: 1;
+  }
+
+  .plate__claim {
+    order: 2;
+    flex-basis: 100%;
+    max-height: calc(1em * var(--leading-caption));
+    overflow: hidden;
+  }
+
   .plate__request {
+    order: 3;
     flex-basis: 100%;
     margin-left: 0;
+  }
+
+  .plate__more {
+    order: 4;
   }
 }
 
@@ -779,13 +802,12 @@
   }
 }
 
-/* ---- An identifier lit wherever it is drawn (lib/lit.ts): a word goes to full ink with the accent's underline; a
-   mark of a drawing to full ink (its figure dims the others to 45 %, its own rule). No transform, no scale. ------- */
+/* ---- An identifier lit wherever it is drawn (lib/lit.ts): a word goes to full ink (never an underline, which is the
+   link's alone); a row is marked by a hairline at its edge; a mark of a drawing goes to full ink (its figure dims the
+   others to 45 %, its own rule). No transform, no scale. ------------------------------------------------------------- */
 
 [data-lit]:not(svg, svg *) {
   color: var(--ink-1);
-  text-decoration-line: underline;
-  text-decoration-color: var(--accent);
 }
 
 svg [data-lit] {
