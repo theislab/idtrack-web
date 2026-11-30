@@ -600,6 +600,14 @@ function FieldView({
           onFocus={() => {
             if (!store.get()) setPicked(firstPick());
           }}
+          onBlur={(event) => {
+            // What the keyboard lifted is let go when focus leaves the figure (not for its readout's link, which
+            // converts it), unless the address names it.
+            const to = event.relatedTarget;
+            const figure = event.currentTarget.closest("figure");
+            if (to instanceof Node && figure?.contains(to)) return;
+            if (!new URLSearchParams(window.location.search).get("id")) setPicked(null);
+          }}
         >
           {frame && size ? <PickedMarks store={store} layout={layout} frame={frame} width={size.width} /> : null}
         </svg>

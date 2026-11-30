@@ -101,14 +101,21 @@ function keySwatch(children: ReactNode): ReactNode {
 const STRIP_FRAME = flatFrame(0, 1, STRIP.INSET, STRIP.HEIGHT - STRIP.INSET);
 
 /** The strip's claim: the ids it draws of the graph's (`fieldCounts` of its frame), and one row in how many; before
- *  the lineages come, what the strip is. */
+ *  the lineages come, the same sentence with its numbers' room held (nothing moves when they come). */
 function StripClaim({ layout, organism }: { layout: LineageLayout | null; organism: string }) {
-  if (!layout)
+  if (!layout) {
+    const held = (digits: string) => (
+      <span aria-hidden="true" style={{ visibility: "hidden" }}>
+        {digits}
+      </span>
+    );
     return (
       <>
-        The <em>{organismName(organism)}</em> graph&apos;s gene ids, a line each
+        {held("000")} of the {held("000 000")} gene ids of the <em>{organismName(organism)}</em> graph, one row in{" "}
+        {held("00")}
       </>
     );
+  }
   const counts = fieldCounts(layout, STRIP_FRAME);
   return (
     <>
