@@ -309,7 +309,6 @@ Docker's repository carries Ubuntu 26.04 ("resolute"; [Docker's instructions](ht
 - a graph's build (10.4): `-e HTTPS_PROXY=<proxy> -e https_proxy=<proxy>` on its `docker run` (Docker's proxies serve its pulls, not a container's requests);
 - Caddy is given no proxy: behind one, Let's Encrypt (way (a) of 10.5) cannot be reached; take way (b) or (c).
 
-
 ```console
 $ sudo apt-get update && sudo apt-get install -y ca-certificates curl git
 $ sudo install -m 0755 -d /etc/apt/keyrings
@@ -798,7 +797,8 @@ $ node --version && npm --version
 v24.22.3
 11.19.1
 ```
- Network: HTTPS to `registry.npmjs.org` (packages) and, for the end-to-end tests, to Playwright's download host (Chromium).
+
+Network: HTTPS to `registry.npmjs.org` (packages) and, for the end-to-end tests, to Playwright's download host (Chromium).
 
 Notes on the tools' versions (every version is exact in `web/package-lock.json`):
 
