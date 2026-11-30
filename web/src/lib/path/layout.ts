@@ -200,6 +200,9 @@ export interface DownRule {
   ticks: { y: number; long: boolean }[];
   numbers: DrawnLabel[];
   folds: { y: number; count: DrawnLabel | null }[];
+  /** The places of the years of its first and last release (each under its release's number, or over it where the
+   *  next number stands there): a rule down the page is dated at its two ends as a rule across is. */
+  years: { release: number; x: number; y: number }[];
 }
 
 export interface LayoutOptions {
@@ -417,6 +420,29 @@ function collides(box: Box, c: Collider): boolean {
   if (c.boxes.some((b) => overlaps(grow(box, 1), b))) return true;
   const g = grow(box, 2);
   return c.lines.some((l) => lineTouches(l.points, l.width, g));
+}
+
+/** A full drawing laid out in its frame: across the page where its rule fits the frame at the least pitch and every
+ *  mark and label lies inside it (its gutter holds its lanes' ids), else down the page (a phone's form), whatever the
+ *  frame's width: nothing of a figure stands outside its plate. */
+export function layoutFull(lineage: Lineage, options: LayoutOptions): PathLayout {
+  if (options.width < PHONE_FRAME) return layoutDown(lineage, options);
+  const across = layoutPath(lineage, options);
+  return fitsAcross(across) ? across : layoutDown(lineage, options);
+}
+
+/** Every mark, label and line of a drawing laid across inside its frame, at a pitch its rule holds, and no lane's
+ *  id on a mark (the gutter holds the ids). */
+function fitsAcross(l: PathLayout): boolean {
+  if (l.tight) return false;
+  const inside = (b: Box) => b.x0 >= 0 && b.y0 >= 0 && b.x1 <= l.width && b.y1 <= l.height;
+  const points = [...l.pieces, ...l.loose, ...l.candidates].flatMap((p) => p.points);
+  const marks = l.knots.map((k) => ringBox(k));
+  return (
+    l.labels.every((x) => inside(x.box) && (x.role !== "lane" || !marks.some((m) => overlaps(x.box, m)))) &&
+    l.knots.every((k) => inside(k.box)) &&
+    points.every(([x, y]) => inside({ x0: x, y0: y, x1: x, y1: y }))
+  );
 }
 
 /** Lay out one lineage at a scale. */
@@ -715,7 +741,9 @@ function segmentsOf(ctx: Ctx): Seg[] {
     const walk = lineage.back ? j : i;
     const bridge = k.kind === "bridge" && next.kind === "bridge" && k.bridge !== null && k.bridge === next.bridge;
     if (bridge || a[1] !== b[1]) segs.push(segment(a, b, bridge, walk));
-    else if (b[0] > a[0]) segs.push({ points: [a, b], d: `H${f(b[0])}`, dashed: false, walk });
+    // A level stretch in either direction: a walk that steps back in time (to a bridge's earlier end, round a loop)
+    // runs along its lane leftwards, and the pen follows it there.
+    else if (b[0] !== a[0]) segs.push({ points: [a, b], d: `H${f(b[0])}`, dashed: false, walk });
   });
   return segs;
 }
@@ -761,7 +789,9 @@ function piecesOf(ctx: Ctx): DrawnPiece[] {
     run.push(s);
   }
   close();
-  pieces.sort((a, b) => (ctx.lineage.back ? b.order - a.order : a.order - b.order));
+  // A piece's place is the least walk index of its segments: the release read is 0 whichever way the walk runs in
+  // time, so the walk's order is the ascending order for a walk forward and a walk back alike.
+  pieces.sort((a, b) => a.order - b.order);
   pieces.forEach((p, i) => (p.order = i));
   return pieces;
 }
@@ -1187,17 +1217,20 @@ function verticalOf(ctx: Ctx, content: { tops: number[]; bottoms: number[] }) {
   const assemblies = bounds.map((b): DrawnAssembly => {
     const bx = snap(el.x(b.r, 0.5), 1, dpr);
     const y = d.pad + 9;
+    // The name after its hairline, or before it where the drawing ends first.
+    const after = textBox(bx + 5, y, b.name, "start", "mono");
+    const fits = after.x1 <= frame.options.width;
     const name: DrawnLabel | null = names
       ? {
           key: `assembly-${String(b.to)}`,
           role: "name",
           text: b.name,
-          x: bx + 5,
+          x: fits ? bx + 5 : bx - 5,
           y,
-          anchor: "start",
+          anchor: fits ? "start" : "end",
           face: "mono",
           ...quiet,
-          box: textBox(bx + 5, y, b.name, "start", "mono"),
+          box: fits ? after : textBox(bx - 5, y, b.name, "end", "mono"),
         }
       : null;
     return { x: bx, y0: names ? d.pad + 14 : 2, y1: drawRule ? ruleY : height - 2, name };
@@ -1335,6 +1368,7 @@ function downOf(lineage: Lineage, options: LayoutOptions, top: number): PathLayo
   const rule = downRule(el, dpr);
   const bottom = Math.max(
     el.x1,
+    ...rule.years.map((y) => y.y + DESCENT),
     ...labels.map((l) => l.box.y1),
     ...turned.loose.flatMap((l) => l.points.map((q) => q[1])),
   );
@@ -1486,20 +1520,21 @@ function downLabels(
       lane: null,
     });
   }
-  // Each assembly's name over its hairline, at the drawing's right edge.
+  // Each assembly's name over its hairline, at the drawing's right edge (where its line is inside the drawing).
   for (const a of assemblies)
-    labels.put({
-      key: `assembly-${a.name}`,
-      role: "name",
-      text: a.name,
-      x: width - 2,
-      y: a.y - 4,
-      anchor: "end",
-      face: "mono",
-      strong: false,
-      knot: null,
-      lane: null,
-    });
+    if (a.y - 4 - ASCENT >= 0)
+      labels.put({
+        key: `assembly-${a.name}`,
+        role: "name",
+        text: a.name,
+        x: width - 2,
+        y: a.y - 4,
+        anchor: "end",
+        face: "mono",
+        strong: false,
+        knot: null,
+        lane: null,
+      });
   // The counts of the fans, beyond their outermost loose end.
   for (const k of l.knots) {
     const counted = l.counted.loose[k.key];
@@ -1588,7 +1623,25 @@ function downRule(el: Elastic, dpr: number): DownRule {
     y: snap(el.x(c.r, 0), 1, dpr),
     long: c.r % 5 === 0 || c.r === el.first || c.r === el.last,
   }));
-  return { x, parts, ticks, numbers, folds };
+  return { x, parts, ticks, numbers, folds, years: downYears(el, x, numbers) };
+}
+
+/** The line a year takes under or over its release's number on a rule down the page, px. */
+const YEAR_LINE = 11;
+
+/** The years' places on a rule down the page: the first and the last release's, each under its number unless that
+ *  touches the next number, then over it. */
+function downYears(el: Elastic, x: number, numbers: readonly DrawnLabel[]): DownRule["years"] {
+  const releases = el.first === el.last ? [el.first] : [el.first, el.last];
+  return releases.flatMap((release) => {
+    const own = numbers.find((n) => n.key === `release-${String(release)}`);
+    const base = own?.y ?? el.x(release, 0) + 3.5;
+    const others = numbers.filter((n) => n !== own);
+    const free = (y: number) => !others.some((n) => overlaps(grow(n.box, 1), textBox(x - 9, y, "0000", "end", "sans")));
+    const below = base + YEAR_LINE;
+    const above = base - YEAR_LINE;
+    return [{ release, x: x - 9, y: free(below) || !free(above) ? below : above }];
+  });
 }
 
 /** A path's y coordinates moved down by `dy` (the drawing's own paths: M, C and H commands with absolute values). */

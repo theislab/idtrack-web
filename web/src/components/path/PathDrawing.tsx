@@ -22,10 +22,9 @@ import {
 import type { ConversionResult } from "../../api/types";
 import { lifeOf, lineageOf, type GeneLife, type Lineage } from "../../lib/path/lineage";
 import {
-  layoutDown,
+  layoutFull,
   layoutLife,
   layoutPath,
-  PHONE_FRAME,
   RING_REACH,
   ruleLayout,
   type DrawnKnot,
@@ -45,6 +44,7 @@ import { placeYears } from "../figure/labels";
 import { Pen } from "../figure/Pen";
 import { penRole } from "../figure/penRole";
 import { usePen, type PenControl, type PenStart } from "../figure/usePen";
+import { useReleaseDates } from "../../lib/releaseDatesContext";
 import { useYearRow } from "../../lib/useYearRow";
 import { useViewName, type ViewName } from "../../lib/router";
 import type { YearMark } from "../../lib/releaseDates";
@@ -101,6 +101,8 @@ export interface PathDrawingProps {
   interactive?: boolean;
   /** Told of a knot pointed at or focused (null: none any more), so that the page lights what belongs to it. */
   onStep?: (event: PathStepEvent | null) => void;
+  /** Told whether a full drawing runs down the page (it does where it does not fit across its frame). */
+  onDown?: (down: boolean) => void;
   /** Where the page names a split's or merge's other ids (its loose ends name none), said in that knot's name and hint
    *  ("Each is named in words."). */
   othersNamed?: string;
@@ -129,31 +131,6 @@ function useDevicePixelRatio(): number {
     () => (typeof window === "undefined" ? 1 : window.devicePixelRatio || 1),
     () => 1,
   );
-}
-
-/** The fraction of a device pixel at which the page places the drawing, undone by moving its marks. */
-function usePixelOffset(ref: React.RefObject<SVGSVGElement | null>, dpr: number, layout: PathLayout | null) {
-  const [offset, setOffset] = useState<[number, number]>([0, 0]);
-  useLayoutEffect(() => {
-    const svg = ref.current;
-    if (!svg || typeof svg.getBoundingClientRect !== "function") return;
-    const measure = () => {
-      const box = svg.getBoundingClientRect();
-      const fx = (box.left * dpr) % 1;
-      const fy = (box.top * dpr) % 1;
-      const next: [number, number] = [-(fx > 0.5 ? fx - 1 : fx) / dpr, -(fy > 0.5 ? fy - 1 : fy) / dpr];
-      setOffset((o) => (Math.abs(o[0] - next[0]) < 0.01 && Math.abs(o[1] - next[1]) < 0.01 ? o : next));
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
-    observer?.observe(document.body);
-    return () => {
-      window.removeEventListener("resize", measure);
-      observer?.disconnect();
-    };
-  }, [ref, dpr, layout]);
-  return offset;
 }
 
 /** The colour of the surface a drawing stands on: the first opaque background behind it. */
@@ -259,8 +236,8 @@ function useLayout(
     if (x0 !== undefined && x1 !== undefined) Object.assign(options, { x0, x1 });
     if (bands) options.bands = bands;
     if (shared) Object.assign(options, { shared, rule: false });
-    // A full drawing in a frame narrower than a plate's gutter and rule runs down the page.
-    return scale === "full" && width < PHONE_FRAME ? layoutDown(lineage, options) : layoutPath(lineage, options);
+    // A full drawing runs down the page where it does not fit across its frame (a phone's frame always).
+    return scale === "full" ? layoutFull(lineage, options) : layoutPath(lineage, options);
   }, [lineage, result, life, scale, width, height, x0, x1, labels, bands, allCandidates, shared, dpr]);
 }
 
@@ -400,8 +377,12 @@ export function PathDrawing(props: PathDrawingProps) {
   const { room, above } = useLitRoom(lineage, props, dpr, layout);
   const own = useRef<SVGSVGElement | null>(null);
   usePathPen(own, props, layout !== null);
-  const offset = usePixelOffset(own, dpr, layout);
   useGround(own, layout);
+  const { onDown } = props;
+  const down = layout?.down != null;
+  useEffect(() => {
+    onDown?.(down);
+  }, [onDown, down]);
   const named = useViewName(props.viewName ?? "path", props.viewName !== undefined);
   const years = useYearRow(layout?.rule?.releases ?? NO_RELEASES, width);
   const lit = useHighlight(highlight);
@@ -446,7 +427,7 @@ export function PathDrawing(props: PathDrawingProps) {
       onPointerLeave={interactive ? focus.leave : undefined}
       data-scale={scale}
     >
-      <g transform={offset[0] || offset[1] ? `translate(${f(offset[0])},${f(offset[1])})` : undefined}>
+      <g>
         <Context layout={layout} years={years} strong={strong} />
         <Walk layout={layout} lineage={drawn} />
         <Knots
@@ -560,7 +541,7 @@ function Context({ layout, years, strong }: { layout: PathLayout; years: readonl
             <line className="fig-band__edge" x1={a.x} x2={a.x} y1={a.y0} y2={a.y1} />
           )}
           {a.name ? (
-            <text className="fig-band__name" x={f(a.name.x)} y={f(a.name.y)}>
+            <text className="fig-band__name" x={f(a.name.x)} y={f(a.name.y)} textAnchor={a.name.anchor}>
               {a.name.text}
             </text>
           ) : null}
@@ -634,6 +615,7 @@ function Walk({ layout, lineage }: { layout: PathLayout; lineage: Lineage }) {
 
 /** The rule of a drawing that runs down the page: at the left, its numbers at its left. */
 function RuleDown({ rule }: { rule: DownRule }) {
+  const { dates } = useReleaseDates();
   return (
     <g className="fig-axis pd-rule" aria-hidden="true" {...penRole("context")}>
       {rule.parts.map(([a, b]) => (
@@ -661,6 +643,14 @@ function RuleDown({ rule }: { rule: DownRule }) {
           {n.text}
         </text>
       ))}
+      {rule.years.map((y) => {
+        const year = dates.get(y.release)?.year;
+        return year === undefined ? null : (
+          <text key={`year-${String(y.release)}`} className="fig-axis__year" x={f(y.x)} y={f(y.y)} textAnchor="end">
+            {year}
+          </text>
+        );
+      })}
     </g>
   );
 }

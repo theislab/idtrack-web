@@ -8,14 +8,7 @@ import type { ConversionResult, LineagesResponse } from "../src/api/types";
 import { ruleSpan } from "../src/components/figure/gutter";
 import { assemblyBands } from "../src/components/figure/releases";
 import { lifeInFamily, lifeOf, lineageOf } from "../src/lib/path/lineage";
-import {
-  CANDIDATE_CAP,
-  layoutDown,
-  layoutLife,
-  layoutPath,
-  PHONE_FRAME,
-  type LayoutOptions,
-} from "../src/lib/path/layout";
+import { CANDIDATE_CAP, layoutFull, layoutLife, layoutPath, type LayoutOptions } from "../src/lib/path/layout";
 import { journeySteps } from "../src/lib/path/steps";
 import { conversions, description, fixture, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
 import { faultsOf } from "./pathLayout";
@@ -53,11 +46,8 @@ function layoutOf(a: Answer, frame: (typeof FRAMES)[number], dpr = 1) {
     const lineage = lineageOf(a.result);
     if (!lineage) throw new Error(a.name);
     const options = { ...frame.options, bands: bandsOf(a.organism), dpr };
-    // A full drawing in a phone's frame runs down the page.
-    layout =
-      frame.options.scale === "full" && frame.options.width < PHONE_FRAME
-        ? layoutDown(lineage, options)
-        : layoutPath(lineage, options);
+    // A full drawing runs down the page where it does not fit across (a phone's frame always).
+    layout = frame.options.scale === "full" ? layoutFull(lineage, options) : layoutPath(lineage, options);
     LAYOUTS.set(key, layout);
   }
   return layout;
@@ -82,6 +72,9 @@ const bandsOf = (organism: string) => {
 const FRAMES: { name: string; options: Omit<LayoutOptions, "dpr">; ratios: number[] }[] = [
   { name: "full 1232", options: { scale: "full", width: 1232, x0: ruleSpan(1232).x0, x1: 1232 }, ratios: [1, 2] },
   { name: "full 1100", options: { scale: "full", width: 1100, x0: ruleSpan(1100).x0, x1: 1100 }, ratios: [1] },
+  // A tablet upright and a narrow window (768 and 660 px): across where the drawing fits, else down the page.
+  { name: "full 736", options: { scale: "full", width: 736, x0: ruleSpan(736).x0, x1: 736 }, ratios: [1] },
+  { name: "full 628", options: { scale: "full", width: 628, x0: ruleSpan(628).x0, x1: 628 }, ratios: [1] },
   { name: "down 358", options: { scale: "full", width: 358 }, ratios: [2, 3] },
   { name: "down 288", options: { scale: "full", width: 288 }, ratios: [2] },
   { name: "row 1232 lit", options: { scale: "row", width: 1232, labels: true }, ratios: [1, 2] },
@@ -263,6 +256,59 @@ describe("the layout at three scales", () => {
           expect(onGrid(as.x, 1, dpr), `${a.name} x${String(dpr)} assembly`).toBe(true);
       }
     }
+  });
+
+  it("runs the pen's route from the mark read to the answer's mark, walked forward or back", () => {
+    const pointsOf = (d: string) =>
+      [...d.matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+    // The first distance along the route, from `from` on, at which it passes within 1.5 px of a knot.
+    const passOf = (route: readonly (readonly [number, number])[], k: { x: number; y: number }, from: number) => {
+      let along = 0;
+      for (let i = 1; i < route.length; i++) {
+        const p = route[i - 1];
+        const q = route[i];
+        if (!p || !q) continue;
+        const span = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        for (let t = 0; t <= span; t += 0.5) {
+          const s = span ? t / span : 0;
+          const x = p[0] + (q[0] - p[0]) * s;
+          const y = p[1] + (q[1] - p[1]) * s;
+          if (along + t >= from - 0.5 && Math.hypot(x - k.x, y - k.y) <= 1.5) return along + t;
+        }
+        along += span;
+      }
+      return null;
+    };
+    let back = 0;
+    for (const frame of [FRAMES[0], FRAMES[2]]) {
+      if (!frame) throw new Error("no frame");
+      for (const a of DRAWN) {
+        const layout = layoutOf(a, frame, 2);
+        const route = pointsOf(layout.track);
+        if (route.length < 2) continue;
+        const walk = [...layout.knots].sort((p, q) => p.walk - q.walk);
+        const read = walk[0];
+        const answer = walk[walk.length - 1];
+        const first = route[0];
+        const last = route[route.length - 1];
+        if (!read || !answer || !first || !last) throw new Error(a.name);
+        if (lineageOf(a.result)?.back) back += 1;
+        // The route starts at the mark read and ends at the answer's mark (within a mark's half-width).
+        expect(Math.hypot(first[0] - read.x, first[1] - read.y), `${a.name} @ ${frame.name}: start`).toBeLessThan(6);
+        expect(Math.hypot(last[0] - answer.x, last[1] - answer.y), `${a.name} @ ${frame.name}: end`).toBeLessThan(6);
+        // The route passes the knots in the order of the walk (each found on it after the one before).
+        let along = 0;
+        for (const k of walk) {
+          const at = passOf(route, k, along);
+          expect(
+            at,
+            `${a.name} @ ${frame.name}: knot ${String(k.walk)} (${k.kind}) out of the walk's order`,
+          ).not.toBeNull();
+          along = at ?? along;
+        }
+      }
+    }
+    expect(back).toBeGreaterThan(0);
   });
 });
 
