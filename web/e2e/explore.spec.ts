@@ -636,7 +636,8 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
       return { line: s.textDecorationLine, style: s.textDecorationStyle };
     });
   expect(idLine).toEqual({ line: "underline", style: "solid" });
-  // Lighting a row moves nothing: the plate's height and each row's marks stay where they stand at rest.
+  // Lighting a row moves nothing: the plate's height and each row's first marks (the walk's start) stay where they
+  // stand at rest (the lit row adds its labels' marks after them).
   const plateHeight = () =>
     page.locator(".journeys-story figure.plate").evaluate((e) => Math.round(e.getBoundingClientRect().height));
   const atRest = await plateHeight();
@@ -646,7 +647,7 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
         .nth(k)
         .locator("xpath=..")
         .locator("svg.pd circle")
-        .evaluateAll((cs) => cs.slice(0, 3).map((c) => Math.round(c.getBoundingClientRect().y)));
+        .evaluateAll((cs) => cs.slice(0, 2).map((c) => Math.round(c.getBoundingClientRect().y)));
     const before = await marks();
     await rows.nth(k).hover();
     await expect(page.locator(".journeys-story .jr-row.is-lit")).toHaveCount(1);

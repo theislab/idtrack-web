@@ -145,13 +145,11 @@ export function IdHistory({
   const axisReleases = releases ?? description.releases;
   // In compact form the axis is that of Explore's assemblies (4 px in, 8 px from the right), and the scales' values
   // are written beside the row, not in it.
-  // On an organism's page the rule stands where every inner plate's does (`ruleSpan`: the plates' gutter to the
-  // column's edge), the parts' names and scales in the gutter; on a phone, where the gutter is gone, in its own.
+  // On an organism's page the rule begins where every inner plate's does (`ruleSpan`'s gutter), the parts' names and
+  // scales in the gutter; on a phone, where the gutter is gone, in a gutter of its own.
   const span = ruleSpan(width);
   const left = span.gutter ? span.x0 : LEFT;
-  const scale = compact
-    ? releaseScale(axisReleases, 4, width - 8)
-    : releaseScale(axisReleases, left, span.gutter ? span.x1 : width - RIGHT);
+  const scale = compact ? releaseScale(axisReleases, 4, width - 8) : releaseScale(axisReleases, left, width - RIGHT);
   const bands = assemblyBands(description);
   const placed = marks.filter((m) => m.release !== null);
   // Each mark (a glyph and its number, about 22 px wide) takes the first row where it stands clear of the marks already

@@ -1864,3 +1864,12 @@
     display: none;
   }
 }
+
+/* An address that names no graph: the graphs this server holds, one a line under the sentence. */
+.unknown-organism__graphs {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+}

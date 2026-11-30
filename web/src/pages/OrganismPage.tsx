@@ -72,7 +72,7 @@ import { useRequest } from "../lib/useRequest";
 import { usePhone } from "../lib/usePhone";
 import { setTitleDetail } from "../lib/title";
 import "../styles/explore.css";
-import { NoSuchFigure } from "../components/NotFound";
+import { NotFoundFigure } from "../components/NotFound";
 
 /** Explore's Stories tab: the primer for a reader new to gene ids first (on a phone it follows the cases), then the
  *  stories. */
@@ -616,20 +616,20 @@ function UnknownOrganism({ asked, organisms }: { asked: string; organisms: Graph
           No graph named <Mono>{asked}</Mono> here
         </h1>
         <p className="lede">
-          This server holds {organisms.length === 1 ? "one graph" : `${organisms.length} graphs`}:{" "}
-          {organisms.map((o, i) => (
-            <span key={o.organism}>
+          This server holds {organisms.length === 1 ? "one graph" : `${organisms.length} graphs`}, one organism each:
+        </p>
+        <ul className="unknown-organism__graphs">
+          {organisms.map((o) => (
+            <li key={o.organism}>
               <Link to={href(`/organisms/${o.organism}`)}>
                 <em>{organismName(o.organism)}</em>
               </Link>
-              {commonName(o.organism) ? ` (${commonName(o.organism) ?? ""})` : ""}
-              {i < organisms.length - 1 ? ", " : ""}
-            </span>
+              {commonName(o.organism) ? <span className="muted"> {commonName(o.organism)}</span> : null}
+            </li>
           ))}
-          . A conversion stays within one graph, one organism.
-        </p>
+        </ul>
       </header>
-      <NoSuchFigure />
+      <NotFoundFigure />
     </div>
   );
 }

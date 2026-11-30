@@ -656,7 +656,11 @@ test("a graph the server does not hold: 404, the same figure, its name as typed"
   await expect(page.getByRole("heading", { level: 1 })).toContainText("No graph named");
   await page.goto("/organisms/nope");
   await expect(page).toHaveTitle("Not found · nope · IDTrack");
-  await expect(page.locator(".notfound__figure")).toBeVisible();
+  // The 404's own figure (a real thread that ends, on its plate with its Key, or the motif while it comes), one
+  // sentence, and the graphs held as a list of links.
+  await expect(page.locator(".notfound__figure-room > *").first()).toBeVisible();
+  await expect(page.locator(".page-head .lede")).toHaveCount(1);
+  await expect(page.locator(".unknown-organism__graphs a")).not.toHaveCount(0);
   await expectAccessible(page);
 });
 

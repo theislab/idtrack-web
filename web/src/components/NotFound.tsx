@@ -50,7 +50,7 @@ const SECTIONS: [string, string][] = [
 
 /** Lineages through the releases: the faint ones run on, the one in ink ends (its last release's cap), and a dotted
  *  run marks the releases it never reached. */
-export function NoSuchFigure() {
+function NoSuchFigure() {
   return (
     <svg
       className="notfound__figure fig"
@@ -392,6 +392,13 @@ function Sentence({ address, ended }: { address: string; ended: Ended | null }) 
   );
 }
 
+/** The figure of a page that is not here (an address, a graph this server does not hold): a real thread that ends, on
+ *  its plate, or the motif while it comes. */
+export function NotFoundFigure() {
+  const ended = useEndedThread();
+  return <div className="notfound__figure-room">{ended ? <EndedFigure ended={ended} /> : <NoSuchFigure />}</div>;
+}
+
 export function NotFound({ path }: { path: string }) {
   const address = useQuoted(path);
   const identifier = identifierIn(path);
@@ -411,7 +418,7 @@ export function NotFound({ path }: { path: string }) {
           </p>
         ) : null}
       </header>
-      <div className="notfound__figure-room">{ended ? <EndedFigure ended={ended} /> : <NoSuchFigure />}</div>
+      <NotFoundFigure />
       <nav aria-label="The pages of IDTrack">
         <ul className="notfound__sections">
           {/* Offered, the conversion of the address stands for the Convert section (it opens that page). */}
