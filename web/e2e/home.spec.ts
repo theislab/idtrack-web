@@ -237,6 +237,16 @@ test("a case's answer: the strip above it names the case and steps to the next",
     await expect(page).toHaveURL(new RegExp(`id=${encodeURIComponent(cases[1]?.query.identifier ?? "")}`));
     await expect(tour).toContainText(`Case 2 of ${cases.length}`);
   }
+  // The page as it stands once its turn and its figure's draw have ended, as a reader sees it.
+  await expect(page.locator("html")).not.toHaveClass(/page-turning/);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   await expectAccessible(page);
 });
 

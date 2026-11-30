@@ -266,6 +266,8 @@ test("the answer's ways on are its one menu, and a link made on another graph sa
     "href",
     /^\/convert\?organism=/,
   );
+  // The menu as it stands once opened (its fade in done), as a reader sees it.
+  await menu.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)));
   await expectAccessible(page);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);

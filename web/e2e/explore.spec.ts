@@ -336,7 +336,14 @@ test("Organism: History's Ids, the line last pointed at stays read when the poin
   await page.goto(`/organisms/${data.organism}?tab=history`);
   const field = page.locator(".lineage-field__box").first();
   await expect(field).toBeVisible();
-  const box = await field.boundingBox();
+  // The field's box once it stands drawn (the field is laid out again as its lineages arrive).
+  let box = await field.boundingBox();
+  await expect
+    .poll(async () => {
+      box = await field.boundingBox();
+      return (box?.width ?? 0) > 0 && (box?.height ?? 0) > 0;
+    })
+    .toBe(true);
   if (!box) throw new Error("no field");
   const readout = page.locator(".lineage-field__readout");
   // Sweep across the field until a line is lifted, then leave the field the way the link stands (upward).
@@ -399,9 +406,13 @@ test("Explore: the page's title says what it holds; the stories, then the graphs
     .evaluateAll((ls) => [...new Set(ls.map((l) => getComputedStyle(l).strokeWidth))]);
   expect(widths).toEqual(["1px"]);
   const b = page.locator(".explore-panel").filter({ has: page.locator("#graphs-history") });
-  await b.getByRole("button", { name: "Key" }).click();
+  // The Keys of a page open and close together (one state): the Key is opened where it stands closed, then closed.
+  const key = b.getByRole("button", { name: "Key" });
+  if ((await key.getAttribute("aria-expanded")) !== "true") await key.click();
+  await expect(key).toHaveAttribute("aria-expanded", "true");
   await expect(b.locator(".plate__legend .fig-legend li")).toHaveCount(4);
-  await b.getByRole("button", { name: "Key" }).click();
+  await key.click();
+  await expect(key).toHaveAttribute("aria-expanded", "false");
   // Its rows stand on the shared rule's place: the rows' plot begins at the plates' gutter, as the fields' rule does.
   const [plotX, fieldX] = await Promise.all([
     page.locator(".idh-rows__axis .fig-axis__line").evaluate((e) => e.getBoundingClientRect().left),

@@ -337,14 +337,17 @@ const isCurrent = (context: RunContext) =>
 
 /** Keep a run's answer for the session once, as it came (a full storage keeps it in memory only): written once the
  *  answer has been drawn (a second after it came) and the browser is idle, so that writing a large answer holds
- *  neither its first frames nor a press. */
+ *  neither its first frames nor a press; on a browser that is never idle, at most `KEEP_WAIT_MS` later. */
 function keep(context: RunContext, kept: KeptBatch): void {
   window.setTimeout(() => {
     whenIdle(() => {
       if (runs.get(context.organism)?.id === context.id) writeDraft(keyOf(context.organism), kept);
-    });
+    }, KEEP_WAIT_MS);
   }, KEEP_AFTER_MS);
 }
+
+/** How long a kept answer waits for the browser to be idle before it is written all the same. */
+const KEEP_WAIT_MS = 2000;
 
 /** How long after an answer came it is kept for the session, at the browser's next idle moment. */
 const KEEP_AFTER_MS = 1000;
