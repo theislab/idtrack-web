@@ -8,7 +8,7 @@
 import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { API_BASE, api, forgetAnswers, type AnyRequestError } from "../api/client";
 import type { GraphDescription, VersionResponse } from "../api/types";
-import { carried, graphNamed } from "./organismChoice";
+import { carried, carriedTarget, graphNamed } from "./organismChoice";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary } from "./vocabulary";
 import { LimitsContext, VocabularyContext } from "./vocabularyContext";
 import { href, navigate, useLocation } from "./router";
@@ -157,10 +157,24 @@ export function OrganismsProvider({ children }: { children: ReactNode }) {
           return;
         }
         const graph = list.find((o) => o.organism === organism);
-        const { kept, dropped: lost } = graph ? carried(location.search, graph) : { kept: {}, dropped: [] };
-        const next = href(location.path, { ...kept, organism });
-        setDropped(lost.length ? { organism, address: next, dropped: lost } : null);
-        navigate(next + window.location.hash);
+        const hash = window.location.hash;
+        const go = (finalAt: readonly string[] | null) => {
+          const { kept, dropped: lost } = graph ? carried(location.search, graph, finalAt) : { kept: {}, dropped: [] };
+          const next = href(location.path, { ...kept, organism });
+          setDropped(lost.length ? { organism, address: next, dropped: lost } : null);
+          navigate(next + hash);
+        };
+        // A target database is carried only where the new graph holds it at the release the question reads: the api
+        // says which (one small read, shared with the form's own); if it cannot be read, the database is not carried.
+        const db = location.search.get("db");
+        if (!graph || !db) {
+          go(null);
+          return;
+        }
+        api.finalDatabases(organism, carriedTarget(location.search, graph)).then(
+          (answer) => go(answer.data.final_databases),
+          () => go([]),
+        );
       },
     };
   }, [

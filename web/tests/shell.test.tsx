@@ -835,12 +835,15 @@ describe("the organism in view", () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({ stage: "walk", accuracy: "all", organism: "homo_sapiens" });
     expect(url.hash).toBe("#cite");
     // An identifier is asked of the other graph, with Ensembl's releases the other graph holds; a database it lacks
-    // is not carried.
+    // (at the release the question reads, as the api's final-databases says) is not carried.
     at("/convert?organism=sus_scrofa&id=TP53&from=60&to=70&db=uniprot&tab=path");
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     fireEvent.click(view.getByRole("button"));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
     url = new URL(window.location.href);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       id: "TP53",

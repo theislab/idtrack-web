@@ -90,14 +90,15 @@ import { authorityOf } from "../lib/symbols";
 import { citationOf } from "../lib/answerProvenance";
 import { limitationAt, LIMITATION_OF } from "../lib/evidence";
 import { BatchThreads, ThreadsRule } from "./BatchThreads";
+import { assemblyBands } from "./figure/releases";
 import {
+  blockWords,
   DENSE,
-  fieldWords,
   kindsOf,
-  marksDrawn,
-  oneBundle,
+  markedThreads,
   stemFamilies,
   stillAt,
+  threadBlocks,
   threadsOf,
 } from "../lib/batchThreads";
 import { markGlyph } from "../lib/path/hue";
@@ -640,9 +641,9 @@ function BesideSelect({
       {names.state === "failed" ? (
         <span className="batch-names__state">
           Some not asked: {refusalWords(names.error)}.{" "}
-          <button type="button" className="link-button" onClick={names.retry}>
+          <Button className="batch-retry" onClick={names.retry}>
             Try again
-          </button>
+          </Button>
         </span>
       ) : null}
     </div>
@@ -2606,9 +2607,9 @@ function LifeLine({ life, ask }: { life: Life | null; ask: LifeAsk }) {
       return (
         <span className="sub">
           not asked: {refusalWords(ask.error)}.{" "}
-          <button type="button" className="link-button" onClick={ask.retry}>
+          <Button className="batch-retry" onClick={ask.retry}>
             Try again
-          </button>
+          </Button>
         </span>
       );
     return <span className="muted">{ABSENT}</span>;
@@ -3042,7 +3043,10 @@ function ThreadSwatch({
       aria-hidden="true"
       focusable="false"
     >
-      <path className={line} d={line === "threads__stem-line" ? "M15.5,15V3" : "M2,8H28"} />
+      <path
+        className={line}
+        d={line === "threads__stem-line" ? "M15.5,15V3" : line === "fig-band__edge" ? "M15,15V1" : "M2,8H28"}
+      />
       {kind ? <Mark kind={kind} x={15} y={8} scale="mini" loopHalf={3} framed={framed} /> : null}
     </svg>
   );
@@ -3073,8 +3077,12 @@ function Releases({
   const still = stillAt(threads);
   const n = threads.length;
   const [roomy, setRoomy] = useState(true);
-  const marks = marksDrawn(n) && roomy;
-  const kinds = marks ? kindsOf(threads) : [];
+  const blocks = useMemo(() => threadBlocks(threads), [threads]);
+  const marked = roomy ? markedThreads(blocks) : [];
+  const marks = marked.length > 0;
+  const kinds = kindsOf(marked);
+  const bundled = blocks.some((b) => b.kind === "bundle");
+  const crossesAssembly = useMemo(() => assemblyBands(description).length > 1, [description]);
   const stems = summary.paths && summary.events.size > 0;
   const crossed = CROSSINGS.map((k): [Crossing, number] => [k, summary.crossings.get(k) ?? 0]).filter(
     ([, count]) => count > 0,
@@ -3108,12 +3116,30 @@ function Releases({
               swatch: <ThreadSwatch kind={null} line={marks ? "pd-thread" : "threads__line"} />,
               text: "An identifier, from the release it is read at to its target",
             },
+            ...(bundled
+              ? [
+                  {
+                    key: "bundle",
+                    swatch: <ThreadSwatch kind={null} line="threads__bundle-line" />,
+                    text: "A bundle: the identifiers read at one release and answered at one target, their number beside it",
+                  },
+                ]
+              : []),
             ...kinds.map((kind) => ({
               key: kind,
               swatch: <ThreadSwatch kind={kind} />,
               lights: markGlyph(kind),
               text: THREAD_KEY[kind],
             })),
+            ...(crossesAssembly
+              ? [
+                  {
+                    key: "assembly",
+                    swatch: <ThreadSwatch kind={null} line="fig-band__edge" />,
+                    text: "The first release of another genome assembly",
+                  },
+                ]
+              : []),
             ...(stems
               ? [
                   {
@@ -3140,7 +3166,7 @@ function Releases({
                 Each thread runs at its row of the list (<Mono>#</Mono>) on the graph&rsquo;s releases, from the release
                 its identifier is read at to <Mono>{target}</Mono>; a step stands at the boundary it was taken at.{" "}
                 {n > DENSE
-                  ? fieldWords(n, oneBundle(threads))
+                  ? blockWords(blocks)
                   : marks
                     ? ""
                     : "At this width the threads are lines alone; their steps stand in the stems under them."}

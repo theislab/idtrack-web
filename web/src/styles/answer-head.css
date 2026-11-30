@@ -452,3 +452,65 @@
 .answer__head:has(> .answer__thread-legend) {
   flex-wrap: wrap;
 }
+
+/* The list of a menu of ways on (an answer's "This answer ▾", a list's "The list ▾"): its groups (Copy, Save, Cite, and on
+   a phone Edit first), each under its quiet name, a hairline between. It is the entry's style, so a menu looks the same
+   on a page visited first as after an answer has loaded. */
+.answer__more-list {
+  display: grid;
+}
+
+.answer__more-group {
+  display: grid;
+}
+
+.answer__more-group + .answer__more-group,
+.answer__more-edit + .answer__more-group {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+.answer__more-head {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
+}
+
+.answer__more-item,
+.answer__more-edit .answer__edit {
+  display: grid;
+  justify-content: stretch;
+  gap: 2px;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  text-decoration: none;
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+.answer__more-edit .answer__edit {
+  width: 100%;
+  align-content: center;
+}
+
+@media (hover: hover) {
+  .answer__more-item:hover {
+    background: color-mix(in srgb, var(--ink-1) 6%, transparent);
+  }
+}
+
+.answer__more-note {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
+}

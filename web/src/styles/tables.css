@@ -287,15 +287,14 @@
   color: var(--ink-2);
 }
 
-.button.batch-parts__cancel {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  color: var(--ink-1);
-  text-decoration: underline;
-  text-decoration-color: var(--ink-3);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+/* An action inside a line of words (Cancel of a list in parts, Change the list, Try again): the site's hairline box,
+   sized to the line, never a bare word. */
+.button.batch-parts__cancel,
+.button.batch-folded__open,
+.button.batch-retry {
+  min-height: 28px;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-3);
 }
 
 .batch-form__actions {
@@ -305,9 +304,13 @@
   gap: var(--space-4);
 }
 
+/* The section's one main action, as on Convert and Names: 56 px tall, at the form's step of type, at least as wide as
+   their button (the field's columns 11 and 12 at 1440). */
 .batch-form__actions .button--primary {
-  min-width: 160px;
-  min-height: 52px;
+  min-width: 185px;
+  min-height: 56px;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
 }
 
 /* Once a list is converted, the form is folded (hidden) under this one line; a press opens it. */
@@ -328,17 +331,6 @@
 
 .batch-folded .mono {
   color: var(--ink-1);
-}
-
-.button.batch-folded__open {
-  padding: 0;
-  border: 0;
-  min-height: 32px;
-  color: var(--ink-1);
-  text-decoration: underline;
-  text-decoration-color: var(--ink-3);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
 }
 
 .result-area {
@@ -731,18 +723,28 @@
 }
 
 .threads__svg {
+  position: relative;
   display: block;
   overflow: visible;
   cursor: help;
 }
 
-.threads__svg--over {
+/* A field of threads at the top of its block, under the drawing's svg. */
+.threads__field {
   position: absolute;
-  inset: 0 auto auto 0;
+  left: 0;
+  display: block;
 }
 
-.threads__field {
-  display: block;
+/* A bundle: one heavy thread in ink (the thread's heaviest weight), its count beside it. */
+.threads__bundle-line {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: 3px;
+}
+
+.threads__bundle-count {
+  fill: var(--ink-1);
 }
 
 /* Lines alone (a row too narrow for the marks): one device pixel of ink. */
@@ -1276,6 +1278,26 @@ th[aria-sort] .sort-state {
   justify-self: start;
 }
 
+/* On a phone, inside the opened fold: the examples flat, one hairline button each, after their label. */
+.names-try--flat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.names-try__label {
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.names-try__button {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font-weight: var(--weight-regular);
+}
+
 .names-try__menu .hovercard__card {
   width: min(320px, calc(100vw - 32px));
   max-height: min(420px, calc(100vh - 120px));
@@ -1504,21 +1526,6 @@ th[aria-sort] .sort-state {
 .batch-names__state {
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-.link-button {
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--ink-1);
-  background: none;
-  border: 0;
-  padding: 2px 0;
-  margin-left: var(--space-1);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-color: var(--ink-3);
-  text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 .batch-tools__group {
@@ -2309,8 +2316,13 @@ th[aria-sort] .sort-state {
 
 @media (forced-colors: active) {
   .threads__line,
+  .threads__bundle-line,
   .threads__stem-line {
     stroke: CanvasText;
+  }
+
+  .threads__bundle-count {
+    fill: CanvasText;
   }
 
   .names-tag,

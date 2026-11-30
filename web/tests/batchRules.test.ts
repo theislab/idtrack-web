@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Candidate, ConversionResult } from "../src/api/types";
 import {
+  notCountedWords,
   assembliesOver,
   bandWords,
   everyReleaseEqual,
@@ -381,5 +382,28 @@ describe("the files of a batch", () => {
       dates: new Map([[115, { release: 115, year: 2025, month: 9, sources: [] }]]),
     });
     expect(undated).toContain("from Ensembl release 67 (inferred from the list");
+  });
+});
+
+describe("the strings a list's inference counts at no release", () => {
+  it("are said in the api's meaning and named, never called not found (a synonym is converted)", () => {
+    const read = readInference({
+      organism: "homo_sapiens",
+      inference: { mode: "release", band: [115], margin: null, counts: [[115, 2]], identifiers: 2, not_found: 2 },
+      not_counted: ["p53", "zzzz_nothing"],
+    } as never);
+    if (!read) throw new Error("not an inference of mode release");
+    const words = notCountedWords(read);
+    expect(words).toBe(
+      "2 of the list's 4 distinct strings count at no release (not in the graph, or only a synonym): p53, zzzz_nothing.",
+    );
+    expect(words).not.toMatch(/not found/);
+    expect(notCountedWords({ ...read, notFound: 1, identifiers: 3, notCounted: ["a"] })).toMatch(
+      /^1 of the list's 4 distinct strings counts at no release/,
+    );
+    expect(notCountedWords({ ...read, notFound: 5, notCounted: ["a", "b", "c", "d", "e"] })).toMatch(
+      /: a, b, c and 2 more\.$/,
+    );
+    expect(notCountedWords({ ...read, notFound: 0, notCounted: [] })).toBe("");
   });
 });

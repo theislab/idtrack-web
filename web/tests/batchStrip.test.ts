@@ -8,7 +8,14 @@ import type { ConversionResult } from "../src/api/types";
 import { cellAt, cellBox, stripKind, stripLayout, stripMarks, TICK_RISE, type CellKind } from "../src/lib/batchStrip";
 import {
   addThreads,
+  BLOCK_GAP,
+  blocksHeight,
+  blockWords,
+  BUNDLE,
   DENSE,
+  markedThreads,
+  threadBlocks,
+  type Thread,
   inkOf,
   marksDrawn,
   pitchOf,
@@ -158,7 +165,30 @@ describe("the threads through the releases", () => {
     expect(pitchOf(140)).toBe(2);
     expect(threadsHeight(40)).toBe(400);
     expect(threadsHeight(8)).toBe(96);
-    expect(threadsHeight(500, true)).toBe(24);
+  });
+
+  it("draw a list read at one release as one bundle, the few threads that differ beside it, and a field only where the ends spread", () => {
+    const rows = batchRows(thousand, vocabulary);
+    const all = threadsOf(rows);
+    const at = (t: Thread, from: number, to: number): Thread => ({ ...t, from, to, lo: from, hi: to });
+    // 208 read at 74 and answered at 115, 7 whose best path steps elsewhere: one bundle with its count, 7 lines.
+    const one = all.slice(0, 215).map((t, i) => (i < 208 ? at(t, 74, 115) : at(t, 60 + i - 208, 115)));
+    const blocks = threadBlocks(one);
+    expect(blocks.map((b) => [b.kind, b.threads.length])).toEqual([
+      ["bundle", 208],
+      ["lines", 7],
+    ]);
+    expect(blocks.some((b) => b.kind === "field")).toBe(false);
+    expect(blocks[0]?.height).toBe(BUNDLE);
+    expect(blocks[1]?.top).toBe(BUNDLE + BLOCK_GAP);
+    expect(blocksHeight(blocks)).toBe(BUNDLE + BLOCK_GAP + threadsHeight(7));
+    expect(markedThreads(blocks)).toHaveLength(7);
+    expect(blockWords(blocks)).toMatch(/^The 208 identifiers read at 74 and answered at 115 are one bundle/);
+    // Ends that spread: a field, as before; up to DENSE threads: lines.
+    const spread = all.slice(0, DENSE + 60).map((t, i) => at(t, 48 + (i % 60), 115));
+    expect(threadBlocks(spread).map((b) => b.kind)).toEqual(["field"]);
+    expect(threadBlocks(one.slice(0, DENSE)).map((b) => b.kind)).toEqual(["lines"]);
+    expect(threadBlocks([])).toEqual([]);
   });
 
   it("say when the list did not travel", () => {

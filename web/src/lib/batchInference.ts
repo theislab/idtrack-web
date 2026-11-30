@@ -12,9 +12,12 @@ export interface ReleaseInference {
   margin: number | null;
   /** The count of distinct identifiers found at each release. */
   counts: Map<number, number>;
-  /** The distinct identifiers found in the graph, and those not found (or refused as identifiers). */
+  /** The distinct identifiers IDTrack counts at some release (`inference.identifiers`), and the distinct strings it
+   *  counts at none (`inference.not_found`: not in the graph, only a synonym, or refused as identifiers), with those
+   *  strings as sent (`not_counted`). */
   identifiers: number;
   notFound: number;
+  notCounted: string[];
 }
 
 /** An origin of mode `release` is a release: a whole number. */
@@ -39,7 +42,25 @@ export function readInference(answer: SourceInferenceResponse): ReleaseInference
     counts,
     identifiers: inference.identifiers,
     notFound: inference.not_found,
+    notCounted: answer.not_counted ?? [],
   };
+}
+
+/** How many strings shown by name where the inference names those it counts at no release. */
+const NAMED_NOT_COUNTED = 3;
+
+/** The strings the inference counts at no release, in the api's meaning (never "not found", which is a status of a
+ *  conversion: a synonym is converted, yet counts at no release), with the first few named:
+ *  "2 of the list's 4 distinct strings count at no release (not in the graph, or only a synonym): p53, zzzz_nothing."
+ *  Empty where every string counts. */
+export function notCountedWords(inference: ReleaseInference): string {
+  const k = inference.notFound;
+  if (!k) return "";
+  const all = inference.identifiers + k;
+  const named = inference.notCounted.slice(0, NAMED_NOT_COUNTED);
+  const rest = inference.notCounted.length - named.length;
+  const names = named.length ? `: ${named.join(", ")}${rest > 0 ? ` and ${String(rest)} more` : ""}` : "";
+  return `${k.toLocaleString("en-US")} of the list's ${all.toLocaleString("en-US")} distinct strings ${k === 1 ? "counts" : "count"} at no release (not in the graph, or only a synonym)${names}.`;
 }
 
 /** What the inference allows, by IDTrack's documentation of it ("Where a list comes from") and the api's texts: the

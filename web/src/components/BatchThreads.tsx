@@ -2,9 +2,10 @@
 // lives): each identifier with an answer is one level thread on the plain linear rule over the graph's releases, from
 // the plate's gutter to the column's edge (`ruleSpan`), in the order of the list; where the rows have room it carries
 // its lineage folded flat, each mark the path engine's own (`Mark`, at the miniature's size), else the threads are lines
-// alone. Above 140 threads they are added up on a canvas (its backing store the box times the device's ratio, up to 3),
-// each spread over its own row, and mapped as the lineage fields map density; threads that all share their two ends are
-// one bundle. Under them, at each boundary where the best paths took a step of Ensembl's history, a stem in ink as tall
+// alone. Above 140 threads, those read at one release and answered at one target, where they are more than 140, are one
+// bundle (a heavy thread with its count), and the rest are lines, or, above 140, added up on a canvas (its backing
+// store the box times the device's ratio, up to 3), each spread over its own row, and mapped as the lineage fields map
+// density (`threadBlocks`). Under them, at each boundary where the best paths took a step of Ensembl's history, a stem in ink as tall
 // as the identifiers that stepped there with the step's marks on its cap. Pointing at a thread names its row in a note
 // (a hint: a press does nothing more; a row is opened from the table). One tab stop: the arrow keys move along the
 // threads, Escape hides the note. Drawn along time once.
@@ -12,15 +13,15 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import type { GraphDescription } from "../api/types";
 import {
   addThreads,
-  DENSE,
+  blocksHeight,
   inkOf,
   KNOTS_FROM,
   marksDrawn,
-  oneBundle,
   pitchOf,
   STEM_FAMILIES,
-  threadsHeight,
+  threadBlocks,
   type Thread,
+  type ThreadBlock,
 } from "../lib/batchThreads";
 import type { BatchRow, BatchSummary } from "../lib/batchTable";
 import { useDrawAlong } from "../lib/drawAlong";
@@ -53,19 +54,15 @@ const MARK_WORDS: Record<KnotKind, string> = {
   "no-answer": "no answer in the database asked",
 };
 
-/** Half the widest mark (the miniature's square and its stroke), kept inside a phone's edge-to-edge rule. */
-const EDGE_MARK = 4;
-
 /** The steps' stems under the threads: their height at most, and the gap above them. */
 const STEMS = { height: 36, top: 22, gap: 8 } as const;
 
 /** The scale of a plate of width `width`: the graph's releases over the rule's span. */
 function useScale(description: GraphDescription, width: number): ReleaseScale {
   return useMemo(() => {
+    // The plates' one rule (`ruleSpan`): on a phone from the column's left edge to its right, as every other plate.
     const span = ruleSpan(width);
-    // On a phone the rule runs edge to edge: the marks at its two ends keep half their width inside the plate.
-    const inset = span.gutter ? 0 : EDGE_MARK;
-    return releaseScale(description.releases, span.x0 + inset, span.x1 - inset);
+    return releaseScale(description.releases, span.x0, span.x1);
   }, [description, width]);
 }
 
@@ -104,18 +101,20 @@ function ThreadLine({
   );
 }
 
-/** The field of the threads, above 140: their density on a canvas (device pixels, up to a ratio of 3), drawn in slices
- *  between frames; a bundle where they all share their two ends. */
+/** The field of the threads, above 140 whose ends spread: their density on a canvas (device pixels, up to a ratio of
+ *  3), drawn in slices between frames, at the top of its block. */
 function Field({
   threads,
   scale,
   width,
   height,
+  top,
 }: {
   threads: readonly Thread[];
   scale: ReleaseScale;
   width: number;
   height: number;
+  top: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   // The ink is the theme's: the field is drawn again when the theme changes (the root's `data-theme`, the system's).
@@ -179,7 +178,48 @@ function Field({
       window.clearTimeout(timer);
     };
   }, [threads, scale, width, height, tone]);
-  return <canvas ref={canvas} className="threads__field" style={{ width, height }} aria-hidden="true" />;
+  return <canvas ref={canvas} className="threads__field" style={{ width, height, top }} aria-hidden="true" />;
+}
+
+/** A bundle: the threads read at one release and answered at one target, one heavy thread from the one to the other
+ *  (a column wide where they are one release) with their number beside it, after its end where the plate has room. */
+function Bundle({ block, scale, width }: { block: ThreadBlock; scale: ReleaseScale; width: number }) {
+  const first = block.threads[0];
+  if (!first) return null;
+  const lo = Math.min(first.from, first.to);
+  const hi = Math.max(first.from, first.to);
+  const x0 = xAt(scale, lo === hi ? lo - 0.25 : lo);
+  const x1 = Math.max(x0 + 2, xAt(scale, lo === hi ? hi + 0.25 : hi));
+  const y = block.top + block.height / 2;
+  const count = groupedInteger(block.threads.length);
+  const after = x1 + 8 + 8 * count.length <= width;
+  return (
+    <g className="threads__bundle" data-count={block.threads.length}>
+      <path className="threads__bundle-line" d={`M${x0.toFixed(2)},${y.toFixed(2)}H${x1.toFixed(2)}`} />
+      <text
+        className="fig-text threads__bundle-count"
+        x={after ? x1 + 6 : x0 - 6}
+        y={y + 4}
+        textAnchor={after ? "start" : "end"}
+      >
+        {count}
+      </text>
+    </g>
+  );
+}
+
+/** Where each thread stands: its block, and its row's pitch and place in it (a bundle's and a field's threads each
+ *  over their own row of the block, so that the pointer and the arrow keys reach every one). */
+interface Placed {
+  block: ThreadBlock;
+  k: number;
+  pitch: number;
+}
+function placesOf(blocks: readonly ThreadBlock[]): Placed[] {
+  return blocks.flatMap((block) => {
+    const pitch = block.kind === "lines" ? pitchOf(block.threads.length) : block.height / block.threads.length;
+    return block.threads.map((_, k) => ({ block, k, pitch }));
+  });
 }
 
 /** The steps of Ensembl's history on the best paths: at each boundary where a path stepped (before the step's later
@@ -245,20 +285,26 @@ export function BatchThreads({
   const { ref, width } = useWidth<HTMLDivElement>(960);
   const scale = useScale(description, width);
   const bands = useMemo(() => assemblyBands(description), [description]);
-  const n = threads.length;
-  const dense = n > DENSE;
-  const bundle = dense && oneBundle(threads);
-  const height = threadsHeight(n, bundle);
-  const pitch = dense ? height / Math.max(1, n) : pitchOf(n);
+  const blocks = useMemo(() => threadBlocks(threads), [threads]);
+  // The threads in the order they are drawn (the bundles first), each with its place.
+  const ordered = useMemo(() => blocks.flatMap((b) => b.threads), [blocks]);
+  const places = useMemo(() => placesOf(blocks), [blocks]);
+  const n = ordered.length;
+  const height = blocksHeight(blocks);
   // The marks need room both ways: a row of `KNOTS_FROM` px and a release of `KNOTS_FROM` px (a phone's 68 releases
   // across 358 px leave 5: there the threads are lines alone, their steps in the stems under them).
-  const marks = marksDrawn(n) && scale.step >= KNOTS_FROM;
+  const roomy = scale.step >= KNOTS_FROM;
+  const marksOf = (block: ThreadBlock) => block.kind === "lines" && roomy && marksDrawn(block.threads.length);
   useEffect(() => {
-    onMarks?.(marks);
-  }, [marks, onMarks]);
+    onMarks?.(roomy);
+  }, [roomy, onMarks]);
   const dpr = typeof window === "undefined" ? 1 : deviceRatio();
   // A row's level line on whole device pixels (the pitch solved first, then each row's y rounded).
-  const yOf = (i: number) => snap((i + 0.5) * pitch, marks ? 2 : 1, dpr);
+  const yOf = (i: number) => {
+    const p = places[i];
+    if (!p) return 0;
+    return p.block.top + snap((p.k + 0.5) * p.pitch, marksOf(p.block) ? 2 : 1, dpr);
+  };
   const pointer = useHover<number>();
   const [active, setActive] = useState(0);
   const [focused, setFocused] = useState(false);
@@ -267,11 +313,19 @@ export function BatchThreads({
   const drawing = useRef<HTMLDivElement>(null);
   useDrawAlong(drawing, `threads-${drawKey}`, 900);
   const byIndex = useMemo(() => new Map(rows.map((r) => [r.index, r])), [rows]);
-  const idOf = (i: number | null) => (i === null ? undefined : byIndex.get(threads[i]?.index ?? -1)?.result.query_id);
+  const idOf = (i: number | null) => (i === null ? undefined : byIndex.get(ordered[i]?.index ?? -1)?.result.query_id);
   const at = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    const i = Math.floor((event.clientY - box.top) / pitch);
-    return i >= 0 && i < n ? i : null;
+    const y = event.clientY - box.top;
+    let offset = 0;
+    for (const block of blocks) {
+      if (y >= block.top && y < block.top + block.height) {
+        const k = Math.floor((y - block.top) / (places[offset]?.pitch ?? 1));
+        return k >= 0 && k < block.threads.length ? offset + k : null;
+      }
+      offset += block.threads.length;
+    }
+    return null;
   };
   const point = (i: number | null) => {
     if (i === null || pointer.hover === i) return;
@@ -322,8 +376,10 @@ export function BatchThreads({
       action();
     }
   };
-  const note = shown === null || dismiss.dismissed ? null : threads[shown];
-  const activeThread = threads[active];
+  const note = shown === null || dismiss.dismissed ? null : (ordered[shown] ?? null);
+  const noteAt = shown ?? 0;
+  const activeThread = ordered[active];
+  const activePlace = places[active];
   const activeRow = activeThread ? byIndex.get(activeThread.index) : undefined;
   const noteRow = note ? byIndex.get(note.index) : undefined;
   return (
@@ -350,9 +406,13 @@ export function BatchThreads({
         }}
         onKeyDown={onKey}
       >
-        {dense ? <Field threads={threads} scale={scale} width={width} height={height} /> : null}
+        {blocks.map((b) =>
+          b.kind === "field" ? (
+            <Field key="field" threads={b.threads} scale={scale} width={width} height={b.height} top={b.top} />
+          ) : null,
+        )}
         <svg
-          className={`threads__svg pd pd--mini${dense ? " threads__svg--over" : ""}`}
+          className="threads__svg pd pd--mini"
           width={width}
           height={height}
           viewBox={`0 0 ${String(width)} ${String(height)}`}
@@ -369,22 +429,33 @@ export function BatchThreads({
         >
           {/* Each assembly's first release: a dashed hairline behind the threads (named on the rule under them). */}
           <Bands bands={bands} scale={scale} top={0} bottom={height} labels={false} />
-          {dense ? (
-            note ? (
-              <ThreadLine thread={note} scale={scale} y={yOf(threads.indexOf(note))} marks={false} lit />
-            ) : null
-          ) : (
-            threads.map((t, i) => (
-              <ThreadLine key={t.index} thread={t} scale={scale} y={yOf(i)} marks={marks} lit={shown === i} />
-            ))
-          )}
-          {focused && threads[active] ? (
+          {blocks.map((b) => {
+            if (b.kind === "bundle")
+              return <Bundle key={`bundle-${String(b.top)}`} block={b} scale={scale} width={width} />;
+            if (b.kind === "field") return null;
+            const offset = ordered.indexOf(b.threads[0] as Thread);
+            return b.threads.map((t, k) => (
+              <ThreadLine
+                key={t.index}
+                thread={t}
+                scale={scale}
+                y={yOf(offset + k)}
+                marks={marksOf(b)}
+                lit={shown === offset + k}
+              />
+            ));
+          })}
+          {/* A thread of a bundle or a field pointed at: its own line over the block. */}
+          {note && places[noteAt]?.block.kind !== "lines" ? (
+            <ThreadLine thread={note} scale={scale} y={yOf(noteAt)} marks={false} lit />
+          ) : null}
+          {focused && activeThread && activePlace ? (
             <rect
               className="fig-focus"
               x={scale.x0 + 1}
-              y={Math.max(0, active * pitch - 1)}
+              y={Math.max(0, activePlace.block.top + activePlace.k * activePlace.pitch - 1)}
               width={Math.max(0, scale.x1 - scale.x0 - 2)}
-              height={Math.max(pitch, 3) + 2}
+              height={Math.max(activePlace.pitch, 3) + 2}
             />
           ) : null}
         </svg>
@@ -393,7 +464,7 @@ export function BatchThreads({
       {note && noteRow ? (
         <FigureNote
           x={xAt(scale, note.hi)}
-          y={(threads.indexOf(note) + 1) * pitch + 6}
+          y={yOf(noteAt) + Math.max(3, (places[noteAt]?.pitch ?? 0) / 2) + 6}
           width={width}
           pointer={pointer.note}
         >
@@ -414,7 +485,8 @@ export function ThreadsRule({ description }: { description: GraphDescription }) 
   return (
     <div ref={ref}>
       <svg className="threads__rule" width={width} height={44 + YEAR_ROW} aria-hidden="true">
-        <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} ranges />
+        {/* Each assembly named at the start of its span; its hairline carries the boundary (no range numbers). */}
+        <Bands bands={bands} scale={scale} top={0} bottom={16} labelY={11} />
         <ReleaseTicks scale={scale} y={17} releases={scale.releases} bounds={[0, width]} years={years} />
       </svg>
     </div>

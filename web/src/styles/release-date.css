@@ -43,6 +43,16 @@
   color: var(--ink-3);
 }
 
+/* The year's menu stands on its own line under the sentence, at its natural width: its label never wraps. */
+.release-year__menu {
+  display: flex;
+  margin-top: var(--space-1);
+}
+
+.release-year__menu .menu__trigger {
+  white-space: nowrap;
+}
+
 .release-year__list {
   list-style: none;
   margin: 0;

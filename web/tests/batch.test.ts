@@ -244,6 +244,7 @@ describe("where a list comes from: the margin decides, as IDTrack's documentatio
     counts: new Map(band.map((r) => [r, 3])),
     identifiers: 3,
     notFound: 0,
+    notCounted: [],
   });
   it("a margin dates the list: its best release is the reading to send", () => {
     expect(verdictOf(of([57, 56, 58], 2))).toBe("dated");

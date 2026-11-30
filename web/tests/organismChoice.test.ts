@@ -2,7 +2,7 @@
 // organism keeps the page's question and carries what the new graph holds, saying what it does not carry.
 import { describe, expect, it } from "vitest";
 import { databaseLabel } from "../src/lib/databases";
-import { carried, graphNamed } from "../src/lib/organismChoice";
+import { carried, carriedTarget, graphNamed } from "../src/lib/organismChoice";
 import { description } from "./fixtures";
 
 const graphs = ["homo_sapiens", "mus_musculus", "sus_scrofa"].map(description);
@@ -62,5 +62,24 @@ describe("a change of organism", () => {
     // A database the new graph has is carried.
     const db = mouse.final_databases.find((d) => d !== "ensembl_gene") ?? "";
     expect(carried(new URLSearchParams({ db }), mouse)).toEqual({ kept: { db }, dropped: [] });
+  });
+
+  it("carries a target database only where the new graph holds it at the release the question reads", () => {
+    // The new graph holds release 48 and holds the database, but not the database at 48 (the api's `final-databases`
+    // at that release leaves it out): the question would be refused, so the database is dropped and named.
+    const db = mouse.final_databases.find((d) => d !== "ensembl_gene") ?? "";
+    expect(mouse.releases).toContain(48);
+    const search = new URLSearchParams({ id: "TP53", to: "48", db });
+    expect(carriedTarget(search, mouse)).toBe(48);
+    const atRelease = mouse.final_databases.filter((d) => d !== db);
+    expect(carried(search, mouse, atRelease)).toEqual({
+      kept: { id: "TP53", to: "48" },
+      dropped: [databaseLabel(db)],
+    });
+    // Held there too: carried.
+    expect(carried(search, mouse, mouse.final_databases).kept["db"]).toBe(db);
+    // A release the new graph lacks is not read: the question reads the graph's last.
+    expect(carriedTarget(new URLSearchParams({ to: "20" }), mouse)).toBeNull();
+    expect(carriedTarget(new URLSearchParams({}), mouse)).toBeNull();
   });
 });

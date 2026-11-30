@@ -292,22 +292,23 @@ export function StatusBadge({ status, said = false }: { status: string; said?: b
   const known = useVocabulary().statuses.get(status);
   const meaning = said ? null : known;
   return (
-    <span className={`status status--${STATUS_TONE[status] ?? "none"}`} title={meaning ? prose(meaning) : undefined}>
+    <span className={`status status--${STATUS_TONE[status] ?? "none"}`}>
       <span aria-hidden="true" className="status__glyph">
         {STATUS_GLYPH[status] ?? "·"}
       </span>
       {statusTitle(status)}
-      {/* The status's meaning is read after its word, not left to a hover. */}
+      {/* The status's meaning is read after its word, not left to a hover (no browser tooltip: the site's one note on
+          pointing is the hint; the meaning stands in the Key and in the opened row). */}
       {meaning ? <span className="visually-hidden">: {prose(meaning)}</span> : null}
     </span>
   );
 }
 
-/** An absent value: a dash, with what its absence means: in the text itself for assistive technology (read in place
- *  of the dash), and on a mouse's hover. */
+/** An absent value: a dash, with what its absence means in the text itself for assistive technology (read in place
+ *  of the dash); no browser tooltip (the site's one note on pointing is the hint). */
 export function Absent({ meaning }: { meaning: string }) {
   return (
-    <span className="absent" title={meaning}>
+    <span className="absent">
       <span aria-hidden="true">—</span>
       <span className="visually-hidden">{meaning}</span>
     </span>

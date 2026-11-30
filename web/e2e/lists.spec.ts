@@ -1,0 +1,103 @@
+// A list and Names by the interaction rule: a menu looks the same on a page visited first (its styles are the entry's,
+// not another page's), an action inside a line of words is a box (never a bare underlined word), no browser tooltip
+// stands in for the site's hint, and what a fold opens holds no menu.
+import { expect, test, type Page } from "@playwright/test";
+import { data, expectAccessible, isPhone } from "./helpers";
+
+async function convertList(page: Page): Promise<void> {
+  await page.goto(`/batch?organism=${data.organism}`);
+  await page.getByLabel("Identifiers", { exact: true }).fill(data.batch.join("\n"));
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  await expect(page.locator("#batch-summary")).toBeVisible();
+}
+
+test("a list's menu, on a page visited first, draws its items in the menu's own style", async ({ page }) => {
+  await convertList(page);
+  await page.getByRole("button", { name: /^The list/ }).click();
+  const item = page.getByRole("button", { name: /^Download and cite/ });
+  await expect(item).toBeVisible();
+  const style = await item.evaluate((e) => {
+    const s = getComputedStyle(e);
+    const note = e.querySelector(".answer__more-note");
+    return {
+      display: s.display,
+      border: s.borderTopWidth,
+      minHeight: s.minHeight,
+      align: s.textAlign,
+      noteBlock: note ? getComputedStyle(note).display : "",
+    };
+  });
+  // The item is a row of the menu: no browser box, its label over its note.
+  expect(style).toMatchObject({ display: "grid", border: "0px", minHeight: "48px", align: "left" });
+  await expectAccessible(page);
+});
+
+test("a list's answer gives no browser tooltip: a status says its meaning in words, not on pointing", async ({
+  page,
+}) => {
+  await convertList(page);
+  const table = page.locator("table.table--batch");
+  await expect(table).toBeVisible();
+  expect(await table.locator("[title]").count()).toBe(0);
+  expect(await page.locator(".batch-results [title]").count()).toBe(0);
+});
+
+test("an action inside a line of words is a box: the folded list's Change while the list is converted", async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/convert/batch?format=json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(`/batch?organism=${data.organism}`);
+  await page.getByLabel("Identifiers", { exact: true }).fill(data.batch.join("\n"));
+  await page.getByRole("button", { name: /^Convert/ }).click();
+  const change = page.locator(".batch-folded").getByRole("button", { name: "Change the list or the setting" });
+  await expect(change).toBeVisible();
+  const look = await change.evaluate((e) => {
+    const s = getComputedStyle(e);
+    return { border: s.borderTopWidth, line: s.textDecorationLine };
+  });
+  expect(look).toEqual({ border: "1px", line: "none" });
+  release();
+  await expect(page.locator("#batch-summary")).toBeVisible();
+});
+
+test("Names on a phone: what the fold 'What this answers' opens holds no menu, the examples flat as buttons", async ({
+  page,
+}, info) => {
+  test.skip(!isPhone(info), "the phone's branch: the examples inside the fold");
+  await page.goto(`/names?organism=${data.organism}`);
+  const fold = page.locator(".names-about").first();
+  await fold.getByRole("button", { name: /What this answers/ }).click();
+  const opened = page.locator(".names-about").first();
+  await expect(opened.locator(".names-try--flat")).toBeVisible();
+  expect(await opened.locator("[aria-haspopup]").count()).toBe(0);
+  const examples = opened.locator(".names-try__button");
+  await expect(examples.first()).toBeVisible();
+  const name = (await examples.first().innerText()).trim();
+  await examples.first().click();
+  await expect(page).toHaveURL(new RegExp(`name=${encodeURIComponent(name)}`));
+});
+
+test("the Convert section's three forms draw their main action at one height and one step of type", async ({
+  page,
+}) => {
+  const look = async (path: string) => {
+    await page.goto(path);
+    const button = page.locator("form button.button--primary[type=submit]").first();
+    await expect(button).toBeVisible();
+    return button.evaluate((e) => {
+      const s = getComputedStyle(e);
+      return { height: Math.round(e.getBoundingClientRect().height), size: s.fontSize, weight: s.fontWeight };
+    });
+  };
+  const names = await look(`/names?organism=${data.organism}`);
+  expect(await look(`/batch?organism=${data.organism}`)).toEqual(names);
+  expect(await look(`/convert?organism=${data.organism}`)).toEqual(names);
+  expect(names.height).toBe(56);
+});

@@ -127,10 +127,13 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
   const opened = formOpen || !answered || yearAsked;
   const phone = usePhone();
   const examplesOf = question === "genes" ? examples.names : examples.genes;
+  // On a phone the examples stand flat inside the fold "What this answers" (what a press revealed holds no menu);
+  // elsewhere they are one menu under the form.
   const tryThem = answered ? null : (
     <TryExamples
       label={question === "genes" ? "Try a name" : "Try a gene"}
       values={examplesOf}
+      flat={phone}
       onPick={(value) => {
         go(
           question === "genes"
@@ -927,8 +930,41 @@ function useFollow(
 
 /** The examples of a question behind one control, Try a name (or a gene): a popover of the identifiers of the Convert
  *  page's figures for this organism, a press of one asking it. The control stands before they come (the showcase is
- *  asked beside the page), so nothing moves when they arrive. */
-function TryExamples({ label, values, onPick }: { label: string; values: string[]; onPick: (value: string) => void }) {
+ *  asked beside the page), so nothing moves when they arrive. `flat`: the same examples as a row of buttons, for a
+ *  place a press has already opened (a fold), where no menu may stand. */
+function TryExamples({
+  label,
+  values,
+  onPick,
+  flat = false,
+}: {
+  label: string;
+  values: string[];
+  onPick: (value: string) => void;
+  flat?: boolean;
+}) {
+  if (flat)
+    return (
+      <div className="names-try names-try--flat" role="group" aria-label={label}>
+        <span className="names-try__label">{label}</span>
+        {values.length ? (
+          values.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className="button names-try__button"
+              onClick={() => {
+                onPick(value);
+              }}
+            >
+              <Mono>{value}</Mono>
+            </button>
+          ))
+        ) : (
+          <span className="muted">Reading this graph&rsquo;s examples…</span>
+        )}
+      </div>
+    );
   return (
     <div className="names-try">
       <Menu className="names-try__menu" trigger={label}>

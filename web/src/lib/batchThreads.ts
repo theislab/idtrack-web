@@ -5,7 +5,9 @@
 // `lineageOf` (the release read, each step at the boundary it stands at, a bridge's ends, the answer), each the
 // engine's `Mark` at the miniature's size; under that pitch the threads are lines alone. Above `DENSE` threads they are
 // added up on a canvas, each thread spread over its own row, and their density mapped as the lineage fields map it
-// (1 − e^−d): a thousand identifiers are a field, and a field of threads that all share their two ends is one bundle.
+// (1 − e^−d): a thousand identifiers are a field. Threads that share the release they are read at and their target
+// are one bundle where they are more than a field's threshold (a list read at one release: one heavy thread with its
+// count), the few that differ drawn beside it as threads; a field is left only where the ends truly spread.
 // Every mark is read from the batch's answer.
 import { lineageOf, type KnotKind } from "./path/lineage";
 import { readAt, type BatchRow, type BatchSummary } from "./batchTable";
@@ -52,12 +54,65 @@ export function marksDrawn(count: number): boolean {
   return count <= DENSE && pitchOf(count) >= KNOTS_FROM;
 }
 
-/** The height of the drawing of `count` threads: their pitch times their count, or the span for a field (a bundle's
- *  `BUNDLE` px where every thread shares its two ends). */
-export const BUNDLE = 24;
-export function threadsHeight(count: number, bundle = false): number {
-  if (count > DENSE) return bundle ? BUNDLE : PITCH.span;
+/** The height of the drawing of `count` threads: their pitch times their count, or the span for a field. */
+export function threadsHeight(count: number): number {
+  if (count > DENSE) return PITCH.span;
   return Math.ceil(pitchOf(count) * count);
+}
+
+/** A bundle's height, and the room between two blocks of the drawing. */
+export const BUNDLE = 24;
+export const BLOCK_GAP = 8;
+
+/** A block of the drawing, top to bottom: a bundle (threads read at one release and answered at one target, more than
+ *  `DENSE` of them: one heavy thread with its count), threads (each its own line, `DENSE` or fewer), or a field (more
+ *  than `DENSE` threads whose ends spread). `top` and `height` in px. */
+export interface ThreadBlock {
+  kind: "bundle" | "lines" | "field";
+  threads: Thread[];
+  top: number;
+  height: number;
+}
+
+/** The blocks of the threads: up to `DENSE` threads are lines; above, the threads that share their release read and
+ *  their target, where they are more than `DENSE`, are each a bundle (the largest first), and the rest, in the order
+ *  of the list, are lines where they are `DENSE` or fewer, else a field. */
+export function threadBlocks(threads: readonly Thread[]): ThreadBlock[] {
+  const blocks: Omit<ThreadBlock, "top">[] = [];
+  if (threads.length <= DENSE) {
+    if (threads.length) blocks.push({ kind: "lines", threads: [...threads], height: threadsHeight(threads.length) });
+  } else {
+    const byEnds = new Map<string, Thread[]>();
+    for (const t of threads) {
+      const key = `${String(t.from)}|${String(t.to)}`;
+      const group = byEnds.get(key);
+      if (group) group.push(t);
+      else byEnds.set(key, [t]);
+    }
+    const bundles = [...byEnds.values()].filter((g) => g.length > DENSE).sort((a, b) => b.length - a.length);
+    const bundled = new Set(bundles.flat());
+    const rest = threads.filter((t) => !bundled.has(t));
+    for (const g of bundles) blocks.push({ kind: "bundle", threads: g, height: BUNDLE });
+    if (rest.length)
+      blocks.push({ kind: rest.length > DENSE ? "field" : "lines", threads: rest, height: threadsHeight(rest.length) });
+  }
+  let top = 0;
+  return blocks.map((b) => {
+    const block = { ...b, top };
+    top += b.height + BLOCK_GAP;
+    return block;
+  });
+}
+
+/** The height of the blocks, the gaps between them included. */
+export function blocksHeight(blocks: readonly ThreadBlock[]): number {
+  const last = blocks[blocks.length - 1];
+  return last ? last.top + last.height : 0;
+}
+
+/** The threads that carry their marks: those of a block of lines whose pitch leaves the room. */
+export function markedThreads(blocks: readonly ThreadBlock[]): Thread[] {
+  return blocks.filter((b) => b.kind === "lines" && marksDrawn(b.threads.length)).flatMap((b) => b.threads);
 }
 
 /** The marks of a row: its lineage folded flat where it has a path; else its two ends, the release read (an open
@@ -128,12 +183,6 @@ export function stillAt(threads: readonly Thread[]): number | null {
   return threads.every((t) => t.from === r && t.to === r && t.marks.every((m) => m.r === r)) ? r : null;
 }
 
-/** Every thread shares its two ends: the field is one bundle. */
-export function oneBundle(threads: readonly Thread[]): boolean {
-  const first = threads[0];
-  return first !== undefined && threads.every((t) => t.lo === first.lo && t.hi === first.hi);
-}
-
 /** The density of the threads on a grid of cells (device pixels). Each thread is spread over its own row of the field
  *  (`height / n` cells tall), adding to each cell the part of the cell its row covers: a field of threads that all
  *  span the same releases is the same in every row (no rounding of rows onto cells, no moiré), and a cell's density is
@@ -176,11 +225,25 @@ export function inkOf(density: number, gain = GAIN): number {
   return 1 - Math.exp(-density * gain);
 }
 
-/** How the field is drawn, in words (the plate's More). */
-export function fieldWords(count: number, bundle: boolean): string {
-  return bundle
-    ? `The ${groupedInteger(count)} threads share their two ends: one bundle ${String(BUNDLE)} px tall.`
-    : `Above ${String(DENSE)} identifiers the threads are added up, each over its own row of the field (${String(PITCH.span)} px): the ink is as dark as the threads over it are many (1 − e^−${String(GAIN)}d for d threads).`;
+/** How the blocks are drawn, in words (the plate's More), where the threads are more than `DENSE`. */
+export function blockWords(blocks: readonly ThreadBlock[]): string {
+  const words: string[] = [];
+  for (const b of blocks) {
+    const first = b.threads[0];
+    if (b.kind === "bundle" && first)
+      words.push(
+        `The ${groupedInteger(b.threads.length)} identifiers read at ${String(first.from)} and answered at ${String(first.to)} are one bundle: one heavy thread with their number beside it.`,
+      );
+  }
+  const field = blocks.find((b) => b.kind === "field");
+  const lines = blocks.find((b) => b.kind === "lines");
+  if (field)
+    words.push(
+      `${words.length ? `The other ${groupedInteger(field.threads.length)}` : `Above ${String(DENSE)} identifiers the`} threads are added up, each over its own row of the field (${String(PITCH.span)} px): the ink is as dark as the threads over it are many (1 − e^−${String(GAIN)}d for d threads).`,
+    );
+  else if (lines && words.length)
+    words.push(`The other ${groupedInteger(lines.threads.length)} are drawn each as its own thread under it.`);
+  return words.join(" ");
 }
 
 /** The step families on a stem's cap, from the cap up, each drawn as the engine's mark (a step across an assembly

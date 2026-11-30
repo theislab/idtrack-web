@@ -14,6 +14,7 @@ import {
   bandWords,
   everyReleaseEqual,
   maximaOf,
+  notCountedWords,
   readInference,
   inferredOf,
   readingOf,
@@ -130,10 +131,12 @@ function InferenceFigure({
   const reading = readingOf(inference);
   const most = inference.counts.get(maxima[0] ?? -1) ?? 0;
   const found = inference.identifiers;
+  // Where some strings count at no release, "identifiers" are the ones it counts (the sentence after says the rest).
+  const unit = inference.notFound ? "identifiers it counts" : "distinct identifiers";
   const share =
     most === found
-      ? `all ${groupedInteger(found)} distinct identifiers`
-      : `${groupedInteger(most)} of the ${groupedInteger(found)} distinct identifiers found`;
+      ? `all ${groupedInteger(found)} ${unit}`
+      : `${groupedInteger(most)} of the ${groupedInteger(found)} ${inference.notFound ? unit : `${unit} found`}`;
   const band = (
     <>
       the band <Mono>{bandWords(inference.band)}</Mono>
@@ -146,7 +149,7 @@ function InferenceFigure({
         {flat ? (
           <>
             Every release finds {most === found ? share : `the same ${share}`}: the list does not date itself, so{" "}
-            <em>From release</em> stays empty and each identifier is read at its own release.
+            <em>From release</em> stays empty and each identifier is read at its own release.{" "}
           </>
         ) : maxima.length > 1 ? (
           <>
@@ -184,12 +187,7 @@ function InferenceFigure({
             )}
           </>
         )}
-        {inference.notFound ? (
-          <>
-            <Mono>{groupedInteger(inference.notFound)}</Mono> {inference.notFound === 1 ? "was" : "were"} not
-            found.{" "}
-          </>
-        ) : null}
+        {inference.notFound ? <>{notCountedWords(inference)} </> : null}
         {!flat && inference.band.length > 1 ? "Where you know the release of its annotation, give that one. " : null}
       </p>
       <Plate
