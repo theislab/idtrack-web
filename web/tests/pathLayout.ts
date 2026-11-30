@@ -1,7 +1,7 @@
 // What the path drawing's tests measure on a layout (lib/path/layout.ts): every overlap of a label with a label, a
 // mark or a line, of two marks, and every mark or label outside its drawing.
 import { lineTouches, overlaps, grow, type Box, type Point } from "../src/lib/path/geometry";
-import { DIM, ringBox, type DrawnLabel, type PathLayout } from "../src/lib/path/layout";
+import { DIM, hairlineParts, ringBox, type DrawnLabel, type PathLayout } from "../src/lib/path/layout";
 
 export function inside(b: Box, width: number, height: number): boolean {
   return b.x0 >= -0.01 && b.y0 >= -0.01 && b.x1 <= width + 0.01 && b.y1 <= height + 0.01;
@@ -37,6 +37,22 @@ export function faultsOf(layout: PathLayout): string[] {
     })),
     ...layout.loose.map((l) => ({ points: l.points, width: 1, what: `a loose end of ${l.knot}` })),
     ...layout.candidates.map((c) => ({ points: c.points, width: 1.5, what: `candidate ${String(c.rank)}` })),
+    // The assemblies' hairlines as drawn (cut behind the lanes' ids that stand across them).
+    ...layout.assemblies.flatMap((a) =>
+      hairlineParts(a).map(([p, q]) => ({
+        points: (layout.down
+          ? [
+              [p, a.x],
+              [q, a.x],
+            ]
+          : [
+              [a.x, p],
+              [a.x, q],
+            ]) as Point[],
+        width: 1,
+        what: "an assembly's hairline",
+      })),
+    ),
   ];
   return [...out, ...labelFaults(labels, layout, lines), ...outsideOf(layout), ...ruleColumnOf(layout)];
 }

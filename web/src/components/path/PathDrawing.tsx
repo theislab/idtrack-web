@@ -27,6 +27,7 @@ import {
   layoutPath,
   RING_REACH,
   ruleLayout,
+  hairlineParts,
   type DrawnKnot,
   type DownRule,
   type DrawnRule,
@@ -379,7 +380,7 @@ export function PathDrawing(props: PathDrawingProps) {
   usePathPen(own, props, layout !== null);
   useGround(own, layout);
   const { onDown } = props;
-  const down = layout?.down != null;
+  const down = (layout?.down ?? null) !== null;
   useEffect(() => {
     onDown?.(down);
   }, [onDown, down]);
@@ -535,10 +536,12 @@ function Context({ layout, years, strong }: { layout: PathLayout; years: readonl
     <>
       {layout.assemblies.map((a) => (
         <g key={`asm-${f(a.x)}`} className="pd-assembly" {...penRole("context")}>
-          {layout.down ? (
-            <line className="fig-band__edge" x1={a.y0} x2={a.y1} y1={a.x} y2={a.x} />
-          ) : (
-            <line className="fig-band__edge" x1={a.x} x2={a.x} y1={a.y0} y2={a.y1} />
+          {hairlineParts(a).map(([p, q]) =>
+            layout.down ? (
+              <line key={f(p)} className="fig-band__edge" x1={p} x2={q} y1={a.x} y2={a.x} />
+            ) : (
+              <line key={f(p)} className="fig-band__edge" x1={a.x} x2={a.x} y1={p} y2={q} />
+            ),
           )}
           {a.name ? (
             <text className="fig-band__name" x={f(a.name.x)} y={f(a.name.y)} textAnchor={a.name.anchor}>

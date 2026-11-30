@@ -164,6 +164,8 @@ export interface DrawnAssembly {
   y0: number;
   y1: number;
   name: DrawnLabel | null;
+  /** The stretches left out behind lanes' ids that stand across it. */
+  cuts?: [number, number][];
 }
 
 export interface PathLayout {
@@ -411,15 +413,43 @@ interface Collider {
   labels: Box[];
   boxes: Box[];
   lines: { points: Point[]; width: number }[];
+  /** The assemblies' hairlines: a line for every label but a lane's id, which never moves (the hairline is cut
+   *  behind it instead). */
+  hairlines?: { points: Point[]; width: number }[];
 }
 
 /** Whether a label's box touches a label (0.5 px apart: rows of text 12 px apart stand), a mark (1 px) or a line
  *  (2 px). */
-function collides(box: Box, c: Collider): boolean {
+function collides(box: Box, c: Collider, lane = false): boolean {
   if (c.labels.some((b) => overlaps(grow(box, 0.25), grow(b, 0.25)))) return true;
   if (c.boxes.some((b) => overlaps(grow(box, 1), b))) return true;
   const g = grow(box, 2);
+  if (!lane && (c.hairlines ?? []).some((l) => lineTouches(l.points, l.width, g))) return true;
   return c.lines.some((l) => lineTouches(l.points, l.width, g));
+}
+
+/** An assembly's hairline in its parts: its length less the stretches cut behind lanes' ids. */
+export function hairlineParts(a: DrawnAssembly): [number, number][] {
+  const parts: [number, number][] = [];
+  let from = a.y0;
+  for (const [c0, c1] of [...(a.cuts ?? [])].sort((p, q) => p[0] - q[0])) {
+    if (c0 > from) parts.push([from, Math.min(c0, a.y1)]);
+    from = Math.max(from, c1);
+  }
+  if (from < a.y1) parts.push([from, a.y1]);
+  return parts;
+}
+
+/** How far an assembly's hairline is cut round a lane's id that stands across it, px. */
+const HAIRLINE_CUT = 3;
+
+/** The stretches of an assembly's hairline (at `x`, down the page `down`) cut behind the lanes' ids it crosses. */
+function hairlineCuts(at: number, labels: readonly DrawnLabel[], down: boolean): [number, number][] {
+  return labels
+    .filter((l) => l.role === "lane")
+    .map((l) => (down ? [l.box.y0, l.box.y1, l.box.x0, l.box.x1] : [l.box.x0, l.box.x1, l.box.y0, l.box.y1]))
+    .filter(([a, b]) => a !== undefined && b !== undefined && a - HAIRLINE_CUT <= at && at <= b + HAIRLINE_CUT)
+    .map(([, , c, d]) => [(c ?? 0) - HAIRLINE_CUT, (d ?? 0) + HAIRLINE_CUT]);
 }
 
 /** A full drawing laid out in its frame: across the page where its rule fits the frame at the least pitch and every
@@ -963,7 +993,7 @@ class Labels {
   put(label: Omit<DrawnLabel, "box">, force = false, weight = 400): boolean {
     const box = textBox(label.x, label.y, label.text, label.anchor, label.face, weight);
     const within = box.x0 >= 0 && box.x1 <= this.width;
-    if (!force && (!within || collides(box, this.collider))) return false;
+    if (!force && (!within || collides(box, this.collider, label.role === "lane"))) return false;
     this.out.push({ ...label, box });
     this.collider.labels.push(box);
     return true;
@@ -1135,7 +1165,17 @@ function labelsOf(
   },
 ): DrawnLabel[] {
   const { frame, full, d } = ctx;
+  const el = frame.elastic;
+  const dpr = frame.options.dpr ?? 1;
+  const hairlines =
+    el && full
+      ? boundaries(ctx.lineage, frame.options.bands).map((b) => {
+          const x = snap(el.x(b.r, 0.5), 1, dpr);
+          return { points: [[x, -1e4] as Point, [x, 1e4] as Point], width: 1 };
+        })
+      : [];
   const labels = new Labels(frame.width, {
+    hairlines,
     boxes: [...ctx.knots.map((k) => ringBox(k)), ...parts.candidates.map((c) => boxAround(c.x, c.y, 3.75))],
     lines: [
       ...parts.pieces.map((p) => ({ points: p.points, width: full ? d.thread + 3 : d.thread })),
@@ -1297,7 +1337,14 @@ function assemble(lineage: Lineage, frame: Frame): PathLayout {
     labels: labels.map((l) => ({ ...l, y: l.y + sy, box: moveB(l.box) })),
     folds: folds.map((fo) => ({ ...fo, ys: fo.ys.map((y) => y + sy) })),
     rule: v.rule,
-    assemblies: v.assemblies,
+    assemblies: v.assemblies.map((a) => ({
+      ...a,
+      cuts: hairlineCuts(
+        a.x,
+        labels.map((l) => ({ ...l, box: moveB(l.box) })),
+        false,
+      ),
+    })),
     counted: { loose: fans.counted, candidates: more, steps: 0 },
     elastic: frame.elastic,
     down: null,
@@ -1374,7 +1421,7 @@ function downOf(lineage: Lineage, options: LayoutOptions, top: number): PathLayo
   );
   const assemblies = bounds.map((b): DrawnAssembly => {
     const y = snap(el.x(b.r, 0.5), 1, dpr);
-    return { x: y, y0: DOWN.ruleX, y1: width - 2, name: null };
+    return { x: y, y0: DOWN.ruleX, y1: width - 2, name: null, cuts: hairlineCuts(y, labels, true) };
   });
   return {
     ...turned,
@@ -1431,6 +1478,7 @@ function downLabels(
   assemblies: readonly { y: number; name: string }[],
 ): DrawnLabel[] {
   const labels = new Labels(width, {
+    hairlines: assemblies.map((a) => ({ points: [[0, a.y] as Point, [width, a.y] as Point], width: 1 })),
     boxes: l.knots.map((k) => ringBox(k)),
     lines: [
       ...l.pieces.map((q) => ({ points: q.points, width: 6 })),
