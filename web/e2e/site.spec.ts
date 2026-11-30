@@ -5,7 +5,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { convertUrl, data, expectAccessible, shot, waitForResult } from "./helpers";
+import { convertUrl, data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
 
 const PAGES: { path: string; h1: string; title: string; lang?: string }[] = [
   { path: "/legal", h1: "Legal notice", title: "Legal notice · IDTrack" },
@@ -43,16 +43,25 @@ for (const p of PAGES) {
     }
     // Dated, and every section listed beside the text is on the page.
     await expect(page.locator(".doc__meta time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
-    // The cover holds the first screen: the head and the summary; the whole text begins one scroll below.
+    // The cover is as tall as its text (the head and the summary, closed by its rule), and on a wide screen the first
+    // section follows at the page's rhythm on the first screen: no empty paper under the summary.
     await expect(page.locator(".doc__cover .doc__summary p").first()).toBeVisible();
     const height = page.viewportSize()?.height ?? 0;
-    const first = await page
-      .locator(".doc__section")
-      .first()
-      .evaluate((s) => s.getBoundingClientRect().top);
-    expect(first).toBeGreaterThanOrEqual(height);
+    const cover = await page.locator(".doc__cover").evaluate((c) => {
+      const last = c.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+      const pad = parseFloat(getComputedStyle(c).paddingBottom);
+      return { slack: c.getBoundingClientRect().bottom - last - pad };
+    });
+    expect(cover.slack).toBeLessThanOrEqual(1);
     const summary = await page.locator(".doc__summary").evaluate((s) => s.getBoundingClientRect().bottom);
     expect(summary).toBeLessThanOrEqual(height);
+    if (!isPhone(info)) {
+      const first = await page
+        .locator(".doc__section")
+        .first()
+        .evaluate((s) => s.getBoundingClientRect().top);
+      expect(first).toBeLessThan(height);
+    }
     for (const link of await page.locator(".doc__contents a").all()) {
       const id = ((await link.getAttribute("href")) ?? "").slice(1);
       await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
@@ -591,7 +600,37 @@ test("without script an address that is no page shows its title, its sentence, t
     "Method",
     "API",
   ]);
+  // Styled as the page is once its script runs: the figure's ended line drawn in ink, the way back one row of links
+  // without list markers.
+  const stroke = await page.locator(".notfound__ended").evaluate((l) => getComputedStyle(l).stroke);
+  expect(stroke).not.toBe("none");
+  const items = page.locator(".notfound__sections li");
+  expect(await items.evaluateAll((all) => all.map((li) => getComputedStyle(li).listStyleType))).toEqual(
+    Array(4).fill("none"),
+  );
+  const tops = await items.evaluateAll((all) => new Set(all.map((li) => Math.round(li.getBoundingClientRect().top))));
+  expect(tops.size).toBe(1);
   await context.close();
+});
+
+test("an address that is no page does not move as its script takes over", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    (window as unknown as { shift: number }).shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+        if (!entry.hadRecentInput) (window as unknown as { shift: number }).shift += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/nothing-here");
+    await expect(page.getByRole("heading", { level: 1, name: "No such page" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1500);
+    const shift = await page.evaluate(() => (window as unknown as { shift: number }).shift);
+    expect(shift, `/nothing-here at ${String(width)} px`).toBeLessThanOrEqual(0.005);
+  }
 });
 
 test("the accessibility statement says it meets the standard in part only where it lists what falls short", async ({

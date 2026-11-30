@@ -15,6 +15,7 @@ import { Tabs } from "../components/v2/Tabs";
 import type { LimitsResponse } from "../api/types";
 import { byteSize, groupedInteger, pythonFloat } from "../lib/numbers";
 import { organismName } from "../lib/organismNames";
+import { citationOf } from "../lib/answerProvenance";
 import { useOrganisms } from "../lib/organisms";
 import { href } from "../lib/router";
 import { useLimits } from "../lib/vocabularyContext";
@@ -168,11 +169,8 @@ function StagesSection() {
 function Cite({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { version } = useOrganisms();
   const idtrackVersion = version?.idtrack_version ?? null;
-  // IDTrack's own entry (its documentation at the pinned commit), with the version of the IDTrack that answers here
-  // where it differs from the documented one.
-  const bibtex = idtrackVersion
-    ? docs.citation.bibtex.replace(/version = \{[^}]*\}/, `version = {${idtrackVersion}}`)
-    : docs.citation.bibtex;
+  // IDTrack's own entry (its documentation at the pinned commit), with the version of the IDTrack that answers here.
+  const bibtex = citationOf(docs.citation.bibtex, version);
   const today = new Date().toISOString().slice(0, 10);
   const methodsSentence = version
     ? `Gene identifiers were converted with IDTrack ${version.idtrack_version}${

@@ -291,6 +291,14 @@ test("the API page: a first request above all, its request on its drawing's line
     const bar = page.locator("details.api-contents > summary");
     await expect(bar).toBeVisible();
     await expect(bar).toHaveText("On this page");
+    // A fold looks like a fold at every width: every summary the phone shows begins with the chevron.
+    const bare = await page
+      .locator("summary")
+      .filter({ visible: true })
+      .evaluateAll((all) =>
+        all.filter((s) => !s.firstElementChild?.classList.contains("fold__chevron")).map((s) => s.textContent.trim()),
+      );
+    expect(bare).toEqual([]);
     await page.evaluate(() => {
       window.scrollBy(0, 2000);
     });
@@ -337,6 +345,66 @@ async function firstCase(page: Page): Promise<{ identifier: string; from_release
   });
   return query;
 }
+
+test("the first request's section is busy while Send it waits, and only then", async ({ page }) => {
+  await page.goto(`/developers?organism=${data.organism}`);
+  const first = page.locator("section#first-request");
+  await expect(first).toHaveAttribute("aria-busy", "false");
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(CONVERT_ASKED, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await first.getByRole("button", { name: "Send it" }).click();
+  await expect(first).toHaveAttribute("aria-busy", "true");
+  release();
+  await expect(first).toHaveAttribute("aria-busy", "false");
+  await expect(first.locator(".api-first__status, .json, pre").first()).toBeVisible();
+});
+
+/** What the first screen holds of the page's own content (the masthead and the footer apart), as the first-sight
+ *  counting rule counts it: its words (every run between spaces with a letter or a digit), its numbers (the runs that
+ *  are a number) and its controls (every visible element a press or the keyboard reaches). */
+async function firstScreen(page: Page): Promise<{ words: number; numbers: number; controls: number }> {
+  return page.evaluate(() => {
+    const root = document.querySelector("main") ?? document.body;
+    const seen = (r: DOMRect) => r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let words = 0;
+    let numbers = 0;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest(".visually-hidden, svg, header.mast, footer.foot")) continue;
+      const style = getComputedStyle(parent);
+      if (style.visibility === "hidden" || style.display === "none") continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      if (!seen(range.getBoundingClientRect())) continue;
+      const runs = (node.textContent ?? "").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+      words += runs.length;
+      numbers += runs.filter((w) => /^[(]?\d[\d,.]*[)]?[,.:;]?$/.test(w)).length;
+    }
+    const controls = [
+      ...root.querySelectorAll("a[href], button, summary, input, select, textarea, [tabindex='0']"),
+    ].filter((e) => !e.closest("header.mast, footer.foot") && seen(e.getBoundingClientRect())).length;
+    return { words, numbers, controls };
+  });
+}
+
+test("the page's first screen stays inside its limits on a wide screen and on a phone", async ({ page }, info) => {
+  test.skip(!info.project.name.endsWith("light"), "the counts are the same in both themes");
+  await page.goto(`/developers?organism=${data.organism}`);
+  await expect(page.locator("#first-request .api-first__sentence")).toBeVisible();
+  await page.waitForTimeout(500);
+  const counts = await firstScreen(page);
+  const phone = isPhone(info);
+  expect(counts.words).toBeLessThanOrEqual(phone ? 55 : 100);
+  expect(counts.numbers).toBeLessThanOrEqual(16);
+  expect(counts.controls).toBeLessThanOrEqual(10);
+});
 
 test("the first request's answer is drawn: still before it is sent, then in ink beside its JSON, each knot its lines", async ({
   page,
@@ -678,15 +746,24 @@ test("an endpoint's About: its description whole, its parameters one table, the 
   expect(names.slice(0, required.length).sort()).toEqual([...required].sort());
 });
 
-test("an endpoint's Response opens on the fields of its answer, and names every header of each status", async ({
+test("an endpoint's Response names its answer's schema, written once in Schemas, and every header of each status", async ({
   page,
-}) => {
+}, info) => {
   await page.goto("/developers");
   const document = await openApi(page);
   const anchor = "post-organisms-organism-convert-batch";
   const endpoint = await openEndpoint(page, anchor);
-  // The fields of the answer stand in Response, flat.
-  await expect(endpoint.locator(".schema__fields").first()).toBeVisible();
+  // Response names the answer's schema and links it to Schemas; its fields are not written again in the endpoint.
+  const response = endpoint.locator(".endpoint__part").filter({ has: page.locator("h4", { hasText: /^Response$/ }) });
+  await expect(response.locator(".schema__fields")).toHaveCount(0);
+  const schema = response.getByRole("link", { name: "BatchResponse" });
+  await expect(schema).toHaveAttribute("href", "#schema-BatchResponse");
+  await expect(response).toContainText("fields, in Schemas");
+  // An opened endpoint is a reference of a few screens, also on a phone (the longest, convert, measured).
+  const convert = await openEndpoint(page, "get-organisms-organism-convert");
+  const tall = await convert.evaluate((e) => e.getBoundingClientRect().height);
+  const screens = isPhone(info) ? 5 : 3;
+  expect(tall).toBeLessThan(screens * (page.viewportSize()?.height ?? 900));
   // Every header the document declares for each of the endpoint's answers is named in its answers.
   const answers = document.paths["/api/v1/organisms/{organism}/convert/batch"]?.["post"]?.responses ?? {};
   const names = new Set<string>();

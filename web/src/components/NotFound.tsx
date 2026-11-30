@@ -10,8 +10,7 @@
 // convert it; then the way back: the site's four sections as the masthead names them (A list and Names are Convert's
 // own tabs), each link carrying the organism in view as every link of the shell does. Before any script has run the
 // server sends this page as its frame (src/prerender.tsx), the address written in by the server: the title, the
-// sentence, the figure of an ended line and the way back.
-import "../styles/notfound.css";
+// sentence, the figure of an ended line and the way back (its style is the entry's: main.tsx).
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import { layoutLineages, type LineageLayout } from "../lib/explore/lineageLayout";
@@ -347,18 +346,46 @@ function EndedFigure({ ended }: { ended: Ended }) {
   );
 }
 
+/** The lines the sentence held as the page arrived (the frame's form, the address likened to an ended line), kept as
+ *  its least height once a thread is named, so the figure and the way back under it do not move when the shorter form
+ *  takes its place; forgotten when the window's width changes. */
+function useArrivalLines(ended: boolean) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [lines, setLines] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const p = ref.current;
+    if (ended || !p) return;
+    const line = parseFloat(getComputedStyle(p).lineHeight);
+    if (line > 0) setLines(Math.round(p.getBoundingClientRect().height / line));
+  }, [ended]);
+  useLayoutEffect(() => {
+    let width = window.innerWidth;
+    const forget = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      setLines(null);
+    };
+    window.addEventListener("resize", forget);
+    return () => {
+      window.removeEventListener("resize", forget);
+    };
+  }, []);
+  return { ref, style: ended && lines ? { minHeight: `${String(lines)}lh` } : undefined };
+}
+
 /** The sentence of the page: with a thread that ends, it is named; else the address is likened to one. */
 function Sentence({ address, ended }: { address: string; ended: Ended | null }) {
+  const { ref, style } = useArrivalLines(ended !== null);
   if (!ended)
     return (
-      <p className="lede">
+      <p ref={ref} className="lede">
         The address <Mono>{address}</Mono> leads to no page of IDTrack. Like an identifier at its last release, it ends
         here.
       </p>
     );
   const { thread } = ended;
   return (
-    <p className="lede notfound__sentence">
+    <p ref={ref} className="lede notfound__sentence" style={style}>
       Like <Mono>{thread.id}</Mono>, last seen in Ensembl <Mono>{thread.last}</Mono>, the address <Mono>{address}</Mono>{" "}
       ends here.
     </p>

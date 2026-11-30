@@ -409,7 +409,10 @@ function PhoneContents({
         setOpen(event.currentTarget.open);
       }}
     >
-      <summary>On this page</summary>
+      <summary>
+        <FoldChevron />
+        On this page
+      </summary>
       {open ? (
         <nav aria-label="On this page" className="api-contents__list">
           <ContentsLinks
@@ -1465,7 +1468,7 @@ export function ApiHead() {
   return (
     <header className="page-head">
       <h1>IDTrack over HTTP</h1>
-      <p className="lede">Every answer on this site comes from this API, and every example runs here.</p>
+      <p className="lede">Every answer of this site comes from this API.</p>
     </header>
   );
 }

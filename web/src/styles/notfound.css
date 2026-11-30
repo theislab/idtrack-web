@@ -199,11 +199,21 @@
   }
 }
 
+/* On a phone the plate's lines are the lane's id over the strip and the signature line in up to three rows (the Key with
+   More, the claim, the request), the claim on two at the narrowest widths. */
 @media (max-width: 640px) {
   .notfound__figure-room {
-    min-height: calc(88px + 26px + 15px + var(--space-2) + var(--space-3) + 4lh);
+    min-height: calc(88px + 26px + 15px + var(--space-2) + var(--space-3) + 4.5lh);
   }
+}
 
+@media (max-width: 360px) {
+  .notfound__figure-room {
+    min-height: calc(88px + 26px + 15px + var(--space-2) + var(--space-3) + 5.5lh);
+  }
+}
+
+@media (max-width: 640px) {
   .notfound__sections li {
     min-height: 44px;
     display: flex;

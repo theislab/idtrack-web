@@ -2,8 +2,8 @@
 // counts), a fold that opens to one flat reference, its parts headed one under another and nothing in them folded
 // again (no disclosure inside a disclosure): About (its description, its parameters as one table, its body's fields),
 // Try it (the request in the page's language and a console that sends it), Response (each status with its codes and
-// the headers it carries, then the fields of its success or a table's columns; the schemas those fields hold are links
-// to the page's Schemas, each written once there) and the recorded answer of its example request.
+// the headers it carries, then its success's schema named and linked to the page's Schemas, where every schema is
+// written once, or a table's columns) and the recorded answer of its example request.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { isAbort, send, type Exchange } from "../../api/client";
 import { announce } from "../../lib/announce";
@@ -105,6 +105,20 @@ function SchemaPart({ document, name, title }: { document: OpenApiDocument; name
       {about ? <SchemaAbout text={about} /> : null}
       <SchemaFields document={document} name={name} />
     </div>
+  );
+}
+
+/** An answer's schema named and linked to the page's Schemas, where its fields are written once: an endpoint does not
+ *  write them again (an opened endpoint stays a reference of a few screens, also on a phone). */
+function SchemaLink({ document, name }: { document: OpenApiDocument; name: string }) {
+  return (
+    <p className="schema__title">
+      Fields of the answer:{" "}
+      <a href={`#${schemaAnchor(name)}`}>
+        <Mono strong>{name}</Mono>
+      </a>{" "}
+      <span className="schema__count">{counted(fieldsOf(document, name).length, "field")}, in Schemas</span>
+    </p>
   );
 }
 
@@ -748,7 +762,9 @@ function EndpointBody({
       <Part title="Response">
         <Answers endpoint={endpoint} />
         {success?.media.map((m) =>
-          m.schema ? (
+          m.schema && document.components?.schemas?.[m.schema] ? (
+            <SchemaLink key={m.type} document={document} name={m.schema} />
+          ) : m.schema ? (
             <SchemaPart
               key={m.type}
               document={document}

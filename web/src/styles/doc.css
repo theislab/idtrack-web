@@ -1,14 +1,11 @@
 /* The site's own pages as documents (components/site/Doc.tsx): one column of good measure, the list of sections
    beside it on a wide screen, facts as quiet two-column lists; and how they print. */
 
-/* The cover: the head (every page's, app.css .page-head) and the summary hold the first screen, and a rule closes it
-   just above the window's foot, so the whole text begins one scroll away (the first screen holds no more than the
-   summary: the first-sight limits). Its height is the window's less the masthead, the page's top padding and the
-   gap left under the rule. */
+/* The cover: the head (every page's, app.css .page-head) and the summary, closed by a rule. It is as tall as its text,
+   and the first section follows at the page's rhythm under the rule: no empty paper on the first screen. */
 .doc__cover {
   display: flex;
   flex-direction: column;
-  min-height: calc(100svh - var(--masthead-height) - var(--space-7) - var(--space-5));
   padding-bottom: var(--space-6);
   margin-bottom: var(--space-7);
   border-bottom: 1px solid var(--line);
@@ -49,9 +46,8 @@
     display: none;
   }
 
-  /* On a phone the folded line closes the cover with its own hairlines, at the window's foot. */
+  /* On a phone the folded line closes the cover with its own hairlines. */
   .doc__cover {
-    min-height: calc(100svh - var(--masthead-height) - var(--space-5) - var(--space-4));
     padding-bottom: 0;
     margin-bottom: var(--space-6);
     border-bottom: 0;
@@ -379,11 +375,6 @@
   .doc {
     padding: 0;
     max-width: none;
-  }
-
-  /* Printed, the cover is as tall as its text. */
-  .doc__cover {
-    min-height: 0;
   }
 
   .doc,

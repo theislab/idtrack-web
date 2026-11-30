@@ -20,6 +20,9 @@ import "./styles/doc.css";
 // so is an answer's head, whose skeleton its frame draws.
 import "./styles/convert-head.css";
 import "./styles/answer-head.css";
+// So is the page of an address that is no page: the server sends it as its frame, which must stand styled (its figure
+// of an ended line drawn, its way back one row) before any script has run, and not move when the page's code arrives.
+import "./styles/notfound.css";
 // The figure grammar every page with a figure shares (batch, names, the answer, Explore, the 404 page).
 import "./styles/figure.css";
 

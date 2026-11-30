@@ -1368,7 +1368,7 @@
 .api-contents > summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-2);
   min-height: 44px;
   padding: 0;
   font-weight: var(--weight-medium);
@@ -1434,7 +1434,7 @@
     scroll-margin-top: var(--api-bar);
   }
 
-  /* The counts of an endpoint are in its tabs: the row is its path and its summary. */
+  /* On a narrow screen an endpoint's row is its path and its summary; its counts are in what it opens to. */
   .endpoint__counts {
     display: none;
   }

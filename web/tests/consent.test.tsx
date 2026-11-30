@@ -356,6 +356,20 @@ describe("the notice", () => {
     main.remove();
   });
 
+  it("says in both languages what is sent of each page, and what never is", async () => {
+    for (const [path, words] of [
+      ["/", "Of each page only its path and name are sent, never what you convert."],
+      ["/privacy/de", "Von jeder Seite werden nur Pfad und Name gesendet, nie, was Sie umwandeln."],
+    ] as const) {
+      window.history.replaceState(null, "", path);
+      await fresh();
+      const { Consent } = await import("../src/components/shell/Consent");
+      render(<Consent />);
+      expect(screen.getByRole("region").textContent).toContain(words);
+      cleanup();
+    }
+  });
+
   it("takes the focus when the visitor asks again (Cookies in the footer), not when it first asks", async () => {
     window.localStorage.setItem("idtrack-consent", "denied");
     await fresh();

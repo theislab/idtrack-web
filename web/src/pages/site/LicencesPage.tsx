@@ -7,7 +7,9 @@ import { UPDATED, writtenDate } from "../../lib/site/dates";
 import { CopyButton, Disclosure, Link, Mono, Prose } from "../../components/ui";
 import docs from "../../generated/idtrack_docs.json" with { type: "json" };
 import licences from "../../generated/licences.json" with { type: "json" };
+import { citationOf } from "../../lib/answerProvenance";
 import { IDTRACK_PACKAGE, IDTRACK_SOURCE, SITE_SOURCE } from "../../lib/links";
+import { useOrganisms } from "../../lib/organisms";
 import { DATA_TERMS, TERMS_READ } from "../../lib/site/dataTerms";
 
 const SECTIONS = {
@@ -31,6 +33,9 @@ const groups = docs.sources.items.map((item) => ({
 }));
 
 export function LicencesPage() {
+  // IDTrack's entry as its documentation gives it, with the version of the IDTrack that answers here (as every
+  // citation of the site writes it).
+  const bibtex = citationOf(docs.citation.bibtex, useOrganisms().version);
   return (
     <Doc
       head={
@@ -202,10 +207,10 @@ export function LicencesPage() {
       <Section section={SECTIONS.cite}>
         <p>If you use IDTrack in your research, cite it as its documentation asks:</p>
         <pre className="doc__code" role="region" aria-label="The citation of IDTrack in BibTeX" tabIndex={0}>
-          <code>{docs.citation.bibtex}</code>
+          <code>{bibtex}</code>
         </pre>
         <p>
-          <CopyButton text={docs.citation.bibtex} label="Copy the citation" what="The citation of IDTrack" />
+          <CopyButton text={bibtex} label="Copy the citation" what="The citation of IDTrack" />
         </p>
         <p className="doc__meta">
           <Prose text={docs.citation.note} literal /> The <Link to="/method">Method</Link> page cites the method of
