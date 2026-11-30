@@ -39,8 +39,8 @@ export function faultsOf(layout: PathLayout): string[] {
     ...layout.candidates.map((c) => ({ points: c.points, width: 1.5, what: `candidate ${String(c.rank)}` })),
     // The assemblies' hairlines as drawn (cut behind the lanes' ids that stand across them).
     ...layout.assemblies.flatMap((a) =>
-      hairlineParts(a).map(([p, q]) => ({
-        points: (layout.down
+      hairlineParts(a).map(([p, q]): Line => ({
+        points: layout.down
           ? [
               [p, a.x],
               [q, a.x],
@@ -48,7 +48,7 @@ export function faultsOf(layout: PathLayout): string[] {
           : [
               [a.x, p],
               [a.x, q],
-            ]) as Point[],
+            ],
         width: 1,
         what: "an assembly's hairline",
       })),
