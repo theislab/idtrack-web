@@ -558,23 +558,24 @@ function layoutMini(lineage: Lineage, options: LayoutOptions): PathLayout {
   const kept = { ...lineage, knots: lineage.knots.filter((k) => !(k.kind === "version" && k.lane === k.to)) };
   const left = lineage.knots.length - kept.knots.length;
   if (!left) return whole;
+  // What it leaves out is counted on a line under it, centred: the drawing keeps the box's whole width.
   const text = `+${String(left)} new ${left === 1 ? "version" : "versions"}`;
-  const room = textWidth(text, TEXT, "sans") + 6;
-  const fewer = miniOf(kept, options, width, room);
-  const y = fewer.height / 2 + BASELINE;
+  const fewer = miniOf(kept, options, width, 0);
+  const y = fewer.height + ASCENT + 1;
   fewer.labels.push({
     key: "steps",
     role: "more",
     text,
-    x: width - 1,
+    x: width / 2,
     y,
-    anchor: "end",
+    anchor: "middle",
     face: "sans",
     strong: false,
     knot: null,
     lane: null,
-    box: textBox(width - 1, y, text, "end", "sans"),
+    box: textBox(width / 2, y, text, "middle", "sans"),
   });
+  fewer.height = Math.ceil(y + DESCENT + 1);
   fewer.counted.steps = left;
   return fewer;
 }
@@ -1498,25 +1499,48 @@ function downLabels(
     return Math.min(...ys, ...own);
   });
   // Each id right of its lane, and right of every loose end and other thread that crosses its row.
-  // (A tie's answers' uprights pass behind the ids, cut by their halo, as a candidate's thread does across.)
   const lines = [...l.loose.map((q) => q.points), ...l.pieces.map((q) => q.points)];
-  const places = lineage.lanes.map((_, i) => {
-    const y = (starts[i] ?? 0) + BASELINE;
-    const own = l.lanes[i]?.y ?? 0;
-    const crossing = lines.flatMap((pts) =>
-      pts.filter(([px, py]) => py > y - ASCENT - 3 && py < y + DESCENT + 3 && px > own + 2).map(([px]) => px + 6),
-    );
-    // ...and right of every mark's ring on its row (the ring a pointed or focused mark takes).
-    const rings = l.knots
-      .map(ringBox)
-      .filter((b) => b.y0 < y + DESCENT && b.y1 > y - ASCENT)
-      .map((b) => b.x1 + 2);
-    return { x: Math.max(own + 10, ...crossing, ...rings), y };
-  });
-  const fits = lineage.lanes.every((lane, i) => (places[i]?.x ?? 0) + textWidth(lane.label) <= width - 2);
+  // A tie's answers run down as long uprights: an id keeps clear of the stretches of them that cross its row.
+  const uprights = l.candidates.map((q) => q.points);
+  const placesOf = (clearOfTies: boolean) =>
+    lineage.lanes.map((_, i) => {
+      const y = (starts[i] ?? 0) + BASELINE;
+      const own = l.lanes[i]?.y ?? 0;
+      const [top, foot] = [y - ASCENT - 3, y + DESCENT + 3];
+      const crossing = lines.flatMap((pts) =>
+        pts.filter(([px, py]) => py > top && py < foot && px > own + 2).map(([px]) => px + 6),
+      );
+      const ties = clearOfTies
+        ? uprights.flatMap((pts) =>
+            pts.flatMap(([px, py], j) => {
+              const [qx, qy] = pts[j + 1] ?? [px, py];
+              return Math.max(py, qy) > top && Math.min(py, qy) < foot
+                ? [px, qx].filter((x) => x > own + 2).map((x) => x + 6)
+                : [];
+            }),
+          )
+        : [];
+      // ...and right of every mark's ring on its row (the ring a pointed or focused mark takes).
+      const rings = l.knots
+        .map(ringBox)
+        .filter((bx) => bx.y0 < y + DESCENT && bx.y1 > y - ASCENT)
+        .map((bx) => bx.x1 + 2);
+      return { x: Math.max(own + 10, ...crossing, ...ties, ...rings), y };
+    });
+  const fitting = (ps: { x: number }[], text: (label: string) => string) =>
+    lineage.lanes.every((lane, i) => (ps[i]?.x ?? 0) + textWidth(text(lane.label)) <= width - 2);
+  // Clear of a tie's uprights with the whole ids, else with the ids cut, else behind them (cut by the ids' halo).
+  const whole = (label: string) => label;
+  const clear = placesOf(true);
+  const [places, idText] = fitting(clear, whole)
+    ? [clear, whole]
+    : fitting(clear, cutLaneId)
+      ? [clear, cutLaneId]
+      : [placesOf(false), whole];
+  const fits = fitting(places, idText);
   lineage.lanes.forEach((lane, i) => {
     const { x, y } = places[i] ?? { x: 0, y: 0 };
-    const text = fits ? lane.label : String(i + 1);
+    const text = fits ? idText(lane.label) : String(i + 1);
     labels.put(
       {
         key: `lane-${lane.id}`,
@@ -1701,7 +1725,7 @@ function downRule(el: Elastic, dpr: number): DownRule {
     y: snap(el.x(c.r, 0), 1, dpr),
     long: c.r % 5 === 0 || c.r === el.first || c.r === el.last,
   }));
-  return { x, parts, ticks, numbers, folds, years: downYears(el, x, numbers) };
+  return { x, parts, ticks, numbers, folds, years: downYears(el, numbers) };
 }
 
 /** The line a year takes under or over its release's number on a rule down the page, px. */
@@ -1709,7 +1733,7 @@ const YEAR_LINE = 11;
 
 /** The years' places on a rule down the page: the first and the last release's, each under its number unless that
  *  touches the next number, then over it. */
-function downYears(el: Elastic, x: number, numbers: readonly DrawnLabel[]): DownRule["years"] {
+function downYears(el: Elastic, numbers: readonly DrawnLabel[]): DownRule["years"] {
   const releases = el.first === el.last ? [el.first] : [el.first, el.last];
   return releases.flatMap((release) => {
     const own = numbers.find((n) => n.key === `release-${String(release)}`);
@@ -1917,6 +1941,25 @@ export function layoutLife(
     ...(read === null ? [] : [lifeKnot("read", "k0", { r: read, at: 0 }, x({ r: read, at: 0 }), y)]),
     lifeKnot("no-answer", "k1", { r: asked, at: 0 }, x({ r: asked, at: 0 }), y),
   ];
+  // An ended life asked about later: the empty answer is joined to the cap by a line of the context (the releases
+  // between, at which the gene is not), so that it never stands alone at the drawing's edge.
+  const rest: DrawnLoose[] = [];
+  const answerAt = knots[knots.length - 1];
+  if (ended && answerAt && asked > last) {
+    const a = x(cap) + 3;
+    const b = answerAt.box.x0 - 3;
+    if (b > a)
+      rest.push({
+        d: `M${f(a)},${f(y)}H${f(b)}`,
+        knot: answerAt.key,
+        side: "in",
+        j: 0,
+        points: [
+          [a, y],
+          [b, y],
+        ],
+      });
+  }
   return {
     scale: "mini",
     width,
@@ -1933,7 +1976,7 @@ export function layoutLife(
     pieces,
     track: "",
     knots,
-    loose: [],
+    loose: rest,
     candidates: [],
     labels: [],
     folds: [],
