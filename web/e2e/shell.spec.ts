@@ -1260,16 +1260,32 @@ test.describe("floating surfaces", () => {
     const box = await sheet.boundingBox();
     expect(Math.round(box?.width ?? 0)).toBe(640);
     expect(await sheet.evaluate((e) => getComputedStyle(e).borderTopRightRadius)).toBe("0px");
-    // Its close: an exit of 160 ms runs on the dialog before it leaves.
-    await page.getByRole("button", { name: "Close the server load" }).click();
+    // Its close (once its arrival has run): an exit of 160 ms runs on the dialog before it leaves.
+    await expect
+      .poll(() =>
+        page
+          .locator("dialog.drawer[open]")
+          .first()
+          .evaluate((e) => e.getAnimations().length),
+      )
+      .toBe(0);
+    // Pressed and read in one turn of the page, so that the exit is caught while it runs.
     const exit = await page
-      .locator("dialog.drawer")
+      .locator("dialog.drawer[open]")
       .first()
-      .evaluate((e) =>
-        e.getAnimations().map((a) => {
-          const duration = a.effect?.getTiming().duration;
-          return typeof duration === "number" ? duration : 0;
-        }),
+      .evaluate(
+        (dialog) =>
+          new Promise<number[]>((resolve) => {
+            dialog.querySelector<HTMLButtonElement>('button[aria-label="Close the server load"]')?.click();
+            requestAnimationFrame(() => {
+              resolve(
+                dialog.getAnimations().map((a) => {
+                  const duration = a.effect?.getTiming().duration;
+                  return typeof duration === "number" ? duration : 0;
+                }),
+              );
+            });
+          }),
       );
     expect(exit).toContain(160);
     await expect(page.locator("dialog.drawer[open]")).toHaveCount(0);
