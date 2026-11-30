@@ -218,6 +218,71 @@ describe("the pen", () => {
     vi.unstubAllGlobals();
   });
 
+  it("holds a figure that waits for the view, undrawn, until 30 % of it is in the window", () => {
+    browserLike(made, false);
+    let tell: ((entries: { intersectionRatio: number }[]) => void) | null = null;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: { intersectionRatio: number }[]) => void) {
+          tell = callback;
+        }
+        observe() {
+          // The test tells the ratios itself.
+        }
+        disconnect() {
+          // Nothing held.
+        }
+      },
+    );
+    // Frames run when the test says (one turn of what is asked so far).
+    let frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => frames.push(f));
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+    const frame = () => {
+      const now = frames;
+      frames = [];
+      for (const f of now) f(0);
+    };
+    const share = { shown: 0.2 };
+    const box = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ top: 0, bottom: 100 * share.shown, height: 100 }) as DOMRect,
+    );
+    vi.stubGlobal("innerHeight", 100 * 0.2);
+    const held: { pen: PenControl | null } = { pen: null };
+    function Waiting() {
+      const ref = useRef<SVGSVGElement>(null);
+      held.pen = usePen(ref, { key: "pen-test-view", start: "view" });
+      return (
+        <svg ref={ref}>
+          <line x1={0} y1={0} x2={300} y2={0} {...penRole("path", 0)} />
+          <Pen />
+        </svg>
+      );
+    }
+    try {
+      render(<Waiting />);
+      act(frame);
+      expect(tell).not.toBeNull();
+      // A fifth in view: still held at its start.
+      act(() => {
+        tell?.([{ intersectionRatio: 0.2 }]);
+        frame();
+      });
+      expect(held.pen?.state).not.toBe("drawing");
+      // A third in view: it draws.
+      share.shown = 0.35;
+      vi.stubGlobal("innerHeight", 35);
+      act(() => {
+        tell?.([{ intersectionRatio: 0.35 }]);
+        frame();
+      });
+      expect(held.pen?.state).toBe("drawing");
+    } finally {
+      box.mockRestore();
+    }
+  });
+
   it("draws each element of the path in its stretch of the draw, and ties the knot as it passes", () => {
     browserLike(made, false);
     render(<Figure drawKey="pen-test-a" />);

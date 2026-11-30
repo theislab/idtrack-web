@@ -246,3 +246,24 @@ describe("a plate's claim", () => {
     expect(faults).toEqual([]);
   });
 });
+
+describe("hairlines in place of shadows", () => {
+  it("gives no button, menu box, segmented pill, switch or Key a shadow: a box-shadow there is none or a hairline ring", () => {
+    const shadowed: string[] = [];
+    for (const { name, text } of sheets) {
+      for (const rule of rules(text)) {
+        if (!/\.(button|menu__trigger|segmented__|switch__|plate__key)/.test(rule.selector)) continue;
+        for (const v of values(rule.body, "box-shadow"))
+          if (!/^(none|(inset )?0 0 0 [\d.]+px [^,]+)$/.test(v)) shadowed.push(`${name}: ${rule.selector}: ${v}`);
+      }
+    }
+    expect(shadowed).toEqual([]);
+  });
+});
+
+describe("a figure's width", () => {
+  it("is never flushed synchronously: flushSync is named by the router's page turn alone", () => {
+    const named = scripts.filter(({ text }) => /\bflushSync\b/.test(text)).map(({ name }) => name);
+    expect(named).toEqual(["router.ts"]);
+  });
+});
