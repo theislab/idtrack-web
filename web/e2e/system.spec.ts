@@ -846,6 +846,48 @@ test.describe("tab lists", () => {
     "/method?accuracy=tools",
   ];
 
+  test("every tab list is flush with the column: its first word at the title's x, 24 px between tabs, 15 px (13.5 on a phone)", async ({
+    page,
+  }, info) => {
+    const phone = isPhone(info);
+    let lists = 0;
+    for (const address of [convertUrl(data.long), `/organisms/${data.organism}`, "/method", `/organisms?organism=${data.organism}`]) {
+      await page.goto(address);
+      if (address.includes("id=")) await waitForResult(page);
+      await expect(page.locator("footer.foot")).toBeVisible();
+      const read = await page.evaluate(() => {
+        const text = (e: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          return range.getBoundingClientRect();
+        };
+        const h1 = document.querySelector("main h1");
+        const column = document.querySelector("main .page, main")?.getBoundingClientRect();
+        return [...document.querySelectorAll(".tabs__list")]
+          .filter((l) => l.getClientRects().length > 0)
+          .map((list) => {
+            const tabs = [...list.querySelectorAll<HTMLElement>(".tabs__tab")].filter((t) => t.getClientRects().length);
+            const boxes = tabs.map((t) => t.getBoundingClientRect());
+            return {
+              first: tabs[0] ? text(tabs[0]).left : 0,
+              edge: h1 ? text(h1).left : (column?.left ?? 0),
+              gaps: boxes.slice(1).map((b, i) => Math.round(b.left - (boxes[i]?.right ?? 0))),
+              sizes: [...new Set(tabs.map((t) => getComputedStyle(t).fontSize))],
+              scrolled: list.scrollLeft,
+            };
+          });
+      });
+      lists += read.length;
+      for (const list of read) {
+        if (list.scrolled) continue;
+        expect(Math.abs(list.first - list.edge), `${address}: first tab at ${String(list.first)}, column ${String(list.edge)}`).toBeLessThanOrEqual(1.5);
+        for (const gap of list.gaps) expect(gap, `${address}: gap between tabs`).toBe(24);
+        expect(list.sizes, address).toEqual([phone ? "13.5px" : "15px"]);
+      }
+    }
+    expect(lists).toBeGreaterThanOrEqual(2);
+  });
+
   test("the chosen tab is always in view; a list wider than its room says so at its edges", async ({ page }, info) => {
     test.skip(!info.project.name.startsWith("desktop"), "the widths are set here; once per theme");
     test.setTimeout(180_000);
