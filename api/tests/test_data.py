@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -12,10 +13,11 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import jsonschema
 import pytest
 from idtrack.graph import GRAPH_FORMAT_VERSION
 
-from idtrack_web_api import lineages
+from idtrack_web_api import __version__, lineages
 from idtrack_web_api.adapter import Graph
 from idtrack_web_api.data import (
     DataError,
@@ -76,6 +78,20 @@ def test_manifest_round_trip_and_example(tmp_path: Path) -> None:
     parse_manifest(example.read_bytes(), str(example))
     schema = json.loads((API_ROOT.parent / "data" / "manifest.schema.json").read_text())
     assert schema == Manifest.model_json_schema()
+
+
+def test_the_example_manifest_names_the_graphs_of_this_release() -> None:
+    """data/manifest.example.json is valid against data/manifest.schema.json, and each graph it names was built by the
+    IDTrack this release pins: the app's own version (the three repositories carry one) and the commit api/uv.lock
+    holds, so that the files it describes are the ones a reader of the Build tab can build again from public code."""
+    example = json.loads((API_ROOT.parent / "data" / "manifest.example.json").read_text(encoding="utf-8"))
+    schema = json.loads((API_ROOT.parent / "data" / "manifest.schema.json").read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator(schema).validate(example)
+    lock = (API_ROOT / "uv.lock").read_text(encoding="utf-8")
+    pinned = re.search(r'source = \{ git = "https://github\.com/theislab/idtrack\.git\?[^"#]*#([0-9a-f]{40})" \}', lock)
+    assert pinned
+    assert example["publisher"] == f"idtrack-web-api {__version__}, IDTrack {__version__}"
+    assert {(g["idtrack_version"], g["idtrack_commit"]) for g in example["graphs"]} == {(__version__, pinned[1])}
 
 
 @pytest.mark.parametrize(

@@ -706,12 +706,12 @@
  "found": {
   "rule": "Every history edge between two stable ids of the graph is read through IDTrack's public graph interface (the lineages of every gene id). The chains of such edges, each edge taken at or after the release the one before it ends, are weighed edge by edge as the measure weighs a step (a change of id, the width of the split and of the merge it is part of, a change of assembly), and the 2,000 heaviest chains with a first id and a last id no heavier chain has are kept, at most three of one family of ids. Each chain gives up to seven conversions: its first id from the release of its first edge to the last release, and the version read there from its own release; its last id from the release of its last edge back to the first release, and the version read there; and the first id's name (else the last id's), read at the first release at which the graph answers in one of the organism's name databases (its symbol databases, then NCBI's symbols: the first that names the gene there) and answered in the first of them the graph answers in at its last release (and, where that is another, also in the database that names it), and the same name read without a release as an Ensembl gene. Every answer is scored by the measure (convolution). The cases: repeatedly the highest-scoring answer that holds a kind no case has yet, of a family of ids no case has yet, whose cautions are those the kind allows, taken as the kind it holds that the fewest allowed answers hold; in the file by the measure. The journeys: in each of the three forms of query, the highest-scoring answers with a best answer and its path whose cautions every kind allows, one per family of ids, none of a case's family. Ties by the history steps, then by the identifier.",
   "script": "scripts/make_showcase.py",
-  "commit": "34b06da1cbe64af42313994355065f49912bed91",
-  "date": "2026-11-29",
+  "commit": "9069afa6f5632f91e2647cd6469efb4d1e66144e",
+  "date": "2026-11-30",
   "graph": {
    "content_digest": "80bda9b3bb224243664e8b35d2ea602255b02b4dd39abb22e982f7aa2aff62df",
-   "package_version": "none: built from a source folder, not an installed idtrack",
-   "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540"
+   "package_version": "0.1.3",
+   "package_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd"
   },
   "edges": 23007,
   "chains": 1587,

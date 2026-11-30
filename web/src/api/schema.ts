@@ -3920,7 +3920,7 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "api_version": "0.1.2",
+           *       "api_version": "0.1.3",
            *       "openapi": "/api/v1/openapi.json",
            *       "llms_txt": "/llms.txt",
            *       "llms_full_txt": "/llms-full.txt",
@@ -4128,9 +4128,9 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "sampled_at": "2026-11-29T15:43:46.720Z",
-           *       "started_at": "2026-11-29T15:41:50.220Z",
-           *       "uptime_seconds": 116.50075522204861,
+           *       "sampled_at": "2026-11-30T05:18:58.979Z",
+           *       "started_at": "2026-11-30T05:17:27.196Z",
+           *       "uptime_seconds": 91.78293773531914,
            *       "sample_interval_seconds": 1,
            *       "memory_sample_interval_seconds": 5,
            *       "cache_seconds": 1,
@@ -4139,92 +4139,92 @@ export interface operations {
            *       "workers_exited": 0,
            *       "last_worker_exit_at": null,
            *       "master": {
-           *         "started_at": "2026-11-29T15:41:50.220Z",
+           *         "started_at": "2026-11-30T05:17:27.196Z",
            *         "cpu_share": 0,
-           *         "cpu_seconds": 134.08,
-           *         "rss_bytes": 5259042816,
-           *         "pss_bytes": 1793457152,
-           *         "uss_bytes": 20938752,
-           *         "cpu_sample_age_seconds": 0.6312815044075251,
-           *         "memory_sample_age_seconds": 2.6088571730069816
+           *         "cpu_seconds": 125.35,
+           *         "rss_bytes": 4545126400,
+           *         "pss_bytes": 1523198976,
+           *         "uss_bytes": 10997760,
+           *         "cpu_sample_age_seconds": 0.24941472988575697,
+           *         "memory_sample_age_seconds": 4.192396471276879
            *       },
            *       "workers": [
            *         {
            *           "worker": 1,
-           *           "started_at": "2026-11-29T15:43:13.305Z",
+           *           "started_at": "2026-11-30T05:18:44.490Z",
            *           "cpu_share": 0,
-           *           "cpu_seconds": 1.13,
-           *           "rss_bytes": 5274095616,
-           *           "pss_bytes": 1895135232,
-           *           "uss_bytes": 207224832,
-           *           "cpu_sample_age_seconds": 0.6314438353292644,
-           *           "memory_sample_age_seconds": 2.6323716891929507,
-           *           "requests": 7,
+           *           "cpu_seconds": 0.32999999999999996,
+           *           "rss_bytes": 4539310080,
+           *           "pss_bytes": 1518992384,
+           *           "uss_bytes": 7213056,
+           *           "cpu_sample_age_seconds": 0.19162727799266577,
+           *           "memory_sample_age_seconds": 4.25189500907436,
+           *           "requests": 0,
            *           "in_flight": 0,
            *           "searches_running": 0,
            *           "searches_waiting": 0,
            *           "sending_bytes": 0,
-           *           "last_60_seconds": 7,
-           *           "errors_4xx": 1,
+           *           "last_60_seconds": 0,
+           *           "errors_4xx": 0,
            *           "errors_5xx": 0
            *         },
            *         {
            *           "worker": 2,
-           *           "started_at": "2026-11-29T15:43:13.420Z",
-           *           "cpu_share": 0.009997928380875992,
-           *           "cpu_seconds": 0.8099999999999999,
-           *           "rss_bytes": 5254012928,
-           *           "pss_bytes": 1792926720,
-           *           "uss_bytes": 22806528,
-           *           "cpu_sample_age_seconds": 0.6085329372435808,
-           *           "memory_sample_age_seconds": 2.6578482990153134,
-           *           "requests": 7,
+           *           "started_at": "2026-11-30T05:18:44.491Z",
+           *           "cpu_share": 0,
+           *           "cpu_seconds": 0.33,
+           *           "rss_bytes": 4540268544,
+           *           "pss_bytes": 1525813248,
+           *           "uss_bytes": 20017152,
+           *           "cpu_sample_age_seconds": 0.2497486281208694,
+           *           "memory_sample_age_seconds": 4.251887155231088,
+           *           "requests": 4,
            *           "in_flight": 0,
            *           "searches_running": 0,
            *           "searches_waiting": 0,
            *           "sending_bytes": 0,
-           *           "last_60_seconds": 7,
-           *           "errors_4xx": 1,
+           *           "last_60_seconds": 4,
+           *           "errors_4xx": 0,
            *           "errors_5xx": 0
            *         }
            *       ],
            *       "cpu": {
-           *         "cores_used": 0.009997928380875992,
-           *         "share_of_available": 0.0006248705238047495,
+           *         "cores_used": 0,
+           *         "share_of_available": 0,
            *         "cores_available": 16,
            *         "affinity_cores": 16,
            *         "quota_cores": null,
            *         "source": "affinity"
            *       },
            *       "memory": {
-           *         "rss_bytes": 15787151360,
-           *         "pss_bytes": 5481519104,
-           *         "uss_bytes": 250970112,
+           *         "rss_bytes": 13624705024,
+           *         "pss_bytes": 4568004608,
+           *         "uss_bytes": 38227968,
            *         "limit_bytes": 193273528320,
-           *         "limit_used_bytes": 26099093504,
+           *         "limit_used_bytes": 17537486848,
            *         "source": "cgroup"
            *       },
            *       "requests": {
-           *         "total": 14,
+           *         "total": 4,
            *         "in_flight": 0,
            *         "searches_running": 0,
            *         "searches_waiting": 0,
            *         "connections_waiting": 0,
            *         "searches_queued": 0,
            *         "sending_bytes": 0,
-           *         "last_60_seconds": 14,
-           *         "errors_4xx": 2,
+           *         "last_60_seconds": 4,
+           *         "errors_4xx": 0,
            *         "errors_5xx": 0,
            *         "lost": 0,
            *         "status_requests": 1,
            *         "latency": {
-           *           "count": 14,
+           *           "count": 4,
            *           "most_recent": 1000,
            *           "window_seconds": 300,
-           *           "p50_ms": 11.13568665459752,
-           *           "p95_ms": 360.64543202519417,
-           *           "p99_ms": 360.64543202519417,
-           *           "max_ms": 360.64543202519417
+           *           "p50_ms": 3.612145781517029,
+           *           "p95_ms": 100.52213491871953,
+           *           "p99_ms": 100.52213491871953,
+           *           "max_ms": 100.52213491871953
            *         }
            *       },
            *       "history": {
@@ -4232,21 +4232,15 @@ export interface operations {
            *         "most_samples": 90,
            *         "samples": [
            *           {
-           *             "sampled_at": "2026-11-29T15:43:13.454Z",
+           *             "sampled_at": "2026-11-30T05:18:44.550Z",
            *             "cores_used": null,
            *             "pss_bytes": null,
            *             "waiting": 0
            *           },
            *           {
-           *             "sampled_at": "2026-11-29T15:43:23.633Z",
-           *             "cores_used": 0.009994815101898886,
-           *             "pss_bytes": 5274946560,
-           *             "waiting": 0
-           *           },
-           *           {
-           *             "sampled_at": "2026-11-29T15:43:33.861Z",
+           *             "sampled_at": "2026-11-30T05:18:54.727Z",
            *             "cores_used": 0,
-           *             "pss_bytes": 5274700800,
+           *             "pss_bytes": 4567972864,
            *             "waiting": 0
            *           }
            *         ]
@@ -4254,26 +4248,26 @@ export interface operations {
            *       "graphs": [
            *         {
            *           "organism": "homo_sapiens",
-           *           "file_bytes": 155632289
+           *           "file_bytes": 155632271
            *         },
            *         {
            *           "organism": "macaca_fascicularis",
-           *           "file_bytes": 22454109
+           *           "file_bytes": 22454067
            *         },
            *         {
            *           "organism": "macaca_mulatta",
-           *           "file_bytes": 34028589
+           *           "file_bytes": 34028525
            *         },
            *         {
            *           "organism": "mus_musculus",
-           *           "file_bytes": 100943147
+           *           "file_bytes": 100943092
            *         },
            *         {
            *           "organism": "sus_scrofa",
-           *           "file_bytes": 40237028
+           *           "file_bytes": 40236982
            *         }
            *       ],
-           *       "graphs_file_bytes": 353295162,
+           *       "graphs_file_bytes": 353294937,
            *       "unavailable": []
            *     }
            */
@@ -4310,94 +4304,94 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "api_version": "0.1.2",
-           *       "idtrack_version": "0.1.3.dev0",
-           *       "idtrack_commit": "1561f256300f0ff5e67fccf508c9246f9cecfb0e",
+           *       "api_version": "0.1.3",
+           *       "idtrack_version": "0.1.3",
+           *       "idtrack_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd",
            *       "graph_format_version": 6,
            *       "manifest": {
            *         "key": "idtrack/6/manifest.json",
-           *         "sha256": "f3488707e7841946f0cb828e9f8e7ff30aade393eef576fdcd4301105ab96b78",
-           *         "size": 4554
+           *         "sha256": "ef293f8dc6ee18c5ab6634355fe9daf57464fa7dffac30749ece376119ee3cb7",
+           *         "size": 4284
            *       },
            *       "graphs": [
            *         {
            *           "organism": "homo_sapiens",
            *           "snapshot_release": 115,
            *           "file": {
-           *             "key": "idtrack/6/homo_sapiens/9d9d770898828f40197472fd7e9deb1442c9a984e3d82d208dd9e69e57d3ef6b.npz",
-           *             "sha256": "9d9d770898828f40197472fd7e9deb1442c9a984e3d82d208dd9e69e57d3ef6b",
-           *             "size": 155632289
+           *             "key": "idtrack/6/homo_sapiens/7d3094b04f39e9d4f1235b459cd386e092df7f28fb2f8e019dd9733a1a927b03.npz",
+           *             "sha256": "7d3094b04f39e9d4f1235b459cd386e092df7f28fb2f8e019dd9733a1a927b03",
+           *             "size": 155632271
            *           },
            *           "format_version": 6,
            *           "content_digest": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
-           *           "package_version": null,
-           *           "package_version_note": "none: built from a source folder, not an installed idtrack",
-           *           "package_commit": "23239cfeef786ccb999609cf3f0303041d0f09e7",
-           *           "build_date": "2026-11-22T18:27:50Z",
+           *           "package_version": "0.1.3",
+           *           "package_version_note": null,
+           *           "package_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd",
+           *           "build_date": "2026-11-30T04:54:19Z",
            *           "download": null
            *         },
            *         {
            *           "organism": "macaca_fascicularis",
            *           "snapshot_release": 115,
            *           "file": {
-           *             "key": "idtrack/6/macaca_fascicularis/ec7290dcc30938cbbb3e22e99d704f5366bf5dd8b40e6f738328d161ffc57365.npz",
-           *             "sha256": "ec7290dcc30938cbbb3e22e99d704f5366bf5dd8b40e6f738328d161ffc57365",
-           *             "size": 22454109
+           *             "key": "idtrack/6/macaca_fascicularis/37cb929c2f649e7a69503afb7c1212843c01f69f5c4f13450f1f766b8564806b.npz",
+           *             "sha256": "37cb929c2f649e7a69503afb7c1212843c01f69f5c4f13450f1f766b8564806b",
+           *             "size": 22454067
            *           },
            *           "format_version": 6,
            *           "content_digest": "881d8af7db843120b8bdbb8c9c503089a449f5694dd321baf06c1233ebf9cccc",
-           *           "package_version": null,
-           *           "package_version_note": "none: built from a source folder, not an installed idtrack",
-           *           "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540",
-           *           "build_date": "2026-11-22T12:42:15Z",
+           *           "package_version": "0.1.3",
+           *           "package_version_note": null,
+           *           "package_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd",
+           *           "build_date": "2026-11-30T02:19:54Z",
            *           "download": null
            *         },
            *         {
            *           "organism": "macaca_mulatta",
            *           "snapshot_release": 115,
            *           "file": {
-           *             "key": "idtrack/6/macaca_mulatta/41b3342d1c9fec22d5bcebfac1fbef38e491f72234338e3a2e130dc50db820a4.npz",
-           *             "sha256": "41b3342d1c9fec22d5bcebfac1fbef38e491f72234338e3a2e130dc50db820a4",
-           *             "size": 34028589
+           *             "key": "idtrack/6/macaca_mulatta/2aa72b645edceb46d8d9256c6cedc41dbe6489b55519e67a7a60ce707262cc6b.npz",
+           *             "sha256": "2aa72b645edceb46d8d9256c6cedc41dbe6489b55519e67a7a60ce707262cc6b",
+           *             "size": 34028525
            *           },
            *           "format_version": 6,
            *           "content_digest": "19866fe1699f8de855226a1f8fbf4dc97c4c6e912bc21095ea1a708f289668fa",
-           *           "package_version": null,
-           *           "package_version_note": "none: built from a source folder, not an installed idtrack",
-           *           "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540",
-           *           "build_date": "2026-11-22T13:12:43Z",
+           *           "package_version": "0.1.3",
+           *           "package_version_note": null,
+           *           "package_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd",
+           *           "build_date": "2026-11-30T02:34:25Z",
            *           "download": null
            *         },
            *         {
            *           "organism": "mus_musculus",
            *           "snapshot_release": 115,
            *           "file": {
-           *             "key": "idtrack/6/mus_musculus/c0f0e4b25f7e04018bbda88b29b596649816261030017ec3d39a9457a8480b8c.npz",
-           *             "sha256": "c0f0e4b25f7e04018bbda88b29b596649816261030017ec3d39a9457a8480b8c",
-           *             "size": 100943147
+           *             "key": "idtrack/6/mus_musculus/7d00e9c018c2490fbbb101591372e16c5f1f993e86a0fd10af57caf9774ac59c.npz",
+           *             "sha256": "7d00e9c018c2490fbbb101591372e16c5f1f993e86a0fd10af57caf9774ac59c",
+           *             "size": 100943092
            *           },
            *           "format_version": 6,
            *           "content_digest": "a0663af01bd72b7785c06a69de0eadb7cfc4bf5faa27d8a328fec22a9bf963fc",
-           *           "package_version": null,
-           *           "package_version_note": "none: built from a source folder, not an installed idtrack",
-           *           "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540",
-           *           "build_date": "2026-11-22T13:54:23Z",
+           *           "package_version": "0.1.3",
+           *           "package_version_note": null,
+           *           "package_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd",
+           *           "build_date": "2026-11-30T03:28:38Z",
            *           "download": null
            *         },
            *         {
            *           "organism": "sus_scrofa",
            *           "snapshot_release": 115,
            *           "file": {
-           *             "key": "idtrack/6/sus_scrofa/647491ca9bf1f477e68b8af25bc59fb61926a57ec1aa21e98338cdf84b3bd1db.npz",
-           *             "sha256": "647491ca9bf1f477e68b8af25bc59fb61926a57ec1aa21e98338cdf84b3bd1db",
-           *             "size": 40237028
+           *             "key": "idtrack/6/sus_scrofa/52aa056df325471b60a850e497025021ecf93e1162191d421c5ee9d852de5598.npz",
+           *             "sha256": "52aa056df325471b60a850e497025021ecf93e1162191d421c5ee9d852de5598",
+           *             "size": 40236982
            *           },
            *           "format_version": 6,
            *           "content_digest": "80bda9b3bb224243664e8b35d2ea602255b02b4dd39abb22e982f7aa2aff62df",
-           *           "package_version": null,
-           *           "package_version_note": "none: built from a source folder, not an installed idtrack",
-           *           "package_commit": "9e2591ab8eef3f28253eeed4a5a1205ebcd32540",
-           *           "build_date": "2026-11-22T12:55:16Z",
+           *           "package_version": "0.1.3",
+           *           "package_version_note": null,
+           *           "package_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd",
+           *           "build_date": "2026-11-30T02:33:55Z",
            *           "download": null
            *         }
            *       ],
@@ -4654,7 +4648,7 @@ export interface operations {
            *           "meaning": "The best answer is reached through a bridge: where Ensembl's history gives the gene no successor (walking back: no predecessor), the walk passes to another gene that carried the same id after it (before it), where their places overlap or cannot be compared (the path's `bridges` give each check). That is IDTrack's inference, not Ensembl's record.",
            *           "reads_path": false,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#answers-that-only-a-bridge-reaches"
+           *             "https://github.com/theislab/idtrack/blob/ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd/docs/limitations.rst#answers-that-only-a-bridge-reaches"
            *           ],
            *           "source": "idtrack-web"
            *         },
@@ -4664,7 +4658,7 @@ export interface operations {
            *           "meaning": "A bridge on the best answer's path joins two genes that both exist at one release: the gene it enters lived beside the gene it leaves rather than after it. A bridge's gene is a plausible successor at that place, not one that Ensembl's history proves, and here the two genes overlap in time.",
            *           "reads_path": true,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#answers-that-only-a-bridge-reaches"
+           *             "https://github.com/theislab/idtrack/blob/ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd/docs/limitations.rst#answers-that-only-a-bridge-reaches"
            *           ],
            *           "source": "idtrack-web"
            *         }
@@ -5374,10 +5368,10 @@ export interface operations {
            *             "translation"
            *           ],
            *           "format_version": 6,
-           *           "package_version": null,
-           *           "package_commit": "23239cfeef786ccb999609cf3f0303041d0f09e7",
+           *           "package_version": "0.1.3",
+           *           "package_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd",
            *           "content_digest": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
-           *           "build_date": "2026-11-22T18:27:50Z",
+           *           "build_date": "2026-11-30T04:54:19Z",
            *           "counts": {
            *             "accession_versions": 4186547,
            *             "assembly_exceptions": 691,
@@ -5393,7 +5387,7 @@ export interface operations {
            *             "non_reference_genes": 25908,
            *             "places": 415994
            *           },
-           *           "package_version_note": "none: built from a source folder, not an installed idtrack"
+           *           "package_version_note": null
            *         }
            *       ],
            *       "names": [
@@ -5971,10 +5965,10 @@ export interface operations {
            *         "translation"
            *       ],
            *       "format_version": 6,
-           *       "package_version": null,
-           *       "package_commit": "23239cfeef786ccb999609cf3f0303041d0f09e7",
+           *       "package_version": "0.1.3",
+           *       "package_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd",
            *       "content_digest": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
-           *       "build_date": "2026-11-22T18:27:50Z",
+           *       "build_date": "2026-11-30T04:54:19Z",
            *       "counts": {
            *         "accession_versions": 4186547,
            *         "assembly_exceptions": 691,
@@ -5990,7 +5984,7 @@ export interface operations {
            *         "non_reference_genes": 25908,
            *         "places": 415994
            *       },
-           *       "package_version_note": "none: built from a source folder, not an installed idtrack"
+           *       "package_version_note": null
            *     }
            */
           "application/json": components["schemas"]["GraphDescription"];
@@ -8560,7 +8554,7 @@ export interface operations {
            *                 "label": "a split: its successors ranked by annotation, not by place",
            *                 "line": "At the split at 71→72 the successors were ranked by the genes' annotation, not by which lies where the old gene lay.",
            *                 "text": "At Ensembl's split and merge at releases 71 → 72 (`ENSG00000267973.1` → `ENSG00000270834.1`) the runner-up leaves the best answer's path, and 7 other genes were reached: the successors are ranked by the genes' annotation, not by which lies where the old gene lay.",
-           *                 "limitation": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",
+           *                 "limitation": "https://github.com/theislab/idtrack/blob/ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd/docs/limitations.rst#among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place",
            *                 "alert": false,
            *                 "ask": null,
            *                 "read_at": null
@@ -10593,7 +10587,7 @@ export interface operations {
            *                 "label": "CCDS: Ensembl's cross-references",
            *                 "line": "The ids of CCDS reach the graph as Ensembl's cross-references: the database's own file can say otherwise.",
            *                 "text": "the answer's ids are CCDS's: the answer is the gene Ensembl's cross-references give, and the database's own file can give another gene, or none.",
-           *                 "limitation": "https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/limitations.rst#ensembl-s-cross-references-against-the-databases-own-files",
+           *                 "limitation": "https://github.com/theislab/idtrack/blob/ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd/docs/limitations.rst#ensembl-s-cross-references-against-the-databases-own-files",
            *                 "alert": false,
            *                 "ask": null,
            *                 "read_at": null

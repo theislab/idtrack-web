@@ -191,7 +191,29 @@ idtrack/<graph format>/<organism>/<sha256>.lineages.json the lineages of each gr
 
 The manifest (`data/manifest.schema.json`, layout 2; an example, the manifest of the five organisms' graphs in format 6 that IDTrack 0.1.3 reads, as `idtrack-web publish` wrote it: `data/manifest.example.json`) lists per organism the graph file's key, SHA-256 and size, its lineages file's key, SHA-256 and size, the snapshot release, the graph's content digest and the IDTrack version and commit that built it. `<graph format>` is IDTrack's graph file format (6 for IDTrack 0.1.0 to 0.1.3; `/api/v1/version` reports it as `graph_format_version`): an IDTrack that reads another format reads another manifest, so a format change never breaks running servers.
 
-**Where graphs come from.** IDTrack builds them (`idtrack.API.build`, from Ensembl's public data). The graphs of the five organisms of IDTrack's organism table in graph format 6 (Ensembl releases up to 115, the graphs IDTrack 0.1.0 to 0.1.3 is measured on: their conversions are the same in these versions) are: human 156 MB, mouse 101 MB, pig 40 MB, macaque (rhesus) 34 MB, cynomolgus 22 MB (0.35 GB in all).
+**Where graphs come from.** IDTrack builds them (`idtrack.API.build`, from Ensembl's public data). The graphs of the five organisms of IDTrack's organism table in graph format 6 (Ensembl releases up to 115, the graphs IDTrack 0.1.0 to 0.1.3 is measured on: their conversions are the same in these versions) are published as the assets of this repository's release `v0.1.3`, under the names IDTrack gives them, at `https://github.com/theislab/idtrack-web/releases/download/v0.1.3/<file>` (the address `IDTRACK_WEB_GRAPHS_URL` of `deploy/idtrack-web.env.example` names, so that the Build tab offers each file), with `SHA256SUMS` beside them; `deploy/graphs.sha256` holds the same sums in the tag. Each was built by IDTrack 0.1.3 as the api's lock installs it (commit `ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd`) and carries the content digest of the graph the benchmarks measured:
+
+| File | Bytes | Content digest |
+| --- | ---: | --- |
+| `graph_homo_sapiens_assembly38_min48_max115.npz` | 155,632,271 | `f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb` |
+| `graph_mus_musculus_assembly39_min48_max115.npz` | 100,943,092 | `a0663af01bd72b7785c06a69de0eadb7cfc4bf5faa27d8a328fec22a9bf963fc` |
+| `graph_sus_scrofa_assembly111_min56_max115.npz` | 40,236,982 | `80bda9b3bb224243664e8b35d2ea602255b02b4dd39abb22e982f7aa2aff62df` |
+| `graph_macaca_mulatta_assembly10_min48_max115.npz` | 34,028,525 | `19866fe1699f8de855226a1f8fbf4dc97c4c6e912bc21095ea1a708f289668fa` |
+| `graph_macaca_fascicularis_assembly6_min91_max115.npz` | 22,454,067 | `881d8af7db843120b8bdbb8c9c503089a449f5694dd321baf06c1233ebf9cccc` |
+
+353,294,937 bytes in all (0.35 GB). To check a downloaded file, compare its SHA-256 with the release's and let IDTrack read it, check its record and compute its content digest again (`verified`, exit status 0):
+
+```console
+$ sha256sum -c deploy/graphs.sha256          # in a checkout of the tag, with the files in the current folder
+graph_homo_sapiens_assembly38_min48_max115.npz: OK
+...
+$ idtrack verify graph_sus_scrofa_assembly111_min56_max115.npz
+format and record: ok (sus_scrofa, releases 56 to 115)
+content digest: ok (80bda9b3bb224243664e8b35d2ea602255b02b4dd39abb22e982f7aa2aff62df)
+verified
+```
+
+To build a file again, from Ensembl's public files (section 10.4 gives each build's time, memory and tables): `pip install idtrack==0.1.3`, then `idtrack build <organism> 115 --repository <folder>` (with `IDTRACK_ENSEMBL_ACCESS=https` where Ensembl's MySQL ports are closed). The file it writes records its own build date, so its bytes and SHA-256 are its own, but `idtrack info` and `idtrack verify` must give the content digest of the table above; another digest is another graph.
 
 **Publish a release** (one graph per organism; each file is loaded with IDTrack first, so a file that is not a graph of this IDTrack's format is refused):
 
@@ -201,7 +223,7 @@ $ set -a; . ./publisher.env; set +a     # IDTRACK_WEB_S3_ENDPOINT, _BUCKET, _ACC
 $ uv run --no-sync idtrack-web publish --graph <human.npz> --graph <pig.npz> ... --s3                    # R2
 {
   "target": "bucket <bucket> at https://<account>.r2.cloudflarestorage.com",
-  "done": {"idtrack/6/homo_sapiens/9d9d7708....npz": "uploaded", ..., "idtrack/6/manifest.json": "written"},
+  "done": {"idtrack/6/homo_sapiens/7d3094b0....npz": "uploaded", ..., "idtrack/6/manifest.json": "written"},
   "manifest": {...}
 }
 ```
@@ -269,7 +291,7 @@ $ uv run --no-sync python ../scripts/check_endpoints.py http://127.0.0.1:8000 su
 { ..., "requests": 2084, "compared_with_idtrack": 2581, "cautions_compared": 1800, "floats_compared_bit_for_bit": 3454, ..., "copies_answered": 20, ..., "server_timing_ms_median": {...}, "database_matrix": [26, 60], "status_before": {...}, "status_after": {...}, "failures": [] }
 ```
 
-Besides the answers, it sends 43 wrong requests (wrong types, sizes over the server's limits, unknown organisms, releases, databases, genes and parameters, strings IDTrack refuses) and checks that each is refused with its code, a message and the argument, and it converts strings that IDTrack reads after changing them (Unicode, punctuation, GENCODE's Y copies) and reports how they matched. It also compares each conversion's `cautions` with the rules' reading of IDTrack's result with its path (`cautions_compared`). With IDTrack 0.1.2 and the five real graphs of format 6 (a store of links: `idtrack-web publish ... --directory <store> --link`) and `--sample 50`, against one server with two workers holding all five, it gave 503 to 568 requests per organism, 541 to 598 answers compared with IDTrack each (the conversion into every database and the source inference among them), 300 conversions' cautions compared each, and no failure (an answer the server sends again from memory has no search in `Server-Timing`, which names none, and is counted apart). The OpenAPI document's examples are real answers of such a server, recorded by `scripts/record_examples.py <server> idtrack_web_api/examples.json --bounded <second server>` (the second server holds the same graphs with the small bounds the script names, so that a rate limit and a slow body can be met on purpose; the refusals no request makes on purpose are written by the api's own code and say so: `constructed` in the file); run it after a change of IDTrack's answers, then `idtrack-web openapi`. Long answers are trimmed to their first items, and say so (`x-recorded`).
+Besides the answers, it sends 43 wrong requests (wrong types, sizes over the server's limits, unknown organisms, releases, databases, genes and parameters, strings IDTrack refuses) and checks that each is refused with its code, a message and the argument, and it converts strings that IDTrack reads after changing them (Unicode, punctuation, GENCODE's Y copies) and reports how they matched. It also compares each conversion's `cautions` with the rules' reading of IDTrack's result with its path (`cautions_compared`). With IDTrack 0.1.3 and the five real graphs of format 6 of its release (a store of links: `idtrack-web publish ... --directory <store> --link`) and `--sample 50`, against one server with two workers holding all five, it gave 503 to 568 requests per organism, 541 to 598 answers compared with IDTrack each (the conversion into every database and the source inference among them), 300 conversions' cautions compared each, and no failure (an answer the server sends again from memory has no search in `Server-Timing`, which names none, and is counted apart). The OpenAPI document's examples are real answers of such a server, recorded by `scripts/record_examples.py <server> idtrack_web_api/examples.json --bounded <second server>` (the second server holds the same graphs with the small bounds the script names, so that a rate limit and a slow body can be met on purpose; the refusals no request makes on purpose are written by the api's own code and say so: `constructed` in the file); run it after a change of IDTrack's answers, then `idtrack-web openapi`. Long answers are trimmed to their first items, and say so (`x-recorded`).
 
 What the server is doing meanwhile: `curl -s http://127.0.0.1:8000/api/v1/status` (README.md, "The server's load"). Under a load of 48 clients converting human identifiers at once for 25 seconds (22,967 conversions, five graphs, three workers, each request on its own connection), its readings agreed with readings taken by hand at the same moment: CPU shares of 0.999, 0.990 and 1.000 core for the three workers (all three busy; 46 connections waiting in the listen queue, `requests.connections_waiting`) against 0.999, 0.999 and 0.989 from `/proc/<pid>/stat` over the next second, and the PSS of a worker equal to `smaps_rollup` read by hand two seconds later and the master's within 3 MB of it (the other workers' readings, up to 5 seconds old, differed by what they had allocated since).
 
@@ -375,8 +397,8 @@ $ sudo docker run --rm --user 0:0 -v /srv/idtrack-web/incoming:/incoming:ro -v /
 {
   "target": "folder /srv/store",
   "done": {
-    "idtrack/6/homo_sapiens/9d9d770898828f40197472fd7e9deb1442c9a984e3d82d208dd9e69e57d3ef6b.npz": "copied",
-    "idtrack/6/homo_sapiens/9a7349ec450b4a4c27d764a715e1cfe8aac5b6568c52cab8c2fbd49a5317d987.lineages.json": "written",
+    "idtrack/6/homo_sapiens/7d3094b04f39e9d4f1235b459cd386e092df7f28fb2f8e019dd9733a1a927b03.npz": "copied",
+    "idtrack/6/homo_sapiens/9d86f7f6ec4a39fca96c296e5e475bcf4d26466b7a1203f8b093c19489137a0f.lineages.json": "written",
     ...
 $ sudo du -sh /srv/idtrack-web/store
 357M	/srv/idtrack-web/store
@@ -396,6 +418,7 @@ idtrack-web.env:IDTRACK_WEB_SOURCE=directory
 idtrack-web.env:IDTRACK_WEB_DIRECTORY=/srv/store
 idtrack-web.env:IDTRACK_WEB_WORKERS=3
 idtrack-web.env:IDTRACK_WEB_GRAPH_CACHE_ENTRIES=50000
+idtrack-web.env:IDTRACK_WEB_GRAPHS_URL=https://github.com/theislab/idtrack-web/releases/download/v0.1.3/
 idtrack-web.env:IDTRACK_WEB_ANALYTICS_ID=G-FYKLWNJBVK
 .env:IDTRACK_WEB_IMAGE=idtrack-web:0.1.3
 .env:IDTRACK_WEB_DOMAIN=<domain>
@@ -404,7 +427,7 @@ idtrack-web.env:IDTRACK_WEB_ANALYTICS_ID=G-FYKLWNJBVK
 .env:IDTRACK_WEB_TLS_DIR=/etc/idtrack-web/tls
 ```
 
-`deploy/vm/idtrack-web.env.example` is this machine's: the store mounted at `/srv/store`, three workers and the bound of their caches (10.7) and the analytics id; every other setting keeps its default (`deploy/idtrack-web.env.example` lists them, section 6 explains them). Compose reads `deploy/.env` by itself (the image, the domain, the store, and in `COMPOSE_FILE` the overrides of `deploy/vm/`), so every command is the same short one, run from `deploy/`. `compose.yaml` bounds the api at 12 GiB (`IDTRACK_WEB_API_MEMORY` of `.env`) and Caddy at 1 GiB (10.7), and `vm/compose.vm.yaml` gives Caddy the maintenance page; each way to the certificate (10.5) tells the api which it is (`https_route` of `/api/v1/version`, which the privacy page reads). Without IPv6, add `:vm/compose.ipv4-only.yaml` to `COMPOSE_FILE`.
+`deploy/vm/idtrack-web.env.example` is this machine's: the store mounted at `/srv/store`, three workers and the bound of their caches (10.7), the address of the release's graph files (the Build tab's download) and the analytics id; every other setting keeps its default (`deploy/idtrack-web.env.example` lists them, section 6 explains them). Compose reads `deploy/.env` by itself (the image, the domain, the store, and in `COMPOSE_FILE` the overrides of `deploy/vm/`), so every command is the same short one, run from `deploy/`. `compose.yaml` bounds the api at 12 GiB (`IDTRACK_WEB_API_MEMORY` of `.env`) and Caddy at 1 GiB (10.7), and `vm/compose.vm.yaml` gives Caddy the maintenance page; each way to the certificate (10.5) tells the api which it is (`https_route` of `/api/v1/version`, which the privacy page reads). Without IPv6, add `:vm/compose.ipv4-only.yaml` to `COMPOSE_FILE`.
 
 Then the maintenance page, its links to IDTrack's documentation at `IDTRACK_WEB_DOCS_URL` of `idtrack-web.env` (run it again when that setting changes):
 
