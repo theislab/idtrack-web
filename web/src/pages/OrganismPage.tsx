@@ -670,7 +670,7 @@ function MatrixPanel({ description: d }: { description: GraphDescription }) {
         <p className="muted">The databases of each release could not be read: {matrix.error.message}</p>
       ) : (
         <Plate
-          claim="Where a conversion can end, release by release"
+          claim="Where a conversion can end, by release"
           request={`GET /api/v1/organisms/${d.organism}/databases`}
           legend={DATABASES_KEY}
           more={
