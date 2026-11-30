@@ -20,9 +20,11 @@ import { LineageField } from "../components/explore/LineageField";
 import { AssemblyFactsList, AssemblyNames } from "../components/explore/OrganismAssemblies";
 import { GraphDownload } from "../components/GraphDownload";
 import { OrganismStrip } from "../components/explore/OrganismStrip";
-import { stripScale } from "../lib/explore/strip";
+import { STRIP, stripScale } from "../lib/explore/strip";
 import { loadLineageLayout } from "../lib/explore/lineageLoad";
-import { LINES_DRAWN } from "../components/explore/field";
+import type { LineageLayout } from "../lib/explore/lineageLayout";
+import { fieldCounts, flatFrame, LINES_DRAWN, ticksDrawn } from "../components/explore/field";
+import { fieldKey } from "../components/explore/fieldKey";
 import { failureWords as endpointFailure } from "../lib/hero/failure";
 import { FactsStrip } from "../components/explore/FactsStrip";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
@@ -95,34 +97,26 @@ function keySwatch(children: ReactNode): ReactNode {
   );
 }
 
-/** The Key of an organism's strip: its lines, the renderer's ticks and knots, and the assemblies' hairlines. */
-const STRIP_KEY: LegendEntry[] = [
-  {
-    key: "line",
-    swatch: keySwatch(<path d="M2,6.5H28M6,10.5H24" className="key-line" />),
-    text: "A gene id, a line over the releases at which a version of it is active",
-  },
-  {
-    key: "tick",
-    swatch: keySwatch(
+/** The strip's frame across its height (its rows drawn depend on its height alone, `lineSampling`). */
+const STRIP_FRAME = flatFrame(0, 1, STRIP.INSET, STRIP.HEIGHT - STRIP.INSET);
+
+/** The strip's claim: the ids it draws of the graph's (`fieldCounts` of its frame), and one row in how many; before
+ *  the lineages come, what the strip is. */
+function StripClaim({ layout, organism }: { layout: LineageLayout | null; organism: string }) {
+  if (!layout)
+    return (
       <>
-        <line x1={2} x2={28} y1={8} y2={8} className="key-hairline" />
-        <line x1={15} x2={15} y1={4} y2={12} className="key-tick" />
-      </>,
-    ),
-    text: "A new version, or on a boundary one id continued by another on its row",
-  },
-  {
-    key: "knot",
-    swatch: keySwatch(<circle cx={15} cy={8} r={2.5} className="key-knot" />),
-    text: "A split or a merge of Ensembl's mapping",
-  },
-  {
-    key: "assembly",
-    swatch: keySwatch(<line x1={15} x2={15} y1={1} y2={15} className="fig-band__edge" />),
-    text: "The first release of another serving assembly",
-  },
-];
+        The <em>{organismName(organism)}</em> graph&apos;s gene ids, a line each
+      </>
+    );
+  const counts = fieldCounts(layout, STRIP_FRAME);
+  return (
+    <>
+      {groupedInteger(counts.drawn)} of the {groupedInteger(layout.genes)} gene ids of the{" "}
+      <em>{organismName(organism)}</em> graph{counts.every > 1 ? `, one row in ${groupedInteger(counts.every)}` : ""}
+    </>
+  );
+}
 
 /** The Key of the composition: a count, a dot on the logarithmic axis. */
 const COMPOSITION_KEY: LegendEntry[] = [
@@ -148,7 +142,7 @@ const DATABASES_KEY: LegendEntry[] = [
   {
     key: "assembly",
     swatch: keySwatch(<line x1={15} x2={15} y1={1} y2={15} className="fig-band__edge" />),
-    text: "The first release of another serving assembly",
+    text: "The first release of another genome assembly",
   },
 ];
 
@@ -1121,16 +1115,10 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
         </h2>
         {fieldShown ? null : (
           <Plate
-            legend={STRIP_KEY}
+            legend={fieldKey({ ticks: layout ? ticksDrawn(layout, STRIP_FRAME) > 0 : false })}
             claim={
               // One line from the first paint, whether the lineages have come or not: their counts are in More.
-              lineages.state === "failed" ? (
-                ""
-              ) : (
-                <>
-                  The <em>{organismName(d.organism)}</em> graph&apos;s gene ids, a line each
-                </>
-              )
+              lineages.state === "failed" ? "" : <StripClaim layout={layout} organism={d.organism} />
             }
             request={`GET /api/v1/organisms/${d.organism}/lineages?limit=${String(STRIP_LIMIT)}`}
             more={
@@ -1138,7 +1126,7 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
                 A line is a gene id over the releases at which a version of it is active; behind the lines, each
                 assembly over the releases it serves, a dashed hairline where it changes.{" "}
                 {layout
-                  ? `${groupedInteger(layout.shown)} of the graph's ${groupedInteger(layout.genes)} gene ids are drawn: `
+                  ? `${groupedInteger(fieldCounts(layout, STRIP_FRAME).drawn)} of the graph's ${groupedInteger(layout.genes)} gene ids are drawn, of the ${groupedInteger(layout.shown)} given: `
                   : ""}
                 the graph&apos;s lineages as this server holds them ready (its first {groupedInteger(STRIP_LIMIT)} gene
                 ids, whole families), each id one level line on a row of its own for its whole life, the row of an id

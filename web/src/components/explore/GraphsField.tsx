@@ -22,7 +22,21 @@ import { nextAskOf, useRequest, type RequestState } from "../../lib/useRequest";
 import { failureWords } from "../../lib/hero/failure";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
 import { readInks, reducedMotion, watchTheme, watchVisible } from "../figure/canvas";
-import { bandAt, bandLift, bandsPlace, createBands, fieldAt, LINES_DRAWN, type Bands, type FieldPlace } from "./field";
+import {
+  BAND_KNOT,
+  bandAt,
+  bandLift,
+  bandsPlace,
+  createBands,
+  fieldAt,
+  fieldCounts,
+  flatFrame,
+  LINES_DRAWN,
+  ticksDrawn,
+  type Bands,
+  type FieldPlace,
+} from "./field";
+import { fieldKey } from "./fieldKey";
 import { ReleaseTicks } from "../figure/axis";
 import { FigureNote } from "../figure/FigureNote";
 import { Plate } from "../figure/Plate";
@@ -153,29 +167,30 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
   const first = geometry.scale.first;
   const last = geometry.scale.last;
   const drawn = layouts?.filter((l): l is LineageLayout => l !== null) ?? [];
-  const shown = [...new Set(drawn.map((l) => l.shown))];
-  const claim =
-    shown.length === 1 && shown[0] !== undefined
-      ? `${groupedInteger(shown[0])} gene ids of each of ${String(graphs.length)} graphs, Ensembl ${String(first)} to ${String(last)}`
-      : `The lineages of ${String(graphs.length)} graphs, Ensembl ${String(first)} to ${String(last)}`;
+  // Whether a band draws a tick of the history hue at its height (field.ts, `ticksDrawn`), and the ids the bands draw
+  // (`fieldCounts` of each band's frame): the Key and the claim say what is drawn.
+  let ticks = false;
+  let drawnIds = 0;
+  (layouts ?? []).forEach((l, i) => {
+    const band = geometry.bands[i];
+    if (l === null || band === undefined) return;
+    const frame = flatFrame(0, 1, band.top, band.bottom);
+    if (ticksDrawn(l, frame) > 0) ticks = true;
+    drawnIds += fieldCounts(l, frame).drawn;
+  });
+  const claim = drawn.length
+    ? `${groupedInteger(drawnIds)} gene ids drawn of ${String(drawn.length)} graphs, Ensembl ${String(first)} to ${String(last)}`
+    : `The lineages of ${String(graphs.length)} graphs, Ensembl ${String(first)} to ${String(last)}`;
   return (
     <Plate
       claim={claim}
       request={`GET /api/v1/organisms/{organism}/lineages?limit=${String(BAND_LIMIT)}`}
-      keyExtra={
-        <ul className="fig-legend">
-          <li>A line: a gene id, over the releases at which a version of it is active; its family beside it</li>
-          <li>
-            A band&apos;s rows: the most ids alive at one release; an orange knot: a split or a merge of Ensembl&apos;s
-            mapping, its curves in the lines&apos; ink
-          </li>
-          <li>A dashed hairline: the first release of another serving assembly, named over it</li>
-        </ul>
-      }
+      legend={fieldKey({ ticks, knot: BAND_KNOT })}
       more={
         <>
           Each band is one graph&apos;s lineages as this server holds them ready (its first {groupedInteger(BAND_LIMIT)}{" "}
-          gene ids, whole families), each id a line at its own row from its first release, seen square on. {LINES_DRAWN}{" "}
+          gene ids, whole families), each id a line at its own row from its first release, seen square on; a band is as
+          tall as the most ids alive at one release of its graph, so the bands' heights do not compare. {LINES_DRAWN}{" "}
           Every band stands on the one axis of releases under it, from its graph&apos;s first release to its last. Point
           at a line for its id, its releases and its family; each band&apos;s name is the link to its graph&apos;s page.
           Focus the figure: ← → along a line, ↑ ↓ to the lines beside it and on to the next band.

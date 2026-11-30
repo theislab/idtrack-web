@@ -139,7 +139,7 @@ describe("the lift of a family and the field's search", () => {
     expect(drawn.lines).toHaveLength(1);
     expect(drawn.edges).toHaveLength(1);
     expect(drawn.edges[0]?.fan).toBe(false);
-    expect(familyDrawing(layout, layout.ids.indexOf("C"), frame)).toEqual({ lines: [], edges: [] });
+    expect(familyDrawing(layout, layout.ids.indexOf("C"), frame)).toEqual({ lines: [], edges: [], knots: [] });
   });
 
   it("suggests drawn ids by what is typed", () => {

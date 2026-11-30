@@ -17,6 +17,9 @@ import {
   flatFrame,
   LINES_DRAWN,
   lineSampling,
+  liftRows,
+  rowPitch,
+  ticksDrawn,
   pickAt,
   placeOf,
   sampledGaps,
@@ -256,7 +259,7 @@ function recorder() {
     "Path2D",
     class {
       moveTo() {
-        return undefined;
+        curvesBegun.count++;
       }
       bezierCurveTo() {
         return undefined;
@@ -273,6 +276,9 @@ function recorder() {
   };
 }
 
+/** The curves begun on the renderer's paths since the last reset (each curve a `moveTo`). */
+const curvesBegun = { count: 0 };
+
 const frames = () => {
   let raf = 0;
   let clock = 0;
@@ -288,7 +294,14 @@ const frames = () => {
 };
 
 /** The marks a field of `layout` writes in `frame` at a device ratio, drawn at once. */
-function drawn(layout: LineageLayout, frame: FieldFrame, dpr: number, w = 800, h = 200, knot?: number): Mark[] {
+function drawn(
+  layout: LineageLayout,
+  frame: FieldFrame,
+  dpr: number,
+  w = 800,
+  h = 200,
+  how: { knot?: number; ticks?: boolean } = {},
+): Mark[] {
   vi.stubGlobal("devicePixelRatio", dpr);
   const record = recorder();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
@@ -299,7 +312,7 @@ function drawn(layout: LineageLayout, frame: FieldFrame, dpr: number, w = 800, h
   } as never);
   const field = createField(document.createElement("canvas"), layout, {
     reduced: true,
-    ...(knot === undefined ? {} : { knot }),
+    ...how,
   });
   field.setColours(lightInks);
   field.resize(w, h, frame);
@@ -328,12 +341,13 @@ describe("the lineages' field", () => {
     }
   });
 
-  it("draws each id drawn as one level hairline on a whole device row, the rows drawn 4 device px apart or more", () => {
+  it("draws each id drawn as one level hairline on a whole device row, the same rows 4 CSS px apart at every ratio", () => {
     const layout = crowd(3000);
     const low = flatFrame(0, 800, 0, 72);
+    const k = lineSampling(layout, low);
+    expect(k).toBe(Math.ceil((layout.widest * 4) / 72));
+    const rowsAt: number[][] = [];
     for (const dpr of [1, 2, 3]) {
-      const k = lineSampling(layout, low, dpr);
-      expect(k).toBe(Math.ceil((layout.widest * 4) / (72 * dpr)));
       const lines = drawn(layout, low, dpr, 800, 72).filter(
         (m) => m.kind === "rect" && m.colour === cssOf(lightInks.context),
       );
@@ -344,18 +358,23 @@ describe("the lineages' field", () => {
         expect(m.alpha).toBe(1);
       }
       const rows = [...new Set(lines.map((m) => m.y))].sort((a, b) => a - b);
-      for (let j = 1; j < rows.length; j++) expect((rows[j] ?? 0) - (rows[j - 1] ?? 0)).toBeGreaterThanOrEqual(4);
-      // Every row drawn holds each id of that row: the ids drawn are the counts said.
-      const counts = fieldCounts(layout, low, dpr);
-      expect(counts.every).toBe(k);
-      expect(counts.drawn).toBe([...layout.rows].filter((r) => r >= 0 && r % k === 0).length);
-      expect(counts.drawn).toBeLessThan(layout.shown);
+      for (let j = 1; j < rows.length; j++)
+        expect((rows[j] ?? 0) - (rows[j - 1] ?? 0)).toBeGreaterThanOrEqual(4 * dpr - 1);
+      // The same rows at every ratio: their CSS rows, rounded, are the same.
+      rowsAt.push(rows.map((y) => Math.round(y / dpr)));
     }
+    expect(rowsAt[1]?.length).toBe(rowsAt[0]?.length);
+    expect(rowsAt[2]?.length).toBe(rowsAt[0]?.length);
+    // Every row drawn holds each id of that row: the ids drawn are the counts said.
+    const counts = fieldCounts(layout, low);
+    expect(counts.every).toBe(k);
+    expect(counts.drawn).toBe([...layout.rows].filter((r) => r >= 0 && r % k === 0).length);
+    expect(counts.drawn).toBeLessThan(layout.shown);
     // A field with room for every id draws every id.
     const few = layoutLineages(lineages);
-    expect(lineSampling(few, low, 1)).toBe(1);
-    expect(fieldCounts(few, low, 1).drawn).toBe(few.shown);
-    expect(LINES_DRAWN).toContain("4 device pixels");
+    expect(lineSampling(few, low)).toBe(1);
+    expect(fieldCounts(few, low).drawn).toBe(few.shown);
+    expect(LINES_DRAWN).toContain("4 pixels");
   });
 
   it("puts hue only at a fan's knot and the ticks of history; curves in the context's ink, opaque, one px wide", () => {
@@ -376,7 +395,7 @@ describe("the lineages' field", () => {
       expect(discs.map((d) => d.colour)).toEqual([cssOf(lightInks.paper), cssOf(lightInks.event)]);
       expect(discs[1]?.w).toBe(2 * dpr);
       expect(discs[0]?.w).toBe(3 * dpr);
-      expect(fieldCounts(layout, tall, dpr)).toMatchObject({ fans: 1, fansDrawn: 1 });
+      expect(fieldCounts(layout, tall)).toMatchObject({ fans: 1, fansDrawn: 1 });
     }
     // A continuation is a tick of the history hue on its line, at the boundary of its releases.
     const one = drawn(layoutLineages(lineages), flatFrame(0, 300, 0, 300), 1, 300, 300);
@@ -385,19 +404,28 @@ describe("the lineages' field", () => {
     for (const t of ticks) expect(t.h).toBeLessThanOrEqual(5);
   });
 
-  it("marks new versions only where the lines drawn are 6 device px apart or more, and never smaller than a line", () => {
+  it("marks new versions only where the lines drawn are 6 CSS px apart or more, at every ratio alike", () => {
     const layout = layoutLineages(lineages);
     const versions = (frame: FieldFrame, dpr: number, h: number) =>
       drawn(layout, frame, dpr, 300, h).filter(
         (m) =>
-          m.kind === "rect" && m.colour === cssOf(lightInks.history) && m.h === 5 && Math.abs(m.x + m.w / 2 - 150) > 2,
+          m.kind === "rect" &&
+          m.colour === cssOf(lightInks.history) &&
+          m.h === Math.round(5 * dpr) &&
+          Math.abs(m.x / dpr + m.w / dpr / 2 - 150) > 2,
       );
-    // Three ids a row each: 3 rows of 6 px or more, the versions ticked, 5 device px high, at least one wide.
-    const tall = versions(flatFrame(0, 300, 0, 60), 1, 60);
-    expect(tall.length).toBeGreaterThan(0);
-    for (const t of tall) expect(t.w).toBeGreaterThanOrEqual(1);
-    // 3 rows in 12 px: 4 px apart, no version ticked.
-    expect(versions(flatFrame(0, 300, 0, 12), 1, 12)).toEqual([]);
+    for (const dpr of [1, 2, 3]) {
+      // Three ids a row each: 3 rows of 6 px or more, the versions ticked, 5 CSS px high, at least one device px wide.
+      const tall = versions(flatFrame(0, 300, 0, 60), dpr, 60);
+      expect(tall.length).toBeGreaterThan(0);
+      for (const t of tall) expect(t.w).toBeGreaterThanOrEqual(1);
+      expect(ticksDrawn(layout, flatFrame(0, 300, 0, 60))).toBeGreaterThan(0);
+      // 3 rows in 12 px: 4 px apart, no version ticked at any ratio.
+      expect(versions(flatFrame(0, 300, 0, 12), dpr, 12)).toEqual([]);
+      // A figure whose Key names no tick (the 404's) draws none.
+      const none = drawn(layout, flatFrame(0, 300, 0, 60), dpr, 300, 60, { ticks: false });
+      expect(none.filter((m) => m.colour === cssOf(lightInks.history))).toEqual([]);
+    }
   });
 
   it("draws, of the fans of a gap, those whose knots stand clear of one another, and says how many", () => {
@@ -421,9 +449,9 @@ describe("the lineages' field", () => {
     });
     const tall = flatFrame(0, 800, 0, 1200);
     const low = flatFrame(0, 800, 0, 120);
-    expect(fieldCounts(sheaves, tall, 1)).toMatchObject({ fans, fansDrawn: fans });
-    expect(sampledGaps(sheaves, tall, 1)).toEqual([]);
-    const counts = fieldCounts(sheaves, low, 1);
+    expect(fieldCounts(sheaves, tall)).toMatchObject({ fans, fansDrawn: fans });
+    expect(sampledGaps(sheaves, tall)).toEqual([]);
+    const counts = fieldCounts(sheaves, low);
     expect(counts.fansDrawn).toBeLessThan(fans);
     expect(counts.fansDrawn).toBeGreaterThan(0);
     const knots = drawn(sheaves, low, 1, 800, 120).filter(
@@ -433,10 +461,44 @@ describe("the lineages' field", () => {
     // No two knots touch: their discs and rings apart.
     const ys = knots.map((k) => k.y).sort((a, b) => a - b);
     for (let j = 1; j < ys.length; j++) expect((ys[j] ?? 0) - (ys[j - 1] ?? 0)).toBeGreaterThanOrEqual(2 * (2 + 1));
-    expect(sampledGaps(sheaves, low, 1)).toEqual([{ from: 11, to: 12, fans, drawn: counts.fansDrawn }]);
+    expect(sampledGaps(sheaves, low)).toEqual([{ from: 11, to: 12, fans, drawn: counts.fansDrawn }]);
     expect(sampledWords({ from: 11, to: 12, fans: 2705, drawn: 310 })).toBe(
       `310 of ${groupedInteger(2705)} fans at 11 to 12 drawn, the largest whose knots stand clear of one another on the rows drawn`,
     );
+  });
+
+  it("lifts a family as hairlines a row pitch apart at most one device row each, the id lifted the strongest", () => {
+    // One id split into 80: a family whose rows stand closer than the pitch in a low field.
+    const family = split(81);
+    const low = flatFrame(0, 800, 0, 72);
+    const rows = liftRows(family, low, 0);
+    expect(rows[0]).toBe(0);
+    expect(rows.length).toBeLessThan(81);
+    const ys = rows.map((i) => placeOf(low, 0, ((family.rows[i] ?? 0) + 0.5) / family.widest - 0.5).y);
+    // Rows kept are a pitch apart (an id on a kept row follows its id in time, so a row may come twice).
+    const sorted = [...new Set(ys)].sort((a, b) => a - b);
+    for (let j = 1; j < sorted.length; j++)
+      expect((sorted[j] ?? 0) - (sorted[j - 1] ?? 0)).toBeGreaterThanOrEqual(rowPitch(family, low) - 1e-9);
+    // In a tall field every relative is kept.
+    expect(liftRows(family, flatFrame(0, 800, 0, 81 * 6), 0)).toHaveLength(81);
+  });
+
+  it("draws no curve in a release gap narrower than 8 CSS px, and never two curves within the row pitch", () => {
+    const layout = split(12);
+    // Four releases in 18 px: 6 px a gap, the fan its knot alone.
+    curvesBegun.count = 0;
+    const narrow = drawn(layout, flatFrame(0, 18, 0, 200), 1, 18, 200);
+    expect(curvesBegun.count).toBe(0);
+    const knots = narrow.filter((m) => m.kind === "disc" && m.colour === cssOf(lightInks.event));
+    expect(knots).toHaveLength(1);
+    // Wide enough: the ten curves between rows (the eleventh id continues G0 on its row) a row apart, all drawn.
+    curvesBegun.count = 0;
+    drawn(layout, flatFrame(0, 800, 0, 200), 1, 800, 200);
+    expect(curvesBegun.count).toBe(10);
+    // In a field of 30 px the rows are 4 px or more apart and the curves of the gap no closer.
+    curvesBegun.count = 0;
+    drawn(layout, flatFrame(0, 800, 0, 30), 1, 800, 30);
+    expect(curvesBegun.count).toBeLessThan(10);
   });
 
   it("ends a thread at the edge of its last release's place, for the cap a page sets there", () => {

@@ -247,6 +247,8 @@ function EndedFigure({ ended }: { ended: Ended }) {
     };
     let first = true;
     const made = createStrip(canvas, layout, {
+      // Its Key names the ended thread and the hairline: no tick of the history hue is drawn.
+      ticks: false,
       reduced: true,
       strong: [index],
       painted: () => {

@@ -1,7 +1,7 @@
 // The view of an organism's lineage field (components/explore/LineageField.tsx): where the field stands in its box for
 // a view of the release axis, how a view moves and zooms, and an id's words and the release it is opened at. Pure
 // functions of the layout (lib/explore/lineageLayout.ts) and the renderer's frame (components/explore/field.ts).
-import { placeOf, type FieldFrame } from "../../components/explore/field";
+import { liftRows, placeOf, type FieldFrame } from "../../components/explore/field";
 import { EDGE_FLOATS, runsOf, stableName, type LineageLayout } from "./lineageLayout";
 
 /** The room at the field's head, over its lines, for the assemblies' names (px), as every figure names its assemblies
@@ -111,38 +111,48 @@ export function linePath(
   return { d: parts.join(""), at: placeOf(frame, xAt(picked.k), Number.isNaN(y) ? 0 : y) };
 }
 
-/** The most lines and edges of one family drawn over the field (a family larger is drawn in its first ids; the
- *  renderer's own lift draws it whole). */
+/** The most edges of one family drawn over the field (a family larger is drawn in its first edges). */
 const FAMILY_MOST = 400;
 
-/** The family of a picked id, drawn over the field in its frame: each id's line (as `linePath`) and each history edge
- *  between two of its ids, a curve leaving and entering level, with its kind (a fan of Ensembl's mapping, or one id
- *  continued by another). */
+/** The family of a picked id, drawn over the field in its frame: its relatives' lines (as `linePath`), those of the
+ *  rows the lift keeps (`liftRows`: no two within the field's row pitch, so that they never pile into a bar); each
+ *  history edge between two ids drawn, a curve leaving and entering level, with its kind (a fan of Ensembl's mapping,
+ *  or one id continued by another); and a knot where two or more of a fan's curves meet. */
 export function familyDrawing(
   layout: LineageLayout,
   id: number,
   frame: FieldFrame,
-): { lines: string[]; edges: { d: string; fan: boolean }[] } {
-  const first = layout.familyOf[2 * id] ?? id;
-  const last = Math.min(layout.familyOf[2 * id + 1] ?? id, first + FAMILY_MOST - 1);
-  const lines: string[] = [];
-  for (let other = first; other <= last; other++)
-    if (other !== id) lines.push(linePath(layout, { id: other, k: 0 }, frame).d);
+): { lines: string[]; edges: { d: string; fan: boolean }[]; knots: { x: number; y: number }[] } {
+  const rows = liftRows(layout, frame, id);
+  const kept = new Set(rows);
+  const lines = rows.filter((other) => other !== id).map((other) => linePath(layout, { id: other, k: 0 }, frame).d);
   const edges: { d: string; fan: boolean }[] = [];
+  const ends = new Map<string, { x: number; y: number; n: number }>();
+  const meet = (p: { x: number; y: number }) => {
+    const key = `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    const end = ends.get(key) ?? { ...p, n: 0 };
+    end.n++;
+    ends.set(key, end);
+  };
+  const first = layout.familyOf[2 * id] ?? id;
   const e0 = layout.edgeStart[first] ?? 0;
   const e1 = Math.min(layout.edgeStart[(layout.familyOf[2 * id + 1] ?? id) + 1] ?? e0, e0 + FAMILY_MOST);
   for (let e = e0; e < e1; e++) {
+    if (!kept.has(layout.edgeIds[2 * e] ?? -1) || !kept.has(layout.edgeIds[2 * e + 1] ?? -1)) continue;
     const o = e * EDGE_FLOATS;
     const a = placeOf(frame, layout.edges[o] ?? 0, layout.edges[o + 1] ?? 0);
     const b = placeOf(frame, layout.edges[o + 2] ?? 0, layout.edges[o + 3] ?? 0);
     const mx = (a.x + b.x) / 2;
     const f = (v: number) => v.toFixed(1);
-    edges.push({
-      d: `M${f(a.x)},${f(a.y)}C${f(mx)},${f(a.y)} ${f(mx)},${f(b.y)} ${f(b.x)},${f(b.y)}`,
-      fan: (layout.edges[o + 4] ?? 0) > 0.5,
-    });
+    const fan = (layout.edges[o + 4] ?? 0) > 0.5;
+    edges.push({ d: `M${f(a.x)},${f(a.y)}C${f(mx)},${f(a.y)} ${f(mx)},${f(b.y)} ${f(b.x)},${f(b.y)}`, fan });
+    if (fan) {
+      meet(a);
+      meet(b);
+    }
   }
-  return { lines, edges };
+  const knots = [...ends.values()].filter((end) => end.n > 1).map(({ x, y }) => ({ x, y }));
+  return { lines, edges, knots };
 }
 
 /** The drawn ids that begin with what is typed (at least three characters, in any letter case), at most `most`. */

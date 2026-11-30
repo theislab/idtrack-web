@@ -5,14 +5,15 @@
 // - each gene id a level hairline of the context's ink on its own row for its whole life, one device pixel on a whole
 //   device row, a CSS pixel short of each boundary inside the field (where one id ends and another begins on a row, a
 //   gap of two); where the field holds more rows than it has room for, one row in `k` is drawn (`lineSampling`: rows a
-//   pitch of 3 device pixels or more apart), so that the field is an even hatch of real ids with the paper between
-//   them, never a grey mass;
+//   pitch of 4 CSS pixels or more apart, the same rows at every device pixel ratio), so that the field is an even hatch
+//   of real ids with the paper between them, never a grey mass;
 // - each split or merge of Ensembl's mapping (a fan) its curves in the same ink, opaque, so that curves on one another
 //   never add up, and one knot: a disc of the event hue where they meet (on the id they leave, at its release; on the
 //   id they reach, at its), with a ring of the ground;
 // - an id continued by one other id on its row: a tick of the history hue on the boundary between them (where the
-//   other could not take its row, a curve in the lines' ink);
-// - a new version: a tick of the history hue, only where the lines drawn are 6 device pixels apart or more.
+//   other could not take its row, a curve in the lines' ink); a release gap narrower than 8 CSS px draws no curve (its
+//   knot alone marks a fan), and of the curves of one gap none runs within the line pitch of one drawn before it;
+// - a new version: a tick of the history hue, only where the lines drawn are 6 CSS pixels apart or more.
 // No hue lies anywhere but at a knot or a tick; nothing is a wash or a veil. Drawn once to a canvas of its own, then
 // shown from the left along time once (at once under reduced motion) and held: a field given no size (its tab hidden)
 // or the same size and place keeps its drawing. For print the drawing is made again at once in dark ink on white.
@@ -62,22 +63,33 @@ export function flatFrame(left: number, right: number, top: number, bottom: numb
   return { far: { x: left, top, bottom }, near: { x: right, top, bottom } };
 }
 
-/** The device pixels between two lines drawn, at least. */
+/** The CSS pixels between two lines drawn, at least: the same rows at every device pixel ratio, the ratio changing the
+ *  hairline's sharpness and nothing else. */
 const LINE_PITCH = 4;
-/** The device pixels between two lines drawn from which each new version is marked. */
+/** The CSS pixels between two lines drawn from which each new version is marked. */
 const VERSION_PITCH = 6;
-/** A version's or a continuation's tick: its height in device pixels at most. */
+/** A version's or a continuation's tick: its height in CSS pixels at most. */
 const TICK = 5;
+/** The CSS pixels a release gap needs for its curves to be drawn (under it a fan is its knot alone). */
+const CURVE_ROOM = 8;
 
-/** One in how many of a layout's rows a frame draws (`LINE_PITCH`): the rows per 3 device pixels of the field's
- *  height, rounded up (1: every row). */
-export function lineSampling(layout: LineageLayout, frame: FieldFrame, dpr: number): number {
-  const height = (frame.near.bottom - frame.near.top) * dpr;
+/** One in how many of a layout's rows a frame draws (`LINE_PITCH`): the rows per 4 CSS pixels of the field's height,
+ *  rounded up (1: every row). */
+export function lineSampling(layout: LineageLayout, frame: FieldFrame): number {
+  const height = frame.near.bottom - frame.near.top;
   return Math.max(1, Math.ceil((layout.widest * LINE_PITCH) / Math.max(1, height)));
 }
 
+/** Whether two rows' y (CSS px) stand closer than the pitch (rows exactly a pitch apart are not). */
+const near = (a: number, b: number, pitch: number) => Math.abs(a - b) < pitch - 1e-6;
+
+/** The CSS pixels between two neighbouring rows drawn of a frame. */
+export function rowPitch(layout: LineageLayout, frame: FieldFrame): number {
+  return (lineSampling(layout, frame) * (frame.near.bottom - frame.near.top)) / Math.max(1, layout.widest);
+}
+
 /** The rule of the lines drawn, in words, for a figure's notes. */
-export const LINES_DRAWN = `Each gene id keeps one row for its whole life; where a figure has room for fewer rows than it holds, one row in so many is drawn, the rows a pitch of ${String(LINE_PITCH)} device pixels or more apart, and with each row every id that holds it.`;
+export const LINES_DRAWN = `Each gene id keeps one row for its whole life; where a figure has room for fewer rows than it holds, one row in so many is drawn, the rows ${String(LINE_PITCH)} pixels or more apart, and with each row every id that holds it.`;
 
 /** The device px where a field's row is drawn: the top of the one device row its hairline fills. */
 const rowTop = (y: number, dpr: number) => Math.round(y * dpr - 0.5);
@@ -113,8 +125,8 @@ function fansOf(layout: LineageLayout): Fan[] {
 
 /** The fans a frame draws: those whose hub's row is drawn, and of those in one gap, the largest first, each whose knot
  *  stands clear of every knot kept before it (its disc and ring apart, `knotRadius`), so that knots never touch. */
-function fansDrawn(layout: LineageLayout, frame: FieldFrame, dpr: number, knot: number): Fan[] {
-  const every = lineSampling(layout, frame, dpr);
+function fansDrawn(layout: LineageLayout, frame: FieldFrame, knot: number): Fan[] {
+  const every = lineSampling(layout, frame);
   const place = placer(frame);
   const apart = 2 * (knot + 1) + 1;
   const kept = new Map<number, number[]>();
@@ -141,11 +153,29 @@ export interface FieldCounts {
   every: number;
   fans: number;
   fansDrawn: number;
+  /** The ticks of the history hue drawn: each continuation on its row, each new version where the rows allow it. */
+  ticks: number;
+}
+
+/** The ticks of the history hue a frame draws (`drawLayer`): each id continued by another on its row whose row is
+ *  drawn, and, where the rows drawn stand `VERSION_PITCH` CSS px apart or more, each new version of an id drawn. */
+export function ticksDrawn(layout: LineageLayout, frame: FieldFrame): number {
+  const every = lineSampling(layout, frame);
+  const drawnRow = (i: number) => (layout.rows[i] ?? -1) >= 0 && (layout.rows[i] ?? 0) % every === 0;
+  let ticks = 0;
+  for (let e = 0; e < layout.edgeGap.length; e++) {
+    const a = layout.edgeIds[2 * e] ?? 0;
+    const b = layout.edgeIds[2 * e + 1] ?? 0;
+    if (!layout.edgeRole[e] && drawnRow(b) && layout.rows[a] === layout.rows[b]) ticks++;
+  }
+  if (rowPitch(layout, frame) >= VERSION_PITCH)
+    for (let d = 0; d < layout.dots.length / 2; d++) if (drawnRow(layout.dotOwners[d] ?? -1)) ticks++;
+  return ticks;
 }
 
 /** The counts of what a frame draws of a layout (`FieldCounts`), with knots of `knot` CSS px (`KNOT` by default). */
-export function fieldCounts(layout: LineageLayout, frame: FieldFrame, dpr: number, knot = KNOT): FieldCounts {
-  const every = lineSampling(layout, frame, dpr);
+export function fieldCounts(layout: LineageLayout, frame: FieldFrame, knot = KNOT): FieldCounts {
+  const every = lineSampling(layout, frame);
   let drawn = 0;
   for (let i = 0; i < layout.shown; i++)
     if ((layout.rows[i] ?? -1) >= 0 && (layout.rows[i] ?? 0) % every === 0) drawn++;
@@ -154,7 +184,8 @@ export function fieldCounts(layout: LineageLayout, frame: FieldFrame, dpr: numbe
     drawn,
     every,
     fans: fansOf(layout).length,
-    fansDrawn: fansDrawn(layout, frame, dpr, knot).length,
+    fansDrawn: fansDrawn(layout, frame, knot).length,
+    ticks: ticksDrawn(layout, frame),
   };
 }
 
@@ -167,9 +198,9 @@ export interface SampledGap {
 }
 
 /** The gaps of a frame whose fans are not all drawn (`fansDrawn`). */
-export function sampledGaps(layout: LineageLayout, frame: FieldFrame, dpr: number, knot = KNOT): SampledGap[] {
+export function sampledGaps(layout: LineageLayout, frame: FieldFrame, knot = KNOT): SampledGap[] {
   const key = (f: Fan) => `${String(f.hub)}|${String(f.gap)}|${String(f.out)}`;
-  const shown = new Set(fansDrawn(layout, frame, dpr, knot).map(key));
+  const shown = new Set(fansDrawn(layout, frame, knot).map(key));
   const byGap = new Map<number, SampledGap>();
   for (const fan of fansOf(layout)) {
     const gap = byGap.get(fan.gap) ?? {
@@ -214,6 +245,7 @@ const css = (rgb: Rgb) => `rgb(${rgb.map((v) => Math.round(v * 255)).join(" ")})
 interface LayerHow {
   strong: ReadonlySet<number>;
   knot: number;
+  ticks: boolean;
 }
 
 /** The x (CSS px) of a release's centre and the half width of a release, in a frame. */
@@ -233,6 +265,56 @@ export function threadEnds(layout: LineageLayout, frame: FieldFrame, release: nu
   return { left: Math.max(left, x(k) - half), right: Math.min(right, x(k) + half) };
 }
 
+/** The curves of a layer: each fan's and each continuation into an id of another row, in the context's ink, opaque,
+ *  one CSS px wide; none in a release gap narrower than `CURVE_ROOM`, and of one gap none whose two ends both stand
+ *  within the row pitch of a curve drawn before it. Returns the continuations on their own rows (boundary x and row y,
+ *  CSS px), whose ticks the layer draws. */
+function drawCurves(
+  context: CanvasRenderingContext2D,
+  layout: LineageLayout,
+  frame: FieldFrame,
+  dpr: number,
+  inks: Inks,
+): [number, number][] {
+  context.strokeStyle = css(inks.context);
+  context.lineWidth = 1;
+  const curve = new Path2D();
+  const ticks: [number, number][] = [];
+  const { n, x } = releaseGrid(layout, frame);
+  const place = placer(frame);
+  const every = lineSampling(layout, frame);
+  const pitch = rowPitch(layout, frame);
+  const drawnRow = (i: number) => (layout.rows[i] ?? -1) >= 0 && (layout.rows[i] ?? 0) % every === 0;
+  const yOf = (i: number) => place(0, rowY(layout, i)).y;
+  // The curves drawn of each gap, by their two ends' y (CSS px): a curve within the pitch of one of them is not drawn.
+  const kept = new Map<number, [number, number][]>();
+  for (let e = 0; e < layout.edgeGap.length; e++) {
+    const a = layout.edgeIds[2 * e] ?? 0;
+    const b = layout.edgeIds[2 * e + 1] ?? 0;
+    const ka = layout.edgeGap[e] ?? 0;
+    const kb = Math.round((layout.edges[e * EDGE_FLOATS + 2] ?? 0) * Math.max(1, n - 1));
+    const ya = yOf(a);
+    const yb = yOf(b);
+    const boundary = (x(ka) + x(kb)) / 2;
+    // A continuation on its row: the history tick on the boundary, in the gap between the two lines.
+    if (!layout.edgeRole[e] && drawnRow(b) && Math.abs(ya - yb) < 1e-6) ticks.push([boundary, yb]);
+    if (Math.abs(ya - yb) < 1e-6 || !drawnRow(a) || !drawnRow(b)) continue;
+    if (Math.abs(x(kb) - x(ka)) < CURVE_ROOM) continue;
+    const ends = kept.get(ka) ?? [];
+    if (ends.some(([p, q]) => near(p, ya, pitch) && near(q, yb, pitch))) continue;
+    ends.push([ya, yb]);
+    kept.set(ka, ends);
+    const x0 = x(ka) * dpr;
+    const x1 = x(kb) * dpr;
+    const y0 = rowTop(ya, dpr) + 0.5;
+    const y1 = rowTop(yb, dpr) + 0.5;
+    curve.moveTo(x0, y0);
+    curve.bezierCurveTo((x0 + x1) / 2, y0, (x0 + x1) / 2, y1, x1, y1);
+  }
+  context.stroke(curve);
+  return ticks;
+}
+
 /** One layer of a field drawn on a 2D context in device px (its transform the identity). */
 function drawLayer(
   context: CanvasRenderingContext2D,
@@ -243,8 +325,8 @@ function drawLayer(
   how: LayerHow,
 ) {
   const { n, place, x, half, left, right } = releaseGrid(layout, frame);
-  const every = lineSampling(layout, frame, dpr);
-  const pitch = (every * (frame.near.bottom - frame.near.top) * dpr) / Math.max(1, layout.widest);
+  const every = lineSampling(layout, frame);
+  const pitch = rowPitch(layout, frame);
   const drawnRow = (i: number) => (layout.rows[i] ?? -1) >= 0 && (layout.rows[i] ?? 0) % every === 0;
   const yOf = (i: number) => place(0, rowY(layout, i)).y;
   // A line stops a CSS pixel short of a boundary inside the field, so that where one id ends and another begins on
@@ -261,30 +343,8 @@ function drawLayer(
   // The lines drawn, in the context's ink.
   context.fillStyle = css(inks.context);
   for (let i = 0; i < layout.shown; i++) if (drawnRow(i) && !how.strong.has(i)) line(i);
-  // The curves: each fan's and each continuation into an id of another row, in the same ink, opaque.
-  context.strokeStyle = css(inks.context);
-  context.lineWidth = 1;
-  const curve = new Path2D();
-  const ticks: [number, number][] = [];
-  for (let e = 0; e < layout.edgeGap.length; e++) {
-    const a = layout.edgeIds[2 * e] ?? 0;
-    const b = layout.edgeIds[2 * e + 1] ?? 0;
-    const ka = layout.edgeGap[e] ?? 0;
-    const kb = Math.round((layout.edges[e * EDGE_FLOATS + 2] ?? 0) * Math.max(1, n - 1));
-    const ya = yOf(a);
-    const yb = yOf(b);
-    const boundary = (x(ka) + x(kb)) / 2;
-    // A continuation on its row: the history tick on the boundary, in the gap between the two lines.
-    if (!layout.edgeRole[e] && drawnRow(b) && Math.abs(ya - yb) < 1e-6) ticks.push([boundary, yb]);
-    if (Math.abs(ya - yb) < 1e-6 || !drawnRow(a) || !drawnRow(b)) continue;
-    const x0 = x(ka) * dpr;
-    const x1 = x(kb) * dpr;
-    const y0 = rowTop(ya, dpr) + 0.5;
-    const y1 = rowTop(yb, dpr) + 0.5;
-    curve.moveTo(x0, y0);
-    curve.bezierCurveTo((x0 + x1) / 2, y0, (x0 + x1) / 2, y1, x1, y1);
-  }
-  context.stroke(curve);
+  // The curves, in the same ink, opaque; the continuations on their rows, for their ticks.
+  const ticks = drawCurves(context, layout, frame, dpr, inks);
   // The strongest threads, over the others: 3 px of ink with 1 px of the ground on each side.
   for (const i of how.strong) {
     const top = rowTop(yOf(i), dpr);
@@ -298,22 +358,24 @@ function drawLayer(
     }
   }
   // The ticks of the history hue: each continuation on its boundary, each new version where the lines are far apart.
-  const tick = Math.max(2, Math.min(TICK, Math.floor(pitch) - 1));
+  if (!how.ticks) ticks.length = 0;
+  const tick = Math.round(Math.max(2, Math.min(TICK, Math.floor(pitch) - 1)) * dpr);
+  const full = Math.round(TICK * dpr);
   const width = Math.max(1, Math.round(dpr));
   context.fillStyle = css(inks.history);
   for (const [bx, by] of ticks)
     context.fillRect(Math.round(bx * dpr - width / 2), rowTop(by, dpr) - Math.floor(tick / 2), width, tick);
-  if (pitch >= VERSION_PITCH)
+  if (how.ticks && pitch >= VERSION_PITCH)
     for (let d = 0; d < layout.dots.length / 2; d++) {
       const owner = layout.dotOwners[d] ?? -1;
       if (!drawnRow(owner)) continue;
       const p = place(layout.dots[2 * d] ?? 0, layout.dots[2 * d + 1] ?? 0);
-      context.fillRect(Math.round(p.x * dpr - width / 2), rowTop(p.y, dpr) - Math.floor(TICK / 2), width, TICK);
+      context.fillRect(Math.round(p.x * dpr - width / 2), rowTop(p.y, dpr) - Math.floor(full / 2), width, full);
     }
   // The knots: one disc of the event hue for each fan drawn, where its curves meet (on the id they leave, at its
   // release; on the id they reach, at its), with a ring of the ground.
   const radius = how.knot * dpr;
-  for (const fan of fansDrawn(layout, frame, dpr, how.knot)) {
+  for (const fan of fansDrawn(layout, frame, how.knot)) {
     const cx = x(fan.out ? fan.gap : fan.gap + 1) * dpr;
     const cy = rowTop(yOf(fan.hub), dpr) + 0.5;
     context.fillStyle = css(inks.paper);
@@ -344,7 +406,29 @@ function runsAt(layout: LineageLayout, i: number): [number, number][] {
   return out;
 }
 
-/** The family of a lifted id drawn over a field in full ink (each id of it, drawn row or not), 1.5 px. */
+/** The rows of a family drawn when it is lifted: the id lifted, and of its relatives each whose row stands at least
+ *  the frame's row pitch from every row kept before it (`rowPitch`), so that relatives on neighbouring rows never pile
+ *  into a bar. */
+export function liftRows(layout: LineageLayout, frame: FieldFrame, id: number): number[] {
+  const first = layout.familyOf[2 * id] ?? id;
+  const last = layout.familyOf[2 * id + 1] ?? id;
+  const pitch = rowPitch(layout, frame);
+  const place = placer(frame);
+  const kept: number[] = [place(0, rowY(layout, id)).y];
+  const out = [id];
+  for (let i = first; i <= last; i++) {
+    if (i === id) continue;
+    const y = place(0, rowY(layout, i)).y;
+    // An id on a kept row itself follows that row's id in time (a row holds one id at a release): it is kept too.
+    if (kept.some((v) => Math.abs(v - y) > 1e-6 && near(v, y, pitch))) continue;
+    kept.push(y);
+    out.push(i);
+  }
+  return out;
+}
+
+/** The family of a lifted id drawn over a field: its relatives (`liftRows`) hairlines of the lines' weight in ink, one
+ *  device row each, and the id lifted the strongest thread (3 px of ink with 1 px of the ground on each side). */
 function drawLift(
   context: CanvasRenderingContext2D,
   layout: LineageLayout,
@@ -354,17 +438,21 @@ function drawLift(
   id: number,
 ) {
   const { place, x, half, left, right } = releaseGrid(layout, frame);
-  const first = layout.familyOf[2 * id] ?? id;
-  const last = layout.familyOf[2 * id + 1] ?? id;
-  context.fillStyle = css(inks.ink);
-  const height = Math.max(1, Math.round(1.5 * dpr));
-  for (let i = first; i <= last; i++) {
-    const y = place(0, rowY(layout, i)).y;
-    const top = rowTop(y, dpr) - Math.floor((height - 1) / 2);
+  for (const i of liftRows(layout, frame, id)) {
+    const top = rowTop(place(0, rowY(layout, i)).y, dpr);
     for (const [a, b] of runsAt(layout, i)) {
       const x0 = Math.round(Math.max(left, x(a) - half) * dpr);
       const x1 = Math.round(Math.min(right, x(b) + half) * dpr);
-      if (x1 > x0) context.fillRect(x0, top, x1 - x0, height);
+      if (x1 <= x0) continue;
+      if (i === id) {
+        context.fillStyle = css(inks.paper);
+        context.fillRect(x0, top - Math.round(2 * dpr), x1 - x0, Math.round(5 * dpr));
+        context.fillStyle = css(inks.ink);
+        context.fillRect(x0, top - Math.round(dpr), x1 - x0, Math.round(3 * dpr));
+      } else {
+        context.fillStyle = css(inks.ink);
+        context.fillRect(x0, top, x1 - x0, 1);
+      }
     }
   }
 }
@@ -392,6 +480,8 @@ export interface FieldOptions {
   reduced: boolean;
   strong?: readonly number[];
   knot?: number;
+  /** Whether the ticks of the history hue are drawn (a figure whose Key names none draws none). */
+  ticks?: boolean;
   painted?: () => void;
   changed?: () => void;
 }
@@ -405,8 +495,8 @@ export type Bands = Picture<FieldPlace>;
 /** The reveal of a field along time, once (a figure without a path draws along time in 900 ms). */
 const REVEAL_MS = 900;
 /** The knot's radius on a field (CSS px), and on a band of Explore's graphs. */
-const KNOT = 2;
-const BAND_KNOT = 1.5;
+export const KNOT = 2;
+export const BAND_KNOT = 1.5;
 
 /** A field: one layer in one frame (an organism's History field). */
 export function createField(canvas: HTMLCanvasElement, layout: LineageLayout, options: FieldOptions): Field {
@@ -489,6 +579,7 @@ function fieldPicture<P>(
         drawLayer(into, layout, frame, dpr, print ? PRINT_INKS : inks, {
           strong: layers.length === 1 ? strong : new Set(),
           knot: options.knot ?? KNOT,
+          ticks: options.ticks ?? true,
         });
     });
     return { width, height, dpr };

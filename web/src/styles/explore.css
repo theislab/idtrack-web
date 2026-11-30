@@ -1286,12 +1286,20 @@
 
 /* The History tab holds at least a screen under its tab list, so that an address that opens on it (the page brought
    to the tab list) never shows the footer while the field is laid out. */
+
+/* The History tab's column: a grid whose items never take the width of what they hold (a canvas drawn at the width
+   before a resize), so that the field measures the column and follows the window. */
 .history-tab {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-5);
   min-height: calc(100svh - var(--masthead-height));
   scroll-margin-top: calc(var(--masthead-height) + var(--space-4));
+}
+
+.history-tab > * {
+  min-width: 0;
 }
 
 .history-tab__views {
@@ -1396,7 +1404,7 @@
 .lineage-field__line {
   fill: none;
   stroke: var(--ink-1);
-  stroke-width: 1.5;
+  stroke-width: var(--thread-3);
   stroke-linejoin: round;
 }
 
@@ -1436,6 +1444,13 @@
   stroke: var(--thread-context);
 }
 
+/* A knot of the family lifted: a disc of the event hue with a ring of the ground, where a fan's curves meet. */
+.lineage-field__knot {
+  fill: var(--hue-event);
+  stroke: var(--paper);
+  stroke-width: 1;
+}
+
 /* A family the field does not draw: a band of its own above the field, on the same releases. */
 .lineage-field__band {
   display: block;
@@ -1472,39 +1487,6 @@
   min-height: 32px;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-}
-
-/* The caption's key: the home's marks. */
-.lineage-field__legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* A gene id's line, as the field draws it. */
-.lineage-field__key-line {
-  width: 16px;
-  height: 0;
-  border-top: 1px solid var(--ink-2);
-}
-
-/* The key's two marks, one per hue the field draws: a tick of the history hue (a new version, or one id continued
-   by another on the boundary of its releases) on a hairline, and a fan's knot, a disc of the event hue ringed by the
-   ground. */
-.lineage-field__key-tick {
-  width: 12px;
-  height: 7px;
-  background:
-    linear-gradient(var(--hue-history), var(--hue-history)) center / 1px 100% no-repeat,
-    linear-gradient(var(--text-muted), var(--text-muted)) center / 100% 1px no-repeat;
-}
-
-.lineage-field__key-knot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--hue-event);
-  box-shadow: 0 0 0 1px var(--bg);
 }
 
 /* The assemblies' names at the field's head, over its lines; each change a dashed hairline through the field. */
@@ -1560,6 +1542,11 @@
   .lineage-field__kin,
   .lineage-field__edge {
     stroke: CanvasText;
+  }
+
+  .lineage-field__knot {
+    fill: CanvasText;
+    stroke: Canvas;
   }
 }
 
@@ -1820,11 +1807,12 @@
   flex-basis: 100%;
 }
 
-/* The Keys' own marks for the figures of an organism's page, drawn as their figures draw them. */
-.key-line,
+/* The Keys' own marks for the figures of an organism's page, drawn as their figures draw them: the lineage fields'
+   (components/explore/fieldKey.tsx) in the renderer's inks, the composition's count a dot on a hairline. */
+.key-field-line,
 .key-hairline {
   fill: none;
-  stroke: var(--ink-1);
+  stroke: var(--thread-context);
   stroke-width: var(--thread-1);
 }
 
@@ -1836,28 +1824,33 @@
   fill: var(--ink-1);
 }
 
-.fig-swatch .key-tick {
+.fig-swatch .key-field-tick {
   stroke: var(--hue-history);
   stroke-width: var(--thread-1);
 }
 
-.key-knot {
+.key-field-ground {
+  fill: var(--paper);
+}
+
+.key-field-knot {
   fill: var(--hue-event);
 }
 
 @media (forced-colors: active) {
-  .key-line,
-  .key-hairline {
+  .key-field-line,
+  .key-hairline,
+  .key-field-tick {
     stroke: CanvasText;
   }
 
   .key-dot,
-  .key-knot {
+  .key-field-knot {
     fill: CanvasText;
   }
 
-  .key-tick {
-    stroke: CanvasText;
+  .key-field-ground {
+    fill: Canvas;
   }
 }
 

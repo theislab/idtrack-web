@@ -40,6 +40,7 @@ import {
 import { groupedInteger } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
 import { href, navigate, useViewName } from "../../lib/router";
+import { fieldKey } from "./fieldKey";
 import { deviceRatio, readInks, reducedMotion, watchTheme, watchVisible, type Inks, type Rgb } from "../figure/canvas";
 import {
   createField,
@@ -283,9 +284,9 @@ function FieldView({
   const frame = useMemo(() => (size ? viewFrame(size.width, size.height, view) : null), [size, view]);
   const organism = description.organism;
   // The gaps whose fans the field does not all draw at this size (field.ts, `sampledGaps`).
-  const sampled = useMemo(() => (frame ? sampledGaps(layout, frame, deviceRatio()) : []), [layout, frame]);
+  const sampled = useMemo(() => (frame ? sampledGaps(layout, frame) : []), [layout, frame]);
   // How many of its rows the field draws at this size (field.ts, `fieldCounts`), said in its More.
-  const counts = useMemo(() => (frame ? fieldCounts(layout, frame, deviceRatio()) : null), [layout, frame]);
+  const counts = useMemo(() => (frame ? fieldCounts(layout, frame) : null), [layout, frame]);
   // An id searched (or named by the address) that the field does not draw: its family, asked of the API, drawn above.
   const absent = useAbsentFamily(organism, found && !found.drawn ? found.name : null);
   const family = absent?.state === "found" ? absent.layout : null;
@@ -455,26 +456,13 @@ function FieldView({
       className="lineage-field"
       claim={
         <>
-          {groupedInteger(layout.shown)} of the {groupedInteger(layout.genes)} gene ids of the{" "}
+          {groupedInteger(counts?.drawn ?? layout.shown)} of the {groupedInteger(layout.genes)} gene ids of the{" "}
           <em>{organismName(organism)}</em> graph
+          {counts && counts.every > 1 ? `, one row in ${groupedInteger(counts.every)}` : ""}
         </>
       }
       request={`GET /api/v1/organisms/${organism}/lineages`}
-      keyExtra={
-        <ul className="fig-legend lineage-field__legend">
-          <li>
-            <span className="lineage-field__key-line" aria-hidden="true" /> a gene id, over the releases at which a
-            version of it is active
-          </li>
-          <li>
-            <span className="lineage-field__key-tick" aria-hidden="true" /> a new version, or on a boundary one id
-            continued by another on its row
-          </li>
-          <li>
-            <span className="lineage-field__key-knot" aria-hidden="true" /> a split or a merge of Ensembl&apos;s mapping
-          </li>
-        </ul>
-      }
+      legend={fieldKey({ ticks: (counts?.ticks ?? 0) > 0 })}
       more={
         <>
           Whole families of ids joined by Ensembl&apos;s edges, those of the showcase&apos;s journeys first, then others
@@ -483,7 +471,7 @@ function FieldView({
           <Mono>{groupedInteger(layout.counts.fans)}</Mono> where Ensembl&apos;s mapping fans out or in). A history edge
           between two rows is a curve in the lines&apos; ink; one that continues an id on its own row is a tick on the
           boundary; a split or a merge has one knot where its curves meet, on the id they leave or reach. A new version
-          is ticked where the rows drawn stand 6 device pixels apart or more.
+          is ticked where the rows drawn stand 6 pixels apart or more.
           {sampled.length
             ? ` A fan is drawn where its id's row is one drawn: ${sampled.map(sampledWords).join("; ")}.`
             : ""}{" "}
@@ -674,7 +662,8 @@ function keepInAddress(name: string, release: number | null) {
 }
 
 /** The family of the id lifted, lit over the field: the rest of the field veiled to a fifth of its ink, the family's
- *  lines in full ink and its edges in the hue of their kind (the picked line itself is drawn over them). */
+ *  lines hairlines of one device pixel in full ink (no two within the row pitch), its edges curves, a knot of the event
+ *  hue where a fan's curves meet (the picked line itself is drawn over them). */
 function FamilyLit({
   layout,
   id,
@@ -695,7 +684,10 @@ function FamilyLit({
         <path key={`e${i}`} d={e.d} className={`lineage-field__edge${e.fan ? " lineage-field__edge--fan" : ""}`} />
       ))}
       {drawn.lines.map((d, i) => (
-        <path key={i} d={d} className="lineage-field__kin" />
+        <path key={i} d={d} className="lineage-field__kin" style={{ strokeWidth: 1 / deviceRatio() }} />
+      ))}
+      {drawn.knots.map((k, i) => (
+        <circle key={`k${i}`} cx={k.x} cy={k.y} r={2} className="lineage-field__knot" />
       ))}
     </g>
   );
@@ -726,7 +718,10 @@ function FamilyBand({
         <path key={`e${i}`} d={e.d} className={`lineage-field__edge${e.fan ? " lineage-field__edge--fan" : ""}`} />
       ))}
       {drawn.lines.map((d, i) => (
-        <path key={i} d={d} className="lineage-field__kin" />
+        <path key={i} d={d} className="lineage-field__kin" style={{ strokeWidth: 1 / deviceRatio() }} />
+      ))}
+      {drawn.knots.map((k, i) => (
+        <circle key={`k${i}`} cx={k.x} cy={k.y} r={2} className="lineage-field__knot" />
       ))}
       <path d={own} className="lineage-field__halo" />
       <path d={own} className="lineage-field__line" />
