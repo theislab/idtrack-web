@@ -18,6 +18,7 @@ import { grownSince, seenBefore } from "../../lib/hero/seen";
 import { holdVisitJourney, visitIndex } from "../../lib/hero/visit";
 import {
   grownParts,
+  placeLift,
   ringLifted,
   ringsSentence,
   visitWords,
@@ -252,9 +253,9 @@ function usePicture<P>({
   box: React.RefObject<HTMLDivElement | null>;
   make: Make<P> | null;
   placeIn: (room: HeroRoom) => P | null;
-  /** The words beside the pointer at `p`, placed in `room` (the room last measured). */
-  lift: (picture: Picture<P>, p: Point, room: HeroRoom) => Lifted | null;
-  setLifted: (lifted: Lifted | null) => void;
+  /** The words beside the pointer at `p`, with `room` (the room last measured), where its card is placed. */
+  lift: (picture: Picture<P>, p: Point, room: HeroRoom) => LiftAt | null;
+  setLifted: (lifted: LiftAt | null) => void;
   /** What the place is made from besides the room: where it changes, the picture is placed again. */
   fresh: unknown;
 }): { drawn: boolean | null; moving: boolean; painted: boolean } {
@@ -406,7 +407,7 @@ function useRings({
   rings: RingsModel | null;
   journey: { result: ConversionResult } | null;
   box: React.RefObject<HTMLDivElement | null>;
-  setLifted: (lifted: Lifted | null) => void;
+  setLifted: (lifted: LiftAt | null) => void;
 }) {
   const { dates } = useReleaseDates();
   const make = useMemo(() => {
@@ -431,7 +432,7 @@ function useRings({
     lift: (picture, p, room) => {
       if (!rings) return null;
       const k = picture.setPointer(p, -1);
-      return k >= 0 ? cardClear(ringLifted(rings, k, p, dates), room) : null;
+      return k >= 0 ? { ...ringLifted(rings, k, p, dates), room } : null;
     },
     setLifted,
     fresh: dates,
@@ -519,7 +520,7 @@ export function HeroField({
   const { dates } = useReleaseDates();
   const grownSaid = grown.length && historyBody ? grownParts(grown, historyBody) : null;
   const box = useRef<HTMLDivElement>(null);
-  const [lifted, setLifted] = useState<Lifted | null>(null);
+  const [lifted, setLifted] = useState<LiftAt | null>(null);
   const { drawn, moving, painted } = useRings({ rings, journey, box, setLifted });
   const status = statusOf(note, state, plan, late, organism);
   const ids = { claim: `${organism}-rings-claim`, counts: `${organism}-rings-counts` };
@@ -576,37 +577,36 @@ export function HeroField({
   );
 }
 
-/** The card's size as its words make it (CSS px): about 8 px a character of the title, 7.2 of the line, two lines. */
-function cardSize(lifted: Pick<Lifted, "title" | "line">): { width: number; height: number } {
-  return { width: Math.max(lifted.title.length * 8, lifted.line.length * 7.2) + 26, height: 52 };
-}
+/** The words beside the pointer, with the room of the hero they were lifted in (to place their card). */
+type LiftAt = Lifted & { room: HeroRoom };
 
-/** The words beside the pointer placed clear of the hero's words: their card's top left, 16 px beside the point (to
- *  its right, else its left), above it, else below it; the first of these that covers no block of the words and stays
- *  inside the field. Where none does, beside the point to its right, above it. */
-function cardClear(lifted: Lifted, room: HeroRoom): Lifted {
-  const { width, height } = cardSize(lifted);
-  const blocks = room.blocks ?? (room.words ? [room.words] : []);
-  const tries = [
-    { x: lifted.x + 16, y: lifted.y - height - 8 },
-    { x: lifted.x - 16 - width, y: lifted.y - height - 8 },
-    { x: lifted.x + 16, y: lifted.y + 16 },
-    { x: lifted.x - 16 - width, y: lifted.y + 16 },
-  ];
-  const clear = (t: { x: number; y: number }) =>
-    t.x >= 0 &&
-    t.y >= 0 &&
-    t.x + width <= room.width &&
-    t.y + height <= room.captionTop &&
-    blocks.every((b) => t.x >= b.right || t.x + width <= b.left || t.y >= b.bottom || t.y + height <= b.top);
-  const at = tries.find(clear) ?? tries[0] ?? { x: lifted.x, y: lifted.y };
-  return { ...lifted, ...at };
-}
+/** How far inside the window's edges the card of words stays (CSS px). */
+const LIFT_INSET = 8;
 
-/** The words beside the pointer, on an opaque card, at the place `cardClear` found for it. */
-function LiftCard({ lifted }: { lifted: Lifted }) {
+/** The words beside the pointer, on an opaque card. The card is laid out at the field's corner, measured, and placed by
+ *  `placeLift` from its own box before it is painted: inside the field and the window, clear of the hero's words. */
+function LiftCard({ lifted }: { lifted: LiftAt }) {
+  const card = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = card.current;
+    const field = element?.parentElement;
+    if (!element || !field) return;
+    const origin = field.getBoundingClientRect();
+    const { room } = lifted;
+    const bounds = {
+      left: Math.max(0, LIFT_INSET - origin.left),
+      top: 0,
+      right: Math.min(room.width, window.innerWidth - LIFT_INSET - origin.left),
+      bottom: room.captionTop,
+    };
+    const blocks = room.blocks ?? (room.words ? [room.words] : []);
+    const at = placeLift(lifted, { width: element.offsetWidth, height: element.offsetHeight }, bounds, blocks);
+    element.style.left = `${String(at.x)}px`;
+    element.style.top = `${String(at.y)}px`;
+    element.style.visibility = "";
+  }, [lifted]);
   return (
-    <div className="hero2__lift" style={{ left: lifted.x, top: lifted.y }}>
+    <div ref={card} className="hero2__lift" style={{ left: 0, top: 0, visibility: "hidden" }}>
       <span className="hero2__lift-id mono">{lifted.title}</span>
       <span className="hero2__lift-line">{lifted.line}</span>
     </div>
@@ -614,7 +614,7 @@ function LiftCard({ lifted }: { lifted: Lifted }) {
 }
 
 /** The journey this drawing of the home follows, in the caption: the id asked for and its kind, beside a short line of
- *  its thread (on a visit after the graph has grown, the id alone, beside what is new; on a phone none). Said whole for a
+ *  its thread (on a visit after the graph has grown and on a phone, the id alone). Said whole for a
  *  screen reader (with its answer and its steps) in the figure's description, so hidden here from assistive
  *  technology. */
 function VisitEntry({ words, short }: { words: VisitWords; short: boolean }) {
@@ -630,9 +630,10 @@ function VisitEntry({ words, short }: { words: VisitWords; short: boolean }) {
 }
 
 /** What the picture draws and where it comes from, in one quiet line: its claim (the figure's name; on a phone without
- *  the organism, which the masthead's chip names), its key (on a phone the ids' unit once, the fans' own), the journey
- *  of this visit (and, once after the graph has grown, what is new; on a phone neither), and the request it is drawn
- *  from (on a phone its path). The key's words
+ *  the organism, which the masthead's chip names), its key (every mark drawn with its unit, the fans' their own), the journey
+ *  of this visit (on a phone its id alone; once after the graph has grown, what is new, not on a phone), and the
+ *  request it is drawn from (on a phone its path; on a small phone none, so that the key keeps every mark drawn). The
+ *  key's words
  *  are hidden from assistive technology: the sentence for screen readers says them, with every count. */
 function Caption({
   description,
@@ -664,8 +665,7 @@ function Caption({
         <span className="hero2__key-tick hero2__key-tick--out" /> {unit} new
       </span>
       <span className="hero2__key" aria-hidden="true">
-        <span className="hero2__key-tick" />
-        <span className="hero2__desk">{unit}</span> retired
+        <span className="hero2__key-tick" /> {unit} retired
       </span>
       <span className="hero2__key" aria-hidden="true">
         <span className="hero2__key-tick hero2__key-tick--event" /> {groupedInteger(rings.fanUnit)}{" "}

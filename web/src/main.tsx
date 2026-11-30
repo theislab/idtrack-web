@@ -6,7 +6,7 @@ import "@fontsource-variable/jetbrains-mono/wght.css";
 import { startTransition, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { firstPageReady } from "./lib/pageParts";
+import { firstPageReady, installLinkPreload } from "./lib/pageParts";
 import { RootBoundary } from "./components/RootBoundary";
 import { installChunkWatch } from "./lib/chunks";
 import "./styles/tokens.css";
@@ -24,6 +24,7 @@ import "./styles/answer-head.css";
 import "./styles/figure.css";
 
 installChunkWatch();
+installLinkPreload();
 
 // The fit of identifiers to the text's x-height applies once JetBrains Mono is there (app.css, "Faces"): at once when
 // it is already loaded, else when it arrives (a face that never arrives leaves the fallback at its fitted width).

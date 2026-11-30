@@ -32,7 +32,7 @@ import {
 import { failureWords } from "../src/lib/hero/failure";
 import { journeyReleases } from "../src/lib/hero/journey";
 import { planOf } from "../src/lib/useRequest";
-import { grownParts, journeyKind, ringLifted, visitWords } from "../src/lib/hero/words";
+import { grownParts, journeyKind, placeLift, ringLifted, visitWords } from "../src/lib/hero/words";
 import { journeyStepsText } from "../src/lib/path/steps";
 import { conversions } from "./fixtures";
 
@@ -108,6 +108,30 @@ describe("the rings", () => {
     expect(ringLifted(rings, 2, { x: 0, y: 0 }).line).toMatch(/· 1 split or merge$/);
     expect(ringLifted(rings, 1, { x: 0, y: 0 }).line).toMatch(/· 4 splits or merges$/);
     expect(ringLifted(rings, 1, { x: 0, y: 0 }).title).toBe("Release 11 · Sscrofa11.1");
+  });
+
+  it("place the card beside the pointer from its own size, inside the field and the window, clear of the words", () => {
+    const bounds = { left: 0, top: 0, right: 1366, bottom: 700 };
+    const size = { width: 600, height: 52 };
+    // Room to the right and above: there, 16 px beside the point.
+    expect(placeLift({ x: 300, y: 400 }, size, bounds, [])).toEqual({ x: 316, y: 340 });
+    // Near the right edge: to the point's left, never past the edge.
+    expect(placeLift({ x: 1200, y: 400 }, size, bounds, [])).toEqual({ x: 584, y: 340 });
+    // No side clear: moved inside the bounds, the place that covers least of the words.
+    const words = [{ left: 0, top: 0, right: 700, bottom: 300 }];
+    for (const p of [
+      { x: 690, y: 100 },
+      { x: 1360, y: 690 },
+      { x: 20, y: 20 },
+    ]) {
+      const at = placeLift(p, { width: 900, height: 52 }, bounds, words);
+      expect(at.x).toBeGreaterThanOrEqual(0);
+      expect(at.x + 900).toBeLessThanOrEqual(1366);
+      expect(at.y).toBeGreaterThanOrEqual(0);
+      expect(at.y + 52).toBeLessThanOrEqual(700);
+    }
+    // A card that fits below the words is put there rather than over them.
+    expect(placeLift({ x: 690, y: 290 }, { width: 900, height: 52 }, bounds, words).y).toBeGreaterThanOrEqual(300);
   });
 
   it("draw the fans at the ticks' pitch in a unit of their own: the smallest round one whose spokes make a turn", () => {

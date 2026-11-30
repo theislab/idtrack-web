@@ -10,7 +10,10 @@
 // the old page, in its 120 ms (app.css). A press, Back and Forward are one transition alike: one listener of the
 // browser's history changes the page inside it, so the old page is the one pictured. Before a page turns, the cards
 // that pointing opened close and the identifier lit goes out (a page that arrives has nothing pointed at). Without the
-// API, under reduced motion, or in a hidden tab, the page changes at once, and nothing depends on the transition.
+// API, under reduced motion, or in a hidden tab, the page changes at once, and nothing depends on the transition. A
+// transition pictures the page it leads to, never the page's stand-in while its code is on its way: it starts once the
+// destination's code is in hand (asked for when a link to it is pointed at or focused, lib/pageParts.ts), after a
+// short wait at most; where the code takes longer, the page changes at once, without a transition.
 import { useCallback, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { reducedMotion } from "./motion";
@@ -70,14 +73,56 @@ function turning(): void {
   window.dispatchEvent(new Event(PAGE_TURN));
 }
 
-/** Run a change of page as a view transition where it can be one; at once otherwise. While it runs the root is
- *  marked (`page-turning`), so the page's own crossfade (app.css) is told from the theme's (masthead.css). */
-function asTransition(update: () => void): void {
+/** How long a page turn waits for its destination's code before it gives up its transition (ms). */
+export const CODE_WAIT_MS = 300;
+
+/** The code an address's page needs and does not hold yet, as a promise that settles when it has arrived (or failed);
+ *  null where it is in hand. Set once by the pages' parts (lib/pageParts.ts), which know the routes' code. */
+let pageCode: (path: string, search: string) => Promise<void> | null = () => null;
+
+export function setPageCode(code: (path: string, search: string) => Promise<void> | null): void {
+  pageCode = code;
+}
+
+/** The page turn asked for last: a turn that waits for code gives way to a later one. */
+let turnAsked = 0;
+
+function canTransition(): boolean {
   const view = document as Transitioning;
-  if (typeof view.startViewTransition !== "function" || reducedMotion() || document.visibilityState !== "visible") {
+  return typeof view.startViewTransition === "function" && !reducedMotion() && document.visibilityState === "visible";
+}
+
+/** Run a change of page as a view transition where it can be one; at once otherwise. While it runs the root is
+ *  marked (`page-turning`), so the page's own crossfade (app.css) is told from the theme's (masthead.css). Where the
+ *  destination's code (`to`) is not in hand, the transition waits for it at most `CODE_WAIT_MS`, so that the page it
+ *  pictures is the page itself; after that the page changes at once. */
+function asTransition(update: () => void, to?: URL): void {
+  const asked = ++turnAsked;
+  if (!canTransition()) {
     update();
     return;
   }
+  const waiting = to ? pageCode(to.pathname, to.search) : null;
+  if (!waiting) {
+    transitionNow(update);
+    return;
+  }
+  let timer = 0;
+  const late = new Promise<boolean>((resolve) => {
+    timer = window.setTimeout(() => {
+      resolve(false);
+    }, CODE_WAIT_MS);
+  });
+  void Promise.race([waiting.then(() => true), late]).then((arrived) => {
+    window.clearTimeout(timer);
+    if (asked !== turnAsked) return;
+    if (arrived && canTransition()) transitionNow(update);
+    else update();
+  });
+}
+
+function transitionNow(update: () => void): void {
+  const view = document as Transitioning & { startViewTransition: NonNullable<Transitioning["startViewTransition"]> };
   const root = document.documentElement;
   root.classList.add("page-turning");
   const transition = view.startViewTransition(() => {
@@ -117,8 +162,11 @@ function onHistory(): void {
   pathBefore = now;
   inApp = true;
   turning();
-  if (otherPage) asTransition(tell);
-  else tell();
+  if (otherPage) asTransition(tell, new URL(window.location.href));
+  else {
+    turnAsked++;
+    tell();
+  }
 }
 
 function subscribe(callback: () => void): () => void {
@@ -166,8 +214,11 @@ export function navigate(to: string, options: { replace?: boolean; transition?: 
   // A view kept in its place (a tab, an act: `replace`) keeps what is pointed at; any other address is a page that
   // arrives.
   if (!options.replace) turning();
-  if (after.pathname !== before || options.transition) asTransition(go);
-  else go();
+  if (after.pathname !== before || options.transition) asTransition(go, after);
+  else {
+    turnAsked++;
+    go();
+  }
 }
 
 /** An address from a path and parameters; empty values are left out. */

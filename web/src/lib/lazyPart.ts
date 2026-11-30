@@ -26,7 +26,7 @@ export function retryFailedParts(): void {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- React's lazy and ComponentProps bound a component by JSXElementConstructor<any> and refuse a narrower bound; a part takes whatever props its component takes
 export function lazyPart<C extends JSXElementConstructor<any>>(
   load: () => Promise<{ default: C }>,
-): FunctionComponent<ComponentProps<C>> & { preload: () => Promise<void> } {
+): FunctionComponent<ComponentProps<C>> & { preload: () => Promise<void>; ready: () => boolean } {
   const renew = () => {
     current = lazy(attempt);
   };
@@ -64,5 +64,7 @@ export function lazyPart<C extends JSXElementConstructor<any>>(
       },
       () => undefined,
     );
+  /** Whether the part's code is in hand, so that a part drawn now is drawn at once. */
+  Part.ready = () => loaded !== null;
   return Part;
 }

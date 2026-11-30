@@ -149,7 +149,10 @@
   box-shadow: var(--elev-2);
   font-size: var(--text-sm);
   color: var(--ink-2);
-  white-space: nowrap;
+
+  /* As wide as its words, never wider than the window: placed inside it from this measured box (HeroField.tsx). */
+  width: max-content;
+  max-width: calc(100vw - 16px);
   pointer-events: none;
   animation: hero2-lift var(--dur-2) var(--ease-out);
 }
@@ -443,10 +446,11 @@
     gap: 2px var(--space-3);
   }
 
-  /* On a phone the caption says its claim without the organism (the masthead's chip names it), its key with the unit
-     once, and its request; the journey and what is new are in the sentence for screen readers. */
+  /* On a phone the caption says its claim without the organism (the masthead's chip names it), its whole key (every
+     mark drawn, with its unit), the journey's id beside its line, and its request; the journey's kind and what is new
+     are in the sentence for screen readers. */
   .hero2__desk,
-  .hero2__visit,
+  .hero2__visit-kind,
   .hero2__grown {
     display: none;
   }
@@ -482,10 +486,9 @@
     bottom: var(--space-2);
   }
 
-  /* Only the claim: the key, the journey and what is new are in the sentence for screen readers. */
-  .hero2__key,
-  .hero2__visit,
-  .hero2__grown {
+  /* The claim and the whole key, with the journey's id: the request gives way (it is in the sentence for screen
+     readers), never a mark's name. */
+  .hero2__source {
     display: none;
   }
 }

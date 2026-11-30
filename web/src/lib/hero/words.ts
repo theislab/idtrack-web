@@ -42,6 +42,59 @@ export function grownParts(grown: readonly number[], history: HistoryResponse): 
   };
 }
 
+/** A box in CSS pixels of a picture. */
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Where the card of words beside the pointer stands (its top left), from its own measured size: 16 px beside the
+ *  point (to its right, else its left), above it, else below it; the first of these that lies inside `bounds` (the
+ *  field within the window, above the caption) and covers no block of the hero's words. Where none does, each is
+ *  moved inside `bounds` and the one that covers least of the words is taken, so the card never runs past the field's
+ *  or the window's edge. */
+export function placeLift(
+  p: Point,
+  size: { width: number; height: number },
+  bounds: Box,
+  blocks: readonly Box[],
+): Point {
+  const { width, height } = size;
+  const tries = [
+    { x: p.x + 16, y: p.y - height - 8 },
+    { x: p.x - 16 - width, y: p.y - height - 8 },
+    { x: p.x + 16, y: p.y + 16 },
+    { x: p.x - 16 - width, y: p.y + 16 },
+  ];
+  const inside = (t: Point) =>
+    t.x >= bounds.left && t.y >= bounds.top && t.x + width <= bounds.right && t.y + height <= bounds.bottom;
+  const covered = (t: Point) =>
+    blocks.reduce((sum, b) => {
+      const w = Math.min(t.x + width, b.right) - Math.max(t.x, b.left);
+      const h = Math.min(t.y + height, b.bottom) - Math.max(t.y, b.top);
+      return sum + (w > 0 && h > 0 ? w * h : 0);
+    }, 0);
+  const clear = tries.find((t) => inside(t) && covered(t) === 0);
+  if (clear) return clear;
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
+  const moved = tries.map((t) => ({
+    x: clamp(t.x, bounds.left, bounds.right - width),
+    y: clamp(t.y, bounds.top, bounds.bottom - height),
+  }));
+  let best = moved[0] ?? p;
+  let least = covered(best);
+  for (const t of moved.slice(1)) {
+    const c = covered(t);
+    if (c < least) {
+      best = t;
+      least = c;
+    }
+  }
+  return best;
+}
+
 /** The words beside a ring under the pointer: its release, the month Ensembl published it (where `dates` has it), its
  *  assembly and what the history counts there. */
 export function ringLifted(rings: RingsModel, k: number, p: Point, dates: ReleaseDates = NO_DATES): Lifted {

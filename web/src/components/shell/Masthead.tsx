@@ -14,7 +14,6 @@ import { whenIdle } from "../../lib/idle";
 import { lazyPart } from "../../lib/lazyPart";
 import { PEN_PACE, WET_PX } from "../../lib/motion";
 import { useWaiting } from "../../lib/pending";
-import { preloadRoute } from "../../lib/pageParts";
 import { chipName, commonName, organismName } from "../../lib/organismNames";
 import { useOrganisms } from "../../lib/organisms";
 import { useRecentConversions } from "../../lib/recent";
@@ -143,13 +142,6 @@ function OrganismChip() {
       )}
     </Menu>
   );
-}
-
-/** A page's code is asked for when a link to it is pointed at or focused, so that its press draws it at once. */
-function preloadPointed(event: Event): void {
-  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
-  const to = link?.getAttribute("href");
-  if (to?.startsWith("/")) void preloadRoute(new URL(to, window.location.href).pathname);
 }
 
 /** Where the masthead scrolls with the page (a phone, a short window), it slides back in when the reader scrolls the
@@ -303,18 +295,6 @@ export function Masthead() {
   const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
   const away = useHeadroom();
-  // A page's code is asked for when its link is pointed at or focused.
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const element = nav.current;
-    if (!element) return;
-    element.addEventListener("pointerover", preloadPointed);
-    element.addEventListener("focusin", preloadPointed);
-    return () => {
-      element.removeEventListener("pointerover", preloadPointed);
-      element.removeEventListener("focusin", preloadPointed);
-    };
-  }, []);
   useRecentConversions(current?.organism ?? null);
   const openPalette = useCallback(() => {
     setPalette(true);
@@ -352,7 +332,7 @@ export function Masthead() {
             IDTrack
           </span>
         </Link>
-        <nav className="mast__nav" aria-label="Main" ref={nav}>
+        <nav className="mast__nav" aria-label="Main">
           {links}
         </nav>
         <div className="mast__tools">

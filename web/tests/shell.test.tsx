@@ -17,7 +17,7 @@ import { ErrorPanel } from "../src/components/ErrorPanel";
 import { Link } from "../src/components/ui";
 import { MARK_EDGES, MARK_NODES, MARK_STROKE } from "../src/components/logoPaths";
 import { light, litProps, useLit } from "../src/lib/lit";
-import { navigate, PAGE_TURN, useLocation } from "../src/lib/router";
+import { CODE_WAIT_MS, navigate, PAGE_TURN, setPageCode, useLocation } from "../src/lib/router";
 import { NO_VOCABULARY } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { useWidth } from "../src/components/figure/useWidth";
@@ -927,6 +927,53 @@ describe("a change of page", () => {
     expect(log).toContain("pictured:/organisms");
     expect(log.filter((l) => /^[abc]:\/method$/.test(l)).sort()).toEqual(["a:/method", "b:/method", "c:/method"]);
     listen.mockRestore();
+  });
+
+  it("pictures the page it leads to, never its stand-in: it waits briefly for the page's code, else turns at once", async () => {
+    window.history.replaceState(null, "", "/");
+    const log: string[] = [];
+    const browser = transitions(log);
+    render(<Shown log={log} name="a" />);
+    // The code arrives within the wait: the transition starts once it is in hand, and pictures the page.
+    let arrive: () => void = () => undefined;
+    setPageCode((path) =>
+      path === "/method"
+        ? new Promise<void>((resolve) => {
+            arrive = resolve;
+          })
+        : null,
+    );
+    act(() => {
+      navigate("/method");
+    });
+    expect(log.filter((l) => l.startsWith("start"))).toEqual([]);
+    expect(window.location.pathname).toBe("/");
+    await act(async () => {
+      arrive();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(log.filter((l) => l.startsWith("start"))).toEqual(["start:/"]);
+    browser.run();
+    expect(window.location.pathname).toBe("/method");
+    // The code takes longer than the wait: the page changes at once, with no transition.
+    log.length = 0;
+    vi.useFakeTimers();
+    try {
+      setPageCode((path) => (path === "/organisms" ? new Promise<void>(() => undefined) : null));
+      act(() => {
+        navigate("/organisms");
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(CODE_WAIT_MS + 1);
+      });
+      expect(log.filter((l) => l.startsWith("start"))).toEqual([]);
+      expect(window.location.pathname).toBe("/organisms");
+      expect(log).toContain("a:/organisms");
+    } finally {
+      vi.useRealTimers();
+      setPageCode(() => null);
+    }
   });
 
   it("closes the cards and puts out the identifier lit before the old page is pictured", () => {

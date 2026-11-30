@@ -712,31 +712,43 @@ test("the key counts the fans in their own unit, and a scale of years stands on 
   }
 });
 
-test("the pointer's card stands clear of the hero's words where the disc stands low beside them", async ({
-  page,
-}, info) => {
-  test.skip(isPhone(info), "a phone has no pointer");
-  await page.setViewportSize({ width: 900, height: 700 });
-  await page.goto(`/?organism=${data.organism}`);
-  await drawn(page);
-  const field = await page.locator(".hero2__field").boundingBox();
-  if (!field) throw new Error("no field");
-  const words = await page
-    .locator(".hero2__title, .hero2__lede, .hero2__actions a")
-    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
-  const lift = page.locator(".hero2__lift");
-  let seen = 0;
-  // Across the right half of the picture, where the disc stands: wherever a ring answers, its card covers no word.
-  for (let x = field.x + field.width * 0.55; x < field.x + field.width; x += 40)
-    for (let y = field.y + field.height * 0.3; y < field.y + field.height * 0.9; y += 40) {
-      await page.mouse.move(x, y);
-      if (!(await lift.isVisible())) continue;
-      seen++;
-      const card = await lift.evaluate((e) => e.getBoundingClientRect().toJSON() as DOMRect);
-      for (const w of words) {
-        const apart = card.right <= w.left || w.right <= card.left || card.bottom <= w.top || w.bottom <= card.top;
-        expect(apart, `the card at ${String(x)}, ${String(y)} over a word`).toBe(true);
+for (const [width, height] of [
+  [1440, 900],
+  [1366, 768],
+  [900, 700],
+] as const)
+  test(`the pointer's card stands inside the window and clear of the hero's words at ${String(width)}×${String(height)}`, async ({
+    page,
+  }, info) => {
+    test.skip(isPhone(info), "a phone has no pointer");
+    await page.setViewportSize({ width, height });
+    await page.goto(`/?organism=${data.organism}`);
+    await drawn(page);
+    const field = await page.locator(".hero2__field").boundingBox();
+    if (!field) throw new Error("no field");
+    const words = await page
+      .locator(".hero2__title, .hero2__lede, .hero2__actions a")
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+    const lift = page.locator(".hero2__lift");
+    let seen = 0;
+    // Across the right half of the picture, where the disc stands: wherever a ring answers, its card lies inside the
+    // window and covers no word.
+    for (let x = field.x + field.width * 0.55; x < Math.min(width, field.x + field.width); x += 40)
+      for (let y = field.y + field.height * 0.3; y < field.y + field.height * 0.9; y += 40) {
+        await page.mouse.move(x, y);
+        if (!(await lift.isVisible())) continue;
+        seen++;
+        const card = await lift.evaluate((e) => e.getBoundingClientRect().toJSON() as DOMRect);
+        expect(card.left, `the card at ${String(x)}, ${String(y)} past the window's left edge`).toBeGreaterThanOrEqual(
+          0,
+        );
+        expect(card.right, `the card at ${String(x)}, ${String(y)} past the window's right edge`).toBeLessThanOrEqual(
+          width,
+        );
+        for (const w of words) {
+          const apart = card.right <= w.left || w.right <= card.left || card.bottom <= w.top || w.bottom <= card.top;
+          expect(apart, `the card at ${String(x)}, ${String(y)} over a word`).toBe(true);
+        }
       }
-    }
-  expect(seen).toBeGreaterThan(0);
-});
+    expect(seen).toBeGreaterThan(0);
+  });
