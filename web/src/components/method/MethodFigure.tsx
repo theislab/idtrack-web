@@ -38,6 +38,7 @@ import { useOrganisms } from "../../lib/organisms";
 import { navigate, useLocation } from "../../lib/router";
 import { useShowcase } from "../../lib/showcase";
 import { useVocabulary } from "../../lib/vocabularyContext";
+import { EvidenceGlyph } from "../Evidence";
 import { Plate } from "../figure/Plate";
 import { ReplayControls } from "../figure/Replay";
 import { assemblyBands } from "../figure/releases";
@@ -421,10 +422,7 @@ function ActCautions({ result, query }: { result: ConversionResult; query: CaseQ
     <p className="act__cautions">
       {cautions.map((c) => (
         <span key={c.code} className="act__caution">
-          <span className="act__caution-mark" aria-hidden="true">
-            ▲
-          </span>{" "}
-          <Prose text={c.line} />
+          <EvidenceGlyph tone="caution" /> <Prose text={c.line} />
           {" · "}
         </span>
       ))}

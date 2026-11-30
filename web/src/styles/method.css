@@ -180,11 +180,6 @@
   color: var(--ink-2);
 }
 
-.act__caution-mark {
-  color: var(--state-warn);
-  font-size: var(--text-2xs);
-}
-
 .act__rows {
   display: grid;
   margin-top: var(--space-6);

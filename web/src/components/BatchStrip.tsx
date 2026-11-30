@@ -5,6 +5,7 @@
 // Pointing at a cell names its identifier, status and answer in a note (a hint: a press does nothing more; a row is
 // opened from the table; a touch shows the note). One tab stop: the arrow keys move along the cells, Escape hides the
 // note. The row under the pointer in the table lights its cell (lib/lit.ts). The cells are uncovered from left to right once, as the answer arrives.
+import { EvidenceGlyph } from "./Evidence";
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import {
   answerWords,
@@ -311,8 +312,7 @@ function CellNote({ row, symbolOf }: { row: BatchRow; symbolOf: (gene: string) =
       </span>
       {cautions.map((m) => (
         <span key={m.label} className="strip__note-caution">
-          <span aria-hidden="true">▲ </span>
-          {m.label}
+          <EvidenceGlyph tone="caution" /> {m.label}
         </span>
       ))}
     </>

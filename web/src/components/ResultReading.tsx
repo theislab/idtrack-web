@@ -793,7 +793,6 @@ function PlacesFigure({ rows, names }: { rows: PlaceRow[]; names: AssemblyNames 
                   const lx = Math.min(a, x1 - textWidth(label, 10));
                   return (
                     <g key={`${sp.start}|${sp.end}|${sp.strand}`} className="places-fig__span">
-                      <title>{`${label}: ${groupedInteger(sp.start)}–${groupedInteger(sp.end)} (${sp.strand > 0 ? "+" : sp.strand < 0 ? "−" : String(sp.strand)} strand)`}</title>
                       <text className="fig-text places-fig__versions" x={Math.max(x0, lx)} y={by - 6}>
                         {label}
                       </text>
