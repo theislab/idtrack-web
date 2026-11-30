@@ -388,8 +388,7 @@ code {
   color: var(--ink-2);
 }
 
-/* A field's explanation: an (i) beside its label (`InfoMark`, an inline drawing), its card on pointing, focus or a
-   press (DIRECTION.md, rule 5). The mark is drawn small; its target is 24 px square. */
+/* A field's explanation: an (i) beside its label (`InfoMark`, an inline drawing), its note a hint. The mark is drawn small; its target is 24 px square. */
 .hint__trigger {
   display: inline-grid;
   place-items: center;

@@ -1,6 +1,5 @@
-// A term of a Method figure: its code as IDTrack writes it (monospaced data) with its meaning in a hover card, opened by
-// pointing, by the keyboard's focus or by a press (DIRECTION.md, rule 5): the figure reads without its definitions,
-// and each is one gesture away. The card says the first sentence of the meaning read for a person; every meaning in
+// A term of a Method figure: its code as IDTrack writes it (monospaced data) with its meaning in a hint: the figure
+// reads without its definitions, and each is one gesture away. The note says the first sentence of the meaning read for a person; every meaning in
 // IDTrack's full words stays in the stage's terms (one press away).
 import type { ReactNode } from "react";
 import { firstSentence, readerText } from "../../lib/method/readerText";

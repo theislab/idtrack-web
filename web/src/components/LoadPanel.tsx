@@ -1,8 +1,8 @@
 // The panel "Server load" (its code fetched once the page is idle): at first view the state in a sentence, then CPU and
 // memory, each one reading (its exact value and its other figures in the reading's tip) and a chart of the span its
 // samples cover under a one-line caption that names that span; every definition in "How it is measured"; every
-// process, the requests and their latency, and the answer as sent, each an expandable row. A drawer (DIRECTION.md, "Load panel"): from the right on a wide
-// screen, from the bottom on a phone; focus moves to its title, Escape (after a shown value's tip), its close button or
+// process, the requests and their latency, and the answer as sent, each a part standing flat under its heading. A
+// drawer: from the right on a wide screen, from the bottom on a phone; focus moves to its title, Escape (after a shown value's tip), its close button or
 // a press beside it closes it, and focus returns to the monitor.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { StatusResponse } from "../api/types";
@@ -754,7 +754,7 @@ export default function LoadPanel({
         </a>
       }
       onEscape={() => {
-        // Escape hides an exact value's tip shown by pointing, focus or a press first (WCAG 1.4.13); the next closes.
+        // Escape hides an exact value's tip first (WCAG 1.4.13); the next closes.
         const shown = drawer.current?.querySelector<HTMLElement>(
           ".exact-wrap:hover > .exact:not(.exact--dismissed), .exact:focus-visible:not(.exact--dismissed)",
         );

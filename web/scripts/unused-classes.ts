@@ -2,9 +2,11 @@
 // replaced or removed (no stale code, README "Code"). Every class selector of src/**/*.css is looked for in the code
 // (src/**/*.ts, *.tsx and index.html) as a whole word; a class the code builds from a variable is named by the
 // template it is built in (`load-dot--${state}` names every class that begins with `load-dot--`), so no list of
-// exceptions is kept.
+// exceptions is kept. A custom property (`--name:`) that a stylesheet defines and no `var(--name` of a stylesheet and
+// no code reads is stale the same way.
 //
-//   node scripts/unused-classes.ts    the classes styled and never named, by file and line; exit 1 when any
+//   node scripts/unused-classes.ts    the classes styled and the properties defined that nothing names, by file and
+//                                     line; exit 1 when any
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -111,9 +113,38 @@ export function unusedClasses(): { file: string; line: number; name: string }[] 
   return out;
 }
 
+/** The custom properties a stylesheet defines that no stylesheet reads (`var(--name`) and no code names. */
+export function unusedProperties(): { file: string; line: number; name: string }[] {
+  const plain = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
+  const sheets = files(src, (n) => n.endsWith(".css"))
+    .sort()
+    .map((file) => ({ file, text: plain(readFileSync(file, "utf8")) }));
+  const code = [
+    ...files(src, (n) => /\.(ts|tsx)$/.test(n)).map((f) => readFileSync(f, "utf8")),
+    readFileSync(join(root, "index.html"), "utf8"),
+  ].join("\n");
+  const read = new Set([
+    ...sheets.flatMap(({ text }) => [...text.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1] ?? "")),
+    ...(code.match(/--[A-Za-z][\w-]*/g) ?? []),
+  ]);
+  const out: { file: string; line: number; name: string }[] = [];
+  const seen = new Set<string>();
+  for (const { file, text } of sheets)
+    for (const m of text.matchAll(/(?<![\w-])(--[\w-]+)\s*:/g)) {
+      const name = m[1] ?? "";
+      if (read.has(name) || seen.has(name)) continue;
+      seen.add(name);
+      out.push({ file: relative(root, file), line: text.slice(0, m.index).split("\n").length, name });
+    }
+  return out;
+}
+
 if (import.meta.main) {
   const unused = unusedClasses();
   for (const u of unused) console.log(`${u.file}:${u.line}: .${u.name} is styled but never named in src`);
   console.log(unused.length ? `${unused.length} classes styled and never named` : "every class styled is named");
-  process.exit(unused.length ? 1 : 0);
+  const properties = unusedProperties();
+  for (const u of properties) console.log(`${u.file}:${u.line}: ${u.name} is defined but never read`);
+  console.log(properties.length ? `${properties.length} properties defined and never read` : "every property defined is read");
+  process.exit(unused.length || properties.length ? 1 : 0);
 }

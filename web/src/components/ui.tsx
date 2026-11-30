@@ -78,8 +78,7 @@ interface FieldProps {
   className?: string;
 }
 
-/** A labelled control. Its explanation is a hover card on an (i) beside the label (on pointing, focus or a press;
- *  DIRECTION.md, rule 5), and the control's description, so a screen reader reads it with the control; an error is
+/** A labelled control. Its explanation is a hint on an (i) beside the label, and the control's description, so a screen reader reads it with the control; an error is
  *  said under the control, always shown. */
 export function Field({ label, hint, error, children, className = "" }: FieldProps) {
   const id = useId();

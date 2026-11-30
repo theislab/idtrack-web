@@ -8,11 +8,6 @@
   --hero-tick-new: var(--ink-1);
   --hero-tick-retired: var(--thread-context);
 
-  /* A halo of the paper about a label set on the picture: the lines run on behind it, the label reads over them. */
-  --hero-halo:
-    0 0 1px var(--paper), 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper),
-    0 0 5px var(--paper);
-
   position: relative;
   isolation: isolate;
   min-height: calc(100svh - var(--masthead-height) - var(--consent-h, 0px));

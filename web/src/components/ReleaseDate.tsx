@@ -1,5 +1,5 @@
 // A release number with the month Ensembl published it (DESIGN.md, "Release dates"): the number is the datum, its date
-// one gesture away in a hover card on the number (`card`: pointing, focus or a press opens it, Escape closes it), or
+// one gesture away in a hint on the number (`card`), or
 // written after it in a sentence as quiet text (`quiet`: `67 (May 2012)`). Without a date (while the dates load, where they could
 // not be read, for a release the api does not date) the number alone, in the same place and the same box: nothing
 // stands in for a date, and nothing moves when one arrives.

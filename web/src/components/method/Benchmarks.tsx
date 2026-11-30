@@ -156,8 +156,8 @@ function Rate({
 }
 
 /** A stratum by what its own lines ask (its code's parts read where its document gives their pattern: a handoff by its
- *  releases and assemblies), its code and its row's meaning in a hover card on the words, opened by pointing, focus or
- *  a press. A stratum the document does not describe is its code. */
+ *  releases and assemblies), its code and its row's meaning in a hint on the words. A stratum the document does not
+ *  describe is its code. */
 function StratumName({ family, stratum }: { family: Family; stratum: Pick<Stratum, "stratum" | "words"> }) {
   const meaning = stratumMeaning(family, stratum);
   if (!meaning) return <code className="mono bench__code">{stratum.stratum}</code>;

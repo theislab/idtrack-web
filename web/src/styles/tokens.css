@@ -21,7 +21,6 @@
   --line-strong: #c3c5c9;
   --line-control: #80868f;
   --grid: rgb(14 17 22 / 4.5%);
-  --shadow: 0 1px 2px rgb(14 17 22 / 5%), 0 6px 20px rgb(14 17 22 / 5%);
   --shadow-pop: 0 2px 6px rgb(14 17 22 / 8%), 0 18px 48px rgb(14 17 22 / 14%);
   --inverse-paper: #0e1116;
   --inverse-ink: #fafaf8;
@@ -76,10 +75,6 @@
   --leading-text: 1.6;
   --leading-caption: 1.55;
 
-  /* Tracking of the small uppercase monospaced labels (eyebrows, column heads, axis titles). */
-  --track-label: 0.08em;
-  --track-eyebrow: 0.12em;
-
   /* Line lengths: prose and ledes; captions and legends (about 75 characters a line). */
   --measure: 68ch;
   --measure-caption: 62ch;
@@ -112,7 +107,6 @@
   --text-display: 4.5rem;
   --text-display-narrow: 2.75rem;
   --track-display: -0.025em;
-  --track-title: -0.018em;
   --radius-md: 12px;
   --radius-pill: 999px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -129,7 +123,6 @@
   --accent: #1f4fd1;
   --accent-soft: rgb(31 79 209 / 9%);
   --glass: rgb(250 250 248 / 78%);
-  --elev-1: 0 1px 2px rgb(14 17 22 / 4%), 0 8px 24px rgb(14 17 22 / 6%);
   --elev-2: 0 2px 6px rgb(14 17 22 / 6%), 0 16px 40px rgb(14 17 22 / 12%);
   --elev-3: 0 4px 12px rgb(14 17 22 / 8%), 0 32px 80px rgb(14 17 22 / 18%);
 
@@ -154,7 +147,6 @@
      48 px between a plate and the next block, 96 px between sections (64 px on a phone). */
   --grid-columns: 12;
   --grid-gap: 24px;
-  --unit: 8px;
   --rhythm-title: 48px;
   --rhythm-lede: 12px;
   --rhythm-first: 32px;
@@ -232,7 +224,6 @@
     --line-strong: #434a54;
     --line-control: #737b87;
     --grid: rgb(236 238 241 / 4%);
-    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
     --shadow-pop: 0 2px 6px rgb(0 0 0 / 50%), 0 18px 48px rgb(0 0 0 / 55%);
     --inverse-paper: #eceef1;
     --inverse-ink: #0b0d10;
@@ -249,7 +240,6 @@
     --accent: #7aa2ff;
     --accent-soft: rgb(122 162 255 / 14%);
     --glass: rgb(11 13 16 / 72%);
-    --elev-1: 0 0 0 1px rgb(255 255 255 / 4%), 0 8px 24px rgb(0 0 0 / 35%);
     --elev-2: 0 0 0 1px rgb(255 255 255 / 6%), 0 16px 40px rgb(0 0 0 / 50%);
     --elev-3: 0 0 0 1px rgb(255 255 255 / 7%), 0 32px 80px rgb(0 0 0 / 60%);
     --thread-context: #6b727c;
@@ -275,7 +265,6 @@
     --line-strong: #434a54;
     --line-control: #737b87;
     --grid: rgb(236 238 241 / 4%);
-    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
     --shadow-pop: 0 2px 6px rgb(0 0 0 / 50%), 0 18px 48px rgb(0 0 0 / 55%);
     --inverse-paper: #eceef1;
     --inverse-ink: #0b0d10;
@@ -292,7 +281,6 @@
     --accent: #7aa2ff;
     --accent-soft: rgb(122 162 255 / 14%);
     --glass: rgb(11 13 16 / 72%);
-    --elev-1: 0 0 0 1px rgb(255 255 255 / 4%), 0 8px 24px rgb(0 0 0 / 35%);
     --elev-2: 0 0 0 1px rgb(255 255 255 / 6%), 0 16px 40px rgb(0 0 0 / 50%);
     --elev-3: 0 0 0 1px rgb(255 255 255 / 7%), 0 32px 80px rgb(0 0 0 / 60%);
     --thread-context: #6b727c;

@@ -1055,7 +1055,7 @@
   color: var(--ink-1);
 }
 
-/* A value whose exact counts are one gesture away (pointing, focus or a press). */
+/* A value whose exact counts are one gesture away, in a hint. */
 .accuracy__judged-button,
 .accuracy__rate--rounded,
 .bench__rounded-button,
