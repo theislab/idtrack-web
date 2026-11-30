@@ -5,26 +5,13 @@
 // beside it: it is its own key.
 import type { ReactNode } from "react";
 import docs from "../../generated/idtrack_docs.json";
-import type { KnotKind } from "../../lib/path/lineage";
 import type { Vocabulary } from "../../lib/vocabulary";
-import { onThread } from "../path/key";
+import { onThread, stepFigure } from "../path/key";
 import { Prose } from "../ui";
 import { Term } from "../ResultParts";
 
-/** Each kind's mark, as the drawings draw it. */
-const KIND_MARKS: Record<string, KnotKind> = {
-  new_version: "version",
-  replaced: "replacement",
-  split: "event",
-  merge: "event",
-  split_and_merge: "event",
-  self_loop: "loop",
-};
-
-const markOf = (code: string): ReactNode => {
-  const kind = KIND_MARKS[code];
-  return kind ? onThread(kind, "full") : null;
-};
+/** Each kind's figure, as the drawings draw it, with what tells it apart (`stepFigure`). */
+const markOf = (code: string): ReactNode => stepFigure(code);
 
 function Kind({
   figures,

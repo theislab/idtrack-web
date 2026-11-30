@@ -10,6 +10,7 @@ import { layoutLife, layoutPath, type PathLayout, type PathScale } from "../../l
 import { lifeOf, lineageOf, type KnotKind } from "../../lib/path/lineage";
 import { ruleSpan } from "../figure/gutter";
 import type { Band } from "../figure/releases";
+import { curve } from "../../lib/path/geometry";
 import { Mark } from "./marks";
 
 /** An entry of a path drawing's Key: its swatch is the drawing's mark at the drawing's scale. */
@@ -47,6 +48,70 @@ export function onThread(kind: KnotKind, scale: PathScale, { framed = false, thr
       ) : null}
       <Mark kind={kind} x={15} y={kind === "loop" ? 12 : 8} scale={scale} framed={framed} loopHalf={4} />
     </>,
+  );
+}
+
+/** A kind of history step as the full drawing draws it, with what tells it apart: a new version's tick on a level
+ *  thread; a replacement's tick across the curve that parts the old id from the new; a split's disc with the other
+ *  ids parting after it, a merge's with them meeting before it, both for a split and merge; a re-mapping's arc. */
+export function stepFigure(code: string): ReactNode {
+  const [w, h, y] = [44, 24, 12];
+  const thread = (d: string) => <path className="pd-thread pd-thread--strong" d={d} />;
+  const loose = (d: string) => <path className="pd-loose" d={d} />;
+  const parting = `M2,${String(y)}${curve(22, y, 32, 4)}H42`;
+  const meeting = `M2,20H12${curve(12, 20, 22, y)}`;
+  let body: ReactNode = null;
+  switch (code) {
+    case "new_version":
+      body = (
+        <>
+          {thread(`M2,${String(y)}H42`)}
+          <Mark kind="version" x={22} y={y} scale="full" />
+        </>
+      );
+      break;
+    case "replaced":
+      body = (
+        <>
+          {thread(`M2,6H12${curve(12, 6, 32, 18)}H42`)}
+          <Mark kind="replacement" x={22} y={12} scale="full" angle={Math.atan2(1.5 * 12, 20)} />
+        </>
+      );
+      break;
+    case "split":
+    case "merge":
+    case "split_and_merge":
+      body = (
+        <>
+          {code !== "merge" ? loose(parting.replace(`M2,${String(y)}`, `M22,${String(y)}`)) : null}
+          {code !== "split" ? loose(meeting) : null}
+          {thread(`M2,${String(y)}H42`)}
+          <Mark kind="event" x={22} y={y} scale="full" />
+        </>
+      );
+      break;
+    case "self_loop":
+      body = (
+        <>
+          {thread(`M2,16H42`)}
+          <Mark kind="loop" x={22} y={16} scale="full" loopHalf={4} />
+        </>
+      );
+      break;
+    default:
+      return null;
+  }
+  return (
+    <svg
+      className="fig-swatch pd pd--full"
+      width={w}
+      height={h}
+      viewBox={`0 0 ${String(w)} ${String(h)}`}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {body}
+    </svg>
   );
 }
 

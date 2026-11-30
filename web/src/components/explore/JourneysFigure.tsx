@@ -34,7 +34,7 @@ import { lineageOf } from "../../lib/path/lineage";
 import { plateRule } from "../../lib/path/layout";
 import { journeySteps } from "../../lib/path/steps";
 import { nameView, navigate } from "../../lib/router";
-import { PathDrawing, PathNames, PathRule } from "../path/PathDrawing";
+import { PATH_NAMES_HEIGHT, PathDrawing, PathNames, PathRule } from "../path/PathDrawing";
 import { ruleSpan } from "../figure/gutter";
 import { assemblyBands } from "../figure/releases";
 import type { PenControl } from "../figure/usePen";
@@ -209,7 +209,12 @@ export function JourneysFigure({
       }
     >
       {waiting ? <Waiting /> : null}
-      {!waiting && rule ? <PathNames rule={rule} bands={bands} width={width} /> : null}
+      {!waiting && rule ? (
+        <PathNames rule={rule} bands={bands} width={width} />
+      ) : bands.length > 1 ? (
+        // The names' row is held while the journeys come, so nothing under it moves when they do.
+        <div aria-hidden="true" style={{ height: PATH_NAMES_HEIGHT }} />
+      ) : null}
       {waiting
         ? null
         : sets.map((set, s) => (
