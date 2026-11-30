@@ -20,25 +20,70 @@ async function open(page: Page, query: string): Promise<void> {
   await waitForResult(page);
 }
 
+interface Caution {
+  code: string;
+  tone: string;
+  line: string;
+  alert: boolean;
+}
+
+/** The cautions of the api's answer to the page's query (`id`, `from`, `to`, `db` as the page's address names them),
+ *  each line as the page writes it (an identifier in backticks is set as code, without them; an alert's line follows
+ *  "Another gene may be the one meant:" from its lower-case first letter). */
+async function cautionsOf(page: Page, query: string): Promise<Caution[]> {
+  const asked = new URLSearchParams(query);
+  const parameters = new URLSearchParams({ identifier: asked.get("id") ?? "", explain: "true" });
+  for (const [from, to] of [
+    ["from", "from_release"],
+    ["to", "to_release"],
+    ["db", "final_database"],
+  ] as const) {
+    const value = asked.get(from);
+    if (value !== null) parameters.set(to, value);
+  }
+  const response = await page.request.get(`/api/v1/organisms/${data.organism}/convert?${parameters.toString()}`);
+  const answer = (await response.json()) as { cautions: Caution[] };
+  return answer.cautions
+    .filter((c) => c.tone === "caution")
+    .map((c) => {
+      const line = c.line.replace(/`/g, "");
+      return { ...c, line: c.alert ? line.charAt(0).toLowerCase() + line.slice(1) : line };
+    });
+}
+
+/** The verdict writes every caution of the api's answer once, each its own line in the api's words. */
+async function expectCautionLines(page: Page, query: string): Promise<Caution[]> {
+  const cautions = await cautionsOf(page, query);
+  const lines = page.getByRole("list", { name: "Cautions to weigh" }).locator(".answer__caution");
+  await expect(lines).toHaveCount(cautions.length);
+  for (const caution of cautions) await expect(lines.filter({ hasText: caution.line })).toHaveCount(1);
+  return cautions;
+}
+
 test("a bridge across assemblies is counted once per bridge the best answer's paths take", async ({ page }) => {
   test.skip(!pig, "the pig graph's bridges");
-  await open(page, "id=ENSSSCP00000069370.1&to=56");
-  // Each caution's line leads with its label, in sentence case.
-  await expect(page.locator(".answer__cautions")).toContainText(/a bridge across assemblies, places not compared/i);
-  await expect(page.locator(".answer__cautions")).not.toContainText(/steps across assemblies/i);
-  // Ensembl's own steps across assemblies whose mapping the graph's record holds are no caution: only the bridge.
-  await open(page, "id=XM_001925116&to=56");
-  await expect(page.locator(".answer__cautions")).toContainText(/a bridge across assemblies, places not compared/i);
-  await expect(page.locator(".answer__cautions")).not.toContainText(/steps across assemblies/i);
+  // Each caution is its one line in the api's words; the bridge across assemblies is one caution, once.
+  for (const query of ["id=ENSSSCP00000069370.1&to=56", "id=XM_001925116&to=56"]) {
+    await open(page, query);
+    const cautions = await expectCautionLines(page, query);
+    expect(cautions.filter((c) => c.code === "places_unknown")).toHaveLength(1);
+    await expect(page.locator(".answer__cautions")).toContainText(/a bridge across .* which Ensembl does not map/i);
+    // Ensembl's own steps across assemblies whose mapping the graph's record holds are no caution: only the bridge.
+    await expect(page.locator(".answer__cautions")).not.toContainText(/steps across assemblies/i);
+  }
 });
 
 test("a branch that outranks the id's own continuation is said beside the status", async ({ page }) => {
   test.skip(!pig, "the pig graph's branch (IDTrack's documented example)");
-  await open(page, "id=ENSSSCG00000014532&from=56&to=98");
+  const query = "id=ENSSSCG00000014532&from=56&to=98";
+  await open(page, query);
+  const said = await expectCautionLines(page, query);
   const cautions = page.getByRole("list", { name: "Cautions to weigh" });
   const alert = cautions.locator(".answer__caution--alert");
-  await expect(alert).toContainText("Another gene may be the one meant");
-  await expect(alert).toContainText("the id's own continuation ranks below a branch");
+  // The alert's line leads, and says where the answer leaves the id and how its own continuation ranks.
+  await expect(alert).toContainText(/^Another gene may be the one meant: the answer leaves ENSSSCG00000014532 at /);
+  await expect(alert).toContainText(/its own continuation ranks/);
+  expect(said.filter((c) => c.alert)).toHaveLength(1);
   // The line is its sentence and its way on (no card on it); the limitation it falls under is on the Evidence tab.
   await expect(alert.getByRole("button")).toHaveCount(0);
   await page.getByRole("tab", { name: /^Evidence/ }).click();
@@ -54,17 +99,20 @@ test("another gene that may be the one meant is said beside the status, with the
   page,
 }) => {
   test.skip(!human, "the human graph's documented cases");
-  await open(page, "id=HLA-DRB3&from=70&to=70&db=HGNC%20Symbol");
+  const query = "id=HLA-DRB3&from=70&to=70&db=HGNC%20Symbol";
+  await open(page, query);
+  await expectCautionLines(page, query);
   const alerts = page.getByRole("list", { name: "Cautions to weigh" }).locator(".answer__caution--alert");
   await expect(alerts).toContainText("Another gene may be the one meant");
-  await expect(alerts).toContainText("read only through UniProtKB Gene Name");
+  await expect(alerts).toContainText("UniProtKB Gene Name");
   const ask = alerts.getByRole("link", { name: /Ask with HGNC Symbol as the source database/ });
   await expect(ask).toHaveAttribute("href", /from_db=HGNC\+Symbol|from_db=HGNC%20Symbol/);
   await expectAccessible(page);
   // The retired MIR21 id: answered by its host gene through a bridge; the runner-up holds its accessions today.
   await open(page, "id=ENSG00000199004&from=84");
+  await expectCautionLines(page, "id=ENSG00000199004&from=84");
   await expect(page.getByRole("list", { name: "Cautions to weigh" }).locator(".answer__caution--alert")).toContainText(
-    "another gene shares the bridged gene's ids",
+    /another gene, ENSG\d+\.\d+ \(rank 2\), is reached by a bridge/,
   );
   await page.getByRole("link", { name: /Ask MI0000077 at release 115/ }).click();
   await waitForResult(page);
@@ -211,9 +259,18 @@ test.describe("the answer's panels say each fact once", () => {
     await expect(
       panel.locator(".decision__compare-fold .expandable__frame .expandable, .decision__compare-fold details"),
     ).toHaveCount(0);
-    // Every candidate is one row a press away; a row's control opens its ranking, named apart from the Record tab.
+    // Every candidate is one row a press away, the rows flat: nothing in what that press opened opens again (a row's
+    // button acts: it draws its candidate strong on the path).
     await page.getByRole("button", { name: /^Every candidate, ranked/ }).click();
-    await expect(page.getByRole("button", { name: /^Show the ranking of candidate 1,/ })).toBeVisible();
+    const rows = page.getByRole("region", { name: "Candidates, ranked" }).locator("tbody tr");
+    await expect(rows.first()).toBeVisible();
+    expect(await rows.count()).toBeGreaterThan(1);
+    await expect(
+      page
+        .getByRole("region", { name: "Candidates, ranked" })
+        .locator("tbody")
+        .locator("details, [aria-expanded], [aria-haspopup], [role='tab']"),
+    ).toHaveCount(0);
     await expect(page.getByRole("button", { name: /ranking record/ })).toHaveCount(0);
     await expectAccessible(page);
   });
@@ -230,9 +287,14 @@ test.describe("the answer's panels say each fact once", () => {
     await expect(list.locator(".evidence-list__item--caution")).toContainText("BLID");
     await expect(list.locator(".evidence-list__item--caution")).not.toContainText(claim);
     await expect(list.locator(".evidence__card-limitation")).toHaveText(/^Known limitation: /);
-    // The code it is read from is for programs, one press away; a note opens on a press.
-    await expect(list.getByText("cautions[].code", { exact: false })).toBeHidden();
-    await expect(list.locator(".evidence__card-why > summary").first()).toHaveText("For programs");
+    // The code it is read from closes each caution's card, written flat (nothing opens inside the tab's one level):
+    // every caution once, by the field and the value the API's answer carries.
+    const cautions = list.locator(".evidence-list__item--caution");
+    const codes = cautions.locator(".evidence__card-code");
+    await expect(codes).toHaveCount(await cautions.count());
+    await expect(codes.first()).toHaveText(/^Read from the API's answer: cautions\[\]\.code = [a-z_]+$/);
+    await expect(cautions.locator("button, details, summary")).toHaveCount(0);
+    // A note opens on a press, its card flat inside.
     const note = list.locator(".evidence-list__note > .expandable__summary");
     await expect(note).toHaveAttribute("aria-expanded", "false");
     await note.click();
@@ -472,6 +534,17 @@ interface PathAnswer {
 }
 
 test.describe("the answer on the paper", () => {
+  test("the Evidence tab's count says what it counts, or the tab shows none", async ({ page }, info) => {
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    const tab = page.getByRole("tab", { name: /^Evidence/ });
+    test.skip((await tab.count()) === 0, "this answer holds no evidence");
+    const shown = (await tab.innerText()).replace(/\s+/g, " ").trim();
+    // Never a bare number: its words name cautions or notes beside every number, or (on a phone) no count is shown.
+    if (isPhone(info)) expect(shown).toBe("Evidence");
+    else expect(shown).toMatch(/^Evidence \d+ (cautions?|notes?)( · \d+ notes?)?$/);
+  });
+
   test("the verdict has no card: no background, no frame, no shadow but its boxed buttons; its id plain; axe clean", async ({
     page,
   }) => {
@@ -481,8 +554,8 @@ test.describe("the answer on the paper", () => {
     await expect(verdict).toBeVisible();
     const { marks, boxed } = await verdict.evaluate((root) => {
       const found: string[] = [];
-      // The interaction rule's boxed buttons (Edit, the verdict's menu, the miniature's Key) are the one hairline box it
-      // may hold.
+      // The interaction rule's boxed buttons (Edit, the verdict's menu, a long list's "Show all n") are the one
+      // hairline box it may hold.
       const boxedButtons: string[] = [];
       const transparent = (c: string) => c === "transparent" || /rgba\(.*,\s*0\)$/.test(c);
       for (const element of [root, ...root.querySelectorAll<HTMLElement>("*")]) {
@@ -498,7 +571,10 @@ test.describe("the answer on the paper", () => {
         ).length;
         const parent = getComputedStyle(element.parentElement ?? element).backgroundColor;
         const control = element.matches("button.button, button.plate__key");
-        if (sides >= 3) (control ? boxedButtons : found).push(`${element.getAttribute("class") ?? ""} border`);
+        if (sides >= 3)
+          if (control)
+            boxedButtons.push(`${element.getAttribute("class") ?? ""} | ${element.textContent?.trim() ?? ""}`);
+          else found.push(`${element.getAttribute("class") ?? ""} border`);
         if (!transparent(s.backgroundColor) && s.backgroundColor !== parent)
           found.push(`${element.getAttribute("class") ?? ""} fill`);
         if (s.boxShadow !== "none") found.push(`${element.getAttribute("class") ?? ""} shadow`);
@@ -506,9 +582,13 @@ test.describe("the answer on the paper", () => {
       return { marks: found, boxed: boxedButtons };
     });
     expect(marks).toEqual([]);
-    // The boxes it holds are its actions and the miniature's Key alone, each a button.
+    // The boxes it holds are buttons alone: its actions (Edit and the one menu; on a phone the one "⋯") and, where the
+    // answer is a long list of ids, the list's "Show all n"; the miniature has no Key of its own (the full figure's
+    // Key serves it).
+    expect(boxed.filter((b) => /answer__(edit|action)/.test(b)).length).toBeGreaterThanOrEqual(1);
+    for (const b of boxed) expect(b).toMatch(/answer__(edit|action)| \| Show (all [\d ]+|the first [\d ]+)$/);
     expect(boxed.length).toBeLessThanOrEqual(3);
-    for (const b of boxed) expect(b).toMatch(/answer__(edit|action|thread-key)/);
+    await expect(verdict.locator(".plate__key")).toHaveCount(0);
     // The answer's identifier is plain text: no control, no box, no underline.
     const target = verdict.locator(".answer__target").first();
     await expect(target.locator("button, a, [tabindex]")).toHaveCount(0);
@@ -528,6 +608,40 @@ test.describe("the answer on the paper", () => {
     await expect(verdict).toHaveAccessibleName(new RegExp(`^The answer: ${status}`));
     await expect(verdict.locator(".answer__status-glyph")).toHaveCount(1);
     await expectAccessible(page);
+  });
+
+  test("Edit carries its key's sign, '/', where a keyboard is likely (from 1280 px), and only there", async ({
+    page,
+  }, info) => {
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    const kbd = page.locator(".answer__edit kbd.answer__kbd");
+    if (isPhone(info)) {
+      await expect(kbd.filter({ visible: true })).toHaveCount(0);
+      return;
+    }
+    await expect(kbd).toBeVisible();
+    await expect(kbd).toHaveText("/");
+    await expect(kbd).toHaveAttribute("aria-hidden", "true");
+    // The key itself is named for a screen reader on the button (its press is the verdict's test above).
+    await expect(page.locator(".answer__edit")).toHaveAttribute("aria-keyshortcuts", "/");
+  });
+
+  test("every answer's identifiers begin at the answer's column: one id, a list of one gene's ids, a tie", async ({
+    page,
+  }) => {
+    const asked = [convertUrl(data.long), ...(human ? ["/convert?organism=homo_sapiens&id=MLL2"] : [])];
+    for (const address of asked) {
+      await page.goto(address);
+      await waitForResult(page);
+      const { label, ids } = await page.locator(".answer__to").evaluate((to) => ({
+        label: to.querySelector(".answer__label")?.getBoundingClientRect().left ?? -1,
+        ids: [...to.querySelectorAll(".answer__target .mono")].map((e) => e.getBoundingClientRect().left),
+      }));
+      expect(ids.length, address).toBeGreaterThan(0);
+      // A tie's or a list's bar stands in the gutter, left of the column.
+      for (const x of ids) expect(Math.abs(x - label), address).toBeLessThanOrEqual(1);
+    }
   });
 
   test("the answer's identifier is the largest text of the first screen", async ({ page }, info) => {

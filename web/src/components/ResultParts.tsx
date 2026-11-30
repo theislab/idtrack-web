@@ -5,7 +5,7 @@ import type { Candidate } from "../api/types";
 import { MATCH_WORDS } from "../lib/answerLinks";
 import { shortScore } from "../lib/resultWords";
 import { criterionValue, firstWords } from "../lib/values";
-import { matchParts, spaced, type Criterion } from "../lib/vocabulary";
+import { matchParts, reasonWords, spaced, type Criterion } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { Mono, Prose } from "./ui";
 import { HoverCard } from "./v2/HoverCard";
@@ -74,15 +74,9 @@ export function Term({
   );
 }
 
-/** The words of a reason whose code abbreviates them (any other reads as its code spaced). */
-const REASON_WORDS: Record<string, string> = {
-  no_path_to_target: "no path to the target release",
-  no_id_in_final_database: "no id in the target database",
-};
-
 /** The code of a status or reason, in words, with its meaning and the code on a press. */
 function Code({ code, meaning }: { code: string; meaning: string | null | undefined }) {
-  return <Term code={code} meaning={meaning} words={REASON_WORDS[code]} />;
+  return <Term code={code} meaning={meaning} words={reasonWords(code)} />;
 }
 
 /** Every reason of a result, the first (`reason`) first, each with its meaning on focus. */

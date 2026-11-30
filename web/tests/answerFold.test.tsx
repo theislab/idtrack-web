@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe("the verdict's actions", () => {
-  it("are Edit and one menu, 'This answer', its choices in groups: where to go on, copy, save, cite", () => {
+  it("are Edit and one menu, 'This answer', its choices in groups: where to go on, copy, save", () => {
     show("homo_sapiens", "convert_showcase_merge");
     const actions = document.querySelector(".answer__actions");
     // Copy and Cite are no longer two controls: one menu.
@@ -84,28 +84,29 @@ describe("the verdict's actions", () => {
     expect(menu.textContent).toBe("This answer▾");
     fireEvent.click(menu);
     const groups = [...document.querySelectorAll(".answer__more-group")];
-    expect(groups.map((g) => g.querySelector(".answer__more-head")?.textContent)).toEqual([
-      "Go on",
-      "Copy",
-      "Save",
-      "Cite",
-    ]);
+    expect(groups.map((g) => g.querySelector(".answer__more-head")?.textContent)).toEqual(["Go on", "Copy", "Save"]);
     for (const group of groups) expect(group.getAttribute("role")).toBe("group");
     // The answer's ways on stand here once (its identifier is plain text: no menu, no link on it).
     expect(screen.getByRole("link", { name: /^Its names at release/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Open it in Convert at release/ })).toBeTruthy();
     expect(document.querySelector(".answer__target a, .answer__target button")).toBeNull();
-    // Nothing in the menu opens again in it: no fold, menu or switch (Cite closes the menu as its drawer opens).
+    // Nothing in the menu opens again: no fold, menu, switch or drawer; every choice acts or navigates.
     expect(
       document.querySelectorAll(
-        '.answer__more-list [aria-expanded]:not([aria-haspopup="dialog"]), .answer__more-list details',
+        ".answer__more-list [aria-expanded], .answer__more-list details, .answer__more-list [aria-haspopup]",
       ),
     ).toHaveLength(0);
     // The raw answer is called the API's answer here as on the Record.
     expect(screen.getByRole("button", { name: /^The API's answer/ })).toBeTruthy();
-    // Cite opens its drawer from the menu.
-    fireEvent.click(screen.getByRole("button", { name: /^Cite this conversion/ }));
-    expect(screen.getByRole("dialog", { name: "Cite this conversion" })).toBeTruthy();
+    // The raw answer is one choice (saved; it is read on the Record tab), and no choice that stays on the site says ↗.
+    expect(screen.queryByRole("link", { name: /^The API's answer, opened/ })).toBeNull();
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(".answer__more-list a"))
+      if (
+        new URL(link.href, "http://page.invalid").origin === "http://page.invalid" ||
+        link.href.startsWith(location.origin)
+      )
+        expect(link.textContent).not.toContain("↗");
+    expect(screen.queryByRole("button", { name: /^Cite this conversion/ })).toBeNull();
   });
 });
 
@@ -125,11 +126,11 @@ describe("a caution's way on", () => {
 });
 
 describe("the Evidence tab's count", () => {
-  it("says what it counts: cautions, then notes", () => {
+  it("says what it counts: cautions, then notes, each named", () => {
     const mark = (tone: "caution" | "note") => ({ tone }) as ReturnType<typeof evidenceOf>[number];
     expect(evidenceCount([mark("caution"), mark("note"), mark("note"), mark("note")])).toEqual({
       n: 1,
-      words: "+ 3 notes",
+      words: "caution · 3 notes",
     });
     expect(evidenceCount([mark("note")])).toEqual({ n: 1, words: "note" });
     expect(evidenceCount([mark("caution"), mark("caution")])).toEqual({ n: 2, words: "cautions" });

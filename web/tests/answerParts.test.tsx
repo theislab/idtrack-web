@@ -210,15 +210,19 @@ describe("citing one answer", () => {
     );
   });
 
-  it("opens the citation from the answer's actions", async () => {
+  it("opens the citation from the Record tab's fold, not from the answer's menu", async () => {
     show("convert_tp53");
     fireEvent.click(screen.getByRole("button", { name: /^This answer: / }));
-    fireEvent.click(screen.getByRole("button", { name: /^Cite this conversion/ }));
+    expect(screen.queryByRole("button", { name: /^Cite this conversion/ })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /^Record/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Cite this conversion/ }));
     // The reference as plain text first, for a reader without a reference manager; BibTeX and RIS under it, flat.
     expect((await screen.findByRole("region", { name: "Citation in text" })).textContent).toContain("[Software]");
     expect(screen.getByRole("region", { name: "Citation in BibTeX" }).textContent).toContain("@software{idtrack");
     expect(screen.getByRole("region", { name: "Citation in RIS" }).textContent).toContain("TY  -");
-    // The sentence waits for the server's versions (here none is recorded under that address: only the citation).
-    expect(screen.getByRole("dialog", { name: "Cite this conversion" })).toBeTruthy();
+    // Flat in its fold: nothing in it opens again, and no drawer opens.
+    const cite = screen.getByRole("region", { name: "How to cite this conversion" });
+    expect(cite.querySelectorAll("[aria-expanded], details, [aria-haspopup]")).toHaveLength(0);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -288,13 +288,13 @@
   unicode-bidi: isolate;
 }
 
-/* An answer that did not travel keeps the plain arrow, as wide as its releases' words. */
+/* An answer that did not travel writes its two releases in words ("61 → 48"); no arrow is drawn. */
 .answer__lead > .answer__arrow:not(.answer__arrow--thread) {
   width: 140px;
 }
 
 /* In the arrow's place the thread in miniature, 160 by 28 px, its two releases under it; it stands level with the
-   answer's identifier. An answer that did not travel keeps the plain hairline. */
+   answer's identifier. */
 
 .answer__arrow--thread {
   display: grid;
@@ -410,9 +410,30 @@
   width: 70%;
 }
 
-.skeleton--title {
-  width: 24%;
-  height: 12px;
+/* While the answer is on its way the skeleton holds the boxes of an answer with a path as they arrive (measured on the
+   showcase's answers at 1440 px: the verdict 235 px, the tab row 48 px, the plate 317 to 402 px; on a phone the
+   verdict 372 to 394 px), so that the tabs and the plate do not move down when it comes. */
+.result--loading .skeleton-panel--verdict {
+  min-height: 235px;
+}
+
+.skeleton-tabs {
+  height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+
+.result--loading .pv-frame--skeleton {
+  min-height: 317px;
+}
+
+@media (max-width: 640px) {
+  .result--loading .skeleton-panel--verdict {
+    min-height: 372px;
+  }
+
+  .result--loading .pv-frame--skeleton {
+    min-height: 538px;
+  }
 }
 
 .skeleton--track-a,
@@ -428,33 +449,8 @@
   width: 35%;
 }
 
-/* The miniature's Key: the Key's own look, a step smaller to sit under the 160 px thread; its legend, under the
-   verdict's head across the column, in the flow. */
-.answer__thread-key.plate__key {
-  justify-self: start;
-  min-height: 28px;
-  margin-top: var(--space-1);
-  padding: 0 var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.answer__thread-legend {
-  flex-basis: 100%;
-  margin-top: var(--space-3);
-}
-
-@media (pointer: coarse) {
-  .answer__thread-key.plate__key {
-    min-height: 44px;
-  }
-}
-
-.answer__head:has(> .answer__thread-legend) {
-  flex-wrap: wrap;
-}
-
-/* The list of a menu of ways on (an answer's "This answer ▾", a list's "The list ▾"): its groups (Copy, Save, Cite, and on
-   a phone Edit first), each under its quiet name, a hairline between. It is the entry's style, so a menu looks the same
+/* The list of a menu of ways on (an answer's "This answer ▾", a list's "The list ▾"): its groups (Go on, Copy, Save, and
+   on a phone Edit first), each under its quiet name, a hairline between. It is the entry's style, so a menu looks the same
    on a page visited first as after an answer has loaded. */
 .answer__more-list {
   display: grid;
@@ -479,12 +475,15 @@
   color: var(--ink-3);
 }
 
+/* A choice on one line: its name, then its note in the quieter ink. */
 .answer__more-item,
 .answer__more-edit .answer__edit {
-  display: grid;
-  justify-content: stretch;
-  gap: 2px;
-  min-height: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  column-gap: var(--space-2);
+  min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-lg);

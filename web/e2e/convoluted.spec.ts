@@ -65,23 +65,21 @@ test("every convoluted case: the verdict, its cautions, the tabs, the toolbar an
       await expect(page.getByRole("tabpanel")).toBeVisible();
       expect(await fitsTheWindow(page), `${where}, tab ${t + 1}`).toBe(true);
     }
-    // "This answer" (on a phone "⋯") opens its menu; Cite's drawer opens with its title focused and gives the focus
-    // back to the menu's button.
+    // "This answer" (on a phone "⋯") opens its menu; the citation is the Record tab's fold, flat when opened.
     const menu = page.getByRole("button", { name: /^This answer: / });
     await menu.click();
     // Its items include the API's answer as sent (the page's own fold of it is apart).
     await expect(page.getByRole("button", { name: /^The API's answer as sent/ })).toBeVisible();
+    await expect(page.locator(".answer__more-list").getByRole("button", { name: /^Cite this conversion/ })).toHaveCount(
+      0,
+    );
     await page.keyboard.press("Escape");
-    await menu.click();
+    await expect(menu).toBeFocused();
+    await page.getByRole("tab", { name: /^Record/ }).click();
     await page.getByRole("button", { name: /^Cite this conversion/ }).click();
-    const cite = menu;
-    const drawer = page.getByRole("dialog", { name: "Cite this conversion" });
-    await expect(drawer).toBeVisible();
-    // The reference opens as text, BibTeX and RIS a press away.
-    await expect(drawer.getByRole("region", { name: "Citation in text" })).toContainText("[Software]");
-    await page.keyboard.press("Escape");
-    await expect(drawer).toBeHidden();
-    await expect(cite).toBeFocused();
+    const cite = page.getByRole("region", { name: "How to cite this conversion" });
+    await expect(cite.getByRole("region", { name: "Citation in text" })).toContainText("[Software]");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     if (k < 2) await expectAccessible(page);
   }
 });

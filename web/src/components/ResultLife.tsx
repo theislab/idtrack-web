@@ -295,8 +295,12 @@ export function GeneThread({
   const scale = releaseScale(description.releases, MARK_INSET, plotW - MARK_INSET);
   const half = scale.step / 2;
   const at = result.from_release ?? result.to_release;
+  // Read at one release and answered at another (the gene unchanged between them): each its own mark, named for what it
+  // is; read and answered at one release, the one mark.
+  const answered = result.to_release !== at ? result.to_release : null;
+  const answerKind = result.final_database?.startsWith("ensembl") === false ? "answer-external" : "answer";
   const external = read.length > 0;
-  const summary = `${stable} is active at releases ${runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ")}, with ${versions.length} new version${versions.length === 1 ? "" : "s"}; ${result.query_id} was read and answered at release ${at}.`;
+  const summary = `${stable} is active at releases ${runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ")}, with ${versions.length} new version${versions.length === 1 ? "" : "s"}; ${result.query_id} was ${answered === null ? `read and answered at release ${at}` : `read at release ${at} and answered at release ${answered}`}.`;
   return (
     <div className="gene-thread" ref={ref}>
       <Plate
@@ -324,8 +328,22 @@ export function GeneThread({
             key: "form",
             glyph: "form",
             swatch: markSwatch("read"),
-            text: "The release the identifier is read and answered at",
+            text:
+              answered === null
+                ? "The release the identifier is read and answered at"
+                : "The release the identifier is read at",
           },
+          ...(answered === null
+            ? []
+            : [
+                {
+                  key: "answer",
+                  glyph: "final" as const,
+                  ...(answerKind === "answer" ? {} : { hue: "external" as const }),
+                  swatch: markSwatch(answerKind),
+                  text: "The release it is answered at",
+                },
+              ]),
           ...(external
             ? [
                 {
@@ -388,6 +406,11 @@ export function GeneThread({
             <g className="gene-thread__at">
               <Mark kind="read" x={scale.x(at)} y={THREAD_Y} scale="row" />
             </g>
+            {answered === null ? null : (
+              <g className="gene-thread__answered" data-release={answered}>
+                <Mark kind={answerKind} x={scale.x(answered)} y={THREAD_Y} scale="row" />
+              </g>
+            )}
           </svg>
         </div>
       </Plate>

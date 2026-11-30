@@ -70,11 +70,13 @@ export function verdictOrder(marks: readonly EvidenceMark[]): EvidenceMark[] {
   ];
 }
 
+/** The Evidence tab's count, saying what it counts: its cautions, then its notes ("1 caution · 3 notes", the first
+ *  number the tab's number). */
 export function evidenceCount(marks: readonly EvidenceMark[]): { n: number; words: string } {
   const cautions = marks.filter((m) => m.tone === "caution").length;
   const notes = marks.length - cautions;
   const noteWords = `note${notes === 1 ? "" : "s"}`;
   if (!cautions) return { n: notes, words: noteWords };
   if (!notes) return { n: cautions, words: `caution${cautions === 1 ? "" : "s"}` };
-  return { n: cautions, words: `+ ${String(notes)} ${noteWords}` };
+  return { n: cautions, words: `caution${cautions === 1 ? "" : "s"} · ${String(notes)} ${noteWords}` };
 }

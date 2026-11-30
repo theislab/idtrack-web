@@ -316,6 +316,12 @@ function useKnots(
     tell(next, "focus");
     const knot = knotAt(next);
     if (typeof knot?.scrollIntoView === "function") knot.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Its hint, drawn on the next frame beside the knot, is brought in too (it may stand past the window's edge).
+    if (knot && typeof window.requestAnimationFrame === "function")
+      window.requestAnimationFrame(() => {
+        const hint = knot.closest(".pd-frame")?.querySelector(".pd-hint");
+        if (typeof hint?.scrollIntoView === "function") hint.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
   };
   // Leaving the drawing clears its hint a moment later, so that the pointer can move onto the hint (WCAG 1.4.13).
   const timer = useRef<number | null>(null);

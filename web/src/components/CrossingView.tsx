@@ -222,6 +222,11 @@ export function CrossingView({
             <bdi>{model.result.query_id}</bdi>
           </span>{" "}
           at release <span className="mono">{release}</span>, across databases
+          {model.result.to_release !== release ? (
+            <>
+              ; the genes unchanged, answered at release <span className="mono">{model.result.to_release}</span>
+            </>
+          ) : null}
         </>
       }
       request={request}
@@ -230,7 +235,11 @@ export function CrossingView({
       more={
         <>
           Every step holds at release {release}, so no time axis is drawn: the line shows the databases crossed, from
-          the identifier read to the answer. “In words” says every step.
+          the identifier read to the answer
+          {model.result.to_release !== release
+            ? `, which holds unchanged to release ${String(model.result.to_release)}, the release answered`
+            : ""}
+          . “In words” says every step.
         </>
       }
     >

@@ -19,7 +19,10 @@ import { useVocabulary } from "../lib/vocabularyContext";
 import { BridgesConsidered, RefusedSteps } from "./PathChecks";
 import { PathView } from "./PathView";
 import { GeneThread } from "./ResultLife";
-import { AnswerPanel, AnswerRecord } from "./ResultAnswer";
+import { usePhone } from "../lib/usePhone";
+import { AnswerPanel, AnswerRecord, CiteBlock } from "./ResultAnswer";
+import { answerFileName } from "../lib/answerLinks";
+import { databaseLabel } from "../lib/databases";
 import { DecisionPanelBody } from "./ResultDecision";
 import { FigurePanel } from "./ResultParts";
 import { Details, EveryDatabase, GenePlaces, OtherReadings, ReadingPanel } from "./ResultReading";
@@ -126,8 +129,6 @@ function EvidenceList({
   );
 }
 
-/** The Evidence tab's count, saying what it counts: its cautions, then its notes ("1 + 3 notes"; on a phone the
- *  number alone, the words in the tab's name). */
 /** The text of the api's answer shown (it is copied and saved whole); a longer answer is cut there, at a line's end,
  *  so that opening it never lays out hundreds of kilobytes in one task. */
 const RAW_SHOWN = 40_000;
@@ -257,6 +258,7 @@ export const ResultView = memo(function ResultView({
   const base = useId().replace(/:/g, "");
   const hasPath = model.steps.length > 0;
   const oneRelease = atOneRelease(model);
+  const phone = usePhone();
   const hasCandidates = result.candidates.length > 0;
   const [view, setView] = useState<"drawing" | "words">("drawing");
   const id = (panel: string) => `${base}-${panel}`;
@@ -395,7 +397,9 @@ export const ResultView = memo(function ResultView({
     items.push({
       id: "evidence",
       label: "Evidence",
-      count: evidenceCount(marks),
+      // A count says what it counts: on a phone, where its words would be hidden, the tab shows none (the panel's list
+      // names each caution and note).
+      count: phone ? undefined : evidenceCount(marks),
       panel: () => (
         <FigurePanel title="The evidence to weigh" id={id("evidence")} className="result__evidence">
           <EvidenceList marks={marks} readAtHref={readAtHref} askHref={askHref} />
@@ -419,6 +423,16 @@ export const ResultView = memo(function ResultView({
         />
         <Expandable summary="The API's answer, as sent" meta={`${groupedInteger(raw.length)} characters`}>
           <RawAnswer raw={raw} apiUrl={apiUrl} />
+        </Expandable>
+        {/* The citation, a sibling fold of the answer as sent: its text, BibTeX and RIS and the methods sentence flat. */}
+        <Expandable summary="Cite this conversion" meta="IDTrack's citation and a sentence for a methods section">
+          <CiteBlock
+            id={`${answerFileName(result, description.organism)}-cite`}
+            result={result}
+            description={description}
+            database={databaseLabel(requestedDatabase ?? "ensembl_gene")}
+            apiUrl={apiUrl}
+          />
         </Expandable>
       </FigurePanel>
     ),

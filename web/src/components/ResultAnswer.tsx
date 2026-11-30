@@ -7,16 +7,11 @@
 // display size with its symbol, its first targets in small type, "and N more" on request), never as a wall of ids.
 // Under the status, the cautions a reader must weigh (`Evidence`; the notes are on the Evidence tab), then what the
 // string meant at other releases with a way to read it there.
-import { KeyGlyph } from "./figure/KeyGlyph";
-import { setKeysOpen, useKeysOpen } from "./figure/keyState";
-import { FigureLegend } from "./figure/Legend";
-import { pathKeyOf } from "./path/key";
 import {
   memo,
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useTransition,
@@ -68,7 +63,6 @@ import { useWidth } from "./figure/useWidth";
 import { PlainId, SymbolOf, type IdContext } from "./Identifier";
 import { idWays } from "./idWays";
 import { Reasons, Term } from "./ResultParts";
-import { Drawer } from "./v2/Drawer";
 import { usePhone } from "../lib/usePhone";
 import { answerFileName, kindsText, MATCH_WORDS, pinnedLink, shortDigest } from "../lib/answerLinks";
 import { answerProvenance, citationOf, methodsSentence } from "../lib/answerProvenance";
@@ -244,9 +238,9 @@ function CopyItem({
 }
 
 /** The verdict's actions: Edit (the Convert page's button) and one menu, "This answer ▾": where to go on from the
- *  answer's gene (its ways on; the identifiers of the page are plain text), Copy (the answer, a link to it), Save (the
- *  API's answer as sent, its provenance, the API's answer opened in a new tab) and Cite (the drawer). On a phone Edit
- *  and the menu are one press, "⋯", one flat list. */
+ *  answer's gene (its ways on; the identifiers of the page are plain text), Copy (the answer, a link to it) and Save
+ *  (the API's answer as sent, its provenance), each choice on one line; every choice acts or navigates (the citation
+ *  stands on the Record tab). On a phone Edit and the menu are one press, "⋯", one flat list. */
 function Actions({
   result,
   apiUrl,
@@ -255,7 +249,6 @@ function Actions({
   requestId,
   serverTiming,
   receivedAt,
-  onCite,
   edit,
   phone,
   context,
@@ -267,7 +260,6 @@ function Actions({
   requestId: string | null;
   serverTiming: string | null;
   receivedAt: string;
-  onCite: () => void;
   /** Edit (the Convert page's), first of the actions. */
   edit: ReactNode;
   phone: boolean;
@@ -356,7 +348,7 @@ function Actions({
             close={close}
             text={() => pinnedLink(result, description, window.location.href)}
             label="A link"
-            note="to this conversion, with its target release and graph"
+            note="to this conversion"
           />
         </>,
       )}
@@ -381,29 +373,9 @@ function Actions({
               close();
             }}
           >
-            Its provenance<span className="answer__more-note">the server, the graph and the request, JSON</span>
+            Its provenance<span className="answer__more-note">server, graph, request; JSON</span>
           </button>
-          {apiUrl && !phone ? (
-            <a className="answer__more-item" href={apiUrl} target="_blank" rel="noreferrer">
-              The API&apos;s answer, opened ↗<span className="answer__more-note">its request, in a new tab</span>
-            </a>
-          ) : null}
         </>,
-      )}
-      {group(
-        "Cite",
-        <button
-          type="button"
-          className="answer__more-item"
-          aria-haspopup="dialog"
-          onClick={() => {
-            close();
-            onCite();
-          }}
-        >
-          Cite this conversion
-          <span className="answer__more-note">IDTrack&apos;s citation and a sentence for a methods section</span>
-        </button>,
       )}
     </div>
   );
@@ -415,8 +387,8 @@ function Actions({
         triggerClassName="button button--secondary answer__action"
         label={
           phone
-            ? "This answer: edit, where to go on from it, copy, save and cite it"
-            : "This answer: where to go on from it, copy, save and cite it"
+            ? "This answer: edit, where to go on from it, copy and save it"
+            : "This answer: where to go on from it, copy and save it"
         }
         trigger={
           phone ? (
@@ -758,7 +730,7 @@ function TieGuidance({ result }: { result: ConversionResult }) {
 }
 
 /** idtrack's citation with the version that answered, and a sentence for a methods section that states this run. */
-function CiteBlock({
+export function CiteBlock({
   id,
   result,
   description,
@@ -877,34 +849,9 @@ const THREAD_H_PHONE = 40;
  *  grammar's thread, components/figure/PathSketch.tsx), its two releases under it ("64 → 48", the release read marked
  *  where IDTrack inferred it or read it at another release than the one given). An answer that did not travel (read and
  *  answered at one release) keeps a plain hairline: there is no history to draw. */
-/** The miniature's legend, while the Keys stand open: exactly the marks the miniature draws, at its scale. */
-function ThreadLegend({ result, id }: { result: ConversionResult; id: string }) {
-  const open = useKeysOpen();
-  const entries = useMemo(() => (open ? pathKeyOf([result], "mini") : []), [open, result]);
-  if (!open || !entries.length) return null;
-  return (
-    <div
-      id={id}
-      role="region"
-      aria-label="Key of the path in miniature"
-      className="plate__legend answer__thread-legend"
-    >
-      <FigureLegend entries={entries} label="Key of the path in miniature" />
-    </div>
-  );
-}
-
-function VerdictThread({
-  result,
-  path,
-  legendId,
-}: {
-  result: ConversionResult;
-  path: PathModel;
-  /** The id of the miniature's legend (under the verdict's head, `ThreadLegend`). */
-  legendId: string;
-}) {
-  const keyOpen = useKeysOpen();
+/** The verdict's miniature of the answer's best path (no Key of its own: the full figure's Key on the Path tab names
+ *  its marks, so one press never opens two legends), or, for an answer without a walk, the two releases in words. */
+function VerdictThread({ result, path }: { result: ConversionResult; path: PathModel }) {
   const phone = usePhone();
   const { ref, width } = useWidth<HTMLDivElement>(THREAD_W);
   const model = lineageOf(result);
@@ -936,9 +883,7 @@ function VerdictThread({
           height={phone ? THREAD_H_PHONE : THREAD_H}
           className="answer__thread"
         />
-      ) : (
-        <span className="answer__arrow-line" aria-hidden="true" />
-      )}
+      ) : null}
       {travels ? (
         // Under the miniature each end's release, in the order of time as the thread runs (a walk back in time ends
         // at its left): the release read with its note, and the release answered.
@@ -964,22 +909,6 @@ function VerdictThread({
           {result.to_release}
         </span>
       )}
-      {travels ? (
-        // The miniature's Key, first on its own line under it: its legend opens under the verdict's head, in the flow.
-        <button
-          type="button"
-          className="plate__key answer__thread-key"
-          aria-expanded={keyOpen}
-          aria-controls={keyOpen ? legendId : undefined}
-          aria-label="Key of the path in miniature"
-          onClick={() => {
-            setKeysOpen(!keyOpen);
-          }}
-        >
-          <KeyGlyph />
-          Key
-        </button>
-      ) : null}
     </div>
   );
 }
@@ -1429,10 +1358,8 @@ export const AnswerPanel = memo(function AnswerPanel({
   const oneGene = result.tie && new Set(bests.map((c) => c.gene)).size === 1;
   const tone = oneGene ? "ok" : statusTone(result.status);
   const shownTone = tone === "ok" && cautions ? "caution" : tone;
-  const [citing, setCiting] = useState(false);
   // On a phone Edit and the menu are one press ("⋯") at the head's right end.
   const phone = usePhone();
-  const citeId = `${answerFileName(result, organism)}-cite`;
   const absent = noTargetOf(result);
   const codes = result.reasons.length ? result.reasons : reason ? [reason] : [];
   const { askHref, readAtHref } = evidenceHrefs(organism, result, requestedDatabase);
@@ -1462,8 +1389,7 @@ export const AnswerPanel = memo(function AnswerPanel({
     </div>
   );
   // In the arrow's place, the thread in miniature: the answer's own best path, its releases under it.
-  const threadLegendId = `${useId().replace(/:/g, "")}-thread-key`;
-  const arrow = <VerdictThread result={result} path={model} legendId={threadLegendId} />;
+  const arrow = <VerdictThread result={result} path={model} />;
   const label = (word: string) => (
     <p className="answer__label">
       {word} · {answerDatabaseLabel(asked, databaseLabel)}
@@ -1503,9 +1429,6 @@ export const AnswerPanel = memo(function AnswerPanel({
       requestId={requestId}
       serverTiming={serverTiming}
       receivedAt={receivedAt}
-      onCite={() => {
-        setCiting((v) => !v);
-      }}
       edit={edit}
       phone={phone}
       context={context}
@@ -1525,7 +1448,6 @@ export const AnswerPanel = memo(function AnswerPanel({
         </div>
       </div>
       {actions}
-      <ThreadLegend result={result} id={threadLegendId} />
     </div>
   );
 
@@ -1631,22 +1553,6 @@ export const AnswerPanel = memo(function AnswerPanel({
           {body}
         </div>
       </div>
-      <Drawer
-        open={citing}
-        onClose={() => {
-          setCiting(false);
-        }}
-        title="Cite this conversion"
-        subtitle="IDTrack's citation, and a sentence for a methods section"
-      >
-        <CiteBlock
-          id={citeId}
-          result={result}
-          description={description}
-          database={databaseLabel(asked)}
-          apiUrl={apiUrl}
-        />
-      </Drawer>
     </section>
   );
 });

@@ -314,9 +314,9 @@ interface Answer {
 /** The graph's first showcase case as the first request asks it; where the graph's showcase holds none (the cut
  *  graph's: its showcase was checked on another graph), a case of this graph is put in its place, so that the first
  *  request has a path to draw. */
-async function firstCase(page: Page): Promise<{ identifier: string }> {
+async function firstCase(page: Page): Promise<{ identifier: string; from_release?: number | null }> {
   const queries = (await (await page.request.get(`/api/v1/organisms/${data.organism}/showcase/queries`)).json()) as {
-    cases: { query: { identifier: string } }[];
+    cases: { query: { identifier: string; from_release?: number | null } }[];
   };
   const held = queries.cases[0]?.query;
   if (held) return held;
@@ -355,12 +355,15 @@ test("the first request's answer is drawn: still before it is sent, then in ink 
     await expect(plate.locator("figcaption > :first-child")).toHaveClass(/plate__key/);
     await expect(request).toContainText(`identifier=${asked.identifier}`);
   }
-  // The page sends exactly the request the plate names (beside it, where that names its release, the same without it).
+  // The page sends exactly the request the plate names (beside it, where that names its release, the same without it:
+  // the drawing is the answer of the request named, read at its release).
+  const readAt = asked.from_release === undefined || asked.from_release === null ? null : String(asked.from_release);
   const sent = page.waitForResponse(
     (r) =>
       CONVERT_ASKED.test(r.url()) &&
       new URL(r.url()).searchParams.get("identifier") === asked.identifier &&
-      new URL(r.url()).searchParams.get("explain") === "true",
+      new URL(r.url()).searchParams.get("explain") === "true" &&
+      (new URL(r.url()).searchParams.get("from_release") || null) === readAt,
   );
   await first.getByRole("button", { name: "Send it" }).click();
   const response = await sent;

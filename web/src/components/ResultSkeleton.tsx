@@ -1,17 +1,15 @@
 // The layout of a result while it loads (and while its code loads): the verdict on the paper between its hairlines,
 // its query where the answer's stands, the thread's and the answer's places, Edit where the answer's Edit stands (at
-// the right end of the verdict's line), its status row (where a long wait is said), the drawing's place with the
-// release axis and its assemblies; sized like the result so that nothing jumps when it arrives. Before the server's
-// graphs are known (the page's frame, drawn without script) it has the same shape, the query a bar and the axis bare.
+// the right end of the verdict's line), its status row (where a long wait is said), the tab row's place and the
+// drawing's place (no rule or assembly it cannot know yet); sized like an answer with a path, so that nothing jumps
+// when it arrives. Before the server's graphs are known (the page's frame, drawn without script) it has the same
+// shape, the query a bar.
 // The axis stands in the answer's one drawing frame (`PathFrame`), which carries the view transition's `path` from the
 // first commit through the wait to the drawing: an example pressed on Convert grows into it while the answer is
 // computed. The drawing's rule is inside its svg, so the frame carries the rule too (no `release-rule` of its own).
 import { useEffect, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { GraphDescription } from "../api/types";
-import { assemblyNames } from "./figure/assemblyNames";
-import { assemblyBands, releaseScale } from "./figure/releases";
-import { useWidth } from "./figure/useWidth";
 import { PathFrame } from "./PathFrame";
 import { usePhone } from "../lib/usePhone";
 import { Skeleton } from "./ui";
@@ -80,35 +78,15 @@ export function ResultSkeleton({
           <Skeleton className="skeleton--sentence" />
         </div>
       </div>
+      {/* The tab row's place, then the plate's: nothing is drawn there that the answer may not hold (no rule, no
+          assembly), only the room an answer with a path takes, so that nothing moves when it comes. */}
+      <div className="skeleton-tabs" aria-hidden="true" />
       <div className="skeleton-panel">
-        <Skeleton className="skeleton--title" />
         <PathFrame className="pv-frame pv-frame--skeleton">
-          {description ? <NamedAxis description={description} /> : <Axis bands={null} />}
+          <Axis bands={null} />
         </PathFrame>
       </div>
     </div>
-  );
-}
-
-/** The waiting axis with the graph's assemblies named by the axis's own rule (components/figure/axis.tsx,
- *  `assemblyNames`: a name that would run over the next assembly's hairline is left out, the current always
- *  stands). */
-function NamedAxis({ description }: { description: GraphDescription }) {
-  const bands = assemblyBands(description);
-  const axis = useWidth<HTMLDivElement>();
-  const scale = releaseScale(description.releases, 0, axis.width);
-  const named = assemblyNames(bands, scale, [0, axis.width], false);
-  const total = description.releases.length || 1;
-  return (
-    <Axis
-      measure={axis.ref}
-      bands={bands.map((band) => ({
-        key: band.assembly,
-        grow: band.last - band.first + 1,
-        basis: `${((band.last - band.first + 1) / total) * 100}%`,
-        name: named.get(`${band.assembly}-${band.first}`)?.text ?? null,
-      }))}
-    />
   );
 }
 

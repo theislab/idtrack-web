@@ -476,7 +476,7 @@
   overflow: visible;
 }
 
-/* The thread fades in once: nothing was walked, so no pen draws it. */
+/* The thread fades in once, by the site's one arrival: nothing was walked, so no pen draws it. */
 .gene-thread__svg {
   animation: arrive var(--dur-2) var(--ease-out) both;
 }

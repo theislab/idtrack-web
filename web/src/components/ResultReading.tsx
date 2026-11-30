@@ -538,7 +538,7 @@ export const ReadingPanel = memo(function ReadingPanel({
         {scored ? (
           <>
             {" "}
-            Ensembl&apos;s score is drawn as in the figure: 1.0 at the left, the floor at{" "}
+            In this table Ensembl&apos;s score is a dot on a short line: 1.0 at its left, the floor at{" "}
             <span className="mono">{pythonFloat(floor)}</span> at the right, the dot at the score.
           </>
         ) : null}{" "}

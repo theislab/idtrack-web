@@ -4,6 +4,7 @@
 // bit), so what the page shows is idtrack's explained path.
 import { expect, test } from "@playwright/test";
 import { apiConvertUrl, convertUrl, data, expectAccessible, shot, waitForResult } from "./helpers";
+import { reasonWords } from "../src/lib/vocabulary";
 
 interface Step {
   kind: string;
@@ -150,9 +151,12 @@ for (const item of cases) {
       for (const gene of reading.genes) expect(text).toContain(gene);
       for (const release of reading.releases) expect(text).toContain(String(release));
     }
-    const reasons = await page.locator(".readouts").innerText();
-    // Every reason in words (its code and meaning on a press).
-    for (const reason of answer.reasons) expect(reasons).toContain(spaced(reason));
+    // Every reason in words (its code and meaning on focus), said once: under the Reading tab's readouts where the
+    // answer has a best candidate, else by the verdict's status.
+    const bests = answer.candidates.some((c) => c.best);
+    const reasons = await page.locator(bests ? ".readouts" : ".answer__codes").innerText();
+    for (const reason of answer.reasons) expect(reasons).toContain(reasonWords(reason));
+    if (!bests && answer.reasons.length) await expect(page.locator(".readouts")).not.toContainText("Reasons");
 
     await expectAccessible(page);
     await shot(page, info, `40-case-${item.name}`);

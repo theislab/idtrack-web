@@ -5,11 +5,13 @@
 // verdict stands on the paper with its status in its name, its database without "(with version)", its settings only
 // where they differ from a default; an answer read and answered at one release whose gene's family cannot be read
 // keeps the reading at one release.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConversionResult } from "../src/api/types";
 import { forgetAnswers } from "../src/api/client";
 import { ResultView } from "../src/components/ResultView";
+import { pathKeyOf } from "../src/components/path/key";
+import { lightsOf } from "../src/components/figure/legendEntries";
 import { answerDatabaseLabel, cautionsWords, statusGlyph } from "../src/lib/answerWords";
 import { databaseLabel } from "../src/lib/databases";
 import { briefPieces, settingPieces, type SettingFacts } from "../src/lib/settingWords";
@@ -131,20 +133,19 @@ describe("the verdict on the paper", () => {
     expect(verdict.querySelector(".answer__arrow .visually-hidden")?.textContent).toMatch(
       /^The answer's path in miniature, from release 64 to 48: Ensembl's .* to ENSG/,
     );
-    // Its one control is its Key, first under it (the Key of every figure), which opens the miniature's own marks.
-    expect(
-      [...verdict.querySelectorAll(".answer__arrow a, .answer__arrow button, .answer__arrow [tabindex]")].map((e) =>
-        e.getAttribute("aria-label"),
-      ),
-    ).toEqual(["Key of the path in miniature"]);
-    fireEvent.click(screen.getByRole("button", { name: "Key of the path in miniature" }));
-    const legend = screen.getByRole("region", { name: "Key of the path in miniature" });
+    // Nothing on it is a control and it has no Key of its own: the full figure's Key, on the same screen, names every
+    // mark it draws, so one press never opens two legends.
+    expect(verdict.querySelectorAll(".answer__arrow a, .answer__arrow button, .answer__arrow [tabindex]")).toHaveLength(
+      0,
+    );
+    expect(verdict.querySelectorAll(".plate__key, .plate__legend")).toHaveLength(0);
     const drawn = new Set(
       [...verdict.querySelectorAll(".answer__thread [data-glyph]")].map((e) => e.getAttribute("data-glyph")),
     );
-    const named = new Set([...legend.querySelectorAll("li[data-glyph]")].map((e) => e.getAttribute("data-glyph")));
-    for (const glyph of drawn) expect(named.has(glyph)).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Key of the path in miniature" }));
+    expect(drawn.size).toBeGreaterThan(1);
+    const named = new Set([...pathKeyOf([result], "full"), ...pathKeyOf([result], "mini")].map((e) => lightsOf(e)));
+    // (The Key on the page is the full figure's, `PathView`, which names the miniature's marks after its own.)
+    for (const glyph of drawn) expect([...named], glyph ?? "").toContain(glyph);
     expect(verdict.querySelector(".answer__label")?.textContent).toBe("Query");
     expect([...verdict.querySelectorAll(".answer__label")].map((l) => l.textContent)).toContain(
       "Answer · Ensembl gene",

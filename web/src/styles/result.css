@@ -74,25 +74,6 @@
 
 /* ---- a: the answer -------------------------------------------------------------------------------------------- */
 
-.answer__arrow-line {
-  position: absolute;
-  left: 0;
-  right: 6px;
-  bottom: 8px;
-  height: 1.5px;
-  background: var(--ink-3);
-}
-
-.answer__arrow-line::after {
-  content: "";
-  position: absolute;
-  right: -7px;
-  top: -4.5px;
-  border-left: 8px solid var(--ink-3);
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-}
-
 .answer__arrow-text {
   position: absolute;
   left: 0;
@@ -189,9 +170,11 @@
   color: var(--ink-1);
 }
 
+/* A tie's group: its bar stands in the gutter, so that its identifiers begin at the answer's column as one answer's do. */
 .answer__group {
   display: grid;
   gap: var(--space-1);
+  margin-left: calc(-1 * var(--space-3) - 2px);
   padding-left: var(--space-3);
   border-left: 2px solid var(--line-strong);
 }
@@ -1124,22 +1107,8 @@ a.anatomy__link:hover .anatomy__go {
     margin: 0;
   }
 
-  .answer__arrow-line {
-    inset: 2px auto 2px 8px;
-    width: 1.5px;
-    height: auto;
-  }
-
-  .answer__arrow-line::after {
-    inset: auto auto -6px -4.25px;
-    border-left: 5px solid transparent;
-    border-right: 5px solid transparent;
-    border-top: 8px solid var(--ink-3);
-    border-bottom: 0;
-  }
-
   .answer__arrow-text {
-    inset: 6px auto auto 20px;
+    inset: 6px auto auto 0;
     text-align: left;
   }
 

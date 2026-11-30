@@ -151,6 +151,17 @@ describe("no mark moves through a false value", () => {
     expect(moved).toEqual([]);
   });
 
+  it("arrives once: an answer's block fades in by the one arrival, over its one duration", () => {
+    const answerSheets = sheets.filter(({ name }) => /(answer|answer-head|result|evidence)\.css$/.test(name));
+    expect(answerSheets.length).toBeGreaterThan(2);
+    for (const { name, text } of answerSheets) {
+      // No fade of its own: a keyframe that only brings opacity up from 0 is the site's `arrive`.
+      for (const m of text.matchAll(/@keyframes\s+([\w-]+)\s*\{\s*from\s*\{\s*opacity:\s*0;?\s*\}\s*\}/g))
+        expect(m[1], name).toBe("arrive");
+      for (const m of text.matchAll(/animation:\s*arrive\s+([^\s;]+)/g)) expect(m[1], name).toBe("var(--dur-2)");
+    }
+  });
+
   it("counts no number up: no stylesheet animates a counter or a registered number", () => {
     for (const { name, text } of sheets) {
       expect(text, name).not.toMatch(/@property[^{]*\{[^}]*syntax:\s*"<(integer|number)>"/);

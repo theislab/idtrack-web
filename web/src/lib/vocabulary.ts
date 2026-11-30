@@ -101,6 +101,17 @@ export function spaced(code: string): string {
   return code.replace(/_/g, " ");
 }
 
+/** The words of a reason whose code abbreviates them (any other reads as its code spaced). */
+const REASON_WORDS: Record<string, string> = {
+  no_path_to_target: "no path to the target release",
+  no_id_in_final_database: "no id in the target database",
+};
+
+/** A reason of a result in the page's words. */
+export function reasonWords(code: string): string {
+  return REASON_WORDS[code] ?? spaced(code);
+}
+
 /** A status in a few words, from its code (`no_target` -> `No target`). */
 export function statusTitle(code: string): string {
   const text = spaced(code);

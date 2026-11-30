@@ -194,8 +194,10 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
     const step = event?.step ?? null;
     if (!sent) return;
     if (step === null) {
-      // A finger's touch marks a step until the next touch (its pointer leaves the drawing as it lifts).
-      if (!touched.current) unmarkSoon();
+      // A finger's touch marks a step until the next touch (its pointer leaves the drawing as it lifts); the drawing
+      // lets its knot go a moment after the pointer leaves it, and a pointer that went on to the text keeps the step
+      // its lines mark.
+      if (!touched.current && !pane.current?.matches(":hover")) unmarkSoon();
       return;
     }
     const knot = order.indexOf(step);

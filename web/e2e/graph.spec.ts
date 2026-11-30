@@ -51,7 +51,9 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   await page.getByRole("radio", { name: "In words" }).click();
   const best = answer.candidates[0];
   const steps = (best?.path.length ?? 0) + (best?.final_path.length ?? 0);
-  await expect(page.locator(".reading .steps__row")).toHaveCount(isPhone(info) ? Math.min(6, steps) : steps);
+  // Every step of the chosen candidate, flat, at every width (nothing under the switch opens again).
+  await expect(page.locator(".reading .steps__row")).toHaveCount(steps);
+  await expect(page.locator(".reading").getByRole("button", { name: /^Show (all|the first)/ })).toHaveCount(0);
   await page.getByRole("tab", { name: /^Decision/ }).click();
   const fold = page.getByRole("button", { name: /^Every candidate, ranked/ });
   if (await fold.count()) await fold.click();

@@ -37,7 +37,13 @@ export function PathView({ model, description, highlight: store, lead = null, re
   const [all, setAll] = useState(false);
   const chosen = useSyncExternalStore(store.subscribe, store.candidate);
   const summaryId = `${useId().replace(/:/g, "")}-summary`;
-  const legend = useMemo(() => pathKeyOf([r], "full", bands), [r, bands]);
+  // The figure's Key also serves the verdict's miniature of the same path (which has none of its own): the marks the
+  // miniature draws that this figure does not (a new version in a folded quiet run) are named after its own.
+  const legend = useMemo(() => {
+    const full = pathKeyOf([r], "full", bands);
+    const named = new Set(full.map((e) => e.key));
+    return [...full, ...pathKeyOf([r], "mini").filter((e) => !named.has(e.key))];
+  }, [r, bands]);
   const onStep = useCallback(
     (event: PathStepEvent | null) => {
       store.setStep(event?.step ?? null);
