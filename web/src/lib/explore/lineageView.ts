@@ -2,6 +2,7 @@
 // a view of the release axis, how a view moves and zooms, and an id's words and the release it is opened at. Pure
 // functions of the layout (lib/explore/lineageLayout.ts) and the renderer's frame (components/explore/field.ts).
 import { liftRows, placeOf, type FieldFrame } from "../../components/explore/field";
+import { ruleSpan } from "../../components/figure/gutter";
 import { EDGE_FLOATS, runsOf, stableName, type LineageLayout } from "./lineageLayout";
 
 /** The room at the field's head, over its lines, for the assemblies' names (px), as every figure names its assemblies
@@ -10,13 +11,16 @@ export const AXIS_ROOM = 24;
 /** The narrowest view: this share of the axis (about seven releases of a graph of sixty-eight). */
 export const LEAST_SPAN = 0.1;
 
-/** The field's frame for a box and a view of the axis (`[from, to]`, fractions): the view fills the box's width, the
- *  plane seen square on. */
+/** The field's frame for a box and a view of the axis (`[from, to]`, fractions): the view fills the box from the plates'
+ *  gutter to its right edge, the plane seen square on. */
 export function viewFrame(width: number, height: number, view: readonly [number, number]): FieldFrame {
   const pad = width < 720 ? 8 : 16;
-  const inner = Math.max(1, width - 2 * pad);
+  // The view begins where every inner plate's rule does (the plates' gutter, `ruleSpan`; the box's edge on a phone).
+  const gutter = ruleSpan(width).gutter;
+  const start = gutter || pad;
+  const inner = Math.max(1, width - start - pad);
   const span = Math.max(1e-6, view[1] - view[0]);
-  const left = pad - (view[0] / span) * inner;
+  const left = start - (view[0] / span) * inner;
   const usable = Math.max(1, height - AXIS_ROOM);
   // Both ends alike: the field is read square on, every release as wide as the next.
   const edge = { top: AXIS_ROOM + usable / 2 - usable * 0.47, bottom: AXIS_ROOM + usable / 2 + usable * 0.47 };

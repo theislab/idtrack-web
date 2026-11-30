@@ -169,10 +169,13 @@ describe("an organism's lineage field", () => {
   };
   const layout = layoutLineages(lineages);
 
-  it("fills the box's width with the view, and leaves the assemblies' names their room at its head", () => {
+  it("fills the box from the plates' gutter with the view, and leaves the assemblies' names their room at its head", () => {
     const whole = viewFrame(1000, 540, [0, 1]);
-    expect(whole.far.x).toBe(16);
+    // It begins where every inner plate's rule does (`ruleSpan`), and ends 16 px inside the box.
+    expect(whole.far.x).toBeCloseTo(ruleSpan(1000).x0);
     expect(whole.near.x).toBe(984);
+    // On a phone, where the gutter is gone, at the box's edge.
+    expect(viewFrame(400, 300, [0, 1]).far.x).toBe(8);
     // The lines stand in the box under the names' row, centred in what is left.
     expect(whole.far.top).toBeGreaterThan(24);
     expect(whole.far.top + whole.far.bottom).toBeCloseTo(540 + 24);
@@ -181,7 +184,7 @@ describe("an organism's lineage field", () => {
     expect(whole.far.bottom).toBe(whole.near.bottom);
     // A view of the axis's second half: its start at the left edge, the first half outside the box.
     const half = viewFrame(1000, 540, [0.5, 1]);
-    expect(half.far.x + (half.near.x - half.far.x) * 0.5).toBeCloseTo(16);
+    expect(half.far.x + (half.near.x - half.far.x) * 0.5).toBeCloseTo(ruleSpan(1000).x0);
     expect(half.near.x).toBeCloseTo(984);
   });
 
@@ -221,7 +224,7 @@ describe("an organism's lineage field", () => {
     // The line of A: active at 10 and 11 only, one stretch of two points.
     const path = linePath(layout, { id: layout.ids.indexOf("A"), k: 0 }, viewFrame(1000, 540, [0, 1]));
     expect(path.d.match(/[ML]/g)).toEqual(["M", "L"]);
-    expect(path.at.x).toBe(16);
+    expect(path.at.x).toBeCloseTo(ruleSpan(1000).x0);
   });
 });
 
