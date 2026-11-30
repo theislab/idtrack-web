@@ -389,10 +389,10 @@ describe("ResultView", () => {
     // Indented for reading, every value's text kept: nothing but the white space between values differs.
     const pre = document.querySelector("pre.raw");
     expect(JSON.parse(pre?.textContent ?? "null")).toEqual(JSON.parse(recorded.raw));
-    // Nothing in the fold opens again: no switch, no "show the whole".
-    expect(
-      document.querySelectorAll(".result__record [aria-pressed], .result__record [aria-expanded='false']"),
-    ).toHaveLength(0);
+    // Nothing in the fold opens again: no switch, no "show the whole" (the citation is a sibling fold of the Record).
+    const frame = pre?.closest(".expandable__frame");
+    expect(frame).not.toBeNull();
+    expect(frame?.querySelectorAll("[aria-pressed], [aria-expanded]")).toHaveLength(0);
   });
 });
 

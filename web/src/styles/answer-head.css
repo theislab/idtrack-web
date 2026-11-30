@@ -419,6 +419,7 @@
 
 .skeleton-tabs {
   height: 48px;
+  margin-bottom: 8px;
   border-bottom: 1px solid var(--line);
 }
 

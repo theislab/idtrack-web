@@ -21,7 +21,6 @@ import { PathView } from "./PathView";
 import { GeneThread } from "./ResultLife";
 import { usePhone } from "../lib/usePhone";
 import { AnswerPanel, AnswerRecord, CiteBlock } from "./ResultAnswer";
-import { answerFileName } from "../lib/answerLinks";
 import { databaseLabel } from "../lib/databases";
 import { DecisionPanelBody } from "./ResultDecision";
 import { FigurePanel } from "./ResultParts";
@@ -29,7 +28,7 @@ import { Details, EveryDatabase, GenePlaces, OtherReadings, ReadingPanel } from 
 import type { IdContext } from "./Identifier";
 import { CopyButton } from "./ui";
 import { Segmented } from "./v2/Segmented";
-import { ENSEMBL_GENE } from "../lib/answerLinks";
+import { answerFileName, ENSEMBL_GENE } from "../lib/answerLinks";
 import { EvidenceCard, EvidenceGlyph, MarkTitle } from "./Evidence";
 import { evidenceCount, verdictOrder } from "../lib/evidenceWords";
 import { Expandable } from "./v2/Expandable";

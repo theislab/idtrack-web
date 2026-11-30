@@ -151,6 +151,12 @@ describe("no mark moves through a false value", () => {
     expect(moved).toEqual([]);
   });
 
+  it("says of a mark only what its own figure draws: the reading's score line is not said to be the path figure's", () => {
+    const reading = components.find(({ name }) => name.endsWith("ResultReading.tsx"));
+    expect(reading).toBeDefined();
+    expect(reading?.text).not.toMatch(/as in the figure/);
+  });
+
   it("arrives once: an answer's block fades in by the one arrival, over its one duration", () => {
     const answerSheets = sheets.filter(({ name }) => /(answer|answer-head|result|evidence)\.css$/.test(name));
     expect(answerSheets.length).toBeGreaterThan(2);

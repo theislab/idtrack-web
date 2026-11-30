@@ -363,7 +363,7 @@ test("the first request's answer is drawn: still before it is sent, then in ink 
       CONVERT_ASKED.test(r.url()) &&
       new URL(r.url()).searchParams.get("identifier") === asked.identifier &&
       new URL(r.url()).searchParams.get("explain") === "true" &&
-      (new URL(r.url()).searchParams.get("from_release") || null) === readAt,
+      (new URL(r.url()).searchParams.get("from_release") ?? null) === readAt,
   );
   await first.getByRole("button", { name: "Send it" }).click();
   const response = await sent;

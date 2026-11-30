@@ -572,8 +572,7 @@ test.describe("the answer on the paper", () => {
         const parent = getComputedStyle(element.parentElement ?? element).backgroundColor;
         const control = element.matches("button.button, button.plate__key");
         if (sides >= 3)
-          if (control)
-            boxedButtons.push(`${element.getAttribute("class") ?? ""} | ${element.textContent?.trim() ?? ""}`);
+          if (control) boxedButtons.push(`${element.getAttribute("class") ?? ""} | ${element.textContent.trim()}`);
           else found.push(`${element.getAttribute("class") ?? ""} border`);
         if (!transparent(s.backgroundColor) && s.backgroundColor !== parent)
           found.push(`${element.getAttribute("class") ?? ""} fill`);
