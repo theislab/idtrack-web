@@ -71,6 +71,7 @@ The four hues were chosen with a computed check, not by eye, and `tests/palette.
 - **A press**: a button sinks 1 px (80 ms) and returns (120 ms).
 - **Colour only for meaning.** In a drawing hue is at knots; outside one, the warning and danger inks for a caution and a failure, the accent for focus, selection and the pen, the ok ink for the server's dot alone. A primary action is ink.
 - **One selection idiom for one job:** tabs (an underline) for the views of a page, every tab list drawn one way (`v2.css`, Convert's section tabs too): its first tab's word flush with the column's edge, 24 px between tabs, 15 px (13.5 px on a phone), the bar under the word; a segmented switch (a pill) for two or three forms of one view (a figure's forms, Names' two questions), and a choice of four or more a menu; a fold for what is one press away; a menu for a few choices (below, "What a visitor can do").
+- **First screens that stand over their bounds**, each for the owner's rule that a caution and a figure's Key are never hidden and that the tabs are the page's views: Method's "Other tools" (112 words on a phone against the accepted 100, 173 at 1440 px), Method's limitations on a phone (8 controls), Explore's Databases on a phone (58 words against 50), an answer's first case and Method's case (over 16 numbers, the drawing's own labels), a list's first screen of 40 ids on a phone (10 controls, the strip's Key among them) and Explore's Stories on a phone (over 6 controls, the case sheet's Key and More).
 
 ## What a visitor can do
 
