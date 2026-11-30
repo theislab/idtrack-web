@@ -5,9 +5,25 @@ name: web
 on:
   push:
     branches: [main]
-    paths: ["web/**", "api/openapi.json", "api/**", ".github/workflows/web.yml"]
+    paths:
+      [
+        "web/**",
+        "api/**",
+        "deploy/**",
+        "README.md",
+        "SETUP.md",
+        ".github/workflows/web.yml",
+      ]
   pull_request:
-    paths: ["web/**", "api/openapi.json", "api/**", ".github/workflows/web.yml"]
+    paths:
+      [
+        "web/**",
+        "api/**",
+        "deploy/**",
+        "README.md",
+        "SETUP.md",
+        ".github/workflows/web.yml",
+      ]
   workflow_dispatch:
 
 permissions:
@@ -32,35 +48,46 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
-      # src/api/schema.ts must be what api/openapi.json gives.
-      - run: npm run types:check
-      # src/generated/limitations.json must be idtrack's Limitations (docs/limitations.rst) at the documentation commit
-      # of idtrack_docs.json (api/uv.lock's commit, or a later one that changes documentation only).
-      - run: npm run limitations:check
-      # src/generated/idtrack_docs.json must be what idtrack's documentation says at that commit (the citation, the
-      # databases, the assembly mappings, the mapping score), and src/generated/benchmarks.json what the benchmark
-      # repository's published results give at the commit the file names.
-      - run: npm run idtrack-docs:check
-      - run: npm run benchmarks:check
-      # src/generated/licences.json and public/licences/ must be the packages of the production bundle and their
-      # licence texts; the icons and the card in public/ what scripts/icons.ts makes from the current logo.
-      - run: npm run licences:check
-      - run: npm run icons:check
-      # The checks of `npm run check` (SETUP.md, "Checks and tests"), each a step of its own so that a failure is named.
+      # Every check of `npm run check` (web/scripts/check.ts, SETUP.md, "Checks and tests"), each a step of its own so
+      # that a failure is named; tests/workflow.test.ts fails while a check of that list has no step here. The generated
+      # files' checks: src/api/schema.ts, shapes.ts and timing.ts are what api/openapi.json gives; src/generated/
+      # limitations.json and idtrack_docs.json what IDTrack's documentation says at the commit api/uv.lock pins (or a
+      # later one that changes documentation only); benchmarks.json what the benchmark repository's published results
+      # give at the commit the file names; licences.json and public/licences/ the packages of the production bundle and
+      # their licence texts; the icons and the card in public/ what scripts/icons.ts makes from the current logo;
+      # deploy/maintenance.html and its style's hash in the Caddy files what scripts/maintenance.ts makes.
+      - name: types
+        run: npm run check -- --only "types"
+      - name: limitations
+        run: npm run check -- --only "limitations"
+      - name: idtrack-docs
+        run: npm run check -- --only "idtrack-docs"
+      - name: benchmarks
+        run: npm run check -- --only "benchmarks"
+      - name: licences
+        run: npm run check -- --only "licences"
+      - name: icons
+        run: npm run check -- --only "icons"
+      - name: maintenance
+        run: npm run check -- --only "maintenance"
       - name: prettier
-        run: npx prettier --check .
+        run: npm run check -- --only "prettier"
       - name: eslint
-        run: npm run check -- --only eslint
-      - name: names (IDTrack in the pages' words and the documents)
-        run: npm run names
+        run: npm run check -- --only "eslint"
+      - name: names
+        run: npm run check -- --only "names"
       - name: stylelint
-        run: npm run lint:css
-      - name: typecheck (app, tests and configs, scripts)
-        run: npm run typecheck
-      - name: knip (unused files, exports, dependencies)
-        run: npm run knip
+        run: npm run check -- --only "stylelint"
+      - name: typecheck
+        run: npm run check -- --only "typecheck"
+      - name: unused classes
+        run: npm run check -- --only "unused classes"
+      - name: knip
+        run: npm run check -- --only "knip"
+      - name: knip (production)
+        run: npm run check -- --only "knip (production)"
       - name: unit tests
-        run: npm test
+        run: npm run check -- --only "unit tests"
       - run: npm run build
       - run: npm run size
 
