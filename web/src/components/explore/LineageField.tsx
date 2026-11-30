@@ -52,8 +52,7 @@ import {
   type Field,
   type FieldFrame,
 } from "./field";
-import { assemblyNames } from "../figure/assemblyNames";
-import { ReleaseTicks } from "../figure/axis";
+import { Bands, ReleaseTicks } from "../figure/axis";
 import { Plate } from "../figure/Plate";
 import { assemblyBands, type ReleaseScale } from "../figure/releases";
 import { useYearRow, YEAR_ROW } from "../../lib/useYearRow";
@@ -701,6 +700,17 @@ function FamilyLit({
   );
 }
 
+/** The frame of a family's band: the field's releases and view across (the same x as the field's), its rows inside
+ *  the band's own box, `FAMILY_PAD` px from its top and its foot, so that no line of the family is cut. */
+export function familyFrame(width: number, height: number, view: readonly [number, number]): FieldFrame {
+  const field = viewFrame(width, height, view);
+  const rows = { top: FAMILY_PAD, bottom: Math.max(FAMILY_PAD, height - FAMILY_PAD) };
+  return { far: { ...field.far, ...rows }, near: { ...field.near, ...rows } };
+}
+
+/** How far a family's rows stand inside its band, px. */
+const FAMILY_PAD = 8;
+
 /** A family the field does not draw, on a band of its own above it, on the field's releases and view: its ids' lines,
  *  its edges, the id searched strongest. */
 function FamilyBand({
@@ -716,8 +726,7 @@ function FamilyBand({
 }) {
   const index = idIndex(family, name);
   const height = Math.max(56, Math.min(140, 16 + family.widest * 10));
-  // The same frame as the field's, for a box this tall (its axis room taken off by viewFrame).
-  const frame = viewFrame(width, height + 40, view);
+  const frame = familyFrame(width, height, view);
   const drawn = familyDrawing(family, index, frame);
   const own = linePath(family, { id: index, k: 0 }, frame).d;
   return (
@@ -819,10 +828,10 @@ function fieldScale(releases: readonly number[], x: (release: number) => number,
   };
 }
 
-/** The assemblies over the field's foot: a dashed hairline at each change of the serving assembly, through the field,
- *  and each assembly's name on one row in the room under the lines, placed by the figures' one rule for assembly
- *  names (`assemblyNames`: against each other and the frame's edges; a name without room takes its short form or
- *  is left to the assemblies' row under the field). */
+/** The assemblies over the field: a dashed hairline at each change of the serving assembly, through the field, on the
+ *  boundary between two releases, and each assembly's name on one row over the lines, by the figures' one drawing of
+ *  assemblies (`Bands`, its names by `assemblyNames`; a name without room takes its short form or is left to the
+ *  assemblies' row under the field). */
 function FieldAxis({
   layout,
   bands,
@@ -835,34 +844,22 @@ function FieldAxis({
   width: number;
 }) {
   const x = (release: number) => fieldX(layout, frame, release);
-  // The names' rule places a band's name after its edge, at half a release before its first: here the hairline
-  // stands at the first release itself.
-  const scale = fieldScale(layout.releases, (r) => x(r + 0.5), 0, width);
-  const names = assemblyNames(bands, scale, [2, width - 2], false);
+  // The site's one drawing of assemblies (`Bands`): each hairline on the boundary between the last release of one
+  // assembly and the first of the next (where every line of the field breaks), its name at its head.
+  const scale = fieldScale(layout.releases, x, 0, width);
   return (
-    <>
-      <svg className="lineage-field__axis" width={width} height={AXIS_ROOM} aria-hidden="true">
-        {bands.map((band) => {
-          const name = names.get(`${band.assembly}-${band.first}`);
-          return name ? (
-            <text key={band.assembly} x={name.x} y={AXIS_ROOM - 8} className="fig-band__name">
-              {name.text}
-            </text>
-          ) : null;
-        })}
-      </svg>
-      {bands.slice(1).map((band) => {
-        const at = x(band.first);
-        return at < 0 || at > width ? null : (
-          <span
-            key={band.assembly}
-            className="lineage-field__change"
-            aria-hidden="true"
-            style={{ left: at, top: frame.near.top, height: frame.near.bottom - frame.near.top }}
-          />
-        );
-      })}
-    </>
+    <svg className="lineage-field__axis" width={width} height={frame.near.bottom} aria-hidden="true">
+      <Bands
+        bands={bands}
+        scale={scale}
+        top={frame.near.top}
+        bottom={frame.near.bottom}
+        labels
+        ranges={false}
+        labelY={AXIS_ROOM - 8}
+        view={[2, width - 2]}
+      />
+    </svg>
   );
 }
 

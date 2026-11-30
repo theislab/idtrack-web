@@ -10,7 +10,10 @@ import { layoutLineages, stableName } from "../src/lib/explore/lineageLayout";
 import type * as FieldModule from "../src/components/explore/field";
 import type * as LineageView from "../src/lib/explore/lineageView";
 import { description } from "./fixtures";
-import { familyDrawing, idsStarting, viewFrame } from "../src/lib/explore/lineageView";
+import { familyDrawing, idsStarting, linePath, viewFrame } from "../src/lib/explore/lineageView";
+
+const linePathOf = (layout: Parameters<typeof linePath>[0], id: number, frame: Parameters<typeof linePath>[2]) =>
+  linePath(layout, { id, k: 0 }, frame).d;
 
 const lineages: LineagesResponse = {
   organism: "sus_scrofa",
@@ -68,7 +71,7 @@ vi.mock("../src/components/explore/field", async (importOriginal) => {
   };
 });
 
-const { LineageField } = await import("../src/components/explore/LineageField");
+const { familyFrame, LineageField } = await import("../src/components/explore/LineageField");
 
 afterEach(cleanup);
 
@@ -166,5 +169,26 @@ describe("the lift of a family and the field's search", () => {
     expect(idsStarting(layout, "a")).toEqual([]);
     expect(idsStarting({ ...layout, ids: ["ENSG1", "ENSG2", "ENSX3"] }, "ensg")).toEqual(["ENSG1", "ENSG2"]);
     expect(stableName(" ensg00000141510.17 ")).toBe("ENSG00000141510");
+  });
+});
+
+describe("a family the field does not draw", () => {
+  it("stands inside its own band: no line, edge or knot cut at the band's top or foot", () => {
+    const layout = layoutLineages(lineages);
+    for (const height of [56, 90, 140])
+      for (let id = 0; id < layout.ids.length; id++) {
+        const frame = familyFrame(800, height, [0, 1]);
+        const drawn = familyDrawing(layout, id, frame);
+        const own = linePathOf(layout, id, frame);
+        const ys = [...drawn.lines, ...drawn.edges.map((e) => e.d), own].flatMap((d) =>
+          [...d.matchAll(/-?\d+(?:\.\d+)?,(-?\d+(?:\.\d+)?)/g)].map((m) => Number(m[1])),
+        );
+        for (const k of drawn.knots) ys.push(k.y);
+        expect(ys.length).toBeGreaterThan(0);
+        for (const y of ys) {
+          expect(y, `${String(height)} ${String(id)}`).toBeGreaterThanOrEqual(0);
+          expect(y, `${String(height)} ${String(id)}`).toBeLessThanOrEqual(height);
+        }
+      }
   });
 });

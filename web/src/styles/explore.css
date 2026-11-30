@@ -1523,13 +1523,6 @@
   overflow: visible;
 }
 
-.lineage-field__change {
-  position: absolute;
-  width: 0;
-  border-left: 1px dashed var(--line-strong);
-  pointer-events: none;
-}
-
 .lineage-field__readout {
   min-height: 3em;
   margin: 0;

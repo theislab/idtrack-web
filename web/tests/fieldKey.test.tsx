@@ -67,3 +67,13 @@ describe("the History field's column", () => {
     expect(items).toMatch(/min-width:\s*0/);
   });
 });
+
+describe("the History field's assemblies", () => {
+  it("are drawn by the figures' one drawing of assemblies, on the boundary between two releases", () => {
+    const field = read("components/explore/LineageField.tsx");
+    // `Bands` puts each hairline at a band's first release less half a release: where every line of the field breaks.
+    expect(field).toMatch(/<Bands\b/);
+    expect(field).not.toContain("lineage-field__change");
+    for (const sheet of sheets) expect(sheet).not.toContain("lineage-field__change");
+  });
+});
