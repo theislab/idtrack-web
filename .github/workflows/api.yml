@@ -5,33 +5,9 @@ name: api
 on:
   push:
     branches: [main]
-    paths:
-      [
-        "api/**",
-        "data/**",
-        "scripts/**",
-        "deploy/**",
-        "web/scripts/fixtures/**",
-        "README.md",
-        "SETUP.md",
-        "web/DESIGN.md",
-        ".dockerignore",
-        ".github/workflows/api.yml",
-      ]
+    paths: ["api/**", "data/**", "scripts/**", "deploy/**", "web/scripts/fixtures/**", "README.md", "SETUP.md", "web/DESIGN.md", ".dockerignore", ".github/workflows/api.yml"]
   pull_request:
-    paths:
-      [
-        "api/**",
-        "data/**",
-        "scripts/**",
-        "deploy/**",
-        "web/scripts/fixtures/**",
-        "README.md",
-        "SETUP.md",
-        "web/DESIGN.md",
-        ".dockerignore",
-        ".github/workflows/api.yml",
-      ]
+    paths: ["api/**", "data/**", "scripts/**", "deploy/**", "web/scripts/fixtures/**", "README.md", "SETUP.md", "web/DESIGN.md", ".dockerignore", ".github/workflows/api.yml"]
   workflow_dispatch:
 
 permissions:

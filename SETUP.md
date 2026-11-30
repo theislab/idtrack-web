@@ -646,7 +646,7 @@ With the api started again, the check passed and the notice was gone. So were th
   ```
 
   The store is published again from the graph files it holds, so that their lineages files and manifest are what the new version reads (a server started on files it does not read refuses them, 10.12; rehearsed: 76 s, the graphs kept and their manifest written anew); a version that reads another graph format publishes its own graphs instead (10.4). The api restarts: about 2.5 minutes of the maintenance page. The weekly refresh builds the release checked out, so the checkout and `IDTRACK_WEB_IMAGE` change together.
-- **A new release of graphs** comes with a new version of the web app, whose `deploy/graphs.sha256` names its files: update as above, with its files fetched, checked and published into the store as in 10.4 in place of publishing the store again; once the server runs it, `deploy/prune_store.py` (10.9) frees what the two newest releases do not name.
+- **A new release of graphs** comes with a new version of the web app, whose `deploy/graphs.sha256` names its files and whose `api/idtrack_web_api/showcase_data/` holds each graph's showcase searched on it (section 3; without it a graph serves an empty showcase): update as above, with its files fetched, checked and published into the store as in 10.4 in place of publishing the store again; once the server runs it, `deploy/prune_store.py` (10.9) frees what the two newest releases do not name.
 - **A release's date**: it comes with IDTrack (section 3, "A release IDTrack's table does not date"), so with a new version of the web app that pins it, deployed as above; no graph is built or published for it.
 - **A setting**: edit `idtrack-web.env` or `.env`, then `sudo docker compose up -d` (it recreates what changed); after `IDTRACK_WEB_DOCS_URL`, `sudo deploy/vm/install_host.sh site` first.
 
@@ -690,7 +690,7 @@ Not rehearsed: the institute's DNS, firewall and reverse proxy themselves (way (
    ...
    Successfully tagged localhost/idtrack-web:0.1.3          (podman's words; Docker prints `naming to ...idtrack-web:0.1.3`)
    ```
-   The image (537 MB on the virtual machine of section 10, 10.3) holds the api and its environment and the built frontend (section 14.8); no graph and no credential. Its default command is `idtrack-web serve`, as user `idtrack-web` (uid 10001), with a health check on `/api/v1/health`.
+   The image (538 MB on the virtual machine of section 10, 10.3) holds the api and its environment and the built frontend (section 14.8); no graph and no credential. Its default command is `idtrack-web serve`, as user `idtrack-web` (uid 10001), with a health check on `/api/v1/health`.
 3. **Configuration** on the node, never in git: `cp deploy/idtrack-web.env.example deploy/idtrack-web.env`, fill in the R2 read token (or `IDTRACK_WEB_SOURCE=directory` with the store mounted from `IDTRACK_WEB_STORE`); `cp deploy/compose.env.example deploy/.env`, set `IDTRACK_WEB_IMAGE`, `IDTRACK_WEB_DOMAIN` and `COMPOSE_FILE=compose.yaml` (the overrides of `deploy/vm/` are the virtual machine's); `chmod 600 deploy/idtrack-web.env deploy/.env`. Docker's settings of section 10.3 (`deploy/vm/docker-daemon.json`) suit the node as well, and so do the bounds of `compose.yaml` (the api at 12 GiB, its caches at 50,000 entries: 10.7; a node of another size: `IDTRACK_WEB_API_MEMORY` in `deploy/.env`, about three quarters of its memory).
 4. **Start**:
 
@@ -812,9 +812,8 @@ Notes on the tools' versions (every version is exact in `web/package-lock.json`)
 $ cd web
 $ npm ci
 npm warn deprecated eslint@9.39.5: This version is no longer supported. ...
-added 395 packages, and audited 396 packages in 1m
+added ... packages, and audited ... packages in ...
 ...
-7 moderate severity vulnerabilities
 $ npm audit --omit=dev
 found 0 vulnerabilities
 ```
@@ -849,7 +848,7 @@ $ npm run limitations -- --from <checkout of idtrack> [--docs-commit <sha>]   # 
 
 The same holds for what the pages quote from IDTrack's documentation (the citation, the data sources, what each database name holds, the assembly changes Ensembl maps, the mapping score, the version events, the limitations, the answers that change with each version (`docs/changes.rst`), the comparison with other tools (`docs/comparison.rst`), what each count of a build is, what a build of each graph costs): `web/src/generated/idtrack_docs.json`, made by `npm run idtrack-docs` (or `-- --from <checkout>`), checked by `npm run idtrack-docs:check` in CI. It is read at the pinned commit or at a later commit of IDTrack whose changes since it are documentation only (`-- --docs-commit <sha>`; the generator verifies that the changes touch only `docs/` and `README.rst`, and keeps the commit until the pin changes), so that the pages quote the documentation IDTrack has written since the release for the same code. The benchmarks' rates on the Method page are `web/src/generated/benchmarks.json`, made from `idtrack-reproducibility`'s published results at one commit (`npm run benchmarks -- --commit <sha>`, or `-- --from <checkout>` for a local clone at its HEAD) and checked by `npm run benchmarks:check` in CI against the files of the commit it names; make it again when that repository publishes new results.
 
-Both read the page from `raw.githubusercontent.com` at the pinned commit (or the file given), and stop on a limitation that does not open with a lead sentence in bold, so the file holds one item per limitation of the page. A unit test fails while the file names another commit than `api/uv.lock`.
+The generators of the limitations and of the documentation's quotations read the page from `raw.githubusercontent.com` at the pinned commit (or the file given), and stop on a limitation that does not open with a lead sentence in bold, so the file holds one item per limitation of the page. A unit test fails while the file names another commit than `api/uv.lock`.
 
 ### 14.4 Checks and tests
 
@@ -986,7 +985,7 @@ $ uv run --no-sync python ../web/scripts/fixtures/record_fixtures.py http://127.
 recorded 85
 ```
 
-`scan_features.py` converts a sample of the graph's identifiers in several ways and keeps examples of every feature the path view draws; `record_fixtures.py` asks the api for them and for the curated requests. The human graph needs a server with more memory (section 9): the same two commands with `homo_sapiens` and `curated_homo_sapiens.json`. Recording twice from the same graph gives the same files except the request ids of the refusals.
+`scan_features.py` converts a sample of the graph's identifiers in several ways and keeps examples of every feature the path view draws; `record_fixtures.py` asks the api for them and for the curated requests. The human graph needs a server with more memory (section 9): the same two commands with `homo_sapiens` and `curated_homo_sapiens.json`. Recording twice from the same graph gives the same files except the request ids of the refusals. The other organisms' folders hold only what a test needs of them (the mouse's: the requests of `curated_mus_musculus.json` and its graph's description; each macaque's: its showcase); each is recorded again by the `again` form, which asks the requests its `index.json` lists: `record_fixtures.py <base url> <organism> again ../web/tests/fixtures/<organism>`.
 
 ### 14.8 The frontend in the image
 

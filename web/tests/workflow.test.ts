@@ -21,8 +21,10 @@ describe("the web workflow", () => {
   });
 
   it("starts on a change of every folder or file its steps read", () => {
-    for (const line of workflow.split("\n").filter((l) => l.trim().startsWith("paths:")))
+    const lists = [...workflow.matchAll(/paths:\s*\[([^\]]*)\]/g)].map((m) => m[1] ?? "");
+    expect(lists.length).toBe(2);
+    for (const list of lists)
       for (const path of ["web/**", "api/**", "deploy/**", "README.md", "SETUP.md"])
-        expect(line).toContain(`"${path}"`);
+        expect(list).toContain(`"${path}"`);
   });
 });

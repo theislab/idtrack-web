@@ -5,25 +5,9 @@ name: web
 on:
   push:
     branches: [main]
-    paths:
-      [
-        "web/**",
-        "api/**",
-        "deploy/**",
-        "README.md",
-        "SETUP.md",
-        ".github/workflows/web.yml",
-      ]
+    paths: ["web/**", "api/**", "deploy/**", "README.md", "SETUP.md", ".github/workflows/web.yml"]
   pull_request:
-    paths:
-      [
-        "web/**",
-        "api/**",
-        "deploy/**",
-        "README.md",
-        "SETUP.md",
-        ".github/workflows/web.yml",
-      ]
+    paths: ["web/**", "api/**", "deploy/**", "README.md", "SETUP.md", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:

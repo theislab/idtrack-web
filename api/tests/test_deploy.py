@@ -833,3 +833,14 @@ def test_the_guide_and_the_command_name_the_same_commands(capsys: pytest.Capture
     assert commands is not None
     listed = (cli.__doc__ or "").splitlines()[0]
     assert listed == f"The command line: ``idtrack-web {' | '.join(commands.group(1).split(','))}``."
+
+
+def test_the_readme_s_allowances_are_those_limits_names() -> None:
+    """README.md's table of each client's allowances names every field of ``allowance_fields`` (``/api/v1/limits``)."""
+    from idtrack_web_api.app import ALLOWANCE_FIELDS
+
+    readme = (REPOSITORY / "README.md").read_text(encoding="utf-8")
+    section = readme.split("### Each client's allowances", 1)[1].split("\n### ", 1)[0]
+    rows = [line for line in section.splitlines() if line.startswith("| ")]
+    named = set(re.findall(r"`(\w+)`", "\n".join(rows)))
+    assert set(ALLOWANCE_FIELDS) <= named
