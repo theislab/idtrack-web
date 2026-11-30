@@ -33,22 +33,22 @@ Every check passed.
 
 ## 3. The IDTrack commit
 
-The api depends on IDTrack at one commit of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit. A release of the api pins IDTrack's tag of the same version; between releases, `main` follows a commit of IDTrack's `main` (`rev`, the full hash), so that what IDTrack prepares for its next release is served and checked here before it is tagged. Today `main` pins IDTrack's commit `1561f256300f0ff5e67fccf508c9246f9cecfb0e` (IDTrack 0.1.3.dev0, the release dates and the name IDTrack in its texts, prepared for 0.1.3):
+The api depends on IDTrack at one commit of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit. A release of the api pins IDTrack's tag of the same version: this release, 0.1.3, pins IDTrack's tag `v0.1.3` (commit `ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd`):
 
 ```toml
 [tool.uv.sources]
-idtrack = { git = "https://github.com/theislab/idtrack.git", rev = "1561f256300f0ff5e67fccf508c9246f9cecfb0e" }
+idtrack = { git = "https://github.com/theislab/idtrack.git", tag = "v0.1.3" }
 ```
 
-The api carries IDTrack's version: IDTrack, this repository and IDTrack's benchmark repository ([`idtrack-reproducibility`](https://github.com/theislab/idtrack-reproducibility)) carry one version number, and each release of IDTrack tags all three `v<version>`. A release of the api and the frontend (`version` of `api/pyproject.toml` and `web/package.json`) pins IDTrack's tag of that version, `tag = "v<version>"` in place of `rev`; until the next release they keep the version of the last one (0.1.2), and `/api/v1/version` reports the IDTrack that answers (`idtrack_version` `0.1.3.dev0`, `idtrack_commit`). The lock holds the commit the source named when it was locked (for a tag, the commit the tag named then: `7f71b2606a61b7e46b99361406ad403ae21eb5b9` for `v0.1.2`), and `uv sync --locked` installs that commit, whatever the tag names later. To move the api to another IDTrack commit or release:
+The api carries IDTrack's version: IDTrack, this repository and IDTrack's benchmark repository ([`idtrack-reproducibility`](https://github.com/theislab/idtrack-reproducibility)) carry one version number, and each release of IDTrack tags all three `v<version>`. A release of the api and the frontend (`version` of `api/pyproject.toml` and `web/package.json`) pins IDTrack's tag of that version, `tag = "v<version>"`, and `/api/v1/version` reports the IDTrack that answers (`idtrack_version` `0.1.3`, `idtrack_commit`). The lock holds the commit the source named when it was locked (for a tag, the commit the tag named then: `ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd` for `v0.1.3`), and `uv sync --locked` installs that commit, whatever the tag names later. To move the api to another IDTrack release:
 
 ```console
 $ cd api
-$ # edit the idtrack line of [tool.uv.sources]: `rev = "<full commit hash>"` between releases, `tag = "v<version>"`
-$ # for a release (and then `version` here and in web/package.json)
+$ # edit the idtrack line of [tool.uv.sources]: `tag = "v<version>"` (and then `version` here and in web/package.json)
 $ uv lock
-Resolved 101 packages in 4.66s
-Updated idtrack v0.1.2 (7f71b260) -> v0.1.3.dev0 (1561f256)
+Resolved 101 packages in 15.94s
+Updated idtrack v0.1.3.dev0 (1561f256) -> v0.1.3 (ac7fd587)
+Updated idtrack-web-api v0.1.2 -> v0.1.3
 $ uv sync --locked                                             # then section 5: every test must pass
 $ uv run --no-sync idtrack-web openapi --output openapi.json   # if idtrack's results changed
 $ cd ../web && npm run types                                    # the frontend's types from the new document (section 14.3)
@@ -58,7 +58,7 @@ $ npm run idtrack-docs                                          # what the pages
 
 If IDTrack's graph file format changed (the tests then fail with IDTrack's `GraphMismatchError`), rebuild the tests' small graph first (`scripts/make_test_graph.py`, section 5). Then commit `api/pyproject.toml`, `api/uv.lock`, `api/openapi.json`, `web/src/api/schema.ts`, `web/src/api/shapes.ts`, `web/src/api/timing.ts`, `web/src/generated/limitations.json`, `web/src/generated/idtrack_docs.json` and `api/idtrack_web_api/limitations.py` (its `DOCUMENT`, the address of the limitations page at the commit, which a test holds to the generated file) together (and the test graph if it was rebuilt), and record the frontend's fixtures again if IDTrack's answers or texts changed (section 14.7), and the OpenAPI document's examples (`scripts/record_examples.py`, whose docstring gives the command; then the document again). `/api/v1/version` reports the commit that answers (`idtrack_commit`). A graph's showcase (the home's cases, Convert's examples, Explore's journeys and stories) is served only for the graph it was searched on (`checked_on`, the graph's content digest, in `api/idtrack_web_api/showcase_data/<organism>.json`): where IDTrack's answers changed, or a graph of another content is served, search it again with `scripts/make_showcase.py` (its docstring gives the command) and commit the file, else that graph serves an empty showcase. All calls into IDTrack are in `api/idtrack_web_api/adapter.py`; if IDTrack renames an argument or a class, that module (and `api/tests/test_adapter.py`) is what changes. The response schemas are made from IDTrack's result classes, so a change of IDTrack's results changes `api/openapi.json` (a test fails until it is regenerated as above), and a change of IDTrack's tables of codes fails `api/tests/test_vocabulary.py` where the api keeps words of its own (the meanings of the statuses, the fields each criterion compares: `api/idtrack_web_api/vocabulary.py`).
 
-**A release IDTrack's table does not date.** The pages date a release only from IDTrack's table of Ensembl's release months (`GET /api/v1/releases`), and write a release the table does not date as its number alone. A date the table gains (a release added, a month corrected: IDTrack's `tools/README.md`, "When to run them") comes with IDTrack: move the pin to the commit that holds it, as above, and deploy (10.11); the pages need no change and the graphs no rebuild.
+**A release IDTrack's table does not date.** The pages date a release only from IDTrack's table of Ensembl's release months (`GET /api/v1/releases`), and write a release the table does not date as its number alone. A date the table gains (a release added, a month corrected: IDTrack's `tools/README.md`, "When to run them") comes with IDTrack: move the pin to the release that holds it, as above, and deploy (10.11); the pages need no change and the graphs no rebuild.
 
 ## 4. Install the api
 
@@ -71,13 +71,13 @@ $ uv sync --locked
 Using CPython 3.14.6                          (a Python 3.14 uv finds, or one it installs)
 Creating virtual environment at: <environment folder>
 ...
- + idtrack==0.1.3.dev0 (from git+https://github.com/theislab/idtrack.git@1561f256300f0ff5e67fccf508c9246f9cecfb0e)
- + idtrack-web-api==0.1.2 (from file://<repository>/api)
+ + idtrack==0.1.3 (from git+https://github.com/theislab/idtrack.git@ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd)
+ + idtrack-web-api==0.1.3 (from file://<repository>/api)
 ...
 $ uv run --no-sync idtrack-web --help
 usage: idtrack-web [-h] {serve,check-data,publish,openapi,docs} ...
 $ uv run --no-sync python -c "import idtrack, idtrack_web_api; print('idtrack', idtrack.__version__, '| idtrack-web-api', idtrack_web_api.__version__)"
-idtrack 0.1.3.dev0 | idtrack-web-api 0.1.2
+idtrack 0.1.3 | idtrack-web-api 0.1.3
 ```
 
 From an empty environment folder it installs 97 packages, in under a minute from an empty uv cache. `--locked` installs exactly `uv.lock` and fails if `pyproject.toml` and the lock disagree. Never install a package by hand: add it to `pyproject.toml` (`dependencies` for the server, `[dependency-groups] dev` for tests and tools) and run `uv lock`.
@@ -113,7 +113,7 @@ What the tests cover:
 
 The tests use the small pig graph `api/tests/data/graph_sus_scrofa_cut.npz` (0.57 MB, built from IDTrack's own cut Ensembl tables by `scripts/make_test_graph.py`; rebuild it when IDTrack's graph format changes, from a checkout of the IDTrack commit of section 3: `git clone https://github.com/theislab/idtrack.git <folder> && git -C <folder> checkout <commit>`, then `uv run --no-sync python -I ../scripts/make_test_graph.py <folder> tests/data/graph_sus_scrofa_cut.npz`, about 2 minutes).
 
-The tests marked `real` use the real graphs, from a folder that holds them as `<organism>/<graph file>.npz` (a file or a link to it; `sus_scrofa` and `homo_sapiens` for most, the showcase's tests also `mus_musculus`, `macaca_mulatta` and `macaca_fascicularis`, each skipped without its graph): every pig answer of a sample equal to IDTrack's own, every showcase journey answered with a best answer and its path and every case's answer showing its kind (by the rules of `web/src/lib/home/caseKinds.ts`) and equal to `/convert`'s, in each of the five organisms, the OpenAPI document's examples still the human graph's answers, the history counts holding together and one of them recounted by hand. Without a graph its tests are skipped, each with the reason. The graph is built by IDTrack's command line, which the api's environment holds (IDTrack's SETUP.md, section 3, says more; about 30 minutes with the downloads, about 40 MB). IDTrack 0.1.2 writes graph format 6, the format this api reads (`/api/v1/version`, `graph_format_version`):
+The tests marked `real` use the real graphs, from a folder that holds them as `<organism>/<graph file>.npz` (a file or a link to it; `sus_scrofa` and `homo_sapiens` for most, the showcase's tests also `mus_musculus`, `macaca_mulatta` and `macaca_fascicularis`, each skipped without its graph): every pig answer of a sample equal to IDTrack's own, every showcase journey answered with a best answer and its path and every case's answer showing its kind (by the rules of `web/src/lib/home/caseKinds.ts`) and equal to `/convert`'s, in each of the five organisms, the OpenAPI document's examples still the human graph's answers, the history counts holding together and one of them recounted by hand. Without a graph its tests are skipped, each with the reason. The graph is built by IDTrack's command line, which the api's environment holds (IDTrack's SETUP.md, section 3, says more; about 30 minutes with the downloads, about 40 MB). IDTrack 0.1.3 writes graph format 6, the format this api reads (`/api/v1/version`, `graph_format_version`):
 
 ```console
 $ IDTRACK_ENSEMBL_ACCESS=https uv run --no-sync idtrack build pig 115 --repository <idtrack repository>
@@ -189,9 +189,9 @@ idtrack/<graph format>/<organism>/<sha256>.npz           graph files, named by t
 idtrack/<graph format>/<organism>/<sha256>.lineages.json the lineages of each graph's gene ids, named by their content
 ```
 
-The manifest (`data/manifest.schema.json`, layout 2; an example, the manifest of the five organisms' graphs in format 6 that IDTrack 0.1.2 reads, as `idtrack-web publish` wrote it: `data/manifest.example.json`) lists per organism the graph file's key, SHA-256 and size, its lineages file's key, SHA-256 and size, the snapshot release, the graph's content digest and the IDTrack version and commit that built it. `<graph format>` is IDTrack's graph file format (6 for IDTrack 0.1.0 to 0.1.2; `/api/v1/version` reports it as `graph_format_version`): an IDTrack that reads another format reads another manifest, so a format change never breaks running servers.
+The manifest (`data/manifest.schema.json`, layout 2; an example, the manifest of the five organisms' graphs in format 6 that IDTrack 0.1.3 reads, as `idtrack-web publish` wrote it: `data/manifest.example.json`) lists per organism the graph file's key, SHA-256 and size, its lineages file's key, SHA-256 and size, the snapshot release, the graph's content digest and the IDTrack version and commit that built it. `<graph format>` is IDTrack's graph file format (6 for IDTrack 0.1.0 to 0.1.3; `/api/v1/version` reports it as `graph_format_version`): an IDTrack that reads another format reads another manifest, so a format change never breaks running servers.
 
-**Where graphs come from.** IDTrack builds them (`idtrack.API.build`, from Ensembl's public data). The graphs of the five organisms of IDTrack's organism table in graph format 6 (Ensembl releases up to 115, the graphs IDTrack 0.1.0 to 0.1.2 is measured on: their conversions are the same in these versions) are: human 156 MB, mouse 101 MB, pig 40 MB, macaque (rhesus) 34 MB, cynomolgus 22 MB (0.35 GB in all).
+**Where graphs come from.** IDTrack builds them (`idtrack.API.build`, from Ensembl's public data). The graphs of the five organisms of IDTrack's organism table in graph format 6 (Ensembl releases up to 115, the graphs IDTrack 0.1.0 to 0.1.3 is measured on: their conversions are the same in these versions) are: human 156 MB, mouse 101 MB, pig 40 MB, macaque (rhesus) 34 MB, cynomolgus 22 MB (0.35 GB in all).
 
 **Publish a release** (one graph per organism; each file is loaded with IDTrack first, so a file that is not a graph of this IDTrack's format is refused):
 
@@ -703,7 +703,7 @@ Not rehearsed: the institute's DNS, firewall and reverse proxy themselves (way (
    Caddy obtains the TLS certificate from Let's Encrypt on first start (ports 80 and 443 must reach the node) and renews it; it compresses what the api did not, adds HSTS, gives a client 10 s to send a request's head and 30 s for its body, reads a body whole (at most 2 MB) before it passes the request on (so a slow upload holds Caddy's buffer, never an api worker), refuses a head over 64 KB, and passes the client's address and scheme to the api, which trusts them from Caddy's network only; every other header (the Content-Security-Policy and the other security headers, CORS, caching) is the api's. The api closes each connection after its answer, so that every request is routed afresh (README.md, "How it runs"): Caddy opens one connection to the api per request, while a browser keeps its own connection to Caddy (HTTP/2) as with any site. Caddy's health check (`health_uri`, every 30 s, 10 s to answer, the api marked down after 3 failures in a row) and the container's (4 s to answer) are answered at once by whichever worker takes them, even while every worker is in a search (README.md, "How it runs", says what the tests hold). A client that stops reading an answer stops Caddy reading it from the api, whose own deadlines then close the connection (README.md, "How a search is served"). The api container runs read-only, without capabilities, with the graph cache on a named volume.
 5. **A new release of graphs**: publish it (section 7), then `sudo docker compose restart api` in `deploy/`; the server fetches what is new, verifies, loads, and becomes healthy again (Caddy holds requests to a server that is not healthy). **A new version of the api**: build and tag the image, set `IDTRACK_WEB_IMAGE` in `deploy/.env`, `sudo docker compose up -d`, then `sudo docker image prune -f && sudo docker builder prune -f` (section 10.9).
 
-Verified with IDTrack 0.1.0, the image built with rootless podman 5.8 on a machine without subordinate user ids (`PODMAN_OPTIONS="--cgroup-manager cgroupfs --root <local disk> --runroot <local disk> --storage-driver overlay --storage-opt overlay.ignore_chown_errors=true" BUILD_OPTIONS="--build-arg SINGLE_ID_BUILDER=true" deploy/build_image.sh <version> podman`; run there with `--user 0:0`) and run read-only without capabilities: a folder store of all five graphs (`scripts/check_endpoints.py`, no failure; the end-to-end tests with `E2E_DATA=pig` in Chromium and Firefox, 156 passed and 12 skipped each); an S3-compatible store (moto in R2's place, credentials as files: fetched, verified, loaded, and on a restart verified from its cache without fetching); and Caddy 2.11.9 in front (HTTPS with HSTS, `308` for `http://`, a body over 2 MB refused by Caddy and one over 1 MiB by the api). Compose itself ran on the virtual machine of section 10. On the node, after step 4: `sudo docker compose ps` (api healthy), `curl -sI https://<domain>/` (HTTP/2 200 with `strict-transport-security`), and `scripts/check_endpoints.py https://<domain> sus_scrofa` from a machine with the api's environment (with `IDTRACK_WEB_RATE_PER_MINUTE=0` set on the node for the check, then removed).
+Verified on 2026-11-24 with IDTrack 0.1.0 (a record of that day, not repeated for each release), the image built with rootless podman 5.8 on a machine without subordinate user ids (`PODMAN_OPTIONS="--cgroup-manager cgroupfs --root <local disk> --runroot <local disk> --storage-driver overlay --storage-opt overlay.ignore_chown_errors=true" BUILD_OPTIONS="--build-arg SINGLE_ID_BUILDER=true" deploy/build_image.sh <version> podman`; run there with `--user 0:0`) and run read-only without capabilities: a folder store of all five graphs (`scripts/check_endpoints.py`, no failure; the end-to-end tests with `E2E_DATA=pig` in Chromium and Firefox, 156 passed and 12 skipped each); an S3-compatible store (moto in R2's place, credentials as files: fetched, verified, loaded, and on a restart verified from its cache without fetching); and Caddy 2.11.9 in front (HTTPS with HSTS, `308` for `http://`, a body over 2 MB refused by Caddy and one over 1 MiB by the api). Compose itself ran on the virtual machine of section 10. On the node, after step 4: `sudo docker compose ps` (api healthy), `curl -sI https://<domain>/` (HTTP/2 200 with `strict-transport-security`), and `scripts/check_endpoints.py https://<domain> sus_scrofa` from a machine with the api's environment (with `IDTRACK_WEB_RATE_PER_MINUTE=0` set on the node for the check, then removed).
 
 ## 12. Deploy without containers
 
@@ -718,7 +718,7 @@ $ sudo git clone https://github.com/theislab/idtrack-web.git /opt/idtrack-web/sr
 $ cd /opt/idtrack-web/src/api && sudo env UV_PROJECT_ENVIRONMENT=/opt/idtrack-web/venv UV_PYTHON_INSTALL_DIR=/opt/idtrack-web/python \
     uv sync --locked --no-dev --no-editable
 $ /opt/idtrack-web/venv/bin/python -c "import sys, idtrack, idtrack_web_api; print(sys.version.split()[0], idtrack.__version__, idtrack_web_api.__version__)"
-3.14.4 0.1.2 0.1.2                    (the rehearsal's tree; the release prints its own version)
+3.14.4 0.1.2 0.1.2                    (the rehearsal of 2026-11-27, on 0.1.2; the release prints 0.1.3 0.1.3)
 ```
 
 uv takes the Python 3.14 of Ubuntu 26.04 (`/usr/bin/python3.14`, which every user can run); `UV_PYTHON_INSTALL_DIR` keeps a Python uv would download in `/opt`, where the service can read it, and not in root's home. The frontend is built once with Node 24.22.3 (section 14.1; Ubuntu's own Node is 22) and copied to the folder the unit serves:
@@ -841,7 +841,7 @@ The answer's evidence cites the known limitations of IDTrack in IDTrack's own wo
 
 ```console
 $ npm run limitations:check      # CI runs it: the file must be what IDTrack's page at the pinned commit gives
-src/generated/limitations.json matches idtrack 1561f256300f (26 items)
+src/generated/limitations.json matches idtrack ac7fd5875dbc (26 items)
 $ npm run limitations            # after a change of the idtrack commit (section 3), then commit the file
 $ npm run limitations -- --from <checkout of idtrack> [--docs-commit <sha>]   # the same from a local checkout, offline
 ```
@@ -970,7 +970,7 @@ $ cd ../web && E2E_BASE_URL=http://127.0.0.1:8000 E2E_DATA=cut npm run e2e
 - `E2E_GTAG` names a copy of Google's tag recorded once for the site's property (the file `https://www.googletagmanager.com/gtag/js?id=<id>` sends): the tests of counting visits (`web/e2e/consent.spec.ts`) then serve it in Google's place as recorded, every automatic measurement of the property on, under the server's policy (a server that counts none gets the policy counting adds), answer every hit themselves, and check that only the site's page views leave, each with the page's path and name alone, nothing after Decline, and that the tag's cookies stay on the site's host. Without it, those checks are skipped and the rest of the file runs on the page's own data layer. No request of the tests leaves the machine: every other host is answered by the tests.
 - `E2E_PAGES` (a comma-separated list of the page names of `web/e2e/interaction.spec.ts`) walks the grammar of interaction on those pages only.
 - `PLAYWRIGHT_BROWSERS_PATH` sets where the browsers are kept (by default the user's cache).
-- `E2E_BROWSER=firefox` (after `npx playwright install firefox`) runs the same tests in Firefox: `pig` 156 passed, 12 skipped. `webkit` needs the browser's system libraries (`npx playwright install --with-deps webkit`, as root) and has not been run.
+- `E2E_BROWSER=firefox` (after `npx playwright install firefox`) runs the same tests in Firefox (on 2026-11-24, with IDTrack 0.1.0: `pig` 156 passed, 12 skipped). `webkit` needs the browser's system libraries (`npx playwright install --with-deps webkit`, as root) and has not been run.
 
 ### 14.7 The recorded answers (fixtures)
 
@@ -991,7 +991,7 @@ recorded 85
 
 The `web` stage of `deploy/Containerfile` installs the packages with `npm ci`, checks the types against `api/openapi.json` and builds (the limitations file is the one committed, 14.3); the runtime stage copies `web/dist` to `/srv/idtrack-web/web`, which the server serves (`IDTRACK_WEB_STATIC_DIR` in the image). The server sends the page compressed and with its caching headers itself (14.5), so the page is served compressed and cached with or without a proxy in front (the image or the server reached directly); Caddy (sections 10 and 11) does not compress an answer that is compressed already. Nothing else is needed to deploy the page: wherever the image runs (section 10 on the Helmholtz virtual machine, section 11 on the Hetzner node, or any server with the graphs in R2 or a folder), the page is at `/` and the api at `/api/v1`. A frontend served from another origin must have that origin in `IDTRACK_WEB_CORS_ORIGINS` and the api's address in front of `/api/v1`; it is not needed and not done here.
 
-Verified with IDTrack 0.1.0: the image run with the five graphs from a folder store; the end-to-end tests with `E2E_DATA=pig` against the container: 156 passed, 12 skipped, in Chromium and in Firefox (section 11).
+Verified on 2026-11-24 with IDTrack 0.1.0 (a record of that day): the image run with the five graphs from a folder store; the end-to-end tests with `E2E_DATA=pig` against the container: 156 passed, 12 skipped, in Chromium and in Firefox (section 11).
 
 ### 14.9 Troubleshooting
 

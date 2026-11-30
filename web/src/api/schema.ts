@@ -110,7 +110,7 @@ export type paths = {
     };
     /**
      * The month Ensembl published each of its releases, as IDTrack states it
-     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/1561f256300f0ff5e67fccf508c9246f9cecfb0e/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was made with: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../source-inference` and send its `from_release`.
+     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was made with: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../source-inference` and send its `from_release`.
      */
     get: operations["list_releases"];
     put?: never;
@@ -3006,12 +3006,12 @@ export type components = {
       counts: [unknown, number][];
       /**
        * Identifiers
-       * @description The distinct identifiers found in the graph.
+       * @description The distinct identifiers that count at one origin at least.
        */
       identifiers: number;
       /**
        * Not Found
-       * @description The distinct strings not in the graph, or refused as identifiers (missing values).
+       * @description The distinct strings that count at no origin: refused as identifiers (missing values), not in the graph, or read only as a synonym.
        */
       not_found: number;
     };
