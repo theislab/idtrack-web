@@ -74,7 +74,9 @@ const EDGE = 16;
 const MASTHEAD = 64;
 
 /** Whether a drawing is taller than the room the window leaves it (its signature line then stands at its head, so that
- *  its Key is found before the drawing): measured when it is drawn, when it changes and when the window does. */
+ *  its Key is found before the drawing): measured when it is drawn and when the window changes; a drawing that grows
+ *  while it is in view keeps its line where it stands, so that nothing seen moves (the line moves where it is out of
+ *  view). */
 function useTall(): [RefObject<HTMLDivElement | null>, boolean] {
   const drawing = useRef<HTMLDivElement>(null);
   const [tall, setTall] = useState(false);
@@ -84,8 +86,13 @@ function useTall(): [RefObject<HTMLDivElement | null>, boolean] {
     const measure = () => {
       setTall(element.offsetHeight > window.innerHeight - MASTHEAD);
     };
+    const grown = () => {
+      const r = element.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) return;
+      measure();
+    };
     measure();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(grown);
     observer?.observe(element);
     window.addEventListener("resize", measure);
     return () => {
