@@ -31,6 +31,7 @@ import {
   fieldAt,
   fieldCounts,
   flatFrame,
+  fansWords,
   LINES_DRAWN,
   lineSampling,
   ticksDrawn,
@@ -173,12 +174,16 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
   // (`fieldCounts` of each band's frame): the Key and the claim say what is drawn.
   let ticks = false;
   let drawnIds = 0;
+  const fans = { fans: 0, fansDrawn: 0 };
   (layouts ?? []).forEach((l, i) => {
     const band = geometry.bands[i];
     if (l === null || band === undefined) return;
     const frame = flatFrame(0, 1, band.top, band.bottom);
     if (ticksDrawn(l, frame) > 0) ticks = true;
-    drawnIds += fieldCounts(l, frame).drawn;
+    const counts = fieldCounts(l, frame, BAND_KNOT);
+    drawnIds += counts.drawn;
+    fans.fans += counts.fans;
+    fans.fansDrawn += counts.fansDrawn;
   });
   const claim = drawn.length
     ? `${groupedInteger(drawnIds)} gene ids drawn of ${String(drawn.length)} graphs, Ensembl ${String(first)} to ${String(last)}`
@@ -193,9 +198,11 @@ export function GraphsField({ graphs }: { graphs: readonly GraphDescription[] })
           Each band is one graph&apos;s lineages as this server holds them ready (its first {groupedInteger(BAND_LIMIT)}{" "}
           gene ids, whole families), each id a line at its own row from its first release, seen square on; a band is as
           tall as the most ids alive at one release of its graph, so the bands' heights do not compare. {LINES_DRAWN}{" "}
+          {fans.fans > 0 ? `${fansWords(fans)}. ` : ""}
           Every band stands on the one axis of releases under it, from its graph&apos;s first release to its last. Point
           at a line for its id, its releases and its family; a graph&apos;s name opens its page. Focus the figure: ← →
-          along a line&apos;s releases, ↑ ↓ through the ids alive at that release.
+          along a line&apos;s releases, ↑ ↓ to the line drawn beside it at that release and past a band&apos;s edge to
+          the next band.
         </>
       }
       rule={

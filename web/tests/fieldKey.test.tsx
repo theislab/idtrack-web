@@ -86,3 +86,14 @@ describe("the strip's card", () => {
     expect(noteAbove(10)).toBe(false);
   });
 });
+
+describe("the fields' More", () => {
+  it("says how many fans are drawn of the fans, on the strip and the graphs' fields as on the History field", () => {
+    for (const file of [
+      "pages/OrganismPage.tsx",
+      "components/explore/GraphsField.tsx",
+      "components/explore/LineageField.tsx",
+    ])
+      expect(read(file), file).toMatch(/fansWords\(/);
+  });
+});

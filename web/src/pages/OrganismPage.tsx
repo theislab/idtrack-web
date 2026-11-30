@@ -23,7 +23,7 @@ import { OrganismStrip } from "../components/explore/OrganismStrip";
 import { STRIP, stripScale } from "../lib/explore/strip";
 import { loadLineageLayout } from "../lib/explore/lineageLoad";
 import type { LineageLayout } from "../lib/explore/lineageLayout";
-import { fieldCounts, flatFrame, LINES_DRAWN, ticksDrawn } from "../components/explore/field";
+import { fansWords, fieldCounts, flatFrame, LINES_DRAWN, ticksDrawn } from "../components/explore/field";
 import { fieldKey } from "../components/explore/fieldKey";
 import { failureWords as endpointFailure } from "../lib/hero/failure";
 import { FactsStrip } from "../components/explore/FactsStrip";
@@ -1159,10 +1159,14 @@ function OrganismDetail({ description: d, file }: { description: GraphDescriptio
                 the graph&apos;s lineages as this server holds them ready (its first {groupedInteger(STRIP_LIMIT)} gene
                 ids, whole families), each id one level line on a row of its own for its whole life, the row of an id
                 retired taken by an id born later, so that the strip is as tall as the most ids alive at one release.{" "}
-                {LINES_DRAWN} The assemblies stand in the order they serve releases; the assembly that serves a release
-                is the one whose annotation counts there. An identifier exists at a release only on the assembly that
-                serves it; an identifier of an earlier assembly converts to the gene of the assembly that serves the
-                target release, through Ensembl&apos;s history across the assembly change (
+                {LINES_DRAWN}{" "}
+                {layout && fieldCounts(layout, STRIP_FRAME).fans > 0
+                  ? `${fansWords(fieldCounts(layout, STRIP_FRAME))}. `
+                  : ""}
+                The assemblies stand in the order they serve releases; the assembly that serves a release is the one
+                whose annotation counts there. An identifier exists at a release only on the assembly that serves it; an
+                identifier of an earlier assembly converts to the gene of the assembly that serves the target release,
+                through Ensembl&apos;s history across the assembly change (
                 <a href={docsPage("concepts.html#concept-releases-assemblies")}>
                   IDTrack&apos;s documentation<span aria-hidden="true"> ↗</span>
                 </a>

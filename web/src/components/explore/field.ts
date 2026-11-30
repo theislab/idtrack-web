@@ -195,7 +195,7 @@ export function fieldCounts(layout: LineageLayout, frame: FieldFrame, knot = KNO
 }
 
 /** The words of the fans a frame draws (`FieldCounts`): how many of them, and which, in one sentence. */
-export function fansWords(counts: FieldCounts): string {
+export function fansWords(counts: Pick<FieldCounts, "fans" | "fansDrawn">): string {
   return `${groupedInteger(counts.fansDrawn)} of the ${groupedInteger(counts.fans)} fans are drawn: at each release gap the largest whose knots stand clear of one another on the rows drawn`;
 }
 
