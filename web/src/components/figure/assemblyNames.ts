@@ -5,7 +5,8 @@ import { bandRange, shortNames, type Band, type ReleaseScale } from "./releases"
 
 /** The names of a figure's assemblies on one row, by the rule of `Bands` (axis.tsx): the current (last) assembly
  *  first, then the first, then the others in order; each from its hairline, in the first form that ends 4 px before
- *  the next hairline; the first and the current in their shortest form past it where no form fits. */
+ *  the next hairline; the current in its shortest form past it where no form fits. The first (it has no hairline) is
+ *  named only where a form fits before the next hairline: no name lies across another assembly's hairline. */
 export function assemblyNames(
   bands: readonly Band[],
   scale: ReleaseScale,
@@ -30,7 +31,7 @@ export function assemblyNames(
     const forms = [...(ranges ? [`${name} ${bandRange(band)}`] : []), name, short.get(name) ?? name].filter(
       (f, k, all) => all.indexOf(f) === k,
     );
-    const kept = i === 0 || i === last;
+    const kept = i === last;
     const room = right - 4;
     const fitting = forms.filter((f) => anchor + textWidth(f) <= room);
     const chosen = fitting.length ? fitting : kept ? [forms[forms.length - 1] ?? name] : [];

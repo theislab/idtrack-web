@@ -4,12 +4,23 @@
 // row, so no line crosses a name. One rule names them at every width: each name begins at its hairline (the first at
 // the rule's start) in the first of its forms (its name and releases, its name, its short name) that ends before the
 // next assembly's hairline; a name with no such form is left out (the Key, the assemblies' row and the figure's words
-// name every assembly), except the first and the current assembly, which are always named and may run on over the
-// next one's place, where no other name then stands. The release axis under it: a tick per release where there is
-// room, longer every fifth, the first and last release and the round ones labelled where they do not touch.
+// name every assembly), except the current assembly, which is always named and may run on to the rule's end. The
+// release axis under it: a tick per release where there is room, longer every fifth, the first and last release and
+// the round ones labelled where they do not touch.
 import { assemblyNames } from "./assemblyNames";
 import { bandRange, labelEvery, type Band, type ReleaseScale } from "./releases";
 import { FIG_TEXT, placeLabels, placeYears, type LabelRequest, type PlacedLabel } from "./labels";
+import { snap } from "../../lib/path/geometry";
+
+/** The screen's pixel ratio now (a figure is drawn again when its width changes). */
+function ratio(): number {
+  return typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+}
+
+/** A 1 px hairline's place on whole device pixels (both its edges on the device grid), so it is drawn crisp. */
+function hairline(v: number): number {
+  return snap(v, 1, ratio());
+}
 
 /** The assemblies of a figure: a dashed hairline at each change, from `top` (under the names' row where names are
  *  drawn) to `bottom`, and each assembly's name by the rule above, its baseline at `labelY`. `view`: the extent drawn
@@ -43,7 +54,7 @@ export function Bands({
   return (
     <g className="fig-bands" aria-hidden="true">
       {bands.map((band, i) => {
-        const x = scale.x(band.first - 0.5);
+        const x = hairline(scale.x(band.first - 0.5));
         if (i === 0 || x < v0 || x > v1) return null;
         return (
           <line
@@ -111,15 +122,20 @@ export function ReleaseTicks({
   for (const r of releases) if (r % every === 0 && r % (every * 2) !== 0 && r !== first && r !== last) add(r);
   const placed = labels ? placeLabels(requests, { bounds: box, gap: 8 }) : new Map<string, PlacedLabel>();
   const yearsPlaced = labels && years?.length ? placeYears(years, scale.x, box) : new Map<string, PlacedLabel>();
+  // The rule and its ticks on whole device pixels: the rule's row and each tick's column crisp at every ratio.
+  const dpr = ratio();
+  const row = hairline(y);
+  const edge = (v: number) => Math.round(v * dpr) / dpr;
   return (
     <g className="fig-axis" aria-hidden="true">
-      <line x1={scale.x0} x2={scale.x1} y1={y} y2={y} className="fig-axis__line" />
+      <line x1={edge(scale.x0)} x2={edge(scale.x1)} y1={row} y2={row} className="fig-axis__line" />
       {releases.map((r) => {
         const major = placed.has(String(r));
         const mid = r % 5 === 0;
         const size = major ? 6 : mid ? 4 : scale.step >= 4 ? 2.5 : 0;
         if (!size) return null;
-        return <line key={r} x1={scale.x(r)} x2={scale.x(r)} y1={y} y2={y + size} className="fig-axis__tick" />;
+        const x = hairline(scale.x(r));
+        return <line key={r} x1={x} x2={x} y1={row} y2={edge(row + size)} className="fig-axis__tick" />;
       })}
       {[...placed.values()].map((p) => (
         <text key={p.key} x={p.x} y={y + 8 + FIG_TEXT} textAnchor={p.anchor} className="fig-axis__label">

@@ -5,7 +5,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { assemblyNames } from "../src/components/figure/assemblyNames";
-import { Bands } from "../src/components/figure/axis";
+import { Bands, ReleaseTicks } from "../src/components/figure/axis";
 import { placeYears, textWidth } from "../src/components/figure/labels";
 import { releaseScale, type Band } from "../src/components/figure/releases";
 import { ruleSpan } from "../src/components/figure/gutter";
@@ -30,7 +30,11 @@ describe("an assembly", () => {
     expect(container.querySelectorAll("rect")).toHaveLength(0);
     const edges = [...container.querySelectorAll("line.fig-band__edge")];
     expect(edges).toHaveLength(2);
-    expect(edges.map((e) => Number(e.getAttribute("x1")))).toEqual([scale.x(54.5), scale.x(75.5)]);
+    // At the first release of each (on the device grid: within half a pixel of the scale's place).
+    const at = edges.map((e) => Number(e.getAttribute("x1")));
+    [scale.x(54.5), scale.x(75.5)].forEach((x, i) => {
+      expect(Math.abs((at[i] ?? 0) - x)).toBeLessThanOrEqual(0.5);
+    });
     // The hairlines begin under the names' row: no line crosses a name.
     for (const e of edges) expect(Number(e.getAttribute("y1"))).toBeGreaterThan(13);
     const shown = (t: Element) =>
@@ -41,7 +45,7 @@ describe("an assembly", () => {
     expect([...container.querySelectorAll("text.fig-band__name")].map(shown)).toEqual(["NCBI36", "GRCh37", "GRCh38"]);
   });
 
-  it("is named by one rule at every width: a name that would cross the next hairline goes, the first and the current stay", () => {
+  it("is named by one rule at every width: no name crosses another assembly's hairline; the current always stands", () => {
     for (const [x0, x1] of [
       [16, 374],
       [16, 304],
@@ -50,8 +54,7 @@ describe("an assembly", () => {
     ] as const) {
       const scale = releaseScale(releases, x0, x1);
       const named = assemblyNames(human, scale, [x0, x1], false);
-      // The first and the current always stand.
-      expect(named.has("36-48"), `${x0}-${x1}`).toBe(true);
+      // The current always stands.
       expect(named.has("38-76"), `${x0}-${x1}`).toBe(true);
       const placed = [...named.values()].sort((a, b) => a.t0 - b.t0);
       // One row; no two names touch.
@@ -59,16 +62,55 @@ describe("an assembly", () => {
         const before = placed[i - 1];
         if (before) expect(p.t0).toBeGreaterThan(before.t1);
       });
-      // A name other than the first ends before the next assembly's hairline.
-      for (const band of human.slice(1, -1)) {
+      // A name other than the current's ends before the next assembly's hairline (the first's too).
+      for (const band of human.slice(0, -1)) {
         const name = named.get(`${band.assembly}-${band.first}`);
-        if (name) expect(name.t1).toBeLessThanOrEqual(scale.x(band.last + 0.5) - 4);
+        if (name) expect(name.t1, `${x0}-${x1} ${band.name}`).toBeLessThanOrEqual(scale.x(band.last + 0.5) - 4);
       }
     }
-    // On a phone GRCh37 has no room once NCBI36 runs on over its place: it goes (the Key names it).
+    // On a phone NCBI36 has no room before GRCh37's hairline: it goes, and GRCh37 is named at its hairline.
     const phone = releaseScale(releases, 16, 374);
-    expect(assemblyNames(human, phone, [16, 374], false).has("37-55")).toBe(false);
     expect(textWidth("NCBI36")).toBeGreaterThan(phone.x(54.5) - 16);
+    const named = assemblyNames(human, phone, [16, 374], false);
+    expect(named.has("36-48")).toBe(false);
+    expect(named.has("37-55")).toBe(true);
+    // On a wide rule the first is named too.
+    const wide = releaseScale(releases, 313.3, 1336);
+    expect(assemblyNames(human, wide, [313.3, 1336], false).has("36-48")).toBe(true);
+  });
+});
+
+describe("a release rule", () => {
+  it("stands on whole device pixels at ratios 1, 2 and 3: its row, its ticks and the assemblies' hairlines crisp", () => {
+    const before = window.devicePixelRatio;
+    try {
+      for (const dpr of [1, 2, 3]) {
+        Object.defineProperty(window, "devicePixelRatio", { value: dpr, configurable: true });
+        const scale = releaseScale(releases, 313.3, 1336);
+        const { container, unmount } = render(
+          <svg>
+            <ReleaseTicks scale={scale} y={17} releases={releases} />
+            <Bands bands={human} scale={scale} top={0} bottom={40} />
+          </svg>,
+        );
+        // A 1 px line's edges (its centre less half a pixel) on the device grid.
+        const crisp = (v: string | null) => {
+          const edge = (Number(v) - 0.5) * dpr;
+          return Math.abs(edge - Math.round(edge)) < 1e-6;
+        };
+        const rule = container.querySelector(".fig-axis__line");
+        expect(crisp(rule?.getAttribute("y1") ?? null), `rule at ${String(dpr)}`).toBe(true);
+        const ticks = [...container.querySelectorAll(".fig-axis__tick")];
+        expect(ticks.length).toBeGreaterThan(10);
+        for (const tick of ticks) expect(crisp(tick.getAttribute("x1")), `tick at ${String(dpr)}`).toBe(true);
+        const edges = [...container.querySelectorAll(".fig-band__edge")];
+        expect(edges.length).toBeGreaterThan(0);
+        for (const e of edges) expect(crisp(e.getAttribute("x1")), `hairline at ${String(dpr)}`).toBe(true);
+        unmount();
+      }
+    } finally {
+      Object.defineProperty(window, "devicePixelRatio", { value: before, configurable: true });
+    }
   });
 });
 

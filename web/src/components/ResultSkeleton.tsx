@@ -91,8 +91,8 @@ export function ResultSkeleton({
 }
 
 /** The waiting axis with the graph's assemblies named by the axis's own rule (components/figure/axis.tsx,
- *  `assemblyNames`: a name that would run over the next assembly's hairline is left out, the first and the current
- *  always stand). */
+ *  `assemblyNames`: a name that would run over the next assembly's hairline is left out, the current always
+ *  stands). */
 function NamedAxis({ description }: { description: GraphDescription }) {
   const bands = assemblyBands(description);
   const axis = useWidth<HTMLDivElement>();
