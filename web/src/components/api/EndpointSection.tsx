@@ -109,7 +109,7 @@ function SchemaPart({ document, name, title }: { document: OpenApiDocument; name
 }
 
 /** An answer's schema named and linked to the page's Schemas, where its fields are written once: an endpoint does not
- *  write them again (an opened endpoint stays a reference of a few screens, also on a phone). */
+ *  write them again. */
 function SchemaLink({ document, name }: { document: OpenApiDocument; name: string }) {
   return (
     <p className="schema__title">

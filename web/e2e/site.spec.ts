@@ -48,7 +48,7 @@ for (const p of PAGES) {
     await expect(page.locator(".doc__cover .doc__summary p").first()).toBeVisible();
     const height = page.viewportSize()?.height ?? 0;
     const cover = await page.locator(".doc__cover").evaluate((c) => {
-      const last = c.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+      const last = Math.max(...[...c.children].map((e) => e.getBoundingClientRect().bottom));
       const pad = parseFloat(getComputedStyle(c).paddingBottom);
       return { slack: c.getBoundingClientRect().bottom - last - pad };
     });
@@ -608,8 +608,8 @@ test("without script an address that is no page shows its title, its sentence, t
   expect(await items.evaluateAll((all) => all.map((li) => getComputedStyle(li).listStyleType))).toEqual(
     Array(4).fill("none"),
   );
-  const tops = await items.evaluateAll((all) => new Set(all.map((li) => Math.round(li.getBoundingClientRect().top))));
-  expect(tops.size).toBe(1);
+  const tops = await items.evaluateAll((all) => all.map((li) => Math.round(li.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
   await context.close();
 });
 

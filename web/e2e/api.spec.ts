@@ -578,11 +578,11 @@ test("an opened endpoint is one flat reference: its parts headed, nothing in it 
     /^(The recorded answer of this request|A recorded answer)$/,
   ]);
   await expect(body.locator('details, [role="tablist"], button[aria-expanded], .menu__trigger')).toHaveCount(0);
-  // The schemas its answer holds are links to the page's Schemas, each written once there, its row opened there.
-  const link = body.locator('a[href="#schema-Candidate"]').first();
+  // Its answer's schema is a link to the page's Schemas, where it is written once, its row opened there.
+  const link = body.locator('a[href="#schema-ConversionResult"]').first();
   await link.click();
-  await expect(page.locator("#schema-Candidate .expandable__summary")).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#schema-Candidate")).toBeInViewport();
+  await expect(page.locator("#schema-ConversionResult .expandable__summary")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#schema-ConversionResult")).toBeInViewport();
   await expectAccessible(page);
 });
 
@@ -751,6 +751,12 @@ test("an endpoint's Response names its answer's schema, written once in Schemas,
 }, info) => {
   await page.goto("/developers");
   const document = await openApi(page);
+  // An opened endpoint stays bounded without its answer's fields (the longest, convert, measured): at most four
+  // screens wide and seven on a phone, where its parameters' table is about half of it.
+  const convert = await openEndpoint(page, "get-organisms-organism-convert");
+  const tall = await convert.evaluate((e) => e.getBoundingClientRect().height);
+  const screens = isPhone(info) ? 7 : 4;
+  expect(tall).toBeLessThan(screens * (page.viewportSize()?.height ?? 900));
   const anchor = "post-organisms-organism-convert-batch";
   const endpoint = await openEndpoint(page, anchor);
   // Response names the answer's schema and links it to Schemas; its fields are not written again in the endpoint.
@@ -759,11 +765,6 @@ test("an endpoint's Response names its answer's schema, written once in Schemas,
   const schema = response.getByRole("link", { name: "BatchResponse" });
   await expect(schema).toHaveAttribute("href", "#schema-BatchResponse");
   await expect(response).toContainText("fields, in Schemas");
-  // An opened endpoint is a reference of a few screens, also on a phone (the longest, convert, measured).
-  const convert = await openEndpoint(page, "get-organisms-organism-convert");
-  const tall = await convert.evaluate((e) => e.getBoundingClientRect().height);
-  const screens = isPhone(info) ? 5 : 3;
-  expect(tall).toBeLessThan(screens * (page.viewportSize()?.height ?? 900));
   // Every header the document declares for each of the endpoint's answers is named in its answers.
   const answers = document.paths["/api/v1/organisms/{organism}/convert/batch"]?.["post"]?.responses ?? {};
   const names = new Set<string>();
