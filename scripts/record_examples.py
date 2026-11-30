@@ -6,10 +6,11 @@
 Every example is an answer a server sent, unchanged, for the request recorded beside it (``parameters``, ``body``);
 an answer too long to read in a document is trimmed to its first items, and says so (``recorded``). One error example
 per error code: refusals of the first server (its rate limit off: ``IDTRACK_WEB_RATE_PER_MINUTE=0``), and of a
-second server with small bounds (:py:data:`BOUNDED`, ``--bounded``) the refusals of its bounds; the two refusals no
-request can make on purpose (a fault of the server, a full queue of searches) are written by the API's own code, and
-say so. Then regenerate the document (``idtrack-web openapi``). The tests check every example against its schema, and
-with the real human graph that the examples of conversions are still the answers (``tests/test_real.py``).
+second server with small bounds (:py:data:`BOUNDED`, ``--bounded``) the refusals of its bounds; the refusals no request
+makes on purpose (a fault of the server, a full queue of searches, a request and a search over their time budgets:
+:py:func:`constructed`) are written by the API's own code, and say so. Then regenerate the document
+(``idtrack-web openapi``). The tests check every example against its schema, and with the real human graph that the
+examples of conversions are still the answers (``tests/test_real.py``).
 """
 
 from __future__ import annotations

@@ -69,7 +69,7 @@
             }
           ],
           "description": "The IDTrack version that built the graph.",
-          "title": "Idtrack Version"
+          "title": "IDTrack version"
         },
         "idtrack_commit": {
           "anyOf": [
@@ -81,7 +81,7 @@
             }
           ],
           "description": "The IDTrack commit that built the graph, where known.",
-          "title": "Idtrack Commit"
+          "title": "IDTrack commit"
         },
         "build_date": {
           "anyOf": [

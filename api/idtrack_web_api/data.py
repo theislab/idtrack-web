@@ -128,8 +128,12 @@ class ManifestGraph(BaseModel):
         ),
     )
     content_digest: str = Field(..., pattern=_SHA256.pattern, description="The graph's content digest (its build's).")
-    idtrack_version: str | None = Field(..., description="The IDTrack version that built the graph.")
-    idtrack_commit: str | None = Field(..., description="The IDTrack commit that built the graph, where known.")
+    idtrack_version: str | None = Field(
+        ..., title="IDTrack version", description="The IDTrack version that built the graph."
+    )
+    idtrack_commit: str | None = Field(
+        ..., title="IDTrack commit", description="The IDTrack commit that built the graph, where known."
+    )
     build_date: str | None = Field(..., description="When the graph was built.")
 
 

@@ -66,7 +66,8 @@ class Settings:
         rate_search_seconds: Seconds of search per minute per client (0: search time not limited).
         rate_search_burst_seconds: The most seconds of search a client's balance holds.
         rate_concurrent_searches: Searching requests a client may have in progress at once (0: not limited).
-        queue_max: Requests one worker holds, running or waiting for its search thread, before answering 503.
+        queue_max: Requests one worker holds, running or waiting for its search thread, and the searches per worker
+            that may wait in the queue the workers share (``queue_max`` times the workers), before answering 503.
         head_seconds: The longest a taken connection may take to send its request's head before it is closed.
         body_seconds: The longest a request's body may take to arrive (``408 request_timeout`` after).
         send_seconds: The longest a client may leave an answer untaken before its connection is closed (and the

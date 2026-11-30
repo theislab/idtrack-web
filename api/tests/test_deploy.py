@@ -819,3 +819,17 @@ def test_the_guide_says_what_it_measured_and_where_a_date_comes_from() -> None:
     envelope = re.search(r'^\{"error":\{(.*)\}\}$', setup_section("8"), re.MULTILINE)
     assert envelope is not None
     assert re.findall(r'"(\w+)":', envelope[1]) == list(ErrorBody.model_fields)
+
+
+def test_the_guide_and_the_command_name_the_same_commands(capsys: pytest.CaptureFixture[str]) -> None:
+    """SETUP.md's usage line is what ``idtrack-web --help`` prints, and the command's docstring lists its commands."""
+    from idtrack_web_api import cli
+
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    usage = capsys.readouterr().out.splitlines()[0]
+    assert usage in (REPOSITORY / "SETUP.md").read_text(encoding="utf-8")
+    commands = re.search(r"\{([\w,-]+)\}", usage)
+    assert commands is not None
+    listed = (cli.__doc__ or "").splitlines()[0]
+    assert listed == f"The command line: ``idtrack-web {' | '.join(commands.group(1).split(','))}``."

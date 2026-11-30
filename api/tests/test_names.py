@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from idtrack_web_api import docs
@@ -89,3 +90,14 @@ def test_the_texts_for_programs_name_idtrack_in_code_only() -> None:
     """The texts are written from one source: a bare name in a template of ``docs`` fails here too."""
     for template in (docs._READING_TEXT, docs._RULES):  # noqa: SLF001 - the templates themselves
         assert [t for line in template.splitlines() for t in bare_names(line)] == []
+
+
+def test_the_published_manifest_schema_writes_idtrack_in_its_titles() -> None:
+    """The data manifest's schema (``data/manifest.schema.json``) is published too: its titles name IDTrack."""
+    path = Path(__file__).resolve().parents[2] / "data" / "manifest.schema.json"
+    text = path.read_text(encoding="utf-8")
+    titles = re.findall(r'"title": "([^"]*)"', text)
+    assert [t for t in titles if re.search(r"\b[Ii]dtrack\b(?![-\w])", t)] == []
+    assert "IDTrack version" in titles and "IDTrack commit" in titles
+    prose = [s for key, s in re.findall(r'"(description|title)": "([^"]*)"', text)]
+    assert [t for s in prose for t in bare_names(s)] == []

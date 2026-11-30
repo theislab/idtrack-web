@@ -1,4 +1,4 @@
-"""The command line: ``idtrack-web serve | check-data | publish | openapi``.
+"""The command line: ``idtrack-web serve | check-data | publish | openapi | docs``.
 
 - ``serve``: read the configuration, verify and load the graphs (refusing to start on any mismatch), fork the workers
   and serve. Exit status 2 when the configuration or the data cannot be used.
