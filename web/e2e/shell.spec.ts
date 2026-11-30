@@ -1266,7 +1266,10 @@ test.describe("floating surfaces", () => {
       .locator("dialog.drawer")
       .first()
       .evaluate((e) =>
-        e.getAnimations().map((a) => Number((a.effect?.getTiming().duration as number | undefined) ?? 0)),
+        e.getAnimations().map((a) => {
+          const duration = a.effect?.getTiming().duration;
+          return typeof duration === "number" ? duration : 0;
+        }),
       );
     expect(exit).toContain(160);
     await expect(page.locator("dialog.drawer[open]")).toHaveCount(0);
