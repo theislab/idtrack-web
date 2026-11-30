@@ -26,7 +26,8 @@ describe("an organism's page in words", () => {
     const { container } = render(
       <AssemblyFactsList description={description} assemblies={description.assemblies} handoffs={[]} />,
     );
-    const said = [...container.querySelectorAll(".absent")].map((e) => e.getAttribute("title"));
+    // An absent value is a dash, its meaning in words for a screen reader (no tooltip).
+    const said = [...container.querySelectorAll(".absent .visually-hidden")].map((e) => e.textContent);
     expect(said.filter((t) => t === "The graph's first assembly: none before it.")).toHaveLength(1);
   });
 
