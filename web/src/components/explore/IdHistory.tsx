@@ -108,6 +108,64 @@ function PartLabels({
   );
 }
 
+/** A column's note (a hint of at most 40 words): its release, the gene ids active, what changed into it, the fan of
+ *  Ensembl's mapping and how many of the server's conversions pass through it (the list under the figure names them). */
+function ColumnNote({
+  column,
+  share,
+  through,
+}: {
+  column: HistoryColumn;
+  /** The column's shares, in share mode. */
+  share: ReturnType<typeof shares>[number] | undefined;
+  through: number;
+}) {
+  return (
+    <>
+      <p className="fig-note__title">
+        Release{" "}
+        <span className="mono">
+          <ReleaseDate release={column.release} variant="quiet" />
+        </span>
+      </p>
+      <p>
+        <span className="mono">{groupedInteger(column.genes)}</span> gene ids active
+        {column.versions !== column.genes ? (
+          <>
+            {" "}
+            (<span className="mono">{groupedInteger(column.versions)}</span> versions)
+          </>
+        ) : null}
+      </p>
+      {column.first ? (
+        <p>The graph&apos;s first release: its ids begin here.</p>
+      ) : (
+        <p>
+          <span className="mono">{groupedInteger(column.versionChanges + column.idChanges)}</span> changed,{" "}
+          <span className="mono">{groupedInteger(column.retired)}</span> retired,{" "}
+          <span className="mono">{groupedInteger(column.created)}</span> created
+          {share?.changed !== undefined && share.changed !== null ? (
+            <span className="muted"> ({percent(share.changed)} of those active before changed or retired)</span>
+          ) : null}
+        </p>
+      )}
+      {!column.first && column.fanOut !== null && column.fanIn !== null ? (
+        <p className="fig-note__quiet">
+          <span className="mono">{groupedInteger(column.fanOut)}</span> mapped to two or more,{" "}
+          <span className="mono">{groupedInteger(column.fanIn)}</span> receiving two or more
+        </p>
+      ) : null}
+      {through ? (
+        <p className="fig-note__quiet">
+          {through === 1
+            ? "1 conversion of this server passes through it"
+            : `${String(through)} conversions of this server pass through it`}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function IdHistory({
   history,
   description,
@@ -377,49 +435,7 @@ export function IdHistory({
       </svg>
       {shown && shownIndex !== null ? (
         <FigureNote x={scale.x(shown.release)} y={Math.min(height - 40, base + 10)} width={width} pointer={roving.note}>
-          <p className="fig-note__title">
-            Release{" "}
-            <span className="mono">
-              <ReleaseDate release={shown.release} variant="quiet" />
-            </span>
-          </p>
-          <p>
-            <span className="mono">{groupedInteger(shown.genes)}</span> gene ids active
-            {shown.versions !== shown.genes ? (
-              <>
-                {" "}
-                (<span className="mono">{groupedInteger(shown.versions)}</span> versions)
-              </>
-            ) : null}
-          </p>
-          {shown.first ? (
-            <p>The graph&apos;s first release: its ids begin here.</p>
-          ) : (
-            <p>
-              <span className="mono">{groupedInteger(shown.versionChanges + shown.idChanges)}</span> changed,{" "}
-              <span className="mono">{groupedInteger(shown.retired)}</span> retired,{" "}
-              <span className="mono">{groupedInteger(shown.created)}</span> created
-              {share && shownShare?.changed !== undefined && shownShare.changed !== null ? (
-                <span className="muted">
-                  {" "}
-                  ({percent(shownShare.changed)} of those active before changed or retired)
-                </span>
-              ) : null}
-            </p>
-          )}
-          {!shown.first && shown.fanOut !== null && shown.fanIn !== null ? (
-            <p className="fig-note__quiet">
-              <span className="mono">{groupedInteger(shown.fanOut)}</span> mapped to two or more,{" "}
-              <span className="mono">{groupedInteger(shown.fanIn)}</span> receiving two or more
-            </p>
-          ) : null}
-          {through(shown).length ? (
-            <p className="fig-note__quiet">
-              {through(shown).length === 1
-                ? "1 conversion of this server passes through it"
-                : `${String(through(shown).length)} conversions of this server pass through it`}
-            </p>
-          ) : null}
+          <ColumnNote column={shown} share={share ? shownShare : undefined} through={through(shown).length} />
         </FigureNote>
       ) : null}
       <ul className="visually-hidden" aria-label={`${label}, one release a line`}>

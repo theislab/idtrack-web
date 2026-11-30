@@ -636,23 +636,23 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
       return { line: s.textDecorationLine, style: s.textDecorationStyle };
     });
   expect(idLine).toEqual({ line: "underline", style: "solid" });
-  // Lighting a row moves nothing: the plate's height and each row's first marks (the walk's start) stay where they
-  // stand at rest (the lit row adds its labels' marks after them).
+  // Lighting a row moves nothing on the page: the plate's height and each row's height and place stay as at rest (a
+  // row keeps the room of its lit form, its labels' line included).
   const plateHeight = () =>
     page.locator(".journeys-story figure.plate").evaluate((e) => Math.round(e.getBoundingClientRect().height));
   const atRest = await plateHeight();
+  const rowBoxes = () =>
+    page
+      .locator(".journeys-story .jr-row")
+      .evaluateAll((els) =>
+        els.map((e) => [Math.round(e.getBoundingClientRect().y), Math.round(e.getBoundingClientRect().height)]),
+      );
+  const restRows = await rowBoxes();
   for (let k = 0; k < drawn; k++) {
-    const marks = () =>
-      rows
-        .nth(k)
-        .locator("xpath=..")
-        .locator("svg.pd circle")
-        .evaluateAll((cs) => cs.slice(0, 2).map((c) => Math.round(c.getBoundingClientRect().y)));
-    const before = await marks();
     await rows.nth(k).hover();
     await expect(page.locator(".journeys-story .jr-row.is-lit")).toHaveCount(1);
     expect(await plateHeight(), `row ${String(k)}`).toBe(atRest);
-    expect(await marks(), `row ${String(k)}`).toEqual(before);
+    expect(await rowBoxes(), `row ${String(k)}`).toEqual(restRows);
   }
   await page.mouse.move(0, 0);
   const answered = figure.locator("a.jr-row__link[aria-label*=', read at release ']");

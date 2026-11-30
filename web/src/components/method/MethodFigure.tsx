@@ -364,10 +364,11 @@ function StagePlateView({
   ) : (
     <>Each act&apos;s case is, {drawn.lacks ? LACKING_RULE : CASE_RULES[act]}.</>
   );
-  // Nothing to draw (no answer of the showcase travels, or the server did not answer): one sentence, no figure.
+  // Nothing to draw (no answer of the showcase travels, or the server did not answer): one sentence, no figure, and
+  // the room of a sentence (no drawing's room is kept for a drawing that is not drawn).
   if (drawn.none || drawn.failed)
     return (
-      <p className="play__waiting play__room--waiting">
+      <p className="play__waiting">
         {drawn.failed ? (
           <>The server did not answer: {drawn.failed.message}</>
         ) : (

@@ -520,7 +520,7 @@ test("the three Keys of How often it is right name marks only: every entry its m
             !li.firstElementChild ||
             (li.firstElementChild.tagName === "SPAN" &&
               !li.firstElementChild.querySelector("*") &&
-              (li.firstElementChild.textContent ?? "").trim().length > 0),
+              li.firstElementChild.textContent.trim().length > 0),
         ).length,
     );
     expect(bare, view).toBe(0);

@@ -375,18 +375,29 @@ function usePathPen(own: React.RefObject<SVGSVGElement | null>, props: PathDrawi
   }, [onPen, control]);
 }
 
+/** A row that can be lit (its labels written over its marks) keeps the room of its lit form at rest too, its marks
+ *  where the lit form has them (the room its labels take is above them), so that lighting it moves nothing: the
+ *  drawing's height (`room`) and how far its marks stand under its top at rest (`above`). */
+function useLitRoom(
+  lineage: Lineage | null,
+  props: PathDrawingProps,
+  dpr: number,
+  layout: PathLayout | null,
+): { room: number; above: number } {
+  const litable = props.scale === "row" && props.labels !== undefined;
+  const lit = useLayout(litable ? lineage : null, { ...props, labels: true }, dpr);
+  const height = layout?.height ?? 0;
+  const room = Math.max(height, lit?.height ?? 0);
+  return { room, above: room - height };
+}
+
 export function PathDrawing(props: PathDrawingProps) {
   const { result, scale, width, highlight, tone = "ink", dimmed = false, svgRef, label } = props;
   const { interactive = false, onStep, strongCandidate = null, className = "" } = props;
   const lineage = useMemo(() => lineageOf(result), [result]);
   const dpr = useDevicePixelRatio();
   const layout = useLayout(lineage, props, dpr);
-  // A row that can be lit (its labels written over its marks) keeps the room of its lit form at rest too, its marks
-  // where the lit form has them (the room its labels take is above them), so that lighting it moves nothing.
-  const litable = scale === "row" && props.labels !== undefined;
-  const litLayout = useLayout(litable ? lineage : null, { ...props, labels: true }, dpr);
-  const room = Math.max(layout?.height ?? 0, litable ? (litLayout?.height ?? 0) : 0);
-  const above = room - (layout?.height ?? 0);
+  const { room, above } = useLitRoom(lineage, props, dpr, layout);
   const own = useRef<SVGSVGElement | null>(null);
   usePathPen(own, props, layout !== null);
   const offset = usePixelOffset(own, dpr, layout);
