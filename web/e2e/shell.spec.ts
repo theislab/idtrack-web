@@ -234,6 +234,13 @@ test.describe("state that survives", () => {
     await page.goBack();
     await expect(page.getByLabel("Identifiers", { exact: true })).toHaveValue(data.batch.join("\n"));
     await expect(page.getByRole("button", { name: /^The list: change it, or download and cite/ })).toBeVisible();
+    // The answer is kept for the session a second after it came, when the browser is idle (lib/batchRun.ts, `keep`):
+    // the reload follows once it is kept.
+    await expect
+      .poll(() =>
+        page.evaluate(() => Object.keys(sessionStorage).some((k) => k.startsWith("idtrack:draft:batch.result."))),
+      )
+      .toBe(true);
     await page.reload();
     await expect(page.getByLabel("Identifiers", { exact: true })).toHaveValue(data.batch.join("\n"));
     await expect(page.getByRole("button", { name: /^The list: change it, or download and cite/ })).toBeVisible();

@@ -39,8 +39,13 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
       // line no longer waiting.
       await expect(page.locator(".journeys-story figure.plate")).toBeVisible();
       await expect(page.locator(".journeys-story .jr-row").first()).toBeVisible();
-      for (const row of await page.locator(".journeys-story .jr-row").all())
-        await expect(row.locator("svg.pd, .jr-row__none").first()).toBeVisible();
+      await expect
+        .poll(() =>
+          page
+            .locator(".journeys-story .jr-row")
+            .evaluateAll((rows) => rows.every((r) => r.querySelector("svg.pd, .jr-row__none") !== null)),
+        )
+        .toBe(true);
       await expect(page.locator(".journeys-story .plate__sign")).not.toContainText("drawn when they arrive");
     },
   ],
