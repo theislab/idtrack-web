@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CaseGallery } from "../src/components/explore/CaseGallery";
 import { galleryKey } from "../src/components/explore/caseKey";
 import { figureModel, runningProduct } from "../src/lib/explore/figureModel";
-import { activeRuns, CASE_SKETCH, lastRelease, shortProduct } from "../src/lib/explore/sketch";
+import { CASE_SKETCH, lastRelease, shortProduct } from "../src/lib/explore/sketch";
 import { storiesOf } from "../src/lib/explore/gallery";
 import { evidenceOf } from "../src/lib/evidence";
 import { answerWords, KIND_TEXT } from "../src/lib/home/cases";
@@ -103,7 +103,6 @@ describe("the gallery of cases", () => {
     ).toBe(70);
     expect(lastRelease([[80, null]])).toBeNull();
     expect(lastRelease([])).toBeNull();
-    expect(activeRuns([[80, null]], 115)).toEqual([[80, 115]]);
   });
 
   it("refers to no other figure: the key draws its own marks", () => {

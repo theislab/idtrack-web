@@ -1148,7 +1148,7 @@ function candidateLabels(ctx: Ctx, labels: Labels, candidates: readonly DrawnCan
   labels.put({
     key: "more",
     role: "more",
-    text: `+${String(more)} more candidates`,
+    text: `+${String(more)} more ${more === 1 ? "candidate" : "candidates"}`,
     x: answer.x + dx,
     y,
     anchor,
@@ -1661,8 +1661,14 @@ function downLabels(
       640,
     );
   }
-  // A tie's answers: right of the rightmost square, a line each in the order of the squares from the left, "=" and
-  // the id (the squares stand a lane's pitch apart, too close for words beside each), from the answers' row down.
+  tieLabels(lineage, l, labels);
+  return labels.out;
+}
+
+/** A tie's answers down the page: right of the rightmost square, a line each in the order of the squares from the
+ *  left, "=" and the id (the squares stand a lane's pitch apart, too close for words beside each), from the answers'
+ *  row down. */
+function tieLabels(lineage: Lineage, l: PathLayout, labels: Labels): void {
   const tied = [...l.candidates].sort((p, q) => p.x - q.x);
   const right = Math.max(...tied.map((c) => c.x));
   let row = 0;
@@ -1685,7 +1691,6 @@ function downLabels(
     }
     row++;
   }
-  return labels.out;
 }
 
 /** The rule of a phone's drawing: at the left, its numbers at its left. */

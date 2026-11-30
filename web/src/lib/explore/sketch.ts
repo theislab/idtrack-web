@@ -2,11 +2,6 @@
 // CaseGallery.tsx, HistoryFigure.tsx): the releases at which a gene exists, its last, and a product of Ensembl's
 // scores written for reading.
 
-/** The releases at which a gene exists (its `active` ranges, an open end at the graph's last release) as runs. */
-export function activeRuns(active: readonly [number, number | null][], last: number): [number, number][] {
-  return active.map(([a, b]) => [a, b ?? last]);
-}
-
 /** The last release at which a gene exists, where it ends inside the graph (null: it is active at the graph's last
  *  release). Read from its `active` releases, as everywhere in the figures. */
 export function lastRelease(active: readonly [number, number | null][]): number | null {

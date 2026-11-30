@@ -281,7 +281,6 @@ describe("the layout at three scales", () => {
     };
     let back = 0;
     for (const frame of FRAMES.filter((x) => x.options.scale === "full")) {
-      if (!frame) throw new Error("no frame");
       for (const a of DRAWN) {
         const layout = layoutOf(a, frame, 2);
         const route = pointsOf(layout.track);
@@ -316,7 +315,6 @@ describe("a phone's drawing down the page", () => {
   it("draws a tie as a tie: each tied answer its square with '=' and its id; only candidates not answers counted", () => {
     let ties = 0;
     for (const frame of FRAMES.filter((x) => x.name.startsWith("down"))) {
-      if (!frame) throw new Error("no frame");
       for (const a of DRAWN) {
         const lineage = lineageOf(a.result);
         const tied = lineage?.candidates.filter((c) => c.tie) ?? [];
