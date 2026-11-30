@@ -14,7 +14,7 @@ import { Plate } from "./figure/Plate";
 import { useWidth } from "./figure/useWidth";
 import { PathDrawing, type PathStepEvent } from "./path/PathDrawing";
 import { PathFrame } from "./PathFrame";
-import { pathKeyOf } from "./path/key";
+import { answerKeyOf } from "./path/key";
 import { CANDIDATE_CAP } from "../lib/path/layout";
 import { Button } from "./ui";
 
@@ -40,11 +40,7 @@ export function PathView({ model, description, highlight: store, lead = null, re
   const summaryId = `${useId().replace(/:/g, "")}-summary`;
   // The figure's Key also serves the verdict's miniature of the same path (which has none of its own): the marks the
   // miniature draws that this figure does not (a new version in a folded quiet run) are named after its own.
-  const legend = useMemo(() => {
-    const full = pathKeyOf([r], "full", bands);
-    const named = new Set(full.map((e) => e.key));
-    return [...full, ...pathKeyOf([r], "mini").filter((e) => !named.has(e.key))];
-  }, [r, bands]);
+  const legend = useMemo(() => answerKeyOf(r, bands), [r, bands]);
   const onStep = useCallback(
     (event: PathStepEvent | null) => {
       store.setStep(event?.step ?? null);

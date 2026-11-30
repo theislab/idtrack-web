@@ -165,6 +165,11 @@
     inset: 0;
     z-index: 1;
   }
+
+  /* A row without a drawing (no best answer to draw) takes its height from its words. */
+  .jr-row:not(:has(> svg)) > .jr-row__link {
+    position: relative;
+  }
 }
 
 /* On a phone the gutter is gone: a row's name stands over its drawing. */

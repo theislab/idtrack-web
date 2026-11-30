@@ -230,6 +230,23 @@ export function pathKeyOf(
   scale: PathScale,
   bands?: readonly Band[],
 ): PathKeyEntry[] {
+  return pathKey(layoutsOf(results, scale, bands));
+}
+
+/** The Key of an answer's full drawing that also serves its verdict's miniature (which has none of its own): the full
+ *  drawing's marks, then those the miniature draws that the full one does not (a new version in a folded quiet run);
+ *  a step the full drawing frames as a crossing of assemblies, drawn plain in the miniature, is named by the crossing's
+ *  entry. */
+export function answerKeyOf(result: ConversionResult, bands?: readonly Band[]): PathKeyEntry[] {
+  const fullLayouts = layoutsOf([result], "full", bands);
+  const full = pathKey(fullLayouts);
+  const framed = new Set<string>(fullLayouts.flatMap((l) => l.knots.filter((k) => k.framed).map((k) => k.kind)));
+  const named = new Set(full.map((e) => e.key));
+  return [...full, ...pathKeyOf([result], "mini").filter((e) => !named.has(e.key) && !framed.has(e.key))];
+}
+
+/** The drawings of some answers at a scale, as a plate of the site's widest frame lays them out. */
+function layoutsOf(results: readonly ConversionResult[], scale: PathScale, bands?: readonly Band[]): PathLayout[] {
   const width = scale === "full" ? 1232 : scale === "row" ? 1032 : 160;
   const span = ruleSpan(width);
   const layouts = results.flatMap((r) => {
@@ -249,5 +266,5 @@ export function pathKeyOf(
       }),
     ];
   });
-  return pathKey(layouts);
+  return layouts;
 }
