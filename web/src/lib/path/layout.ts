@@ -1110,9 +1110,18 @@ function throughLabels(ctx: Ctx, labels: Labels, pieces: readonly DrawnPiece[]):
         knot: k.key,
       },
       [
+        // Beside the curve's middle, on either side of it; then over or under the level thread before the bridge's
+        // first end and after its second, a little further out each time.
         { x: mx + 8, y: my - 6, anchor: "start" },
+        { x: mx - 8, y: my - 6, anchor: "end" },
         { x: mx - 8, y: my + 12, anchor: "end" },
         { x: mx + 10, y: my + 12, anchor: "start" },
+        ...[8, 20, 32].flatMap((d): Pick<DrawnLabel, "x" | "y" | "anchor">[] => [
+          { x: a[0] - d, y: a[1] - 8, anchor: "end" },
+          { x: b[0] + d, y: b[1] - 8, anchor: "start" },
+          { x: a[0] - d, y: a[1] + 14, anchor: "end" },
+          { x: b[0] + d, y: b[1] + 14, anchor: "start" },
+        ]),
       ],
     );
   }

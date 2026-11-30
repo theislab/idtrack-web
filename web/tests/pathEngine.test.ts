@@ -316,6 +316,8 @@ describe("the labels of a full drawing across the page", () => {
     const frame = FRAMES[0];
     if (!frame) throw new Error("no frame");
     let versions = 0;
+    let bridges = 0;
+    let written = 0;
     for (const a of DRAWN) {
       const layout = layoutOf(a, frame, 1);
       if (layout.down) continue;
@@ -325,6 +327,12 @@ describe("the labels of a full drawing across the page", () => {
         a.name,
       ).toHaveLength(named.length);
       versions += layout.labels.filter((l) => l.role === "version").length;
+      // Every bridge says what it went through.
+      const through = new Set(
+        lineageOf(a.result)?.knots.flatMap((k) => (k.bridge !== null && k.through ? [k.bridge] : [])),
+      );
+      bridges += through.size;
+      written += layout.labels.filter((l) => l.role === "through").length;
       // The best-ranked candidate nearest the path: rows ordered by rank away from it.
       const rows = [...layout.candidates].sort((p, q) => p.rank - q.rank).map((c) => c.y);
       const away = lineageOf(a.result)?.back ? 1 : -1;
@@ -334,6 +342,8 @@ describe("the labels of a full drawing across the page", () => {
       });
     }
     expect(versions).toBeGreaterThan(0);
+    // 30 of the 33 bridges of the recorded answers are named at 1232 px; three have no free place yet.
+    expect(written).toBeGreaterThanOrEqual(bridges - 3);
   });
 });
 
