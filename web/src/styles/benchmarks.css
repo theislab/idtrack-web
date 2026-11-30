@@ -354,7 +354,8 @@
 }
 
 /* A wrong share's mark (components/method/WrongAxis.tsx, WrongMark): on a hairline track, a faint line at every
-   decade, the interval as a whisker and the dot at the share; a ring at the left end where none is wrong. */
+   decade, the interval as a whisker and the dot at the share, in ink as the families' plate draws the organism in view
+   (one mark for one quantity on every tab; colour is not its meaning); a ring at the left end where none is wrong. */
 .wrong-mark {
   position: relative;
   display: block;
@@ -389,7 +390,7 @@
   inset-inline-start: calc(var(--lo) * (100% - 8px) + 4px);
   inline-size: max(1px, calc((var(--hi) - var(--lo)) * (100% - 8px)));
   block-size: 1.5px;
-  background: color-mix(in srgb, var(--state-danger) 70%, transparent);
+  background: color-mix(in srgb, var(--ink-1) 70%, transparent);
 }
 
 .wrong-mark__dot {
@@ -399,13 +400,13 @@
   inline-size: 8px;
   block-size: 8px;
   border-radius: 50%;
-  background: var(--state-danger);
+  background: var(--ink-1);
 }
 
 .wrong-mark__dot--below {
   border-radius: 0;
   background: none;
-  color: var(--state-danger);
+  color: var(--ink-1);
 }
 
 .wrong-mark__arrow {

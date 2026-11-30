@@ -616,7 +616,7 @@ test("Method: the five acts one at a time, the citation in a drawer, the data, t
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(cite).toBeFocused();
-  await page.getByRole("tab", { name: "Limits" }).click();
+  await page.getByRole("tab", { name: "This server's limits" }).click();
   await expect(page.locator("dl.limits > div").first()).toBeVisible();
   await expectAccessible(page);
   await shot(page, info, "27-method");

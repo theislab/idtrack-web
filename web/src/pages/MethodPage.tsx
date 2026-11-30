@@ -396,7 +396,7 @@ export function MethodPage() {
               panel: () => <KnownLimitations />,
             },
             { id: "data", label: "This server's data", panel: () => <ServerData /> },
-            { id: "limits", label: "Limits", panel: () => <ServerLimits /> },
+            { id: "limits", label: "This server's limits", panel: () => <ServerLimits /> },
           ]}
         />
       </section>

@@ -1344,7 +1344,7 @@ function FileFacts({ description: d, file }: { description: GraphDescription; fi
 /** How to build this very graph from public code: the released IDTrack whose builder made this content digest again in
  *  the benchmarks (their record), the commands, what the build costs (IDTrack's measures of its performance page) and
  *  what `idtrack verify` then prints. Shown only for a graph the benchmarks rebuilt (`measuredGraph`). */
-function RebuildIt({ description: d }: { description: GraphDescription }) {
+export function RebuildIt({ description: d }: { description: GraphDescription }) {
   const release = BENCHMARKS_META.tree.answers.release;
   const first = d.releases[0] ?? d.snapshot_release;
   const file = `idtrack_cache/graph_${d.organism}_assembly${String(d.primary_assembly)}_min${String(first)}_max${String(d.snapshot_release)}.npz`;
