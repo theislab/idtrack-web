@@ -542,13 +542,18 @@ export function taskClaim(c: ReturnType<typeof taskComparison>): string {
 export function toolsHeadline(): string {
   const all = Object.keys(data.tools.tasks).map((code) => taskComparison(code));
   const sum = (f: (c: (typeof all)[number]) => number) => all.reduce((t, c) => t + f(c), 0);
-  const [more, compared, apart] = [sum((c) => c.more), sum((c) => c.compared), sum((c) => c.apart)];
+  const [more, compared] = [sum((c) => c.more), sum((c) => c.compared)];
   const lead =
     more === compared
       ? `In all ${groupedInteger(compared)} comparisons made`
       : `In ${groupedInteger(more)} of ${groupedInteger(compared)} comparisons`;
-  const rest = apart ? `; ${apart === 1 ? "one" : groupedInteger(apart)} could not be compared` : "";
-  return `${lead}, the tool disagrees with the truth more often than IDTrack${rest}.`;
+  return `${lead}, the tool disagrees with the truth more often than IDTrack.`;
+}
+
+/** How many of the comparisons could not be made, in one sentence (said with how the panel is read; null: none). */
+export function toolsApart(): string | null {
+  const apart = Object.keys(data.tools.tasks).reduce((t, code) => t + taskComparison(code).apart, 0);
+  return apart ? `${apart === 1 ? "One comparison" : `${groupedInteger(apart)} comparisons`} could not be made.` : null;
 }
 
 /** A dot of the plate: a family's row of one organism. */

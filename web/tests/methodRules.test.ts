@@ -11,6 +11,7 @@ import {
   rateDots,
   readsIdtrackTables,
   sameAnswersAs,
+  toolsApart,
   toolsHeadline,
   truthLine,
   judgedText,
@@ -251,5 +252,9 @@ describe("the accuracy's marks and words say no more than the data", () => {
     const line = toolsHeadline();
     expect(line).toMatch(/^In (all \d+ comparisons made|\d+ of \d+ comparisons), the tool disagrees with the truth/);
     expect(line).not.toMatch(/[()]/);
+    // What could not be compared is said with how the panel is read, not on the first screen.
+    expect(line).not.toContain("could not");
+    const apart = toolsApart();
+    if (apart !== null) expect(apart).toMatch(/^(One comparison|\d+ comparisons) could not be made\.$/);
   });
 });

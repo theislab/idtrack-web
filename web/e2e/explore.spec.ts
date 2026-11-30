@@ -744,11 +744,12 @@ test("Explore: the journey up close states its answer's cautions and names a bri
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(up.getByRole("button", { name: "Next step" })).toHaveCount(0);
   await up.getByRole("button", { name: "Replay the path" }).click();
-  await expect(page.locator(".replay__words")).toContainText(/^Step 1 of \d+\./);
-  await expect(page.locator(".replay__values")).not.toBeEmpty();
+  const inHand = page.locator(".replay__state:not(.replay__state--room)");
+  await expect(inHand.locator(".replay__words")).toContainText(/^Step 1 of \d+\./);
+  await expect(inHand.locator(".replay__values")).not.toBeEmpty();
   // One mark, the pen at the step in hand; no veil.
   for (let k = 0; k < 3; k++) await up.getByRole("button", { name: "Next step" }).click();
-  await expect(page.locator(".replay__words")).toContainText(/^(Step 4 of \d+\.|The answer at release)/);
+  await expect(inHand.locator(".replay__words")).toContainText(/^(Step 4 of \d+\.|The answer at release)/);
   await expect(up.locator(".replay__veil")).toHaveCount(0);
 });
 

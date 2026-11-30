@@ -1012,6 +1012,26 @@ svg [data-lit] {
   color: var(--ink-2);
 }
 
+/* Every step's readout in one cell: the cell is as tall as the longest, the step in hand the one seen; the readout
+   takes a row of its own, so the buttons' words (Replay, Pause, Continue) never change its width. */
+.replay__readout:has(.replay__room) {
+  flex-basis: 100%;
+}
+
+.replay__room {
+  display: grid;
+}
+
+.replay__state {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 2px;
+}
+
+.replay__state--room {
+  visibility: hidden;
+}
+
 /* An interactive path drawing holds its hint (a knot's reading, on pointing or focus). */
 .pd-frame {
   position: relative;

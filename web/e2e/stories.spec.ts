@@ -123,7 +123,9 @@ test("Explore: the replay writes the product of the scores so far and ends on th
   await play.scrollIntoViewIfNeeded();
   await play.click();
   const next = page.getByRole("button", { name: "Next step" });
-  const readout = page.locator(".replay__readout");
+  // The step in hand (the readout holds every step's words, the others unseen, so its room never changes).
+  const readout = page.locator(".replay__readout .replay__state:not(.replay__state--room)");
+  const room = await page.locator(".replay__readout").evaluate((e) => Math.round(e.getBoundingClientRect().height));
   let scored = false;
   // The journey is the site's one path drawing at its full scale.
   await expect(page.locator(".upclose__drawing svg.pd--full")).toHaveCount(1);
@@ -139,6 +141,9 @@ test("Explore: the replay writes the product of the scores so far and ends on th
     }
   }
   expect(scored).toBe(true);
+  expect(await page.locator(".replay__readout").evaluate((e) => Math.round(e.getBoundingClientRect().height))).toBe(
+    room,
+  );
   await expect(readout.locator(".replay__words")).toContainText(
     "Its score is the product of Ensembl's scores along the path.",
   );

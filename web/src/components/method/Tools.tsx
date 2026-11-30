@@ -18,6 +18,7 @@ import {
   rateText,
   taskClaim,
   taskComparison,
+  toolsApart,
   toolsHeadline,
   taskWords,
   toolWrongShare,
@@ -360,8 +361,8 @@ export function ComparisonLimits() {
     <div className="tools-limits">
       <Expandable summary="How it is read, and its limits">
         <p className="small">
-          The reading of the input <span className="mono">best</span>, the view <span className="mono">all</span> (in
-          the document&apos;s words, <Prose text={tools.viewAll} />
+          {toolsApart() ? `${toolsApart() ?? ""} ` : null}The reading of the input <span className="mono">best</span>,
+          the view <span className="mono">all</span> (in the document&apos;s words, <Prose text={tools.viewAll} />
           ), from{" "}
           <a href={benchmarkFile(tools.source)}>
             <span className="mono">{tools.source}</span>

@@ -266,6 +266,13 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
         )}
       </Menu>
     ) : undefined;
+  // A showcase none of whose journeys has a best answer draws nothing: one sentence, with no count, Key or filter.
+  if (answer.state !== "failed" && all.length && all.every((j) => !j.model))
+    return (
+      <p className="journeys-story__none">
+        No journey of the <em>{organismName(graph.organism)}</em> graph&apos;s showcase has a best answer to draw.
+      </p>
+    );
   return (
     <div
       className={`journeys-story__room${shown === null && answer.state !== "failed" ? " journeys-story__room--waiting" : ""}`}

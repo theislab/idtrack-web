@@ -87,13 +87,12 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
     if (restart) setCursor(null);
     setRunning(true);
   };
-  const cursorStep = cursor !== null && cursor < total ? model.steps[cursor] : null;
 
   // Each step in words first (what Ensembl recorded, or what the walk did, in Ensembl's terms), then its ids and values
   // on a quieter line; at the end, the answer and the candidate's score, cut for reading with its exact value a hint.
   const directions = useMemo(() => new Map(ensemblSteps(model.result).map((e) => [e.step, e.backward])), [model]);
-  const readout = (() => {
-    if (cursor === null) return null;
+  const readoutAt = (at: number) => {
+    const cursorStep = at < total ? model.steps[at] : null;
     if (!cursorStep) {
       const score = pythonFloat(model.answer.score);
       const short = shortProduct(score);
@@ -138,7 +137,10 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
           : ""
       }`,
     };
-  })();
+  };
+  // The readout keeps the room of its longest step from the first paint: every step's words stand in one cell, the
+  // one in hand seen, the others holding their room unseen (and unread), so nothing under it moves as it steps.
+  const steps = Array.from({ length: total + 1 }, (_, at) => at);
 
   return (
     <>
@@ -170,12 +172,18 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
           setCursor((c) => (c === null ? 0 : Math.min(total, c + 1)));
         }}
         readout={
-          readout ? (
-            <>
-              <span className="replay__words">{readout.words}</span>{" "}
-              <span className="replay__values mono">{readout.values}</span>
-            </>
-          ) : null
+          <span className="replay__room">
+            {steps.map((at) => {
+              const r = readoutAt(at);
+              const seen = at === cursor;
+              return (
+                <span key={at} className={`replay__state${seen ? "" : " replay__state--room"}`} aria-hidden={!seen}>
+                  <span className="replay__words">{r.words}</span>{" "}
+                  <span className="replay__values mono">{r.values}</span>
+                </span>
+              );
+            })}
+          </span>
         }
       />
     </>
