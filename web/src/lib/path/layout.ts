@@ -51,7 +51,7 @@ export const DIM = {
 /** The fans of loose ends: how far a loose end reaches, its level tail, the first one's distance from the lane, the
  *  pitch between them, and how many are drawn a side. */
 const FAN = {
-  row: { reach: 9, tail: 4, first: 4, pitch: 3, cap: 3 },
+  row: { reach: 9, tail: 6, first: 4, pitch: 4, cap: 3 },
   full: { reach: 30, tail: 12, first: 12, pitch: 5, cap: 6 },
 } as const;
 
@@ -312,6 +312,9 @@ function boundaries(lineage: Lineage, bands: readonly Band[] | undefined): { r: 
  *  many pitches wide; an end mark beside a framed knot one and a half; and wherever two neighbouring marks would stand
  *  closer than their sizes and a pixel, the releases between them widen until they do not (the rule keeps its one
  *  pitch elsewhere). */
+/** The least room between two neighbouring marks of one drawing, box to box, px: a piece of thread shows between. */
+const MARK_GAP = 4;
+
 function weightsOf(lineage: Lineage, scale: PathScale, p: number): Map<number, number> {
   const w = new Map<number, number>();
   const count = new Map<number, number>();
@@ -329,8 +332,9 @@ function weightsOf(lineage: Lineage, scale: PathScale, p: number): Map<number, n
     const a = marks[i];
     const b = marks[i + 1];
     if (!a || !b) continue;
+    // Two neighbouring marks stand at least MARK_GAP px apart, box to box, at every scale.
     const need =
-      markHalfWidth(a.kind, scale, a.crossing !== null) + markHalfWidth(b.kind, scale, b.crossing !== null) + 1;
+      markHalfWidth(a.kind, scale, a.crossing !== null) + markHalfWidth(b.kind, scale, b.crossing !== null) + MARK_GAP;
     // The share of each release between the two marks (in its own column's units).
     const spans: [number, number][] = [];
     for (let r = a.place.r; r <= b.place.r; r++) {
