@@ -481,7 +481,7 @@
    matched; what the reading found at the right. */
 .read-fig {
   display: grid;
-  grid-template-columns: minmax(9rem, 0.7fr) minmax(0, 1.6fr) minmax(12rem, 1fr);
+  grid-template-columns: minmax(max-content, 0.7fr) minmax(0, 1.6fr) minmax(12rem, 1fr);
   gap: var(--space-6);
   align-items: start;
 }
@@ -497,11 +497,13 @@
   color: var(--ink-3);
 }
 
+/* The typed string and its quotation marks never part: at a desktop's width its column takes the string's width; on
+   a narrower screen a string longer than its column breaks within itself, never before its closing mark. */
 .read-fig__typed {
   font-size: var(--text-2xl);
   line-height: 1.1;
   color: var(--ink-1);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .read-fig__prefixes {
@@ -738,6 +740,11 @@
 @media (max-width: 1100px) {
   .read-fig {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .read-fig__typed {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .read-fig__out {

@@ -526,3 +526,19 @@ test("the three Keys of How often it is right name marks only: every entry its m
     expect(bare, view).toBe(0);
   }
 });
+
+test("Read up close: the typed string and its quotation marks stand on one line at a desktop's width", async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith("desktop"), "a desktop's width");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/method?stage=read&organism=${data.organism}`);
+  await page.getByRole("button", { name: "This act up close" }).click();
+  const typed = page.locator(".read-fig__typed");
+  await expect(typed).toBeVisible();
+  const lines = await typed.evaluate((e) => {
+    const h = e.getBoundingClientRect().height;
+    return h / parseFloat(getComputedStyle(e).lineHeight);
+  });
+  expect(lines).toBeLessThan(1.5);
+});

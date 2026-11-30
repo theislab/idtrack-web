@@ -636,6 +636,24 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
       return { line: s.textDecorationLine, style: s.textDecorationStyle };
     });
   expect(idLine).toEqual({ line: "underline", style: "solid" });
+  // Lighting a row moves nothing: the plate's height and each row's marks stay where they stand at rest.
+  const plateHeight = () =>
+    page.locator(".journeys-story figure.plate").evaluate((e) => Math.round(e.getBoundingClientRect().height));
+  const atRest = await plateHeight();
+  for (let k = 0; k < drawn; k++) {
+    const marks = () =>
+      rows
+        .nth(k)
+        .locator("xpath=..")
+        .locator("svg.pd circle")
+        .evaluateAll((cs) => cs.slice(0, 3).map((c) => Math.round(c.getBoundingClientRect().y)));
+    const before = await marks();
+    await rows.nth(k).hover();
+    await expect(page.locator(".journeys-story .jr-row.is-lit")).toHaveCount(1);
+    expect(await plateHeight(), `row ${String(k)}`).toBe(atRest);
+    expect(await marks(), `row ${String(k)}`).toEqual(before);
+  }
+  await page.mouse.move(0, 0);
   const answered = figure.locator("a.jr-row__link[aria-label*=', read at release ']");
   test.skip((await answered.count()) === 0, "no journey of this graph's showcase has an answer to draw");
   await answered.first().focus();

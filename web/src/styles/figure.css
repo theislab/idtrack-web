@@ -5,7 +5,11 @@
 
 /* The ground a figure is drawn on (its halos and open marks take it): a panel's surface, the paper where a figure
    stands on it, or a hover card's surface where a key stands in one (the card is drawn in the body, outside the
-   figure). */
+   figure); the page's paper wherever else a mark can stand (a mark in running text or a list, outside any plate). */
+:root {
+  --fig-ground: var(--paper);
+}
+
 .fig,
 .panel {
   --fig-ground: var(--surface);

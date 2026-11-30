@@ -381,6 +381,12 @@ export function PathDrawing(props: PathDrawingProps) {
   const lineage = useMemo(() => lineageOf(result), [result]);
   const dpr = useDevicePixelRatio();
   const layout = useLayout(lineage, props, dpr);
+  // A row that can be lit (its labels written over its marks) keeps the room of its lit form at rest too, its marks
+  // where the lit form has them (the room its labels take is above them), so that lighting it moves nothing.
+  const litable = scale === "row" && props.labels !== undefined;
+  const litLayout = useLayout(litable ? lineage : null, { ...props, labels: true }, dpr);
+  const room = Math.max(layout?.height ?? 0, litable ? (litLayout?.height ?? 0) : 0);
+  const above = room - (layout?.height ?? 0);
   const own = useRef<SVGSVGElement | null>(null);
   usePathPen(own, props, layout !== null);
   const offset = usePixelOffset(own, dpr, layout);
@@ -421,8 +427,8 @@ export function PathDrawing(props: PathDrawingProps) {
       }}
       className={`pd pd--${scale} pd--${tone}${dimmed ? " pd--dimmed" : ""} ${className}`}
       width={layout.width}
-      height={layout.height}
-      viewBox={`0 0 ${f(layout.width)} ${f(layout.height)}`}
+      height={room}
+      viewBox={`0 ${f(-above)} ${f(layout.width)} ${f(room)}`}
       {...svgRole({ label, interactive, id, focus: focus.focus, hinted: hint !== undefined, query: result.query_id })}
       onKeyDown={interactive ? focus.onKey : undefined}
       onBlur={interactive ? focus.blur : undefined}
