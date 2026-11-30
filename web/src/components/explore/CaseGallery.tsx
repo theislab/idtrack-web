@@ -150,15 +150,15 @@ function CaseDrawing({
         // A gene that answers nothing: its life by the path drawing's own figure of a life (`layoutLife`), as the
         // command palette draws it: the thread to its last release, the cap after it, the ring read, the empty answer.
         <div style={{ paddingInline: LIFE_INSET }}>
-        <PathDrawing
-          result={result}
-          scale="mini"
-          width={w - 2 * LIFE_INSET}
-          height={HEIGHT}
-          {...(life ? { life: { id: life.gene, active: life.active } } : {})}
-          className="sketch case-life"
-          svgRef={onSvg}
-        />
+          <PathDrawing
+            result={result}
+            scale="mini"
+            width={w - 2 * LIFE_INSET}
+            height={HEIGHT}
+            {...(life ? { life: { id: life.gene, active: life.active } } : {})}
+            className="sketch case-life"
+            svgRef={onSvg}
+          />
         </div>
       )}
     </div>
