@@ -25,13 +25,12 @@ import { evidenceOf } from "../../lib/evidence";
 import { api } from "../../api/client";
 import { useRequest } from "../../lib/useRequest";
 import { Link, Mono, Prose } from "../ui";
-import { Mark } from "../path/marks";
 import { PathDrawing } from "../path/PathDrawing";
 import { Plate } from "../figure/Plate";
 import { assemblyBands, type Band } from "../figure/releases";
 import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
-import { activeRuns, CASE_SKETCH, lastRelease } from "../../lib/explore/sketch";
+import { CASE_SKETCH, lastRelease } from "../../lib/explore/sketch";
 import { galleryKey } from "./caseKey";
 
 type ShowcaseCase = ShowcaseResponse["cases"][number];
@@ -106,51 +105,11 @@ function sketchLabel(kind: CaseKind, result: ConversionResult, life: SketchLife 
   } at release ${result.to_release}${lived} (${KIND_TEXT[kind].title.toLowerCase()}).`;
 }
 
-/** A gene that answers nothing, drawn on the sheet's axis as a figure of a life (the plain rule of the graph's
- *  releases): its thread from its first release on the axis to its last, a cap there, the release read (a ring) and
- *  the empty answer at the release asked, by the path drawing's own marks. */
-function LifeSketch({
-  life,
-  result,
-  width,
-  height,
-  end,
-  x,
-}: {
-  life: SketchLife | null;
-  result: ConversionResult;
-  width: number;
-  height: number;
-  /** The axis' last release (an open end of the gene's releases). */
-  end: number;
-  x: (release: number) => number;
-}) {
-  const y = Math.round(height / 2) + 0.5;
-  const asked = result.to_release;
-  const read = result.from_release;
-  const runs = life ? activeRuns(life.active, end) : [];
-  const last = life ? lastRelease(life.active) : null;
-  return (
-    <svg className="sketch case-life pd pd--row" width={width} height={height} aria-hidden="true" focusable="false">
-      {runs.map(([a, b]) => (
-        <path key={a} className="pd-thread" d={`M${x(a).toFixed(1)},${String(y)}H${x(b).toFixed(1)}`} />
-      ))}
-      {last !== null ? (
-        <path className="pd-thread" d={`M${x(last).toFixed(1)},${String(y - 5)}V${String(y + 5)}`} />
-      ) : null}
-      {read !== null ? <Mark kind="read" x={x(read)} y={y} scale="row" /> : null}
-      <Mark kind="no-answer" x={x(asked)} y={y} scale="row" />
-    </svg>
-  );
-}
-
 /** A card's drawing: its answer's path, the site's one path drawing at row scale on its own rule (or a life where the
  *  answer reaches nothing), centred in the box every card gives it. */
 function CaseDrawing({
   result,
   life,
-  first,
-  last,
   label,
   bands,
   onPen,
@@ -158,8 +117,6 @@ function CaseDrawing({
 }: {
   result: ConversionResult;
   life: SketchLife | null;
-  first: number;
-  last: number;
   label: string;
   /** The graph's assemblies: an answer's drawing marks where the serving assembly changes in its span. */
   bands: Band[];
@@ -168,9 +125,7 @@ function CaseDrawing({
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(320);
   const w = Math.max(96, width);
-  const { HEIGHT, PAD } = CASE_SKETCH;
-  const span = Math.max(1, last - first);
-  const x = (r: number) => PAD + ((Math.min(last, Math.max(first, r)) - first) / span) * (w - 2 * PAD);
+  const { HEIGHT } = CASE_SKETCH;
   const drawn = lineageOf(result) !== null;
   return (
     <div className="case__drawing" ref={ref} role="img" aria-label={label} style={{ height: HEIGHT }}>
@@ -188,7 +143,17 @@ function CaseDrawing({
           svgRef={onSvg}
         />
       ) : (
-        <LifeSketch life={life} result={result} width={w} height={HEIGHT} end={last} x={x} />
+        // A gene that answers nothing: its life by the path drawing's own figure of a life (`layoutLife`), as the
+        // command palette draws it: the thread to its last release, the cap after it, the ring read, the empty answer.
+        <PathDrawing
+          result={result}
+          scale="mini"
+          width={w}
+          height={HEIGHT}
+          {...(life ? { life: { id: life.gene, active: life.active } } : {})}
+          className="sketch case-life"
+          svgRef={onSvg}
+        />
       )}
     </div>
   );
@@ -329,8 +294,6 @@ export function CaseGallery({
                 <CaseDrawing
                   result={item.result}
                   life={lifeOf(item.result)}
-                  first={first}
-                  last={last}
                   label={sketchLabel(item.kind, item.result, lifeOf(item.result))}
                   bands={bands}
                   onPen={(pen) => {

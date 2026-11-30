@@ -424,5 +424,13 @@ describe("a gene that answers nothing, in miniature", () => {
     expect(layout.tight).toBe(false);
     expect(layout.pieces.some((p) => p.cap)).toBe(true);
     expect(faultsOf(layout)).toEqual([]);
+    // On Explore's card (a box 120 px tall, 320 to 395 px wide) the same figure of a life: the cap clear of the ring,
+    // the marks spread over the box, nothing at its edge alone.
+    for (const width of [320, 395]) {
+      const card = layoutLife(life, retired.from_release, retired.to_release, { width, height: 120, dpr: 2 });
+      expect(faultsOf(card), `card ${String(width)}`).toEqual([]);
+      const xs = card.knots.map((k) => k.x);
+      expect(Math.max(...xs) - Math.min(...xs), `card ${String(width)}`).toBeGreaterThan(width / 2);
+    }
   });
 });
