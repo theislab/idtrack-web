@@ -344,6 +344,14 @@ code {
   max-width: var(--measure);
 }
 
+/* On a phone Explore's first screen is its journeys: the page's lede gives way to the figure's own claim (the first
+   screen's budget of words on a phone). In the entry's style, so that the page the server sends is the page drawn. */
+@media (max-width: 640px) {
+  .explore-lede {
+    display: none;
+  }
+}
+
 .panel {
   background: var(--surface);
   border: 1px solid var(--line);

@@ -9,7 +9,7 @@ import type { GraphDescription, ShowcaseResponse } from "../src/api/types";
 import { answerText } from "../src/lib/home/journeyModel";
 import { journeyList, journeySets, setReading } from "../src/lib/home/journeys";
 import { rankedSets, setWords } from "../src/lib/home/useJourneys";
-import { data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
+import { data, expectAccessible, isPhone, journeysAnswered, NO_JOURNEY_ANSWERED, shot, waitForResult } from "./helpers";
 
 async function organisms(page: Page): Promise<GraphDescription[]> {
   return ((await (await page.request.get("/api/v1/organisms")).json()) as { organisms: GraphDescription[] }).organisms;
@@ -70,6 +70,7 @@ async function textsWholeAndClear(page: Page): Promise<string[]> {
 }
 
 test("Explore's journeys: the caption names the endpoint, the list says every journey", async ({ page }, info) => {
+  test.skip(!(await journeysAnswered(page.request, data.organism)), NO_JOURNEY_ANSWERED);
   const asked = conversionsAsked(page);
   await page.goto(`/organisms?organism=${data.organism}`);
   await figureDrawn(page);
@@ -106,6 +107,7 @@ test("Explore's journeys: the caption names the endpoint, the list says every jo
 test("the journeys: every row the showcase's answer, a link lit by pointing, opened by Enter", async ({
   page,
 }, info) => {
+  test.skip(!(await journeysAnswered(page.request, data.organism)), NO_JOURNEY_ANSWERED);
   const showcase = await showcaseOf(page, data.organism);
   test.skip(showcase.journeys.length === 0, "the server's showcase holds no journeys for this graph");
   await page.goto(`/organisms?organism=${data.organism}`);
@@ -195,6 +197,7 @@ async function figureAt(page: Page): Promise<string[]> {
 test("at every common window every journey drawn has its name, and the figure keeps inside its frame", async ({
   page,
 }, info) => {
+  test.skip(!(await journeysAnswered(page.request, data.organism)), NO_JOURNEY_ANSWERED);
   test.skip(isPhone(info), "the windows are set here, on the desktop project");
   const showcase = await showcaseOf(page, data.organism);
   test.skip(showcase.journeys.length === 0, "the server's showcase holds no journeys for this graph");
@@ -224,6 +227,8 @@ test("at every common window every journey drawn has its name, and the figure ke
 test("the figure's texts stand inside it and over no mark, for every organism", async ({ page }, info) => {
   test.skip(isPhone(info), "the windows of every size are checked on the desktop project");
   for (const graph of await organisms(page)) {
+    // A graph whose showcase answers no journey draws none (its sentence is checked below).
+    if (!(await journeysAnswered(page.request, graph.organism))) continue;
     await page.goto(`/organisms?organism=${graph.organism}`);
     await figureDrawn(page);
     await page.evaluate(async () => {
@@ -264,6 +269,7 @@ test("Explore's journeys: a showcase the server refuses is said in their place, 
 test("the journeys: no two rows drawn alike; a row of one shape counts its journeys beside its id", async ({
   page,
 }) => {
+  test.skip(!(await journeysAnswered(page.request, data.organism)), NO_JOURNEY_ANSWERED);
   const showcase = await showcaseOf(page, data.organism);
   test.skip(showcase.journeys.length === 0, "the server's showcase holds no journeys for this graph");
   await page.goto(`/organisms?organism=${data.organism}`);
@@ -283,7 +289,9 @@ test("the journeys: no two rows drawn alike; a row of one shape counts its journ
 test("the journeys: a set's words stay inside the figure under a reader's own text spacing (WCAG 1.4.12)", async ({
   browser,
   baseURL,
+  request,
 }) => {
+  test.skip(!(await journeysAnswered(request, data.organism)), NO_JOURNEY_ANSWERED);
   // The reader's own style sheet, as a browser extension applies it (the page's policy allows no inline style of its own).
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -314,6 +322,7 @@ test("the journeys: a set's words stay inside the figure under a reader's own te
 test("the journeys: each set labelled by its difference, its whole wording in its rows' names; pointing lights a row", async ({
   page,
 }, info) => {
+  test.skip(!(await journeysAnswered(page.request, data.organism)), NO_JOURNEY_ANSWERED);
   const showcase = await showcaseOf(page, data.organism);
   test.skip(showcase.journeys.length === 0 || isPhone(info), "no journeys, or a phone (no pointer)");
   await page.goto(`/organisms?organism=${data.organism}`);
@@ -347,5 +356,18 @@ test("the journeys: each set labelled by its difference, its whole wording in it
   // Pointing away: nothing lit.
   await page.mouse.move(2, 2);
   await expect(page.locator(".journeys-story .jr-row.is-lit")).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test("a graph whose showcase answers none of its journeys says so in one sentence, and draws no figure", async ({
+  page,
+}) => {
+  test.skip(await journeysAnswered(page.request, data.organism), "this graph's showcase answers its journeys");
+  await page.goto(`/organisms?organism=${data.organism}`);
+  const story = page.locator(".journeys-story");
+  await expect(story.locator(".journeys-story__none")).toHaveText(
+    /^No journey of the .+ graph's showcase has a best answer to draw\.$/,
+  );
+  await expect(story.locator("figure.plate")).toHaveCount(0);
   await expectAccessible(page);
 });

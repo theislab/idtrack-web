@@ -211,6 +211,8 @@ describe("a hint", () => {
       const link = document.querySelector(".hint-note a");
       expect(link?.closest("[inert]")).not.toBeNull();
       expect(document.querySelector(".hint-note")?.closest("[inert]")).toBeNull();
+      // Its inert words name it (a tooltip has a name).
+      expect(document.querySelector(".hint-note")?.getAttribute("aria-label")).toBe("the meaning a link");
     } finally {
       vi.useRealTimers();
     }

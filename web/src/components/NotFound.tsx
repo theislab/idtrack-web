@@ -110,6 +110,11 @@ interface Ended {
   index: number;
 }
 
+/** The visit's draw of this page load, taken once: a page drawn again (its frame replaced by the code, the organism
+ *  read) keeps the thread it named. */
+let drawnVisit: number | null = null;
+const pageVisit = () => (drawnVisit ??= nextVisit());
+
 /** The thread that ends, of the graph in view: the ids of its lineages whose history ends (shared with every page
  *  that asks the same answer), taken in the visit's draw's order, the first that IDTrack also answers with no
  *  conversion from its last release; null while they are read and asked, where they cannot be, or where none of the
@@ -117,7 +122,7 @@ interface Ended {
 function useEndedThread(): Ended | null {
   const { current } = useOrganisms();
   const organism = current?.organism ?? null;
-  const [visit] = useState(nextVisit);
+  const [visit] = useState(pageVisit);
   const phone = usePhone();
   const lineages = useRequest(
     organism === null ? null : `lineages|${organism}|${String(ENDED_LIMIT)}`,

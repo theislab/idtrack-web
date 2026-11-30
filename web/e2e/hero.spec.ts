@@ -5,7 +5,7 @@
 // browser takes away is built again when it comes back, and the still drawn where it does not; and at every size the
 // picture lies in the room the words leave, or is not drawn, its caption then saying nothing of it.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { data, isPhone, withoutPreload } from "./helpers";
+import { data, isPhone, journeysAnswered, NO_JOURNEY_ANSWERED, withoutPreload } from "./helpers";
 
 /** The graphs the server holds. */
 async function organismsOf(page: Page): Promise<string[]> {
@@ -529,8 +529,10 @@ test("the words come first in the reading order, then the picture as a figure wi
 
 test("a new release grows the piece: the first visit after it says so once, with /history's count", async ({
   browser,
+  request,
 }, info) => {
   test.skip(isPhone(info), "the same on every window");
+  test.skip(!(await journeysAnswered(request, data.organism)), NO_JOURNEY_ANSWERED);
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const organism = (await (await page.request.get(`/api/v1/organisms/${data.organism}`)).json()) as {

@@ -146,14 +146,6 @@
   color: var(--ink-2);
 }
 
-/* The five acts: one row of tabs in the tab row's look (Tabs's `tabs__list`, `tabs__tab`, `tabs__bar`). On a narrow
-   phone the acts stand closer, so the five fit the column. */
-@media (max-width: 400px) {
-  .acts .tabs__list {
-    gap: var(--space-3);
-  }
-}
-
 /* The act in hand: its title, its one claim, its line of what happened, the answer's cautions, then its rows. */
 .act {
   min-width: 0;

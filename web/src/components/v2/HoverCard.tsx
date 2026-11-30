@@ -71,7 +71,10 @@ export function HoverCard({
       window.clearTimeout(timer.current);
       if (value) {
         if (shownNow) shownNow();
-        setHost(document.getElementById(termId)?.closest("dialog") ?? document.body);
+        // In the dialog that holds the hint, else in the page's main or footer landmark that does (no content of the
+        // page stands outside one; not the masthead, whose glass would hold a fixed note), else in the body.
+        const at = document.getElementById(termId);
+        setHost(at?.closest("dialog") ?? at?.closest("main, footer") ?? document.body);
       }
       setShownState(value);
     },
@@ -133,6 +136,8 @@ export function HoverCard({
     element.style.left = `${at.left}px`;
     element.style.top = `${at.top}px`;
     element.classList.toggle("hovercard__card--above", at.above);
+    // Its words are inert (nothing in them is a control), so the note is named by them for a screen reader.
+    element.setAttribute("aria-label", element.textContent.replace(/\s+/g, " ").trim());
   }, [exit.shown, host]);
   const pointing = {
     onPointerEnter: (event: ReactPointerEvent) => {

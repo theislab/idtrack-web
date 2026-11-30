@@ -25,7 +25,15 @@ import { journeySets } from "../src/lib/home/journeys";
 import { filterChoices, rankedSets } from "../src/lib/home/useJourneys";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
 import { organismName } from "../src/lib/organismNames";
-import { data, expectAccessible, isPhone, shot, systemColoursOf } from "./helpers";
+import {
+  data,
+  expectAccessible,
+  isPhone,
+  journeysAnswered,
+  NO_JOURNEY_ANSWERED,
+  shot,
+  systemColoursOf,
+} from "./helpers";
 
 async function organisms(page: Page): Promise<GraphDescription[]> {
   return ((await (await page.request.get("/api/v1/organisms")).json()) as { organisms: GraphDescription[] }).organisms;
@@ -637,6 +645,7 @@ test("Explore: a gallery card is its drawing, its title the link to its answer; 
 test("Explore: the journeys drawn are the most convoluted, without their ids at rest; all of them in the menu", async ({
   page,
 }, info) => {
+  test.skip(!(await journeysAnswered(page.request, data.organism)), NO_JOURNEY_ANSWERED);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/organisms?organism=${data.organism}`);
   const figure = page.locator(".journeys__plot");
@@ -919,7 +928,7 @@ test("The graphs: one field a graph on one release axis, each its graph's lineag
   // Its More says what the marks do under the rule: pointing names a line; the band's name is the link.
   const fieldPlate = page.locator(".explore-panel figure.plate").first();
   await fieldPlate.getByRole("button", { name: "More about this figure" }).click();
-  await expect(fieldPlate.locator(".plate__more")).toContainText("each band's name is the link to its graph's page");
+  await expect(fieldPlate.locator(".plate__more")).toContainText("a graph's name opens its page");
   await expect(fieldPlate.locator(".plate__more")).not.toContainText(/a press opens|Enter opens/);
   const first = graphs[0]?.organism ?? "";
   await page.locator(`.gfield__names li[data-organism="${first}"] a.gfield__name`).click();

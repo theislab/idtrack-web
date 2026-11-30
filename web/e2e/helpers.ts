@@ -1,6 +1,6 @@
 // What the end-to-end tests share: the graph's test data, screenshots of each flow, the accessibility check.
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -347,4 +347,16 @@ export async function systemColoursOf(canvas: Locator): Promise<{ inked: number;
     }
     return { inked, coloured, greyText };
   });
+}
+
+/** The data condition of a graph whose showcase answers none of its journeys (the cut test graph: its showcase is the
+ *  whole pig graph's, whose journeys the cut does not hold), said where a spec of the drawn journeys skips. */
+export const NO_JOURNEY_ANSWERED = "this graph's showcase answers none of its journeys: there is no journey to draw";
+
+/** Whether some journey of the graph's showcase has a best answer to draw. */
+export async function journeysAnswered(request: APIRequestContext, organism: string): Promise<boolean> {
+  const showcase = (await (await request.get(`/api/v1/organisms/${organism}/showcase`)).json()) as {
+    journeys: { result: { candidates: { best: boolean }[] } | null }[];
+  };
+  return showcase.journeys.some((j) => j.result?.candidates.some((c) => c.best) ?? false);
 }

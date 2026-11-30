@@ -27,8 +27,8 @@ test("a list's menu, on a page visited first, draws its items in the menu's own 
       noteBlock: note ? getComputedStyle(note).display : "",
     };
   });
-  // The item is a row of the menu: no browser box, its label over its note.
-  expect(style).toMatchObject({ display: "grid", border: "0px", minHeight: "48px", align: "left" });
+  // The item is a row of the menu (the answer's menu's rule): no browser box, its name then its note on one line.
+  expect(style).toMatchObject({ display: "flex", border: "0px", minHeight: "44px", align: "left" });
   await expectAccessible(page);
 });
 

@@ -2,7 +2,15 @@
 // sideways, no figure's text runs out of its figure or overlaps another (expectWholeAndTyped); the masthead is opaque,
 // one layout on every page, and what scrolls into view stops below it; focus is an outline that forced colours keep.
 import { expect, test, type Page } from "@playwright/test";
-import { convertUrl, data, expectAccessible, expectWholeAndTyped, isPhone, waitForResult } from "./helpers";
+import {
+  convertUrl,
+  data,
+  expectAccessible,
+  expectWholeAndTyped,
+  isPhone,
+  journeysAnswered,
+  waitForResult,
+} from "./helpers";
 
 const PAGES: [string, string, (page: Page) => Promise<void>][] = [
   [
@@ -35,6 +43,11 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
     "explore",
     "/organisms",
     async (page) => {
+      // A graph whose showcase answers no journey says so in one sentence and draws no figure.
+      if (!(await journeysAnswered(page.request, data.organism))) {
+        await expect(page.locator(".journeys-story__none")).toBeVisible();
+        return;
+      }
       // The journeys are a plate: its rows drawn (each its path, or the words that it has none to draw), its signature
       // line no longer waiting.
       await expect(page.locator(".journeys-story figure.plate")).toBeVisible();

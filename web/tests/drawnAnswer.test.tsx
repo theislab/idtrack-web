@@ -161,7 +161,8 @@ describe("the drawn answer", () => {
     expect(container.querySelector(".drawn__json")).toBeNull();
     expect(container.querySelector("svg.pd")?.classList.contains("pd--context")).toBe(true);
     expect(container.querySelector("svg.pd")?.getAttribute("tabindex")).toBeNull();
-    expect(container.querySelector("figcaption")?.textContent).toContain("Its answer, drawn");
+    expect(container.querySelector("figcaption")?.textContent).toContain(claimOf(a.result, false));
+    expect(claimOf(a.result, false)).not.toContain("sent");
   });
 
   it("says, on a tie, which of the tied best paths it draws", () => {

@@ -106,18 +106,23 @@ test("the home's caption keeps its request: where its one line would wrap, the j
     const c = document.querySelector<HTMLElement>(".hero2__caption");
     const claim = document.querySelector<HTMLElement>(".hero2__claim");
     const entry = document.querySelector<HTMLElement>(".hero2__visit");
+    // What gives way before the entry (the key, then the journey's kind) is let go too when the natural line is
+    // measured, so that only the entry's letting go makes the line fit.
+    const before = [...document.querySelectorAll<HTMLElement>(".hero2__caption .hero2__key")];
     if (!c || !claim) return null;
     const style = getComputedStyle(c);
     const room = c.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const fit = c.getAttribute("data-fit");
     c.removeAttribute("data-fit");
     if (entry) entry.style.display = "none";
+    for (const b of before) b.style.display = "none";
     c.style.flexWrap = "nowrap";
     c.style.width = "max-content";
     const natural = c.scrollWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     c.style.flexWrap = "";
     c.style.width = "";
     if (entry) entry.style.display = "";
+    for (const b of before) b.style.display = "";
     if (fit) c.setAttribute("data-fit", fit);
     claim.style.paddingRight = `${String(Math.max(0, room - natural - (entry ? 10 : -40)))}px`;
     window.dispatchEvent(new Event("resize"));

@@ -41,11 +41,8 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   // tab); one candidate's steps at a time (the Path tab, in words).
   await expect(page.locator(".answer__list-ids li")).toHaveCount(6);
   const others = answer.candidates.length - 1;
-  await expect(page.locator(".pv__more")).toContainText(
-    isPhone(info)
-      ? `${String(others)} other candidates are not drawn`
-      : `The best 6 of ${String(others)} other candidates are drawn`,
-  );
+  // The best six other candidates drawn at every width (on a phone as rows down the page).
+  await expect(page.locator(".pv__more")).toContainText(`The best 6 of ${String(others)} other candidates are drawn`);
   // The page stays light: a bounded number of elements, with the tab of the drawing open.
   expect(await page.evaluate(() => document.getElementsByTagName("*").length)).toBeLessThan(6000);
   await page.getByRole("radio", { name: "In words" }).click();
@@ -55,8 +52,8 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   await expect(page.locator(".reading .steps__row")).toHaveCount(steps);
   await expect(page.locator(".reading").getByRole("button", { name: /^Show (all|the first)/ })).toHaveCount(0);
   await page.getByRole("tab", { name: /^Decision/ }).click();
-  const fold = page.getByRole("button", { name: /^Every candidate, ranked/ });
-  if (await fold.count()) await fold.click();
+  // Every candidate folds into one row under what decided (waited for: the tab's panel is drawn on the press).
+  await page.getByRole("button", { name: /^Every candidate, ranked/ }).click();
   const rows = page.getByRole("region", { name: "Candidates, ranked" }).locator("tbody tr.cand__row");
   await expect(rows).toHaveCount(isPhone(info) ? 10 : 25);
   await expect(page.locator(".pager").first()).toContainText(`of ${answer.candidates.length}`);

@@ -13,7 +13,7 @@ import { ACT_GAP_MS, ACTS, playOrder } from "../src/lib/method/play";
 import { actPlaces } from "../src/lib/method/stageActs";
 import { organismName } from "../src/lib/organismNames";
 import { readVocabulary } from "../src/lib/vocabulary";
-import { data, expectAccessible } from "./helpers";
+import { data, expectAccessible, journeysAnswered, NO_JOURNEY_ANSWERED } from "./helpers";
 
 /** The answers of a showcase that pass every act: those a play plays first (`playOrder`). */
 const playable = (showcase: Parameters<typeof playOrder>[0]) => playOrder(showcase).filter((p) => !p.lacks.length);
@@ -98,6 +98,7 @@ test.describe("the Method page holds still", () => {
       page,
     }, info) => {
       test.skip(!info.project.name.startsWith("desktop-light"), "the sizes are set here");
+      test.skip(!(await journeysAnswered(page.request, data.organism)), NO_JOURNEY_ANSWERED);
       await page.setViewportSize({ width, height });
       await page.addInitScript(() => {
         const w = window as unknown as { __shift: number; __notice: number };
@@ -531,6 +532,7 @@ test("Read up close: the typed string and its quotation marks stand on one line 
   page,
 }, info) => {
   test.skip(!info.project.name.startsWith("desktop"), "a desktop's width");
+  test.skip(!(await journeysAnswered(page.request, data.organism)), NO_JOURNEY_ANSWERED);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/method?stage=read&organism=${data.organism}`);
   await page.getByRole("button", { name: "This act up close" }).click();

@@ -1064,39 +1064,32 @@ function laneLabels(ctx: Ctx, labels: Labels, pieces: readonly DrawnPiece[], lan
         ? (bridge.points[0]?.[0] ?? 0) - 6
         : at(lanes, i).x0 - 12;
     const text = end - textWidth(lane.label) < 0 ? cutLaneId(lane.label) : lane.label;
+    const label = {
+      key: `lane-${lane.id}`,
+      role: "lane" as const,
+      text,
+      face: "mono" as const,
+      strong: true,
+      knot: null,
+      lane: i,
+    };
+    // Over or under its thread after its first mark: where a row's id cannot stand before its thread.
+    const along = [
+      { x: at(lanes, i).x0 + 10, y: y - 6, anchor: "start" as const },
+      { x: at(lanes, i).x0 + 10, y: y + 6 + TEXT * 0.75, anchor: "start" as const },
+    ];
     // A row lit on a plate with a gutter: an id that would reach into the gutter (where the row's own id stands) is
-    // written over its thread after its first mark, or left to the gutter.
+    // written over (or under) its thread after its first mark, or left to the gutter.
     const gutter = ctx.frame.elastic?.x0 ?? 0;
     if (!ctx.full && gutter > 0 && end - textWidth(text) < gutter) {
-      labels.put({
-        key: `lane-${lane.id}`,
-        role: "lane",
-        text,
-        face: "mono",
-        strong: true,
-        knot: null,
-        lane: i,
-        x: at(lanes, i).x0 + 10,
-        y: y - 6,
-        anchor: "start",
-      });
+      labels.first(label, along);
       return;
     }
-    labels.put(
-      {
-        key: `lane-${lane.id}`,
-        role: "lane",
-        text,
-        face: "mono",
-        strong: true,
-        knot: null,
-        lane: i,
-        x: end,
-        y: y + BASELINE,
-        anchor: "end",
-      },
-      ctx.full,
-    );
+    const before = { x: end, y: y + BASELINE, anchor: "end" as const };
+    // At full scale the id stands before its thread whatever it touches; on a row, there where it touches nothing,
+    // else over or under its thread.
+    if (ctx.full) labels.put({ ...label, ...before }, true);
+    else labels.first(label, [before, ...along]);
   });
 }
 

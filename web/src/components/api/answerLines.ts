@@ -141,13 +141,14 @@ export function answerText(raw: string, result: ConversionResult): AnswerText | 
   return { lines, knots };
 }
 
-/** What the drawing's claim says: its best path and its steps, or, on a tie, which of the tied paths it draws (the
- *  tied answers' own paths are drawn on an answer's full figure; a row draws the best path alone). */
+/** What the drawing's claim says, in few words (the first screen of a phone): its best path and its steps, or, on a
+ *  tie, which of the tied paths it draws (the tied answers' own paths are drawn on an answer's full figure; a row draws
+ *  the best path alone); once the request is sent, that it is the answer sent. */
 export function claimOf(result: ConversionResult, sent: boolean): string {
   const steps = plural(journeySteps(result).length, "step");
   const tied = result.tie ? result.candidates.filter((c) => c.best).length : 0;
   const what = tied > 1 ? `the first of ${String(tied)} tied best paths, ${steps}` : `its best path, ${steps}`;
-  return `${sent ? "The same answer, drawn" : "Its answer, drawn"}: ${what}`;
+  return sent ? `The answer sent: ${what}` : `${what.charAt(0).toUpperCase()}${what.slice(1)}`;
 }
 
 /** Whether an answer holds a history worth drawing: two releases or two genes (else it is its text alone). */

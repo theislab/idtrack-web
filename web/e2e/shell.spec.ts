@@ -411,7 +411,8 @@ test("a page turn pictures the page it leads to, never the stand-in of a page wh
       })) as typeof document.startViewTransition;
   });
   await page.goto(`/organisms?tab=graphs&organism=${data.organism}`);
-  const band = page.locator(".gfield__name").first();
+  // The graph's name is the link to its page (a band takes no press).
+  const band = page.locator(`.gfield__names li[data-organism="${data.organism}"] a.gfield__name`);
   await expect(band).toBeVisible({ timeout: 60_000 });
   await band.click();
   await expect(page).toHaveURL(new RegExp(`/organisms/${data.organism}`));
@@ -1165,11 +1166,18 @@ test.describe("the palette's threads", () => {
       await expect(sketch).toHaveCount(1);
       const result = c.result as unknown as ConversionResult;
       const lineage = lineageOf(result);
-      expect(lineage ? ["96,20", "160,20"] : ["96,20"]).toContain(
-        await sketch.evaluate((s) => `${s.getAttribute("width") ?? ""},${s.getAttribute("height") ?? ""}`),
-      );
+      const [width, height] = await sketch.evaluate((s) => [
+        Number(s.getAttribute("width")),
+        Number(s.getAttribute("height")),
+      ]);
+      expect(lineage ? [96, 160] : [96]).toContain(width);
+      // New versions a miniature leaves out are counted on a line under it ("+3 new versions"), which adds its height.
+      const more = sketch.locator("text", { hasText: /^\+\d+ new versions?$/ });
+      const counted = (await more.count()) ? Number(/\d+/.exec((await more.first().textContent()) ?? "")?.[0] ?? 0) : 0;
+      if (counted) expect(height).toBeGreaterThan(20);
+      else expect(height).toBe(20);
       await expect(sketch.locator(".pd-knot")).toHaveCount(
-        lineage ? lineage.knots.length : result.from_release === null ? 1 : 2,
+        lineage ? lineage.knots.length - counted : result.from_release === null ? 1 : 2,
       );
     }
     // A case's identifier typed: its row and its thread.
