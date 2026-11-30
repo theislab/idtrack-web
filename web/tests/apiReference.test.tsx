@@ -66,12 +66,13 @@ describe("a schema's description", () => {
     }
   });
 
-  it("stands whole in an answer's fields, and the schemas the answer holds are links to the page's Schemas", () => {
+  it("is written once, in the page's Schemas: an endpoint names its answer's schema and links it there", () => {
     const { container } = draw(find("list_releases"));
     const whole = schemaDescription(DOCUMENT, "ReleasesResponse");
     expect(whole.split("\n\n").length).toBeGreaterThan(1);
-    expect(plain(container.textContent)).toContain(plain(lastSentence(whole)));
-    expect(container.querySelector('a[href="#schema-ReleaseDate"]')).not.toBeNull();
+    expect(plain(container.textContent)).not.toContain(plain(lastSentence(whole)));
+    expect(container.querySelector('a[href="#schema-ReleasesResponse"]')).not.toBeNull();
+    expect(container.querySelector(".schema__fields")).toBeNull();
   });
 
   it("each schema an endpoint holds, at any depth, is one of the page's Schemas, once", () => {
