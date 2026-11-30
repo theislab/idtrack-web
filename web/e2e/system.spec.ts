@@ -331,7 +331,8 @@ test("the load monitor holds no empty room, and neither a new value nor a state 
         }, ink);
         if (read.word !== null && read.word !== read.want)
           wrong.push(`${state}: its word in ${read.word}, not ${read.want}`);
-        if (!read.dot?.includes(read.want))
+        // (An unreachable server's dot is a ring broken at its top in the quiet ink: no answer read, no state judged.)
+        if (state !== "unreachable" && !read.dot?.includes(read.want))
           wrong.push(`${state}: its dot in ${JSON.stringify(read.dot)}, not ${read.want}`);
       }
       for (const width of widths) {

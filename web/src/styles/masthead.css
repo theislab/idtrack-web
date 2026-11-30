@@ -175,7 +175,7 @@
   }
 }
 
-/* The masthead's row: what opens from it on a phone (the picture menu) is placed against it. */
+/* The masthead's row: the box its parts are placed in. */
 .mast__inner {
   position: relative;
   max-width: var(--content);
@@ -459,10 +459,9 @@
   }
 }
 
-/* The sections stand in the row from 1024 px, the width that holds them beside the widest tools (the home's
-   picture, the longest common name of an organism, "Crab-eating macaque", and the server's longest word, "memory
-   high": about 990 px with the row's gap of 24 px); below it they are in the drawer of the
-   menu button. The e2e test "the masthead's row holds the sections beside every tool whole" measures it. */
+/* The sections stand in the row from 1024 px, a width that holds them beside the widest tools (the longest common
+   name of an organism, "Crab-eating macaque", and the server's longest word, "memory high", with the row's gap of
+   24 px); below it they are in the drawer of the menu button. The e2e test "the masthead's row holds the sections beside every tool whole" measures it. */
 @media (max-width: 1023px) {
   .mast__nav {
     display: none;

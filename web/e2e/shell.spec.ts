@@ -1,11 +1,11 @@
 // The shell's behaviour, rule by rule: never a white page (a part whose code does not arrive, an answer of another
 // form), focus and one status sentence after every request and route change, state that survives an organism switch,
 // a link away and Back, deep links with bad values answered with a way on, no request the page makes twice, and a page
-// turn that pictures the page it leads to. The
-// masthead's tools: one cluster in one place on every page, the organism's name whole, the picture menu inside a
-// phone's edges, the load monitor's subject, shapes, pill and readout, the palette's words and count, the theme's
-// crossfade, plain scrims and the favicon. The masthead's wait, the organism chosen in the masthead alone, the
-// footer's two rows, the palette's threads and the load drawer's traces.
+// turn that pictures the page it leads to. The masthead's tools: one cluster in one place on every page, the
+// organism's name whole, the organisms' sheet inside a phone's edges, the load monitor's subject, shapes, pill and
+// readout, the palette's words and count, the theme's crossfade, plain scrims and the favicon. The masthead's wait, the
+// organism chosen in the masthead alone, the footer's one row, the palette's threads and the load drawer's traces; one
+// radius for the floating surfaces and the drawers' exit.
 import { expect, test, type Page } from "@playwright/test";
 import { convertUrl, data, expectAccessible, isPhone, pressEdit, shot, waitForResult, withoutPreload } from "./helpers";
 import type { ConversionResult } from "../src/api/types";
@@ -1218,5 +1218,57 @@ test.describe("the load drawer's charts", () => {
       transitions: 0,
     });
     await expectAccessible(page);
+  });
+});
+
+test.describe("floating surfaces", () => {
+  test("one radius (12 px) for the palette, a menu's list and a hint's note; the load drawer 640 px wide, square on its docked edge, and leaving by its 160 ms exit", async ({
+    page,
+  }, info) => {
+    test.skip(isPhone(info), "the drawer's docked edge and width: a wide screen");
+    await page.goto(convertUrl(data.long));
+    await waitForResult(page);
+    const radius = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
+    // The palette.
+    await page.locator(".mast__palette").click();
+    await expect(page.locator(".palette__sheet")).toBeVisible();
+    expect(await radius(".palette__sheet")).toBe("12px");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog.palette")).toHaveCount(0);
+    // A menu's list.
+    const menu = page.locator('main .menu__trigger:visible:not([aria-haspopup="dialog"])').first();
+    await menu.click();
+    await expect(page.locator(".menu__card").first()).toBeVisible();
+    expect(await radius(".menu__card")).toBe("12px");
+    await page.keyboard.press("Escape");
+    // A hint's note.
+    const hint = page.locator("main .hint__term:visible").first();
+    if (await hint.count()) {
+      await hint.focus();
+      await expect(page.locator(".hint-note")).toBeVisible();
+      expect(await radius(".hint-note")).toBe("12px");
+      await page.keyboard.press("Escape");
+    }
+    // The load drawer: docked at the right, 640 px wide, square where it meets the window's edge.
+    await page.locator(".load-monitor__trigger").click();
+    const sheet = page.locator("dialog.drawer[open] .drawer__sheet");
+    await expect(sheet).toBeVisible();
+    const box = await sheet.boundingBox();
+    expect(Math.round(box?.width ?? 0)).toBe(640);
+    expect(await sheet.evaluate((e) => getComputedStyle(e).borderTopRightRadius)).toBe("0px");
+    // Its close: an exit of 160 ms runs on the dialog before it leaves.
+    await page.getByRole("button", { name: "Close the server load" }).click();
+    const exit = await page
+      .locator("dialog.drawer")
+      .first()
+      .evaluate((e) =>
+        e.getAnimations().map((a) => Number((a.effect?.getTiming().duration as number | undefined) ?? 0)),
+      );
+    expect(exit).toContain(160);
+    await expect(page.locator("dialog.drawer[open]")).toHaveCount(0);
   });
 });

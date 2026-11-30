@@ -556,6 +556,10 @@ test("a new release grows the piece: the first visit after it says so once, with
   await expect(page.locator(".hero2__figure")).toHaveAccessibleDescription(
     new RegExp(`new since your last visit: Ensembl ${String(last)}`),
   );
+  // The visit's journey keeps its swatch and its id beside what is new.
+  const visit = page.locator(".hero2__visit");
+  await expect(visit.locator(".hero2__key-journey")).toBeVisible();
+  await expect(visit.locator(".mono")).toHaveText(/\S/);
   expect(await page.evaluate(() => localStorage.getItem("idtrack-seen"))).toBe(
     JSON.stringify({ [data.organism]: last }),
   );
