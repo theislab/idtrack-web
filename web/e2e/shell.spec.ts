@@ -1,6 +1,7 @@
 // The shell's behaviour, rule by rule: never a white page (a part whose code does not arrive, an answer of another
 // form), focus and one status sentence after every request and route change, state that survives an organism switch,
-// a link away and Back, deep links with bad values answered with a way on, and no request the page makes twice. The
+// a link away and Back, deep links with bad values answered with a way on, no request the page makes twice, and a page
+// turn that pictures the page it leads to. The
 // masthead's tools: one cluster in one place on every page, the organism's name whole, the picture menu inside a
 // phone's edges, the load monitor's subject, shapes, pill and readout, the palette's words and count, the theme's
 // crossfade, plain scrims and the favicon. The masthead's wait, the organism chosen in the masthead alone, the
@@ -392,6 +393,31 @@ test.describe("the page never asks twice", () => {
     await page.waitForLoadState("networkidle");
     expect(asked).toEqual([]);
   });
+});
+
+test("a page turn pictures the page it leads to, never the stand-in of a page whose code is on its way", async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith("desktop"), "the same on every window");
+  // What the document holds when each transition's update has run: the page the transition pictures as the new one.
+  await page.addInitScript(() => {
+    const seen: { loading: boolean }[] = [];
+    (window as unknown as { turns: typeof seen }).turns = seen;
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = ((update: () => void) =>
+      start(() => {
+        update();
+        seen.push({ loading: document.body.innerText.includes("Loading the page") });
+      })) as typeof document.startViewTransition;
+  });
+  await page.goto(`/organisms?tab=graphs&organism=${data.organism}`);
+  const band = page.locator(".gfield__name").first();
+  await expect(band).toBeVisible({ timeout: 60_000 });
+  await band.click();
+  await expect(page).toHaveURL(new RegExp(`/organisms/${data.organism}`));
+  await page.waitForTimeout(1500);
+  const turns = await page.evaluate(() => (window as unknown as { turns: { loading: boolean }[] }).turns);
+  expect(turns.filter((t) => t.loading)).toEqual([]);
 });
 
 test("the first visit of each page whose code comes on demand moves the focus to its heading", async ({

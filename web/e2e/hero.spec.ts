@@ -726,9 +726,15 @@ for (const [width, height] of [
     await drawn(page);
     const field = await page.locator(".hero2__field").boundingBox();
     if (!field) throw new Error("no field");
-    const words = await page
-      .locator(".hero2__title, .hero2__lede, .hero2__actions a")
-      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+    // The words as inked (a line as long as it runs), and the actions' boxes.
+    const words = await page.locator(".hero2__title, .hero2__lede, .hero2__actions a").evaluateAll((els) =>
+      els.map((e) => {
+        if (e.tagName === "A") return e.getBoundingClientRect().toJSON() as DOMRect;
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        return range.getBoundingClientRect().toJSON() as DOMRect;
+      }),
+    );
     const lift = page.locator(".hero2__lift");
     let seen = 0;
     // Across the right half of the picture, where the disc stands: wherever a ring answers, its card lies inside the

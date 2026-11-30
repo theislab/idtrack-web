@@ -52,9 +52,10 @@ interface Box {
 
 /** Where the card of words beside the pointer stands (its top left), from its own measured size: 16 px beside the
  *  point (to its right, else its left), above it, else below it; the first of these that lies inside `bounds` (the
- *  field within the window, above the caption) and covers no block of the hero's words. Where none does, each is
- *  moved inside `bounds` and the one that covers least of the words is taken, so the card never runs past the field's
- *  or the window's edge. */
+ *  field within the window, above the caption) and covers no block of the hero's words. Where none does, the place
+ *  inside `bounds` nearest the point that covers no block and leaves the point itself in view (on a grid of 8 px);
+ *  where there is none, the place inside `bounds` that covers least of the words. The card never runs past the
+ *  field's or the window's edge. */
 export function placeLift(
   p: Point,
   size: { width: number; height: number },
@@ -76,9 +77,29 @@ export function placeLift(
       const h = Math.min(t.y + height, b.bottom) - Math.max(t.y, b.top);
       return sum + (w > 0 && h > 0 ? w * h : 0);
     }, 0);
-  const clear = tries.find((t) => inside(t) && covered(t) === 0);
-  if (clear) return clear;
+  const first = tries.find((t) => inside(t) && covered(t) === 0);
+  if (first) return first;
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
+  const xs = [bounds.left];
+  for (let x = bounds.left + 8; x < bounds.right - width; x += 8) xs.push(x);
+  xs.push(Math.max(bounds.left, bounds.right - width));
+  const ys = [bounds.top];
+  for (let y = bounds.top + 8; y < bounds.bottom - height; y += 8) ys.push(y);
+  ys.push(Math.max(bounds.top, bounds.bottom - height));
+  let near: Point | null = null;
+  let nearest = Infinity;
+  for (const x of xs)
+    for (const y of ys) {
+      const t = { x, y };
+      const overPoint = p.x >= x - 8 && p.x <= x + width + 8 && p.y >= y - 8 && p.y <= y + height + 8;
+      if (overPoint || covered(t) > 0) continue;
+      const d = Math.hypot(x + width / 2 - p.x, y + height / 2 - p.y);
+      if (d < nearest) {
+        near = t;
+        nearest = d;
+      }
+    }
+  if (near) return near;
   const moved = tries.map((t) => ({
     x: clamp(t.x, bounds.left, bounds.right - width),
     y: clamp(t.y, bounds.top, bounds.bottom - height),
