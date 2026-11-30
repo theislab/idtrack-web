@@ -347,6 +347,26 @@ describe("the labels of a full drawing across the page", () => {
   });
 });
 
+describe("a row lit on a plate with a gutter", () => {
+  it("writes no lane's id in the gutter, where the row's own id stands", () => {
+    const span = ruleSpan(1232);
+    for (const a of DRAWN.slice(0, 80)) {
+      const lineage = lineageOf(a.result);
+      if (!lineage) continue;
+      const layout = layoutPath(lineage, {
+        scale: "row",
+        width: 1232,
+        x0: span.x0,
+        x1: span.x1,
+        labels: true,
+        bands: bandsOf(a.organism),
+      });
+      for (const l of layout.labels.filter((x) => x.role === "lane"))
+        expect(l.box.x0, `${a.name}: ${l.text}`).toBeGreaterThanOrEqual(span.x0);
+    }
+  });
+});
+
 describe("a phone's drawing down the page", () => {
   it("draws a tie as a tie: each tied answer its square with '=' and its id; only candidates not answers counted", () => {
     let ties = 0;
