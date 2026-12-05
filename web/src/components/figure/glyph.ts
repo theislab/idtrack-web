@@ -14,8 +14,13 @@ export type Glyph =
   | "handoff"
   /** The identifier read through an external database: an open square. */
   | "read"
-  /** A bridge through an id two genes carry: an open square with a dot. */
+  /** A link through a shared identifier, an id two genes carry: an open square with a dot. */
   | "bridge"
+  /** A link through the content, the transcripts or translations of the gene read another gene holds: an open square
+   *  with a dot, in the history hue (Ensembl's mapping). */
+  | "content"
+  /** A link through the place, the gene at the identical place of the gene read: an open square with a dot, in ink. */
+  | "place"
   /** The answer's id in the database asked: a filled square. */
   | "final"
   /** A gene that is its own answer: a ring. */
@@ -33,12 +38,15 @@ export const HUE: Record<Glyph, Hue> = {
   handoff: "handoff",
   read: "external",
   bridge: "external",
+  content: "history",
+  place: "ink",
   final: "external",
   identity: "ink",
   form: "ink",
 };
 
 const EVENTS = new Set(["split", "merge", "split_and_merge"]);
+const CONTENT = new Set(["kept_transcript", "transcript_history", "kept_translation", "translation_history"]);
 
 /** A split, a merge, or both. */
 export function isEvent(step: PathStep): boolean {
@@ -51,8 +59,10 @@ export function glyphOf(step: PathStep, sourceKind?: string): Glyph {
   if (crossesAssembly(step)) return "handoff";
   if (step.kind === "self_loop") return "loop";
   if (step.kind === "history") return isEvent(step) ? "event" : "version";
-  if (step.kind === "bridge_near" || step.kind === "bridge_far") return "bridge";
-  if (step.kind === "final") return "final";
+  if (step.kind === "shared_identifier") return "bridge";
+  if (CONTENT.has(step.kind)) return "content";
+  if (step.kind === "same_coordinates") return "place";
+  if (step.kind === "final" || step.kind === "final_other_release") return "final";
   if (step.kind === "identity") return "identity";
   if (step.kind === "entry") return sourceKind === "external" || sourceKind === "synonym" ? "read" : "form";
   return "form";

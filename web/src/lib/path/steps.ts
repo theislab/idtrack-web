@@ -8,6 +8,8 @@
 import type { Candidate, ConversionResult, PathStep } from "../../api/types";
 import { groupedInteger, noun, plural } from "../numbers";
 import { buildModel } from "../pathModel";
+import { readRelease } from "../values";
+import { titleOf, type Vocabulary } from "../vocabulary";
 import { crossesAssembly } from "./assembly";
 
 /** The steps of one candidate, in order (its path, then its final path). */
@@ -79,7 +81,8 @@ export function ensemblSteps(result: ConversionResult): EnsemblStep[] {
 
 /** Whether the conversion walks back in time (to an earlier release than the one read). */
 function walksBack(result: ConversionResult): boolean {
-  return result.from_release !== null && result.to_release < result.from_release;
+  const read = readRelease(result);
+  return read !== null && result.to_release < read;
 }
 
 /** An Ensembl id without its version ("ENSG00000258574" of "ENSG00000258574.1"). */
@@ -95,7 +98,8 @@ export interface Convolution {
   splits: number;
   /** For each history step whose later id received other ids too (`merges` > 0), the width of that fan (`fan`). */
   merges: number;
-  /** Bridges taken (each `bridge_near` step opens one). */
+  /** Links through a shared identifier taken (each step of reason `shared_identifier_out` opens one; the api's
+   *  showcase names the count `bridges`). */
   bridges: number;
   /** History steps across an assembly change (lib/path/assembly.ts `crossesAssembly`). */
   handoffs: number;
@@ -114,7 +118,7 @@ function fan(others: number): number {
 
 /** The measure in one sentence, for the captions that rank by it. */
 export const CONVOLUTION_WORDS =
-  "ranked by the changes of id on each best answer's path, plus for each split and each merge ⌈log2(1 + the other ids)⌉, plus its bridges and its steps across an assembly change (ties by its history steps, then by the identifier)";
+  "ranked by the changes of id on each best answer's path, plus for each split and each merge ⌈log2(1 + the other ids)⌉, plus its links through a shared identifier and its steps across an assembly change (ties by its history steps, then by the identifier)";
 
 /** How convoluted an answer is (DESIGN.md, "The journeys"): read from its best path, never from the identifier. */
 export function convolution(result: ConversionResult | null): Convolution {
@@ -124,7 +128,7 @@ export function convolution(result: ConversionResult | null): Convolution {
   if (!steps.length) return none;
   const c = { ...none };
   for (const s of steps) {
-    if (s.kind === "bridge_near") c.bridges += 1;
+    if (s.reason === "shared_identifier_out") c.bridges += 1;
     if (!isHistory(s)) continue;
     c.history += 1;
     if (s.source !== null && stableId(s.source) !== stableId(s.target)) c.idChanges += 1;
@@ -148,55 +152,35 @@ export function byConvolution<T>(items: readonly T[], resultOf: (item: T) => Con
   return ranked.map((r) => r.item);
 }
 
-/** A step of a path as a sentence without its ids (they go beside it, on a line of their own), in Ensembl's terms:
- *  what Ensembl recorded between the two releases (every count the api's), or what the walk did through another id;
- *  a history step the walk took from the later id to the earlier says it was followed back. `assembly` names the two
- *  assemblies of a step across a change of assembly. */
+/** A step of a path as a sentence without its ids (they go beside it, on a line of their own): the release or releases
+ *  it holds at, the step's reason by its title in the api's vocabulary, then what the page counts around it (the other
+ *  ids of a split or a merge, every count the api's), the two assemblies of a step across a change of assembly
+ *  (`assembly`), and that the walk followed a history step back in time. */
 export function stepSentence(
   step: PathStep,
+  vocabulary: Vocabulary,
   { backward = false, assembly = null }: { backward?: boolean; assembly?: [string, string] | null } = {},
 ): string {
-  const others = (n: number) => `${n} other ${n === 1 ? "id" : "ids"}`;
+  const others = (n: number) => `${String(n)} other ${n === 1 ? "id" : "ids"}`;
   const at =
     step.old_release !== null && step.new_release !== null
-      ? `At releases ${step.old_release}→${step.new_release}`
+      ? `At releases ${String(step.old_release)}→${String(step.new_release)}`
       : step.release !== null
-        ? `At release ${step.release}`
+        ? `At release ${String(step.release)}`
         : "";
-  const across = assembly ? `, across the change of assembly from ${assembly[0]} to ${assembly[1]}` : "";
-  const back = backward ? ", and the walk followed it back in time" : "";
-  // The release leads, then a colon and the sentence in lower case but for a name ("At release 48: the identifier is
-  // read as the gene it names"); without a release the sentence stands alone, capitalised.
-  const say = (text: string) => (at ? `${at}: ${text}` : `${text.charAt(0).toUpperCase()}${text.slice(1)}`);
-  switch (step.reason) {
-    case "new_version":
-      return say(`Ensembl gave the gene a new version${across}${back}.`);
-    case "replaced":
-      return say(`Ensembl replaced the id by another${across}${back}.`);
-    case "split":
-    case "merge":
-    case "split_and_merge": {
-      const parts = [
-        step.splits ? `split the earlier id, which passed to ${others(step.splits)} too` : "",
-        step.merges ? `merged ${others(step.merges)} into the later id` : "",
-      ].filter(Boolean);
-      return say(`Ensembl ${parts.length ? parts.join(" and ") : step.reason.replace(/_/g, " ")}${across}${back}.`);
-    }
-    case "self_loop":
-      return say(`Ensembl re-mapped the gene to itself, with a score${across}.`);
-    case "bridge_near":
-      return say("Ensembl's history of the gene goes no further; the walk leaves it through an id it carries.");
-    case "bridge_far":
-      return say(
-        "the walk enters a gene that carries the same id: a bridge, IDTrack's inference, which no record of Ensembl states.",
-      );
-    case "entry":
-      return say("the identifier is read as the gene it names.");
-    case "final":
-      return say("the gene's id in the database asked.");
-    case "identity":
-      return say("the gene is its own answer.");
-    default:
-      return say(`${step.reason.replace(/_/g, " ")}.`);
-  }
+  const fans = [
+    step.splits ? `the earlier id also passed to ${others(step.splits)}` : "",
+    step.merges ? `${others(step.merges)} also passed to the later id` : "",
+  ].filter(Boolean);
+  const text = [
+    titleOf(vocabulary, "stepReasons", step.reason),
+    ...fans,
+    assembly ? `across the change of assembly from ${assembly[0]} to ${assembly[1]}` : "",
+    backward && isHistory(step) ? "followed back in time" : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  // The release leads, then a colon and the sentence ("At release 48: reading of the identifier."); without a release
+  // the sentence stands alone, its first letter capitalised.
+  return at ? `${at}: ${text}.` : `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
