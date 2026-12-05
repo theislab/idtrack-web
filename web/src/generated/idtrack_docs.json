@@ -654,6 +654,11 @@
     "source": "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/performance.rst#time-and-memory",
     "items": { "macaca_fascicularis": { "time": "10 min", "memory": "1.8 GB" } }
   },
+  "crosswalks": {
+    "title": "A Whole Release, as a Table",
+    "text": "A portal, a consortium or a reader who works in R often needs one table: every gene id of the release their data were annotated with, and what became of each at a later release.",
+    "source": "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/crosswalks.rst"
+  },
   "counts": {
     "source": "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/idtrack/build/builder.py",
     "concepts": "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/concepts.rst#the-graph",
