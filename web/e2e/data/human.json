@@ -82,82 +82,119 @@
   },
   "cases": [
     {
-      "name": "history-scored-handoff-self-loop",
+      "name": "history-merge",
       "query": {
-        "identifier": "ENST00000225823.6",
-        "to": 48
-      }
-    },
-    {
-      "name": "history-unscored",
-      "query": {
-        "identifier": "ENSG00000187912.12",
-        "to": 82
-      }
-    },
-    {
-      "name": "replaced-places-apart",
-      "query": {
-        "identifier": "ENST00000582116.2",
-        "to": 48
+        "identifier": "ENSG00000285782.2"
       }
     },
     {
       "name": "split",
       "query": {
-        "identifier": "AC117474.1",
+        "identifier": "ENSG00000237828.1",
         "to": 48
       }
     },
     {
-      "name": "merge",
+      "name": "split-and-merge",
       "query": {
-        "identifier": "ENSG00000250239.1"
+        "identifier": "ENSG00000271807.1",
+        "to": 82
       }
     },
     {
-      "name": "bridge-from-a-retired-gene",
+      "name": "replaced-back-in-time",
       "query": {
-        "identifier": "ENSG00000199004",
-        "from": 84
+        "identifier": "ENST00000654629.1",
+        "to": 82
       }
     },
     {
-      "name": "bridge-outside-reference",
+      "name": "same-coordinates",
       "query": {
-        "identifier": "ENSG00000243291.1",
+        "identifier": "ENSG00000239807.1",
         "to": 48
       }
     },
     {
-      "name": "split-no-target",
+      "name": "transcript-record",
       "query": {
-        "identifier": "ENSG00000283388",
-        "from": 85,
-        "to": 115,
+        "identifier": "ENSG00000250907.1",
+        "to": 82
+      }
+    },
+    {
+      "name": "contested",
+      "query": {
+        "identifier": "ENSG00000182796.16",
+        "db": "HGNC Symbol"
+      }
+    },
+    {
+      "name": "shared-identifiers",
+      "query": {
+        "identifier": "ENSG00000217508.1"
+      }
+    },
+    {
+      "name": "shared-identifier-beside",
+      "query": {
+        "identifier": "ENSG00000283087.1",
+        "to": 82
+      }
+    },
+    {
+      "name": "shared-identifiers-refused",
+      "query": {
+        "identifier": "ENSG00000217686",
+        "to": 48
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "read-at-another-release",
+      "query": {
+        "identifier": "ENST00000595415.1",
+        "from": 48
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "other-release-reading",
+      "query": {
+        "identifier": "AC000032.2",
+        "to": 48
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "tie-of-entry-genes",
+      "query": {
+        "identifier": "snoMe28S-Am2634",
+        "to": 82
+      },
+      "status": "tie"
+    },
+    {
+      "name": "tie-contested",
+      "query": {
+        "identifier": "ENSG00000212640.1",
+        "db": "HGNC Symbol"
+      },
+      "status": "tie"
+    },
+    {
+      "name": "no-target",
+      "query": {
+        "identifier": "ENSG00000287994",
         "db": "HGNC Symbol"
       },
       "status": "no_target"
     },
     {
-      "name": "other-release-reading",
-      "query": {
-        "identifier": "RNR1"
-      }
-    },
-    {
-      "name": "tie",
-      "query": {
-        "identifier": "MAT1",
-        "to": 48
-      },
-      "status": "tie"
-    },
-    {
       "name": "final-database",
       "query": {
-        "identifier": "ENST00000225823.6",
-        "db": "RefSeq_mRNA"
+        "identifier": "ENST00000561157.6",
+        "db": "HGNC Symbol"
       }
     }
   ]
