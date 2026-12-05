@@ -27,7 +27,6 @@ export type EachDatabaseResponse = Schemas["EachDatabaseResponse"];
 export type VocabularyResponse = Schemas["VocabularyResponse"];
 export type ReleasesResponse = Schemas["ReleasesResponse"];
 export type ReleaseDate = Schemas["ReleaseDate"];
-export type CriterionField = Schemas["CriterionField"];
 export type LimitsResponse = Schemas["LimitsResponse"];
 export type StatusResponse = Schemas["StatusResponse"];
 export type ShowcaseResponse = Schemas["ShowcaseResponse"];
@@ -35,8 +34,12 @@ export type ShowcaseQueriesResponse = Schemas["ShowcaseQueriesResponse"];
 export type ShowcaseQuery = Schemas["ShowcaseQuery"];
 export type HistoryResponse = Schemas["HistoryResponse"];
 export type LineagesResponse = Schemas["LineagesResponse"];
-export type SourceInferenceRequest = Schemas["SourceInferenceRequest"];
-export type SourceInferenceResponse = Schemas["SourceInferenceResponse"];
+export type DatingRequest = Schemas["DatingRequest"];
+export type DatingResponse = Schemas["DatingResponse"];
+export type ListDate = Schemas["ListDate"];
+export type Note = Schemas["Note"];
+export type EvidenceRow = Schemas["EvidenceRow"];
+export type SharedIdentifierCheck = Schemas["SharedIdentifierCheck"];
 
 /** The query of one conversion, as the convert endpoint takes it. */
 export type ConvertQuery = NonNullable<operations["convert"]["parameters"]["query"]>;
