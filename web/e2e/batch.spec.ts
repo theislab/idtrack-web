@@ -565,7 +565,7 @@ test("a list converted without a release is dated by IDTrack, and read at its ra
   await expect(card).toContainText(dating.sentence.slice(1, 40));
   await expectAccessible(page);
   await press.click();
-  await expect(page.locator(".batch-figure-head__setting")).toContainText(`from ${String(rangeArgument(range))}`);
+  await expect(page.locator(".batch-figure-head__setting")).toContainText(`from ${words}`);
   expect(asked).toEqual([null, rangeArgument(range)]);
   // After the press one quiet line says where the range came from, with the way back; the lead says it once.
   await expect(page.locator(".list-release")).toContainText(`Read at ${words}, the list's range`);
@@ -589,6 +589,7 @@ test("Date the list shows IDTrack's dating and fills From release with its range
   const dating = await datingOf(request, dated);
   const range = dating.range;
   if (!range) throw new Error("a datable list has a range");
+  const words = rangeWords(range);
   await page.goto(`/batch?organism=${data.organism}`);
   await page.getByLabel("Identifiers", { exact: true }).fill(dated.join("\n"));
   await page.getByRole("button", { name: /^Settings / }).click();
@@ -604,9 +605,7 @@ test("Date the list shows IDTrack's dating and fills From release with its range
   // The range dates the list: it fills From release, and the line says so.
   await expect(page.locator(".infer__use")).toContainText("holds");
   await expect(from).toHaveValue(String(rangeArgument(range)));
-  await expect(page.locator(".batch-form__setting .settings-line")).toContainText(
-    `from ${String(rangeArgument(range))}`,
-  );
+  await expect(page.locator(".batch-form__setting .settings-line")).toContainText(`from ${words}`);
   await expectAccessible(page);
 });
 
@@ -736,8 +735,11 @@ test("one filter: a count's Show lights its chip, and the download offers the ro
   const rows = page.getByRole("region", { name: /^Results: / }).locator("tbody:not(.batch-spacer) > tr");
   await expect(rows).toHaveCount(data.batch.length);
   await page.getByRole("button", { name: /^How the list was answered/ }).click();
+  // A list whose every count is none shows no Show at all: the test has nothing to narrow.
+  await expect(page.getByRole("group", { name: "How the list was answered" })).toBeVisible();
   const show = page.getByRole("button", { name: /^Show only these rows: / }).first();
-  const n = Number(/, (\d+)$/.exec((await show.getAttribute("aria-label")) ?? "")?.[1] ?? "0");
+  const shown = (await show.count()) > 0;
+  const n = shown ? Number(/, (\d+)$/.exec((await show.getAttribute("aria-label")) ?? "")?.[1] ?? "0") : 0;
   test.skip(n === 0 || n === data.batch.length, "no count narrows this list");
   await show.click();
   await expect(rows).toHaveCount(n);

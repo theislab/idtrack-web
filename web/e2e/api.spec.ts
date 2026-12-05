@@ -908,9 +908,9 @@ test("the API page shows a table answer's columns and a recorded table", async (
   await page.goto("/developers");
   const endpoint = await openEndpoint(page, "post-organisms-organism-convert-batch");
   const columns = endpoint.getByRole("region", { name: "The table's columns" });
-  await expect(columns).toContainText("input_index");
-  await expect(columns).toContainText("candidate_count");
-  await expect(columns).toContainText("error_code");
+  // IDTrack's own table's columns (`x-columns` of the document), one row per identifier.
+  for (const column of ["query", "read_at", "record_answer", "candidates", "notes"])
+    await expect(columns).toContainText(column);
   await expect(endpoint).toContainText("provenance=true");
   const table = endpoint.getByRole("region", { name: /a recorded table: the table$/ });
   // IDTrack's own table: its first column is the query, as typed.
