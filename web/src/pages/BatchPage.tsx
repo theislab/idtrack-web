@@ -10,7 +10,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
   type Ref,
   type RefObject,
   type SyntheticEvent,
@@ -30,9 +29,7 @@ import { announce } from "../lib/announce";
 import {
   BATCH_CONVERT_DRAFT,
   BATCH_TEXT_DRAFT,
-  decodeFile,
   linesWithControls,
-  normalizeLines,
   parseTable,
   SEPARATOR_WORDS,
   type TableChoice,
@@ -52,7 +49,7 @@ import {
   type PartsProgress,
 } from "../lib/batchRun";
 import { useShowcase } from "../lib/showcase";
-import { databaseLabel, sortDatabases } from "../lib/databases";
+import { sortDatabases } from "../lib/databases";
 import { limitationAt, LIMITATION_OF } from "../lib/evidence";
 import { isRecord, isText, readDraft, writeDraft } from "../lib/drafts";
 import { revealArea, useFocusMove } from "../lib/focus";
@@ -68,6 +65,8 @@ import { href, navigate, useLocation } from "../lib/router";
 import "../styles/tables.css";
 import { Menu } from "../components/v2/Menu";
 import { ForeignAuthorityNote } from "../components/ForeignAuthorityNote";
+import { DatabaseGroups } from "../components/DatabaseGroups";
+import { ListFileButton } from "../components/ListFile";
 
 /** A list longer than this many characters is read only once typing pauses (a few hundred ms), and kept for the
  *  session then too: reading a list of tens of thousands of lines at every key would hold the page. */
@@ -918,7 +917,7 @@ function ListField({
           parts={plan?.parts?.length ?? null}
           refused={refused}
         />
-        <FileButton onNote={onFileNote} onText={onFileText} />
+        <ListFileButton id="batch-file" onNote={onFileNote} onText={onFileText} />
       </div>
       <p className="batch-form__file-note" role="status">
         {fileNote}
@@ -988,67 +987,6 @@ function ListMeter({
           />
         </span>
       ) : null}
-    </div>
-  );
-}
-
-/** Upload a file of identifiers: read by its encoding, its first line a header where it reads as one, said in words. */
-function FileButton({ onNote, onText }: { onNote: (note: string) => void; onText: (content: string) => void }) {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    event.target.value = "";
-    if (file.size > 4 * 1024 * 1024) {
-      onNote(
-        `${file.name} is ${groupedInteger(file.size)} bytes; a list of identifiers is far smaller. Choose a text file with one identifier per line.`,
-      );
-      return;
-    }
-    file.arrayBuffer().then(
-      (buffer) => {
-        const decoded = decodeFile(buffer);
-        if (!decoded.ok) {
-          onNote(`${file.name} ${decoded.problem}`);
-          return;
-        }
-        const content = normalizeLines(decoded.text);
-        onText(content);
-        const read = parseTable(content);
-        const n = read.identifiers.length;
-        const garbled =
-          decoded.encoding === "windows-1252" ? read.identifiers.filter((id) => /[^\x20-\x7e]/.test(id)).length : 0;
-        const encoding =
-          decoded.encoding === "windows-1252"
-            ? garbled
-              ? ` It is not UTF-8, so it was read as Windows-1252, and ${groupedInteger(garbled)} identifier${garbled === 1 ? " holds" : "s hold"} letters outside plain ASCII: if they look garbled, the file is in another encoding. Save it as UTF-8 and upload it again.`
-              : " It is not UTF-8, so it was read as Windows-1252."
-            : decoded.encoding === "UTF-8"
-              ? ""
-              : ` It was read as ${decoded.encoding}, as its first bytes say.`;
-        const header = read.header ? ` Its first line was taken as the header (${read.header.join(", ")}).` : "";
-        onNote(`Read ${file.name}: ${groupedInteger(n)} identifier${n === 1 ? "" : "s"}.${header}${encoding}`);
-      },
-      () => {
-        onNote(`${file.name} could not be read.`);
-      },
-    );
-  };
-  return (
-    <div className="batch-form__file">
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".txt,.tsv,.csv,text/plain,text/csv,text/tab-separated-values"
-        className="visually-hidden"
-        id="batch-file"
-        aria-label="A file of identifiers"
-        onChange={onFile}
-        tabIndex={-1}
-      />
-      <Button className="batch-form__upload" onClick={() => fileInput.current?.click()}>
-        Upload a file…
-      </Button>
     </div>
   );
 }
@@ -1548,25 +1486,6 @@ const isChoice = (value: unknown): value is TableChoice =>
   isRecord(value) &&
   (value["header"] === undefined || value["header"] === null || typeof value["header"] === "boolean") &&
   (value["column"] === undefined || typeof value["column"] === "number");
-
-/** The databases of a select: those that record names and synonyms (the graph's `synonym_databases`) first. */
-function DatabaseGroups({ databases, synonyms }: { databases: readonly string[]; synonyms: ReadonlySet<string> }) {
-  const names = databases.filter((d) => synonyms.has(d));
-  const rest = databases.filter((d) => !synonyms.has(d));
-  const options = (list: readonly string[]) =>
-    list.map((d) => (
-      <option key={d} value={d}>
-        {databaseLabel(d)}
-      </option>
-    ));
-  if (!names.length) return <>{options(rest)}</>;
-  return (
-    <>
-      <optgroup label="Databases of names and their synonyms">{options(names)}</optgroup>
-      <optgroup label="Other databases">{options(rest)}</optgroup>
-    </>
-  );
-}
 
 /** Before a list is converted: one quiet line where the answer will be. */
 function EmptyBatch() {
