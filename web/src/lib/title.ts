@@ -1,5 +1,6 @@
 // The tab's title: the page's name, and what a page shows when it shows one thing (an answer), with the site's name.
 // The frames' titles are written by the same rule (lib/pageMeta.ts), so the server's page and the app's agree.
+import { isGeneId } from "./genePage";
 import { organismName } from "./organismNames";
 import { routeOf } from "./routes";
 
@@ -39,6 +40,8 @@ export function organismLike(text: string): boolean {
 /** The page's name at a path ("Convert", "Homo sapiens"): the route's, never anything of the query. */
 export function pageNameOf(path: string): string {
   const route = routeOf(path);
+  // A gene's page is named by its id where the address holds one, never by other text of the address.
+  if (route.page === "gene") return isGeneId(route.gene) ? route.gene : "A gene";
   if (route.page !== "organism") return route.title;
   return organismLike(route.organism) ? organismName(route.organism) : "An unknown graph";
 }

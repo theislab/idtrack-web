@@ -1,6 +1,6 @@
 // The command palette: ⌘K or Ctrl K anywhere, or the masthead's button.
 // One field and a list: the conversions this browser opened last; what is typed converted in the organism in view
-// (or in the graph whose Ensembl ids it is shaped like), or looked up as a name; every page and the views the
+// (or in the graph whose Ensembl ids it is shaped like), or looked up as a name, and a typed gene id's page; every page and the views the
 // addresses name (Method's stages, accuracy and uses; Explore's graphs; each organism, to use it or to open its graph
 // and its history; the API's endpoints and their examples in each language; the theme; the citation); a typed year's
 // releases, each opening Convert with that release in its field; the journey the home followed in this visit, then the
@@ -29,6 +29,7 @@ import type { ConversionResult } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
 import { isCaseKind } from "../../lib/home/caseKinds";
 import { KIND_TEXT } from "../../lib/home/cases";
+import { geneHref, isGeneId } from "../../lib/genePage";
 import { docsPage } from "../../lib/links";
 import { visitJourneyOf } from "../../lib/hero/visit";
 import { anchorOf } from "../../lib/openapi";
@@ -156,7 +157,8 @@ function useEndpoints(wanted: boolean): { method: string; path: string; summary:
 }
 
 /** What is typed, converted in the organism in view (and first in the graph whose Ensembl ids it is shaped like,
- *  where that is another), or looked up as a name. */
+ *  where that is another), or looked up as a name; a gene id typed, its page (in the graph it is shaped like, else the
+ *  organism in view). */
 function conversionCommands(
   typed: string,
   organism: string | null,
@@ -186,6 +188,16 @@ function conversionCommands(
     ...(thread ? { thread } : {}),
     run: go(convertHref(organism, plainConversion(typed))),
   });
+  if (isGeneId(typed)) {
+    const graph = own ?? organism;
+    out.push({
+      id: "gene",
+      group: "Convert",
+      label: `The page of ${typed}`,
+      detail: `in ${organismName(graph)}: its releases, versions, names and Ensembl's events`,
+      run: go(geneHref(graph, typed)),
+    });
+  }
   out.push({
     id: "names",
     group: "Convert",

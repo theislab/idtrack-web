@@ -75,7 +75,8 @@ export function Consent() {
   // server holds it (lib/analytics.ts); until they are known, such a page waits to be counted.
   const listed = useRequest("organisms", (signal, fresh) => api.organisms({ signal, fresh }));
   const graphs = listed.state === "done" ? listed.answer.data : null;
-  const known = graphs !== null || listed.state === "failed" || routeOf(location.path).page !== "organism";
+  const page = routeOf(location.path).page;
+  const known = graphs !== null || listed.state === "failed" || (page !== "organism" && page !== "gene");
   const bar = useRef<HTMLElement>(null);
   const shown = Boolean(id) && consent === null;
   useEffect(() => {

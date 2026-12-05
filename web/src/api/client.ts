@@ -15,6 +15,7 @@ import type {
   DatabasesResponse,
   EachDatabaseResponse,
   FinalDatabasesResponse,
+  GeneLife,
   GraphDescription,
   HealthResponse,
   HistoryResponse,
@@ -633,6 +634,14 @@ export const api = {
     get<NamesResponse>(`${organismPath(organism)}/names-of`, "GET /organisms/{organism}/names-of", share(options), {
       query: namesOfQuery(gene, release),
     }),
+  /** A gene id's whole life over the graph's releases (IDTrack's `gene_page`): its versions, places, names and
+   *  Ensembl's events within it, into it and from it. */
+  genePage: (organism: string, gene: string, options?: ShareOptions) =>
+    get<GeneLife>(
+      `${organismPath(organism)}/genes/${encodeURIComponent(gene)}`,
+      "GET /organisms/{organism}/genes/{gene}",
+      share(options),
+    ),
 };
 
 /** A request of the api page's console, answered whatever its status: what was sent and what came back, as sent. */

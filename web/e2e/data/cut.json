@@ -40,6 +40,9 @@
     "ENSSSCG00000018912"
   ],
   "name": "HSPB1",
+  "gene": {
+    "identifier": "ENSSSCG00000029247"
+  },
   "cases": [
     {
       "name": "history-merge",

@@ -24,6 +24,7 @@ import {
   ApiPage,
   BatchPage,
   ConvertPage,
+  GenePage,
   LegalPage,
   LicencesPage,
   MethodPage,
@@ -211,6 +212,12 @@ function Page() {
     page = (
       <Part path={path}>
         <OrganismsIndex />
+      </Part>
+    );
+  else if (route.page === "gene")
+    page = (
+      <Part path={path}>
+        <GenePage />
       </Part>
     );
   else

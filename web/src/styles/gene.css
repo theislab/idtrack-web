@@ -1,0 +1,97 @@
+/* ---- A gene id's page (pages/GenePage.tsx, components/GeneLifeFigure.tsx) ------------------------------------------ */
+
+.gene-head__id {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A section under the first screen, as the api page's: its heading over a rule. */
+.gene-section {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  margin-top: var(--rhythm-section);
+}
+
+.gene-section__head {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.gene-life__figure {
+  position: relative;
+  min-width: 0;
+}
+
+/* Another id's name, over the drawing where its lane is named: a link to its page, in the figure's text. */
+.gene-life__name {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums slashed-zero;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.gene-life__link {
+  color: var(--ink-2);
+  text-underline-offset: 2px;
+}
+
+.gene-life__link:hover {
+  color: var(--ink-1);
+}
+
+.gene-life__svg,
+.gene-life__rule {
+  display: block;
+  overflow: visible;
+}
+
+/* The life fades in once, by the site's one arrival: nothing was walked, so no pen draws it. */
+.gene-life__svg {
+  animation: arrive var(--dur-2) var(--ease-out) both;
+}
+
+.gene-life__label {
+  fill: var(--ink-2);
+}
+
+.gene-life__label.fig-text--strong {
+  fill: var(--ink-1);
+}
+
+.gene-life__version {
+  fill: var(--thread-context);
+}
+
+.gene-life__version.fig-text--strong {
+  fill: var(--ink-1);
+}
+
+/* The version the address names: its row one band (on the row, not on every cell), as the best answer's row among
+   the candidates. */
+.gene-table tr.is-marked {
+  background: var(--surface-sunk);
+}
+
+.gene-ways {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gene-ways__instead {
+  margin-top: var(--space-5);
+}
+
+@media (forced-colors: active) {
+  .gene-life__label,
+  .gene-life__version {
+    fill: CanvasText;
+  }
+}

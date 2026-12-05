@@ -70,6 +70,9 @@
     "2-Sep"
   ],
   "name": "INS",
+  "gene": {
+    "identifier": "ENSG00000225489"
+  },
   "alternativeLoci": {
     "identifier": "TP53"
   },

@@ -9,6 +9,7 @@ export const IN_ONE_GRAPH: ReadonlySet<string> = new Set([
   "names",
   "organisms",
   "organism",
+  "gene",
   "method",
   "developers",
 ]);

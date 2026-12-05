@@ -14,6 +14,7 @@ export const OrganismsIndex = lazyPart(() =>
   import("../pages/OrganismPage").then((m) => ({ default: m.OrganismsIndex })),
 );
 export const OrganismPage = lazyPart(() => import("../pages/OrganismPage").then((m) => ({ default: m.OrganismPage })));
+export const GenePage = lazyPart(() => import("../pages/GenePage").then((m) => ({ default: m.GenePage })));
 
 // The api page is loaded on its first visit (its reference and console are not needed for a conversion).
 export const ApiPage = lazyPart(() => import("../pages/ApiPage").then((m) => ({ default: m.ApiPage })));
@@ -53,6 +54,7 @@ function codeOf(path: string, search: string): { preload: () => Promise<void>; r
     method: MethodPage,
     organisms: OrganismsIndex,
     organism: OrganismPage,
+    gene: GenePage,
     developers: ApiPage,
     legal: LegalPage,
     "legal-de": LegalPage,

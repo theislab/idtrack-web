@@ -1,7 +1,8 @@
 // What the server holds (`/organisms`, `/version`), what its codes mean (`/vocabulary`) and its bounds (`/limits`),
 // read once and shared by every view, and the organism in view: the one the address names (`?organism=`, or the
-// graph's own page `/organisms/<organism>`), else the one last in view in this browser, else a default. Every link of
-// the shell carries it, so that it stays in view from section to section until another is chosen in the masthead.
+// graph's own page `/organisms/<organism>` and a gene's page in it), else the one last in view in this browser, else a
+// default. Every link of the shell carries it, so that it stays in view from section to section until another is
+// chosen in the masthead.
 // When the graphs' digests change (the server was given other graphs), every answer held of the earlier ones is
 // forgotten and every view's read is asked again (api/client.ts, a new generation): the version, vocabulary and limits
 // too, and /organisms only once.
@@ -113,7 +114,8 @@ export function OrganismsProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const named = location.search.get("organism");
   const route = routeOf(location.path);
-  const requested = named ?? (route.page === "organism" ? route.organism : null);
+  const requested = named ?? (route.page === "organism" || route.page === "gene" ? route.organism : null);
+  const gene = route.page === "gene" ? route.gene : null;
 
   // What the last change of organism did not carry, for the address it opened (gone with the next question).
   const [dropped, setDropped] = useState<{ organism: string; address: string; dropped: string[] } | null>(null);
@@ -156,6 +158,13 @@ export function OrganismsProvider({ children }: { children: ReactNode }) {
           );
           return;
         }
+        // A gene id is one graph's: another graph opens its own page, and says that the gene was not carried.
+        if (gene !== null) {
+          const next = `/organisms/${encodeURIComponent(organism)}`;
+          setDropped({ organism, address: `${next}?`, dropped: [`the gene ${gene}`] });
+          navigate(next);
+          return;
+        }
         const graph = list.find((o) => o.organism === organism);
         const hash = window.location.hash;
         const go = (finalAt: readonly string[] | null) => {
@@ -185,6 +194,7 @@ export function OrganismsProvider({ children }: { children: ReactNode }) {
     requested,
     named,
     route.page,
+    gene,
     location.path,
     location.search,
     dropped,

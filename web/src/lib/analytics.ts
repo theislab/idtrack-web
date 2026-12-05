@@ -2,7 +2,8 @@
 // Analytics, loaded only after the visitor accepts, with Google signals and ad personalisation off.
 //
 // One rule decides what Google may learn of a page: its address on this site without the query or the fragment (which
-// hold what is converted; a graph's page under the graph's own name only where the server holds that graph, every
+// hold what is converted; a graph's page under the graph's own name only where the server holds that graph, a gene's
+// page there without the gene it shows, every
 // address whose page is the page of no such thing as `/404`), its name ("Convert · IDTrack", never the tab's title,
 // which on an answer holds the answer; "Not found · IDTrack" for `/404`), and as the page that led there only another
 // site's origin (an address of this site carries a query). The site's own code counts each page with these fields.
@@ -82,8 +83,12 @@ export function useConsent(): Consent {
 /** The graphs the server holds, with the names each takes (`GET /organisms`); null while they are not known. */
 export type Graphs = Pick<OrganismsResponse, "organisms"> & { names?: OrganismsResponse["names"] };
 
+/** What stands for the gene in the counted path of a gene's page (lib/title.ts names it "A gene"). */
+const UNNAMED_GENE = ":gene";
+
 /** The path a page is counted under: the path of a page of the site; a graph's page under the graph's own name, and
- *  only where its name is a graph the server holds (`graphs`; by the rule the api reads the name with); `/404` for
+ *  only where its name is a graph the server holds (`graphs`; by the rule the api reads the name with), and a gene's
+ *  page in it without the gene; `/404` for
  *  every address whose page is the page of no such thing (it holds whatever was typed), and for a graph's address
  *  while the server's graphs are not known. */
 export function countedPath(path: string, graphs: Graphs | null): string {
@@ -93,6 +98,11 @@ export function countedPath(path: string, graphs: Graphs | null): string {
   if (route.page === "organism") {
     const named = graphs ? organismNamed(route.organism, graphs) : null;
     return named === null ? "/404" : `/organisms/${named}`;
+  }
+  // A gene's page names the gene it shows, which is what a visitor looked up: it is counted without it.
+  if (route.page === "gene") {
+    const named = graphs ? organismNamed(route.organism, graphs) : null;
+    return named === null ? "/404" : `/organisms/${named}/genes/${UNNAMED_GENE}`;
   }
   return path;
 }

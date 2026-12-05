@@ -211,7 +211,7 @@ describe("the licences page", () => {
 describe("the pages' heads", () => {
   it("describe every page", () => {
     for (const path of PAGE_PATHS) expect(PAGE_META[path]?.description.length ?? 0, path).toBeGreaterThan(40);
-    for (const frame of ["organism", "answer", "none"]) expect(PAGE_META[frame]).toBeDefined();
+    for (const frame of ["organism", "gene", "answer", "none"]) expect(PAGE_META[frame]).toBeDefined();
   });
 
   it("route the site's pages, in both languages, and give each its title", () => {
