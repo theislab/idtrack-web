@@ -124,7 +124,7 @@ function Limitations() {
               IDTrack&apos;s documentation<span aria-hidden="true">&nbsp;↗</span>
             </a>{" "}
             at <Mono>{docs.docsCommit.slice(0, 12)}</Mono>. Across species, IDTrack&apos;s{" "}
-            <a href={docsPage("_notebooks/05_tutorial_humanization_mouse_pig_to_human.html")}>
+            <a href={docsPage("_notebooks/06_other_organisms.html")}>
               tutorial<span aria-hidden="true">&nbsp;↗</span>
             </a>
             ; what the benchmarks measure IDTrack answers wrongly:{" "}
