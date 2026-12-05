@@ -149,6 +149,12 @@ def llms_txt(base: str, document: dict[str, Any], held: list[dict[str, Any]] | N
             "and keep the `Idtrack-Graph-Digest` header with the results."
         ),
         "",
+        (
+            "One gene id's whole record in the graph (its versions and places, its names, Ensembl's events into and "
+            f"from it): `GET {base}/api/v1/organisms/{organism}/genes/<gene id>`; the same for people at "
+            f"`{base}/organisms/{organism}/genes/<gene id>`."
+        ),
+        "",
         "## Docs",
         "",
         (
