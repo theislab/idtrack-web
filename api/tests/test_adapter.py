@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import inspect
+import io
 from typing import TYPE_CHECKING, Any
 
 import pytest
 from idtrack import errors as idtrack_errors
+from idtrack import results as idtrack_results
 from idtrack.api import API
+from idtrack.releases import ReleaseRange
 
 from idtrack_web_api import adapter
 from idtrack_web_api.errors import CODES
@@ -27,8 +30,8 @@ def graph() -> adapter.Graph:
 
 def arguments(**changes: Any) -> adapter.ConversionArguments:
     values: dict[str, Any] = {
-        "from_release": None, "to_release": None, "final_database": None, "from_database": None,
-        "explain": False, "allow_bridges": True,
+        "from_release": None, "to_release": None, "to_database": None, "from_database": None,
+        "explain": False, "inference": True,
     }  # fmt: skip
     return adapter.ConversionArguments(**(values | changes))
 
@@ -46,16 +49,17 @@ def test_calls_are_idtracks(graph: adapter.Graph, cut_idtrack: API) -> None:
     assert (identity.organism, identity.snapshot_release, identity.content_digest, identity.format_version) == (
         description.organism, description.snapshot_release, description.content_digest, adapter.FORMAT_VERSION,
     )  # fmt: skip
-    for release in (None, 56, 90, 115):
+    for release in (None, 56, 90, 116):
         assert graph.final_databases(release) == cut_idtrack.final_databases(release)
     identifiers = sample_identifiers(cut_idtrack, 40)
     for identifier in identifiers:
-        for kind in ({}, {"explain": True, "to_release": 80}, {"final_database": "EntrezGene"}):
+        for kind in ({}, {"explain": True, "to_release": 80}, {"to_database": "EntrezGene"}):
             expected = cut_idtrack.convert(identifier, **kind).to_dict()
             assert graph.convert(identifier, arguments(**kind), 10.0) == expected
-    assert graph.convert_many(identifiers, arguments(), 10.0) == [
-        r.to_dict() for r in cut_idtrack.convert_many(identifiers)
-    ]
+    batch = graph.convert_many(identifiers, arguments(), 10.0)
+    assert batch.results == [r.to_dict() for r in cut_idtrack.convert_many(identifiers)]
+    assert batch.identifiers == identifiers
+    assert graph.date_list(identifiers).body == cut_idtrack.date_list(identifiers).to_dict()
     assert graph.genes_named("ins", fold_case=True) == [
         m.to_dict() for m in cut_idtrack.genes_named("ins", fold_case=True)
     ]
@@ -70,8 +74,8 @@ def test_refusals_keep_idtracks_words(graph: adapter.Graph, cut_idtrack: API) ->
     assert (caught.value.code, caught.value.message, caught.value.argument, caught.value.allowed) == (
         "unknown_release", direct.value.message, direct.value.argument, direct.value.allowed,
     )  # fmt: skip
-    with pytest.raises(adapter.InputRefusedError, match="final_database") as caught:
-        graph.convert_many([GENE], arguments(final_database="nope"), 10.0)
+    with pytest.raises(adapter.InputRefusedError, match="to_database") as caught:
+        graph.convert_many([GENE], arguments(to_database="nope"), 10.0)
     assert caught.value.code == "unknown_database"
     with pytest.raises(adapter.InputRefusedError) as caught:
         graph.names_of("NOT_A_GENE.1", None)
@@ -86,7 +90,7 @@ def test_search_over_budget() -> None:
     with pytest.raises(adapter.SearchBudgetError) as caught:
         tight.convert(GENE, arguments(to_release=56), 10.0)
     assert caught.value.states_exhausted
-    [item] = tight.convert_many([GENE], arguments(to_release=56), 10.0)
+    [item] = tight.convert_many([GENE], arguments(to_release=56), 10.0).results
     assert item["error"]["type"] == adapter.SEARCH_BUDGET_ERROR_TYPE
 
 
@@ -115,13 +119,13 @@ def test_every_input_error_of_idtrack_has_a_code_of_the_api() -> None:
         assert problem is not None
         assert 400 <= CODES[problem.code][0] < 500
         # A refusal the api's own checks make unreachable through its endpoints falls back to its root's code; every
-        # other class has a code of its own.
+        # other class has a code of its own (a version the graph does not hold, which `names-of` meets, is an invalid
+        # argument).
         unreachable = {
             idtrack_errors.InputError,
             idtrack_errors.ArgumentTypeError,
             idtrack_errors.UnknownAssemblyError,
             idtrack_errors.InactiveAtReleaseError,
-            idtrack_errors.UnknownVersionError,
         }
         assert (problem.code == "invalid_input") == (cls in unreachable), cls
         codes.add(problem.code)
@@ -132,7 +136,8 @@ def test_every_input_error_of_idtrack_has_a_code_of_the_api() -> None:
 
 def test_item_error_codes() -> None:
     assert adapter.item_error_code("MissingValueError") == "missing_value"
-    assert adapter.item_error_code("UnknownVersionError") == "invalid_input"
+    assert adapter.item_error_code("UnknownVersionError") == "invalid_argument"
+    assert adapter.item_error_code("InactiveAtReleaseError") == "invalid_input"
     assert adapter.item_error_code(adapter.SEARCH_BUDGET_ERROR_TYPE) == "search_budget_exceeded"
     assert adapter.item_error_code("ZeroDivisionError") == "internal_error"
     assert adapter.item_error_code("IntegrityError") == "internal_error"
@@ -149,3 +154,54 @@ def test_load_and_names(tmp_path: Path) -> None:
     assert adapter.organism_of("cow") is None
     assert adapter.idtrack_version()
     assert set(adapter.RESULT_CLASSES) >= {"ConversionResult", "GraphDescription", "NameMatch"}
+
+
+def test_from_release_is_read_as_idtrack_reads_it() -> None:
+    """A release and ``infer`` pass as they are; a range is IDTrack's ``ReleaseRange.parse``; any other text is its
+    refusal, named as the API's argument."""
+    assert adapter.from_release_argument(None) is None
+    assert adapter.from_release_argument(80) == 80
+    assert adapter.from_release_argument("infer") == adapter.INFER
+    read = adapter.from_release_argument("74-75")
+    assert read == ReleaseRange.parse("74-75")
+    for text in ("74-", "seventy", "75-74", ""):
+        with pytest.raises(adapter.InputRefusedError) as caught:
+            adapter.from_release_argument(text)
+        assert (caught.value.code, caught.value.argument) == ("invalid_argument", "from_release"), text
+
+
+def test_titles_are_idtracks_or_the_spaced_code() -> None:
+    """A note's and a step reason's title is IDTrack's where it has one; every other code reads as itself, spaced."""
+    for code in adapter.NOTE_CODES:
+        own = getattr(idtrack_results.NOTE_CODES[code], "title", None)
+        assert adapter.note_title(code) == (own or code.replace("_", " "))
+    for code in adapter.STEP_REASONS:
+        assert adapter.step_title(code)
+    assert adapter.title_of("same_id") == "same id"
+
+
+def test_the_batch_table_is_idtracks(graph: adapter.Graph, cut_idtrack: API) -> None:
+    """The table of a batch converted in groups is IDTrack's table of one ``convert_many`` over the whole batch: the
+    same rows and symbols, and IDTrack's provenance with the API's options and command."""
+    identifiers = sample_identifiers(cut_idtrack, 12)
+    groups = [identifiers[:5], identifiers[5:]]
+    batches = [graph.convert_many(group, arguments(), 10.0) for group in groups]
+    written = io.StringIO()
+    adapter.write_table(
+        batches, [*identifiers, identifiers[0]], written, provenance=True, options={"x": 1}, command="request r"
+    )
+    whole = cut_idtrack.convert_many([*identifiers, identifiers[0]])
+    expected = io.StringIO()
+    whole.to_tsv(expected, strategy=adapter.TABLE_STRATEGY)
+    ours = written.getvalue().split("\n")
+    theirs = expected.getvalue().split("\n")
+    comments = [line for line in ours if line.startswith("# ")]
+    assert [line for line in ours if not line.startswith("# ")] == [
+        line for line in theirs if not line.startswith("# ")
+    ]
+    assert "# command request r" in comments
+    assert any(line.startswith("# options ") and '"x": 1' in line for line in comments)
+    assert comments[0] == theirs[0] and comments[1] == theirs[1]
+    bare = io.StringIO()
+    adapter.write_table(batches, identifiers, bare, provenance=False, options={}, command="c")
+    assert bare.getvalue().split("\n")[0].split("\t") == list(adapter.STANDARD_COLUMNS)

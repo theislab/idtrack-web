@@ -1,7 +1,8 @@
 """The one place where the web API calls IDTrack.
 
-Every name of IDTrack the API uses is here: loading a graph, describing it, converting, looking up names, the months
-Ensembl published its releases, its errors, its result classes (whose fields are the response schemas), its version. A
+Every name of IDTrack the API uses is here: loading a graph, describing it, converting, dating a list, looking up names,
+the months Ensembl published its releases, its errors, its result classes (whose fields are the response schemas), its
+tables of codes and their titles, a batch's table as IDTrack writes it, its version. A
 renamed argument or class of IDTrack is a change of this module alone (and of its tests, ``tests/test_adapter.py``). The
 rest of the API speaks only to this module and sees IDTrack's results only as their ``to_dict()``, passed through
 unchanged.
@@ -14,6 +15,7 @@ message, the argument and the accepted values), and a search over its budget int
 from __future__ import annotations
 
 import ast
+import dataclasses
 import json
 import math
 import re
@@ -21,15 +23,15 @@ import time
 from dataclasses import dataclass
 from importlib import metadata
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import idtrack
+from idtrack import dating as _dating
 from idtrack import errors as _errors
 from idtrack import ids as _ids
 from idtrack import releases as _releases
 from idtrack import results as _results
 from idtrack.api import API
-from idtrack.engine import SOURCE_MODES as _SOURCE_MODES
 from idtrack.graph import GRAPH_FORMAT_VERSION
 from idtrack.organisms import ALIASES, SYMBOL_DATABASES, resolve_organism
 from idtrack.settings import GraphSettings, SearchSettings
@@ -47,52 +49,144 @@ RESULT_CLASSES: dict[str, type] = {
     "PathNode": _results.PathNode,
     "GenePlace": _results.GenePlace,
     "PathStep": _results.PathStep,
-    "BridgeCheck": _results.BridgeCheck,
+    "SharedIdentifierCheck": _results.SharedIdentifierCheck,
+    "Note": _results.Note,
+    "EvidenceRow": _results.EvidenceRow,
     "GraphDescription": _results.GraphDescription,
     "AssemblyDescription": _results.AssemblyDescription,
     "NameMatch": _results.NameMatch,
+    "ListDate": _results.ListDate,
     "SourceInference": _results.SourceInference,
+    "ReleaseRange": _releases.ReleaseRange,
     "ReleaseDate": _results.ReleaseDate,
 }
+
+#: The names IDTrack's result classes write in their annotations that live outside :py:mod:`idtrack.results` (it
+#: imports the release range only for its type checker): the names to read those annotations with.
+ANNOTATION_NAMES: dict[str, type] = {"ReleaseRange": _releases.ReleaseRange}
 
 #: IDTrack's two Ensembl gene namespaces a conversion can end in, and whether each writes the id's version.
 ENSEMBL_NAMESPACES: dict[str, bool] = {"ensembl_gene": True, "base_ensembl_gene": False}
 
-#: The granularities of an origin that IDTrack's ``API.source_inference`` takes (``idtrack.engine.SOURCE_MODES``).
-SOURCE_MODES: tuple[str, ...] = tuple(_SOURCE_MODES)
-
 # IDTrack's input errors, the most specific first: the first class of an error's method resolution order found here
-# names its code. IDTrack's refusals that the API's own checks make unreachable through its endpoints (an argument of
-# the wrong type, which the API's typed parameters refuse first; an inactive release, an unknown version or assembly,
-# which ``API.convert`` answers as results or falls back from, and which no endpoint takes as an argument) have no code
-# of their own: should one arrive, its root class answers it (``invalid_input``, with IDTrack's message).
+# names its code. A version of a gene id the graph does not hold, which ``API.names_of`` refuses (``API.convert``
+# answers it as a result), is an argument the endpoint names and is refused as one (``invalid_argument``, IDTrack's
+# message listing the versions there are). IDTrack's refusals that the API's own checks make unreachable through its
+# endpoints (an argument of the wrong type, which the API's typed parameters refuse first; an inactive release or an
+# unknown assembly, which ``API.convert`` answers as results or falls back from, and which no endpoint takes as an
+# argument) have no code of their own: should one arrive, its root class answers it (``invalid_input``, with IDTrack's
+# message).
 _INPUT_CODES: dict[type[BaseException], str] = {
     _errors.UnknownOrganismError: "unknown_organism",
     _errors.UnknownReleaseError: "unknown_release",
     _errors.UnknownDatabaseError: "unknown_database",
     _errors.UnknownIdentifierError: "unknown_identifier",
+    _errors.UnknownVersionError: "invalid_argument",
     _errors.MissingValueError: "missing_value",
     _errors.InvalidArgumentError: "invalid_argument",
     _errors.InputError: "invalid_input",
 }
 
-#: IDTrack's own tables of the codes its results carry: the outcomes (``ConversionResult.status``), why a result has no
-#: target (``ConversionResult.reasons``), why a step of a path was taken (``PathStep.reason``), the criteria that rank
-#: the candidates in the order in which they decide (``ConversionResult.decided_by``, each a field of ``Candidate``),
-#: how an identifier matched (``ConversionResult.match``: a step after its prefixes), why another reading is reported
-#: (``OtherReading.reason``), where two genes lie relative to each other (``BridgeCheck.places``, ``PathStep.places``)
-#: and the rules that take or refuse a bridge (``BridgeCheck.through``). Statuses and criteria are tuples of codes in
-#: IDTrack; the others map codes to texts.
-STATUSES: tuple[str, ...] = tuple(_results.STATUSES)
-REASONS: dict[str, str] = dict(_results.REASONS)
+#: IDTrack's own tables of the codes its results carry, each code to its meaning: what came back
+#: (``ConversionResult.status``), what an answer rests on (``route``), what became of the identifier (``change``), what
+#: decided the answer (``decided_by``) and how many independent origins agree (``agreement``, ``origins_for``), how the
+#: two releases' assemblies relate (``assembly_relation``), the kinds of statement and of evidence
+#: (``EvidenceRow.kind``, ``Candidate.links``) and the nearness of two places (``EvidenceRow.place``), the steps of a
+#: path (``PathStep.kind``, ``reason``), how an identifier matched (``match``: a step after its prefixes), why another
+#: reading is reported (``OtherReading.reason``), where two genes lie relative to each other
+#: (``SharedIdentifierCheck.places``, ``PathStep.places``), the rules that take or refuse a link through a shared
+#: identifier (``SharedIdentifierCheck.through``), the standard columns of a table, the classes of IDTrack's reports,
+#: the methods a join compares and the kinds of file a list is read from.
+STATUSES: dict[str, str] = dict(_results.STATUSES)
+ROUTES: dict[str, str] = dict(_results.ROUTES)
+CHANGES: dict[str, str] = dict(_results.CHANGES)
+DECIDED_BY: dict[str, str] = dict(_results.DECIDED_BY)
+AGREEMENTS: dict[str, str] = dict(_results.AGREEMENTS)
+ORIGINS: dict[str, str] = dict(_results.ORIGINS)
+ASSEMBLY_RELATIONS: dict[str, str] = dict(_results.ASSEMBLY_RELATIONS)
+STATEMENTS: dict[str, str] = dict(_results.STATEMENTS)
+PLACE_CLASSES: dict[str, str] = dict(_results.PLACE_CLASSES)
+STEP_KINDS: dict[str, str] = dict(_results.STEP_KINDS)
 STEP_REASONS: dict[str, str] = dict(_results.STEP_REASONS)
-CRITERIA: tuple[str, ...] = tuple(_results.CRITERIA)
 MATCH_STEPS: dict[str, str] = dict(_results.MATCH_STEPS)
 MATCH_PREFIXES: dict[str, str] = dict(_results.MATCH_PREFIXES)
 READING_REASONS: dict[str, str] = dict(_results.READING_REASONS)
 PLACE_RELATIONS: dict[str, str] = dict(_results.PLACE_RELATIONS)
-BRIDGE_RULES: dict[str, str] = dict(_results.BRIDGE_RULES)
-BRIDGE_RULES_TAKEN: frozenset[str] = frozenset(_results.BRIDGE_RULES_TAKEN)
+SHARED_IDENTIFIER_RULES: dict[str, str] = dict(_results.SHARED_IDENTIFIER_RULES)
+SHARED_IDENTIFIER_RULES_TAKEN: frozenset[str] = frozenset(_results.SHARED_IDENTIFIER_RULES_TAKEN)
+STANDARD_COLUMNS: dict[str, str] = dict(_results.STANDARD_COLUMNS)
+REPORT_CLASSES: dict[str, dict[str, str]] = {report: dict(c) for report, c in _results.REPORT_CLASSES.items()}
+JOIN_METHODS: dict[str, str] = dict(_results.JOIN_METHODS)
+LIST_KINDS: dict[str, str] = dict(_results.LIST_KINDS)
+
+#: What a note weighs (``Note.tone``): tone to meaning.
+NOTE_TONES: dict[str, str] = dict(_results.NOTE_TONES)
+#: What a reader should weigh about one answer (``Note.code``): code to its tone and meaning, in IDTrack's order.
+NOTE_CODES: dict[str, tuple[str, str]] = {code: (n.tone, n.meaning) for code, n in _results.NOTE_CODES.items()}
+#: The note codes that say why a result has no target or answers another question than the one asked.
+STATUS_NOTE_CODES: tuple[str, ...] = tuple(_results.STATUS_NOTE_CODES)
+#: The kinds of evidence (``EvidenceRow.kind``), the strongest first: each with the statement its rows belong to, the
+#: origin behind it, the route of an answer that rests on it first, the kind of step that shows it (``None``: none) and
+#: what a row of it says.
+EVIDENCE_KINDS: dict[str, dict[str, str | None]] = {
+    code: {"statement": k.statement, "origin": k.origin, "route": k.route, "step": k.step, "meaning": k.meaning}
+    for code, k in _results.EVIDENCE_KINDS.items()
+}
+
+
+def title_of(code: str) -> str:
+    """Return the title of a code whose table gives none: the code with ``_`` as spaces (``no_target``: "no target").
+
+    The codes of IDTrack's tables of statuses, routes, changes, kinds of decision and the others read as their title
+    once spaced; only notes and step reasons have titles of their own (:py:func:`note_title`, :py:func:`step_title`).
+
+    Args:
+        code: The code.
+
+    Returns:
+        str: The title.
+    """
+    return code.replace("_", " ")
+
+
+def note_title(code: str) -> str:
+    """Return the title of a note code (a few words for a mark on a page): IDTrack's own where it gives one.
+
+    Args:
+        code: A key of :py:data:`NOTE_CODES`.
+
+    Returns:
+        str: The title.
+
+    Raises:
+        KeyError: For a code that is not one of IDTrack's.
+    """
+    title = getattr(_results.NOTE_CODES[code], "title", None)
+    # The bridge to the coming pin: IDTrack gives each note code its title (``NoteCode.title``) from the release that
+    # follows the commit pinned now; until the pin moves there, the title is the code spaced (:py:func:`title_of`).
+    return title if isinstance(title, str) else title_of(code)
+
+
+def step_title(code: str) -> str:
+    """Return the title of a step reason (a few words for a step of a drawn path): IDTrack's own where it gives one.
+
+    Args:
+        code: A key of :py:data:`STEP_REASONS`.
+
+    Returns:
+        str: The title.
+
+    Raises:
+        KeyError: For a code that is not one of IDTrack's.
+    """
+    STEP_REASONS[code]
+    titles = getattr(_results, "STEP_REASON_TITLES", None)
+    # The bridge to the coming pin: IDTrack gives each step reason its title in a table beside ``STEP_REASONS`` from the
+    # release that follows the commit pinned now (read here as ``STEP_REASON_TITLES``; should IDTrack name its table
+    # otherwise, that name is the one word to change); until the pin moves there, the title is the code spaced.
+    title = titles.get(code) if isinstance(titles, dict) else None
+    return title if isinstance(title, str) else title_of(code)
+
 
 #: IDTrack's table of the statements of Ensembl a release's month is taken from (``ReleaseDate.sources``): code to
 #: text (``idtrack.releases.RELEASE_DATE_SOURCES``).
@@ -664,10 +758,8 @@ class Graph:
         result = _translated(self.api.convert, identifier, **arguments.keywords(), budget_seconds=budget_seconds)
         return dict(result.to_dict())
 
-    def convert_many(
-        self, identifiers: list[str], arguments: ConversionArguments, budget_seconds: float
-    ) -> list[dict[str, Any]]:
-        """Return ``[r.to_dict() for r in API.convert_many(identifiers, ...)]``.
+    def convert_many(self, identifiers: list[str], arguments: ConversionArguments, budget_seconds: float) -> Batch:
+        """Return ``API.convert_many(identifiers, ...)``: each result's ``to_dict()``, and the table as IDTrack made it.
 
         Args:
             identifiers: The identifiers.
@@ -675,10 +767,10 @@ class Graph:
             budget_seconds: Each search's budget in seconds.
 
         Returns:
-            list[dict[str, Any]]: The results, in input order.
+            Batch: The results, in input order, and IDTrack's table of them (for :py:func:`write_table`).
         """
         found = _translated(self.api.convert_many, identifiers, **arguments.keywords(), budget_seconds=budget_seconds)
-        return [dict(r.to_dict()) for r in found]
+        return Batch(identifiers=list(identifiers), results=[dict(r.to_dict()) for r in found], table=found)
 
     def gene_versions(self, stable_id: str) -> tuple[str, ...]:
         """Return the versions the graph holds of an Ensembl stable id without version (``TheGraph.versions_of``).
@@ -691,17 +783,18 @@ class Graph:
         """
         return tuple(str(v) for v in self.api.graph.versions_of(stable_id))
 
-    def source_inference(self, identifiers: list[str], mode: str) -> dict[str, Any]:
-        """Return ``API.source_inference(identifiers, mode).to_dict()``.
+    def date_list(self, identifiers: list[str]) -> Dating:
+        """Return ``API.date_list(identifiers)``: the range of releases a list fits alike, or that it cannot tell.
 
         Args:
             identifiers: The identifiers.
-            mode: The granularity of an origin (:py:data:`SOURCE_MODES`).
 
         Returns:
-            dict[str, Any]: The inference.
+            Dating: ``ListDate.to_dict()``, and the range and sentence as IDTrack gives them (for a batch read at the
+            list's own range: :py:func:`Dating.reading`).
         """
-        return dict(_translated(self.api.source_inference, identifiers, mode).to_dict())
+        dated = _translated(self.api.date_list, identifiers)
+        return Dating(body=dict(dated.to_dict()), range=dated.range, sentence=str(dated.sentence))
 
     def genes_named(self, name: str, *, fold_case: bool) -> list[dict[str, Any]]:
         """Return ``[m.to_dict() for m in API.genes_named(name, fold_case)]``.
@@ -728,25 +821,61 @@ class Graph:
         return [dict(m.to_dict()) for m in _translated(self.api.names_of, gene, release)]
 
 
+#: The value of ``from_release`` that asks IDTrack to date the list and read it at the range found (``"infer"``).
+INFER = "infer"
+#: The most years a list's range of releases spans where it dates the list (IDTrack's ``dating.DATABLE_YEARS``).
+DATABLE_YEARS: int = _dating.DATABLE_YEARS
+
+
+def from_release_argument(value: int | str | None) -> int | _releases.ReleaseRange | str | None:
+    """Return a ``from_release`` as IDTrack takes it: a release, a range of releases (``74-75``) or ``infer``.
+
+    A whole number is a release; ``infer`` is passed on as it is; any other text is read by IDTrack's own reader of a
+    release or a range (``ReleaseRange.parse``, as ``idtrack convert --from-release`` reads it), whose refusal is
+    answered with its own code and message. Whether the graph covers the release or the range is IDTrack's to answer
+    when the conversion is asked (``unknown_release``).
+
+    Args:
+        value: The argument as the request gave it (``None``: not given, the default reading).
+
+    Returns:
+        int | ReleaseRange | str | None: The argument for ``API.convert`` and ``API.convert_many``.
+
+    Raises:
+        InputRefusedError: For a text that is no release and no range (``argument`` ``from_release``).
+    """
+    if value is None or isinstance(value, int) or value == INFER:
+        return value
+    try:
+        return _releases.ReleaseRange.parse(value)
+    except _errors.InputError as error:
+        problem = input_problem(error)
+        if problem is None:  # every InputError is in _INPUT_CODES (its root is)
+            raise
+        problem.argument = "from_release"
+        raise problem from None
+
+
 @dataclass(frozen=True, kw_only=True)
 class ConversionArguments:
-    """The arguments of a conversion, as the API's requests name them.
+    """The arguments of a conversion, as IDTrack's ``API.convert`` names them.
 
     Attributes:
-        from_release: The release the identifier is read at (``None``: inferred).
+        from_release: The release, the range of releases or ``infer`` the identifier is read at (``None``: the default
+            reading, :py:func:`from_release_argument`).
         to_release: The target release (``None``: the snapshot release).
-        final_database: The database of the targets (``None``: Ensembl genes).
+        to_database: The database of the targets (``None``: Ensembl genes).
         from_database: The database the identifier is meant in (``None``: any).
         explain: Add the paths.
-        allow_bridges: Allow bridges through external ids.
+        inference: Read IDTrack's inferences beside Ensembl's record.
     """
 
-    from_release: int | None
+    from_release: int | _releases.ReleaseRange | str | None
     to_release: int | None
-    final_database: str | None
+    to_database: str | None
     from_database: str | None
     explain: bool
-    allow_bridges: bool
+    inference: bool
 
     def keywords(self) -> dict[str, Any]:
         """Return IDTrack's keyword arguments of ``API.convert`` and ``API.convert_many`` after the identifier.
@@ -757,45 +886,159 @@ class ConversionArguments:
         return {
             "from_release": self.from_release,
             "to_release": self.to_release,
-            "final_database": self.final_database,
+            "to_database": self.to_database,
             "from_database": self.from_database,
             "explain": self.explain,
-            "allow_bridges": self.allow_bridges,
+            "inference": self.inference,
         }
 
 
+@dataclass(frozen=True)
+class Batch:
+    """One ``API.convert_many`` call: its identifiers, each result's ``to_dict()``, and IDTrack's table of them.
+
+    Attributes:
+        identifiers: The identifiers converted, in order.
+        results: One ``to_dict()`` per identifier, in order (the API may add to them: an item error's ``code``).
+        table: IDTrack's ``ConversionTable`` of the call (its results, provenance and source of symbols).
+    """
+
+    identifiers: list[str]
+    results: list[dict[str, Any]]
+    table: Any
+
+
+@dataclass(frozen=True)
+class Dating:
+    """IDTrack's dating of a list (``API.date_list``).
+
+    Attributes:
+        body: ``ListDate.to_dict()``.
+        range: The range of releases found (``None``: none).
+        sentence: The dating in one sentence.
+    """
+
+    body: dict[str, Any]
+    range: _releases.ReleaseRange | None
+    sentence: str
+
+    def reading(self) -> tuple[_releases.ReleaseRange | str, dict[str, Any]]:
+        """Return where a batch asked with ``from_release`` ``infer`` is read, and the options its table names.
+
+        A list asked with ``infer`` is dated as one and every item read at the range found, as ``API.convert_many``
+        does over the whole list: a batch the API converts in groups reads each group at the whole list's range. Where
+        the list's dating finds no range, nothing of the list is found at any release, and so nothing of any group:
+        each group is then asked with ``infer`` itself, which IDTrack answers as it answers the whole list.
+
+        Returns:
+            tuple: The ``from_release`` of each group, and IDTrack's options of the reading (``from_release``
+            ``infer``, ``read_at`` and ``dating``, as ``API.convert_many`` writes them in its provenance).
+        """
+        read_at = None if self.range is None else str(self.range)
+        options = {"from_release": INFER, "read_at": read_at, "dating": self.sentence}
+        return (INFER if self.range is None else self.range), options
+
+
+#: The strategy of a batch's table: the best answer of each identifier (IDTrack's default).
+TABLE_STRATEGY = "best"
+
+
+def write_table(
+    batches: list[Batch],
+    identifiers: list[str],
+    target: IO[str],
+    *,
+    provenance: bool,
+    options: dict[str, Any],
+    command: str,
+) -> None:
+    """Write a batch's results as IDTrack's own table (``ConversionTable.to_tsv``): one row per identifier.
+
+    Its columns are IDTrack's standard columns (:py:data:`STANDARD_COLUMNS`), in order.
+
+    The batch was converted in groups, one ``API.convert_many`` each (:py:func:`batch_groups`); the table is one
+    ``ConversionTable`` of the results of every group in the order of *identifiers*, with the provenance and the source
+    of symbols of the first group's table: the symbols are then IDTrack's for the genes of the whole batch
+    (``output.authority_symbols`` over the table it is asked for), and the provenance that of the same graph and
+    arguments, with *options* added (what the API's request adds to IDTrack's options) and the API's request as its
+    ``command``.
+
+    Args:
+        batches: The calls, in the order made.
+        identifiers: The batch, as given (repeats included).
+        target: Where to write the text.
+        provenance: Write the provenance's comment lines first (``# IDTrack ...``).
+        options: Options to add to those IDTrack's provenance names.
+        command: What made the table, for the provenance's ``command`` line.
+    """
+    found: dict[str, Any] = {}
+    for batch in batches:
+        found.update(zip(batch.identifiers, batch.table.results, strict=True))
+    first = batches[0].table
+    made = None
+    if provenance and first.provenance is not None:
+        made = dataclasses.replace(first.provenance, options={**first.provenance.options, **options}, command=command)
+    table = _results.ConversionTable(tuple(found[i] for i in identifiers), made, first.symbols_from)
+    table.to_tsv(target, strategy=TABLE_STRATEGY)
+
+
 __all__ = [
-    "BRIDGE_RULES",
-    "BRIDGE_RULES_TAKEN",
-    "CRITERIA",
+    "AGREEMENTS",
+    "ANNOTATION_NAMES",
+    "ASSEMBLY_RELATIONS",
+    "CHANGES",
+    "DATABLE_YEARS",
+    "DECIDED_BY",
     "ENSEMBL_NAMESPACES",
+    "EVIDENCE_KINDS",
     "FORMAT_VERSION",
+    "INFER",
+    "JOIN_METHODS",
+    "LIST_KINDS",
     "MATCH_PREFIXES",
     "MATCH_STEPS",
+    "NOTE_CODES",
+    "NOTE_TONES",
     "NUMBERED_SUFFIX",
+    "ORIGINS",
+    "PLACE_CLASSES",
     "PLACE_RELATIONS",
     "READING_REASONS",
-    "REASONS",
     "RELEASE_DATE_SOURCES",
+    "REPORT_CLASSES",
     "RESULT_CLASSES",
+    "ROUTES",
     "SEARCH_BUDGET_ERROR_TYPE",
-    "SOURCE_MODES",
+    "SHARED_IDENTIFIER_RULES",
+    "SHARED_IDENTIFIER_RULES_TAKEN",
+    "STANDARD_COLUMNS",
+    "STATEMENTS",
     "STATUSES",
+    "STATUS_NOTE_CODES",
+    "STEP_KINDS",
     "STEP_REASONS",
+    "TABLE_STRATEGY",
+    "Batch",
     "ConversionArguments",
+    "Dating",
     "Graph",
     "GraphLoadError",
     "Identity",
     "InputRefusedError",
     "SearchBudgetError",
     "batch_groups",
+    "from_release_argument",
     "idtrack_commit",
     "idtrack_version",
     "input_codes",
     "input_problem",
     "item_error_code",
+    "note_title",
     "organism_aliases",
     "organism_of",
     "release_dates",
     "release_dates_provenance",
+    "step_title",
+    "title_of",
+    "write_table",
 ]

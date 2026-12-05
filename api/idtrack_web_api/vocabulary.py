@@ -1,87 +1,58 @@
-"""What the codes of the answers mean (``/vocabulary``): IDTrack's own tables, and the API's where IDTrack has none.
+"""What the codes of the answers mean (``/vocabulary``): IDTrack's own tables, and the API's tables of its own codes.
 
 Every code IDTrack's results carry is listed from IDTrack's own table of it (:py:mod:`idtrack_web_api.adapter`), with
-IDTrack's text wherever IDTrack gives one. Two readings IDTrack does not give as data are the API's, kept here and
-nowhere else, each marked as the API's (``source``), and each tied by a test (``tests/test_vocabulary.py``) to
-IDTrack's set of codes, so that a change of IDTrack fails the tests until the table follows it:
-
-- :py:data:`STATUS_MEANINGS`: the meaning of each status (IDTrack's ``STATUSES`` holds the codes only; the words below
-  restate IDTrack's documentation of ``ConversionResult.status`` and ``reasons``).
-- :py:data:`CRITERION_FIELDS`: for each criterion, the ``Candidate`` fields the ranking compares and which value ranks
-  first, and the parts of a field that is a tuple (IDTrack names them only in the field's text and in
-  ``idtrack.engine.ranking``).
+IDTrack's text and, for notes and step reasons, IDTrack's titles (:py:func:`idtrack_web_api.adapter.note_title`,
+:py:func:`idtrack_web_api.adapter.step_title`); the codes of the other tables read as their titles once spaced
+(:py:func:`idtrack_web_api.adapter.title_of`). The API keeps words only for what is its own, each marked as the API's
+(``source``): its error codes, its allowances, the kinds of database of ``/organisms/{organism}/databases``, the
+sections of IDTrack's limitations a note falls under (:py:mod:`idtrack_web_api.cautions`), and its reading of which
+statuses answer in the database asked (:py:data:`ANSWERING_STATUSES`, tied by a test to IDTrack's statuses).
 """
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any
 
 from idtrack_web_api import schemas
 from idtrack_web_api.adapter import (
-    BRIDGE_RULES,
-    BRIDGE_RULES_TAKEN,
-    CRITERIA,
+    AGREEMENTS,
+    ASSEMBLY_RELATIONS,
+    CHANGES,
+    DECIDED_BY,
+    EVIDENCE_KINDS,
+    JOIN_METHODS,
+    LIST_KINDS,
     MATCH_PREFIXES,
     MATCH_STEPS,
+    NOTE_CODES,
+    NOTE_TONES,
+    ORIGINS,
+    PLACE_CLASSES,
     PLACE_RELATIONS,
     READING_REASONS,
-    REASONS,
     RELEASE_DATE_SOURCES,
+    REPORT_CLASSES,
     RESULT_CLASSES,
-    SOURCE_MODES,
+    ROUTES,
+    SHARED_IDENTIFIER_RULES,
+    SHARED_IDENTIFIER_RULES_TAKEN,
+    STANDARD_COLUMNS,
+    STATEMENTS,
+    STATUS_NOTE_CODES,
     STATUSES,
+    STEP_KINDS,
     STEP_REASONS,
+    note_title,
+    step_title,
+    title_of,
 )
-from idtrack_web_api.cautions import vocabulary_terms
+from idtrack_web_api.cautions import limitations_of
 from idtrack_web_api.errors import ALLOWANCES, CODES, RETRY, RETRYABLE, TITLES, retry_words
 
-#: The meaning of each value of ``ConversionResult.status``, in the API's words: IDTrack's table ``STATUSES`` holds the
-#: codes only. Each restates IDTrack's documentation of the status (its usage guide, "Outcome", and the attributes of
-#: ``ConversionResult``); the keys are IDTrack's set of statuses, which a test compares.
-STATUS_MEANINGS: dict[str, str] = {
-    "converted": "One best answer: the identifier leads to one target in the requested database.",
-    "tie": (
-        "Several genes or targets are equal in all the evidence that decides; all of them are the best answer, in "
-        "ascending order of gene id and target id."
-    ),
-    "no_target": (
-        "Genes were reached at the target release, but none of the genes of the best answer has an id in the "
-        "requested database: the candidates are the genes themselves, never another gene's id."
-    ),
-    "not_found": "The identifier is not in the graph: unknown, or of a database the graph does not include.",
-    "unknown_version": (
-        "An Ensembl id or a sequence accession with a version the graph does not hold; the versions that exist are "
-        "listed (`known_versions`), and no other version's gene is answered."
-    ),
-    "no_conversion": (
-        "The identifier is in the graph, but no gene at the target release descends from it (a retired id, for "
-        "instance); `reasons` says why."
-    ),
-    "error": "In a batch: the conversion of this identifier raised an error (`error`); the batch went on.",
-}
-
-#: The statuses whose best candidates answer in the database asked (the API's reading of IDTrack's documentation of
-#: ``ConversionResult.status``: every other status has no best candidate, or, for ``no_target``, the genes reached in
-#: place of the missing id); a test ties it to :py:data:`STATUS_MEANINGS`.
+#: The statuses whose best candidates answer in the database asked: the API's reading of IDTrack's meanings of
+#: ``ConversionResult.status`` (every other status has no best candidate, or, for ``no_target``, the genes reached in
+#: place of the missing id); a test ties it to IDTrack's statuses.
 ANSWERING_STATUSES: frozenset[str] = frozenset({"converted", "tie"})
-
-First = Literal["yes", "lower", "higher"]
-
-#: For each criterion of IDTrack's ``CRITERIA``: the ``Candidate`` fields the ranking compares, in order, each with the
-#: value that ranks first, and for a field that is a tuple the names of its parts (each part the negated count, as the
-#: field's text in IDTrack states: ``(-external ids, -transcripts, -translations)``). Read from IDTrack's ranking
-#: (``idtrack.engine.ranking.make_pair``, ``decided_by``); the keys are IDTrack's criteria, which a test compares.
-CRITERION_FIELDS: dict[str, tuple[tuple[str, First, tuple[str, ...] | None], ...]] = {
-    "own_version": (("own_version", "yes", None),),
-    "final_confidence": (("final_confidence", "lower", None),),
-    "bridges": (("bridges", "lower", None),),
-    "bridge_gap": (("bridge_gap", "lower", None),),
-    "display_name": (("display_rank", "lower", None),),
-    "entry_support": (("entry_support", "higher", None),),
-    "score": (("unscored_steps", "lower", None), ("score", "higher", None)),
-    "same_as_query": (("same_as_query", "yes", None),),
-    "annotation": (("annotation", "lower", ("external ids", "transcripts", "translations")),),
-}
 
 #: The kinds of database of ``GET /api/v1/organisms/{organism}/databases`` (the API's reading of the graph's own
 #: record: its ``label_databases`` and IDTrack's two gene namespaces), in the API's words.
@@ -101,21 +72,18 @@ DATABASE_KINDS: dict[str, str] = {
     ),
 }
 
-#: The modes of IDTrack's ``API.source_inference`` and what an origin is in each (its text of the argument ``mode``).
-SOURCE_MODE_MEANINGS: dict[str, str] = {
-    "assembly_release": "An origin is `[assembly, release]`: the release and the genome assembly it was read on.",
-    "release": "An origin is a release (counted only on the assembly that serves it).",
-    "assembly": "An origin is a genome assembly (its number in IDTrack's organism table).",
-    "complete": "An origin is `[database, assembly, release]`.",
-}
 
-#: The names of the parts of ``Candidate.annotation`` as IDTrack's text of that field writes them (a test reads them
-#: there): each part is the negated count.
-ANNOTATION_TEXT = "(-external ids, -transcripts, -translations)"
+def _term(code: str, meaning: str | None, title: str | None = None, source: str = "idtrack") -> dict[str, Any]:
+    return {
+        "code": code,
+        "meaning": None if meaning is None else schemas.plain_text(meaning),
+        "title": title_of(code) if title is None else title,
+        "source": source,
+    }
 
 
 def _terms(table: dict[str, str]) -> list[dict[str, Any]]:
-    return [{"code": code, "meaning": schemas.plain_text(text), "source": "idtrack"} for code, text in table.items()]
+    return [_term(code, text) for code, text in table.items()]
 
 
 def vocabulary() -> dict[str, Any]:
@@ -127,42 +95,52 @@ def vocabulary() -> dict[str, Any]:
     candidate = schemas.attribute_docs(RESULT_CLASSES["Candidate"])
     return {
         "statuses": [
-            {
-                "code": code,
-                "meaning": STATUS_MEANINGS[code],
-                "source": "idtrack-web",
-                "answers_requested_database": code in ANSWERING_STATUSES,
-            }
-            for code in STATUSES
+            {**_term(code, text), "answers_requested_database": code in ANSWERING_STATUSES}
+            for code, text in STATUSES.items()
         ],
-        "reasons": _terms(REASONS),
-        "step_reasons": _terms(STEP_REASONS),
-        "criteria": [
+        "routes": _terms(ROUTES),
+        "changes": _terms(CHANGES),
+        "decided_by": _terms(DECIDED_BY),
+        "agreements": _terms(AGREEMENTS),
+        "origins": _terms(ORIGINS),
+        "assembly_relations": _terms(ASSEMBLY_RELATIONS),
+        "statements": _terms(STATEMENTS),
+        "evidence_kinds": [
             {
-                "code": code,
-                "meaning": candidate.get(code),
-                "source": "idtrack",
-                "fields": [
-                    {"field": field, "first": first, "parts": None if parts is None else list(parts)}
-                    for field, first, parts in CRITERION_FIELDS[code]
-                ],
+                **_term(code, str(kind["meaning"])),
+                "statement": kind["statement"],
+                "origin": kind["origin"],
+                "route": kind["route"],
+                "step": kind["step"],
             }
-            for code in CRITERIA
+            for code, kind in EVIDENCE_KINDS.items()
         ],
+        "place_classes": _terms(PLACE_CLASSES),
+        "notes": [
+            {
+                **_term(code, meaning, note_title(code)),
+                "tone": tone,
+                "explains_status": code in STATUS_NOTE_CODES,
+                "limitations": limitations_of(code),
+            }
+            for code, (tone, meaning) in NOTE_CODES.items()
+        ],
+        "note_tones": _terms(NOTE_TONES),
+        "step_kinds": _terms(STEP_KINDS),
+        "step_reasons": [_term(code, text, step_title(code)) for code, text in STEP_REASONS.items()],
         "candidate_fields": _terms(candidate),
         "match_steps": _terms(MATCH_STEPS),
         "match_prefixes": _terms(MATCH_PREFIXES),
         "reading_reasons": _terms(READING_REASONS),
         "place_relations": _terms(PLACE_RELATIONS),
-        "bridge_rules": [
-            {
-                "code": code,
-                "meaning": schemas.plain_text(text),
-                "source": "idtrack",
-                "taken": code in BRIDGE_RULES_TAKEN,
-            }
-            for code, text in BRIDGE_RULES.items()
+        "shared_identifier_rules": [
+            {**_term(code, text), "taken": code in SHARED_IDENTIFIER_RULES_TAKEN}
+            for code, text in SHARED_IDENTIFIER_RULES.items()
         ],
+        "standard_columns": _terms(STANDARD_COLUMNS),
+        "report_classes": {report: _terms(classes) for report, classes in REPORT_CLASSES.items()},
+        "join_methods": _terms(JOIN_METHODS),
+        "list_kinds": _terms(LIST_KINDS),
         "release_date_sources": _terms(RELEASE_DATE_SOURCES),
         "errors": [
             {
@@ -177,21 +155,9 @@ def vocabulary() -> dict[str, Any]:
             }
             for code, (status, text) in CODES.items()
         ],
-        "database_kinds": [{"code": c, "meaning": t, "source": "idtrack-web"} for c, t in DATABASE_KINDS.items()],
-        "allowances": [{"code": c, "meaning": t, "source": "idtrack-web"} for c, t in ALLOWANCES.items()],
-        "source_modes": [
-            {"code": mode, "meaning": SOURCE_MODE_MEANINGS[mode], "source": "idtrack-web"} for mode in SOURCE_MODES
-        ],
-        "cautions": vocabulary_terms(),
+        "database_kinds": [_term(c, t, source="idtrack-web") for c, t in DATABASE_KINDS.items()],
+        "allowances": [_term(c, t, source="idtrack-web") for c, t in ALLOWANCES.items()],
     }
 
 
-__all__ = [
-    "ANNOTATION_TEXT",
-    "ANSWERING_STATUSES",
-    "CRITERION_FIELDS",
-    "DATABASE_KINDS",
-    "SOURCE_MODE_MEANINGS",
-    "STATUS_MEANINGS",
-    "vocabulary",
-]
+__all__ = ["ANSWERING_STATUSES", "DATABASE_KINDS", "vocabulary"]
