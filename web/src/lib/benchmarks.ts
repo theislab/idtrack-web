@@ -238,9 +238,14 @@ export function truthLine(family: Family): string {
 }
 
 /** The items a family's document keeps beside its truth ("Each database's own file", "beside the truth, never the
- *  judge"): what is read to measure where it differs, never to judge an answer. */
-export function besideItems(family: Family): { lead: string; qualifier: string }[] {
-  return family.truth.items.filter(beside).map((i) => ({ lead: i.lead, qualifier: i.qualifier ?? "" }));
+ *  judge"), with the files each names (its code spans: `gene2ensembl`): what is read to measure where it differs,
+ *  never to judge an answer. */
+export function besideItems(family: Family): { lead: string; qualifier: string; files: string[] }[] {
+  return family.truth.items.filter(beside).map((i) => ({
+    lead: i.lead,
+    qualifier: i.qualifier ?? "",
+    files: [...i.text.matchAll(/`([^`]+)`/g)].map((m) => m[1] ?? ""),
+  }));
 }
 
 /** Whether a task of family G is judged by a truth that walks Ensembl's history: "all" where every family and part its

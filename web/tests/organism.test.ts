@@ -23,10 +23,13 @@ import { matrixPlaceholder, readMatrix } from "../src/lib/explore/databaseMatrix
 import { countDecades } from "../src/lib/explore/countAxis";
 import { groupedInteger } from "../src/lib/numbers";
 import {
+  buildCostsOf,
   completePart,
   countMeaningsOf,
+  csvRows,
   eventsOf,
   isDocumentation,
+  namesOf,
   projectionsOf,
   sourcesOf,
 } from "../scripts/idtrack-docs.ts";
@@ -43,8 +46,12 @@ describe("database names, for one organism", () => {
   it("say that HGNC's symbols on pig and macaque genes are projected, in idtrack's words, naming the authority", () => {
     const pig = symbolRole("HGNC Symbol", ["VGNC Symbol", "HGNC Symbol"], "pig");
     expect(pig).toMatchObject({ role: "projected", authority: "VGNC Symbol" });
-    expect(pig?.role === "projected" ? pig.phrase : "").toBe("the HGNC symbols projected onto pig and macaque genes");
+    expect(pig?.role === "projected" ? pig.phrase : "").toBe(
+      "the HGNC symbols projected onto the genes of pig, the macaques, marmoset, chimpanzee, gorilla, rabbit and mouse lemur",
+    );
     expect(symbolRole("HGNC Symbol", ["VGNC Symbol", "HGNC Symbol"], "crab-eating macaque")?.role).toBe("projected");
+    expect(symbolRole("HGNC Symbol", ["VGNC Symbol", "HGNC Symbol"], "mouse lemur")?.role).toBe("projected");
+    expect(symbolRole("HGNC Symbol", ["MGI Symbol", "HGNC Symbol"], "mouse")?.role).toBe("other");
   });
 
   it("say a symbol database of another organism is not the authority where the organism lists it not", () => {
@@ -118,16 +125,38 @@ describe("idtrack's documentation, read by the generator", () => {
         description: "RNA families",
       },
     ]);
-    expect(projectionsOf("the HGNC symbols projected onto pig and macaque genes were")[0]?.organisms).toEqual([
-      "pig",
-      "macaque",
-    ]);
+    expect(
+      projectionsOf("the HGNC symbols projected onto the genes of pig, the macaques and mouse lemur\n  were")[0]
+        ?.organisms,
+    ).toEqual(["pig", "macaques", "mouse lemur"]);
     const concepts =
       "History travel and Ensembl's scores\n-----------------------------------\n\n.. list-table::\n\n    * - Event\n      - What\n" +
       "    * - ``a``\n      - A.\n    * - ``b``, ``c``\n      - B or C.\n    * - ``d``\n      - D.\n    * - ``e``\n      - E.\n";
     expect(eventsOf(concepts).map((e) => e.reasons)).toEqual([["a"], ["b", "c"], ["d"], ["e"]]);
     expect(isDocumentation("docs/limitations.rst")).toBe(true);
     expect(isDocumentation("idtrack/api.py")).toBe(false);
+  });
+  it("gives names joined by 'and' the note after them, and one entry to a name given for two groups", () => {
+    const cell =
+      "``HGNC Symbol`` (human, rabbit), ``MGI Symbol`` (mouse), ``VGNC Symbol`` and ``HGNC Symbol`` (pig), and " +
+      "``RefSeq_mRNA`` with its ``_predicted`` form";
+    expect(namesOf(cell)).toEqual([
+      { name: "HGNC Symbol", note: "human, rabbit; pig" },
+      { name: "MGI Symbol", note: "mouse" },
+      { name: "VGNC Symbol", note: "pig" },
+      { name: "RefSeq_mRNA", note: null },
+    ]);
+  });
+
+  it("reads the build's cost from the performance table, leaving out what was not measured", () => {
+    const organisms =
+      "Supported organisms\n-------------------\n\n.. list-table::\n\n    * - Organism\n      - Names\n" +
+      '    * - Pig\n      - ``"sus_scrofa"`` or ``"pig"``\n    * - Lemur\n      - ``"microcebus_murinus"`` or ``"mouse lemur"``\n';
+    const table =
+      '"","Pig","Mouse lemur"\n"First build (Ensembl\'s tables on disk)","10 min","not measured"\n' +
+      '"Peak memory of the build: first / with the derived tables stored","1.8 / 1.7 GB","not measured"\n';
+    expect(csvRows('"a ""b""","c"\n')).toEqual([['a "b"', "c"]]);
+    expect(buildCostsOf(table, organisms)).toEqual({ sus_scrofa: { time: "10 min", memory: "1.8 GB" } });
   });
 });
 

@@ -10,11 +10,11 @@ const body = (n: number) => limitationBody(items[n - 1] ?? { lead: "", paragraph
 
 describe("a limitation's row", () => {
   it("opens to its whole section, with the counts that size it", () => {
-    expect(body(2)).toContain("7.3 %");
-    expect(body(2)).toContain("is not known");
-    expect(body(13)).toContain("8,679 of 34,385");
-    expect(body(16)).toContain("pig 658, mouse 1,457 and human 69");
-    expect(body(26)).toContain("52.8 %");
+    expect(body(1)).toContain("mouse 49 and human 713 answers");
+    expect(body(12)).toContain("pig 24, mouse 476, human 2,720");
+    expect(body(15)).toContain("pig 58,235, mouse 372,446, human 1,042,878");
+    expect(body(17)).toContain("90 to 100 %");
+    expect(body(31)).toContain("52.8 % (7,158 of 13,563");
   });
 
   it("shows the lead on the surface and never again inside, a sentence that goes on going on after an ellipsis", () => {
@@ -25,17 +25,17 @@ describe("a limitation's row", () => {
     expect(
       limitationBody({ lead: "A rule (or two) holds.", paragraphs: ["A rule (or two) holds: of it. More."] }),
     ).toEqual(["… of it. More."]);
-    // Rows 1 and 9 keep their condition on the surface; the rest of their sentence opens with them.
+    // Rows 1 and 11 keep their condition on the surface; the rest of their sentence opens with them.
     expect(items[0]?.lead).toBe(
-      "Without a release, a string is what it means today (or at the target release), by design.",
+      "Without a release, a string is what it means today (or at the target release; a string the graph does not hold there is read at the latest release at which it holds), by design.",
     );
-    expect(items[8]?.lead).toMatch(
+    expect(items[10]?.lead).toMatch(
       /can answer another gene where Ensembl displays the name for both genes, or for neither, and more databases give the other gene the name\.$/,
     );
-    expect(body(1)).toMatch(/^… what it meant only at other releases/);
+    expect(body(1)).toMatch(/^… what it meant at other releases/);
     // A lead whose sentence goes on in its section ends, on its row, with the "…" the section goes on from.
     expect(limitationLead(items[0] ?? { lead: "", paragraphs: [] })).toBe(
-      "Without a release, a string is what it means today (or at the target release), by design…",
+      "Without a release, a string is what it means today (or at the target release; a string the graph does not hold there is read at the latest release at which it holds), by design…",
     );
     expect(limitationLead({ lead: "A rule holds.", paragraphs: ["A rule holds.", "Second."] })).toBe("A rule holds.");
     for (const item of items)
