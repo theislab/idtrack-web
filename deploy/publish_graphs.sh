@@ -7,6 +7,8 @@
 #
 # Each file is loaded with IDTrack first (a file that is not a graph of this IDTrack's format is refused), uploaded
 # under idtrack/<format>/<organism>/<sha256>.npz unless the same bytes are there, and the manifest is written last.
+# Where the folder holds a release's crosswalk files (crosswalk_<organism>_manifest.json and the files it lists), they
+# are published with the graphs (--crosswalks: each manifest checked against its graph and its files, then stored).
 # The publishing credentials need "Object Read & Write" on the bucket; the server's need "Object Read" only.
 set -euo pipefail
 folder="${1:?usage: publish_graphs.sh <folder> s3 | publish_graphs.sh <folder> directory <store>}"
@@ -20,6 +22,9 @@ arguments=()
 for graph in "${graphs[@]}"; do
     arguments+=(--graph "$graph")
 done
+if compgen -G "$folder/crosswalk_*_manifest.json" > /dev/null; then
+    arguments+=(--crosswalks "$folder")
+fi
 case "$target" in
     s3) exec idtrack-web publish --s3 "${arguments[@]}" ;;
     directory) exec idtrack-web publish --directory "${3:?the store folder}" "${arguments[@]}" ;;
