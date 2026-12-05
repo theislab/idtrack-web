@@ -798,8 +798,8 @@ a.anatomy__link:hover .anatomy__go {
   gap: var(--space-3);
 }
 
-/* The decision in one sentence at the text's size: the deciding criterion in its weight (its meaning and how it ranks
-   a press away), the values compared cut after six digits (the whole value a press away). */
+/* The decision in one sentence at the text's size: what decided by its title (its meaning a pointing away), the
+   answer's genes, the agreement of the origins and, where it differs, Ensembl's record alone. */
 .decision__sentence {
   margin: 0;
   max-width: 92ch;
@@ -807,23 +807,12 @@ a.anatomy__link:hover .anatomy__go {
   color: var(--ink-1);
 }
 
-.decision__fallback {
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-  max-width: 100ch;
-}
-
-/* What the comparison is and what the runner-up is, over the comparison once "Criterion by criterion" is open. */
+/* What the table of the kinds of statement holds, over it once "Statement by statement" is open. */
 .decision__meanings {
-  display: grid;
-  gap: var(--space-2);
+  margin: 0;
   max-width: var(--measure-caption);
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-.decision__meanings p {
-  margin: 0;
 }
 
 .decision__compare {
@@ -882,22 +871,9 @@ a.anatomy__link:hover .anatomy__go {
   overflow-wrap: anywhere;
 }
 
-.compare__n {
-  width: 2.5em;
-  color: var(--ink-3);
-  font-size: var(--text-sm);
-  font-size-adjust: none;
-  text-align: left;
-}
-
 .compare__criterion {
   font-weight: var(--weight-medium);
   white-space: nowrap;
-}
-
-.compare__criterion > span[title] {
-  border-bottom: 1px dotted var(--line-strong);
-  cursor: help;
 }
 
 .compare__state {
@@ -905,30 +881,27 @@ a.anatomy__link:hover .anatomy__go {
   font-size: var(--text-sm);
 }
 
-/* The deciding criterion: its row in the strong weight and ink (no fill, no bar). */
-.compare__row--decides > * {
+/* The kind of statement that decided: its row in the strong weight and ink (no fill, no bar); a kind that is silent or
+   decides nothing in the quiet ink. */
+.compare__row--decided > * {
   font-weight: var(--weight-strong);
   color: var(--ink-1);
 }
 
-.compare__row--decides .compare__state {
+.compare__row--decided .compare__state {
   color: var(--ink-1);
 }
 
-.compare__row--after > td,
-.compare__row--after > th {
+.compare__row--silent > td,
+.compare__row--silent > th,
+.compare__row--nothing > td,
+.compare__row--nothing > th {
   color: var(--ink-3);
 }
 
-.compare__row--after .mono {
+.compare__row--silent .mono,
+.compare__row--nothing .mono {
   color: var(--ink-3);
-}
-
-.tag--decides {
-  margin-left: 0;
-  margin-right: var(--space-1);
-  color: var(--ink-1);
-  font-weight: var(--weight-strong);
 }
 
 .tag--best {
@@ -939,7 +912,7 @@ a.anatomy__link:hover .anatomy__go {
   color: var(--ink-2);
 }
 
-/* The candidates: a compact table, each row opening its whole ranking record. On a phone each row is a card, whose
+/* The candidates: a compact table, the best first as IDTrack lists them. On a phone each row is a card, whose
    cells keep the cards' padding (the column's name stands in the left column of the cell). */
 @media (min-width: 641px) {
   .table--candidates th,
@@ -994,18 +967,6 @@ a.anatomy__link:hover .anatomy__go {
   max-width: 240px;
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-.table .cand__score .mono {
-  white-space: normal;
-  overflow-wrap: normal;
-}
-
-.cand__decides {
-  display: block;
-  font-weight: var(--weight-regular);
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 /* ---- e: how the identifier was read --------------------------------------------------------------------------- */
@@ -1171,10 +1132,6 @@ a.anatomy__link:hover .anatomy__go {
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     color: var(--ink-3);
-  }
-
-  .compare__n {
-    display: none !important;
   }
 
   .compare__criterion {
@@ -1536,13 +1493,6 @@ a.anatomy__link:hover .anatomy__go {
   text-decoration-color: var(--line-strong);
 }
 
-/* The candidates: the deciding column tinted (no rule beside it), one row height (the path a dot in its own column). */
-.table--candidates .is-decided,
-.table--candidates.table--cards .is-decided {
-  box-shadow: none;
-  background: color-mix(in srgb, var(--ink-1) 4%, transparent);
-}
-
 .cand__path {
   width: 1%;
   text-align: center;
@@ -1580,12 +1530,6 @@ th.cand__path {
   .table--candidates td.num {
     max-width: 6.5rem;
   }
-}
-
-.cand__rival {
-  display: inline-block;
-  margin-left: var(--space-2);
-  white-space: nowrap;
 }
 
 /* ---- Cite: idtrack's citation and a sentence for this run ---------------------------------------------------- */
@@ -1643,11 +1587,6 @@ th.cand__path {
   .table--candidates tr.is-best {
     background: var(--surface-sunk);
   }
-}
-
-.table--candidates tr td.is-decided,
-.table--candidates tr th.is-decided {
-  background: color-mix(in srgb, var(--ink-1) 4%, transparent);
 }
 
 /* Every candidate, folded under what decided (the Decision tab's claim): one row, its count at the end. */
