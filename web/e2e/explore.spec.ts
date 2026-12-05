@@ -564,10 +564,10 @@ test("Method: the answer's last steps up close, every limitation whole", async (
     } else expect(marks, lead).toBe(0);
   }
   // A criterion's meaning is read for a person: an aside of code is left out of the figure's cards.
-  await page.goto("/method?stage=rank");
+  await page.goto("/method?stage=decide");
   await page.getByRole("button", { name: "This act up close" }).click();
   await scrollThrough(page);
-  const terms = page.locator(".rank-fig .defined__trigger");
+  const terms = page.locator(".decide-fig .defined__trigger");
   if (await terms.count()) {
     // Each term a hint: its note shows on focus, one at a time, and Escape hides it.
     for (const term of await terms.all()) {

@@ -295,8 +295,12 @@ const docsCommand: Command = {
 const VIEWS: [string, string, string][] = [
   ["/method?stage=read", "How IDTrack reads an identifier", "method stage read"],
   ["/method?stage=walk", "How IDTrack walks Ensembl's history", "method stage walk"],
-  ["/method?stage=bridge", "How IDTrack bridges through an id two genes carried", "method stage bridge"],
-  ["/method?stage=rank", "How IDTrack ranks the candidates", "method stage rank criteria"],
+  [
+    "/method?stage=link",
+    "How IDTrack links two genes through an id they share",
+    "method stage link bridge shared identifier",
+  ],
+  ["/method?stage=decide", "How IDTrack decides among the candidates", "method stage decide statements"],
   ["/method?stage=answer", "How IDTrack gives its answer", "method stage answer tie"],
   [
     "/method#accuracy",

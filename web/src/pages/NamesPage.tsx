@@ -3,11 +3,10 @@
 // one. Each answer is a table whose last column draws the releases at which each attachment holds on the graph's
 // release axis (the assemblies serving them behind), with the exact releases written beside every lane. Once an answer
 // is asked, the page's head is its title alone and the answer the screen's subject. A gene id without its version is
-// answered by IDTrack's own reading: at a release, convert says which version is active there; without one, its
-// versions are offered, each with the releases its path gives, one press each.
+// answered as IDTrack answers it: the names of every version of it (at a release, of the version listed there).
 import { useEffect, useId, useRef, useState, type RefObject, type SyntheticEvent } from "react";
-import { api, ApiError, genesNamedQuery, namesOfQuery, queryString } from "../api/client";
-import type { ConversionResult, GraphDescription, NamesResponse } from "../api/types";
+import { api, genesNamedQuery, namesOfQuery, queryString } from "../api/client";
+import type { GraphDescription } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { ReleaseHint, ReleaseInput } from "../components/ReleaseField";
 import { stopAtYear } from "../lib/stopAtYear";
@@ -84,11 +83,7 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
     asked.name && sendable ? `${organism}|${asked.name}|${asked.foldCase}|${asked.release}` : null,
     (signal, fresh) => api.genesNamed(organism, asked.name, asked.foldCase, releaseValue, { signal, fresh }),
   );
-  const { readFirst, names, versions, versionAt, resolved, namesAt } = useGeneNames(
-    organism,
-    sendable ? asked.gene : "",
-    releaseValue,
-  );
+  const names = useGeneNames(organism, sendable ? asked.gene : "", releaseValue);
   const namedArea = useRef<HTMLDivElement>(null);
   const namesArea = useRef<HTMLDivElement>(null);
   useFollow(
@@ -101,7 +96,7 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
   );
   useFollow(
     asked.gene ? `${asked.gene}|${asked.release}` : null,
-    readFirst ? namesAt : names,
+    names,
     namesArea,
     (count) =>
       `${groupedInteger(count)} name${count === 1 ? "" : "s"} attached to ${asked.gene}${asked.release ? ` at release ${asked.release}` : ""}.`,
@@ -256,9 +251,8 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
                       Every name a database attaches to the gene itself (symbols, their synonyms, gene numbers such as
                       NCBI&rsquo;s), grouped as IDTrack lists them, at which releases. The accessions of its transcripts
                       and proteins (RefSeq, UniProt and others) are not names of the gene: convert the gene to their
-                      database to get them. The gene is written as Ensembl writes it at a release: its id, a dot and its
-                      version; without its version, give a release (the version active there is asked), or pick one of
-                      its versions.
+                      database to get them. A gene id with its version (as Ensembl writes it at a release) names that
+                      version; without its version, every version the graph holds, or at a release the one listed there.
                     </p>
                     {phone ? tryThem : null}
                   </Expandable>
@@ -288,24 +282,7 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
                 />
               ) : null}
               {names.state === "loading" ? <TableSkeleton /> : null}
-              {versions || readFirst ? (
-                <UnversionedGene
-                  description={description}
-                  gene={asked.gene}
-                  versions={versions ?? []}
-                  release={releaseValue}
-                  versionAt={versionAt}
-                  resolved={resolved}
-                  namesAt={namesAt}
-                  pick={(version) => {
-                    go({ gene: version, ask: "names" });
-                  }}
-                  everyRelease={() => {
-                    go({ release: null });
-                  }}
-                />
-              ) : null}
-              {names.state === "failed" && !versions ? (
+              {names.state === "failed" ? (
                 <ErrorPanel
                   error={names.error}
                   onRetry={names.retry}
@@ -344,69 +321,6 @@ function NamesForOrganism({ description }: { description: GraphDescription }) {
         )}
       </section>
     </div>
-  );
-}
-
-/** A gene id without its version: its versions to pick (or, at a release, the one IDTrack reads there), then the names
- *  of the version read. */
-function UnversionedGene({
-  description,
-  gene,
-  versions,
-  release,
-  versionAt,
-  resolved,
-  namesAt,
-  pick,
-  everyRelease,
-}: {
-  description: GraphDescription;
-  gene: string;
-  versions: string[];
-  release: number | null;
-  versionAt: RequestState<ConversionResult> & { retry: () => void };
-  resolved: string | null;
-  namesAt: RequestState<NamesResponse> & { retry: () => void };
-  pick: (version: string) => void;
-  everyRelease: () => void;
-}) {
-  const organism = description.organism;
-  return (
-    <>
-      {release !== null && versionAt.state === "loading" ? <TableSkeleton /> : null}
-      <VersionChoice
-        everyRelease={everyRelease}
-        organism={organism}
-        first={description.releases[0] ?? description.snapshot_release}
-        last={description.snapshot_release}
-        gene={gene}
-        versions={versions}
-        release={release}
-        versionAt={versionAt}
-        resolved={resolved}
-        pick={pick}
-      />
-      {resolved && namesAt.state === "loading" ? <TableSkeleton /> : null}
-      {resolved && namesAt.state === "failed" ? (
-        <ErrorPanel error={namesAt.error} onRetry={namesAt.retry} context="The names" level={3} />
-      ) : null}
-      {resolved && namesAt.state === "done" ? (
-        <Matches
-          matches={namesAt.answer.data.matches}
-          description={description}
-          empty={
-            <>
-              No external database attaches a name to <Mono>{resolved}</Mono> on the reference sequence.
-            </>
-          }
-          asked={resolved}
-          readAs={gene}
-          first="name"
-          release={release}
-          endpoint={`GET /api/v1/organisms/${organism}/names-of${queryString(namesOfQuery(resolved, release))}`}
-        />
-      ) : null}
-    </>
   );
 }
 
@@ -725,168 +639,12 @@ function NotRelease({
   );
 }
 
-/** The requests of the names of a gene (`gene`: empty where none is asked). A gene id written without its version,
- *  asked at a release, is read there by IDTrack's convert first (which version is active there), and that version's
- *  names are asked: names-of takes a gene with its version. Without a release, names-of's refusal names the versions
- *  the graph holds (`allowed`), and they are offered. */
+/** The request of the names of a gene (`gene`: empty where none is asked). IDTrack answers a gene id with its version
+ *  for that version, and one without its version for every version of it the graph holds (at a release, the version
+ *  listed there); each name says its version. */
 function useGeneNames(organism: string, gene: string, releaseValue: number | null) {
-  const bare = gene.trim() !== "" && !/\.\d+$/.test(gene.trim());
-  const readFirst = bare && releaseValue !== null;
-  const names = useRequest(gene && !readFirst ? `${organism}|${gene}|${String(releaseValue)}` : null, (signal, fresh) =>
+  return useRequest(gene ? `${organism}|${gene}|${String(releaseValue)}` : null, (signal, fresh) =>
     api.namesOf(organism, gene, releaseValue, { signal, fresh }),
-  );
-  const versions = names.state === "failed" ? versionsOf(names.error, gene) : null;
-  const versionAt = useRequest(
-    readFirst ? `${organism}|version|${gene}|${String(releaseValue)}` : null,
-    (signal, fresh) =>
-      api.convert(
-        organism,
-        { identifier: gene, from_release: releaseValue, to_release: releaseValue },
-        {
-          signal,
-          fresh,
-        },
-      ),
-  );
-  const resolved = versionAt.state === "done" ? versionRead(versionAt.answer.data, gene) : null;
-  const namesAt = useRequest(
-    resolved && releaseValue !== null ? `${organism}|${resolved}|${String(releaseValue)}` : null,
-    (signal, fresh) => api.namesOf(organism, resolved ?? "", releaseValue, { signal, fresh }),
-  );
-  return { readFirst, names, versions, versionAt, resolved, namesAt };
-}
-
-/** The version IDTrack's convert reads a gene id written without its version as at a release: the one best answer of
- *  the conversion read and answered there, where it is that id with a version; else null (none, or more than one). */
-function versionRead(answer: ConversionResult, gene: string): string | null {
-  const bests = [...new Set(answer.candidates.filter((c) => c.best).map((c) => c.target))];
-  const [only] = bests;
-  return bests.length === 1 && only?.startsWith(`${gene.trim()}.`) ? only : null;
-}
-
-/** The versions the api names for a gene id refused for want of its version (`invalid_argument` on `gene`, each
- *  allowed value that id with a version), or null for any other refusal. */
-function versionsOf(error: unknown, gene: string): string[] | null {
-  if (!(error instanceof ApiError) || error.body.code !== "invalid_argument" || error.body.argument !== "gene")
-    return null;
-  const allowed = (error.body.allowed ?? []).map(String).filter((v) => v.startsWith(`${gene.trim()}.`));
-  return allowed.length ? allowed : null;
-}
-
-/** A gene id without its version: at a release, the version IDTrack's convert reads there (its names follow); without
- *  one, every version the graph holds in one menu, each with the releases its path gives (one batch of the versions,
- *  each with its path), a press asking its names. */
-function VersionChoice({
-  everyRelease,
-  organism,
-  first,
-  last,
-  gene,
-  versions,
-  release,
-  versionAt,
-  resolved,
-  pick,
-}: {
-  organism: string;
-  /** The graph's first and last releases. */
-  first: number;
-  last: number;
-  gene: string;
-  versions: string[];
-  release: number | null;
-  versionAt: RequestState<ConversionResult> & { retry: () => void };
-  resolved: string | null;
-  pick: (version: string) => void;
-  /** Ask the gene at every release (its versions offered). */
-  everyRelease: () => void;
-}) {
-  // Each version's releases as IDTrack's paths give them (the `active` of its node): the versions followed to the
-  // graph's last release and back to its first, so that a version retired before the last release, or born after the
-  // first, stands on one of the two paths.
-  const lives = useRequest(release === null ? `${organism}|versions|${versions.join(",")}` : null, async (signal) => {
-    const ask = (to: number) =>
-      api.batch(
-        organism,
-        {
-          identifiers: versions,
-          from_release: null,
-          to_release: to,
-          to_database: null,
-          from_database: null,
-          explain: true,
-          inference: false,
-          read_copies: false,
-        },
-        signal,
-      );
-    const forward = await ask(last);
-    const backward = await ask(first);
-    const active = new Map<string, [number, number][]>();
-    for (const result of [...forward.data.results, ...backward.data.results])
-      for (const node of result.path?.nodes ?? [])
-        if (versions.includes(node.id) && !active.has(node.id) && node.active.length)
-          // An open end (still active at the graph's last release) is that release.
-          active.set(
-            node.id,
-            node.active.map(([a, b]): [number, number] => [a, b ?? last]),
-          );
-    return { ...backward, data: active };
-  });
-  // At a release, the version read is said by the answer's own sentence ("… is version .17 there, …"); while it is
-  // read, the page holds the answer's place.
-  if (release !== null) {
-    if (versionAt.state === "failed")
-      return <ErrorPanel error={versionAt.error} onRetry={versionAt.retry} context="The version" level={3} />;
-    if (versionAt.state !== "done" || resolved) return null;
-    return (
-      <div className="names-version-line">
-        <p>
-          IDTrack&rsquo;s convert reads no one version of <Mono>{gene}</Mono> there; at every release its versions are
-          offered.
-        </p>
-        <Button onClick={everyRelease}>Ask at every release</Button>
-      </div>
-    );
-  }
-  const active = lives.state === "done" ? lives.answer.data : null;
-  const count = versions.length === 1 ? "one version" : `${groupedInteger(versions.length)} versions`;
-  return (
-    <p className="names-version-line names-version-choice">
-      <Mono>{gene}</Mono> is written without its version: pick one of its{" "}
-      <Menu className="names-try__menu" label={`${count} of ${gene}: pick one`} trigger={count}>
-        {(close) => (
-          <ul className="names-try__list names-versions-menu" aria-label={`The versions of ${gene}`}>
-            {versions.map((version) => {
-              const runs = active?.get(version);
-              return (
-                <li key={version}>
-                  <button
-                    type="button"
-                    className="names-try__value"
-                    onClick={() => {
-                      close();
-                      pick(version);
-                    }}
-                  >
-                    <Mono>{version.slice(gene.trim().length)}</Mono>
-                    <span className="names-versions-menu__releases mono">
-                      {runs?.length
-                        ? runs.map(([a, b]) => (a === b ? String(a) : `${String(a)}–${String(b)}`)).join(", ")
-                        : lives.state === "failed"
-                          ? "releases not given"
-                          : "…"}
-                    </span>
-                    <span className="visually-hidden">{`: the names of ${version}`}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Menu>
-      , or give a release.
-    </p>
   );
 }
 

@@ -28,7 +28,7 @@ async function releasesOfGraph(page: Page): Promise<number[]> {
   return graph.releases;
 }
 
-test("an answer writes the api's dates of its two releases once, in its anatomy; its head stays numbers", async ({
+test("an answer writes the api's dates of its releases once, in its anatomy; its head stays numbers", async ({
   page,
 }, info) => {
   const { words } = await datesOf(page);
@@ -36,17 +36,19 @@ test("an answer writes the api's dates of its two releases once, in its anatomy;
   await waitForResult(page);
   // The conversion the page asked (each graph's test data name their own options: a target release, a database).
   const result = (await (await page.request.get(apiConvertUrl(data.long))).json()) as {
-    from_release: number;
+    read_at: { first: number; last: number } | null;
     to_release: number;
   };
   // The head: the numbers alone, as before (nothing new at first sight).
   const arrow = page.locator(".answer__arrow-text");
   await expect(arrow).not.toContainText(words(result.to_release));
   await expect(arrow.getByRole("button")).toHaveCount(0);
-  // The record's anatomy: each release with its date after it, once.
+  // The record's anatomy: each release with its date after it, once (the release read at, where it is one).
   await page.getByRole("tab", { name: "Record" }).click();
   const anatomy = page.locator(".anatomy");
-  await expect(anatomy).toContainText(`${String(result.from_release)}, ${words(result.from_release)}`);
+  const read = result.read_at;
+  if (read && read.first === read.last)
+    await expect(anatomy).toContainText(`${String(read.first)}, ${words(read.first)}`);
   await expect(anatomy).toContainText(`${String(result.to_release)}, ${words(result.to_release)}`);
   await expectAccessible(page);
   await shot(page, info, "dates-answer");

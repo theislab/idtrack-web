@@ -826,63 +826,54 @@ test("Names refuses a release that is no whole number without asking the api", a
   await expect(page).not.toHaveURL(/release=abc/);
 });
 
-test("Names: a gene id without its version offers its versions with their releases, and at a release reads the one active there", async ({
+test("Names: a gene id without its version is asked as written, and IDTrack names every version's names (at a release, the one listed there)", async ({
   page,
   request,
 }) => {
   const gene = data.unknownVersion.identifier.replace(/\.\d+$/, "");
-  await page.goto(`/names?organism=${data.organism}&gene=${gene}`);
-  // Every version the api names, in one menu, each with the releases its own path gives, one press each.
-  const refusal = (await (await request.get(`/api/v1/organisms/${data.organism}/names-of?gene=${gene}`)).json()) as {
-    error: { allowed: string[] };
-  };
-  const menu = page.getByRole("button", { name: new RegExp(`of ${gene}: pick one`) });
-  await expect(menu).toContainText(
-    refusal.error.allowed.length === 1 ? "one version" : `${String(refusal.error.allowed.length)} versions`,
-  );
-  await expect(page.locator(".names-version-choice .chip")).toHaveCount(0);
-  await expect(page.getByRole("alert")).toHaveCount(0);
-  await expectAccessible(page);
-  await menu.click();
-  const chips = page.locator(".names-versions-menu").getByRole("button");
-  await expect(chips).toHaveCount(refusal.error.allowed.length);
-  await expect(chips.first().locator(".names-versions-menu__releases")).toHaveText(/^\d+(–\d+)?(, \d+(–\d+)?)*$/);
-  await expectAccessible(page);
-  await chips.last().click();
-  await expect(page).toHaveURL(new RegExp(`gene=${refusal.error.allowed.at(-1)?.replace(".", "\\.") ?? ""}`));
-  // At a release: IDTrack's convert says which version is active there, and its names follow.
-  const last = refusal.error.allowed.at(-1) ?? "";
-  // The release the id is read at by IDTrack alone (the latest at which it holds), and the version convert gives there.
-  const {
-    read_at: { last: top },
-  } = (await (await request.get(`/api/v1/organisms/${data.organism}/convert?identifier=${gene}`)).json()) as {
-    read_at: { first: number; last: number };
-  };
-  const at = (await (
-    await request.get(
-      `/api/v1/organisms/${data.organism}/convert?identifier=${gene}&from_release=${String(top)}&to_release=${String(top)}`,
-    )
-  ).json()) as { candidates: { target: string; best: boolean }[] };
-  const bests = [...new Set(at.candidates.filter((c) => c.best).map((c) => c.target))];
-  expect(bests).toHaveLength(1);
-  // The id without its version is read at the release before names-of is asked (it takes a gene with its version):
-  // no request is refused, and the answer's one sentence says the version read.
+  interface Match {
+    name: string;
+    gene: string;
+    database: string;
+    releases: number[];
+  }
+  const namesOf = async (release: number | null) =>
+    (
+      (await (
+        await request.get(
+          `/api/v1/organisms/${data.organism}/names-of?gene=${gene}${release === null ? "" : `&release=${String(release)}`}`,
+        )
+      ).json()) as { matches: Match[] }
+    ).matches;
+  const asked: string[] = [];
   const refused: string[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/v1\/organisms\/[^/]+\/(names-of|convert)/.test(r.url())) asked.push(r.url());
+  });
   page.on("response", (r) => {
     if (r.url().includes("/api/v1/") && r.status() >= 400) refused.push(r.url());
   });
-  await page.goto(`/names?organism=${data.organism}&gene=${gene}&release=${String(top)}`);
-  const version = (bests[0] ?? last).slice(gene.length);
-  await expect(page.locator(".names-verdict, .empty").first()).toBeVisible();
-  if (await page.locator(".names-verdict").count())
-    await expect(page.locator(".names-verdict")).toHaveText(
-      new RegExp(`^${gene} is version \\${version} there, with .+ in .+\\.$`),
-    );
-  await expect(page.locator(".names-version-line")).toHaveCount(0);
+  // Without a release: the id as written, one request, every version's names, each lane a name of the api's answer.
+  const every = await namesOf(null);
+  expect(every.length).toBeGreaterThan(0);
+  for (const match of every) expect(match.gene.startsWith(`${gene}.`)).toBe(true);
+  await page.goto(`/names?organism=${data.organism}&gene=${gene}`);
+  const verdict = page.locator(".names-verdict");
+  await expect(verdict).toHaveText(new RegExp(`^${gene} has .+ in .+\\.$`));
+  await expect(page.locator(".names-of")).toHaveCount(Math.min(every.length, 40));
+  expect(asked.map((u) => new URL(u).pathname.split("/").at(-1))).toEqual(["names-of"]);
+  expect(new URL(asked[0] ?? "").searchParams.get("gene")).toBe(gene);
+  await expectAccessible(page);
+  // At a release of its first name: the names of the version listed there, as the api gives them.
+  const at = every[0]?.releases[0] ?? 0;
+  const there = await namesOf(at);
+  await page.goto(`/names?organism=${data.organism}&gene=${gene}&release=${String(at)}`);
+  await expect(verdict).toHaveText(new RegExp(`^${gene} has .+ in .+\\.$`));
+  await expect(page.locator(".names-of")).toHaveCount(Math.min(there.length, 40));
   expect(refused).toEqual([]);
   // The release asked at is said once on the screen: in the folded question, not again under it.
-  await expect(page.locator(".names-folded")).toContainText(`at release ${String(top)}`);
-  expect((await page.locator("main").innerText()).split(`at release ${String(top)}`).length - 1).toBe(1);
+  await expect(page.locator(".names-folded")).toContainText(`at release ${String(at)}`);
+  expect((await page.locator("main").innerText()).split(`at release ${String(at)}`).length - 1).toBe(1);
 });
 
 test("Names: the name question is asked at a release, which is marked on the lanes", async ({ page, request }) => {

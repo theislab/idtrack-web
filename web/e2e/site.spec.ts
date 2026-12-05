@@ -354,7 +354,7 @@ test("an address that leads nowhere: a real thread that ends, named, with its hi
   const answer = (await (
     await page.request.get(`/api/v1/organisms/${data.organism}/convert?identifier=${id}&from_release=${last}`)
   ).json()) as { status: string };
-  expect(answer.status).toBe("no_conversion");
+  expect(answer.status).toBe("unresolved");
   // Its id and the way to its history stand in the plate's gutter (above the strip on a phone).
   const history = plate.getByRole("link", { name: /Its history/ });
   await expect(history).toHaveAttribute(

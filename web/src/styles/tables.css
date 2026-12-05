@@ -1333,19 +1333,6 @@ th[aria-sort] .sort-state {
   background: var(--surface-sunk);
 }
 
-.names-versions-menu__releases {
-  color: var(--ink-3);
-  font-size: var(--text-sm);
-}
-
-/* A gene id without its version: what IDTrack reads at a release, or its versions in one menu with their releases. */
-.names-version-line {
-  margin: 0;
-  font-size: var(--text-md);
-  color: var(--ink-1);
-  overflow-wrap: anywhere;
-}
-
 /* The lanes are a plate (components/figure/Plate.tsx): its spacing is the plate's. */
 .names-figure .plate__drawing {
   display: grid;

@@ -211,7 +211,18 @@ test("the states of an answer without a target", async ({ page }, info) => {
 });
 
 test("the candidate chosen in the decision is the one the path draws strong", async ({ page }, info) => {
-  await page.goto(convertUrl(data.long));
+  // The first of the long path and the cases whose answer has two candidates or more.
+  let query = null;
+  for (const asked of [data.long, ...(data.cases ?? []).map((c) => c.query)]) {
+    const answer = (await (await page.request.get(apiConvertUrl(asked))).json()) as Result;
+    if (answer.candidates.length > 1 && answer.path) {
+      query = asked;
+      break;
+    }
+  }
+  test.skip(query === null, "this graph's test data name no answer of two candidates");
+  if (query === null) return;
+  await page.goto(convertUrl(query));
   await waitForResult(page);
   await page.getByRole("tab", { name: /^Decision/ }).click();
   // Under the decision, every candidate is one row a press away.

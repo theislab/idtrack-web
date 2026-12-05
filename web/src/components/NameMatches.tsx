@@ -47,7 +47,6 @@ export function NameMatches({
   release,
   endpoint,
   asked,
-  readAs,
 }: {
   matches: NameMatch[];
   description: GraphDescription;
@@ -58,8 +57,6 @@ export function NameMatches({
   endpoint: string;
   /** What was asked (the name, or the gene), for the sentence above the figure. */
   asked?: string;
-  /** The gene id written without its version that IDTrack read as `asked` at the release (its sentence says so). */
-  readAs?: string;
 }) {
   const counts = useMemo(() => nameCounts(matches), [matches]);
   const [drawn, setDrawn] = useState(false);
@@ -132,7 +129,7 @@ export function NameMatches({
             }}
           />
         ) : (
-          <NamesOf matches={matches} lanes={lanes} counts={counts} asked={asked ?? ""} readAs={readAs} />
+          <NamesOf matches={matches} lanes={lanes} counts={counts} asked={asked ?? ""} />
         )}
       </Plate>
     </div>
@@ -838,13 +835,11 @@ function NamesOf({
   lanes,
   counts,
   asked,
-  readAs,
 }: {
   matches: NameMatch[];
   lanes: LanesProps;
   counts: NameCounts;
   asked: string;
-  readAs: string | undefined;
 }) {
   const { description, gutter, scale } = lanes;
   const organism = description.organism;
@@ -856,15 +851,7 @@ function NamesOf({
   return (
     <>
       <p className="names-verdict" tabIndex={-1}>
-        {readAs ? (
-          <>
-            <Mono>{readAs}</Mono> is version <Mono>{asked.slice(readAs.trim().length)}</Mono> there, with{" "}
-          </>
-        ) : (
-          <>
-            <Mono>{asked || matches[0]?.gene}</Mono> has{" "}
-          </>
-        )}
+        <Mono>{asked || matches[0]?.gene}</Mono> has{" "}
         {counts.names === 1 ? "one name" : `${groupedInteger(counts.names)} names`} in{" "}
         {counts.databases === 1 ? "one database" : `${groupedInteger(counts.databases)} databases`}.
       </p>

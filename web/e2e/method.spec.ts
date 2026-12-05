@@ -21,8 +21,8 @@ const playable = (showcase: Parameters<typeof playOrder>[0]) => playOrder(showca
 const VIEWS = [
   "/method",
   "/method?stage=walk",
-  "/method?stage=bridge",
-  "/method?stage=rank",
+  "/method?stage=link",
+  "/method?stage=decide",
   "/method?stage=answer",
   "/method?accuracy=family",
 ];
@@ -276,7 +276,7 @@ test("under reduced motion Play reads Next act and each press shows the next act
   await expect(page).toHaveURL(/stage=walk/);
   expect((await plateAnimations(page)).count).toBe(0);
   await next.click();
-  await expect(page).toHaveURL(/stage=bridge/);
+  await expect(page).toHaveURL(/stage=link/);
   await expectAccessible(page);
 });
 
@@ -485,7 +485,7 @@ test("other tools: the caution first, then the tools' panel; the comparison's li
 test("each act's rows: up close its own figure, the bridges considered led by the answer's, the criteria in its terms", async ({
   page,
 }) => {
-  await page.goto(`/method?stage=bridge&organism=${data.organism}`);
+  await page.goto(`/method?stage=link&organism=${data.organism}`);
   await drawsAnAnswer(page);
   await page.getByRole("button", { name: "This act up close" }).click();
   const first = page.locator(".bridge-checks li").first();
