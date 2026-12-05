@@ -11,7 +11,7 @@ export type AskedQuery = Readonly<Record<string, string | number | boolean | nul
 /** The check's request for a conversion: convert's arguments without the path (`explain`), which no check reads;
  *  null where the answer holds no row of evidence (or the query names no identifier). */
 export function evidenceCheckQuery(query: AskedQuery, rows: number): EvidenceCheckQuery | null {
-  if (!rows || typeof query.identifier !== "string") return null;
+  if (!rows || typeof query["identifier"] !== "string") return null;
   return Object.fromEntries(Object.entries(query).filter(([key]) => key !== "explain")) as EvidenceCheckQuery;
 }
 
