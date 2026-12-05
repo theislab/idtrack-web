@@ -67,6 +67,7 @@ Without `from_release` the same symbol is read by IDTrack's default reading, at 
 | `GET /api/v1/organisms/{organism}/convert/each-database?identifier=&from_release=&to_release=&from_database=&inference=` | Convert one identifier into every database a conversion to the target release can end in |
 | `POST /api/v1/organisms/{organism}/convert/batch?format=&provenance=` | Convert a batch with the same arguments; results in input order, each with its own status |
 | `POST /api/v1/organisms/{organism}/dating` | When a list of identifiers was written: the range of releases it fits, or that it cannot tell |
+| `POST /api/v1/organisms/{organism}/join?format=` | Join two lists through identifier history, beside every exact join, with IDTrack's report |
 | `GET /api/v1/organisms/{organism}/genes-named?name=&fold_case=&release=` | The genes a name of an external database names, per database and release |
 | `GET /api/v1/organisms/{organism}/names-of?gene=&release=` | The names external databases give a gene, per database and release |
 <!-- /generated -->

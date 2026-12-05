@@ -19,7 +19,19 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from idtrack_web_api import limitations
-from idtrack_web_api.adapter import ANNOTATION_NAMES, COPY_SUFFIX_WORDS, DATABLE_YEARS, RESULT_CLASSES, release_dates
+from idtrack_web_api.adapter import (
+    ANNOTATION_NAMES,
+    COPY_SUFFIX_WORDS,
+    DATABLE_YEARS,
+    JOIN_COLUMNS,
+    JOIN_NUMBER_COLUMNS,
+    JOIN_TABLE_COLUMNS,
+    JOIN_TOP,
+    JOIN_TOP_COLUMNS,
+    RESULT_CLASSES,
+    STANDARD_COLUMNS,
+    release_dates,
+)
 
 _STRICT = ConfigDict(extra="forbid", strict=True, frozen=True)
 _ATTRIBUTE = re.compile(r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*) \((?P<type>.+?)\): (?P<text>.*)$")
@@ -725,6 +737,13 @@ class VocabularyResponse(BaseModel):
         ..., description="The classes of the rows of each of IDTrack's reports (`join`, `crosswalk`, `vocab`)."
     )
     join_methods: list[Term] = Field(..., description="The ways of joining two gene lists a join report compares.")
+    method_outcomes: list[Term] = Field(
+        ...,
+        description=(
+            "What a way of joining does with a feature of a join (`POST .../join`): the values of the columns of "
+            "`join_methods` in its table, and the keys of `summary.methods`."
+        ),
+    )
     list_kinds: list[Term] = Field(..., description="The kinds of file IDTrack reads a gene list from.")
     release_date_sources: list[Term] = Field(
         ...,
@@ -1732,12 +1751,249 @@ class EachDatabaseResponse(BaseModel):
     )
 
 
+# ------------------------------------------------------------------------------------------------------------------
+# The join of two lists (IDTrack's ``API.join``)
+
+ProvenanceModel = model_of(RESULT_CLASSES["Provenance"])
+
+#: The texts of a join's first three columns (IDTrack documents the others: :py:data:`STANDARD_COLUMNS`,
+#: :py:data:`JOIN_COLUMNS`).
+_JOIN_LEAD_COLUMNS: dict[str, str] = {
+    "side": "The list the feature is of: `a` (the first) or `b` (the second).",
+    "position": "The feature's place in its list, counted from 0.",
+    "written_symbol": (
+        "The name the list wrote, where IDTrack reads the list as names (a list of identifiers alone, as here: where "
+        "they are not all Ensembl ids); empty otherwise."
+    ),
+}
+
+
+def _join_column(column: str) -> tuple[Any, Any]:
+    """Return the type and field of one column of a join's rows: a number where IDTrack writes one, else text."""
+    text = _JOIN_LEAD_COLUMNS.get(column) or STANDARD_COLUMNS.get(column) or JOIN_COLUMNS.get(column)
+    if text is None:
+        msg = f"The column {column!r} of a join's table has no text."
+        raise TypeError(msg)
+    kind = JOIN_NUMBER_COLUMNS.get(column)
+    if kind == "int64":
+        return int, Field(..., description=plain_text(text))
+    if kind is not None:
+        return float | None, Field(..., description=plain_text(f"{text} `null` where the list gives none."))
+    return str, Field(..., description=plain_text(text))
+
+
+_JOIN_ROW: dict[str, Any] = {column: _join_column(column) for column in JOIN_TABLE_COLUMNS}
+_JOIN_TOP_ROW: dict[str, Any] = {column: _join_column(column) for column in JOIN_TOP_COLUMNS}
+JoinRow: type[BaseModel] = create_model(
+    "JoinRow",
+    __config__=_STRICT,
+    __doc__="One feature of either list, in the columns of IDTrack's table of a join (`idtrack.join.TABLE_COLUMNS`).",
+    __module__=__name__,
+    **_JOIN_ROW,
+)
+JoinTopRow: type[BaseModel] = create_model(
+    "JoinTopRow",
+    __config__=_STRICT,
+    __doc__="One of a class's most counted features (`idtrack.join.TOP_COLUMNS`), its cells as in its row.",
+    __module__=__name__,
+    **_JOIN_TOP_ROW,
+)
+
+
+class JoinCount(BaseModel):
+    """How many features of a list hold one value, and their counts summed where the list gives counts."""
+
+    model_config = _STRICT
+    features: int = Field(..., description="The features.")
+    counts: float | None = Field(
+        None, description="Their counts, summed (present only where the list gives counts: `with_counts` of its side)."
+    )
+
+
+class JoinSide(BaseModel):
+    """How one list of a join was read."""
+
+    model_config = _STRICT
+    source: str = Field(..., description="How IDTrack read the list (here a sequence of identifiers given in memory).")
+    kind: str = Field(..., description="The kind of list (a code of `list_kinds` of `GET /api/v1/vocabulary`).")
+    features: int = Field(..., description="Its features.")
+    distinct: int = Field(..., description="Its different identifiers.")
+    from_release: int | str | None = Field(
+        ..., description="Where it was asked to be read: `infer`, a release, a range (`74-75`) or `null`."
+    )
+    read_at: str | None = Field(
+        ...,
+        description=(
+            "The release or range it was read at (`74-75`); `null` where each identifier was read where the graph "
+            "holds it."
+        ),
+    )
+    dating: str | None = Field(
+        ..., description="IDTrack's dating of the list in one sentence (with `infer`); `null` without one."
+    )
+    counts: bool = Field(..., description="Whether the list gives counts.")
+
+
+class JoinGenes(BaseModel):
+    """The genes the two lists reach at the target release."""
+
+    model_config = _STRICT
+    a: int = Field(..., description="The genes the first list's answers reach.")
+    b: int = Field(..., description="The genes the second list's answers reach.")
+    both: int = Field(..., description="The genes both reach.")
+
+
+class JoinSummary(BaseModel):
+    """A join's summary, as IDTrack makes it (JSON data): each list by class, route and method."""
+
+    model_config = _STRICT
+    sides: dict[str, JoinSide] = Field(..., description="How each list (`a`, `b`) was read.")
+    to_release: int = Field(..., description="The target release.")
+    to_database: str | None = Field(..., description="The database of the column `target`.")
+    with_counts: bool = Field(..., description="Whether either list gives counts.")
+    classes: dict[str, dict[str, JoinCount]] = Field(
+        ...,
+        description=(
+            "Per list, its features per class of `report_classes.join` of `GET /api/v1/vocabulary`, in that order."
+        ),
+    )
+    routes: dict[str, dict[str, JoinCount]] = Field(
+        ..., description="Per list, its features with one gene per route (`routes` of the vocabulary)."
+    )
+    restored: dict[str, dict[str, JoinCount]] = Field(
+        ..., description="Per list, its features of the class `restored` per route."
+    )
+    methods: dict[str, dict[str, dict[str, JoinCount] | None]] = Field(
+        ...,
+        description=(
+            "Per way of joining (`join_methods` of the vocabulary), per list, its features per outcome "
+            "(`method_outcomes`); `null` where the way does not apply to the list (a list without gene ids is joined "
+            "by no gene id)."
+        ),
+    )
+    genes: JoinGenes = Field(..., description="The genes each list reaches, and both.")
+
+
+class JoinReportModel(BaseModel):
+    """IDTrack's ``JoinReport.to_dict()``: two lists joined through identifier history, beside every exact join."""
+
+    model_config = _STRICT
+    table: list[JoinRow] = Field(  # type: ignore[valid-type]
+        ..., description="One row per feature of either list, the first list's then the second's, each in its order."
+    )
+    summary: JoinSummary = Field(..., description="The summary.")
+    top: dict[str, list[JoinTopRow]] = Field(  # type: ignore[valid-type]
+        ...,
+        description=(
+            f"Per class of `report_classes.join`, its {JOIN_TOP} most counted features (without counts, its first "
+            f"{JOIN_TOP})."
+        ),
+    )
+    provenance: ProvenanceModel = Field(  # type: ignore[valid-type]
+        ...,
+        description=(
+            "What made the report: IDTrack's version, the graph and its content digest, the options of each list's "
+            "reading, and the API's request as the `command`."
+        ),
+    )
+    methods_sentence: str = Field(
+        ..., description="The sentence a Methods section prints for the join, filled with the call's own numbers."
+    )
+
+
+#: How a join reads each list and what it compares, stated in the endpoint, its request and the texts for programs.
+JOIN_RULE = (
+    "Each list is read as IDTrack reads a list (by default dated from its own identifiers and read at that range: "
+    "`from_release_a`, `from_release_b`), every feature carried to `to_release`, and two features are joined where "
+    "their answers share a gene; beside that join, IDTrack computes what each exact join (by gene id, by symbol, by "
+    "gene id then symbol, and the release-aware baseline) does with every feature, and gives each feature a class "
+    "(`report_classes.join` of `GET /api/v1/vocabulary`). Nothing in the report decides a gene: every row is the "
+    "answer of the batch's conversion."
+)
+
+#: The text of a join's ``from_release_a`` and ``from_release_b``.
+_JOIN_FROM_TEXT = (
+    "`infer` (the default: the list dated from its own identifiers and read at that range, `POST .../dating`), a "
+    "release, a range of releases written `<first>-<last>` (`74-75`), or `null` (each identifier read where the graph "
+    "holds it, as a conversion without `from_release`). Whether the graph covers it is IDTrack's to answer "
+    "(`400 unknown_release`, with the graph's releases in `allowed`)."
+)
+
+
+class JoinRequest(BaseModel):
+    """Two lists of identifiers to join through identifier history."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    a: list[str] = Field(
+        ...,
+        min_length=1,
+        description=(
+            "The first list, its identifiers in order: at most `batch_max` of `GET /api/v1/limits` "
+            "(`413 too_many_identifiers` beyond), each checked as a batch's (`400 invalid_identifier`, `details` "
+            "naming each such item's index)."
+        ),
+    )
+    b: list[str] = Field(..., min_length=1, description="The second list, likewise.")
+    counts_a: list[Annotated[float, Field(allow_inf_nan=False)]] | None = Field(
+        None,
+        description=(
+            "The first list's counts, one finite number per identifier (molecules summed over cells, for example), "
+            "as many as `a` holds (else IDTrack's `400 invalid_argument`, `argument` `counts_a`); `null`: none. With "
+            "counts, the summary counts each class by its counts too, and `top` lists the most counted features."
+        ),
+    )
+    counts_b: list[Annotated[float, Field(allow_inf_nan=False)]] | None = Field(
+        None, description="The second list's counts, likewise (`argument` `counts_b`)."
+    )
+    from_release_a: Annotated[int, Field(ge=0, le=RELEASE_MAX)] | str | None = Field(
+        "infer", description=f"Where the first list is read: {_JOIN_FROM_TEXT}"
+    )
+    from_release_b: Annotated[int, Field(ge=0, le=RELEASE_MAX)] | str | None = Field(
+        "infer", description=f"Where the second list is read, likewise. {_JOIN_FROM_TEXT}"
+    )
+    to_release: int | None = Field(
+        None,
+        ge=0,
+        le=RELEASE_MAX,
+        description=f"The target release of both lists; `null`: the graph's snapshot release. {RELEASE_TEXT}",
+    )
+    to_database: str | None = Field(
+        None,
+        json_schema_extra={"minLength": 1, "maxLength": DATABASE_MAX_LENGTH},
+        description=(
+            "The database of the column `target`; `null`: `ensembl_gene`. It never changes which features are joined: "
+            "two features are joined by their genes. The values a release takes: "
+            "`GET /api/v1/organisms/{organism}/final-databases?to_release=`."
+        ),
+    )
+
+
+class JoinArguments(BaseModel):
+    """The arguments of a join as the API read them, its lists and counts aside."""
+
+    model_config = _STRICT
+    from_release_a: int | str | None = Field(..., description="`from_release_a` of the body.")
+    from_release_b: int | str | None = Field(..., description="`from_release_b` of the body.")
+    to_release: int | None = Field(..., description="`to_release` of the body (`summary.to_release` is the one used).")
+    to_database: str | None = Field(..., description="`to_database` of the body.")
+
+
+class JoinResponse(BaseModel):
+    """Two lists joined: IDTrack's report, with the organism and the arguments read."""
+
+    model_config = _STRICT
+    organism: str = Field(..., description="The organism whose graph answered.")
+    arguments: JoinArguments = Field(..., description="The arguments of the join, as read (its lists aside).")
+    join: JoinReportModel = Field(..., description=f"IDTrack's `JoinReport.to_dict()`. {JOIN_RULE}")
+
+
 __all__ = [
     "DATABASE_MAX_LENGTH",
     "DATING_RULE",
     "FROM_RELEASE_RULE",
     "FROM_RELEASE_TEXT",
     "INFERENCE_TEXT",
+    "JOIN_RULE",
     "RELEASE_SERIES",
     "BatchArguments",
     "BatchRequest",
@@ -1768,6 +2024,16 @@ __all__ = [
     "HistoryTransition",
     "IndexEndpoint",
     "IndexResponse",
+    "JoinArguments",
+    "JoinCount",
+    "JoinGenes",
+    "JoinReportModel",
+    "JoinRequest",
+    "JoinResponse",
+    "JoinRow",
+    "JoinSide",
+    "JoinSummary",
+    "JoinTopRow",
     "LatencyLoad",
     "LimitsResponse",
     "LineagesResponse",
@@ -1780,6 +2046,7 @@ __all__ = [
     "OrganismNames",
     "OrganismsResponse",
     "ProcessLoad",
+    "ProvenanceModel",
     "ReleaseDateDisagreement",
     "ReleaseDateModel",
     "ReleaseDateSource",

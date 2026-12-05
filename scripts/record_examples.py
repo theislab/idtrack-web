@@ -68,6 +68,16 @@ OPERATIONS: dict[str, tuple[str, dict[str, str], Any]] = {
         {"identifiers": ["TP53", "ENSG00000139618", "NOT_A_GENE"]},
     ),
     "genes_named": (f"/api/v1/organisms/{HUMAN}/genes-named", {"name": "NOV"}, None),
+    # The dating's list of symbols of an older release, joined with the symbols those genes have now and one more.
+    "join": (
+        f"/api/v1/organisms/{HUMAN}/join",
+        {},
+        {
+            "a": ["TP53", "BRCA1", "AGPAT9", "C1orf112", "HIST1H2BC", "FAM46A", "KIAA0100"],
+            "b": ["TP53", "BRCA1", "GPAT3", "H2BC4", "TENT5A", "BLTP2", "MYC"],
+            "counts_a": [120.0, 35.0, 8.0, 14.0, 230.0, 41.0, 17.0],
+        },
+    ),
     "names_of": (f"/api/v1/organisms/{HUMAN}/names-of", {"gene": "ENSG00000141510.20", "release": "116"}, None),
 }
 #: Long answers, trimmed to their first items in the document: the operation, the list (by its path of keys) and how
@@ -78,6 +88,7 @@ TRIMMED: dict[str, list[tuple[tuple[str, ...], int]]] = {
     "showcase": [(("journeys",), 1), (("cases",), 1)],
     "convert_each_database": [(("conversions",), 2)],
     "history": [(("transitions",), 6)],
+    "join": [(("join", "table"), 4)],
     "status": [(("history", "samples"), 3)],
     "list_releases": [(("releases",), 3)],
     "vocabulary": [
@@ -324,6 +335,15 @@ def main(base: str, output: str, bounded: str | None = None) -> int:
     )
     with urllib.request.urlopen(table, timeout=120) as response:  # noqa: S310 - the server given
         operations["convert_batch"]["responses"]["text/tab-separated-values"] = response.read().decode()
+    path, query, body = OPERATIONS["join"]
+    table = urllib.request.Request(  # noqa: S310 - the server given
+        base + path + "?format=tsv",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(table, timeout=120) as response:  # noqa: S310 - the server given
+        operations["join"]["responses"]["text/tab-separated-values"] = response.read().decode()
     errors: dict[str, Any] = {code: call(base, *request) for code, request in ERRORS.items()}
     errors["payload_too_large"] = raw_post(base, 2_000_000)
     if bounded is not None:

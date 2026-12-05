@@ -24,6 +24,7 @@ from idtrack_web_api.adapter import (
     LIST_KINDS,
     MATCH_PREFIXES,
     MATCH_STEPS,
+    METHOD_OUTCOMES,
     NOTE_CODES,
     NOTE_TONES,
     ORIGINS,
@@ -140,6 +141,7 @@ def vocabulary() -> dict[str, Any]:
         "standard_columns": _terms(STANDARD_COLUMNS),
         "report_classes": {report: _terms(classes) for report, classes in REPORT_CLASSES.items()},
         "join_methods": _terms(JOIN_METHODS),
+        "method_outcomes": _terms(METHOD_OUTCOMES),
         "list_kinds": _terms(LIST_KINDS),
         "release_date_sources": _terms(RELEASE_DATE_SOURCES),
         "errors": [

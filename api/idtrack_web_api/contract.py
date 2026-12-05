@@ -116,6 +116,7 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
     ),
     "convert_batch": (*_SEARCH, *_BODY, "unknown_release", "unknown_database", "invalid_argument"),
     "dating": (*_SEARCH, *_BODY),
+    "join": (*_SEARCH, *_BODY, "unknown_release", "unknown_database", "invalid_argument"),
     "genes_named": (*_SEARCH, "unknown_release", "missing_value"),
     "names_of": (*_SEARCH, "unknown_release", "unknown_identifier", "invalid_argument", "missing_value"),
 }
@@ -416,6 +417,39 @@ def tsv_content() -> dict[str, Any]:
     return {"schema": {"type": "string", "description": text}, "x-columns": columns}
 
 
+def join_tsv_content() -> dict[str, Any]:
+    """Return the ``text/tab-separated-values`` content of a join's answer: IDTrack's table of the join, its columns.
+
+    Returns:
+        dict[str, Any]: The media type object; ``x-columns`` lists the columns in order, each with what it holds (the
+        join's rows' schema, ``JoinRow``).
+    """
+    properties = schemas.JoinRow.model_json_schema()["properties"]
+    columns = [{"name": name, "description": prop["description"]} for name, prop in properties.items()]
+    rows = [f"| `{c['name']}` | {c['description']} |" for c in columns]
+    text = (
+        "IDTrack's table of the join, as `JoinReport.to_tsv` writes it: IDTrack's provenance as lines beginning with "
+        "`#`, then tab-separated values, UTF-8: the first line names the columns, then one row per feature, the first "
+        "list's then the second's, each in its order. The columns, in order (also as `x-columns`):\n\n"
+        "| Column | What it holds |\n| --- | --- |\n" + "\n".join(rows)
+    )
+    return {"schema": {"type": "string", "description": text}, "x-columns": columns}
+
+
+def join_html_content() -> dict[str, Any]:
+    """Return the ``text/html`` content of a join's answer: IDTrack's page of the join.
+
+    Returns:
+        dict[str, Any]: The media type object.
+    """
+    text = (
+        "IDTrack's page of the join, as `JoinReport.to_html` writes it: one HTML file, its style inline, no script and "
+        "no address outside it, holding the lists, the classes, the methods, the routes, the most counted features of "
+        "each class, the Methods sentence and the provenance."
+    )
+    return {"schema": {"type": "string", "description": text}}
+
+
 _RATE_HEADERS = ("RateLimit-Policy", "RateLimit")
 
 
@@ -452,7 +486,7 @@ def complete(document: dict[str, Any]) -> dict[str, Any]:  # noqa: PLR0912, PLR0
     found = components.setdefault("schemas", {})
     for name in ("HTTPValidationError", "ValidationError"):
         found.pop(name, None)
-    for model in (schemas.BatchRequest, schemas.DatingRequest):
+    for model in (schemas.BatchRequest, schemas.DatingRequest, schemas.JoinRequest):
         body = model.model_json_schema(ref_template="#/components/schemas/{model}")
         for prop in body["properties"].values():
             if prop.get("default", ...) is None:

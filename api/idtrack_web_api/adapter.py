@@ -1,8 +1,8 @@
 """The one place where the web API calls IDTrack.
 
-Every name of IDTrack the API uses is here: loading a graph, describing it, converting, dating a list, looking up names,
-the months Ensembl published its releases, its errors, its result classes (whose fields are the response schemas), its
-tables of codes and their titles, a batch's table as IDTrack writes it, its version. A
+Every name of IDTrack the API uses is here: loading a graph, describing it, converting, dating a list, joining two
+lists, looking up names, the months Ensembl published its releases, its errors, its result classes (whose fields are
+the response schemas), its tables of codes and their titles, a batch's table as IDTrack writes it, its version. A
 renamed argument or class of IDTrack is a change of this module alone (and of its tests, ``tests/test_adapter.py``). The
 rest of the API speaks only to this module and sees IDTrack's results only as their ``to_dict()``, passed through
 unchanged.
@@ -29,7 +29,9 @@ import idtrack
 from idtrack import dating as _dating
 from idtrack import errors as _errors
 from idtrack import ids as _ids
+from idtrack import join as _join
 from idtrack import releases as _releases
+from idtrack import report as _report
 from idtrack import results as _results
 from idtrack.api import API
 from idtrack.graph import GRAPH_FORMAT_VERSION
@@ -59,6 +61,7 @@ RESULT_CLASSES: dict[str, type] = {
     "SourceInference": _results.SourceInference,
     "ReleaseRange": _releases.ReleaseRange,
     "ReleaseDate": _results.ReleaseDate,
+    "Provenance": _results.Provenance,
 }
 
 #: The names IDTrack's result classes write in their annotations that live outside :py:mod:`idtrack.results` (it
@@ -117,6 +120,8 @@ SHARED_IDENTIFIER_RULES_TAKEN: frozenset[str] = frozenset(_results.SHARED_IDENTI
 STANDARD_COLUMNS: dict[str, str] = dict(_results.STANDARD_COLUMNS)
 REPORT_CLASSES: dict[str, dict[str, str]] = {report: dict(c) for report, c in _results.REPORT_CLASSES.items()}
 JOIN_METHODS: dict[str, str] = dict(_results.JOIN_METHODS)
+#: What a method of a join does with a feature (the columns of :py:data:`JOIN_METHODS` in a join's table).
+METHOD_OUTCOMES: dict[str, str] = dict(_report.METHOD_OUTCOMES)
 LIST_KINDS: dict[str, str] = dict(_results.LIST_KINDS)
 
 #: What a note weighs (``Note.tone``): tone to meaning.
@@ -811,6 +816,112 @@ class Graph:
         """
         return [dict(m.to_dict()) for m in _translated(self.api.names_of, gene, release)]
 
+    def join(
+        self,
+        lists: tuple[list[str], list[str]],
+        counts: tuple[list[float] | None, list[float] | None],
+        from_releases: tuple[int | _releases.ReleaseRange | str | None, int | _releases.ReleaseRange | str | None],
+        *,
+        to_release: int | None,
+        to_database: str | None,
+        command: str,
+    ) -> Joined:
+        """Return ``API.join(a, b, ...)``: two lists joined through identifier history, beside every exact join.
+
+        IDTrack reads each list as a sequence of identifiers, carries every feature to *to_release* and classes it
+        (``REPORT_CLASSES["join"]``); nothing here reads or changes the report, but its provenance's ``command``.
+        IDTrack names a refused release of either list ``from_release``: the refusal is given the name of the list's
+        own argument, the first whose value it names (``from_release_a``, then ``from_release_b``).
+
+        Args:
+            lists: The two lists, ``a`` and ``b``, each a sequence of identifiers in order.
+            counts: Each list's counts, one number per identifier (``None``: none).
+            from_releases: Where each list is read (``"infer"``, a release, a range or ``None``).
+            to_release: The target release (``None``: the snapshot release).
+            to_database: The database of the column ``target`` (``None``: Ensembl gene ids).
+            command: What asked for the join, for the provenance's ``command`` (the API's request).
+
+        Returns:
+            Joined: The report.
+
+        Raises:
+            InputRefusedError: For an argument IDTrack refuses.
+            SearchBudgetError: Never from IDTrack's join (a search over its budget is that feature's ``error``); kept
+                for a search outside it.
+        """
+        try:
+            report = self.api.join(
+                lists[0],
+                lists[1],
+                to_release=to_release,
+                to_database=to_database,
+                from_release_a=from_releases[0],
+                from_release_b=from_releases[1],
+                counts_a=counts[0],
+                counts_b=counts[1],
+            )
+        except _errors.SearchBudgetExceededError as error:
+            raise SearchBudgetError(str(error), states_exhausted=error.states >= error.budget_states) from None
+        except _errors.InputError as error:
+            problem = input_problem(error)
+            if problem is None:  # every InputError is in _INPUT_CODES (its root is)
+                raise
+            if problem.argument == "from_release":
+                given = [str(v) for v in from_releases]
+                side = given.index(str(error.value)) if str(error.value) in given else 0
+                problem.argument = ("from_release_a", "from_release_b")[side]
+            raise problem from None
+        made = dataclasses.replace(report.provenance, command=command)
+        return Joined(dataclasses.replace(report, provenance=made))
+
+
+@dataclass(frozen=True)
+class Joined:
+    """IDTrack's report of two lists joined (``JoinReport``), written in its own forms.
+
+    Attributes:
+        report: The report.
+    """
+
+    report: Any
+
+    def body(self) -> dict[str, Any]:
+        """Return ``JoinReport.to_dict()``: table, summary, most counted features, provenance, Methods sentence.
+
+        Returns:
+            dict[str, Any]: The report as JSON data.
+        """
+        return dict(self.report.to_dict())
+
+    def tsv(self, target: IO[str]) -> None:
+        """Write ``JoinReport.to_tsv``: the provenance's comment lines, then the table.
+
+        Args:
+            target: Where to write the text.
+        """
+        self.report.to_tsv(target)
+
+    def html(self) -> str:
+        """Return the report's one page, as ``JoinReport.to_html`` writes it (``idtrack.report.join_html``).
+
+        Returns:
+            str: The page.
+        """
+        return str(_report.join_html(self.report))
+
+
+#: The columns of a join's table, in order (``idtrack.join.TABLE_COLUMNS``): its side and position, the symbol the list
+#: wrote, :py:data:`STANDARD_COLUMNS`, then :py:data:`JOIN_COLUMNS`.
+JOIN_TABLE_COLUMNS: tuple[str, ...] = tuple(_join.TABLE_COLUMNS)
+#: The columns a join adds after the standard columns: column to content (``idtrack.join.JOIN_COLUMNS``).
+JOIN_COLUMNS: dict[str, str] = dict(_join.JOIN_COLUMNS)
+#: The columns of each row of a join's ``top`` (``idtrack.join.TOP_COLUMNS``).
+JOIN_TOP_COLUMNS: tuple[str, ...] = tuple(_join.TOP_COLUMNS)
+#: The columns of a join's table that hold numbers, with their dtype (``idtrack.join.NUMBER_COLUMNS``).
+JOIN_NUMBER_COLUMNS: dict[str, str] = dict(_join.NUMBER_COLUMNS)
+#: The most features of each class a join's ``top`` lists (``idtrack.join.TOP``).
+JOIN_TOP: int = _join.TOP
+
 
 #: The value of ``from_release`` that asks IDTrack to date the list and read it at the range found (``"infer"``).
 INFER = "infer"
@@ -818,7 +929,9 @@ INFER = "infer"
 DATABLE_YEARS: int = _dating.DATABLE_YEARS
 
 
-def from_release_argument(value: int | str | None) -> int | _releases.ReleaseRange | str | None:
+def from_release_argument(
+    value: int | str | None, argument: str = "from_release"
+) -> int | _releases.ReleaseRange | str | None:
     """Return a ``from_release`` as IDTrack takes it: a release, a range of releases (``74-75``) or ``infer``.
 
     A whole number is a release; ``infer`` is passed on as it is; any other text is read by IDTrack's own reader of a
@@ -828,12 +941,13 @@ def from_release_argument(value: int | str | None) -> int | _releases.ReleaseRan
 
     Args:
         value: The argument as the request gave it (``None``: not given, the default reading).
+        argument: The name the request gave it (a join reads two lists: ``from_release_a``, ``from_release_b``).
 
     Returns:
-        int | ReleaseRange | str | None: The argument for ``API.convert`` and ``API.convert_many``.
+        int | ReleaseRange | str | None: The argument for ``API.convert``, ``API.convert_many`` and ``API.join``.
 
     Raises:
-        InputRefusedError: For a text that is no release and no range (``argument`` ``from_release``).
+        InputRefusedError: For a text that is no release and no range (its ``argument`` the name given).
     """
     if value is None or isinstance(value, int) or value == INFER:
         return value
@@ -843,7 +957,7 @@ def from_release_argument(value: int | str | None) -> int | _releases.ReleaseRan
         problem = input_problem(error)
         if problem is None:  # every InputError is in _INPUT_CODES (its root is)
             raise
-        problem.argument = "from_release"
+        problem.argument = argument
         raise problem from None
 
 
@@ -984,10 +1098,16 @@ __all__ = [
     "EVIDENCE_KINDS",
     "FORMAT_VERSION",
     "INFER",
+    "JOIN_COLUMNS",
     "JOIN_METHODS",
+    "JOIN_NUMBER_COLUMNS",
+    "JOIN_TABLE_COLUMNS",
+    "JOIN_TOP",
+    "JOIN_TOP_COLUMNS",
     "LIST_KINDS",
     "MATCH_PREFIXES",
     "MATCH_STEPS",
+    "METHOD_OUTCOMES",
     "NOTE_CODES",
     "NOTE_TONES",
     "NUMBERED_SUFFIX",
@@ -1016,6 +1136,7 @@ __all__ = [
     "GraphLoadError",
     "Identity",
     "InputRefusedError",
+    "Joined",
     "SearchBudgetError",
     "batch_groups",
     "from_release_argument",

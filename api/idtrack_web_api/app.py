@@ -40,6 +40,9 @@ import idtrack_web_api
 from idtrack_web_api import contract, docs, history, lineages, schemas, service, showcase, writing
 from idtrack_web_api.adapter import (
     FORMAT_VERSION,
+    InputRefusedError,
+    Joined,
+    from_release_argument,
     idtrack_commit,
     idtrack_version,
     organism_aliases,
@@ -1597,25 +1600,27 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         )
         return answered(data, graph)
 
-    def checked_identifiers(identifiers: list[str]) -> list[str]:
-        """Refuse a list of identifiers over the batch's bound, or holding one the API cannot pass on."""
+    def checked_identifiers(identifiers: list[str], name: str = "identifiers") -> list[str]:
+        """Refuse a list of identifiers over the batch's bound, or holding one the API cannot pass on.
+
+        *name* is the list's key in the body (a join holds two lists, ``a`` and ``b``, each bounded as a batch).
+        """
         if len(identifiers) > settings.batch_max:
             msg = "too_many_identifiers"
+            which, per = ("The list", "request") if name == "identifiers" else (f"The list `{name}`", "list")
             raise ApiError(
                 msg,
-                f"The list has {len(identifiers)} identifiers; this server takes at most {settings.batch_max} per "
-                "request.",
-                argument="identifiers",
+                f"{which} has {len(identifiers)} identifiers; this server takes at most {settings.batch_max} per "
+                f"{per}.",
+                argument=name,
                 details=[
-                    bound_detail(
-                        ["body", "identifiers"], "batch_max", settings.batch_max, len(identifiers), "identifiers"
-                    )
+                    bound_detail(["body", name], "batch_max", settings.batch_max, len(identifiers), "identifiers")
                 ],
             )
         problems = [
-            {"location": ["body", "identifiers", i], "message": problem}
+            {"location": ["body", name, i], "message": problem}
             for i, text in enumerate(identifiers)
-            if (problem := service.check_text(text, "identifiers", settings, ["identifiers", i])) is not None
+            if (problem := service.check_text(text, name, settings, [name, i])) is not None
         ]
         if problems:
             count = len(problems)
@@ -1625,7 +1630,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                 msg,
                 f"{count} {'identifier' if count == 1 else 'identifiers'} cannot be passed on, so the request is "
                 f"refused (remove or correct them and send it again): {'; '.join(shown)}.",
-                argument="identifiers",
+                argument=name,
                 details=problems[:DETAILS_MAX],
             )
         return identifiers
@@ -1671,6 +1676,132 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
 
         body_bytes = await on_search_thread(request, work, written(advice_of(identifiers=len(identifiers))))
         return answered(body_bytes, graph)
+
+    @app.post(
+        f"{API_PREFIX}/organisms/{{organism}}/join",
+        response_model=None,
+        responses=responses(
+            "join",
+            {
+                "model": schemas.JoinResponse,
+                "content": {
+                    "text/tab-separated-values": contract.join_tsv_content(),
+                    "text/html": contract.join_html_content(),
+                },
+                "description": (
+                    "JSON (`format=json`): IDTrack's report of the join; or its table (`format=tsv`) or its page "
+                    "(`format=html`), as files."
+                ),
+                "headers": {
+                    "Content-Disposition": {
+                        "description": (
+                            'With `format=tsv` or `format=html`: `attachment; filename="idtrack_<organism>_<to_release>'
+                            "_<the first 12 characters of the graph's digest>_join.<tsv or html>\"`."
+                        ),
+                        "schema": {"type": "string"},
+                    }
+                },
+            },
+        ),
+        tags=["conversion"],
+        summary="Join two lists through identifier history, beside every exact join, with IDTrack's report",
+        operation_id="join",
+        description=(
+            f"Join two lists of identifiers (IDTrack's `API.join`). {schemas.JOIN_RULE} The answer is IDTrack's "
+            "report: one row per feature of either list, the summary per list by class, route and way of joining, the "
+            "most counted features of each class, the provenance and the sentence for a Methods section; `format=tsv` "
+            "gives its table and `format=html` its page, as IDTrack writes them. Each list is bounded as a batch "
+            "(`batch_max`); the join is one search of both lists, charged to the client's search time as it took."
+        ),
+        dependencies=[Depends(only("format"))],
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {"application/json": {"schema": {"$ref": "#/components/schemas/JoinRequest"}}},
+            }
+        },
+    )
+    async def join(
+        request: Request,
+        graph: Annotated[LoadedGraph, Depends(graph_of)],
+        answer_format: Annotated[
+            Literal["json", "tsv", "html"],
+            Query(
+                alias="format",
+                description=(
+                    "`json` (default): IDTrack's `JoinReport.to_dict()`; `tsv`: its table with its provenance "
+                    "(`JoinReport.to_tsv`); `html`: its page (`JoinReport.to_html`)."
+                ),
+            ),
+        ] = "json",
+    ) -> Response:
+        body: schemas.JoinRequest = read_json_body(
+            await request.body(),
+            request.headers.get("content-type", ""),
+            schemas.JoinRequest,
+            request.headers.get("content-encoding"),
+        )
+        lists = (checked_identifiers(body.a, "a"), checked_identifiers(body.b, "b"))
+        service.check_database_text(body.to_database, "to_database")
+        try:
+            from_releases = (
+                from_release_argument(body.from_release_a, "from_release_a"),
+                from_release_argument(body.from_release_b, "from_release_b"),
+            )
+        except InputRefusedError as problem:
+            raise service.answered(problem, where="body") from None
+        arguments = body.model_dump(exclude={"a", "b", "counts_a", "counts_b"})
+        releases = {"from_release_a": body.from_release_a, "from_release_b": body.from_release_b}
+        command = f"idtrack-web {idtrack_web_api.__version__} POST {request.url.path}, request {_request_id(request)}"
+        advice = advice_of(identifiers=len(lists[0]) + len(lists[1]))
+
+        def work(_deadline: float) -> Joined:
+            try:
+                return graph.graph.join(
+                    lists,
+                    (body.counts_a, body.counts_b),
+                    from_releases,
+                    to_release=body.to_release,
+                    to_database=body.to_database,
+                    command=command,
+                )
+            except InputRefusedError as problem:
+                raise service.answered(problem, {**releases, "to_release": body.to_release}, "body") from None
+
+        if answer_format == "json":
+            data = await on_search_thread(
+                request,
+                work,
+                lambda joined: written(advice)(
+                    {"organism": graph.organism, "arguments": arguments, "join": joined.body()}
+                ),
+            )
+            return answered(data, graph)
+
+        def file(joined: Joined) -> bytes:
+            if answer_format == "html":
+                text = joined.html().encode("utf-8")
+                if len(text) > settings.response_max_bytes:
+                    raise too_large(writing.TooLargeError(len(text), settings.response_max_bytes), advice)
+                return text
+            out = writing.TextOut(settings.response_max_bytes)
+            try:
+                joined.tsv(out)
+            except writing.TooLargeError as error:
+                raise too_large(error, advice) from None
+            return out.bytes()
+
+        text = await on_search_thread(request, work, file)
+        identity = graph.graph.identity()
+        target = identity.snapshot_release if body.to_release is None else body.to_release
+        name = f"idtrack_{graph.organism}_{target}_{(identity.content_digest or 'none')[:12]}_join.{answer_format}"
+        media = "text/html" if answer_format == "html" else "text/tab-separated-values"
+        return answered(
+            text,
+            graph,
+            media_type=f"{media}; charset=utf-8",
+            **{"Content-Disposition": f'attachment; filename="{name}"'},
+        )
 
     @app.get(
         f"{API_PREFIX}/organisms/{{organism}}/genes-named",

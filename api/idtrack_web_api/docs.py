@@ -24,7 +24,7 @@ from idtrack_web_api.adapter import COPY_SUFFIX_WORDS, NOTE_CODES
 from idtrack_web_api.cautions import LIMITATIONS
 from idtrack_web_api.contract import ENDPOINT_ERRORS, _examples, index
 from idtrack_web_api.errors import CODES, RETRYABLE, retry_words
-from idtrack_web_api.schemas import DATING_RULE, FROM_RELEASE_RULE, RELEASE_SERIES
+from idtrack_web_api.schemas import DATING_RULE, FROM_RELEASE_RULE, JOIN_RULE, RELEASE_SERIES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -147,6 +147,12 @@ def llms_txt(base: str, document: dict[str, Any], held: list[dict[str, Any]] | N
             "is `converted` or `tie`; review every answer whose `notes` hold one of `tone` `warning` (each says, in "
             "IDTrack's words, what to weigh; `notes` of the vocabulary names the limitations each code falls under), "
             "and keep the `Idtrack-Graph-Digest` header with the results."
+        ),
+        "",
+        (
+            f"Two lists to join (the features of two count matrices): `POST {base}/api/v1/organisms/{organism}/join` "
+            'with `{"a": [...], "b": [...]}`: IDTrack reads each at its own release and joins two features where '
+            "their answers share a gene, beside every exact join, with a class per feature and a Methods sentence."
         ),
         "",
         "## Docs",
@@ -305,6 +311,7 @@ _RULES = """## How to use it from a program
 - Branch on `error.code`, which is stable; `message` is for people. `argument` names the parameter at fault, `allowed` lists the accepted values (releases, databases, organisms, parameters, methods), `details` each problem of a request of the wrong shape. A batch item with `status: "error"` carries `error.code` too.
 - For many identifiers send `POST .../convert/batch` in pieces of at most `batch_max` (`GET /api/v1/limits`) rather than one request each. One item's failure is that item's `error`; an identifier the API refuses at its boundary (over `identifier_max_length` characters, control characters inside it) refuses the whole batch (`400 invalid_identifier`, every such index in `details`): remove or correct it and send the batch again. White space at the ends of an identifier (a space, a tab, a line break) is no part of it: it is read without, and `query_id` keeps it as sent. `format=tsv` answers IDTrack's table of the batch (`ConversionTable.to_tsv`): one row per identifier, its columns listed in the OpenAPI document (`x-columns` and the description of the `200` answer's `text/tab-separated-values`); with `provenance=true` IDTrack's provenance comes first, as `#` lines.
 - For a list from a paper or an old table whose release is not known, ask `POST .../dating` with the list first, or convert it with `from_release` `infer`. {DATING_RULE} For one identifier in every database at a release, `GET .../convert/each-database`.
+- To join two lists (the features of two count matrices, a paper's table and a dataset), send both to `POST .../join` (`{"a": [...], "b": [...]}`, each at most `batch_max`, with `counts_a` and `counts_b` where the lists have counts) rather than converting each and matching the answers yourself. {JOIN_RULE} `format=tsv` and `format=html` answer IDTrack's table and page of the join, as files.
 - **A year names candidates, not the release a list was written at.** The releases Ensembl published in a year are those of `GET /api/v1/releases` with that `year`, and a list made then may use an earlier one: ask `POST .../dating` and send its range as `from_release`. A year sent as a release is refused (`unknown_release`), its message and `details` naming that year's releases from the same table.
 - Retry exactly the codes whose `retryable` is `true` in the vocabulary's `errors` (`request_timeout` 408, `rate_limited` 429, `internal_error` 500, `server_busy` and `request_budget_exceeded` 503), as each one's `retry` says: wait the `Retry-After` header's seconds (also `retry_after` of the error) where it is sent (`retry_after` of the vocabulary's entry is `true`), then send again, waiting longer each time it repeats; a `request_budget_exceeded` refused again is sent in smaller pieces (its `progress` says how far it went). Every other code answers the same request the same way until it is changed. A searching request refused for what it holds (a `4xx` other than `408`, `422` and `429`) is charged as a read, not as a search. A client's allowances (when `allowances_enforced` of `GET /api/v1/limits` is `true`) count its searching requests (`rate_per_minute`, `rate_burst`), its other requests (`read_share` times as many), the seconds its searches took (`rate_search_seconds` per minute) and its searches in progress at once (`rate_concurrent_searches`): a `429` names the one used up in `allowance`, and every answer gives the client's standing in `RateLimit-Policy` and `RateLimit`.
 - Ask `explain=true` only when you read the path; it makes answers much larger.
@@ -408,6 +415,7 @@ def _rules(base: str, held: list[dict[str, Any]]) -> str:
     return (
         _RULES.replace("{BASE}", base or "https://<this server>")
         .replace("{DATING_RULE}", DATING_RULE)
+        .replace("{JOIN_RULE}", JOIN_RULE)
         .replace("{ORGANISM}", organism)
         .replace("{IDENTIFIERS}", json.dumps([example["identifier"], "NOT_A_GENE"]))
         .replace("{ARGUMENTS}", arguments)
@@ -440,7 +448,10 @@ _SHOWN = (
     ("convert_each_database", "One identifier in every database"),
     ("genes_named", "The genes a name names"),
     ("names_of", "The names of a gene"),
+    ("join", "Two lists joined"),
 )
+#: The operations whose recorded answers the text shows whole (the first of :py:data:`_SHOWN`).
+_WHOLE = frozenset({"convert", "convert_batch"})
 #: The most items of each list of a recorded answer the text shows (the document holds the answer as recorded).
 _SHOWN_ITEMS = 2
 
@@ -480,8 +491,8 @@ def _example_section(document: dict[str, Any]) -> list[str]:
         "",
         (
             "Real answers of this API over the graphs of Ensembl 115, as the OpenAPI document holds them (its "
-            f"`x-recorded` says how they were recorded); here each list of the last four is cut to its first "
-            f"{_SHOWN_ITEMS} items."
+            f"`x-recorded` says how they were recorded); here each list of the last {len(_SHOWN) - len(_WHOLE)} is cut to "
+            f"its first {_SHOWN_ITEMS} items."
         ),
     ]
     for op, title in _SHOWN:
@@ -499,7 +510,7 @@ def _example_section(document: dict[str, Any]) -> list[str]:
             lines += ["Content-Type: application/json", "", json.dumps(sample["body"])]
         answer = sample["responses"]["application/json"]
         whole = json.loads(json.dumps(answer))  # a copy: the document's example is not changed
-        shown = _marked(whole if op in {"convert", "convert_batch"} else _shortened(whole), sample.get("recorded", ""))
+        shown = _marked(whole if op in _WHOLE else _shortened(whole), sample.get("recorded", ""))
         lines += ["```", "", "Answer (`200`):", "", "```json", json.dumps(shown, ensure_ascii=False), "```"]
     return lines
 
