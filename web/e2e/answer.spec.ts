@@ -1,7 +1,7 @@
-// The answer's rules checked on the page: the evidence counts what the answer's path holds, another gene that may be
-// the one meant is said first among the cautions with its way on, a tie of candidates of different entry genes is said to be
-// equal in the lineage only, an identifier not found is told what its form is and where another graph holds it (on the
-// real graphs, by the cases idtrack's documentation names); and on any graph, the layout rules of the answer: the card
+// The answer's rules checked on the page: every warning of IDTrack's answer stands on the verdict once, by its title
+// in IDTrack's words with its way on, a tie of genes is said as IDTrack says it, what decided is the Decision tab's one
+// claim, an identifier not found is told what its form is and where another graph holds it (on the real graphs, by
+// the cases IDTrack's documentation names); and on any graph, the layout rules of the answer: the card
 // of a candidate on a phone sets each value beside its column's name, the places' drawing sets no text on a bar, and
 // the answer comes before its actions on a phone.
 import { expect, test, type Page } from "@playwright/test";
@@ -20,116 +20,120 @@ async function open(page: Page, query: string): Promise<void> {
   await waitForResult(page);
 }
 
-interface Caution {
+interface Note {
   code: string;
   tone: string;
-  line: string;
-  alert: boolean;
+  text: string;
+  genes: string[];
 }
 
-/** The cautions of the api's answer to the page's query (`id`, `from`, `to`, `db` as the page's address names them),
- *  each line as the page writes it (an identifier in backticks is set as code, without them; an alert's line follows
- *  "Another gene may be the one meant:" from its lower-case first letter). */
-async function cautionsOf(page: Page, query: string): Promise<Caution[]> {
+interface Warning {
+  code: string;
+  texts: string[];
+}
+
+/** The warnings of the api's answer to the page's query (`id`, `from`, `to`, `db` as the page's address names them),
+ *  one for each code in IDTrack's order, with the text of each of its notes as the page writes it (an identifier in
+ *  backticks is set as code, without them); a note that explains a status without an answer heads the verdict, not
+ *  its warnings. */
+async function warningsOf(page: Page, query: string): Promise<Warning[]> {
   const asked = new URLSearchParams(query);
   const parameters = new URLSearchParams({ identifier: asked.get("id") ?? "", explain: "true" });
   for (const [from, to] of [
     ["from", "from_release"],
     ["to", "to_release"],
-    ["db", "final_database"],
+    ["db", "to_database"],
+    ["inference", "inference"],
   ] as const) {
     const value = asked.get(from);
     if (value !== null) parameters.set(to, value);
   }
   const response = await page.request.get(`/api/v1/organisms/${data.organism}/convert?${parameters.toString()}`);
-  const answer = (await response.json()) as { cautions: Caution[] };
-  return answer.cautions
-    .filter((c) => c.tone === "caution")
-    .map((c) => {
-      const line = c.line.replace(/`/g, "");
-      return { ...c, line: c.alert ? line.charAt(0).toLowerCase() + line.slice(1) : line };
-    });
+  const answer = (await response.json()) as { notes: Note[]; candidates: { best: boolean }[] };
+  const vocabulary = (await (await page.request.get("/api/v1/vocabulary")).json()) as {
+    notes: { code: string; explains_status: boolean }[];
+  };
+  const explains = new Set(vocabulary.notes.filter((n) => n.explains_status).map((n) => n.code));
+  const answered = answer.candidates.some((c) => c.best);
+  const heading = answered ? undefined : answer.notes.find((n) => explains.has(n.code))?.code;
+  const warnings: Warning[] = [];
+  for (const note of answer.notes) {
+    if (note.tone !== "warning" || note.code === heading) continue;
+    const known = warnings.find((w) => w.code === note.code);
+    const text = note.text.replace(/`/g, "");
+    if (known) known.texts.push(text);
+    else warnings.push({ code: note.code, texts: [text] });
+  }
+  return warnings;
 }
 
-/** The verdict writes every caution of the api's answer once, each its own line in the api's words. */
-async function expectCautionLines(page: Page, query: string): Promise<Caution[]> {
-  const cautions = await cautionsOf(page, query);
-  const lines = page.getByRole("list", { name: "Cautions to weigh" }).locator(".answer__caution");
-  await expect(lines).toHaveCount(cautions.length);
-  for (const caution of cautions) await expect(lines.filter({ hasText: caution.line })).toHaveCount(1);
-  return cautions;
+/** The verdict writes every warning of the api's answer once, each its own line: IDTrack's sentence where the code has
+ *  one note, its notes counted where it has several (each written out on the Evidence tab). */
+async function expectWarningLines(page: Page, query: string): Promise<Warning[]> {
+  const warnings = await warningsOf(page, query);
+  const lines = page.getByRole("list", { name: "Warnings to weigh" }).locator(".answer__caution");
+  await expect(lines).toHaveCount(warnings.length);
+  for (const warning of warnings) {
+    const [only] = warning.texts;
+    if (warning.texts.length === 1 && only !== undefined) await expect(lines.filter({ hasText: only })).toHaveCount(1);
+    else await expect(lines.filter({ hasText: "written out on the Evidence tab" })).not.toHaveCount(0);
+  }
+  return warnings;
 }
 
-test("a bridge across assemblies is counted once per bridge the best answer's paths take", async ({ page }) => {
-  test.skip(!pig, "the pig graph's bridges");
-  // Each caution is its one line in the api's words; the bridge across assemblies is one caution, once.
+test("each warning of an answer across assemblies stands once on the verdict, in IDTrack's words", async ({ page }) => {
+  test.skip(!pig, "the pig graph's answers across assemblies");
   for (const query of ["id=ENSSSCP00000069370.1&to=56", "id=XM_001925116&to=56"]) {
     await open(page, query);
-    const cautions = await expectCautionLines(page, query);
-    expect(cautions.filter((c) => c.code === "places_unknown")).toHaveLength(1);
-    await expect(page.locator(".answer__cautions")).toContainText(/a bridge across .* which Ensembl does not map/i);
-    // Ensembl's own steps across assemblies whose mapping the graph's record holds are no caution: only the bridge.
-    await expect(page.locator(".answer__cautions")).not.toContainText(/steps across assemblies/i);
+    const warnings = await expectWarningLines(page, query);
+    // One line for each code, however many notes it has.
+    expect(new Set(warnings.map((w) => w.code)).size).toBe(warnings.length);
   }
 });
 
-test("a branch that outranks the id's own continuation is said beside the status", async ({ page }) => {
-  test.skip(!pig, "the pig graph's branch (IDTrack's documented example)");
+test("the warnings of an answer lead its Evidence tab, each with the limitation it falls under", async ({ page }) => {
+  test.skip(!pig, "the pig graph's IDTrack's documented example");
   const query = "id=ENSSSCG00000014532&from=56&to=98";
   await open(page, query);
-  const said = await expectCautionLines(page, query);
-  const cautions = page.getByRole("list", { name: "Cautions to weigh" });
-  const alert = cautions.locator(".answer__caution--alert");
-  // The alert's line leads, and says where the answer leaves the id and how its own continuation ranks.
-  await expect(alert).toContainText(/^Another gene may be the one meant: the answer leaves ENSSSCG00000014532 at /);
-  await expect(alert).toContainText(/its own continuation ranks/);
-  expect(said.filter((c) => c.alert)).toHaveLength(1);
-  // The line is its sentence and its way on (no card on it); the limitation it falls under is on the Evidence tab.
-  await expect(alert.getByRole("button")).toHaveCount(0);
+  const warnings = await expectWarningLines(page, query);
+  // Each line is its title and IDTrack's sentence (no card on it); what it rests on is on the Evidence tab.
+  await expect(page.getByRole("list", { name: "Warnings to weigh" }).getByRole("button")).toHaveCount(0);
   await page.getByRole("tab", { name: /^Evidence/ }).click();
-  await expect(
-    page
-      .getByRole("list", { name: "Evidence to weigh" })
-      .getByRole("link", { name: /A branch can outrank the gene's own continuation/ }),
-  ).toBeVisible();
+  const items = page.getByRole("list", { name: "Evidence to weigh" }).locator(".evidence-list__item--warning");
+  await expect(items).toHaveCount(warnings.length);
+  for (const [i, warning] of warnings.entries())
+    await expect(items.nth(i).locator(".evidence__card-code")).toHaveText(
+      `Read from the API's answer: notes[].code = ${warning.code}`,
+    );
   await expectAccessible(page);
 });
 
-test("another gene that may be the one meant is said beside the status, with the conversion that answers it", async ({
+test("a name another source gives another gene, and a retired id answered by its content, say so on the verdict", async ({
   page,
 }) => {
   test.skip(!human, "the human graph's documented cases");
   const query = "id=HLA-DRB3&from=70&to=70&db=HGNC%20Symbol";
   await open(page, query);
-  await expectCautionLines(page, query);
-  const alerts = page.getByRole("list", { name: "Cautions to weigh" }).locator(".answer__caution--alert");
-  await expect(alerts).toContainText("Another gene may be the one meant");
-  await expect(alerts).toContainText("UniProtKB Gene Name");
-  const ask = alerts.getByRole("link", { name: /Ask with HGNC Symbol as the source database/ });
-  await expect(ask).toHaveAttribute("href", /from_db=HGNC\+Symbol|from_db=HGNC%20Symbol/);
+  const warnings = await expectWarningLines(page, query);
+  expect(warnings.map((w) => w.code)).toContain("name_elsewhere");
   await expectAccessible(page);
-  // The retired MIR21 id: answered by its host gene through a bridge; the runner-up holds its accessions today.
+  // The retired MIR21 id: answered by the content of its transcripts; the Decision tab says what decided.
   await open(page, "id=ENSG00000199004&from=84");
-  await expectCautionLines(page, "id=ENSG00000199004&from=84");
-  await expect(page.getByRole("list", { name: "Cautions to weigh" }).locator(".answer__caution--alert")).toContainText(
-    /another gene, ENSG\d+\.\d+ \(rank 2\), is reached by a bridge/,
-  );
-  await page.getByRole("link", { name: /Ask MI0000077 at release 115/ }).click();
-  await waitForResult(page);
-  await expect(page.locator(".answer__target").first()).toContainText("ENSG00000284190");
+  await expectWarningLines(page, "id=ENSG00000199004&from=84");
+  await page.getByRole("tab", { name: /^Decision/ }).click();
+  await expect(page.locator(".decision__sentence")).toHaveText(/^Decided by .+: ENSG\d+\.\d+\./);
 });
 
-test("a tie of candidates of different entry genes is equal in the lineage only, its scores beside it", async ({
+test("a tie of genes of different entry genes is said as a tie of its genes, a note for each gene", async ({
   page,
 }) => {
   test.skip(!human, "the human graph's MAT1");
   await open(page, "id=MAT1&from=60");
   // What a tie of genes means for a list stands with the status; the decision is the Decision tab's.
   await expect(page.locator(".answer__guidance")).toContainText("For a list or a count matrix");
+  await expect(page.getByRole("list", { name: "Warnings to weigh" })).toContainText("one note for each of 2 genes");
   await page.getByRole("tab", { name: /^Decision/ }).click();
-  const text = page.locator(".decision-none");
-  await expect(text).toContainText("descend from 2 different entry genes");
-  await expect(text).not.toContainText("equal in every criterion");
+  await expect(page.locator(".decision__sentence")).toHaveText(/^A .+ of 2 genes: /);
 });
 
 test("an identifier not found is told what its form is, and where another graph holds it", async ({ page }) => {
@@ -238,67 +242,65 @@ test.describe("the path view's drawing", () => {
 });
 
 test.describe("the answer's panels say each fact once", () => {
-  test("Decision: the deciding criterion and its two values are the one claim; the comparison is one flat fold", async ({
+  test("Decision: what decided and how the evidence agreed are the one claim; the statements are one flat fold", async ({
     page,
   }) => {
     test.skip(!human, "the human graph's split of ENSG00000239975");
     await open(page, "id=ENSG00000239975&from=115&to=48&tab=decision");
     const panel = page.locator(".decision");
-    // No table on the surface: the sentence says the criterion and the two values it compared, the whole value read out.
+    // No table on the surface: the sentence says what decided and the genes it gives.
     await expect(panel.locator("tr.compare__row")).toHaveCount(0);
-    await expect(page.locator(".decision__sentence")).toContainText("decided by score");
-    await expect(page.locator(".decision__sentence")).toContainText("0.702957…");
-    await expect(page.locator(".decision__sentence .visually-hidden").first()).toContainText("0.7029578942");
-    // One fold opens every criterion in IDTrack's order, flat, with what the comparison is: nothing opens again in it.
-    await page.getByRole("button", { name: /^Criterion by criterion/ }).click();
-    await expect(panel.locator("tr.compare__row")).toHaveCount(9);
-    await expect(panel.locator("tr.compare__row--equal")).toHaveCount(6);
-    await expect(panel.locator("tr.compare__row--decides")).toContainText("score");
-    await expect(panel.locator("tr.compare__row--equal th").first()).toContainText("own version");
-    await expect(page.locator(".decision__meanings")).toContainText("The runner-up is the first candidate");
+    await expect(page.locator(".decision__sentence")).toHaveText(/^A .+ of \d+ genes: /);
+    // One fold opens every kind of statement in IDTrack's order, flat: nothing opens again in it.
+    await page.getByRole("button", { name: /^Statement by statement/ }).click();
+    const vocabulary = (await (await page.request.get("/api/v1/vocabulary")).json()) as {
+      statements: { code: string; title: string }[];
+    };
+    const kinds = [...new Set([...vocabulary.statements.map((s) => s.code), "shared_identifier"])];
+    await expect(panel.locator("tr.compare__row")).toHaveCount(kinds.length);
+    await expect(panel.locator("tr.compare__row--decided")).toHaveCount(1);
+    await expect(page.locator(".decision__meanings")).toContainText("Each kind of statement IDTrack reads");
     await expect(
       panel.locator(".decision__compare-fold .expandable__frame .expandable, .decision__compare-fold details"),
     ).toHaveCount(0);
     // Every candidate is one row a press away, the rows flat: nothing in what that press opened opens again (a row's
     // button acts: it draws its candidate strong on the path).
-    await page.getByRole("button", { name: /^Every candidate, ranked/ }).click();
-    const rows = page.getByRole("region", { name: "Candidates, ranked" }).locator("tbody tr");
+    await page.getByRole("button", { name: /^Every candidate/ }).click();
+    const rows = page.getByRole("region", { name: "Every candidate" }).locator("tbody tr");
     await expect(rows.first()).toBeVisible();
     expect(await rows.count()).toBeGreaterThan(1);
     await expect(
       page
-        .getByRole("region", { name: "Candidates, ranked" })
+        .getByRole("region", { name: "Every candidate" })
         .locator("tbody")
         .locator("details, [aria-expanded], [aria-haspopup], [role='tab']"),
     ).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /ranking record/ })).toHaveCount(0);
     await expectAccessible(page);
   });
 
-  test("Evidence: each caution once in the API's words, the claim the verdict states not repeated, codes for programs", async ({
+  test("Evidence: each warning once in IDTrack's words, its facts a press away, codes for programs", async ({
     page,
   }) => {
-    test.skip(!human, "the human graph's merge of ENSG00000258574");
-    await open(page, "id=ENSG00000258574&from=64&to=48&tab=evidence");
+    test.skip(!human, "the human graph's ENSG00000258574 back in time");
+    const query = "id=ENSG00000258574&from=64&to=48";
+    await open(page, `${query}&tab=evidence`);
+    const warnings = await warningsOf(page, query);
     const list = page.getByRole("list", { name: "Evidence to weigh" });
-    const claim = "IDTrack's inference, not Ensembl's record";
-    // The verdict states the bridge's claim on its line, in view; the Evidence tab opens with what it adds.
-    await expect(page.locator(".answer__cautions")).toContainText(claim);
-    await expect(list.locator(".evidence-list__item--caution")).toContainText("BLID");
-    await expect(list.locator(".evidence-list__item--caution")).not.toContainText(claim);
-    await expect(list.locator(".evidence__card-limitation")).toHaveText(/^Known limitation: /);
-    // The code it is read from closes each caution's card, written flat (nothing opens inside the tab's one level):
-    // every caution once, by the field and the value the API's answer carries.
-    const cautions = list.locator(".evidence-list__item--caution");
-    const codes = cautions.locator(".evidence__card-code");
-    await expect(codes).toHaveCount(await cautions.count());
-    await expect(codes.first()).toHaveText(/^Read from the API's answer: cautions\[\]\.code = [a-z_]+$/);
-    await expect(cautions.locator("button, details, summary")).toHaveCount(0);
-    // A note opens on a press, its card flat inside.
-    const note = list.locator(".evidence-list__note > .expandable__summary");
-    await expect(note).toHaveAttribute("aria-expanded", "false");
-    await note.click();
-    await expect(list.locator(".evidence-list__item--note")).toContainText("0.550042, at releases 54");
+    // Each warning is written out once, with every sentence of IDTrack's of its code.
+    const items = list.locator(".evidence-list__item--warning");
+    await expect(items).toHaveCount(warnings.length);
+    for (const [i, warning] of warnings.entries())
+      for (const text of warning.texts) await expect(items.nth(i)).toContainText(text);
+    // The code it is read from closes each warning's card, written flat (nothing opens inside the tab's one level).
+    const codes = items.locator(".evidence__card-code");
+    await expect(codes).toHaveCount(await items.count());
+    await expect(codes.first()).toHaveText(/^Read from the API's answer: notes\[\]\.code = [a-z_]+$/);
+    await expect(items.locator("button, details, summary")).toHaveCount(0);
+    // A fact opens on a press, its card flat inside.
+    const fact = list.locator(".evidence-list__fact > .expandable__summary").first();
+    await expect(fact).toHaveAttribute("aria-expanded", "false");
+    await fact.click();
+    await expect(list.locator(".evidence-list__item--fact .evidence__card-code").first()).toBeVisible();
     await expectAccessible(page);
   });
 
@@ -310,9 +312,10 @@ test.describe("the answer's panels say each fact once", () => {
     const tops = await labels.evaluateAll((dts) => dts.map((dt) => Math.round(dt.getBoundingClientRect().top)));
     // One row of four (two columns on a phone).
     expect(new Set(tops).size).toBe(isPhone(info) ? 2 : 1);
-    // The Walked stage says its kinds of step and the bridges considered, each a line: nothing in it opens.
+    // The Walked stage says its kinds of step and the links through a shared identifier considered, each a line:
+    // nothing in it opens.
     const walked = page.locator(".anatomy__stage", { hasText: "Walked" });
-    await expect(walked).toContainText("bridges considered");
+    await expect(walked).toContainText("links through a shared identifier considered");
     await expect(walked.locator("button, [aria-expanded]")).toHaveCount(0);
     await expectAccessible(page);
   });
@@ -540,9 +543,9 @@ test.describe("the answer on the paper", () => {
     const tab = page.getByRole("tab", { name: /^Evidence/ });
     test.skip((await tab.count()) === 0, "this answer holds no evidence");
     const shown = (await tab.innerText()).replace(/\s+/g, " ").trim();
-    // Never a bare number: its words name cautions or notes beside every number, or (on a phone) no count is shown.
+    // Never a bare number: its words name warnings or facts beside every number, or (on a phone) no count is shown.
     if (isPhone(info)) expect(shown).toBe("Evidence");
-    else expect(shown).toMatch(/^Evidence \d+ (cautions?|notes?)( · \d+ notes?)?$/);
+    else expect(shown).toMatch(/^Evidence \d+ (warnings?|facts?)( · \d+ facts?)?$/);
   });
 
   test("the verdict has no card: no background, no frame, no shadow but its boxed buttons; its id plain; axe clean", async ({
@@ -737,9 +740,9 @@ test.describe("the answer on the paper", () => {
     const params = new URLSearchParams({ identifier: q.identifier, explain: "true" });
     if (q.from_release !== null) params.set("from_release", String(q.from_release));
     if (q.to_release !== null) params.set("to_release", String(q.to_release));
-    if (q.final_database !== null) params.set("final_database", q.final_database);
+    if (q.to_database !== null) params.set("to_database", q.to_database);
     const answer = (await (await page.request.get(`/api/v1/organisms/${data.organism}/convert?${params}`)).json()) as {
-      from_release: number;
+      read_at: { first: number; last: number };
       to_release: number;
       path: { steps: Step[] } | null;
       candidates: { best: boolean; path: number[]; final_path: number[] }[];
@@ -751,7 +754,7 @@ test.describe("the answer on the paper", () => {
     expect(steps.length, "the case holds a split or a merge").toBeGreaterThan(0);
     // The other ids, from the graph's lineages (not the page's own way of asking): a split's are the ids the earlier
     // id passed to at the step's old release, a merge's those that passed to the later id at its new release.
-    const back = answer.to_release < answer.from_release;
+    const back = answer.to_release < answer.read_at.first;
     const stable = (id: string) => id.replace(/\.\d+$/, "");
     const expected: { release: number; ids: string[] }[] = [];
     for (const st of steps) {
@@ -828,7 +831,7 @@ test.describe("the answer on the paper", () => {
     await expect(page.locator(".answer__asked-words")).toHaveCount(0);
     await pressEdit(page);
     await expect(page.locator(".convert-form__settings-toggle")).toHaveCount(0);
-    await expect(page.getByRole("switch", { name: "Allow bridges" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: "Allow inference" })).toBeChecked();
     // A lane is named by its id alone; a knot's reading is its hint.
     test.skip(isPhone(info), "the phone's drawing is read by the keyboard alike");
     for (const text of await page.locator(".pd-label--lane").allTextContents())
