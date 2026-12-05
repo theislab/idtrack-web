@@ -326,12 +326,13 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
           </li>
           <li>
             Jede aufgerufene Seite wird mit ihrem Pfad und ihrem Namen gezählt, und sonst wird nichts von ihr gesendet,
-            gleich, was Google Analytics messen soll: nie ihre Abfrage, die enthält, was Sie umwandeln, kein Klick, kein
-            Formular und kein Scrollen; eine Adresse, die keine Seite der Website ist, wird als <Mono>/404</Mono>{" "}
-            gezählt. Google Analytics erfasst außerdem, wann und wie lange Sie aktiv waren, Ihren Gerätetyp, Browser,
-            Ihr Betriebssystem, Ihre Bildschirmgröße und Sprache, die Website, über die Sie kamen (nur ihre Adresse ohne
-            Pfad und Abfrage), und einen ungefähren Standort (Stadt und Land), abgeleitet aus Ihrer IP-Adresse, die
-            Google nur dafür nutzt und für Besucher aus der EU nicht speichert (<DocLink href={GA.ip}>Google</DocLink>).
+            gleich, was Google Analytics messen soll: nie ihre Abfrage, die enthält, was Sie umwandeln, nie die Kennung
+            in der Adresse der Seite eines Gens, kein Klick, kein Formular und kein Scrollen; eine Adresse, die keine
+            Seite der Website ist, wird als <Mono>/404</Mono> gezählt. Google Analytics erfasst außerdem, wann und wie
+            lange Sie aktiv waren, Ihren Gerätetyp, Browser, Ihr Betriebssystem, Ihre Bildschirmgröße und Sprache, die
+            Website, über die Sie kamen (nur ihre Adresse ohne Pfad und Abfrage), und einen ungefähren Standort (Stadt
+            und Land), abgeleitet aus Ihrer IP-Adresse, die Google nur dafür nutzt und für Besucher aus der EU nicht
+            speichert (<DocLink href={GA.ip}>Google</DocLink>).
           </li>
           <li>
             Google-Signale und die Nutzung für Werbung sind ausgeschaltet; die Website sendet keinen Namen, keine
@@ -374,12 +375,13 @@ function Statistics({ lang, section }: { lang: "en" | "de"; section: DocSection 
         </li>
         <li>
           Each page you view is counted by its path and its name, and nothing else of it is sent, whatever Google
-          Analytics is set to measure: never its query, which holds what you convert, nor a click, a form or a scroll;
-          an address that is no page of the site is counted as <Mono>/404</Mono>. Google Analytics also records when and
-          for how long you were active, your type of device, browser, operating system, screen size and language, the
-          site that brought you here (its address alone, without path or query), and an approximate location (city and
-          country) derived from your IP address, which Google uses for that alone and does not store for visitors from
-          the EU (<DocLink href={GA.ip}>Google</DocLink>).
+          Analytics is set to measure: never its query, which holds what you convert, nor the gene id in the address of
+          a gene&apos;s page, nor a click, a form or a scroll; an address that is no page of the site is counted as{" "}
+          <Mono>/404</Mono>. Google Analytics also records when and for how long you were active, your type of device,
+          browser, operating system, screen size and language, the site that brought you here (its address alone,
+          without path or query), and an approximate location (city and country) derived from your IP address, which
+          Google uses for that alone and does not store for visitors from the EU (<DocLink href={GA.ip}>Google</DocLink>
+          ).
         </li>
         <li>
           Google signals and the use for advertising are turned off; the site sends no name, no user id and nothing you
@@ -452,8 +454,8 @@ function English() {
         <ul>
           <li>the time, your IP address and port, and the protocol;</li>
           <li>
-            the method and the address asked for, its query included (where an identifier is converted by address, the
-            identifier);
+            the method and the address asked for, its query included (where an identifier is converted by address, or a
+            gene&apos;s page opened, the identifier);
           </li>
           <li>
             the headers your browser sent, such as its name and version, the languages it prefers and the page you came
@@ -478,9 +480,10 @@ function English() {
       <Section section={EN.api}>
         <p>
           IDTrack&apos;s server (the API, which also sends the pages) writes one line per request to its own log: the
-          method, the path asked for without its query (so no identifier you convert), the status, the time taken and a
-          random request id. It does not write your IP address: <ProxyToo lang="en" /> The server&apos;s log is kept on
-          the machine in at most five files of 20 MB, the oldest removed as new lines come.
+          method, the path asked for without its query and without the gene id of a gene&apos;s page (so no identifier
+          you convert or look up), the status, the time taken and a random request id. It does not write your IP
+          address: <ProxyToo lang="en" /> The server&apos;s log is kept on the machine in at most five files of 20 MB,
+          the oldest removed as new lines come.
         </p>
         <p>
           To share the server fairly, it counts each client&apos;s recent requests and seconds of search. Your address
@@ -605,8 +608,8 @@ function German(): ReactNode {
         <ul>
           <li>die Zeit, Ihre IP-Adresse und Ihren Port sowie das Protokoll;</li>
           <li>
-            die Methode und die angefragte Adresse samt Abfrage (wird eine Kennung per Adresse umgewandelt: die
-            Kennung);
+            die Methode und die angefragte Adresse samt Abfrage (wird eine Kennung per Adresse umgewandelt oder die
+            Seite eines Gens geöffnet: die Kennung);
           </li>
           <li>
             die Kopfzeilen, die Ihr Browser sendet, etwa seinen Namen und seine Version, die bevorzugten Sprachen und
@@ -632,10 +635,10 @@ function German(): ReactNode {
       <Section section={DE.api}>
         <p>
           Der Server von IDTrack (die API, die auch die Seiten sendet) schreibt je Anfrage eine Zeile in sein eigenes
-          Protokoll: die Methode, den angefragten Pfad ohne seine Abfrage (also keine Kennung, die Sie umwandeln), den
-          Status, die Dauer und eine zufällige Anfrage-ID. Ihre IP-Adresse schreibt er nicht: <ProxyToo lang="de" /> Das
-          Protokoll des Servers wird auf der Maschine in höchstens fünf Dateien zu 20 MB gehalten; die älteste wird
-          entfernt, wenn neue Zeilen kommen.
+          Protokoll: die Methode, den angefragten Pfad ohne seine Abfrage und ohne die Kennung der Seite eines Gens
+          (also keine Kennung, die Sie umwandeln oder nachschlagen), den Status, die Dauer und eine zufällige
+          Anfrage-ID. Ihre IP-Adresse schreibt er nicht: <ProxyToo lang="de" /> Das Protokoll des Servers wird auf der
+          Maschine in höchstens fünf Dateien zu 20 MB gehalten; die älteste wird entfernt, wenn neue Zeilen kommen.
         </p>
         <p>
           Um den Server gerecht zu teilen, zählt er die letzten Anfragen und Suchsekunden jedes Clients. Ihre Adresse
