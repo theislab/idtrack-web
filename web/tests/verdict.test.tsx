@@ -256,10 +256,10 @@ describe("the citation", () => {
   it("gives the reference as text and RIS from the BibTeX entry's own fields", () => {
     const bibtex = docs.citation.bibtex;
     expect(referenceText(bibtex)).toBe(
-      "Inecik, K. (2026). IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping (version 0.1.3) [Software]. https://github.com/theislab/idtrack",
+      "Inecik, K. (2026). IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping (version 0.2.0) [Software]. https://github.com/theislab/idtrack",
     );
     expect(referenceRis(bibtex)).toBe(
-      "TY  - COMP\nAU  - Inecik, Kemal\nTI  - IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping\nPY  - 2026\nET  - 0.1.3\nUR  - https://github.com/theislab/idtrack\nER  - \n",
+      "TY  - COMP\nAU  - Inecik, Kemal\nTI  - IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping\nPY  - 2026\nET  - 0.2.0\nUR  - https://github.com/theislab/idtrack\nER  - \n",
     );
   });
 
