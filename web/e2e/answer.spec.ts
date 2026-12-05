@@ -548,7 +548,7 @@ test.describe("the answer on the paper", () => {
     else expect(shown).toMatch(/^Evidence \d+ (warnings?|facts?)( · \d+ facts?)?$/);
   });
 
-  test("the verdict has no card: no background, no frame, no shadow but its boxed buttons; its id plain; axe clean", async ({
+  test("the verdict has no card: no background, no frame, no shadow but its boxed buttons; its id no control of its own; axe clean", async ({
     page,
   }) => {
     await page.goto(convertUrl(data.long));
@@ -591,9 +591,14 @@ test.describe("the answer on the paper", () => {
     for (const b of boxed) expect(b).toMatch(/answer__(edit|action)| \| Show (all [\d ]+|the first [\d ]+)$/);
     expect(boxed.length).toBeLessThanOrEqual(3);
     await expect(verdict.locator(".plate__key")).toHaveCount(0);
-    // The answer's identifier is plain text: no control, no box, no underline.
+    // The answer's identifier is no box and no control of its own: an Ensembl gene id is one link, to the gene's page
+    // (its link's one underline), any other id plain text.
     const target = verdict.locator(".answer__target").first();
-    await expect(target.locator("button, a, [tabindex]")).toHaveCount(0);
+    await expect(target.locator("button, [tabindex]")).toHaveCount(0);
+    const links = target.locator("a");
+    expect(await links.count()).toBeLessThanOrEqual(1);
+    if ((await links.count()) === 1)
+      await expect(links).toHaveAttribute("href", new RegExp(`^/organisms/${data.organism}/genes/ENS[A-Z]*G\\d{11}`));
     const idStyle = await target.evaluate((t) => {
       const s = getComputedStyle(t);
       return { line: s.textDecorationLine, border: s.borderBottomStyle };

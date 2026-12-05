@@ -126,6 +126,7 @@ import { settingPieces } from "../lib/settingWords";
 import { NO_DATES } from "../lib/releaseDates";
 import { ErrorPanel } from "./ErrorPanel";
 import { Button, Link, Mono, Prose, Select, StatusBadge, TableFrame, TextInput } from "./ui";
+import { GeneId } from "./Identifier";
 import { Drawer } from "./v2/Drawer";
 import { ForeignAuthorityNote } from "./ForeignAuthorityNote";
 import { Expandable } from "./v2/Expandable";
@@ -2099,12 +2100,22 @@ function ChipGroup({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
-/** A gene id with its names beside it (each once). */
-function GeneWithNames({ gene, names, strong }: { gene: string; names: NamesState; strong?: boolean }) {
+/** A gene id, a link to its page, with its names beside it (each once). */
+function GeneWithNames({
+  gene,
+  names,
+  strong,
+  organism,
+}: {
+  gene: string;
+  names: NamesState;
+  strong?: boolean;
+  organism: string;
+}) {
   const own = namesOfGene(names, gene);
   return (
     <span className="cell-line gene-line">
-      <Mono strong={strong ?? false}>{gene}</Mono>
+      <GeneId organism={organism} id={gene} strong={strong ?? false} />
       {names.database ? (
         names.names?.names.has(gene) ? (
           own.length ? (
@@ -2124,12 +2135,22 @@ function GeneWithNames({ gene, names, strong }: { gene: string; names: NamesStat
 }
 
 /** A few genes with their names, then "and N more" (every one is in the opened row). */
-function GeneList({ genes, names, strong }: { genes: readonly string[]; names: NamesState; strong?: boolean }) {
+function GeneList({
+  genes,
+  names,
+  strong,
+  organism,
+}: {
+  genes: readonly string[];
+  names: NamesState;
+  strong?: boolean;
+  organism: string;
+}) {
   const shown = genes.length > SHOWN + 1 ? genes.slice(0, SHOWN) : genes;
   return (
     <>
       {shown.map((g) => (
-        <GeneWithNames key={g} gene={g} names={names} strong={strong ?? false} />
+        <GeneWithNames key={g} gene={g} names={names} strong={strong ?? false} organism={organism} />
       ))}
       {shown.length < genes.length ? (
         <span className="sub">and {groupedInteger(genes.length - shown.length)} more (open the row)</span>
@@ -2262,7 +2283,15 @@ function Row({
             className={`b-gene ${absent || row.genes.length || row.shared.length || isRetired(row) ? "" : "is-absent"}`}
             data-label={`Gene at ${String(r.to_release)}`}
           >
-            <GeneCell row={row} names={names} database={database} life={life} lifeAsk={lifeAsk} goTo={goTo} />
+            <GeneCell
+              row={row}
+              names={names}
+              database={database}
+              life={life}
+              lifeAsk={lifeAsk}
+              goTo={goTo}
+              organism={organism}
+            />
           </td>
         ) : null}
         {held.answer ? (
@@ -2340,6 +2369,7 @@ function GeneCell({
   life,
   lifeAsk,
   goTo,
+  organism,
 }: {
   row: BatchRow;
   names: NamesState;
@@ -2347,6 +2377,7 @@ function GeneCell({
   life: Life | null;
   lifeAsk: LifeAsk;
   goTo: (index: number) => void;
+  organism: string;
 }) {
   const r = row.result;
   const absent = noTargetOf(r);
@@ -2358,13 +2389,13 @@ function GeneCell({
           <span className="sub-lead">
             No {databaseLabel(database)} for {bestWords(absent.best)}:
           </span>
-          <GeneList genes={absent.best} names={names} />
+          <GeneList genes={absent.best} names={names} organism={organism} />
           {absent.others.length ? (
             <span className="sub">{absent.others.length} other genes reached, not looked up in the database</span>
           ) : null}
         </span>
       ) : row.genes.length ? (
-        <GeneList genes={row.genes} names={names} strong={database === "ensembl_gene"} />
+        <GeneList genes={row.genes} names={names} strong={database === "ensembl_gene"} organism={organism} />
       ) : r.status === "unresolved" && r.graph_id !== null ? (
         <LifeLine life={life} ask={lifeAsk} />
       ) : (
@@ -2382,7 +2413,7 @@ function GeneCell({
             return (
               <Fragment key={g}>
                 {i ? ", " : ""}
-                <Mono>{g}</Mono>
+                <GeneId organism={organism} id={g} />
                 {own.length ? <span className="gene-line__names mono"> {own[0]}</span> : null}
               </Fragment>
             );
