@@ -756,6 +756,23 @@ class Graph:
         result = _translated(self.api.convert, identifier, **arguments.keywords(), budget_seconds=budget_seconds)
         return dict(result.to_dict())
 
+    def verify_evidence(
+        self, identifier: str, arguments: ConversionArguments, budget_seconds: float
+    ) -> tuple[int, tuple[str, ...]]:
+        """Convert one identifier as :py:meth:`convert` does and check its evidence again (``API.verify_evidence``).
+
+        Args:
+            identifier: The identifier.
+            arguments: The conversion's arguments.
+            budget_seconds: This search's budget in seconds.
+
+        Returns:
+            tuple[int, tuple[str, ...]]: The rows of evidence of the result (``ConversionResult.evidence``), and
+            IDTrack's sentence for each row or field not found again (empty where everything is).
+        """
+        result = _translated(self.api.convert, identifier, **arguments.keywords(), budget_seconds=budget_seconds)
+        return len(result.evidence), tuple(self.api.verify_evidence(result))
+
     def convert_many(self, identifiers: list[str], arguments: ConversionArguments, budget_seconds: float) -> Batch:
         """Return ``API.convert_many(identifiers, ...)``: each result's ``to_dict()``, and the table as IDTrack made it.
 

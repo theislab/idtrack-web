@@ -1448,6 +1448,59 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         body = await on_search_thread(request, work, written(advice_of()))
         return answered(body, graph)
 
+    @app.get(
+        f"{API_PREFIX}/organisms/{{organism}}/convert/evidence-check",
+        response_model=None,
+        responses=responses(
+            "verify_evidence",
+            {"model": schemas.EvidenceCheckResponse, "description": "The evidence checked again."},
+        ),
+        tags=["conversion"],
+        summary="Convert one identifier and check its evidence again: every row found again, the answer decided again",
+        operation_id="verify_evidence",
+        description=(
+            "Convert one identifier exactly as `GET .../convert` does with the same arguments, then check the answer's "
+            "evidence again (IDTrack's `API.verify_evidence`): every row of evidence is found again in the graph's "
+            "stored tables by the look-ups of its kind, not by the engine that made it, and the answer's genes, "
+            "`decided_by`, agreement, fork and class are computed again from the rows. `problems` holds IDTrack's "
+            "sentence for each row or field not found again. What no row holds (the candidates beside the answer, the "
+            "targets in the database asked, the notes' sentences) is not checked again."
+        ),
+        dependencies=[
+            Depends(only("identifier", "from_release", "to_release", "to_database", "from_database", "inference"))
+        ],
+    )
+    async def verify_evidence(
+        request: Request,
+        graph: Annotated[LoadedGraph, Depends(graph_of)],
+        identifier: identifier_query,
+        from_release: from_release_query = None,  # type: ignore[valid-type]
+        to_release: to_release_query = None,  # type: ignore[valid-type]
+        to_database: to_database_query = None,  # type: ignore[valid-type]
+        from_database: from_database_query = None,  # type: ignore[valid-type]
+        *,
+        inference: inference_query = True,  # type: ignore[valid-type]
+    ) -> Response:
+        service.require_text(identifier, "identifier", settings)
+        conversion = service.conversion_arguments(
+            from_release, to_release, to_database, from_database, explain=False, inference=inference
+        )
+        arguments = {
+            "identifier": identifier,
+            "from_release": from_release,
+            "to_release": to_release,
+            "to_database": to_database,
+            "from_database": from_database,
+            "inference": inference,
+        }
+
+        def work(deadline: float) -> dict[str, Any]:
+            checked = service.verify_one(graph, identifier, conversion, settings, deadline)
+            return {"organism": graph.organism, "arguments": arguments, **checked}
+
+        body = await on_search_thread(request, work, written(advice_of()))
+        return answered(body, graph)
+
     @app.post(
         f"{API_PREFIX}/organisms/{{organism}}/convert/batch",
         response_model=None,

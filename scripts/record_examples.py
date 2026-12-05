@@ -55,6 +55,11 @@ OPERATIONS: dict[str, tuple[str, dict[str, str], Any]] = {
         {"identifier": "TP53", "to_release": "116"},
         None,
     ),
+    "verify_evidence": (
+        f"/api/v1/organisms/{HUMAN}/convert/evidence-check",
+        {"identifier": "AGPAT9", "from_release": "80", "to_database": "HGNC Symbol"},
+        None,
+    ),
     "dating": (
         f"/api/v1/organisms/{HUMAN}/dating",
         {},

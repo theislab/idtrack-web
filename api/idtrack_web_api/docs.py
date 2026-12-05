@@ -452,6 +452,7 @@ _SHOWN = (
     ("convert_batch", "A batch"),
     ("dating", "When a list was written"),
     ("convert_each_database", "One identifier in every database"),
+    ("verify_evidence", "An answer's evidence checked again"),
     ("genes_named", "The genes a name names"),
     ("names_of", "The names of a gene"),
     ("gene_page", "A gene id's whole life"),
@@ -497,7 +498,7 @@ def _example_section(document: dict[str, Any]) -> list[str]:
         "## Examples",
         "",
         (
-            "Real answers of this API over the graphs of Ensembl 115, as the OpenAPI document holds them (its "
+            "Real answers of this API over the graphs of Ensembl 116, as the OpenAPI document holds them (its "
             f"`x-recorded` says how they were recorded); here each list of the last {len(_SHOWN) - len(_WHOLE)} is cut to "
             f"its first {_SHOWN_ITEMS} items."
         ),

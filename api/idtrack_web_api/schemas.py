@@ -1796,6 +1796,37 @@ class EachDatabaseResponse(BaseModel):
     )
 
 
+class EvidenceCheckArguments(BaseModel):
+    """The arguments of `convert/evidence-check` as the API read them (`null`: not given, the default applies)."""
+
+    model_config = _STRICT
+    identifier: str = Field(..., description="The identifier, as sent.")
+    from_release: int | str | None = Field(..., description="`from_release` of the query.")
+    to_release: int | None = Field(..., description="`to_release` of the query.")
+    to_database: str | None = Field(..., description="`to_database` of the query.")
+    from_database: str | None = Field(..., description="`from_database` of the query.")
+    inference: bool = Field(..., description="`inference` of the query.")
+
+
+class EvidenceCheckResponse(BaseModel):
+    """An answer's evidence checked again: IDTrack's ``API.verify_evidence``."""
+
+    model_config = _STRICT
+    organism: str = Field(..., description="The organism whose graph answered.")
+    arguments: EvidenceCheckArguments = Field(..., description="The arguments of the conversion, as read.")
+    rows: int = Field(
+        ...,
+        description="The rows of evidence of the answer (`evidence` of `GET .../convert` with the same arguments).",
+    )
+    problems: list[str] = Field(
+        ...,
+        description=(
+            "IDTrack's sentence for each row of evidence or field of the answer not found again, as it writes it; "
+            "empty: every row was found again in the graph's stored tables and the answer decided again from them."
+        ),
+    )
+
+
 # ------------------------------------------------------------------------------------------------------------------
 # The join of two lists (IDTrack's ``API.join``)
 
@@ -2056,6 +2087,8 @@ __all__ = [
     "ErrorBody",
     "ErrorResponse",
     "ErrorTerm",
+    "EvidenceCheckArguments",
+    "EvidenceCheckResponse",
     "EvidenceKindTerm",
     "FinalDatabasesResponse",
     "GeneLifeModel",

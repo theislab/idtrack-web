@@ -286,6 +286,16 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
             compared += len(expected)
             if data["conversions"] != expected or floats(data["conversions"]) != floats(expected):
                 c.failures.append(f"each database {identifier}: the answers differ from IDTrack's")
+    # The evidence of each answer of the sample checked again: IDTrack's own check of the result convert gives.
+    for identifier in identifiers[:20]:
+        data = c.check("GET", f"{org}/convert/evidence-check", f"{p}/organisms/{o}/convert/evidence-check",
+                       {"identifier": identifier, "to_release": middle})  # fmt: skip
+        if reference is not None:
+            result = reference.convert(identifier, to_release=middle)
+            if (data["rows"], data["problems"]) != (len(result.evidence), list(reference.verify_evidence(result))):
+                c.failures.append(f"evidence check {identifier}: the answer differs from IDTrack's")
+            if data["problems"]:
+                c.failures.append(f"evidence check {identifier}: not all found again: {data['problems']}")
     data = c.check("POST", f"{org}/dating", f"{p}/organisms/{o}/dating", None, {"identifiers": identifiers})
     if reference is not None:
         expected = json.loads(json.dumps(reference.date_list(identifiers).to_dict()))

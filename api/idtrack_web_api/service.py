@@ -317,9 +317,45 @@ def convert_one(
     Raises:
         ApiError: For an input IDTrack refuses, a search over its budget, or a request out of time.
     """
+    return _searched(lambda budget: graph.graph.convert(identifier, arguments, budget), arguments, settings, deadline)
+
+
+def verify_one(
+    graph: LoadedGraph, identifier: str, arguments: ConversionArguments, settings: Settings, deadline: float
+) -> dict[str, Any]:
+    """Convert one identifier as :py:func:`convert_one` does and check its evidence again: ``API.verify_evidence``.
+
+    Args:
+        graph: The graph.
+        identifier: The identifier (checked by :py:func:`require_text`).
+        arguments: The arguments.
+        settings: The budgets.
+        deadline: The request's deadline (``time.monotonic()``).
+
+    Returns:
+        dict[str, Any]: ``rows``, the rows of evidence of the result, and ``problems``, IDTrack's sentence for each row
+        or field not found again.
+
+    Raises:
+        ApiError: As :py:func:`convert_one`.
+    """
+    rows, problems = _searched(
+        lambda budget: graph.graph.verify_evidence(identifier, arguments, budget), arguments, settings, deadline
+    )
+    return {"rows": rows, "problems": list(problems)}
+
+
+def _searched[T](
+    search: Callable[[float], T], arguments: ConversionArguments, settings: Settings, deadline: float
+) -> T:
+    """Run one search of IDTrack within its budget, the request's time left, answering its refusals as the API's.
+
+    Raises:
+        ApiError: For an input IDTrack refuses, a search over its budget, or a request out of time.
+    """
     budget = min(settings.search_seconds, max(0.0, _remaining(deadline)))
     try:
-        result = graph.graph.convert(identifier, arguments, budget)
+        result = search(budget)
     except InputRefusedError as problem:
         raise answered(problem, _releases(arguments)) from None
     except SearchBudgetError as error:
