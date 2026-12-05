@@ -7146,7 +7146,9 @@
    "responses": {
     "application/json": {
      "organism": "homo_sapiens",
-     "arguments": {},
+     "arguments": {
+      "written": null
+     },
      "dating": {
       "range": {
        "first": 48,
