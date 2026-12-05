@@ -41,6 +41,7 @@ import { ruleSpan } from "../figure/gutter";
 import { assemblyBands } from "../figure/releases";
 import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
+import { rangeText } from "../../lib/values";
 
 /** Below this width the figure draws three journeys at most (a phone). */
 const PHONE = 640;
@@ -88,7 +89,7 @@ function rowName(j: Journey, wording: string, vocabulary: Vocabulary): string {
   const m = j.model;
   if (!m) return `${rowShown(j)}; of the set ${wording}`;
   const r = m.result;
-  return `${rowShown(j)}, read at release ${String(r.from_release)}, to ${answerText(m)} at release ${String(r.to_release)}: ${stepsInWords(journeySteps(r), vocabulary)}${journeyClauses(j, vocabulary)}${
+  return `${rowShown(j)}, read at release ${r.read_at ? rangeText(r.read_at) : "—"}, to ${answerText(m)} at release ${String(r.to_release)}: ${stepsInWords(journeySteps(r), vocabulary)}${journeyClauses(j, vocabulary)}${
     j.alike?.length ? `; and ${String(j.alike.length)} other journeys of this shape, listed in the figure's More` : ""
   }${j.mirror ? `; read both ways: ${j.mirror.identifier} walks the same ids the other way` : ""}; of the set ${wording}`;
 }

@@ -17,6 +17,7 @@ import { ReplayControls } from "../figure/Replay";
 import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
 import { PathDrawing } from "../path/PathDrawing";
+import { rangeText } from "../../lib/values";
 
 /** A step of the two sides of a bridge (IDTrack's inference: no Ensembl score). */
 const isBridge = (s: FigureStep) => s.step.kind === "shared_identifier";
@@ -130,7 +131,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
           bands={bands}
           interactive
           pen="view"
-          penKey={`upclose|${model.result.query_id}|${String(model.result.from_release)}|${String(model.result.to_release)}`}
+          penKey={`upclose|${model.result.query_id}|${model.result.read_at ? rangeText(model.result.read_at) : ""}|${String(model.result.to_release)}`}
           onPen={setPen}
         />
       </div>

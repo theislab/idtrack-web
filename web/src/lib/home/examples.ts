@@ -10,6 +10,7 @@ import { convolution, journeySteps } from "../path/steps";
 import { isCaseKind, type CaseKind } from "./caseKinds";
 import { KIND_TEXT, type CaseQuery } from "./cases";
 import { caseQueryOf } from "./links";
+import { readRelease } from "../values";
 
 const COUNT_WORDS = [
   "no",
@@ -69,7 +70,7 @@ export function exampleClaim(result: ConversionResult): string {
   const changes = assembliesOf(result).length - 1;
   const genes = new Set(result.candidates.filter((c) => c.best).map((c) => stableId(c.gene)));
   const extras = [
-    result.from_release !== null && result.to_release < result.from_release ? "back in time" : null,
+    (readRelease(result) ?? result.to_release) > result.to_release ? "back in time" : null,
     changes > 0
       ? changes === 1
         ? "across an assembly change"
@@ -91,7 +92,7 @@ const listed = (words: readonly string[]) =>
  *  a haplotype of an assembly), read from the path's own places of that gene: its assembly and region; else null. */
 export function entryOffReference(result: ConversionResult): { assembly: number; region: string } | null {
   const entry = result.candidates.find((c) => c.best)?.entry_gene;
-  const read = result.from_release;
+  const read = readRelease(result);
   if (!entry || read === null) return null;
   const node = result.path?.nodes.find((n) => n.id === entry);
   const place = node?.places.find((p) => !p.reference && p.releases.some(([a, b]) => a <= read && read <= b));
@@ -126,7 +127,7 @@ export function examplesOf(showcase: ShowcaseResponse | null, organism: string, 
   for (const c of showcase.cases) {
     const result = c.result;
     if (!result || !isCaseKind(c.kind)) continue;
-    const from = result.from_release;
+    const from = readRelease(result);
     if (from === null || from === result.to_release || !result.candidates.some((cd) => cd.best)) continue;
     pool.push({
       kind: c.kind,

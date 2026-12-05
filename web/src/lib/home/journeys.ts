@@ -9,6 +9,7 @@ import { titleOf, type Vocabulary } from "../vocabulary";
 import { plural } from "../numbers";
 import { isEnsembl } from "../databases";
 import { journeyModel, stableRuns, type JourneyModel } from "./journeyModel";
+import { rangeText } from "../values";
 
 interface JourneyParameters {
   from: number | null;
@@ -70,7 +71,7 @@ export function shapeOf(j: Journey): string | null {
   const external = (d: string | null) => (d !== null && !isEnsembl(d) ? "x" : "e");
   const marks = m.marks.map((mk) => `${mk.kind}@${mk.at}${mk.step.splits || mk.step.merges ? "*" : ""}`).join(",");
   const read = r.from_databases.some((d) => !isEnsembl(d)) ? "x" : "e";
-  return `${r.from_release ?? ""}>${r.to_release}|${read}${external(r.final_database)}|${stableRuns(m).length}|${marks}`;
+  return `${r.read_at ? rangeText(r.read_at) : ""}>${r.to_release}|${read}${external(r.final_database)}|${stableRuns(m).length}|${marks}`;
 }
 
 /** Each set with its journeys of one shape drawn as one row: the first of them (the most convoluted, in the set's

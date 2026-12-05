@@ -75,6 +75,7 @@ import { usePhone } from "../lib/usePhone";
 import { setTitleDetail } from "../lib/title";
 import "../styles/explore.css";
 import { NotFoundFigure } from "../components/NotFound";
+import { rangeText } from "../lib/values";
 
 /** Explore's Stories tab: the primer for a reader new to gene ids first (on a phone it follows the cases), then the
  *  stories. */
@@ -1050,9 +1051,9 @@ function HistoryCounts({
                     {kindWords(m.case.kind)}
                     {m.release !== null ? `, at release ${m.release}` : ""}
                     {m.case.result
-                      ? m.case.result.from_release === null
+                      ? m.case.result.read_at === null
                         ? `; converted to ${m.case.result.to_release}`
-                        : `; read at ${m.case.result.from_release}, converted to ${m.case.result.to_release}`
+                        : `; read at ${rangeText(m.case.result.read_at)}, converted to ${m.case.result.to_release}`
                       : ""}
                   </span>
                 </span>

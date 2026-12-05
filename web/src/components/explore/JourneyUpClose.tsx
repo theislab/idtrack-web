@@ -22,6 +22,7 @@ import { pathKeyOf } from "../path/key";
 import { Plate } from "../figure/Plate";
 import { FigureReserve } from "./FigureReserve";
 import { Link, Mono, Prose } from "../ui";
+import { rangeText } from "../../lib/values";
 
 const HistoryFigure = lazyPart(() => import("./HistoryFigure").then((m) => ({ default: m.HistoryFigure })));
 
@@ -71,7 +72,7 @@ export function JourneyUpClose({
           <H id={`upclose-${result.query_id}`}>One journey up close</H>
           <p className="hero-figure__query" aria-live="polite">
             <Mono strong>{result.query_id}</Mono>
-            <span className="hero-figure__at"> at release {result.from_release}</span>
+            <span className="hero-figure__at"> at release {result.read_at ? rangeText(result.read_at) : "—"}</span>
             <span className="hero-figure__arrow" aria-hidden="true">
               {" "}
               →{" "}
@@ -142,7 +143,7 @@ export function JourneyUpClose({
             gives.
           </>
         }
-        summary={`The best answer of this server to ${result.query_id} read at release ${String(result.from_release)} of the ${organismName(graph.organism)} graph and converted to release ${String(result.to_release)}: ${model.answer.target}, through ${plural(model.genes.length, "gene version")} and ${plural(model.steps.length, "step")}.`}
+        summary={`The best answer of this server to ${result.query_id} read at release ${result.read_at ? rangeText(result.read_at) : "—"} of the ${organismName(graph.organism)} graph and converted to release ${String(result.to_release)}: ${model.answer.target}, through ${plural(model.genes.length, "gene version")} and ${plural(model.steps.length, "step")}.`}
       >
         <Suspense fallback={<FigureReserve height={() => 120 + 48 * model.lanes} />}>
           <HistoryFigure model={model} description={graph} />

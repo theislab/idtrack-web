@@ -31,6 +31,7 @@ import { assemblyBands } from "../figure/releases";
 import { pathKeyOf } from "../path/key";
 import { Menu } from "../v2/Menu";
 import type { JourneysDrawn } from "./JourneysFigure";
+import { rangeText } from "../../lib/values";
 
 // The drawing is its own chunk, asked for at once (beside the showcase).
 const JourneysFigure = lazyPart(() => import("./JourneysFigure").then((m) => ({ default: m.JourneysFigure })));
@@ -108,7 +109,7 @@ function journeyWords(j: Journey, vocabulary: Vocabulary): string {
   const r = m.result;
   const read = r.from_databases.filter((d) => !isEnsembl(d));
   const targets = [...new Set(m.best.map((c) => c.target))].join(", ");
-  return `, read at release ${String(r.from_release)}${read.length ? ` in ${read.map(databaseLabel).join(", ")}` : ""}: ${targets} at release ${String(r.to_release)}${m.backward ? ", walked back in time" : ""}, ${journeyStepsText(r)}${journeyClauses(j, vocabulary)}`;
+  return `, read at release ${r.read_at ? rangeText(r.read_at) : "—"}${read.length ? ` in ${read.map(databaseLabel).join(", ")}` : ""}: ${targets} at release ${String(r.to_release)}${m.backward ? ", walked back in time" : ""}, ${journeyStepsText(r)}${journeyClauses(j, vocabulary)}`;
 }
 
 /** The plate's claim: how many journeys are drawn, of how many kept (a filter) or held, or why none is; the count is

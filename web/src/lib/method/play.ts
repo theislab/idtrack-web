@@ -19,6 +19,7 @@ import { groupedInteger, noun, pythonFloat } from "../numbers";
 import { byConvolution, CONVOLUTION_WORDS, ensemblSteps, journeySteps } from "../path/steps";
 import { matchParts, titleOf, type Vocabulary } from "../vocabulary";
 import { travels, type Stage } from "./cases";
+import { rangeText } from "../values";
 
 /** The pause between two acts of a play (ms): act after act at the pen's pace, at most 14 s in all. */
 export const ACT_GAP_MS = 600;
@@ -147,9 +148,7 @@ function kindWords(step: PathStep, vocabulary: Vocabulary): string {
 /** Where an identifier was read, as a page writes it: its release, or the range of them ("74–75"); "—" where it was
  *  read at none. */
 export function readAtText(result: ConversionResult): string {
-  const read = result.read_at;
-  if (!read) return "—";
-  return read.first === read.last ? String(read.first) : `${String(read.first)}–${String(read.last)}`;
+  return result.read_at ? rangeText(result.read_at) : "—";
 }
 
 const readAt = (result: ConversionResult): Piece => v(readAtText(result));

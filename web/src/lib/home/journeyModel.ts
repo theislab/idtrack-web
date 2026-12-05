@@ -7,6 +7,7 @@ import type { Candidate, ConversionResult, PathStep } from "../../api/types";
 import { glyphOf } from "../../components/figure/glyph";
 import { isEnsembl } from "../databases";
 import { journeySteps, stableId } from "../path/steps";
+import { readRelease } from "../values";
 
 type MarkKind = "version" | "event" | "loop" | "handoff" | "entry" | "bridge" | "final" | "identity";
 
@@ -62,8 +63,8 @@ function marksOf(steps: readonly PathStep[], to: number): JourneyMark[] {
 
 export function journeyModel(result: ConversionResult): JourneyModel | null {
   const best = result.candidates.filter((c) => c.best);
-  if (!best.length || result.from_release === null || !result.path) return null;
-  const from = result.from_release;
+  const from = readRelease(result);
+  if (!best.length || from === null || !result.path) return null;
   const to = result.to_release;
   const marks = marksOf(journeySteps(result), to);
   const crossings: Crossing[] = [];
