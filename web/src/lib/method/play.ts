@@ -2,13 +2,11 @@
 // acts on one plate (components/method/StagePlate.tsx). Which answer is played is one stated rule (`PLAY_RULE`,
 // the first of `playOrder`): of the showcase's answers whose best path passes a split or merge in its walk, then takes a
 // link through a shared identifier, and was decided among two or more candidates, the most convoluted by the site's one
-// measure (`byConvolution`, lib/path/steps.ts). Each act
-// is a stretch of that answer's best path in the order walked (`actsOf`): Read, the steps that read the string as a
-// gene; Walk, Ensembl's history from that gene until the history reaches no gene further; Bridge, from the first
-// bridge to the end of the best path (the history walked after it included: the walk goes on from the gene it
-// enters); Decide, no step: every candidate at the target release, in the api's order, and the kind of statement that
-// decided; Answer, the
-// best answer's last steps into the database asked. Each act's one line of what happened is written from the api's
+// measure (`byConvolution`, lib/path/steps.ts). Each act is a stretch of that answer's best path in the order walked
+// (`actsOf`): Read, the steps that read the string as a gene; Walk, Ensembl's history from that gene up to the first
+// link through a shared identifier; Link, from that link to the end of the best path (the history walked after it
+// included: the walk goes on from the gene it enters); Decide, no step: every candidate at the target release, in the
+// api's order, and the kind of statement that decided; Answer, the best answer's last steps into the database asked. Each act's one line of what happened is written from the api's
 // fields alone (`actLine`), every number as the api sent it. "Play another journey" plays the next answer of one
 // stated order (`playOrder`): those that pass every act, then those that lack the fewest, each saying what it lacks. A
 // graph whose showcase holds no answer that passes every act plays each act on that act's own case of the same graph

@@ -1,9 +1,9 @@
 // Where each act of Method's play stands on the one drawing of the answer played (components/path/PathDrawing.tsx at
 // the full scale): the knot of the walk at which the act ends (the pen holds there), and the knot the act is about (its
 // step lit, so that it is ringed when the act stands finished). Read: the release read. Walk: Ensembl's history from
-// the gene read to the last knot before the first bridge (to the last before the answer where there is none). Bridge:
-// to the last knot before the answer (the history walked after the bridge with it). Rank: no further step: the
-// candidates, the runner-up drawn strong. Answer: the answer's square, the end of the walk. Read from the answer's own
+// the gene read to the last knot before the first link through a shared identifier (to the last before the answer where
+// there is none). Link: to the last knot before the answer (the history walked after the link with it). Decide: no
+// further step: the candidates, the runner-up drawn strong (none in a tie). Answer: the answer's square, the end of the walk. Read from the answer's own
 // lineage (lib/path/lineage.ts), never from the identifier.
 import type { ConversionResult } from "../../api/types";
 import { lineageOf, type LineageKnot } from "../path/lineage";
