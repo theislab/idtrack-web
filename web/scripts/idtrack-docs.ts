@@ -19,9 +19,9 @@
 // - the counts of a graph's build and what idtrack's code says of each (idtrack/build/builder.py's `counts`, with the
 //   concepts' page on a graph's nodes and edges, or the docstring of the member of the same name of TheGraph or of the
 //   graph's record, read at the code commit);
-// - what a build of each organism's graph costs (docs/performance.rst, "Time and Memory": the rows of the build's time
-//   and its peak memory, each column's organism read by its short name from docs/organisms.rst, "Supported
-//   organisms").
+// - what a build of each organism's graph costs (docs/performance/organisms.csv, the table of "Time and Memory" of
+//   docs/performance.rst: the rows of the first build's time and its peak memory, each column's organism read by its
+//   short name from docs/organisms.rst, "Supported organisms"; an organism not measured is left out).
 //
 // The documentation commit is the code commit the api is pinned to (api/uv.lock) or a later commit of idtrack whose
 // changes since it touch only documentation (docs/ and README.rst, never the package): the documentation of the code
@@ -149,11 +149,32 @@ export function citationOf(rst: string): { bibtex: string; year: string; note: s
   return { bibtex, year, note: after ? plain(after) : null };
 }
 
-/** The ``names`` of an RST cell, each with the note in parentheses that follows it. */
-function namesOf(cell: string): { name: string; note: string | null }[] {
-  return [...cell.matchAll(/``([^`]+)``(?:\s*\(([^)]*)\))?/g)]
-    .map((m) => ({ name: m[1] ?? "", note: m[2] ? plain(m[2]) : null }))
-    .filter((n) => !/^_|_$/.test(n.name)); // a part of a name (``_predicted``, ``XM_``), not a database
+/** The ``names`` of an RST cell, each with the note in parentheses that follows it. Names joined by "and" share the
+ *  note that follows the last of them ("``VGNC Symbol`` and ``HGNC Symbol`` (pig, ...)": both are the pig's), and a
+ *  name the cell gives twice, for two groups ("``HGNC Symbol`` (human, ...)" and again "(pig, ...)"), is one name
+ *  whose notes are joined by "; ". */
+export function namesOf(cell: string): { name: string; note: string | null }[] {
+  const found = [...cell.matchAll(/``([^`]+)``(?:\s*\(([^)]*)\))?/g)];
+  const named: { name: string; note: string | null }[] = [];
+  let waiting: { name: string; note: string | null }[] = [];
+  found.forEach((m, i) => {
+    const item = { name: m[1] ?? "", note: m[2] ? plain(m[2]) : null };
+    waiting.push(item);
+    const next = found[i + 1];
+    const between = next ? cell.slice(m.index + m[0].length, next.index) : "";
+    if (item.note !== null || !/^\s+and\s+$/.test(between)) {
+      for (const w of waiting) named.push({ name: w.name, note: w.note ?? item.note });
+      waiting = [];
+    }
+  });
+  const merged = new Map<string, { name: string; note: string | null }>();
+  for (const n of named) {
+    if (/^_|_$/.test(n.name)) continue; // a part of a name (``_predicted``, ``XM_``), not a database
+    const had = merged.get(n.name);
+    if (!had) merged.set(n.name, { ...n });
+    else if (n.note !== null) had.note = had.note === null ? n.note : `${had.note}; ${n.note}`;
+  }
+  return [...merged.values()];
 }
 
 /** What each database name holds, by idtrack's page of external databases. */
@@ -354,14 +375,17 @@ function groupedNames(text: string): { name: string; group: string | null }[] {
 }
 
 /** The phrase of the page of databases that names the symbols of one authority projected onto other organisms' genes
- *  ("the HGNC symbols projected onto pig and macaque genes"): the authority's database and the organisms' words. */
+ *  ("the HGNC symbols projected onto the genes of pig, the macaques, ..."): the authority's database and the organisms' words. */
 export function projectionsOf(rst: string): { phrase: string; database: string; organisms: string[] }[] {
   const text = rst.replace(/\s+/g, " ");
-  return [...text.matchAll(/the (\w+) symbols projected onto ([a-z ,]+?) genes/g)].map(
+  return [...text.matchAll(/the (\w+) symbols projected onto the genes of ([a-z ,]+?)(?= were\b| \(|[.;:])/g)].map(
     ([, authority = "", onto = ""]) => ({
-      phrase: `the ${authority} symbols projected onto ${onto} genes`,
+      phrase: `the ${authority} symbols projected onto the genes of ${onto}`,
       database: `${authority} Symbol`,
-      organisms: onto.split(/,\s*|\s+and\s+/).map((w) => w.trim()),
+      organisms: onto
+        .split(/,\s*|\s+and\s+/)
+        .map((w) => w.trim().replace(/^the\s+/, ""))
+        .filter(Boolean),
     }),
   );
 }
@@ -435,32 +459,48 @@ function listTableOf(lines: string[]): string[][] {
   return rows.map((cells) => cells.map((c) => plain(c)));
 }
 
-/** What a build of each organism's graph costs, as the performance page measured it: its time and its peak memory, by
- *  organism (each column of "Time and Memory" names an organism by its short name, which "Supported organisms" gives
- *  beside the organism's own name). */
-export function buildCostsOf(performance: string, organisms: string): Record<string, { time: string; memory: string }> {
-  const table = listTableOf(sectionOf(performance, "Time and Memory", "="));
+/** The rows of a CSV file as the documentation's ``csv-table`` includes it: comma-separated, every cell quoted with
+ *  `"` (a quote inside a cell doubled). */
+export function csvRows(text: string): string[][] {
+  const rows: string[][] = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    const cells = [...line.matchAll(/"((?:[^"]|"")*)"(?:,|$)/g)].map((m) => (m[1] ?? "").replace(/""/g, '"'));
+    rows.push(cells);
+  }
+  return rows;
+}
+
+/** What a build of each organism's graph costs, as the performance page measured it: the first build's time with
+ *  Ensembl's tables on disk and its peak memory (the first of the row's "first / with the derived tables stored"), by
+ *  organism (the page's table, ``docs/performance/organisms.csv``, names each column by the organism's short name,
+ *  which "Supported organisms" gives beside the organism's own name). An organism the page has not measured (its
+ *  cells "not measured") has no entry, so no page states a cost the documentation does not. */
+export function buildCostsOf(table: string, organisms: string): Record<string, { time: string; memory: string }> {
   const named = listTableOf(sectionOf(organisms, "Supported organisms", "-"));
   const organismOf = new Map<string, string>();
   for (const [, identifiers] of named.slice(1)) {
-    const names = [...(identifiers ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1] ?? "");
+    const names = [...(identifiers ?? "").matchAll(/"([a-z_ ]+)"/g)].map((m) => m[1] ?? "");
     const [organism, ...short] = names;
     if (organism) for (const name of [organism, ...short]) organismOf.set(name, organism);
   }
-  const [head, ...rows] = table;
-  const row = (title: string) => {
-    const found = rows.find((r) => r[0] === title);
-    if (!found) throw new Error(`the performance table has no row '${title}'`);
+  const [head, ...rows] = csvRows(table);
+  const row = (start: string) => {
+    const found = rows.find((r) => (r[0] ?? "").startsWith(start));
+    if (!found) throw new Error(`the performance table has no row beginning '${start}'`);
     return found;
   };
-  const time = row("Build (tables on disk)");
-  const memory = row("Peak memory of the build");
+  const time = row("First build (Ensembl's tables on disk)");
+  const memory = row("Peak memory of the build: first / with the derived tables stored");
   const costs: Record<string, { time: string; memory: string }> = {};
   (head ?? []).forEach((name, i) => {
     if (i === 0) return;
     const organism = organismOf.get(name.toLowerCase());
     if (!organism) throw new Error(`the performance table's column '${name}' names no organism of the organisms' page`);
-    costs[organism] = { time: time[i] ?? "", memory: memory[i] ?? "" };
+    const took = time[i] ?? "";
+    const peak = /^([0-9.]+)\s*\/\s*[0-9.]+\s*(\S+)$/.exec(memory[i] ?? "");
+    if (took === "not measured" || !peak) return;
+    costs[organism] = { time: took, memory: `${peak[1] ?? ""} ${peak[2] ?? ""}` };
   });
   return costs;
 }
@@ -611,7 +651,7 @@ async function main() {
   const limitations = await read("docs/limitations.rst");
   const comparison = await read("docs/comparison.rst");
   const changes = await read("docs/changes.rst");
-  const performance = await read("docs/performance.rst");
+  const performance = await read("docs/performance/organisms.csv");
   const organisms = await read("docs/organisms.rst");
   // The titles cross-references show, from every page read and the page of reading (whose sections they name).
   for (const page of [authors, databases, concepts, limitations, comparison, await read("docs/reading.rst")])

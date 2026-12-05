@@ -38,12 +38,19 @@ function limitationsOn(test: RegExp): { n: number; anchor: string; href: string 
   );
 }
 
-/** The limitations whose lead names both of two things (each phrase as written, in any letter case): for a truth that
- *  is the tables IDTrack reads and a file kept beside it, those that size where the two differ. */
-export function limitationsNaming(a: string, b: string): { n: number; anchor: string; href: string }[] {
-  const leads = new Map(docs.limitations.items.map((item) => [item.anchor, item.lead.toLowerCase()]));
+/** The limitations whose section names a table and one of a set of files (each as written, in any letter case, a
+ *  hyphen read as a space): for a truth that is the tables IDTrack reads and the files kept beside it, those that size
+ *  where the two differ. */
+export function limitationsNaming(
+  table: string,
+  files: readonly string[],
+): { n: number; anchor: string; href: string }[] {
+  const plain = (text: string) => text.toLowerCase().replace(/-/g, " ");
+  const sections = new Map(
+    docs.limitations.items.map((item) => [item.anchor, plain([item.lead, ...item.paragraphs].join(" "))]),
+  );
   return limitationsOn(/./).filter((l) => {
-    const lead = leads.get(l.anchor) ?? "";
-    return lead.includes(a.toLowerCase()) && lead.includes(b.toLowerCase());
+    const text = sections.get(l.anchor) ?? "";
+    return text.includes(plain(table)) && files.some((f) => text.includes(plain(f)));
   });
 }

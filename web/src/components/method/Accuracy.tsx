@@ -97,10 +97,10 @@ function TruthLine() {
 }
 
 /** The limitations that size where a truth read from IDTrack's own tables differs from what its family keeps beside
- *  it: those whose lead names both (the table, before its "of"; the file kept beside, without its article). */
+ *  it: those whose section names both (the table, before its "of"; one of the files kept beside). */
 function Sized({ family, lead }: { family: Family; lead: string }) {
   const table = lead.split(" of ")[0] ?? lead;
-  const sized = besideItems(family).flatMap((b) => limitationsNaming(table, b.lead.replace(/^(each|the) /i, "")));
+  const sized = besideItems(family).flatMap((b) => limitationsNaming(table, b.files));
   if (!sized.length) return null;
   return (
     <>

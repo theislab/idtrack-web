@@ -235,10 +235,14 @@ describe("the accuracy's marks and words say no more than the data", () => {
     expect(truthLine(c)).toContain("Ensembl's cross-references of every release, the tables IDTrack reads");
     expect(readsIdtrackTables(c).length).toBe(1);
     expect(besideItems(c).map((b) => b.qualifier)).toEqual(["beside the truth, never the judge"]);
-    // The limitation that sizes where the two differ is found by its lead naming both.
+    // The limitation that sizes where the two differ is found by its section naming the table and a file kept beside.
     const [table] = (readsIdtrackTables(c)[0]?.lead ?? "").split(" of ");
-    const sized = limitationsNaming(table ?? "", (besideItems(c)[0]?.lead ?? "").replace(/^(each|the) /i, ""));
-    expect(sized.map((l) => l.anchor)).toEqual(["ensembl-s-cross-references-against-the-databases-own-files"]);
+    expect(besideItems(c)[0]?.files).toContain("gene2ensembl");
+    const sized = limitationsNaming(table ?? "", besideItems(c)[0]?.files ?? []);
+    expect(sized.map((l) => l.anchor)).toEqual([
+      "what-idtrack-reads-of-an-identifier-and-what-its-own-database-states",
+    ]);
+    expect(limitationsNaming(table ?? "", [])).toEqual([]);
   });
 
   it("says the server's development version gives the same answers only where the changes page records it", () => {

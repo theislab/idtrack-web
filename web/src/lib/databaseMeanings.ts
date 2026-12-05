@@ -72,12 +72,16 @@ export function sourceOf(name: string, holds: string | null): DataSource | null 
   return find(name) ?? (holds ? find(holds) : null);
 }
 
-/** The organism's words a projection names ("pig and macaque") against the organism's common name ("rhesus
- *  macaque"): whether one of them is a word of it. */
+/** Whether one of the organisms a projection names ("pig", "the macaques", "mouse lemur") is the organism of the
+ *  common name ("rhesus macaque"): every word of it, or of its singular, is a word of the common name. */
 function projectedOnto(organisms: readonly string[], commonName: string | null): boolean {
   if (!commonName) return false;
   const own = words(commonName);
-  return organisms.some((o) => own.includes(o.toLowerCase()));
+  const isOwn = (w: string) => own.includes(w) || (w.endsWith("s") && own.includes(w.slice(0, -1)));
+  return organisms.some((o) => {
+    const named = words(o);
+    return named.length > 0 && named.every(isOwn);
+  });
 }
 
 /** What a symbol database is for one organism, from the graph's symbol databases in IDTrack's order. */
