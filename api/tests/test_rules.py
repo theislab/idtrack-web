@@ -438,12 +438,36 @@ def test_dating_is_idtracks(client: TestClient, cut_idtrack: API, check_response
         data = check_response(client.post(f"{P}/organisms/pig/dating", json={"identifiers": identifiers}), path, "post")
         assert data == {
             "organism": "sus_scrofa",
-            "arguments": {},
+            "arguments": {"written": None},
             "dating": json.loads(json.dumps(cut_idtrack.date_list(identifiers).to_dict())),
         }
     assert data["dating"]["range"] is None and data["dating"]["sentence"]
     empty = client.post(f"{P}/organisms/pig/dating", json={"identifiers": []})
     assert error_of(empty)["code"] == "invalid_request"
+
+
+def test_a_time_of_writing_cuts_the_dating_as_idtrack_cuts_it(
+    client: TestClient, cut_idtrack: API, check_response: Callable[..., Any]
+) -> None:
+    """`written` (a year or a month, as a number or a string) is IDTrack's `date_list(written=...)`: the range cut to
+    the releases in use then, or a list that then cannot be dated; a time IDTrack refuses is refused with its words."""
+    path = f"{P}/organisms/{{organism}}/dating"
+    identifiers = sample_identifiers(cut_idtrack, 30)
+    for written in (2010, "2010", "2011-06", 2024):
+        data = check_response(
+            client.post(f"{P}/organisms/pig/dating", json={"identifiers": identifiers, "written": written}),
+            path,
+            "post",
+        )
+        assert data["arguments"] == {"written": written}
+        assert data["dating"] == json.loads(json.dumps(cut_idtrack.date_list(identifiers, written=written).to_dict()))
+    for written in (1990, "2014-13", "June 2014"):
+        error = error_of(
+            client.post(f"{P}/organisms/pig/dating", json={"identifiers": identifiers, "written": written})
+        )
+        assert error["code"] == "invalid_argument" and error["argument"] == "written", error
+    error = error_of(client.post(f"{P}/organisms/pig/dating", json={"identifiers": identifiers, "written": True}))
+    assert error["code"] == "invalid_request", error
 
 
 def test_infer_reads_a_batch_as_idtrack_reads_it(client: TestClient, cut_idtrack: API) -> None:

@@ -1666,7 +1666,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             return {
                 "organism": graph.organism,
                 "arguments": arguments,
-                "dating": service.date_list(graph, identifiers),
+                "dating": service.date_list(graph, identifiers, body.written),
             }
 
         body_bytes = await on_search_thread(request, work, written(advice_of(identifiers=len(identifiers))))

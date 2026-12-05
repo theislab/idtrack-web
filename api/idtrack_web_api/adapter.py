@@ -774,17 +774,18 @@ class Graph:
         """
         return tuple(str(v) for v in self.api.graph.versions_of(stable_id))
 
-    def date_list(self, identifiers: list[str]) -> Dating:
-        """Return ``API.date_list(identifiers)``: the range of releases a list fits alike, or that it cannot tell.
+    def date_list(self, identifiers: list[str], written: int | str | None = None) -> Dating:
+        """Return ``API.date_list(identifiers, written=written)``: a list's range of releases, or that it cannot tell.
 
         Args:
             identifiers: The identifiers.
+            written: When the list was written, a year or a month; ``None``: no time is given.
 
         Returns:
             Dating: ``ListDate.to_dict()``, and the range and sentence as IDTrack gives them (for a batch read at the
             list's own range: :py:func:`Dating.reading`).
         """
-        dated = _translated(self.api.date_list, identifiers)
+        dated = _translated(self.api.date_list, identifiers, written=written)
         return Dating(body=dict(dated.to_dict()), range=dated.range, sentence=str(dated.sentence))
 
     def genes_named(self, name: str, *, fold_case: bool) -> list[dict[str, Any]]:

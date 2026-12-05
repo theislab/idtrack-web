@@ -2700,6 +2700,18 @@ th[aria-sort] .sort-state {
   gap: var(--space-2);
 }
 
+/* The press and the time of writing it is asked with, on one line where they fit. */
+.infer__ask-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.infer__written .input {
+  width: 10ch;
+}
+
 .infer__assemblies {
   font-size: var(--text-sm);
   line-height: var(--leading-caption);

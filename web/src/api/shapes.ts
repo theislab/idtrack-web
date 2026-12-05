@@ -122,7 +122,7 @@ export const SCHEMAS: Record<string, Shape> = {
       symbol_databases: { a: "string" },
     },
   },
-  DatingArguments: { o: {} },
+  DatingArguments: { o: { written: { u: ["integer", "string", "null"] } } },
   DatingResponse: { o: { organism: "string", arguments: { r: "DatingArguments" }, dating: { r: "ListDate" } } },
   EachDatabaseArguments: {
     o: {
@@ -678,7 +678,7 @@ export const SCHEMAS: Record<string, Shape> = {
       read_copies: "boolean",
     },
   },
-  DatingRequest: { o: { identifiers: { a: "string" } } },
+  DatingRequest: { o: { identifiers: { a: "string" } }, opt: { written: { u: ["integer", "string", "null"] } } },
 };
 
 export const RESPONSES: Record<string, Shape> = {

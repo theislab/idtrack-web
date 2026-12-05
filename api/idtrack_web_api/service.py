@@ -503,12 +503,13 @@ def names_of(graph: LoadedGraph, gene: str, release: int | None) -> list[dict[st
         raise ApiError(problem.code, problem.message, argument="gene", allowed=problem.allowed) from None
 
 
-def date_list(graph: LoadedGraph, identifiers: list[str]) -> dict[str, Any]:
-    """Return IDTrack's ``API.date_list(identifiers).to_dict()``.
+def date_list(graph: LoadedGraph, identifiers: list[str], written: int | str | None = None) -> dict[str, Any]:
+    """Return IDTrack's ``API.date_list(identifiers, written=written).to_dict()``.
 
     Args:
         graph: The graph.
         identifiers: The identifiers (each checked by :py:func:`check_text`).
+        written: When the list was written, a year or a month; ``None``: no time is given.
 
     Returns:
         dict[str, Any]: The dating.
@@ -517,7 +518,7 @@ def date_list(graph: LoadedGraph, identifiers: list[str]) -> dict[str, Any]:
         ApiError: For an input IDTrack refuses.
     """
     try:
-        return graph.graph.date_list(identifiers).body
+        return graph.graph.date_list(identifiers, written).body
     except InputRefusedError as problem:
         raise answered(problem, where="body") from None
 

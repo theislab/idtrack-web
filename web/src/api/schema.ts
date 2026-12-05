@@ -912,9 +912,15 @@ export type components = {
     };
     /**
      * DatingArguments
-     * @description The arguments of a list's dating as the API read them, its identifiers aside (the body has no other yet).
+     * @description The arguments of a list's dating as the API read them, its identifiers aside.
      */
-    DatingArguments: Record<string, never>;
+    DatingArguments: {
+      /**
+       * Written
+       * @description When the list was written, a year or a month (`2014`, `"2014"` or `"2014-06"`): the range is cut to the releases in use then (IDTrack's `releases.in_use`), and `dating.sentence` says so. `null`: no time is given.
+       */
+      written: number | string | null;
+    };
     /**
      * DatingResponse
      * @description A list's dating: IDTrack's ``API.date_list``.
@@ -3695,6 +3701,11 @@ export type components = {
        * @description The identifiers, as a list from one source holds them (at most `batch_max` of `GET /api/v1/limits`, each checked as a batch's). Each kind of identifier (Ensembl ids; every other string) is counted at every release at which the graph reads it as that release wrote it, and the releases the list fits alike are its range (`dating.range`, with the assembly that serves it, the years and what it rests on). The range dates the list where it spans one assembly and at most 3 years (`dating.datable`); else `dating.sentence` says that the list cannot tell when it was written. A list none of whose strings is found at any release has no range (`dating.range` `null`). To read the list as it was written, send the range as `from_release` (`74-75`) when the list is converted, or send `from_release` `infer`, which dates the batch the same way.
        */
       identifiers: string[];
+      /**
+       * Written
+       * @description When the list was written, a year or a month (`2014`, `"2014"` or `"2014-06"`): the range is cut to the releases in use then (IDTrack's `releases.in_use`), and `dating.sentence` says so. `null`: no time is given.
+       */
+      written?: number | string | null;
     };
   };
   responses: {
@@ -3965,7 +3976,7 @@ export type components = {
         "application/json": components["schemas"]["ErrorResponse"];
       };
     };
-    /** @description `unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.) */
+    /** @description `unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `invalid_argument`, a value this endpoint does not accept. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.) */
     Refusal400_dating: {
       headers: {
         "X-Request-ID": components["headers"]["X-Request-ID"];

@@ -12000,11 +12000,30 @@
         "description": "What a conversion to each release of a graph can end in: a release-by-database matrix, and per assembly."
       },
       "DatingArguments": {
-        "properties": {},
+        "properties": {
+          "written": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Written",
+            "description": "When the list was written, a year or a month (`2014`, `\"2014\"` or `\"2014-06\"`): the range is cut to the releases in use then (IDTrack's `releases.in_use`), and `dating.sentence` says so. `null`: no time is given."
+          }
+        },
         "additionalProperties": false,
         "type": "object",
+        "required": [
+          "written"
+        ],
         "title": "DatingArguments",
-        "description": "The arguments of a list's dating as the API read them, its identifiers aside (the body has no other yet)."
+        "description": "The arguments of a list's dating as the API read them, its identifiers aside."
       },
       "DatingResponse": {
         "properties": {
@@ -16946,6 +16965,21 @@
             "minItems": 1,
             "title": "Identifiers",
             "type": "array"
+          },
+          "written": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the list was written, a year or a month (`2014`, `\"2014\"` or `\"2014-06\"`): the range is cut to the releases in use then (IDTrack's `releases.in_use`), and `dating.sentence` says so. `null`: no time is given.",
+            "title": "Written"
           }
         },
         "required": [
@@ -18296,7 +18330,7 @@
         "x-retryable": []
       },
       "Refusal400_dating": {
-        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `invalid_argument`, a value this endpoint does not accept. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
         "content": {
           "application/json": {
             "schema": {
@@ -18311,6 +18345,9 @@
               },
               "invalid_identifier": {
                 "$ref": "#/components/examples/invalid_identifier"
+              },
+              "invalid_argument": {
+                "$ref": "#/components/examples/invalid_argument"
               }
             }
           }
@@ -18332,7 +18369,8 @@
         "x-error-codes": [
           "unknown_parameter",
           "invalid_request",
-          "invalid_identifier"
+          "invalid_identifier",
+          "invalid_argument"
         ],
         "x-retryable": []
       },

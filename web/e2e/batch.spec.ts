@@ -507,15 +507,16 @@ test("through the releases: one thread for each row with a path, from its read r
 });
 
 /** IDTrack's dating of a list (`POST …/dating`), as the page asks it: the list's distinct identifiers. */
-async function datingOf(request: APIRequestContext, identifiers: readonly string[]) {
+async function datingOf(request: APIRequestContext, identifiers: readonly string[], written: string | null = null) {
   return (
     (await (
       await request.post(`/api/v1/organisms/${data.organism}/dating`, {
-        data: { identifiers: [...new Set(identifiers)] },
+        data: { identifiers: [...new Set(identifiers)], written },
       })
     ).json()) as {
       dating: {
         range: { first: number; last: number } | null;
+        years: [number, number] | null;
         datable: boolean;
         sentence: string;
         found: number;
@@ -606,6 +607,39 @@ test("Date the list shows IDTrack's dating and fills From release with its range
   await expect(page.locator(".infer__use")).toContainText("holds");
   await expect(from).toHaveValue(String(rangeArgument(range)));
   await expect(page.locator(".batch-form__setting .settings-line")).toContainText(`from ${words}`);
+  await expectAccessible(page);
+});
+
+test("Written in sends the time of writing with the dating, and IDTrack's dating cut to it is shown", async ({
+  page,
+  request,
+}) => {
+  const dated = data.dated;
+  test.skip(!dated, "no list the dating dates in this graph's data");
+  if (!dated) return;
+  // The first year of the list's range: IDTrack cuts the range to the releases in use then.
+  const years = (await datingOf(request, dated)).years;
+  if (!years) throw new Error("a datable list has years");
+  const written = String(years[0]);
+  const cut = await datingOf(request, dated, written);
+  const asked: unknown[] = [];
+  await page.route("**/dating", (route) => {
+    asked.push((route.request().postDataJSON() as { written: unknown }).written);
+    return route.continue();
+  });
+  await page.goto(`/batch?organism=${data.organism}`);
+  await page.getByLabel("Identifiers", { exact: true }).fill(dated.join("\n"));
+  await page.getByRole("button", { name: /^Settings / }).click();
+  const field = page.getByLabel("Written in", { exact: true });
+  await field.fill(written);
+  // Enter dates the list; it does not convert it.
+  await field.press("Enter");
+  const figure = page.locator(".infer__figure");
+  await expect(figure.locator(".infer__sentence")).toContainText(cut.sentence.slice(1, 40));
+  await expect(figure.locator(".infer__fact").nth(1)).toHaveText(`Written in${written}`);
+  if (cut.range) await expect(figure.locator(".infer__fact").first()).toContainText(rangeWords(cut.range));
+  expect(asked).toEqual([written]);
+  await expect(page.locator(".batch-results")).toHaveCount(0);
   await expectAccessible(page);
 });
 

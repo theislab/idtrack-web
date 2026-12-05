@@ -115,7 +115,7 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
         "search_budget_exceeded",
     ),
     "convert_batch": (*_SEARCH, *_BODY, "unknown_release", "unknown_database", "invalid_argument"),
-    "dating": (*_SEARCH, *_BODY),
+    "dating": (*_SEARCH, *_BODY, "invalid_argument"),
     "genes_named": (*_SEARCH, "unknown_release", "missing_value"),
     "names_of": (*_SEARCH, "unknown_release", "unknown_identifier", "invalid_argument", "missing_value"),
 }

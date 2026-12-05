@@ -439,7 +439,7 @@ def test_a_value_outside_a_set_is_quoted_and_the_set_listed(
     url = f"{P}/organisms/pig/dating"
     error = error_of(client.post(url, json={"identifiers": ["A"], "mode": "x"}), check_response, DATING, "post")
     assert error["code"] == "unknown_parameter"  # as a query parameter the endpoint does not take
-    assert error["argument"] == "mode" and error["allowed"] == ["identifiers"]
+    assert error["argument"] == "mode" and error["allowed"] == ["identifiers", "written"]
     error = error_of(client.post(url, json={"identifiers": "A"}), check_response, DATING, "post")
     assert error["allowed"] is None and "not a string" in error["message"]
     for path, params in ((f"{P}/organisms/pig/lineages", {}), (CONVERT_URL, {"identifier": GENE})):

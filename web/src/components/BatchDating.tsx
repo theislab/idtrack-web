@@ -6,7 +6,8 @@
 // of that kind found there, the range in ink; each kind's band stands in the plate's More, one flat fold away. Where
 // the range dates the list, it fills *From release* once (the list is then read at its range: `from_release`
 // `74-75`), and a press offers it again; a list the dating cannot date is read by the default reading, and nothing is
-// offered.
+// offered. Beside the press, *Written in* takes the year or month the list was written, where the person knows it
+// (`written`): IDTrack cuts the range to the releases in use then, and its sentence says so.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { GraphDescription } from "../api/types";
@@ -26,7 +27,7 @@ import { useAction } from "../lib/useRequest";
 import { axisOf, bandsOf } from "./figure/releases";
 import { ErrorPanel } from "./ErrorPanel";
 import { BandBackdrop, ReleaseScale } from "./ReleaseScale";
-import { Button, Mono } from "./ui";
+import { Button, Field, Mono, TextInput } from "./ui";
 import { Plate } from "./figure/Plate";
 
 export function BatchDating({
@@ -46,7 +47,10 @@ export function BatchDating({
   onUse: (dated: ListDating) => void;
 }) {
   const organism = description.organism;
-  const asking = useAction((signal, ids: string[]) => api.dating(organism, { identifiers: ids }, signal));
+  const asking = useAction((signal, ids: string[], written: string | null) =>
+    api.dating(organism, { identifiers: ids, written }, signal),
+  );
+  const [written, setWritten] = useState("");
   const distinct = useMemo(() => [...new Set(identifiers.map((id) => id.trim()).filter(Boolean))], [identifiers]);
   const sent = distinct.slice(0, bound);
   const axis = useMemo(() => axisOf(description.releases), [description]);
@@ -68,17 +72,42 @@ export function BatchDating({
   const assemblies = description.assemblies
     .filter((a) => a.serves.length)
     .map((a) => `${a.name ?? String(a.assembly)} ${releaseRanges(a.serves)}`);
+  const ask = () => {
+    if (sent.length && asking.state !== "loading") void asking.start(sent, written.trim() || null);
+  };
   return (
     <div className="infer">
       <div className="infer__ask">
-        <Button
-          onClick={() => {
-            void asking.start(sent);
-          }}
-          disabled={!sent.length || asking.state === "loading"}
-        >
-          {asking.state === "loading" ? "Dating the list…" : "Date the list"}
-        </Button>
+        <div className="infer__ask-row">
+          <Button onClick={ask} disabled={!sent.length || asking.state === "loading"}>
+            {asking.state === "loading" ? "Dating the list…" : "Date the list"}
+          </Button>
+          <Field
+            label="Written in"
+            className="infer__written"
+            hint="The year or the month the list was written, where you know it (2014, 2014-06): IDTrack cuts the range to the releases in use then."
+          >
+            {({ id, describedBy }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
+                value={written}
+                placeholder="a year or a month"
+                inputMode="numeric"
+                size={10}
+                onChange={(event) => {
+                  setWritten(event.target.value);
+                }}
+                onKeyDown={(event) => {
+                  // Enter dates the list here; it never sends the list's form around it.
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  ask();
+                }}
+              />
+            )}
+          </Field>
+        </div>
         <span className="infer__assemblies">The graph&rsquo;s assemblies serve releases: {assemblies.join("; ")}.</span>
       </div>
       {asking.state === "failed" ? <ErrorPanel error={asking.error} context="The dating" level={3} /> : null}
@@ -86,6 +115,7 @@ export function BatchDating({
         <DatingFigure
           organism={organism}
           dating={dating}
+          written={answer.data.arguments.written}
           dated={dated}
           axis={axis}
           bands={bands}
@@ -104,6 +134,7 @@ export function BatchDating({
 function DatingFigure({
   organism,
   dating,
+  written,
   dated,
   axis,
   bands,
@@ -114,6 +145,8 @@ function DatingFigure({
 }: {
   organism: string;
   dating: ListDate;
+  /** The time of writing the dating was asked with (`written`), as sent; null for none. */
+  written: number | string | null;
   /** The range to read the list at, where it dates the list. */
   dated: ListDating | null;
   axis: ReturnType<typeof axisOf>;
@@ -132,7 +165,7 @@ function DatingFigure({
   return (
     <div className="infer__figure">
       <p className="infer__words infer__sentence">{sentenceLine(dating.sentence)}</p>
-      {/* The values of the dating, one a row (a row for the year the list was written stands beside the range). */}
+      {/* The values of the dating, one a row; the time of writing it was asked with beside the range. */}
       <dl className="infer__facts">
         <div className="infer__fact">
           <dt>Range</dt>
@@ -158,6 +191,14 @@ function DatingFigure({
             )}
           </dd>
         </div>
+        {written !== null ? (
+          <div className="infer__fact">
+            <dt>Written in</dt>
+            <dd>
+              <Mono>{written}</Mono>
+            </dd>
+          </div>
+        ) : null}
         <div className="infer__fact">
           <dt>Dates the list</dt>
           <dd>{dating.datable ? "yes" : "no"}</dd>

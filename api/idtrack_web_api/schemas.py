@@ -1583,6 +1583,12 @@ DATING_RULE = (
     "converted, or send `from_release` `infer`, which dates the batch the same way."
 )
 
+#: When a list was written (IDTrack's ``date_list(written=...)``), the same in the request and in its arguments.
+WRITTEN_TEXT = (
+    'When the list was written, a year or a month (`2014`, `"2014"` or `"2014-06"`): the range is cut to the '
+    "releases in use then (IDTrack's `releases.in_use`), and `dating.sentence` says so. `null`: no time is given."
+)
+
 #: What ``inference`` asks (IDTrack's text of the argument), the same in the query and in a body.
 INFERENCE_TEXT = (
     "Read IDTrack's inferences beside Ensembl's record: the identical place (which can decide), the records of other "
@@ -1672,12 +1678,14 @@ class DatingRequest(BaseModel):
             f"each checked as a batch's). {DATING_RULE}"
         ),
     )
+    written: int | str | None = Field(None, description=WRITTEN_TEXT)
 
 
 class DatingArguments(BaseModel):
-    """The arguments of a list's dating as the API read them, its identifiers aside (the body has no other yet)."""
+    """The arguments of a list's dating as the API read them, its identifiers aside."""
 
     model_config = _STRICT
+    written: int | str | None = Field(..., description=WRITTEN_TEXT)
 
 
 class DatingResponse(BaseModel):
