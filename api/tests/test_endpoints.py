@@ -74,6 +74,30 @@ def test_version(client: TestClient, check_response: Callable[..., Any], cut_reg
     assert data["graph_format_version"] == FORMAT_VERSION == graph["format_version"]
 
 
+def test_version_lists_idtracks_catalogue_and_what_this_server_serves(
+    make_client: Callable[..., TestClient], check_response: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`catalogue` is every graph of IDTrack's catalogue this IDTrack reads, each said served or not."""
+    from types import SimpleNamespace
+
+    from idtrack import catalogue
+
+    data = check_response(make_client(rate_per_minute=0).get(f"{P}/version"), f"{P}/version")
+    readable = sorted((e.organism, e.snapshot_release) for e in catalogue.catalogue().readable())
+    assert [(e["organism"], e["snapshot_release"]) for e in data["catalogue"]] == readable
+
+    listed = (
+        SimpleNamespace(organism="sus_scrofa", snapshot_release=116),
+        SimpleNamespace(organism="danio_rerio", snapshot_release=116),
+    )
+    monkeypatch.setattr(catalogue, "catalogue", lambda: SimpleNamespace(readable=lambda: listed))
+    data = check_response(make_client(rate_per_minute=0).get(f"{P}/version"), f"{P}/version")
+    assert data["catalogue"] == [
+        {"organism": "danio_rerio", "snapshot_release": 116, "served": False},
+        {"organism": "sus_scrofa", "snapshot_release": 116, "served": True},
+    ]
+
+
 def test_version_offers_each_graph_for_download_where_the_setting_says(
     make_client: Callable[..., TestClient], check_response: Callable[..., Any], cut_idtrack: API
 ) -> None:

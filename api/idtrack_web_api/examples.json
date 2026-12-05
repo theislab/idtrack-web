@@ -35,7 +35,7 @@
        "method": "GET",
        "path": "/api/v1/version",
        "operation_id": "version",
-       "summary": "The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files"
+       "summary": "The versions of the API, IDTrack and every loaded graph, its files, and the graphs IDTrack publishes"
       },
       {
        "method": "GET",
@@ -402,6 +402,7 @@
        "crosswalks": null
       }
      ],
+     "catalogue": [],
      "docs_url": "https://idtrack.readthedocs.io/en/stable/",
      "analytics_id": null,
      "https_route": null

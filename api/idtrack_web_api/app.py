@@ -49,6 +49,7 @@ from idtrack_web_api.adapter import (
     organism_aliases,
     release_dates,
     release_dates_provenance,
+    released_graphs,
     write_table,
 )
 from idtrack_web_api.config import DOCS_URL, Settings
@@ -974,13 +975,14 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         response_model=None,
         responses=responses("version", {"model": schemas.VersionResponse, "description": "The versions."}),
         tags=["server"],
-        summary="The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files",
+        summary="The versions of the API, IDTrack and every loaded graph, its files, and the graphs IDTrack publishes",
         operation_id="version",
         description=(
             "The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per "
             "graph its file (key, SHA-256, size), content digest and build record, where to download the file, and "
             "the crosswalk files of the release made from it (each with its pair of releases, rows, size, SHA-256 "
-            "and address) where the graph was published with them. Quote it with any result you publish."
+            "and address) where the graph was published with them; and the graphs IDTrack's catalogue publishes that "
+            "this IDTrack reads, each said served here or not (`catalogue`). Quote it with any result you publish."
         ),
         dependencies=[Depends(only())],
     )
@@ -2337,6 +2339,7 @@ def _version(registry: Registry, settings: Settings) -> dict[str, Any]:
         "graph_format_version": FORMAT_VERSION,
         "manifest": registry.manifest_file.model_dump(mode="json"),
         "graphs": graphs,
+        "catalogue": [{**entry, "served": entry["organism"] in registry.graphs} for entry in released_graphs()],
         "docs_url": settings.docs_url,
         "analytics_id": settings.analytics_id,
         "https_route": settings.https_route,
