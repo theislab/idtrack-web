@@ -1,5 +1,5 @@
-// The answer end to end on the convoluted cases of the graph's showcase (splits, merges, ties, bridges, steps across
-// assemblies, read from the server: nothing is named here): the verdict stands on the first screen with each caution on
+// The answer end to end on the convoluted cases of the graph's showcase (splits, merges, ties, links through a shared
+// identifier, steps across assemblies, read from the server: nothing is named here): the verdict stands on the first screen with each caution on
 // its line; each caution's triangle opens what it rests on; every tab opens its panel within the window's width; the
 // path's toolbar is one row (the switch to the words, "View"); More, and Cite's drawer, open and give the focus back.
 import { expect, test, type Page } from "@playwright/test";

@@ -19,6 +19,7 @@ import { Plate } from "./figure/Plate";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Mono } from "./ui";
 import { databaseLabel } from "../lib/databases";
+import { readRelease } from "../lib/values";
 
 /** The genes of a life drawn at most (an identifier that named more is said by count). */
 const LIFE_GENES = 3;
@@ -79,14 +80,14 @@ function Names({ organism, gene, release }: { organism: string; gene: string; re
 }
 
 export function RetiredLife({ result, description }: { result: ConversionResult; description: GraphDescription }) {
-  const release = result.from_release;
+  const release = readRelease(result);
   const read = result.graph_id;
   const organism = description.organism;
   const key = read !== null && release !== null ? `life:${organism}:${read}:${release}` : null;
   const at = useRequest(key, (signal, fresh) =>
     api.convert(
       organism,
-      { identifier: read ?? "", from_release: release, to_release: release, explain: true, allow_bridges: false },
+      { identifier: read ?? "", from_release: release, to_release: release, explain: true, inference: false },
       { signal, fresh },
     ),
   );
@@ -164,7 +165,7 @@ export function RetiredLife({ result, description }: { result: ConversionResult;
             over the releases at which it exists, and the release asked
           </>
         }
-        request={`GET /api/v1/organisms/${organism}/convert?identifier=${read}&from_release=${String(release)}&to_release=${String(release)}&explain=true&allow_bridges=false`}
+        request={`GET /api/v1/organisms/${organism}/convert?identifier=${read}&from_release=${String(release)}&to_release=${String(release)}&explain=true&inference=false`}
         summary={`The releases at which each gene exists, ${shown.map((n) => `${n.label}: ${lifeText(n.active)}`).join("; ")}; read at ${String(release)}, asked at ${String(to)}.`}
         legend={[
           { key: "gene", swatch: threadSwatch(), text: "A gene, over the releases at which it exists" },
@@ -294,7 +295,7 @@ export function GeneThread({
   const left = gutter;
   const scale = releaseScale(description.releases, MARK_INSET, plotW - MARK_INSET);
   const half = scale.step / 2;
-  const at = result.from_release ?? result.to_release;
+  const at = readRelease(result) ?? result.to_release;
   // Read at one release and answered at another (the gene unchanged between them): each its own mark, named for what it
   // is; read and answered at one release, the one mark.
   const answered = result.to_release !== at ? result.to_release : null;

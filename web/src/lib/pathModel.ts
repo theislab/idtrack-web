@@ -7,11 +7,10 @@
 // candidate's drawn path is its api path, step for step.
 //
 // Every field of a node and a step that the api's document names is read; a field it does not name (an idtrack newer
-// than the document) is kept in `extra` and shown with its exact value. idtrack names no runner-up: the decision is
-// shown between the best answer and the first candidate that is not best, the pair idtrack's ranking compares
-// (`decided_by`: "the runner-up (the first pair that is not best)").
+// than the document) is kept in `extra` and shown with its exact value.
 import type { Candidate, ConversionResult, PathNode, PathStep } from "../api/types";
 import { crossesAssembly } from "./path/assembly";
+import { readRelease } from "./values";
 
 /** How a step is drawn. One hue per kind; the same everywhere on the page. */
 export type StepHue = "history" | "event" | "external" | "ink";
@@ -24,8 +23,10 @@ type DrawKind =
   | "history" // a version change or a replacement in Ensembl's id history
   | "split_merge" // a split, a merge, or both, in Ensembl's id history
   | "self_loop" // Ensembl re-mapped a gene to itself with a score
-  | "bridge_near" // leaving a gene through an id it carries
-  | "bridge_far" // entering another gene that carries the same id
+  | "shared_out" // leaving a gene through an id it carries (a link through a shared identifier)
+  | "shared_in" // entering another gene that carries the same id
+  | "content" // a gene of the target release that holds the transcripts (or translations) of the gene read
+  | "place" // the gene of the target release at the identical place of the gene read
   | "final" // the gene's id in the target database
   | "other"; // a kind this page does not know: drawn plainly, its values shown as sent
 
@@ -36,8 +37,10 @@ const HUE_OF: Record<DrawKind, StepHue> = {
   history: "history",
   split_merge: "event",
   self_loop: "history",
-  bridge_near: "external",
-  bridge_far: "external",
+  shared_out: "external",
+  shared_in: "external",
+  content: "history",
+  place: "ink",
   final: "external",
   other: "ink",
 };
@@ -88,14 +91,6 @@ export interface ModelCandidate {
   best: boolean;
 }
 
-export interface Decision {
-  /** The criterion's key, as the api named it. */
-  key: string;
-  best: ModelCandidate;
-  /** The first candidate that is not best (idtrack names no runner-up). */
-  runnerUp: ModelCandidate;
-}
-
 export interface PathModel {
   result: ConversionResult;
   nodes: ModelNode[];
@@ -104,7 +99,6 @@ export interface PathModel {
   candidates: ModelCandidate[];
   /** The releases the path touches, lowest and highest (null without a path). */
   span: [number, number] | null;
-  decision: Decision | null;
   /** Problems of the api's data the model found (a step index out of range, a node missing): shown, never hidden. */
   problems: string[];
 }
@@ -158,11 +152,17 @@ function drawKind(step: PathStep, source: PathNode | undefined): DrawKind {
       return ["split", "merge", "split_and_merge"].includes(step.reason) ? "split_merge" : "history";
     case "self_loop":
       return "self_loop";
-    case "bridge_near":
-      return "bridge_near";
-    case "bridge_far":
-      return "bridge_far";
+    case "shared_identifier":
+      return step.reason === "shared_identifier_out" ? "shared_out" : "shared_in";
+    case "kept_transcript":
+    case "transcript_history":
+    case "kept_translation":
+    case "translation_history":
+      return "content";
+    case "same_coordinates":
+      return "place";
     case "final":
+    case "final_other_release":
       return "final";
     default:
       return "other";
@@ -182,7 +182,7 @@ function historyDirection(
   if (activeAt(source, oldRelease) && activeAt(target, newRelease)) return "forward";
   if (activeAt(source, newRelease) && activeAt(target, oldRelease)) return "backward";
   // The nodes' life does not say (a node without active ranges): the direction of the conversion does.
-  const from = result.from_release ?? result.to_release;
+  const from = readRelease(result) ?? result.to_release;
   return result.to_release >= from ? "forward" : "backward";
 }
 
@@ -200,23 +200,8 @@ function stepReleases(
   if (step.kind === "identity") return [result.to_release, result.to_release];
   // A step at one release; a final step of confidence 1 holds at another release (`release` is null): it is drawn at
   // the target release, and its text says so.
-  const release = step.release ?? (step.kind === "entry" ? (result.from_release ?? fallback) : fallback);
+  const release = step.release ?? (step.kind === "entry" ? (readRelease(result) ?? fallback) : fallback);
   return [release, release];
-}
-
-/** The decision between the best answer and the runner-up, as the api states it (`decided_by`). */
-function decisionOf(result: ConversionResult, candidates: ModelCandidate[]): Decision | null {
-  if (!result.decided_by) return null;
-  const runnerUp = candidates.find((c) => !c.best) ?? null;
-  if (!runnerUp) return null;
-  const bests = candidates.filter((c) => c.best);
-  // idtrack compares the lineage criteria with the first best answer, and the criteria within a lineage (score, being
-  // the query, annotation) with the best successor of the runner-up's own entry gene (idtrack/engine/ranking.py,
-  // `decided_by`); the best answers are equal in the lineage, so any of them shows the lineage's values.
-  const within = ["score", "same_as_query", "annotation"].includes(result.decided_by);
-  const rival = (within ? bests.find((c) => c.api.entry_gene === runnerUp.api.entry_gene) : undefined) ?? bests[0];
-  if (!rival) return null;
-  return { key: result.decided_by, best: rival, runnerUp };
 }
 
 export function buildModel(result: ConversionResult): PathModel {
@@ -270,14 +255,15 @@ export function buildModel(result: ConversionResult): PathModel {
     };
   });
 
-  // Roles: Ensembl genes on lanes; targets of final steps in the answer column; ids a bridge passes through on the
+  // Roles: Ensembl genes on lanes; targets of final steps in the answer column; ids a link through a shared identifier passes through on the
   // lane of the gene it leaves; everything else (the identifier, the forms it is read through) above the lanes.
   const roleOf = new Map<string, NodeRole>();
   for (const step of steps) {
-    if (step.api.kind === "final") roleOf.set(step.api.target, "target");
+    if (step.api.kind === "final" || step.api.kind === "final_other_release") roleOf.set(step.api.target, "target");
   }
   for (const step of steps) {
-    if (step.api.kind === "bridge_near" && !roleOf.has(step.api.target)) roleOf.set(step.api.target, "bridge");
+    if (step.api.reason === "shared_identifier_out" && !roleOf.has(step.api.target))
+      roleOf.set(step.api.target, "bridge");
   }
 
   const releasesOf = new Map<string, number[]>();
@@ -292,7 +278,8 @@ export function buildModel(result: ConversionResult): PathModel {
     touch(step.api.target, step.targetRelease);
   }
   for (const candidate of candidates) touch(candidate.api.gene, result.to_release);
-  if (result.graph_id !== null && result.from_release !== null) touch(result.graph_id, result.from_release);
+  const read = readRelease(result);
+  if (result.graph_id !== null && read !== null) touch(result.graph_id, read);
 
   const nodes: ModelNode[] = apiNodes.map((api) => {
     const releases = releasesOf.get(api.id) ?? [result.to_release];
@@ -314,7 +301,7 @@ export function buildModel(result: ConversionResult): PathModel {
   const touched = steps.flatMap((s) => [s.sourceRelease, s.targetRelease]);
   if (touched.length) {
     touched.push(result.to_release);
-    if (result.from_release !== null) touched.push(result.from_release);
+    if (read !== null) touched.push(read);
   }
   const span: [number, number] | null = touched.length ? [Math.min(...touched), Math.max(...touched)] : null;
 
@@ -325,7 +312,6 @@ export function buildModel(result: ConversionResult): PathModel {
     steps,
     candidates,
     span,
-    decision: decisionOf(result, candidates),
     problems,
   };
 }

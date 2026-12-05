@@ -69,6 +69,8 @@ export function Mark({
       case "read":
         return <circle className="pd-glyph__ring" cx={f(x)} cy={f(y)} r={d.ring} />;
       case "bridge":
+      case "content":
+      case "place":
         return (
           <>
             <rect

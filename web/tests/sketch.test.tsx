@@ -58,12 +58,13 @@ describe("the sketch of a best path", () => {
     }
   });
 
-  it("draws each bridge of the best path, through a protein or a transcript too, dashed", () => {
+  it("draws each link through a shared identifier of the best path, through a protein or a transcript too, dashed", () => {
     for (const name of ["convert_showcase_merge", "convert_showcase_bridge"]) {
       const result = load("homo_sapiens", name);
-      const best = result.candidates.find((c) => c.best);
+      // Each link leaves its gene by one step of reason `shared_identifier_out`.
+      const links = journeySteps(result).filter((s) => s.reason === "shared_identifier_out").length;
       const { container, unmount } = render(<PathSketch result={result} width={160} height={28} />);
-      expect(container.querySelectorAll(".pd-bridge"), name).toHaveLength(best?.bridges ?? 0);
+      expect(container.querySelectorAll(".pd-bridge"), name).toHaveLength(links);
       unmount();
     }
   });

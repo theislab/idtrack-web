@@ -8,6 +8,8 @@ import { pathSummary } from "../lib/pathLayout";
 import type { ModelCandidate, ModelNode, ModelStep, PathModel } from "../lib/pathModel";
 import { databaseLabel } from "../lib/databases";
 import { nodeKindWords } from "../lib/pathReading";
+import { titleOf, type Vocabulary } from "../lib/vocabulary";
+import { useVocabulary } from "../lib/vocabularyContext";
 import type { KnotKind } from "../lib/path/lineage";
 import { Mark } from "./path/marks";
 import { lifeSwatch, markSwatch } from "./path/lifeKey";
@@ -62,22 +64,12 @@ function CrossingLine() {
   );
 }
 
-function stepWords(step: ModelStep): string {
+/** A step's words on its crossing: its reason by its title in the api's vocabulary, then the databases it crosses
+ *  through. */
+function stepWords(step: ModelStep, vocabulary: Vocabulary): string {
   const dbs = step.api.databases.map(databaseLabel).join(", ");
-  switch (step.api.kind) {
-    case "entry":
-      return dbs ? `read as, through ${dbs}` : "read as";
-    case "final":
-      return dbs ? `its id in ${dbs}` : "its id in the database";
-    case "bridge_near":
-      return "leaves through an id it carries";
-    case "bridge_far":
-      return "enters a gene that carries it";
-    case "identity":
-      return "its own answer";
-    default:
-      return step.api.kind.replace(/_/g, " ");
-  }
+  const title = titleOf(vocabulary, "stepReasons", step.api.reason);
+  return dbs ? `${title}, through ${dbs}` : title;
 }
 
 function Chain({
@@ -91,6 +83,7 @@ function Chain({
   context: IdContext;
   external: boolean;
 }) {
+  const vocabulary = useVocabulary();
   const steps = candidate.steps.map((i) => model.steps[i]).filter((s): s is ModelStep => s !== undefined);
   const first = steps[0];
   const nodes: { id: string; via: ModelStep | null }[] = [];
@@ -112,7 +105,7 @@ function Chain({
             {via && i > 0 ? (
               <span className="crossing__link">
                 <CrossingLine />
-                <span className="crossing__words">{stepWords(via)}</span>
+                <span className="crossing__words">{stepWords(via, vocabulary)}</span>
               </span>
             ) : null}
             <span className="crossing__node">

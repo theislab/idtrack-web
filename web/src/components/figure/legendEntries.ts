@@ -18,7 +18,19 @@ export interface LegendEntry {
 }
 
 /** The entries whose marks light in the drawing while the entry is pointed at (a step's glyph; a thread is everywhere). */
-const LIT = new Set<string>(["version", "event", "loop", "handoff", "read", "bridge", "final", "identity", "form"]);
+const LIT = new Set<string>([
+  "version",
+  "event",
+  "loop",
+  "handoff",
+  "read",
+  "bridge",
+  "content",
+  "place",
+  "final",
+  "identity",
+  "form",
+]);
 
 /** The marks an entry names (`data-glyph`), or none. */
 export function lightsOf(e: LegendEntry): string | undefined {
