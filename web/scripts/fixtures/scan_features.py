@@ -12,8 +12,8 @@ places.
 
 Each sampled identifier is converted in several ways (the arguments as the api's ``GET .../convert`` takes them: a
 target release, a release or a range of two releases of one assembly to read at, ``infer``, a database, without
-inference). Writes, per feature, how often it was seen and up to 4 examples (identifier, arguments, path length and
-every feature that conversion shows: the three shortest paths and a long one), so that the recording can choose few
+inference). Writes, per feature, how often it was seen and up to 4 examples (identifier, arguments, path length, size of
+the answer and every feature it shows: the three shortest paths and a long one), so that the recording can choose few
 conversions that show every feature (record_fixtures.py, which names the features of every answer it records by
 :func:`features_of`). The fixtures are then recorded from the running api with these arguments, so they are the api's
 own answers. Needs the api's environment (idtrack).
@@ -130,16 +130,17 @@ def features_of(r: dict[str, Any]) -> list[str]:
     return sorted(shown)
 
 
-#: The longest path the long example of a feature may have: today's longest fixture has 394 steps; a path of a thousand
-#: steps is a megabyte of fixture and shows nothing to the drawing that a path of a few hundred does not.
-LONG_STEPS = 400
+#: The largest answer (bytes of its JSON) the long example of a feature may have: the largest conversion of the fixtures
+#: recorded from IDTrack 0.1.3 had 320 kB; a longer path, or one with hundreds of candidates, adds megabytes and shows
+#: the drawing nothing that a path of a few hundred steps does not.
+LONG_BYTES = 330_000
 
 
 class Examples:
     """Per feature, how often it was seen and up to four examples.
 
-    The examples are the three shortest paths and the longest one of at most :data:`LONG_STEPS` steps, of equal lengths
-    the first seen.
+    The examples are the three shortest paths and the longest one whose answer has at most :data:`LONG_BYTES` bytes, of
+    equal lengths the first seen.
     """
 
     def __init__(self) -> None:
@@ -155,7 +156,7 @@ class Examples:
         short.append(entry)
         short.sort(key=lambda e: e["steps"])
         del short[3:]
-        if entry["steps"] <= LONG_STEPS and (name not in self.long or entry["steps"] > self.long[name]["steps"]):
+        if entry["bytes"] <= LONG_BYTES and (name not in self.long or entry["steps"] > self.long[name]["steps"]):
             self.long[name] = entry
 
     def features(self) -> dict[str, list[dict[str, Any]]]:
@@ -225,13 +226,18 @@ def main() -> None:
             try:
                 r = api.convert(str(ident), explain=True, **asked).to_dict()
             except Exception as error:  # noqa: BLE001 - a scan: note the class
-                examples.note(
-                    "raise:" + type(error).__name__, {"identifier": str(ident), "arguments": args, "steps": 0}
-                )
+                failed = {"identifier": str(ident), "arguments": args, "steps": 0, "bytes": 0}
+                examples.note("raise:" + type(error).__name__, failed)
                 continue
             done += 1
             shown = features_of(r)
-            entry = {"identifier": str(ident), "arguments": args, "steps": len(r["path"]["steps"]), "features": shown}
+            entry = {
+                "identifier": str(ident),
+                "arguments": args,
+                "steps": len(r["path"]["steps"]),
+                "bytes": len(json.dumps(r, separators=(",", ":"))),
+                "features": shown,
+            }
             for name in shown:
                 examples.note(name, entry)
 
