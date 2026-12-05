@@ -16,6 +16,11 @@ def test_defaults(tmp_path: Path) -> None:
     settings = load_settings({"IDTRACK_WEB_SOURCE": "directory", "IDTRACK_WEB_DIRECTORY": str(tmp_path)})
     assert settings == Settings(source="directory", directory=tmp_path)
     assert settings.search_seconds <= settings.request_seconds
+    assert (settings.batch_max, settings.join_max) == (1000, 100)
+    # A batch's bound under the join's default bounds the join's lists too (as the request's bounds a search's time).
+    base = {"IDTRACK_WEB_SOURCE": "directory", "IDTRACK_WEB_DIRECTORY": str(tmp_path)}
+    small = load_settings({**base, "IDTRACK_WEB_BATCH_MAX": "40"})
+    assert small.join_max == 40
 
 
 def test_every_variable(tmp_path: Path) -> None:
@@ -39,6 +44,7 @@ def test_every_variable(tmp_path: Path) -> None:
         "IDTRACK_WEB_SEARCH_SECONDS": "12.5",
         "IDTRACK_WEB_SEARCH_STATES": "100000",
         "IDTRACK_WEB_BATCH_MAX": "50",
+        "IDTRACK_WEB_JOIN_MAX": "20",
         "IDTRACK_WEB_IDENTIFIER_MAX_LENGTH": "100",
         "IDTRACK_WEB_BODY_MAX_BYTES": "65536",
         "IDTRACK_WEB_RESPONSE_MAX_BYTES": "1000000",
@@ -58,6 +64,7 @@ def test_every_variable(tmp_path: Path) -> None:
         3,
     )
     assert (s.search_seconds, s.request_seconds, s.queue_max, s.log_level) == (12.5, 30.0, 8, "DEBUG")
+    assert (s.batch_max, s.join_max) == (50, 20)
     shown = s.public()
     assert shown["s3_secret_access_key"] == "<set>" and shown["s3_access_key_id"] == "<set>"
     assert "s3cr3t" not in repr(s) and "s3cr3t" not in str(shown)
@@ -78,6 +85,8 @@ def test_every_variable(tmp_path: Path) -> None:
         ({"IDTRACK_WEB_REQUEST_SECONDS": "nan"}, "more than 0"),
         ({"IDTRACK_WEB_REQUEST_SECONDS": "-1"}, "more than 0"),
         ({"IDTRACK_WEB_REQUEST_SECONDS": "5", "IDTRACK_WEB_SEARCH_SECONDS": "6"}, "cannot take longer"),
+        ({"IDTRACK_WEB_JOIN_MAX": "101", "IDTRACK_WEB_BATCH_MAX": "100"}, "never longer than a batch"),
+        ({"IDTRACK_WEB_JOIN_MAX": "0"}, "outside 1 to 100000"),
         ({"IDTRACK_WEB_ORGANISMS": "pig,,human"}, "empty item"),
         ({"IDTRACK_WEB_ORGANISMS": "pig,pig"}, "twice"),
         ({"IDTRACK_WEB_FORWARDED_ALLOW_IPS": "proxy.local"}, "not an IP address"),

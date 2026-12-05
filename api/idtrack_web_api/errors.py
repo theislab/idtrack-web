@@ -82,8 +82,8 @@ CODES: dict[str, tuple[int, str]] = {
     "too_many_identifiers": (
         413,
         (
-            "A batch with more identifiers than the server accepts (`batch_max` of `/api/v1/limits`; `details` names "
-            "the bound)."
+            "A batch, or a list of a join, with more identifiers than the server accepts (`batch_max`, or `join_max` "
+            "for each list of a join, of `/api/v1/limits`; `details` names the bound)."
         ),
     ),
     "uri_too_long": (

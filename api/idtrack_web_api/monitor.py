@@ -630,6 +630,14 @@ class LoadMonitor:
             self._server[mean_at] = seconds if measured == 0 else mean + SEARCH_WEIGHT * (seconds - mean)
             self._server[count_at] = measured + 1.0
 
+    def searches_measured(self) -> int:
+        """Return how many searches every worker ended since the server started (each counted when it ends).
+
+        Returns:
+            int: The searches.
+        """
+        return int(self._server[_SEARCHES_MEASURED])
+
     def mean_list_seconds(self) -> float | None:
         """Return the mean time of the recent searches of a list, every worker's (``None`` before any).
 

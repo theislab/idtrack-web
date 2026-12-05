@@ -58,6 +58,9 @@ class Settings:
         search_seconds: The longest time one identifier's search may take (never more than ``request_seconds``).
         search_states: The most search states one identifier's search may expand.
         batch_max: The most identifiers of one batch.
+        join_max: The most identifiers of each list of a join (never more than ``batch_max``): a join is one call of
+            IDTrack that cannot be stopped inside, so its lists are bounded so that its measured worst case fits
+            ``request_seconds`` (SETUP.md, the settings).
         identifier_max_length: The longest identifier (characters).
         body_max_bytes: The largest request body.
         response_max_bytes: The largest response body; a larger result is refused, never cut.
@@ -114,6 +117,7 @@ class Settings:
     search_seconds: float = 10.0
     search_states: int = 200_000
     batch_max: int = 1000
+    join_max: int = 100
     identifier_max_length: int = 256
     body_max_bytes: int = 1_048_576
     response_max_bytes: int = 33_554_432
@@ -384,6 +388,14 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
         msg = f"{PREFIX}MANIFEST_KEY={manifest_key!r} must be a relative key without '..'."
         raise ConfigError(msg)
     request_seconds = _seconds(env, "REQUEST_SECONDS", 20.0, 600.0)
+    batch_max = _integer(env, "BATCH_MAX", 1000, 1, 100_000)
+    join_max = _integer(env, "JOIN_MAX", min(100, batch_max), 1, 100_000)
+    if join_max > batch_max:
+        msg = (
+            f"{PREFIX}JOIN_MAX ({join_max}) is more than {PREFIX}BATCH_MAX ({batch_max}): a list of a join is never "
+            "longer than a batch."
+        )
+        raise ConfigError(msg)
     return Settings(
         source=source,  # type: ignore[arg-type]  # checked against SOURCES above
         directory=_folder(env, "DIRECTORY", must_exist=True),
@@ -403,7 +415,8 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
         queue_seconds=_seconds(env, "QUEUE_SECONDS", 10.0, 600.0),
         search_seconds=_seconds(env, "SEARCH_SECONDS", min(10.0, request_seconds), 600.0),
         search_states=_integer(env, "SEARCH_STATES", 200_000, 1_000, 100_000_000),
-        batch_max=_integer(env, "BATCH_MAX", 1000, 1, 100_000),
+        batch_max=batch_max,
+        join_max=join_max,
         identifier_max_length=_integer(env, "IDENTIFIER_MAX_LENGTH", 256, 16, 4096),
         body_max_bytes=_integer(env, "BODY_MAX_BYTES", 1_048_576, 1024, 1_073_741_824),
         response_max_bytes=_integer(env, "RESPONSE_MAX_BYTES", 33_554_432, 65_536, 1_073_741_824),

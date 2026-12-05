@@ -17,7 +17,9 @@ In the order a request meets it:
    both are reads, looked up before the client's allowance of searches is read, so that a repeated request is never
    refused as a search. An answer of a search kept for another client is charged to this one as a search and its
    standing reported as a search's (``RateLimit``), and ``Server-Timing`` names no answer from memory, so that no
-   client learns what another asked.
+   client learns what another asked. A join (a POST) keeps its last reports in the endpoint itself
+   (:py:mod:`idtrack_web_api.kept`), by the client's ``owner`` this layer gives it: one sent again to the client
+   whose request made it (``from_memory`` of the state) is counted as a read, as here.
 7. **The client's allowances** (:py:mod:`idtrack_web_api.limits`): a search takes a token of the client's searches
    (given back, and a token of its reads taken instead, where the request is refused for what it holds before any
    search: a ``4xx`` other than ``408``, ``422`` and ``429``),
@@ -582,6 +584,9 @@ class Guard:
         limits: list[tuple[bytes, bytes]] = []
         clock: dict[str, Any] = {"started": 0.0, "sent": 0, "size": 0}
         own: Admission | None = None  # a search admitted here (not when its connection was routed)
+        if searching:
+            # Whose request it is, for an endpoint that keeps answers of its own: a keyed digest, as AnswerCache keeps.
+            state["owner"] = self.cache.owner_of(client)
         sent = {"start": False}
 
         async def send(message: Message) -> None:
@@ -638,13 +643,19 @@ class Guard:
         def settle(answered: int) -> None:
             """Give a search's token back where it searched nothing.
 
-            Refused for the server's capacity, or for what the request holds (then charged as a read: the allowance of
-            searches counts the requests that were searched).
+            Refused for the server's capacity, or for what the request holds, or answered by the endpoint from an answer
+            it keeps for this client (``from_memory`` of the state: a join's report): the last two charged as a read
+            (the allowance of searches counts the requests that were searched).
             """
             if not searching:
                 return
             if state.pop("capacity", False):  # the app refused it for the server's capacity
                 give_back()
+            elif answered == 200 and state.pop("from_memory", False):
+                if give_back():
+                    self.limiter.take(client, "read")
+                    if limits:
+                        limits[:] = self.rate_headers(client, "read")
             elif answered in _SHAPE_REFUSALS and not state.get("refused_shape"):
                 state["refused_shape"] = True
                 if give_back():

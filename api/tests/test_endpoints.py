@@ -204,8 +204,10 @@ def test_limits_are_the_settings(make_client: Callable[..., TestClient], check_r
     assert data["identifier_max_length"] == 99
     assert data["request_seconds"] == 12.5
     assert data["rate_per_minute"] == 0
+    assert data["join_max"] == 100
     assert set(data) == {
         "batch_max",
+        "join_max",
         "identifier_max_length",
         "body_max_bytes",
         "uri_max_bytes",

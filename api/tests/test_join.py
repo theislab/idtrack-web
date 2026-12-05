@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -11,12 +12,16 @@ from idtrack.releases import ReleaseRange
 from idtrack.report import join_html
 
 from idtrack_web_api.adapter import JOIN_TABLE_COLUMNS
+from idtrack_web_api.kept import KeptReports, request_key
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fastapi.testclient import TestClient
     from idtrack.api import API
+
+    from idtrack_web_api.adapter import Joined
+    from idtrack_web_api.monitor import LoadMonitor
 
 P = "/api/v1"
 JOIN = f"{P}/organisms/sus_scrofa/join"
@@ -140,9 +145,9 @@ def test_join_files_are_idtracks(client: TestClient, check_response: Callable[..
 
 
 def test_join_refuses_what_it_cannot_join(make_client: Callable[..., TestClient]) -> None:
-    """A list over the batch's bound, counts of the wrong length or not numbers, a release or range the graph does
+    """A list over the join's bound, counts of the wrong length or not numbers, a release or range the graph does
     not cover, a text that is no range, and an unknown format: each refused with its code and the argument."""
-    client = make_client(batch_max=5)
+    client = make_client(join_max=5)
 
     def refused(body: dict[str, Any], query: str = "") -> dict[str, Any]:
         response = client.post(f"{JOIN}{query}", json=body)
@@ -182,3 +187,135 @@ def test_join_refuses_an_identifier_it_cannot_pass_on(client: TestClient, list_n
     error = response.json()["error"]
     assert (error["code"], error["argument"]) == ("invalid_identifier", list_name)
     assert error["details"][0]["location"] == ["body", list_name, 1]
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# The bound of each list, and the report kept for the join's other formats
+
+
+def searches(client: TestClient) -> int:
+    """The searches the app's load monitor counted (each search counted when it ends)."""
+    monitor: LoadMonitor = client.app.app.state.monitor  # type: ignore[attr-defined]  # ListedCodes, then FastAPI
+    return monitor.searches_measured()
+
+
+@pytest.mark.parametrize("list_name", ["a", "b"])
+def test_each_list_is_bounded_by_join_max_before_any_search(
+    make_client: Callable[..., TestClient], check_response: Callable[..., Any], list_name: str
+) -> None:
+    """A list of exactly `join_max` identifiers is joined; one more is refused `413 too_many_identifiers` before any
+    search, naming its list and the bound, and saying how larger lists are joined (IDTrack's own command)."""
+    client = make_client(join_max=5, rate_per_minute=0)
+    five = (A + B)[:5]
+    body: dict[str, Any] = {"a": A[:2], "b": B[:2], list_name: five}
+    assert check_response(client.post(JOIN, json=body), PATH, "post")["join"]["table"]
+    before = searches(client)
+    body[list_name] = [*five, "ENSSSCG00000000066"]
+    response = client.post(JOIN, json=body)
+    check_response(response, PATH, "post")
+    assert searches(client) == before
+    error = response.json()["error"]
+    assert (response.status_code, error["code"], error["argument"]) == (413, "too_many_identifiers", list_name)
+    assert [(d["limit"], d["most"], d["given"], d["location"]) for d in error["details"]] == [
+        ("join_max", 5, 6, ["body", list_name])
+    ]
+    assert error["message"] == (
+        f"The list `{list_name}` has 6 identifiers; this server joins at most 5 per list (`join_max`). Larger lists "
+        "are joined with IDTrack itself: `idtrack join sus_scrofa a.txt b.txt --to-release 116`."
+    )
+    # The command names the target release the request asks for.
+    body["to_release"] = 100
+    assert "--to-release 100`" in client.post(JOIN, json=body).json()["error"]["message"]
+    assert searches(client) == before
+    assert client.get(f"{P}/limits").json()["join_max"] == 5
+
+
+def test_a_download_after_a_join_makes_no_second_search(client: TestClient, cut_idtrack: API) -> None:
+    """The table and the page of a join just made are written from its kept report: no second search, the same
+    report (its provenance's command names the request that made it), counted as a read for the same client."""
+    body = {"a": A, "b": B, "counts_a": COUNTS_A}
+    first = client.post(JOIN, json=body, headers={"x-request-id": "made-it"})
+    assert first.status_code == 200
+    made = searches(client)
+    tsv = client.post(f"{JOIN}?format=tsv", json=body, headers={"x-request-id": "tsv-later"})
+    html = client.post(f"{JOIN}?format=html", json=body)
+    again = client.post(JOIN, json=body)
+    assert (tsv.status_code, html.status_code, again.status_code) == (200, 200, 200)
+    assert searches(client) == made
+    assert "search;dur=" not in tsv.headers["server-timing"]
+    assert again.content == first.content
+    commands = [line for line in tsv.text.split("\n") if line.startswith("# command ")]
+    assert len(commands) == 1 and commands[0].endswith(f"POST {JOIN}, request made-it")
+    reference = cut_idtrack.join(A, B, counts_a=COUNTS_A)
+    expected = io.StringIO()
+    reference.to_tsv(expected)
+    assert [r for r in tsv.text.split("\n") if not r.startswith("#")] == [
+        r for r in expected.getvalue().split("\n") if not r.startswith("#")
+    ]
+    # Another request (other counts, or another target) is another report: it searches.
+    client.post(JOIN, json={**body, "counts_a": None})
+    client.post(f"{JOIN}?format=tsv", json={**body, "to_release": 100})
+    assert searches(client) == made + 2
+
+
+def test_a_kept_report_tells_no_client_what_another_asked(make_client: Callable[..., TestClient]) -> None:
+    """A kept report sent again to the client whose join made it counts as a read (`RateLimit` of its reads); sent to
+    another client it is charged and reported as the search it would have been, and nothing names it."""
+    from fastapi.testclient import TestClient as Client
+
+    first = make_client(rate_per_minute=60)
+    other = Client(first.app, client=("192.0.2.7", 50000))
+    body = {"a": A[:3], "b": B[:3]}
+    asked = first.post(JOIN, json=body)
+    assert asked.status_code == 200 and '"searches"' in asked.headers["ratelimit"]
+    mine = first.post(f"{JOIN}?format=tsv", json=body)
+    assert '"reads"' in mine.headers["ratelimit"] and "search;dur=" not in mine.headers["server-timing"]
+    theirs = other.post(JOIN, json=body)
+    assert theirs.content == asked.content
+    assert '"searches"' in theirs.headers["ratelimit"] and '"reads"' not in theirs.headers["ratelimit"]
+    assert "cache" not in theirs.headers["server-timing"]
+    assert searches(first) == 1
+
+
+def test_a_kept_report_does_not_outlive_its_graph(
+    client: TestClient, cut_registry: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A report is kept under its graph's content digest: the same request on a graph of another content searches."""
+    body = {"a": A[:3], "b": B[:3]}
+    assert client.post(JOIN, json=body).status_code == 200
+    made = searches(client)
+    graph = cut_registry.get("sus_scrofa").graph
+    identity = graph.identity()
+    monkeypatch.setattr(graph, "identity", lambda: replace(identity, content_digest="0" * 64))
+    assert client.post(f"{JOIN}?format=tsv", json=body).status_code == 200
+    assert searches(client) == made + 1
+
+
+def test_kept_reports_are_bounded_in_number_bytes_and_age() -> None:
+    """The least recently used report is dropped beyond the entries or the bytes, a report over an eighth of the bytes
+    is never kept, and a report is forgotten once its time is over; the key changes with the graph and the request."""
+    now = [0.0]
+    kept = KeptReports(entries=2, max_bytes=800, seconds=10.0, clock=lambda: now[0])
+    report: Joined = object()  # type: ignore[assignment]  # what is kept is not read here
+    kept.put("x", report, 100, "o")
+    kept.put("y", report, 100, "o")
+    assert kept.get("x") is not None  # x is now the most recently used
+    kept.put("z", report, 100, "o")
+    assert (kept.get("y"), len(kept), kept.size) == (None, 2, 200)
+    kept.put("big", report, 101, "o")  # over an eighth of 800
+    assert kept.get("big") is None
+    by_bytes = KeptReports(entries=100, max_bytes=800, clock=lambda: now[0])
+    for name in "abcdefghi":
+        by_bytes.put(name, report, 100, "o")
+    assert (len(by_bytes), by_bytes.size, by_bytes.get("a") is None, by_bytes.get("b") is not None) == (
+        8,
+        800,
+        True,
+        True,
+    )
+    now[0] = 10.0
+    assert kept.get("x") is None and kept.get("z") is None and kept.size == 0
+    request = {"a": A, "b": B}
+    assert request_key("sus_scrofa", "d1", request) != request_key("sus_scrofa", "d2", request)
+    assert request_key("sus_scrofa", "d1", request) != request_key("sus_scrofa", "d1", {**request, "to_release": 1})
+    assert request_key("sus_scrofa", "d1", request) == request_key("sus_scrofa", "d1", dict(reversed(request.items())))

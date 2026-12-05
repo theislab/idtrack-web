@@ -206,7 +206,7 @@ class ValidationDetail(BaseModel):
         default=None,
         description=(
             "For a request over a bound (`413`, `414`): the bound's key in `GET /api/v1/limits` (`batch_max`, "
-            "`body_max_bytes`, `uri_max_bytes`); absent otherwise."
+            "`join_max`, `body_max_bytes`, `uri_max_bytes`); absent otherwise."
         ),
     )
     most: int | None = Field(default=None, description="For a request over a bound: the bound's value.")
@@ -879,6 +879,14 @@ class LimitsResponse(BaseModel):
 
     model_config = _STRICT
     batch_max: int = Field(..., description="The most identifiers of one batch.")
+    join_max: int = Field(
+        ...,
+        description=(
+            "The most identifiers of each list of a join (`POST .../join`; at most `batch_max`): a join is one call of "
+            "IDTrack that cannot be stopped inside, so each list is bounded so that the measured worst case fits "
+            "`request_seconds`; larger lists are joined with IDTrack itself (`idtrack join`)."
+        ),
+    )
     identifier_max_length: int = Field(..., description="The longest identifier or name, in characters.")
     body_max_bytes: int = Field(..., description="The largest request body, in bytes.")
     uri_max_bytes: int = Field(
@@ -2004,12 +2012,13 @@ class JoinRequest(BaseModel):
         ...,
         min_length=1,
         description=(
-            "The first list, its identifiers in order: at most `batch_max` of `GET /api/v1/limits` "
-            "(`413 too_many_identifiers` beyond), each checked as a batch's (`400 invalid_identifier`, `details` "
-            "naming each such item's index)."
+            "The first list, its identifiers in order: at most `join_max` of `GET /api/v1/limits` "
+            "(`413 too_many_identifiers` beyond, before any search, `argument` `a`; larger lists are joined with "
+            "IDTrack itself, `idtrack join`), each checked as a batch's (`400 invalid_identifier`, `details` naming "
+            "each such item's index)."
         ),
     )
-    b: list[str] = Field(..., min_length=1, description="The second list, likewise.")
+    b: list[str] = Field(..., min_length=1, description="The second list, likewise (`argument` `b`).")
     counts_a: list[Annotated[float, Field(allow_inf_nan=False)]] | None = Field(
         None,
         description=(

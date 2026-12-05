@@ -37,7 +37,7 @@ from starlette.routing import Match
 from starlette.types import ASGIApp
 
 import idtrack_web_api
-from idtrack_web_api import contract, docs, history, lineages, schemas, service, showcase, writing
+from idtrack_web_api import contract, docs, history, kept, lineages, schemas, service, showcase, writing
 from idtrack_web_api import crosswalks as crosswalk_files
 from idtrack_web_api.adapter import (
     FORMAT_VERSION,
@@ -569,6 +569,8 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
     """
     slot = SearchSlot(queue_max=settings.queue_max)
     monitor = monitor or LoadMonitor(settings.workers)
+    # The last reports of joins this worker made, for their table and page (idtrack_web_api.kept).
+    kept_reports = kept.KeptReports()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -1651,22 +1653,30 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         )
         return answered(data, graph)
 
-    def checked_identifiers(identifiers: list[str], name: str = "identifiers") -> list[str]:
-        """Refuse a list of identifiers over the batch's bound, or holding one the API cannot pass on.
+    def checked_identifiers(
+        identifiers: list[str], name: str = "identifiers", *, larger: Callable[[], str] | None = None
+    ) -> list[str]:
+        """Refuse a list of identifiers over its bound, or holding one the API cannot pass on.
 
-        *name* is the list's key in the body (a join holds two lists, ``a`` and ``b``, each bounded as a batch).
+        A batch's list is bounded by ``batch_max``. Where *larger* is given, the list is one of a join's two (*name*
+        ``a`` or ``b``), bounded by ``join_max``, and *larger* returns the sentence that says how larger lists are
+        joined.
         """
-        if len(identifiers) > settings.batch_max:
+        most, limit = (settings.batch_max, "batch_max") if larger is None else (settings.join_max, "join_max")
+        if len(identifiers) > most:
             msg = "too_many_identifiers"
-            which, per = ("The list", "request") if name == "identifiers" else (f"The list `{name}`", "list")
+            if larger is None:
+                text = f"The list has {len(identifiers)} identifiers; this server takes at most {most} per request."
+            else:
+                text = (
+                    f"The list `{name}` has {len(identifiers)} identifiers; this server joins at most {most} per list "
+                    f"(`{limit}`). {larger()}"
+                )
             raise ApiError(
                 msg,
-                f"{which} has {len(identifiers)} identifiers; this server takes at most {settings.batch_max} per "
-                f"{per}.",
+                text,
                 argument=name,
-                details=[
-                    bound_detail(["body", name], "batch_max", settings.batch_max, len(identifiers), "identifiers")
-                ],
+                details=[bound_detail(["body", name], limit, most, len(identifiers), "identifiers")],
             )
         problems = [
             {"location": ["body", name, i], "message": problem}
@@ -1761,8 +1771,14 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             f"Join two lists of identifiers (IDTrack's `API.join`). {schemas.JOIN_RULE} The answer is IDTrack's "
             "report: one row per feature of either list, the summary per list by class, route and way of joining, the "
             "most counted features of each class, the provenance and the sentence for a Methods section; `format=tsv` "
-            "gives its table and `format=html` its page, as IDTrack writes them. Each list is bounded as a batch "
-            "(`batch_max`); the join is one search of both lists, charged to the client's search time as it took."
+            "gives its table and `format=html` its page, as IDTrack writes them. Each list holds at most `join_max` "
+            "identifiers (`GET /api/v1/limits`; `413 too_many_identifiers` beyond, before any search, naming `a` or "
+            "`b`): the join is one call of IDTrack that cannot be stopped inside, so the bound keeps it within the "
+            "request's time; larger lists are joined with IDTrack itself (`idtrack join`). The join is one search of "
+            "both lists, charged to the client's search time as it took. The worker keeps the last reports it made "
+            "for a few minutes: the same request on the same graph in another format (the table, the page, after the "
+            "JSON) is written from the kept report, without a search, its provenance's `command` naming the request "
+            "that made it; sent to the same client it counts as a read."
         ),
         dependencies=[Depends(only("format"))],
         openapi_extra={
@@ -1792,7 +1808,16 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             schemas.JoinRequest,
             request.headers.get("content-encoding"),
         )
-        lists = (checked_identifiers(body.a, "a"), checked_identifiers(body.b, "b"))
+        identity = graph.graph.identity()
+        target = identity.snapshot_release if body.to_release is None else body.to_release
+
+        def larger() -> str:
+            return (
+                "Larger lists are joined with IDTrack itself: "
+                f"`idtrack join {graph.organism} a.txt b.txt --to-release {target}`."
+            )
+
+        lists = (checked_identifiers(body.a, "a", larger=larger), checked_identifiers(body.b, "b", larger=larger))
         service.check_database_text(body.to_database, "to_database")
         try:
             from_releases = (
@@ -1805,36 +1830,19 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         releases = {"from_release_a": body.from_release_a, "from_release_b": body.from_release_b}
         command = f"idtrack-web {idtrack_web_api.__version__} POST {request.url.path}, request {_request_id(request)}"
         advice = advice_of(identifiers=len(lists[0]) + len(lists[1]))
+        state = request.scope["state"]
+        key = kept.request_key(graph.organism, identity.content_digest, body.model_dump())
+        owner = str(state.get("owner", ""))
 
-        def work(_deadline: float) -> Joined:
-            try:
-                return graph.graph.join(
-                    lists,
-                    (body.counts_a, body.counts_b),
-                    from_releases,
-                    to_release=body.to_release,
-                    to_database=body.to_database,
-                    command=command,
-                )
-            except InputRefusedError as problem:
-                raise service.answered(problem, {**releases, "to_release": body.to_release}, "body") from None
-
-        if answer_format == "json":
-            data = await on_search_thread(
-                request,
-                work,
-                lambda joined: written(advice)(
-                    {"organism": graph.organism, "arguments": arguments, "join": joined.body()}
-                ),
-            )
-            return answered(data, graph)
-
-        def file(joined: Joined) -> bytes:
+        def write(joined: Joined) -> bytes:
+            """Write the report in the format asked, within the answer's bound."""
+            if answer_format == "json":
+                return written(advice)({"organism": graph.organism, "arguments": arguments, "join": joined.body()})
             if answer_format == "html":
-                text = joined.html().encode("utf-8")
-                if len(text) > settings.response_max_bytes:
-                    raise too_large(writing.TooLargeError(len(text), settings.response_max_bytes), advice)
-                return text
+                page = joined.html().encode("utf-8")
+                if len(page) > settings.response_max_bytes:
+                    raise too_large(writing.TooLargeError(len(page), settings.response_max_bytes), advice)
+                return page
             out = writing.TextOut(settings.response_max_bytes)
             try:
                 joined.tsv(out)
@@ -1842,9 +1850,42 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                 raise too_large(error, advice) from None
             return out.bytes()
 
-        text = await on_search_thread(request, work, file)
-        identity = graph.graph.identity()
-        target = identity.snapshot_release if body.to_release is None else body.to_release
+        found = kept_reports.get(key)
+        if found is not None:
+            # The report this worker made of the same request on the same graph: written again without a search. Sent
+            # to the client whose request made it as a read; to another, as the search it would have been (as the
+            # outer layer answers from memory: idtrack_web_api.guard).
+            if found.owner == owner:
+                state["from_memory"] = True
+            text = await anyio.to_thread.run_sync(write, found.joined)
+        else:
+            made: dict[str, Any] = {}
+
+            def work(_deadline: float) -> Joined:
+                try:
+                    joined = graph.graph.join(
+                        lists,
+                        (body.counts_a, body.counts_b),
+                        from_releases,
+                        to_release=body.to_release,
+                        to_database=body.to_database,
+                        command=command,
+                    )
+                except InputRefusedError as problem:
+                    raise service.answered(problem, {**releases, "to_release": body.to_release}, "body") from None
+                made["joined"] = joined
+                return joined
+
+            def write_and_measure(joined: Joined) -> bytes:
+                text = write(joined)
+                # A report is kept by the length of its JSON, whatever format was asked first.
+                made["size"] = len(text) if answer_format == "json" else len(_json_bytes(joined.body()))
+                return text
+
+            text = await on_search_thread(request, work, write_and_measure)
+            kept_reports.put(key, made["joined"], made["size"], owner)
+        if answer_format == "json":
+            return answered(text, graph)
         name = f"idtrack_{graph.organism}_{target}_{(identity.content_digest or 'none')[:12]}_join.{answer_format}"
         media = "text/html" if answer_format == "html" else "text/tab-separated-values"
         return answered(
@@ -2253,6 +2294,7 @@ def limits(settings: Settings) -> dict[str, Any]:
     """
     return {
         "batch_max": settings.batch_max,
+        "join_max": settings.join_max,
         "identifier_max_length": settings.identifier_max_length,
         "body_max_bytes": settings.body_max_bytes,
         "uri_max_bytes": URI_MAX_BYTES,
