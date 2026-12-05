@@ -12,6 +12,7 @@ import { CANDIDATE_CAP, layoutFull, layoutLife, layoutPath, type LayoutOptions }
 import { journeySteps } from "../src/lib/path/steps";
 import { conversions, description, fixture, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
 import { faultsOf } from "./pathLayout";
+import { readRelease } from "../src/lib/values";
 
 interface Answer {
   name: string;
@@ -99,13 +100,15 @@ describe("the lineage of an answer", () => {
       "event",
       "loop",
       "bridge",
+      "content",
       "answer",
       "answer-external",
       "no-answer",
     ])
       expect(kinds, kind).toContain(kind);
     // Every kind of step of the api's paths stands at a knot: entry, identity, history (new_version, replaced, split,
-    // merge, split_and_merge), self_loop, bridge_near, bridge_far, final.
+    // merge, split_and_merge), self_loop, a link through a shared identifier (out and in), a link through the
+    // content, final.
     const reasons = new Set(DRAWN.flatMap((a) => journeySteps(a.result).map((s) => `${s.kind}:${s.reason}`)));
     for (const r of [
       "entry:entry",
@@ -116,8 +119,9 @@ describe("the lineage of an answer", () => {
       "history:merge",
       "history:split_and_merge",
       "self_loop:self_loop",
-      "bridge_near:bridge_near",
-      "bridge_far:bridge_far",
+      "shared_identifier:shared_identifier_out",
+      "shared_identifier:shared_identifier_in",
+      "kept_transcript:kept_transcript",
       "final:final",
     ])
       expect(reasons, r).toContain(r);
@@ -449,7 +453,7 @@ describe("a phone's drawing down the page", () => {
 });
 
 describe("a gene that answers nothing, in miniature", () => {
-  const retired = ALL.filter((a) => lineageOf(a.result) === null && a.result.status === "no_conversion");
+  const retired = ALL.filter((a) => lineageOf(a.result) === null && a.result.status === "unresolved");
 
   it("draws its life: the thread to its last release, its cap, the ring read and the empty square asked", () => {
     const lived = retired.flatMap((a) => {
@@ -463,7 +467,7 @@ describe("a gene that answers nothing, in miniature", () => {
         [96, 20],
         [400, 120],
       ] as const) {
-        const layout = layoutLife(life, a.result.from_release, a.result.to_release, { width, height, dpr: 2 });
+        const layout = layoutLife(life, readRelease(a.result), a.result.to_release, { width, height, dpr: 2 });
         if (layout.tight) continue;
         const ended = life.active.every(([, end]) => end !== null);
         expect(
@@ -473,7 +477,7 @@ describe("a gene that answers nothing, in miniature", () => {
         expect(
           layout.knots.map((k) => k.kind),
           a.name,
-        ).toEqual(a.result.from_release === null ? ["no-answer"] : ["read", "no-answer"]);
+        ).toEqual(a.result.read_at === null ? ["no-answer"] : ["read", "no-answer"]);
         expect(faultsOf(layout), `${a.name} @ ${String(width)}`).toEqual([]);
         // The cap stands after the last release, the empty square at the release asked, in the order of time.
         const cap = layout.pieces.find((p) => p.cap)?.points[0]?.[0] ?? -1;
@@ -524,14 +528,14 @@ describe("a gene that answers nothing, in miniature", () => {
     const life = lifeInFamily(family, retired.graph_id);
     expect(life).not.toBeNull();
     if (!life) return;
-    const layout = layoutLife(life, retired.from_release, retired.to_release, { width: 96, height: 20, dpr: 2 });
+    const layout = layoutLife(life, readRelease(retired), retired.to_release, { width: 96, height: 20, dpr: 2 });
     expect(layout.tight).toBe(false);
     expect(layout.pieces.some((p) => p.cap)).toBe(true);
     expect(faultsOf(layout)).toEqual([]);
     // On Explore's card (a box 120 px tall, 320 to 395 px wide) the same figure of a life: the cap clear of the ring,
     // the marks spread over the box, nothing at its edge alone.
     for (const width of [320, 395]) {
-      const card = layoutLife(life, retired.from_release, retired.to_release, { width, height: 120, dpr: 2 });
+      const card = layoutLife(life, readRelease(retired), retired.to_release, { width, height: 120, dpr: 2 });
       expect(faultsOf(card), `card ${String(width)}`).toEqual([]);
       const xs = card.knots.map((k) => k.x);
       expect(Math.max(...xs) - Math.min(...xs), `card ${String(width)}`).toBeGreaterThan(width / 2);
