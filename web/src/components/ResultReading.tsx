@@ -611,16 +611,23 @@ export function Details({ result }: { result: ConversionResult }) {
       </Readout>
       <Readout label="Match">{result.match ? <Match match={result.match} /> : ABSENT}</Readout>
       <Readout label="Read at">
-        {result.read_at === null ? ABSENT : <Mono>{rangeText(result.read_at)}</Mono>}{" "}
-        <span className="muted">
-          {result.read_at === null
-            ? "read at no release"
-            : result.read_at_given === null
-              ? "no release given"
-              : result.read_at_fallback
-                ? null
-                : "as given"}
-        </span>
+        {result.read_at === null ? (
+          "not read at any release"
+        ) : (
+          <>
+            <Mono>{rangeText(result.read_at)}</Mono>{" "}
+            <span className="muted">
+              {result.read_at_given === null
+                ? "no release given"
+                : result.read_at_fallback
+                  ? null
+                  : result.read_at_given.first !== result.read_at.first ||
+                      result.read_at_given.last !== result.read_at.last
+                    ? `of ${rangeText(result.read_at_given)} given`
+                    : "as given"}
+            </span>
+          </>
+        )}
         {result.read_at_fallback && result.read_at_given ? (
           <span className="muted">
             <Term

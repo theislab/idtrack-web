@@ -219,11 +219,6 @@
   font-weight: var(--weight-strong);
 }
 
-.answer__note-code {
-  font-size: var(--text-2xs);
-  color: var(--ink-3);
-}
-
 .answer__headline {
   font-family: var(--font-display);
   font-size: var(--text-lg);
@@ -231,6 +226,8 @@
   line-height: 1.25;
   letter-spacing: -0.012em;
   max-width: 900px;
+  /* IDTrack's sentence may hold the identifier typed, which breaks where the column ends. */
+  overflow-wrap: anywhere;
 }
 
 .answer__reached {

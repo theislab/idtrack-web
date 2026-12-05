@@ -928,8 +928,13 @@ test("on a phone an address of a lower tab shows the tab with the answer it is a
   await waitForResult(page);
   const tabs = page.getByRole("tablist", { name: "The answer in detail" });
   await expect(tabs).toBeInViewport();
-  const answer = await page.locator(".answer__to").first().boundingBox();
+  const [answer, row] = await Promise.all([page.locator(".answer__to").first().boundingBox(), tabs.boundingBox()]);
+  if (!answer || !row) throw new Error("no answer or tabs");
   const height = page.viewportSize()?.height ?? 0;
-  expect(answer?.y ?? -1, "the answer's identifier line in the window").toBeGreaterThanOrEqual(0);
-  expect((answer?.y ?? height) + 24, "the answer's identifier line in the window").toBeLessThan(height);
+  // Where the answer's identifier line and the tab row fit in the window together, both are in it; where the verdict
+  // is taller than the window (its warnings written out), the tab row stands at the top.
+  if (row.y + row.height - answer.y <= height) {
+    expect(answer.y, "the answer's identifier line in the window").toBeGreaterThanOrEqual(0);
+    expect(answer.y + 24, "the answer's identifier line in the window").toBeLessThan(height);
+  } else expect(row.y, "the tab row at the window's top").toBeLessThan(height / 4);
 });
