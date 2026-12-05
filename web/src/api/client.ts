@@ -22,8 +22,8 @@ import type {
   LimitsResponse,
   ShowcaseQueriesResponse,
   ShowcaseResponse,
-  SourceInferenceRequest,
-  SourceInferenceResponse,
+  DatingRequest,
+  DatingResponse,
   StatusResponse,
   NamesResponse,
   OrganismsResponse,
@@ -501,7 +501,7 @@ const showcaseQueryShape: Shape = {
   opt: {
     from_release: { u: ["integer", "null"] },
     to_release: { u: ["integer", "null"] },
-    final_database: { u: ["string", "null"] },
+    to_database: { u: ["string", "null"] },
     explain: "boolean",
   },
 };
@@ -557,7 +557,7 @@ export const api = {
   /** One identifier converted into every database the graph holds at the release asked (one search per database). */
   eachDatabase: (
     organism: string,
-    query: { identifier: string; from_release: number | null; to_release: number; allow_bridges: boolean },
+    query: { identifier: string; from_release: number | string | null; to_release: number; inference: boolean },
     options?: ShareOptions,
   ) =>
     get<EachDatabaseResponse>(
@@ -604,17 +604,20 @@ export const api = {
       signal,
       endpoint: "POST /organisms/{organism}/convert/batch",
     }) as Promise<Answer<BatchResponse>>,
-  sourceInference: (organism: string, body: SourceInferenceRequest, signal?: AbortSignal) =>
-    request(`${organismPath(organism)}/source-inference`, {
+  /** The list's dating (IDTrack's `date_list`): the releases its identifiers fit alike, and whether that dates it. */
+  dating: (organism: string, body: DatingRequest, signal?: AbortSignal) =>
+    request(`${organismPath(organism)}/dating`, {
       method: "POST",
       body,
       signal,
-      endpoint: "POST /organisms/{organism}/source-inference",
-    }) as Promise<Answer<SourceInferenceResponse>>,
-  batchTsv: (organism: string, body: BatchRequest, signal?: AbortSignal) =>
+      endpoint: "POST /organisms/{organism}/dating",
+    }) as Promise<Answer<DatingResponse>>,
+  /** IDTrack's table of a batch (`ConversionTable.to_tsv`: one row per identifier, its best answer), with IDTrack's
+   *  provenance as `#` lines before the header where `provenance` is asked. */
+  batchTsv: (organism: string, body: BatchRequest, signal?: AbortSignal, provenance = false) =>
     request(`${organismPath(organism)}/convert/batch`, {
       method: "POST",
-      query: { format: "tsv" },
+      query: provenance ? { format: "tsv", provenance: true } : { format: "tsv" },
       body,
       signal,
       expect: "text",

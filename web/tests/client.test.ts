@@ -94,7 +94,7 @@ describe("api", () => {
     const answer = await api.batchTsv("sus_scrofa", {
       identifiers: ["INS"],
       explain: false,
-      allow_bridges: true,
+      inference: true,
       read_copies: true,
     });
     expect(answer.raw).toBe(recorded.raw);
