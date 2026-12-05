@@ -19,6 +19,8 @@ export interface Recorded {
   query: Record<string, string | number | boolean>;
   status: number;
   file: string;
+  /** For a conversion chosen from the scan, every feature its answer shows (`scan_features.py`'s `features_of`). */
+  features?: string[];
   raw: string;
 }
 
@@ -52,6 +54,20 @@ export function fixture(organism: string, name: string): Recorded {
   const entry = recorded(organism).find((e) => e.name === name);
   if (!entry) throw new Error(`no fixture ${organism}/${name}`);
   return entry;
+}
+
+/**
+ * The recorded conversion whose answer shows every feature given (the names of `index.json`'s `features`, e.g.
+ * `status:tie` or `step_reason:split`), from the graphs given in their order: for a test that needs a kind of answer
+ * rather than one named request. Fails with the features' names when no recorded conversion shows them all.
+ */
+export function showing(features: string | readonly string[], organisms: readonly string[] = ORGANISMS): Recorded {
+  const wanted = typeof features === "string" ? [features] : features;
+  for (const organism of organisms) {
+    const entry = recorded(organism).find((e) => e.status === 200 && wanted.every((f) => e.features?.includes(f)));
+    if (entry) return entry;
+  }
+  throw new Error(`no recorded conversion of ${organisms.join(", ")} shows ${wanted.join(" and ")}`);
 }
 
 /** The api's vocabulary as recorded (it is the same for every graph: idtrack's tables and the api's error codes). */

@@ -376,12 +376,13 @@ describe("the caption's words of a failure", () => {
 
 describe("the journey each visit follows", () => {
   it("is marked at the releases of the steps its words count: the best path's, not every candidate's", () => {
-    const bridge = conversions().find((c) => c.entry.name === "convert_showcase_bridge")?.result;
-    if (!bridge) throw new Error("no bridge");
-    expect(bridge.query_id).toBe("ENSG00000255833");
-    expect(journeyStepsText(bridge)).toBe("10 steps");
-    // Every candidate's steps also step at 49; the best path's do not.
-    expect(journeyReleases(bridge)).toEqual([55, 56, 60, 61, 62, 96, 115]);
+    // The showcase's tie of two merged genes, each reached through a shared identifier.
+    const tie = conversions().find((c) => c.entry.name === "convert_merged_back_shared_identifier")?.result;
+    if (!tie) throw new Error("no tie through shared identifiers");
+    expect(tie.query_id).toBe("ENSG00000255833");
+    expect(journeyStepsText(tie)).toBe("7 steps");
+    // The other best candidate's steps also step at 54; the first best path's do not.
+    expect(journeyReleases(tie)).toEqual([49, 56, 60, 61, 62, 96, 115]);
   });
 
   it("is drawn at random once a page load, the next each time the home is drawn again, and nothing is stored", async () => {

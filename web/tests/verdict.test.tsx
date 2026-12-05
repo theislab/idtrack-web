@@ -32,10 +32,34 @@ const human = recorded("homo_sapiens")
   .filter((e) => e.path.endsWith("/convert") && e.status === 200)
   .map((entry) => ({ entry, result: JSON.parse(entry.raw) as ConversionResult }));
 
-/** The first recorded conversion of the human graph that holds a property. */
+/** The answers of the human graph's showcase (its cases, then its journeys) as the api sent them inside it, each as a
+ *  recorded conversion of its query. */
+const humanShowcase = JSON.parse(fixture("homo_sapiens", "showcase").raw) as ShowcaseResponse;
+const showcased = [...humanShowcase.cases, ...humanShowcase.journeys].flatMap(
+  ({ query, result }): { entry: Recorded; result: ConversionResult }[] =>
+    result
+      ? [
+          {
+            entry: {
+              organism: "homo_sapiens",
+              name: `showcase ${query.identifier}`,
+              method: "GET",
+              path: "/organisms/homo_sapiens/convert",
+              query: query.to_database ? { to_database: query.to_database } : {},
+              status: 200,
+              file: "showcase.json",
+              raw: JSON.stringify(result),
+            },
+            result,
+          },
+        ]
+      : [],
+);
+
+/** The first recorded conversion of the human graph that holds a property, else the first answer of its showcase. */
 function first(test: (result: ConversionResult) => boolean): Recorded {
-  const found = human.find(({ result }) => test(result));
-  if (!found) throw new Error("no recorded conversion of the human graph holds the property");
+  const found = [...human, ...showcased].find(({ result }) => test(result));
+  if (!found) throw new Error("no recorded answer of the human graph holds the property");
   return found.entry;
 }
 

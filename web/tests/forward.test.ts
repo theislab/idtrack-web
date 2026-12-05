@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
 import { databaseLabel } from "../src/lib/databases";
 import { buildModel } from "../src/lib/pathModel";
-import { description, fixture, recorded } from "./fixtures";
+import { description, recorded, showing } from "./fixtures";
 
 describe("databases", () => {
   it("names Ensembl's relations in words and every other database as the api sends it", () => {
@@ -34,7 +34,7 @@ describe("databases", () => {
 });
 
 describe("fields the model does not know", () => {
-  const recorded = JSON.parse(fixture("homo_sapiens", "convert_handoff").raw) as ConversionResult;
+  const recorded = JSON.parse(showing("handoff", ["homo_sapiens"]).raw) as ConversionResult;
   const withMore = {
     ...recorded,
     path: recorded.path && {
