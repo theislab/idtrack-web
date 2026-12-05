@@ -8,11 +8,11 @@ import type { BatchRequest, BatchResponse, ConversionResult, NamesResponse } fro
 import { BatchResults, type BatchAnswer } from "../src/components/BatchResults";
 import { NameMatches } from "../src/components/NameMatches";
 import { versionLabels } from "../src/lib/nameThread";
-import { batchProvenance, methodsSentence, rowTable, tableNotes } from "../src/lib/batchExport";
+import { batchProvenance, firstNote, methodsSentence, rowTable, tableNotes } from "../src/lib/batchExport";
 import {
   batchRows,
-  DECIDED_ALONE,
   DECIDED_NO_ANSWER,
+  DECIDED_UNSTATED,
   decidedKey,
   filterRows,
   isCopy,
@@ -91,7 +91,7 @@ describe("the batch's counts", () => {
         expect(known).toEqual(order.filter((s) => known.includes(s)));
         for (const [status, n] of counts) expect(results.filter((r) => r.status === status)).toHaveLength(n);
         const { byRelease, none } = readAtCounts(results);
-        expect([...byRelease.values()].reduce((a, b) => a + b, 0) + none).toBe(results.length);
+        expect(byRelease.reduce((a, [, n]) => a + n, 0) + none).toBe(results.length);
         expect(none).toBe(results.filter((r) => r.read_at === null || r.graph_id === null).length);
       });
     }
@@ -117,28 +117,30 @@ describe("the batch's counts", () => {
     const given = { ...missing, read_at: { first: 67, last: 67 }, read_at_given: { first: 67, last: 67 } };
     expect(readAt(given)).toBeNull();
     expect(releaseHow(given)).toBe("none");
-    expect(readAtCounts([given])).toEqual({ byRelease: new Map(), none: 1 });
+    expect(readAtCounts([given])).toEqual({ byRelease: [], none: 1 });
   });
 
-  it("ties, rows without an answer and single answers are each their own key of what decided them", () => {
+  it("ties, rows without an answer and answers IDTrack names no kind of are each their own key of what decided them", () => {
     const rows = batchRows(
       conversions().map((c) => c.result),
       vocabulary,
     );
     for (const row of rows) {
       const key = decidedKey(row);
-      // IDTrack names a tie as what decided it (`decided_by` tie).
       if (row.result.decided_by) expect(key).toBe(row.result.decided_by);
-      else if (!row.answers.length) expect(key).toBe(DECIDED_NO_ANSWER);
-      else expect(key).toBe(DECIDED_ALONE);
-      if (row.result.status === "tie") expect(key).toBe("tie");
+      else if (!row.answers.length && !row.genes.length) expect(key).toBe(DECIDED_NO_ANSWER);
+      else expect(key).toBe(DECIDED_UNSTATED);
+      // IDTrack names a tie as what decided it where the kind of statement that spoke first names several genes; a tie
+      // of the readings of a string or of a range's releases, or of several ids of one gene, keeps the kind that spoke.
+      if (key === "tie") expect(row.result.status).toBe("tie");
     }
     expect(rows.some((row) => decidedKey(row) === "tie")).toBe(true);
     expect(rows.some((row) => decidedKey(row) === DECIDED_NO_ANSWER)).toBe(true);
-    // A tie is no answer decided alone: the two never share a chip.
-    const tie = rows.find((row) => row.result.status === "tie");
+    expect(rows.some((row) => decidedKey(row) === DECIDED_UNSTATED)).toBe(true);
+    // A tie IDTrack names as what decided is no answer of an unstated kind: the two never share a chip.
+    const tie = rows.find((row) => decidedKey(row) === "tie");
     expect(tie).toBeDefined();
-    if (tie) expect(filterRows(rows, { statuses: new Set(), decided: new Set([DECIDED_ALONE]) })).not.toContain(tie);
+    if (tie) expect(filterRows(rows, { statuses: new Set(), decided: new Set([DECIDED_UNSTATED]) })).not.toContain(tie);
   });
 });
 
@@ -149,14 +151,14 @@ describe("the batch's rows", () => {
   it("sort keeps ties in input order and puts absent values last both ways", () => {
     for (const descending of [false, true]) {
       const sorted = sortRows(rows, { key: "release", descending }, order);
-      const releases = sorted.map((r) => readAt(r.result));
+      const releases = sorted.map((r) => readAt(r.result)?.first ?? null);
       const firstAbsent = releases.indexOf(null);
       if (firstAbsent >= 0) expect(releases.slice(firstAbsent).every((r) => r === null)).toBe(true);
       const present = releases.filter((r): r is number => r !== null);
       expect(present).toEqual([...present].sort((a, b) => (descending ? b - a : a - b)));
       const ties = sorted.filter((r, i) => {
         const before = sorted[i - 1];
-        return before !== undefined && readAt(before.result) === readAt(r.result);
+        return before !== undefined && readAt(before.result)?.first === readAt(r.result)?.first;
       });
       for (const tie of ties) {
         const before = sorted[sorted.indexOf(tie) - 1];
@@ -202,11 +204,9 @@ describe("the names of the genes a batch reaches", () => {
 describe("the table a batch saves", () => {
   const graph = description("homo_sapiens");
   const results = batch("homo_sapiens");
-  const dated = {
-    ...(results.find((r) => r.status === "not_found") ?? results[0]),
-    query_id: "1-Mar",
-  } as ConversionResult;
-  const all: ConversionResult[] = [...results, { ...dated, status: "not_found", graph_id: null, candidates: [] }];
+  // IDTrack's answer to 1-Mar, the form a spreadsheet gives three symbols when it reads them as dates.
+  const dated = JSON.parse(fixture("homo_sapiens", "convert_typed_spreadsheet_date").raw) as ConversionResult;
+  const all: ConversionResult[] = [...results, dated];
   const rows = batchRows(all, vocabulary);
   const provenance = batchProvenance({
     description: graph,
@@ -222,7 +222,7 @@ describe("the table a batch saves", () => {
 
   it("for a spreadsheet: the header on line 1, the notes a file of their own", () => {
     const sheet = rowTable(rows, provenance, null, null, null, { format: "csv", notes: false });
-    expect(sheet.split("\n")[0]?.startsWith("index,line,identifier,status")).toBe(true);
+    expect(sheet.split("\n")[0]?.startsWith("index,line,query,read_as,match,read_at,status")).toBe(true);
     expect(sheet).not.toMatch(/^#/m);
     const notes = tableNotes(rows, provenance, null, null);
     const inline = rowTable(rows, provenance, null, null, null, { format: "csv" }).split("\n");
@@ -230,16 +230,18 @@ describe("the table a batch saves", () => {
     expect(inline[notes.length]).toBe(sheet.split("\n")[0]);
   });
 
-  it("carries the page's flag of a spreadsheet's date, its code defined in the notes", () => {
+  it("carries IDTrack's note of a spreadsheet's date, its code defined in the notes", () => {
     const table = rowTable(rows, provenance, null, null).split("\n");
     const head = table.find((l) => l.startsWith("index\t"))?.split("\t") ?? [];
-    const line = table.find((l) => l.split("\t")[head.indexOf("identifier")] === "1-Mar")?.split("\t") ?? [];
+    const line = table.find((l) => l.split("\t")[head.indexOf("query")] === "1-Mar")?.split("\t") ?? [];
     expect(line[head.indexOf("notes")]).toContain("spreadsheet_date");
-    expect(line[head.indexOf("notes_words")]).toContain("looks like a spreadsheet date");
-    expect(tableNotes(rows, provenance, null, null).some((n) => n.startsWith("  spreadsheet_date (note"))).toBe(true);
+    expect(line[head.indexOf("note")]).toContain("is the form a spreadsheet gives");
+    expect(tableNotes(rows, provenance, null, null).some((n) => n.startsWith("  spreadsheet_date (warning)"))).toBe(
+      true,
+    );
   });
 
-  it("writes cautions and notes apart, each code with its tone, and needs_care for the page's rows with a caution", () => {
+  it("writes IDTrack's note codes and its first warning's sentence, each code defined with its tone", () => {
     const table = rowTable(rows, provenance, null, null).split("\n");
     const at = table.findIndex((l) => l.startsWith("index\t"));
     const head = table[at]?.split("\t") ?? [];
@@ -247,20 +249,20 @@ describe("the table a batch saves", () => {
       .slice(at + 1)
       .filter(Boolean)
       .map((l) => l.split("\t"));
-    // needs_care is true exactly on the rows the page counts "with a caution".
-    const needs = body.map((cells) => cells[head.indexOf("needs_care")]);
-    expect(needs).toEqual(rows.map((r) => (r.care ? "true" : "false")));
-    expect(needs.filter((v) => v === "true")).toHaveLength(rows.filter((r) => r.care).length);
-    // A code of tone fact never stands among the cautions, nor a warning among the notes.
+    expect(body).toHaveLength(rows.length);
     rows.forEach((row, i) => {
-      const cautions = (body[i]?.[head.indexOf("cautions")] ?? "").split(";").filter(Boolean);
-      const notes = (body[i]?.[head.indexOf("notes")] ?? "").split(";").filter(Boolean);
-      for (const m of row.evidence) expect(m.tone === "warning" ? cautions : notes).toContain(m.kind);
+      // Every code of the result's notes, each once, in IDTrack's order.
+      expect(body[i]?.[head.indexOf("notes")]).toBe([...new Set(row.result.notes.map((n) => n.code))].join(";"));
+      // The sentence of its first warning, else of its first fact: IDTrack's column `note`.
+      const first = row.result.notes.find((n) => n.tone === "warning") ?? row.result.notes[0];
+      expect(body[i]?.[head.indexOf("note")]).toBe(first?.text ?? "");
+      expect(firstNote(row)).toBe(first?.text ?? "");
     });
+    expect(rows.some((r) => r.result.notes.some((n) => n.tone === "warning"))).toBe(true);
+    expect(rows.some((r) => r.result.notes.some((n) => n.tone === "fact"))).toBe(true);
     const notes = tableNotes(rows, provenance, null, null);
-    expect(notes.join("\n")).toContain("cautions and notes of the result");
-    expect(notes.join("\n")).not.toContain("evidence holds");
-    for (const kind of new Set(rows.flatMap((r) => r.evidence.map((m) => `${m.kind} (${m.tone})`))))
+    expect(notes.join("\n")).toContain("the codes of notes, each with its tone");
+    for (const kind of new Set(rows.flatMap((r) => r.result.notes.map((n) => `${n.code} (${n.tone})`))))
       expect(notes.some((n) => n.startsWith(`  ${kind}:`))).toBe(true);
   });
 
@@ -278,7 +280,9 @@ describe("the table a batch saves", () => {
       databaseWords: "as Ensembl genes",
       subset: { ...subset, rows: 2 },
     });
-    expect(sentence).toContain("were converted, each read at the release IDTrack inferred for it, to Ensembl release");
+    expect(sentence).toContain(
+      "were converted, each read where it holds at the target release, else at its latest release (IDTrack's default reading), to Ensembl release",
+    );
     expect(sentence).toContain(`The table holds 2 of the ${String(rows.length)} rows: answers with a caution.`);
   });
 });
