@@ -1,6 +1,6 @@
 // The examples of the Convert page (lib/home/examples.ts), the showcase's most convoluted answers, as one plate under
 // the form (components/figure/Plate.tsx). Each example is a row of the path drawing (components/path/PathDrawing.tsx,
-// at `row`): its lanes, steps, splits and merges with their loose ends, bridges and the answer, all on the plate's ONE
+// at `row`): its lanes, steps, splits and merges with their loose ends, links between genes and the answer, all on the plate's ONE
 // elastic rule made from the union of the rows' marks (`plateRule`), drawn once under them (`PathRule`), so the three
 // journeys are compared on one axis of time, their quiet runs folded behind the rule's break marks. In the plate's
 // gutter, its identifier (underlined: the row is a link to its answer) and its kind. Its releases, its one claim and
@@ -22,6 +22,7 @@ import { Plate } from "./figure/Plate";
 import { assemblyBands } from "./figure/releases";
 import { useWidth } from "./figure/useWidth";
 import { pathKeyOf } from "./path/key";
+import { useVocabulary } from "../lib/vocabularyContext";
 import { PathDrawing, PathNames, PathRule } from "./path/PathDrawing";
 
 /** The examples a phone shows (the most convoluted first). */
@@ -74,7 +75,8 @@ export function ConvertExamples({
   const lineages = useMemo(() => results.flatMap((r) => lineageOf(r) ?? []), [results]);
   // The plate's one rule: the union of the rows' marks, over the rule's place of every plate.
   const rule = useMemo(() => plateRule(lineages, "row", span.x0, span.x1, bands), [lineages, span.x0, span.x1, bands]);
-  const legend = useMemo(() => pathKeyOf(results, "row", bands), [results, bands]);
+  const vocabulary = useVocabulary();
+  const legend = useMemo(() => pathKeyOf(results, "row", bands, vocabulary), [results, bands, vocabulary]);
   // Each row's svg, by its example's identifier: a press names it for the view transition.
   const svgs = useRef(new Map<string, SVGSVGElement>());
   const svgOf = useCallback(
