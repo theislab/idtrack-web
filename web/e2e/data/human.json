@@ -22,7 +22,7 @@
     "identifier": "ENST00000445666.1",
     "db": "RefSeq_mRNA"
   },
-  "noConversion": {
+  "unresolved": {
     "identifier": "ENSG00000237495.3",
     "to": 48
   },

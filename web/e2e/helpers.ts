@@ -26,9 +26,10 @@ export interface Data {
   notFound: Query;
   unknownVersion: Query;
   noTarget: Query;
-  noConversion: Query;
+  /** An identifier IDTrack reads but takes to no gene at the target (status unresolved). */
+  unresolved: Query;
   batch: string[];
-  /** A list that dates itself: IDTrack's source inference of it has a margin, so it has a best release to read it at. */
+  /** A list that IDTrack's dating dates: a range of releases to read it at. */
   dated?: string[];
   name: string;
   /** An identifier whose answer names genes on alternative loci (a graph with such genes only). */

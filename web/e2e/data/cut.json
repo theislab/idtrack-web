@@ -1,13 +1,29 @@
 {
   "about": "The api tests' small pig graph (api/tests/data/graph_sus_scrofa_cut.npz): identifiers for the end-to-end flows.",
   "organism": "sus_scrofa",
-  "symbol": { "identifier": "HSPB1" },
-  "long": { "identifier": "Q304W3", "to": 86 },
-  "backward": { "identifier": "ENSSSCG00000053403", "to": 56 },
-  "notFound": { "identifier": "NOT_A_GENE" },
-  "unknownVersion": { "identifier": "ENSSSCG00000026565.9" },
-  "noTarget": { "identifier": "110259612", "db": "HGNC Symbol" },
-  "noConversion": { "identifier": "ENSSSCG00000046837" },
+  "symbol": {
+    "identifier": "HSPB1"
+  },
+  "long": {
+    "identifier": "ENSSSCG00000001462"
+  },
+  "backward": {
+    "identifier": "ENSSSCG00000040624",
+    "to": 56
+  },
+  "notFound": {
+    "identifier": "NOT_A_GENE"
+  },
+  "unknownVersion": {
+    "identifier": "ENSSSCG00000026565.9"
+  },
+  "noTarget": {
+    "identifier": "110259612",
+    "db": "HGNC Symbol"
+  },
+  "unresolved": {
+    "identifier": "ENSSSCG00000046837"
+  },
   "batch": ["HSPB1", "NOT_A_GENE", "ENSSSCG00000026565.9", "XM_021094073", "110259612", "ENSSSCG00000053403"],
   "dated": [
     "ENSSSCG00000013447",
@@ -23,5 +39,119 @@
     "ENSSSCG00000003530",
     "ENSSSCG00000018912"
   ],
-  "name": "HSPB1"
+  "name": "HSPB1",
+  "cases": [
+    {
+      "name": "history-merge",
+      "query": {
+        "identifier": "ENSSSCG00000008777"
+      }
+    },
+    {
+      "name": "split",
+      "query": {
+        "identifier": "ENSSSCG00000020168"
+      }
+    },
+    {
+      "name": "split-and-merge",
+      "query": {
+        "identifier": "ENSSSCG00000001462"
+      }
+    },
+    {
+      "name": "replaced-back-in-time",
+      "query": {
+        "identifier": "ENSSSCG00000047420",
+        "to": 56
+      }
+    },
+    {
+      "name": "same-coordinates",
+      "query": {
+        "identifier": "ENSSSCG00000030985",
+        "to": 56
+      }
+    },
+    {
+      "name": "transcript-record",
+      "query": {
+        "identifier": "ENSSSCG00000000373"
+      }
+    },
+    {
+      "name": "contested",
+      "query": {
+        "identifier": "ENSSSCG00000007306"
+      }
+    },
+    {
+      "name": "shared-identifiers",
+      "query": {
+        "identifier": "ENSSSCG00000053533",
+        "to": 86
+      }
+    },
+    {
+      "name": "shared-identifier-beside",
+      "query": {
+        "identifier": "ENSSSCG00000033096",
+        "to": 75
+      }
+    },
+    {
+      "name": "shared-identifiers-refused",
+      "query": {
+        "identifier": "ENSSSCG00000012596"
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "read-at-another-release",
+      "query": {
+        "identifier": "ssc-mir-4335",
+        "from": 115,
+        "to": 115
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "other-release-reading",
+      "query": {
+        "identifier": "ARHGAP10"
+      }
+    },
+    {
+      "name": "tie-of-entry-genes",
+      "query": {
+        "identifier": "100144484"
+      },
+      "status": "tie"
+    },
+    {
+      "name": "tie-contested",
+      "query": {
+        "identifier": "ENSSSCG00000005154",
+        "to": 75
+      },
+      "status": "tie"
+    },
+    {
+      "name": "no-target",
+      "query": {
+        "identifier": "110259612",
+        "db": "HGNC Symbol"
+      },
+      "status": "no_target"
+    },
+    {
+      "name": "final-database",
+      "query": {
+        "identifier": "ENSSSCG00000000406.3",
+        "from": 77,
+        "to": 77,
+        "db": "HGNC Symbol"
+      }
+    }
+  ]
 }

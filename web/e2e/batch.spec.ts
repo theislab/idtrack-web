@@ -965,7 +965,7 @@ test("an address whose release is no whole number is said on A list's arrival, i
 test("a list's reads after its answer end on a server that refuses: one wait, then stated, then the person's Try again", async ({
   page,
 }) => {
-  const { identifier, to } = data.noConversion;
+  const { identifier, to } = data.unresolved;
   // What an identifier that converts to nothing was: read and answered at the release it was read at.
   let refused = 0;
   const lives = (body: { from_release?: number | null; to_release?: number | null } | null) =>

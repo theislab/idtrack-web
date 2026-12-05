@@ -194,7 +194,7 @@ test("the states of an answer without a target", async ({ page }, info) => {
     ["07-not-found", data.notFound],
     ["08-unknown-version", data.unknownVersion],
     ["09-no-target", data.noTarget],
-    ["10-unresolved", data.noConversion],
+    ["10-unresolved", data.unresolved],
   ] as const;
   for (const [name, query] of cases) {
     await page.goto(convertUrl(query));

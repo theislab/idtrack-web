@@ -21,7 +21,7 @@
     "identifier": "445466",
     "db": "HGNC Symbol"
   },
-  "noConversion": {
+  "unresolved": {
     "identifier": "NP_001137176",
     "to": 56
   },
