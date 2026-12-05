@@ -62,23 +62,33 @@ describe("releases", () => {
     expect(rangeText({ first: 74, last: 75 })).toBe("74–75");
   });
 
-  it("start a walk at the release read nearest the target", () => {
-    expect(readRelease({ read_at: null, to_release: 116 })).toBeNull();
-    expect(readRelease({ read_at: { first: 66, last: 66 }, to_release: 116 })).toBe(66);
-    expect(readRelease({ read_at: { first: 56, last: 66 }, to_release: 116 })).toBe(66);
-    expect(readRelease({ read_at: { first: 56, last: 66 }, to_release: 50 })).toBe(56);
-    expect(readRelease({ read_at: { first: 56, last: 66 }, to_release: 60 })).toBe(60);
+  it("start a walk without a path at the release read nearest the target", () => {
+    const at = (read_at: { first: number; last: number } | null, to_release: number) =>
+      readRelease({ read_at, to_release, candidates: [], path: null });
+    expect(at(null, 116)).toBeNull();
+    expect(at({ first: 66, last: 66 }, 116)).toBe(66);
+    expect(at({ first: 56, last: 66 }, 116)).toBe(66);
+    expect(at({ first: 56, last: 66 }, 50)).toBe(56);
+    expect(at({ first: 56, last: 66 }, 60)).toBe(60);
   });
 
-  it("start every recorded walk at a release the identifier was read at", () => {
-    for (const { result } of conversions()) {
+  it("start every recorded walk at a release the identifier was read at, where its best path enters", () => {
+    let ranges = 0;
+    for (const { entry, result } of conversions()) {
       const read = readRelease(result);
       if (result.read_at === null) expect(read).toBeNull();
       else {
         expect(read).toBeGreaterThanOrEqual(result.read_at.first);
         expect(read).toBeLessThanOrEqual(result.read_at.last);
       }
+      const best = result.candidates.find((c) => c.best);
+      const first = best?.path[0] === undefined ? undefined : result.path?.steps[best.path[0]];
+      if (first?.kind !== "entry" || first.release === null || result.read_at === null) continue;
+      expect(read, `${entry.organism}/${entry.name}`).toBe(first.release);
+      if (result.read_at.first !== result.read_at.last) ranges += 1;
     }
+    // A range is read at every release of it that holds the identifier: its best path enters at one of them.
+    expect(ranges).toBeGreaterThan(0);
   });
 });
 

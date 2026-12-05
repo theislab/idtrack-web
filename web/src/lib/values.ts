@@ -27,11 +27,19 @@ export function rangeText(range: ReleaseRange): string {
   return range.first === range.last ? String(range.first) : `${String(range.first)}–${String(range.last)}`;
 }
 
-/** The release of `read_at` a walk starts from: of the releases the identifier was read at, the one nearest the target
- *  release (the one release read, for a range of one release); null where it was read at none. */
-export function readRelease(result: Pick<ConversionResult, "read_at" | "to_release">): number | null {
+/** The release of `read_at` a walk starts from: the release at which the best path enters the graph (its first step's
+ *  own release: a range is read at every release of it that holds the identifier, and each path enters at one of
+ *  them); where the path does not say it (no path asked), of the releases the identifier was read at, the one nearest
+ *  the target release (the one release read, for a range of one release); null where it was read at none. */
+export function readRelease(
+  result: Pick<ConversionResult, "read_at" | "to_release" | "candidates" | "path">,
+): number | null {
   const range = result.read_at;
   if (!range) return null;
+  const best = result.candidates.find((c) => c.best);
+  const first = best?.path[0] === undefined ? undefined : result.path?.steps[best.path[0]];
+  const entered = first?.kind === "entry" ? first.release : null;
+  if (entered !== null && entered >= range.first && entered <= range.last) return entered;
   return Math.min(Math.max(result.to_release, range.first), range.last);
 }
 
