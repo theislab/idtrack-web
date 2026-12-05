@@ -118,7 +118,8 @@ export function SharedIdentifiersConsidered({
   path: ExplainedPath;
   model: PathModel;
   id: string;
-  verdict: "taken" | "refused";
+  /** "allowed": the links a rule takes; "refused": those every rule refuses. */
+  verdict: "allowed" | "refused";
 }) {
   const vocabulary = useVocabulary();
   // The links of the chosen path: both genes on the path of a best answer.
@@ -132,18 +133,18 @@ export function SharedIdentifiersConsidered({
     Number(onPath(b)) - Number(onPath(a)) ||
     naturalCompare(nodeLabel(model, a.source), nodeLabel(model, b.source)) ||
     naturalCompare(nodeLabel(model, a.target), nodeLabel(model, b.target));
-  const checks = path.shared_identifiers.filter((c) => c.taken === (verdict === "taken")).sort(order);
+  const checks = path.shared_identifiers.filter((c) => c.taken === (verdict === "allowed")).sort(order);
   if (!checks.length) return null;
   // The refused by where the two genes lie, the reason a refusal most often has.
   const byPlace = new Map<string, number>();
   for (const c of checks) byPlace.set(c.places, (byPlace.get(c.places) ?? 0) + 1);
-  const name = verdict === "taken" ? "Shared identifiers taken" : "Shared identifiers refused";
+  const name = verdict === "allowed" ? "Shared identifiers taken" : "Shared identifiers refused";
   return (
     <section className="result__bridges reading-part" aria-labelledby={`${id}-shared-${verdict}`}>
       <h3 className="visually-hidden" id={`${id}-shared-${verdict}`}>
         {name}
       </h3>
-      {verdict === "taken" ? (
+      {verdict === "allowed" ? (
         <p className="reading-part__lede">
           Each pair of genes a rule takes, with every id the two carried and its rule: those of the chosen path first,
           the versions of an id in their order.
@@ -161,7 +162,7 @@ export function SharedIdentifiersConsidered({
         checks={checks}
         model={model}
         label={`${name}, one row per pair of genes`}
-        onPath={verdict === "taken" ? onPath : () => false}
+        onPath={verdict === "allowed" ? onPath : () => false}
       />
     </section>
   );
