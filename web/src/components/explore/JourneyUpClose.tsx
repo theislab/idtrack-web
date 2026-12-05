@@ -13,7 +13,7 @@ import { lazyPart } from "../../lib/lazyPart";
 import { allStepsText, journeyStepsText } from "../../lib/path/steps";
 import { plural } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
-import { titleOf } from "../../lib/vocabulary";
+import { capitalized, titleOf } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { evidenceOf } from "../../lib/evidence";
 import { EvidenceGlyph } from "../Evidence";
@@ -52,7 +52,7 @@ export function JourneyUpClose({
   const order = [...vocabulary.stepReasons.keys()];
   const history = model.steps.filter((st) => st.family !== "cross");
   const reading = model.steps.filter((st) => st.family === "cross");
-  const cautions = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
+  const cautions = evidenceOf(result, vocabulary).filter((m) => m.tone === "warning");
   const counts = reasonCounts(history, order);
   const readingCounts = reasonCounts(reading, order);
   const handoffs = model.steps.filter((s) => s.handoff).length;
@@ -88,12 +88,12 @@ export function JourneyUpClose({
       </div>
       {cautions.length ? (
         <div className="hero-figure__cautions">
-          <ul className="case__cautions" aria-label={`Cautions of ${result.query_id}'s answer`}>
+          <ul className="case__cautions" aria-label={`Warnings of ${result.query_id}'s answer`}>
             {cautions.map((m) => (
               <li key={`${m.kind}|${m.label}`} className="case__caution">
                 <EvidenceGlyph tone={m.tone} />
                 <span>
-                  <Prose text={m.line} />
+                  <strong>{capitalized(m.label)}.</strong> <Prose text={m.texts.join(" ")} />
                 </span>
               </li>
             ))}

@@ -146,9 +146,11 @@ SITE_TEXT_CACHE = "public, max-age=3600"
 
 
 #: The parameters of an answer's address the page reads (``web/src/lib/convertParameters.ts`` ``readParameters``).
-_ADDRESS_KEYS = ("id", "from", "to", "db", "from_db", "bridges", "explain")
+_ADDRESS_KEYS = ("id", "from", "to", "db", "from_db", "inference", "explain")
 #: The largest release the API reads (its parameters' bound).
 _RELEASE_MAX = 999_999_999
+#: A range of releases as the page reads it from its address (``74-75``).
+_RANGE = re.compile(r"\d+-\d+")
 
 
 def _form_encoded(value: str) -> str:
@@ -168,8 +170,9 @@ def conversion_preload(organism: str, params: Mapping[str, str], repeated: froze
     query ``conversionQuery`` makes, written by its client (``queryString``: values left out where empty); the server
     sends that address with the page as a preload (``Link``), so that the conversion starts with the document and the
     page's own request is answered by it. ``None`` where the page asks nothing (no identifier, a release that is no
-    whole number or is a year of IDTrack's table of dates, which the page answers with the year's releases, a switch
-    that is neither ``true`` nor ``false``) or reads the address otherwise (a parameter given twice). No graph holds a
+    whole number (for the release read: nor a range of releases ``<first>-<last>`` nor ``infer``) or is a year of
+    IDTrack's table of dates, which the page answers with the year's releases, a switch that is neither ``true`` nor
+    ``false``) or reads the address otherwise (a parameter given twice). No graph holds a
     release numbered as a year, so a year is told by the table alone.
 
     Args:
@@ -182,17 +185,20 @@ def conversion_preload(organism: str, params: Mapping[str, str], repeated: froze
     """
     if repeated & set(_ADDRESS_KEYS) or not params.get("id"):
         return None
-    if any(params.get(key) not in (None, "true", "false") for key in ("bridges", "explain")):
+    if any(params.get(key) not in (None, "true", "false") for key in ("inference", "explain")):
         return None  # the page says the switch's value is none and asks nothing
-    releases: dict[str, int | None] = {}
+    releases: dict[str, int | str | None] = {}
     for key, name in (("from", "from_release"), ("to", "to_release")):
         text = (params.get(key) or "").strip()
+        compact = "".join(text.split())
         if not text:
             releases[name] = None
         elif text.isdigit() and int(text) <= _RELEASE_MAX:
             if int(text) in _dated_years():
                 return None  # a year: the page offers its releases and asks nothing
             releases[name] = int(text)
+        elif key == "from" and (_RANGE.fullmatch(compact) or compact == "infer"):
+            releases[name] = compact  # a range of releases or `infer`, as the page sends it
         else:
             return None  # the page says the release is none and asks nothing
     query: list[tuple[str, str]] = [("identifier", params["id"])]
@@ -201,7 +207,7 @@ def conversion_preload(organism: str, params: Mapping[str, str], repeated: froze
         (name, params[key]) for key, name in (("db", "to_database"), ("from_db", "from_database")) if params.get(key)
     ]
     query.append(("explain", "false" if params.get("explain") == "false" else "true"))
-    query.append(("inference", "false" if params.get("bridges") == "false" else "true"))
+    query.append(("inference", "false" if params.get("inference") == "false" else "true"))
     written = "&".join(f"{_form_encoded(k)}={_form_encoded(v)}" for k, v in query)
     return f"/api/v1/organisms/{quote(organism, safe='')}/convert?{written}"
 

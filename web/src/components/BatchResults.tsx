@@ -267,7 +267,7 @@ export const BatchResults = memo(function BatchResults({
                   dates: NO_DATES,
                   finalDatabase: request.to_database,
                   fromDatabase: request.from_database,
-                  allowBridges: request.inference,
+                  inference: request.inference,
                   many: true,
                   paths: request.explain ? "every" : "none",
                 },
@@ -2295,7 +2295,7 @@ function Row({
                 {warnings.slice(0, 3).map((n) => (
                   <li key={n.code} className="batch-cautions__item" data-note={n.code}>
                     {/* The one glyph of a warning, as the verdict and the Evidence tab draw it. */}
-                    <EvidenceGlyph tone="caution" /> {titleOf(vocabulary, "notes", n.code)}
+                    <EvidenceGlyph tone="warning" /> {titleOf(vocabulary, "notes", n.code)}
                   </li>
                 ))}
                 {warnings.length > 3 ? (
@@ -2601,7 +2601,7 @@ function PathLink({ row, organism, request }: { row: BatchRow; organism: string;
           toRelease: request.to_release,
           finalDatabase: request.to_database,
           fromDatabase: request.from_database,
-          allowBridges: request.inference,
+          inference: request.inference,
           explain: true,
         })}
       >

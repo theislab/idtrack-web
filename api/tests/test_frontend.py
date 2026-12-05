@@ -461,9 +461,17 @@ def test_an_answers_conversion_goes_with_its_page(web: TestClient) -> None:
     # A year or a switch that is neither true nor false: the page asks nothing, and nothing is preloaded.
     assert conversion_preload("sus_scrofa", {"id": "TP53", "from": "2012"}) is None
     assert conversion_preload("sus_scrofa", {"id": "TP53", "to": "2009"}) is None
-    assert conversion_preload("sus_scrofa", {"id": "TP53", "bridges": "maybe"}) is None
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "inference": "maybe"}) is None
     assert conversion_preload("sus_scrofa", {"id": "TP53", "explain": "yes"}) is None
-    assert conversion_preload("sus_scrofa", {"id": "TP53", "bridges": "true", "from": "60"}) is not None
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "inference": "true", "from": "60"}) is not None
+    # The release read may be a range of releases or `infer`, as the page sends it; any other text asks nothing.
+    ranged = conversion_preload("sus_scrofa", {"id": "TP53", "from": "74 - 75", "inference": "false"})
+    assert ranged == (
+        "/api/v1/organisms/sus_scrofa/convert?identifier=TP53&from_release=74-75&explain=true&inference=false"
+    )
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "from": "infer"}) is not None
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "from": "74-"}) is None
+    assert conversion_preload("sus_scrofa", {"id": "TP53", "to": "74-75"}) is None
 
 
 def test_an_address_of_an_odd_form_is_a_page_as_the_page_reads_it(web: TestClient) -> None:

@@ -315,7 +315,7 @@ function CellNote({ row, symbolOf }: { row: BatchRow; symbolOf: (gene: string) =
       </span>
       {warnings.map((n) => (
         <span key={n.code} className="strip__note-caution">
-          <EvidenceGlyph tone="caution" /> {titleOf(vocabulary, "notes", n.code)}
+          <EvidenceGlyph tone="warning" /> {titleOf(vocabulary, "notes", n.code)}
         </span>
       ))}
     </>

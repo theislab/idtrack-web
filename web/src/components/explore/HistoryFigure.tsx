@@ -105,7 +105,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
       ? [assemblyName(st.old_assembly), assemblyName(st.assembly)]
       : null;
     return {
-      words: `Step ${String(cursorStep.number)} of ${String(total)}. ${stepSentence(st, { backward: directions.get(st) ?? false, assembly: handoff })}`,
+      words: `Step ${String(cursorStep.number)} of ${String(total)}. ${stepSentence(st, vocabulary, { backward: directions.get(st) ?? false, assembly: handoff })}`,
       values: `${st.source ?? "—"} → ${st.target}${
         cursorStep.family === "cross" || isBridge(cursorStep)
           ? st.databases.length

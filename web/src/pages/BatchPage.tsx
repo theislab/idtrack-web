@@ -62,7 +62,7 @@ import { useOrganisms } from "../lib/organisms";
 import { settingPieces, type SettingFacts } from "../lib/settingWords";
 import { refusedArguments } from "../lib/refusals";
 import { useRequest } from "../lib/useRequest";
-import { useLimits } from "../lib/vocabularyContext";
+import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { href, navigate, useLocation } from "../lib/router";
 import "../styles/tables.css";
 import { Menu } from "../components/v2/Menu";
@@ -292,7 +292,7 @@ const factsOf = (settings: Settings, description: GraphDescription, dates: Relea
   dates,
   finalDatabase: settings.toDatabase || null,
   fromDatabase: settings.fromDatabase || null,
-  allowBridges: settings.inference,
+  inference: settings.inference,
   many: true,
 });
 
@@ -796,12 +796,13 @@ function useFollowedRun(
 ) {
   const followedRef = useRef<number | null>(null);
   const moveFocus = useFocusMove();
+  const vocabulary = useVocabulary();
   const run = batch.run;
   useEffect(() => {
     if (run.state === "done") markSeen(organism);
     if (followedRef.current !== batch.id || (run.state !== "done" && run.state !== "failed")) return;
     followedRef.current = null;
-    if (run.state === "done") announce(batchSentence(run.answer.data.results));
+    if (run.state === "done") announce(batchSentence(run.answer.data.results, vocabulary));
     moveFocus(() => area.current, '#batch-summary, [role="alert"] .notice__title');
     window.requestAnimationFrame(() => {
       const line = folded.current ?? area.current;
@@ -814,7 +815,7 @@ function useFollowedRun(
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         });
     });
-  }, [batch.id, run, organism, moveFocus, area, folded]);
+  }, [batch.id, run, organism, moveFocus, area, folded, vocabulary]);
   return followedRef;
 }
 

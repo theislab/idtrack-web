@@ -421,7 +421,7 @@ function ActCautions({ result, query }: { result: ConversionResult; query: CaseQ
     <p className="act__cautions">
       {warnings.map((n) => (
         <span key={n.code} className="act__caution">
-          <EvidenceGlyph tone="caution" /> <Prose text={n.text} />
+          <EvidenceGlyph tone="warning" /> <Prose text={n.text} />
           {" · "}
         </span>
       ))}

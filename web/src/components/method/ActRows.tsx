@@ -121,44 +121,42 @@ function WalkSteps({ result }: { result: ConversionResult }) {
   const steps = ensemblSteps(result).filter((e) => e.step.kind === "history" || e.step.kind === "self_loop");
   if (!steps.length) return <p className="muted">The best path takes no step of Ensembl&apos;s history.</p>;
   return (
-    <>
-      <TableFrame label="The steps of Ensembl's history on the best path">
-        <table className="table walk-steps">
-          <thead>
-            <tr>
-              <th scope="col">Releases</th>
-              <th scope="col">Earlier id</th>
-              <th scope="col">Later id</th>
-              <th scope="col">Kind</th>
-              <th scope="col" className="num">
-                Ensembl&apos;s score
-              </th>
+    <TableFrame label="The steps of Ensembl's history on the best path">
+      <table className="table walk-steps">
+        <thead>
+          <tr>
+            <th scope="col">Releases</th>
+            <th scope="col">Earlier id</th>
+            <th scope="col">Later id</th>
+            <th scope="col">Kind</th>
+            <th scope="col" className="num">
+              Ensembl&apos;s score
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {steps.map((e, i) => (
+            <tr key={i}>
+              <td className="mono">
+                {e.old ?? "—"}→{e.new ?? "—"}
+              </td>
+              <td>
+                <Mono>{e.earlier ?? "—"}</Mono>
+              </td>
+              <td>
+                <Mono>{e.later}</Mono>
+              </td>
+              <td>
+                {titleOf(v, "stepReasons", e.step.reason)}
+                {e.backward ? ", walked backward" : ""}
+                {acts.link.includes(indexOf(e.step)) ? ", after the link" : ""}
+              </td>
+              <td className="num mono">{e.step.weight === null ? "none" : pythonFloat(e.step.weight)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {steps.map((e, i) => (
-              <tr key={i}>
-                <td className="mono">
-                  {e.old ?? "—"}→{e.new ?? "—"}
-                </td>
-                <td>
-                  <Mono>{e.earlier ?? "—"}</Mono>
-                </td>
-                <td>
-                  <Mono>{e.later}</Mono>
-                </td>
-                <td>
-                  {titleOf(v, "stepReasons", e.step.reason)}
-                  {e.backward ? ", walked backward" : ""}
-                  {acts.link.includes(indexOf(e.step)) ? ", after the link" : ""}
-                </td>
-                <td className="num mono">{e.step.weight === null ? "none" : pythonFloat(e.step.weight)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableFrame>
-    </>
+          ))}
+        </tbody>
+      </table>
+    </TableFrame>
   );
 }
 

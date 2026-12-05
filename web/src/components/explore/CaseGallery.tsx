@@ -33,6 +33,7 @@ import { useWidth } from "../figure/useWidth";
 import { CASE_SKETCH, lastRelease } from "../../lib/explore/sketch";
 import { galleryKey } from "./caseKey";
 import { rangeText, readRelease } from "../../lib/values";
+import { capitalized } from "../../lib/vocabulary";
 
 /** Where an answer was read: its release, or the range of them. */
 const readAt = (r: { read_at: { first: number; last: number } | null }) => (r.read_at ? rangeText(r.read_at) : "—");
@@ -288,7 +289,7 @@ export function CaseGallery({
             const text = KIND_TEXT[item.kind];
             const query = caseQueryOf(graph.organism, item.query);
             const marks = evidenceOf(item.result, vocabulary);
-            const cautions = marks.filter((m) => m.tone === "caution");
+            const cautions = marks.filter((m) => m.tone === "warning");
             const key = `${item.kind}|${query.identifier}`;
             const answered = answerWords(item.kind, item.result, item.query.to_database ?? null);
             return (
@@ -343,12 +344,12 @@ export function CaseGallery({
                 {cautions.length ? (
                   // Every caution of the answer, by its one sentence that says why: on the card, never folded (the
                   // answer says what it rests on).
-                  <ul className="case__cautions" aria-label={`Cautions of ${query.identifier}'s answer`}>
+                  <ul className="case__cautions" aria-label={`Warnings of ${query.identifier}'s answer`}>
                     {cautions.map((m) => (
                       <li key={`${m.kind}|${m.label}`} className="case__caution">
                         <EvidenceGlyph tone={m.tone} />
                         <span>
-                          <Prose text={m.line} />
+                          <strong>{capitalized(m.label)}.</strong> <Prose text={m.texts.join(" ")} />
                         </span>
                       </li>
                     ))}
