@@ -127,18 +127,17 @@ export function mirroredSets<T extends JourneySet>(sets: readonly T[]): T[] {
     .map((set, s) => ({ ...set, journeys: set.journeys.map((j) => ({ ...j, set: s })) }));
 }
 
-/** How many journeys the rows stand for (each row its journey, those of its shape and its mirror). */
+/** How many journeys the rows stand for (each row its journey, those of its shape, its mirror and those of the
+ *  mirror's shape). */
 export function journeysIn(list: readonly Journey[]): number {
-  return list.reduce((t, j) => t + 1 + (j.alike?.length ?? 0) + (j.mirror ? 1 : 0), 0);
+  return list.reduce((t, j) => t + 1 + (j.alike?.length ?? 0) + (j.mirror ? 1 + (j.mirror.alike?.length ?? 0) : 0), 0);
 }
 
-/** What a row stands for beside its own journey, in words: the journeys of its shape ("3 journeys") and one lineage
- *  read from its two ends ("read both ways"). */
+/** What a row stands for beside its own journey, in words: the journeys of its shape and of its mirror's shape ("3
+ *  journeys") and one lineage read from its two ends ("read both ways"). */
 export function rowCountWords(j: Journey): string | null {
-  const parts = [
-    ...(j.alike?.length ? [`${String(j.alike.length + 1)} journeys`] : []),
-    ...(j.mirror ? ["read both ways"] : []),
-  ];
+  const alike = (j.alike?.length ?? 0) + (j.mirror?.alike?.length ?? 0);
+  const parts = [...(alike ? [`${String(alike + 1)} journeys`] : []), ...(j.mirror ? ["read both ways"] : [])];
   return parts.length ? parts.join(" · ") : null;
 }
 
