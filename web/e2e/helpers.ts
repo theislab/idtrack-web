@@ -57,7 +57,7 @@ export function apiConvertUrl(query: Query): string {
   const parameters = new URLSearchParams({ identifier: query.identifier, explain: "true" });
   if (query.from !== undefined) parameters.set("from_release", String(query.from));
   if (query.to !== undefined) parameters.set("to_release", String(query.to));
-  if (query.db !== undefined) parameters.set("final_database", query.db);
+  if (query.db !== undefined) parameters.set("to_database", query.db);
   return `/api/v1/organisms/${data.organism}/convert?${parameters.toString()}`;
 }
 
