@@ -235,17 +235,10 @@ function Parameters({
   );
 }
 
-const GROUP_WORDS: Record<string, string> = {
-  result: "The result's columns, repeated on each of its rows",
-  error: "The columns of an item's error (empty unless its status is error)",
-  candidate: "The candidate's columns, one row per candidate (empty on the row of a result without candidates)",
-};
-
-/** A table answer: how each value is written (the document's text before its list of columns), and its columns by
- *  group, each with what it holds. */
+/** A table answer: how each value is written (the document's text before its list of columns), and its columns in
+ *  order, each with what it holds. */
 function TableColumns({ media }: { media: Media }) {
   const rules = media.description.split(" The columns, in order")[0] ?? "";
-  const groups = [...new Set(media.columns.map((c) => c.group))];
   return (
     <>
       <p className="schema__about">
@@ -259,27 +252,18 @@ function TableColumns({ media }: { media: Media }) {
               <th scope="col">What it holds</th>
             </tr>
           </thead>
-          {groups.map((g) => (
-            <tbody key={g}>
-              <tr className="api-columns__group">
-                <th scope="colgroup" colSpan={2}>
-                  {GROUP_WORDS[g] ?? g}
+          <tbody>
+            {media.columns.map((c) => (
+              <tr key={c.name}>
+                <th scope="row">
+                  <Mono>{c.name}</Mono>
                 </th>
+                <td>
+                  <Prose literal text={c.description} />
+                </td>
               </tr>
-              {media.columns
-                .filter((c) => c.group === g)
-                .map((c) => (
-                  <tr key={c.name}>
-                    <th scope="row">
-                      <Mono>{c.name}</Mono>
-                    </th>
-                    <td>
-                      <Prose literal text={c.description} />
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          ))}
+            ))}
+          </tbody>
         </table>
       </div>
     </>
@@ -442,7 +426,9 @@ function TryIt({
                     id={fieldId}
                     className="input input--mono tryit__control"
                     type="text"
-                    inputMode={p.kind === "integer" ? "numeric" : undefined}
+                    // A number's keys only where the parameter takes a number alone (`from_release` also takes a
+                    // range, `74-75`, or `infer`).
+                    inputMode={p.type === "integer" ? "numeric" : undefined}
                     autoComplete="off"
                     autoCapitalize="off"
                     autoCorrect="off"

@@ -78,7 +78,14 @@ describe("a schema's description", () => {
   it("each schema an endpoint holds, at any depth, is one of the page's Schemas, once", () => {
     const names = schemasOf(DOCUMENT, LIST);
     expect(new Set(names).size).toBe(names.length);
-    for (const name of ["ConversionResult", "Candidate", "BridgeCheck", "ReleaseDate", "SourceInference"])
+    for (const name of [
+      "ConversionResult",
+      "Candidate",
+      "SharedIdentifierCheck",
+      "ReleaseDate",
+      "ListDate",
+      "SourceInference",
+    ])
       expect(names).toContain(name);
   });
 });
