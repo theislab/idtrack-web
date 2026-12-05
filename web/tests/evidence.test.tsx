@@ -1,114 +1,124 @@
 // @vitest-environment jsdom
-// The evidence marks of an answer, checked on every recorded real answer: each mark is read from a field the result
-// holds (and only where it holds), every limitation it names is a section of idtrack's documentation, and no mark is
-// written in a programming language's spelling. A mark's card says each fact once.
+// The evidence marks of an answer, checked on every recorded real answer: each mark is one code of IDTrack's notes, in
+// IDTrack's order, with its title, tone and meaning from the vocabulary and IDTrack's sentence of each of its notes;
+// every limitation it names is a section of IDTrack's documentation; no mark is written in a programming language's
+// spelling. A mark's card says each fact once.
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
 import { EvidenceCard } from "../src/components/Evidence";
 import limitations from "../src/generated/limitations.json";
-import { cautionCount, evidenceOf, LIMITATION_OF } from "../src/lib/evidence";
-import { standingClaim } from "../src/lib/evidenceWords";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { evidenceOf, LIMITATION_OF, limitationAt, readAtHrefOf, warningCount } from "../src/lib/evidence";
+import { evidenceCount, verdictOrder } from "../src/lib/evidenceWords";
+import { readRelease } from "../src/lib/values";
+import { readVocabulary, spaced, titleOf } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
-import { conversions, fixture, vocabularyResponse } from "./fixtures";
+import { conversions, vocabularyResponse } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 const all = conversions();
 afterEach(cleanup);
 
-const load = (organism: string, name: string) => JSON.parse(fixture(organism, name).raw) as ConversionResult;
-
 describe("evidenceOf", () => {
-  it("names only limitations that are sections of idtrack's documentation", () => {
+  it("names only limitations that are sections of IDTrack's documentation", () => {
     const anchors = new Set(limitations.sections.map((s) => s.anchor));
     for (const list of Object.values(LIMITATION_OF)) expect(list.some((anchor) => anchors.has(anchor))).toBe(true);
     expect(limitations.sections.map((s) => s.lead)).toEqual(limitations.items);
+    // Every address the vocabulary gives a note code is a section the page holds (its title and lead are shown).
+    for (const [code, facts] of vocabulary.noteFacts)
+      for (const address of facts.limitations) expect(limitationAt(address), `${code}: ${address}`).not.toBeNull();
+  });
+
+  it("covers both tones and a code of several notes", () => {
+    const marks = all.flatMap(({ result }) => evidenceOf(result, vocabulary));
+    expect(new Set(marks.map((m) => m.tone))).toEqual(new Set(["warning", "fact"]));
+    expect(marks.some((m) => m.texts.length > 1)).toBe(true);
   });
 
   it.each(all.map((c) => [`${c.entry.organism}/${c.entry.name}`, c.result] as const))(
-    "%s: every mark is a caution of the api's, in its order, with its words and its limitation",
-    (_, result) => {
+    "%s: every mark is a code of IDTrack's notes, in its order, with its words and its limitation",
+    (_, result: ConversionResult) => {
       const marks = evidenceOf(result, vocabulary);
-      expect(marks.map((m) => m.kind)).toEqual(result.cautions.map((c) => c.code));
-      expect(marks.map((m) => m.label)).toEqual(result.cautions.map((c) => c.label));
-      // Cautions first.
-      const tones = marks.map((m) => m.tone);
-      expect(tones).toEqual([...tones].sort((a, b) => (a === b ? 0 : a === "caution" ? -1 : 1)));
-      result.cautions.forEach((caution, i) => {
-        const mark = marks[i];
-        // Every class the api computes is in its vocabulary, and every limitation it names is a section of idtrack's
-        // documentation the page holds (its title and lead are shown).
-        expect(vocabulary.cautions.has(caution.code), caution.code).toBe(true);
-        expect(mark?.meaning).toBe(vocabulary.cautions.get(caution.code)?.meaning);
-        if (caution.limitation) expect(mark?.limitation?.title, caution.limitation).toBeTruthy();
-        expect(mark?.alert ?? false).toBe(caution.alert);
-        expect(mark?.detail).not.toMatch(/\bNone\b|\bTrue\b|\bFalse\b/);
-      });
+      expect(marks.map((m) => m.kind)).toEqual([...new Set(result.notes.map((n) => n.code))]);
+      for (const mark of marks) {
+        const notes = result.notes.filter((n) => n.code === mark.kind);
+        // Every code is in the vocabulary, which gives its title, meaning and tone.
+        expect(vocabulary.notes.has(mark.kind), mark.kind).toBe(true);
+        expect(mark.label).toBe(titleOf(vocabulary, "notes", mark.kind));
+        expect(mark.meaning).toBe(vocabulary.notes.get(mark.kind)?.meaning ?? null);
+        expect(mark.tone).toBe(notes.some((n) => n.tone === "warning") ? "warning" : "fact");
+        expect(mark.tone).toBe(vocabulary.noteFacts.get(mark.kind)?.tone);
+        expect(mark.texts).toEqual(notes.map((n) => n.text));
+        expect(mark.genes).toEqual([...new Set(notes.flatMap((n) => n.genes))].sort());
+        expect(mark.code).toBe(`notes[].code = ${mark.kind}`);
+        if (vocabulary.noteFacts.get(mark.kind)?.limitations.length) expect(mark.limitation).not.toBeNull();
+        for (const text of mark.texts) expect(text).not.toMatch(/\bNone\b|\bTrue\b|\bFalse\b|\bundefined\b|\bNaN\b/);
+        // A way on reads the identifier at a release at which it reads otherwise, never at the one it was read at.
+        if (mark.readAt !== undefined) {
+          expect(result.other_readings.flatMap((r) => r.releases)).toContain(mark.readAt);
+          expect(mark.readAt).not.toBe(readRelease(result));
+        }
+      }
+      // The verdict's order: the warnings, then the facts, each in IDTrack's order.
+      const ordered = verdictOrder(marks);
+      expect(ordered.map((m) => m.tone)).toEqual([...ordered.map((m) => m.tone)].sort((a, b) => (a < b ? 1 : -1)));
+      expect(warningCount(marks)).toBe(
+        new Set(result.notes.filter((n) => n.tone === "warning").map((n) => n.code)).size,
+      );
     },
   );
 
-  it("reads the api's way on: only the parts it names as changed", () => {
-    const hla = evidenceOf(load("homo_sapiens", "convert_name_other_sources"), vocabulary);
-    expect(hla[0]?.kind).toBe("name_elsewhere");
-    expect(hla[0]?.alert).toBe(true);
-    expect(hla[0]?.ask).toEqual({ words: "Ask with HGNC Symbol as the source database", fromDatabase: "HGNC Symbol" });
-    const rival = evidenceOf(load("homo_sapiens", "convert_retired_bridge"), vocabulary).find(
-      (m) => m.kind === "bridge_rival",
-    );
-    expect(rival?.ask?.identifier).toBe("MI0000077");
-    expect(rival?.ask?.fromRelease).toBe(115);
-    const rhbg = evidenceOf(load("mus_musculus", "convert_runner_named"), vocabulary)[0];
-    expect(rhbg?.kind).toBe("runner_named");
-    expect(rhbg?.ask?.identifier).toBeUndefined();
-    const other = evidenceOf(load("homo_sapiens", "convert_other_release_rnr1"), vocabulary).find(
-      (m) => m.kind === "other_release",
-    );
-    // The api's way on reads it at the release `read_at` names: one way on, in the api's words, not two.
-    expect(other?.ask).toEqual({ words: `Read it at release ${String(other?.ask?.fromRelease)}`, fromRelease: 95 });
-    expect(other?.readAt).toBeUndefined();
+  it("works without the vocabulary (a code reads as itself, spaced)", () => {
+    const withNotes = all.find(({ result }) => result.notes.length)?.result;
+    expect(withNotes).toBeDefined();
+    if (!withNotes) return;
+    const marks = evidenceOf(withNotes);
+    expect(marks.map((m) => m.label)).toEqual([...new Set(withNotes.notes.map((n) => spaced(n.code)))]);
+    expect(marks.every((m) => m.meaning === null && m.limitation === null)).toBe(true);
   });
 
-  it("gives a plain answer no caution", () => {
-    expect(cautionCount(evidenceOf(load("homo_sapiens", "convert_tp53"), vocabulary))).toBe(0);
+  it("reads the identifier again at another release in the page's address, the database asked kept", () => {
+    const result = all[0]?.result;
+    expect(result).toBeDefined();
+    if (!result) return;
+    const href = readAtHrefOf("sus_scrofa", result, "HGNC Symbol")(74);
+    const search = new URL(href, "http://page.invalid").searchParams;
+    expect(search.get("id")).toBe(result.query_id);
+    expect(search.get("from")).toBe("74");
+    expect(search.get("to")).toBe(String(result.to_release));
+    expect(search.get("db")).toBe("HGNC Symbol");
   });
 
-  it("works without the vocabulary (the words of a mark are the api's)", () => {
-    const result = load("homo_sapiens", "convert_retired_bridge");
-    const marks = evidenceOf(result);
-    expect(marks.map((m) => m.label)).toEqual(result.cautions.map((c) => c.label));
-    expect(marks.every((m) => m.meaning === null)).toBe(true);
+  it("counts the warnings first, by their tones' titles (the first number is the tab's own)", () => {
+    const marks = all.flatMap(({ result }) => evidenceOf(result, vocabulary));
+    const warnings = marks.filter((m) => m.tone === "warning");
+    const facts = marks.filter((m) => m.tone === "fact");
+    expect(evidenceCount([...warnings.slice(0, 1), ...facts.slice(0, 2)], vocabulary)).toEqual({
+      n: 1,
+      words: "warning · 2 facts",
+    });
+    expect(evidenceCount(facts.slice(0, 1), vocabulary)).toEqual({ n: 1, words: "fact" });
+    expect(evidenceCount(warnings.slice(0, 2), vocabulary)).toEqual({ n: 2, words: "warnings" });
   });
 });
 
 describe("an evidence card", () => {
-  it("says each mark's facts once: the claim the verdict states left out where it is said, codes for programs", () => {
+  it("says each mark's facts once: IDTrack's sentences, one limitation, the field for programs, nothing folded", () => {
     const marks = all.flatMap((c) => evidenceOf(c.result, vocabulary));
-    const claimed = marks.find((m) => standingClaim(m) !== null && m.limitation !== null);
-    expect(claimed).toBeTruthy();
-    if (!claimed) return;
-    const claim = standingClaim(claimed) ?? "-";
-    const words = (text: string) => text.replace(/`/g, "");
-    for (const said of [true, false]) {
-      render(
-        <VocabularyContext.Provider value={vocabulary}>
-          <EvidenceCard mark={claimed} links={{}} claimSaid={said} />
-        </VocabularyContext.Provider>,
-      );
-      const card = document.querySelector(".evidence__card");
-      const shown = [...(card?.childNodes ?? [])]
-        .filter((n) => !(n instanceof HTMLElement && n.matches(".evidence__card-code, .evidence__card-meaning")))
-        .map((n) => n.textContent)
-        .join(" ");
-      // The claim is written out only where the verdict's line does not state it on screen.
-      expect(shown.includes(words(claim))).toBe(!said);
-      // One line names the limitation; the field it is read from stands flat in its own quiet line (nothing folds in a
-      // card: it may stand in something a press opened).
-      expect(shown.match(/Known limitation/g)).toHaveLength(1);
-      expect(shown).not.toContain("cautions[].code");
-      expect(card?.querySelector("details, .expandable, [aria-expanded]")).toBeNull();
-      expect(card?.querySelector(".evidence__card-code")?.textContent).toContain(claimed.code);
-      cleanup();
-    }
+    const mark = marks.find((m) => m.limitation !== null && m.texts.length > 0);
+    expect(mark).toBeTruthy();
+    if (!mark) return;
+    render(
+      <VocabularyContext.Provider value={vocabulary}>
+        <EvidenceCard mark={mark} />
+      </VocabularyContext.Provider>,
+    );
+    const card = document.querySelector(".evidence__card");
+    const shown = card?.textContent ?? "";
+    const plain = (text: string) => text.replace(/`/g, "");
+    for (const text of mark.texts) expect(shown).toContain(plain(text).slice(0, 40));
+    expect(shown.match(/Known limitation/g)).toHaveLength(1);
+    expect(card?.querySelector("details, .expandable, [aria-expanded]")).toBeNull();
+    expect(card?.querySelector(".evidence__card-code")?.textContent).toContain(mark.code);
   });
 });

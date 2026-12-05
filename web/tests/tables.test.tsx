@@ -13,7 +13,6 @@ import {
   batchRows,
   DECIDED_ALONE,
   DECIDED_NO_ANSWER,
-  DECIDED_TIE,
   decidedKey,
   filterRows,
   isCopy,
@@ -28,7 +27,7 @@ import {
 import { releaseRanges } from "../src/lib/numbers";
 import { groupByGene, nameCounts } from "../src/lib/nameGroups";
 import { axisOf, bandsOf, releaseScale, runsOf, tickLabels } from "../src/components/figure/releases";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { OrganismsProvider } from "../src/lib/organisms";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { ORGANISMS, conversions, description, fixture, vocabularyResponse } from "./fixtures";
@@ -47,10 +46,10 @@ function request(results: ConversionResult[]): Required<BatchRequest> {
     identifiers: results.map((r) => r.query_id),
     from_release: null,
     to_release: null,
-    final_database: null,
+    to_database: null,
     from_database: null,
     explain: false,
-    allow_bridges: true,
+    inference: true,
     read_copies: true,
   };
 }
@@ -93,7 +92,7 @@ describe("the batch's counts", () => {
         for (const [status, n] of counts) expect(results.filter((r) => r.status === status)).toHaveLength(n);
         const { byRelease, none } = readAtCounts(results);
         expect([...byRelease.values()].reduce((a, b) => a + b, 0) + none).toBe(results.length);
-        expect(none).toBe(results.filter((r) => r.from_release === null || r.graph_id === null).length);
+        expect(none).toBe(results.filter((r) => r.read_at === null || r.graph_id === null).length);
       });
     }
   }
@@ -111,11 +110,11 @@ describe("the batch's counts", () => {
   });
 
   it("a result the graph did not match is read at no release, whatever release the request gave", () => {
-    // The api echoes the release given on a result it did not find (from_release 67, graph_id null).
+    // A release given stands on a result the graph did not find (read_at 67, graph_id null): it was read at none.
     const missing = batch("homo_sapiens").find((r) => r.status === "not_found");
     expect(missing).toBeDefined();
     if (!missing) return;
-    const given = { ...missing, from_release: 67, from_release_inferred: false };
+    const given = { ...missing, read_at: { first: 67, last: 67 }, read_at_given: { first: 67, last: 67 } };
     expect(readAt(given)).toBeNull();
     expect(releaseHow(given)).toBe("none");
     expect(readAtCounts([given])).toEqual({ byRelease: new Map(), none: 1 });
@@ -128,15 +127,17 @@ describe("the batch's counts", () => {
     );
     for (const row of rows) {
       const key = decidedKey(row);
+      // IDTrack names a tie as what decided it (`decided_by` tie).
       if (row.result.decided_by) expect(key).toBe(row.result.decided_by);
-      else if (row.result.tie) expect(key).toBe(DECIDED_TIE);
       else if (!row.answers.length) expect(key).toBe(DECIDED_NO_ANSWER);
       else expect(key).toBe(DECIDED_ALONE);
+      if (row.result.status === "tie") expect(key).toBe("tie");
     }
-    expect(rows.some((row) => decidedKey(row) === DECIDED_TIE)).toBe(true);
+    expect(rows.some((row) => decidedKey(row) === "tie")).toBe(true);
     expect(rows.some((row) => decidedKey(row) === DECIDED_NO_ANSWER)).toBe(true);
-    // A tie's runner-up is no runner-up of one answer: the two never share a chip.
-    const tie = rows.find((row) => row.result.tie);
+    // A tie is no answer decided alone: the two never share a chip.
+    const tie = rows.find((row) => row.result.status === "tie");
+    expect(tie).toBeDefined();
     if (tie) expect(filterRows(rows, { statuses: new Set(), decided: new Set([DECIDED_ALONE]) })).not.toContain(tie);
   });
 });
@@ -148,12 +149,15 @@ describe("the batch's rows", () => {
   it("sort keeps ties in input order and puts absent values last both ways", () => {
     for (const descending of [false, true]) {
       const sorted = sortRows(rows, { key: "release", descending }, order);
-      const releases = sorted.map((r) => r.result.from_release);
+      const releases = sorted.map((r) => readAt(r.result));
       const firstAbsent = releases.indexOf(null);
       if (firstAbsent >= 0) expect(releases.slice(firstAbsent).every((r) => r === null)).toBe(true);
       const present = releases.filter((r): r is number => r !== null);
       expect(present).toEqual([...present].sort((a, b) => (descending ? b - a : a - b)));
-      const ties = sorted.filter((r, i) => i > 0 && sorted[i - 1]?.result.from_release === r.result.from_release);
+      const ties = sorted.filter((r, i) => {
+        const before = sorted[i - 1];
+        return before !== undefined && readAt(before.result) === readAt(r.result);
+      });
       for (const tie of ties) {
         const before = sorted[sorted.indexOf(tie) - 1];
         expect(before?.index ?? -1).toBeLessThan(tie.index);
@@ -247,11 +251,11 @@ describe("the table a batch saves", () => {
     const needs = body.map((cells) => cells[head.indexOf("needs_care")]);
     expect(needs).toEqual(rows.map((r) => (r.care ? "true" : "false")));
     expect(needs.filter((v) => v === "true")).toHaveLength(rows.filter((r) => r.care).length);
-    // A code of tone note never stands among the cautions, nor a caution among the notes.
+    // A code of tone fact never stands among the cautions, nor a warning among the notes.
     rows.forEach((row, i) => {
       const cautions = (body[i]?.[head.indexOf("cautions")] ?? "").split(";").filter(Boolean);
       const notes = (body[i]?.[head.indexOf("notes")] ?? "").split(";").filter(Boolean);
-      for (const m of row.evidence) expect(m.tone === "caution" ? cautions : notes).toContain(m.kind);
+      for (const m of row.evidence) expect(m.tone === "warning" ? cautions : notes).toContain(m.kind);
     });
     const notes = tableNotes(rows, provenance, null, null);
     expect(notes.join("\n")).toContain("cautions and notes of the result");
@@ -340,7 +344,9 @@ describe("the batch's figure", () => {
       fireEvent.click(screen.getByRole("button", { name: /^Filter and sort/ }));
       const byStatus = screen.getByRole("group", { name: "Show the rows by status" });
       for (const [status, n] of statusCounts(results, order)) {
-        const chip = within(byStatus).getByRole("button", { name: new RegExp(`^${status.replace(/_/g, " ")}`, "i") });
+        // Each chip is named by the status's title in the api's vocabulary.
+        const title = titleOf(vocabulary, "statuses", status).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const chip = within(byStatus).getByRole("button", { name: new RegExp(`^${title}`, "i") });
         fireEvent.click(chip);
         expect(rows()).toHaveLength(n);
         fireEvent.click(chip);

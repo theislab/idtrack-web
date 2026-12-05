@@ -206,7 +206,7 @@ describe("a step across an assembly change, on every view", () => {
     const step = buildModel(robo2).steps.find((s) => s.api === loop);
     expect(step?.handoff).toEqual({ old: loop?.old_assembly, new: loop?.assembly });
     // The anatomy counts it with the other one.
-    expect(anatomyOf(robo2, buildModel(robo2), []).walked.handoffs).toBe(2);
+    expect(anatomyOf(robo2, buildModel(robo2)).walked.handoffs).toBe(2);
   });
 });
 
@@ -215,7 +215,7 @@ export type { ConversionResult };
 describe("the drawing's description, breaks and reveal", () => {
   it.each(named(withPath))("%s: one sentence naming the identifier, its releases and its answer", (_, { result }) => {
     const model = buildModel(result);
-    const text = pathSummary(model);
+    const text = pathSummary(model, vocabulary);
     expect(text).toMatch(/^The path of .+\.$/);
     expect(text).toContain(result.query_id);
     expect(text).toContain(`release ${String(result.to_release)}`);

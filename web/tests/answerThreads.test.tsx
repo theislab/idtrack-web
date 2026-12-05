@@ -2,8 +2,8 @@
 // The answer's threads on recorded real answers: the relatives of each split and merge are named by their family
 // (`GET …/lineages?id=`) exactly as the api counts them, each with its own active runs; a family that names another
 // number of ids leaves the event its counted stubs; the family asked is the one of the first event's earlier id; the
-// verdict stands on the paper with its status in its name, its database without "(with version)", its settings only
-// where they differ from a default; an answer read and answered at one release whose gene's family cannot be read
+// verdict stands on the paper with its status and its warnings in its name, its database without "(with version)", its
+// settings only where they differ from a default; an answer read and answered at one release whose gene's family cannot be read
 // keeps the reading at one release.
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,11 +12,13 @@ import { forgetAnswers } from "../src/api/client";
 import { ResultView } from "../src/components/ResultView";
 import { pathKeyOf } from "../src/components/path/key";
 import { lightsOf } from "../src/components/figure/legendEntries";
-import { answerDatabaseLabel, cautionsWords, statusGlyph } from "../src/lib/answerWords";
+import { answerDatabaseLabel, statusGlyph, warningsWords } from "../src/lib/answerWords";
 import { databaseLabel } from "../src/lib/databases";
 import { briefPieces, settingPieces, type SettingFacts } from "../src/lib/settingWords";
 import { NO_DATES } from "../src/lib/releaseDates";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { evidenceOf, warningCount } from "../src/lib/evidence";
+import { readRelease } from "../src/lib/values";
+import { capitalized, readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { resetAddress } from "./disclose";
 import { description, fixture, recorded, vocabularyResponse } from "./fixtures";
@@ -33,8 +35,8 @@ describe("the verdict's words", () => {
     expect(answerDatabaseLabel("ensembl_gene", databaseLabel)).toBe("Ensembl gene");
     expect(answerDatabaseLabel("HGNC Symbol", databaseLabel)).toBe("HGNC Symbol");
     expect(answerDatabaseLabel("base_ensembl_gene", databaseLabel)).toBe("Ensembl gene (without version)");
-    expect(cautionsWords(1)).toBe("1 caution");
-    expect(cautionsWords(2)).toBe("2 cautions");
+    expect(warningsWords(1, vocabulary)).toBe(`1 ${titleOf(vocabulary, "noteTones", "warning")}`);
+    expect(warningsWords(2, vocabulary)).toBe(`2 ${titleOf(vocabulary, "noteTones", "warning")}s`);
   });
 
   it("mark the status by a shape: filled, half, open or a cross", () => {
@@ -55,7 +57,7 @@ describe("the verdict's words", () => {
       dates: NO_DATES,
       finalDatabase: null,
       fromDatabase: null,
-      allowBridges: true,
+      inference: true,
       many: false,
       paths: null,
     };
@@ -65,13 +67,18 @@ describe("the verdict's words", () => {
         .join(" · ");
     expect(brief(facts)).toBe("to release 115 · Ensembl gene");
     // Every choice that differs from its default is on the line.
-    expect(brief({ ...facts, from: 67 as never, allowBridges: false, fromDatabase: "HGNC Symbol" as never })).toBe(
-      "from 67 to release 115 · Ensembl gene · read in HGNC Symbol · no bridges",
+    expect(brief({ ...facts, from: 67 as never, inference: false, fromDatabase: "HGNC Symbol" as never })).toBe(
+      "from 67 to release 115 · Ensembl gene · read in HGNC Symbol · no inference",
+    );
+    // Where the identifier is read: a range, or the releases IDTrack infers.
+    expect(brief({ ...facts, from: "74-75" as never })).toBe("from 74–75 to release 115 · Ensembl gene");
+    expect(brief({ ...facts, from: "infer" as never })).toBe(
+      "from the releases inferred to release 115 · Ensembl gene",
     );
     expect(brief({ ...facts, paths: "none" as never })).toBe("to release 115 · Ensembl gene · no path");
     // The whole line (A list's) is unchanged.
     expect(plainSetting({ ...facts, many: true })).toBe(
-      "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed",
+      "each from its own release to 115 · Ensembl gene · read in any database · inference allowed",
     );
   });
 });
@@ -107,8 +114,8 @@ describe("the verdict on the paper", () => {
     resetAddress();
   });
 
-  it("names the status and its cautions in its heading, and draws the answer's thread in the arrow's place", () => {
-    const entry = fixture("homo_sapiens", "convert_showcase_merge");
+  it("names the status and its warnings in its heading, and draws the answer's thread in the arrow's place", () => {
+    const entry = fixture("homo_sapiens", "convert_replaced_back");
     const result = JSON.parse(entry.raw) as ConversionResult;
     render(
       <VocabularyContext.Provider value={vocabulary}>
@@ -120,18 +127,26 @@ describe("the verdict on the paper", () => {
         />
       </VocabularyContext.Provider>,
     );
-    const verdict = screen.getByRole("region", { name: /^The answer: Converted, 1 caution$/ });
+    const warnings = warningCount(evidenceOf(result, vocabulary));
+    const status = capitalized(titleOf(vocabulary, "statuses", result.status));
+    expect(result.status).toBe("converted");
+    const verdict = screen.getByRole("region", {
+      name: `The answer: ${status}${warnings ? `, ${warningsWords(warnings, vocabulary)}` : ""}`,
+    });
+    const read = String(readRelease(result));
+    const to = String(result.to_release);
+    expect(result.to_release).toBeLessThan(readRelease(result) ?? 0);
     expect(verdict.classList.contains("figure-panel")).toBe(false);
     // The thread in miniature: the best path's walk and its knots; its releases under it.
     expect(verdict.querySelectorAll(".answer__thread .pd-knot").length).toBeGreaterThan(2);
     // Each end's release under its end, in the order of time: the walk back ends at the left.
-    expect([...verdict.querySelectorAll(".answer__arrow-end")].map((e) => e.textContent)).toEqual(["48", "64"]);
+    expect([...verdict.querySelectorAll(".answer__arrow-end")].map((e) => e.textContent)).toEqual([to, read]);
     expect(verdict.querySelector(".answer__arrow-text .visually-hidden")?.textContent).toBe(
-      "Read at release 64, answered at release 48",
+      `Read at release ${read}, answered at release ${to}`,
     );
     // It names its knots for a screen reader, and nothing on it is a control.
     expect(verdict.querySelector(".answer__arrow .visually-hidden")?.textContent).toMatch(
-      /^The answer's path in miniature, from release 64 to 48: Ensembl's .* to ENSG/,
+      new RegExp(`^The answer's path in miniature from release ${read} to ${to}: Ensembl's .* to ENSG`),
     );
     // Nothing on it is a control and it has no Key of its own: the full figure's Key, on the same screen, names every
     // mark it draws, so one press never opens two legends.
@@ -150,7 +165,9 @@ describe("the verdict on the paper", () => {
     expect([...verdict.querySelectorAll(".answer__label")].map((l) => l.textContent)).toContain(
       "Answer · Ensembl gene",
     );
-    expect(verdict.querySelector(".answer__status")?.textContent).toBe("Converted");
-    expect(verdict.querySelector(".answer__caution-count")?.textContent).toMatch(/1 caution$/);
+    expect(verdict.querySelector(".answer__status")?.textContent).toBe(status);
+    expect(verdict.querySelector(".answer__caution-count")?.textContent).toMatch(
+      warnings ? new RegExp(`${warningsWords(warnings, vocabulary)}$`) : /no warning$/,
+    );
   });
 });

@@ -1,20 +1,25 @@
 // @vitest-environment jsdom
 // The answer's parts that ask the api for more, and the words that follow the result: the life of an identifier that
 // converts to nothing (its genes at the release read, from the api), the other ids of a split or merge named on a
-// press, the status in a sentence that fits the candidates, no symbol shown for a gene without one, the hint for a name
-// authority's own id, and the provenance saved beside an answer.
+// press, the status in a sentence that fits the candidates, the decision in a sentence with its statements a fold away,
+// no symbol shown for a gene without one, the hint for a name authority's own id, and the provenance saved beside an
+// answer.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConversionResult } from "../src/api/types";
 import { forgetAnswers } from "../src/api/client";
 import { ResultView } from "../src/components/ResultView";
-import { answerProvenance, citationOf, methodsSentence } from "../src/lib/answerProvenance";
+import { answerProvenance, citationOf, methodsSentence, outcomeWords } from "../src/lib/answerProvenance";
 import docs from "../src/generated/idtrack_docs.json";
 import { readerText } from "../src/lib/resultWords";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { eventCount, eventsPhrase } from "../src/lib/answerWords";
+import { buildModel } from "../src/lib/pathModel";
+import { statementRows } from "../src/lib/statements";
+import { rangeText, readRelease } from "../src/lib/values";
+import { capitalized, readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { openTab, resetAddress } from "./disclose";
-import { description, fixture, recorded, vocabularyResponse } from "./fixtures";
+import { conversions, description, fixture, recorded, vocabularyResponse, type Recorded } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 
@@ -39,8 +44,18 @@ function serveRecorded() {
   });
 }
 
+/** The first recorded conversion of the human graph that holds a property. */
+function first(test: (result: ConversionResult) => boolean): Recorded {
+  const found = conversions().find(({ entry, result }) => entry.organism === "homo_sapiens" && test(result));
+  if (!found) throw new Error("no recorded conversion of the human graph holds the property");
+  return found.entry;
+}
+
 function show(name: string) {
-  const entry = fixture("homo_sapiens", name);
+  return showEntry(fixture("homo_sapiens", name));
+}
+
+function showEntry(entry: Recorded) {
   const result = JSON.parse(entry.raw) as ConversionResult;
   render(
     <VocabularyContext.Provider value={vocabulary}>
@@ -48,7 +63,7 @@ function show(name: string) {
         result={result}
         raw={entry.raw}
         description={description("homo_sapiens")}
-        requestedDatabase={(entry.query["final_database"] as string | undefined) ?? null}
+        requestedDatabase={(entry.query["to_database"] as string | undefined) ?? null}
       />
     </VocabularyContext.Provider>,
   );
@@ -66,46 +81,92 @@ afterEach(() => {
 });
 
 describe("an identifier that converts to nothing", () => {
-  it("draws the life of its gene at the release read, its last release and its names, from the api", async () => {
-    show("convert_no_conversion_retired");
-    const words = await screen.findByText(/its last release is/);
-    // Walked forward, the life ends at its last release; where the gene lies at the release read is said with it, in
-    // one line of facts without a parenthesis (a chromosome by its name).
+  it("draws the life of its gene at the release read, walked back to its first release, from the api", async () => {
+    const result = show("convert_backward_unresolved");
+    expect(result.status).toBe("unresolved");
+    const read = readRelease(result);
+    expect(read).not.toBeNull();
+    expect(result.to_release).toBeLessThan(read ?? 0);
+    const words = await screen.findByText(/its first release is/);
+    // Walked back in time, the life ends at its first release; where the gene lies at the release read is said with
+    // it, in one line of facts without a parenthesis, and no last release is said.
     const line = words.closest("p, li")?.textContent ?? "";
     expect(line).toMatch(
-      /ENSG00000180725\.4 is a gene active at releases 62–75 on GRCh37, on chromosome \S+; its last release is 75/,
+      /ENSG00000237495\.3 is a gene active at releases 58–61 on GRCh37, on HSCHR6_MHC_MCF, outside the reference sequence; its first release is 58/,
     );
     expect(line).not.toContain("(");
-    expect(await screen.findByText("AC015871.1")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("its last release is");
     // The drawing is set in a plate: its claim, and its sentence for a screen reader.
     expect(document.querySelector(".plate__claim")?.textContent).toBe(
-      "ENSG00000180725.4 over the releases at which it exists, and the release asked",
+      "ENSG00000237495.3 over the releases at which it exists, and the release asked",
     );
-    expect(screen.getByText(/ENSG00000180725\.4: 62–75; read at 67, asked at 115/)).toBeTruthy();
-    expect(document.body.textContent).not.toContain("asked: 115, no gene");
-    // The status's words name no field of the result.
+    expect(
+      screen.getByText(
+        new RegExp(`ENSG00000237495\\.3: 58–61; read at ${String(read)}, asked at ${String(result.to_release)}`),
+      ),
+    ).toBeTruthy();
+    // The status's words name no field of the result; no release was given, and the Record says so.
     expect(document.querySelector(".answer__codes")?.textContent).not.toContain("`");
-    expect(document.querySelector(".answer__codes")?.textContent).not.toMatch(/reasons says why/);
+    openTab("Record");
+    expect(document.querySelector(".anatomy")?.textContent).toContain("no release given");
   });
 });
 
 describe("words that follow the result", () => {
-  it("says the best of several candidates and the split on its path, not 'one target'", () => {
-    show("convert_split_and_merge_peers");
+  it("says the best of several candidates and Ensembl's events on its path, not 'one target'", () => {
+    const result = showEntry(
+      first(
+        (r) =>
+          r.status === "converted" &&
+          r.candidates.length > 1 &&
+          r.candidates.filter((c) => c.best).length === 1 &&
+          eventCount(buildModel(r), vocabulary) !== null,
+      ),
+    );
     const status = document.querySelector(".answer__status-text")?.textContent ?? "";
-    expect(status).toContain("Best of 2 candidates");
-    expect(status).toContain("split and merge at 69 → 70");
+    expect(status).toContain(`Best of ${String(result.candidates.length)} candidates`);
+    const counted = eventCount(buildModel(result), vocabulary);
+    if (counted) expect(status).toContain(eventsPhrase(counted));
     expect(status).not.toContain("leads to one target");
-    // The sentence names the deciding criterion, its place and the two values it compared; the comparison criterion by
-    // criterion is one fold away.
+  });
+
+  it("says the decision in a sentence by the titles of what decided and how the evidence agreed, statement by statement a fold away", () => {
+    const result = showEntry(
+      first((r) => r.decided_by === "record" && r.agreement === "contested" && r.record_answer !== null),
+    );
+    openTab(/^Decision/);
+    const sentence = document.querySelector(".decision__sentence")?.textContent ?? "";
+    expect(sentence).toMatch(new RegExp(`^Decided by ${titleOf(vocabulary, "decidedBy", "record")}: `));
+    expect(sentence).toContain(`${capitalized(titleOf(vocabulary, "agreements", "contested"))}: for `);
+    expect(sentence).toContain("; against ");
+    for (const origin of [...result.origins_for, ...result.origins_against])
+      expect(sentence).toContain(titleOf(vocabulary, "origins", origin));
+    // The statements are one fold away: a row each, the one that decided marked, a dissent among them.
+    expect(document.querySelector(".compare__row--decided")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Statement by statement/ }));
+    const rows = statementRows(result, vocabulary);
+    expect(document.querySelectorAll(".compare__row")).toHaveLength(rows.length);
+    expect(document.querySelector(".compare__row--decided .compare__kind")?.textContent).toBe(
+      titleOf(vocabulary, "statements", "record"),
+    );
+    expect(document.querySelectorAll(".compare__row--dissents").length).toBeGreaterThan(0);
+  });
+
+  it("says a tie and its genes, and the release's own table for an answer at the release read", () => {
+    const tie = showEntry(first((r) => r.decided_by === "tie" && new Set(r.answer_genes).size > 1));
     openTab(/^Decision/);
     expect(document.querySelector(".decision__sentence")?.textContent).toMatch(
-      /decided by score: unscored steps 0, score 0\.998716 against unscored steps 0, score 0\.997436\.$/,
+      new RegExp(`^A ${titleOf(vocabulary, "decidedBy", "tie")} of ${String(tie.answer_genes.length)} genes: `),
     );
-    expect(document.querySelector(".compare__row--decides")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Criterion by criterion/ }));
-    expect(document.querySelector(".compare__row--decides")?.textContent).toMatch(
-      /unscored steps 0, score 0\.998716.*unscored steps 0, score 0\.997436/,
+    cleanup();
+    resetAddress();
+    const same = show("convert_tp53");
+    expect(same.decided_by).toBe("same_release");
+    openTab(/^Decision/);
+    expect(document.querySelector(".decision__sentence")?.textContent).toMatch(
+      new RegExp(
+        `^${capitalized(titleOf(vocabulary, "decidedBy", "same_release"))}: release ${String(same.to_release)}'s own table gives `,
+      ),
     );
   });
 
@@ -140,10 +201,10 @@ describe("words that follow the result", () => {
     expect(document.querySelector(".answer__hint a")?.textContent).toContain("Databases the graph does not hold");
   });
 
-  it("leaves the codes of fields out of idtrack's words for a reader", () => {
-    expect(readerText("No gene descends from it (a retired id, for instance); `reasons` says why.")).toBe(
-      "No gene descends from it (a retired id, for instance).",
-    );
+  it("leaves the codes of fields out of IDTrack's words for a reader", () => {
+    expect(
+      readerText("The graph does not hold the identifier at the release given (`read_at_given`); it was read"),
+    ).toBe("The graph does not hold the identifier at the release given; it was read");
     expect(readerText("the versions that exist are listed (`known_versions`), and no other")).toBe(
       "the versions that exist are listed, and no other",
     );
@@ -202,12 +263,24 @@ describe("citing one answer", () => {
       description: graph,
       version,
       database: "Ensembl gene (with version)",
-      bridges: true,
+      inference: true,
       date: "2026-11-27",
+      vocabulary,
     });
+    const read = result.read_at;
+    expect(read).not.toBeNull();
+    expect(result.read_at_given).toBeNull();
+    const readWords =
+      read === null ? "-" : read.first === read.last ? `release ${String(read.first)}` : `releases ${rangeText(read)}`;
+    const outcome = outcomeWords(result, "Ensembl gene (with version)", vocabulary);
+    expect(outcome).toMatch(/^IDTrack answered a tie of 5 genes \(ENSG/);
     expect(sentence).toBe(
-      `The identifier 1898 (Homo sapiens) was converted with IDTrack 0.1.2 (commit 7f71b26) through its web server (API 0.1.2) on 2026-11-27: read at Ensembl release 52 (inferred by IDTrack), converted to release 115 in Ensembl gene (with version), bridges allowed, on the graph of Ensembl releases ${graph.releases[0] ?? ""}–${graph.releases[graph.releases.length - 1] ?? ""}, content digest ${graph.content_digest?.slice(0, 12) ?? ""} (its first 12 hex digits); IDTrack answered a tie of 5 genes (ENSG00000227804.7, ENSG00000230995.7, ENSG00000231737.7, ENSG00000235291.7, ENSG00000238104.7).`,
+      `The identifier 1898 (Homo sapiens) was converted with IDTrack 0.1.2 (commit 7f71b26) through its web server (API 0.1.2) on 2026-11-27: read at Ensembl ${readWords} (no release given: where the graph holds it), converted to release ${String(result.to_release)} in Ensembl gene (with version), IDTrack's inferences allowed, on the graph of Ensembl releases ${graph.releases[0] ?? ""}–${graph.releases[graph.releases.length - 1] ?? ""}, content digest ${graph.content_digest?.slice(0, 12) ?? ""} (its first 12 hex digits); ${outcome}.`,
     );
+    // Without inferences, the sentence says Ensembl's record alone.
+    expect(
+      methodsSentence({ result, description: graph, version, database: "x", inference: false, date: "d", vocabulary }),
+    ).toContain(", Ensembl's record alone (no inferences),");
   });
 
   it("opens the citation from the Record tab's fold, not from the answer's menu", async () => {
