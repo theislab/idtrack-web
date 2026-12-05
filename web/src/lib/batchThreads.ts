@@ -2,7 +2,7 @@
 // identifier of the list with an answer is one level thread on the plain linear rule over the graph's releases, from
 // the release it is read at to its target (wider where its best path steps beyond them), stacked in the order of the
 // list. Where the rows have room (`KNOTS_FROM` px), the thread carries its lineage folded flat: the marks of
-// `lineageOf` (the release read, each step at the boundary it stands at, a bridge's ends, the answer), each the
+// `lineageOf` (the release read, each step at the boundary it stands at, a shared identifier's ends, the answer), each the
 // engine's `Mark` at the miniature's size; under that pitch the threads are lines alone. Above `DENSE` threads they are
 // added up on a canvas, each thread spread over its own row, and their density mapped as the lineage fields map it
 // (1 − e^−d): a thousand identifiers are a field. Threads that share the release they are read at and their target
@@ -12,6 +12,32 @@
 import { lineageOf, type KnotKind } from "./path/lineage";
 import { readAt, type BatchRow, type BatchSummary } from "./batchTable";
 import { groupedInteger } from "./numbers";
+import { titleOf, type Vocabulary } from "./vocabulary";
+
+/** The marks that stand for a code of IDTrack (a step reason, or the step kind of a link through a shared
+ *  identifier), each said by the codes' titles; the others are the drawing's own (the release read, the answer). */
+const MARK_CODES: Partial<Record<KnotKind, ["stepReasons" | "stepKinds", string[]]>> = {
+  version: ["stepReasons", ["new_version"]],
+  replacement: ["stepReasons", ["replaced"]],
+  event: ["stepReasons", ["split", "merge"]],
+  loop: ["stepReasons", ["self_loop"]],
+  bridge: ["stepKinds", ["shared_identifier"]],
+};
+const MARK_OWN: Partial<Record<KnotKind, string>> = {
+  read: "the release read",
+  "read-external": "read through another database",
+  answer: "the answer at the target",
+  "answer-external": "the answer in the database asked",
+  "no-answer": "no id in the database asked",
+};
+
+/** A mark of the threads in words: the titles of the codes it stands for (`split or merge`), or the drawing's own words
+ *  for the release read and the answer. */
+export function markWords(vocabulary: Vocabulary, kind: KnotKind): string {
+  const codes = MARK_CODES[kind];
+  if (codes) return codes[1].map((code) => titleOf(vocabulary, codes[0], code)).join(" or ");
+  return MARK_OWN[kind] ?? kind;
+}
 
 /** A mark on a thread: its kind, and its place along time (release `r`, at `at` of its column: 0 the centre, 0.5 the
  *  boundary with the next release). */
@@ -142,7 +168,8 @@ export function marksOf(row: BatchRow, from: number): ThreadMark[] {
 export function threadsOf(rows: readonly BatchRow[]): Thread[] {
   const out: Thread[] = [];
   for (const row of rows) {
-    const from = readAt(row.result);
+    // A row read at a range of releases starts at the range's first release.
+    const from = readAt(row.result)?.first ?? null;
     if (from === null || !row.result.candidates.some((c) => c.best)) continue;
     const to = row.result.to_release;
     const marks = marksOf(row, from);

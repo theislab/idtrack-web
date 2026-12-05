@@ -1,4 +1,4 @@
-// What a batch's identifiers that convert to nothing were (`no_conversion`): the life of the gene each was at the
+// What a batch's identifiers that convert to nothing were (`unresolved`): the life of the gene each was at the
 // release it was read at (its releases, its last release, its assembly) and the name the organism's name authority gave
 // it there. Read from the api alone, as the answer page's life of a retired id is: the identifiers of one release
 // converted at that release with their paths (each gene's `active` releases and assemblies), and the same identifiers
@@ -86,21 +86,27 @@ const partBody = (part: LifePart): BatchRequest => ({
   identifiers: part.ids,
   from_release: part.release,
   to_release: part.release,
-  final_database: part.final,
+  to_database: part.final,
   from_database: null,
   explain: part.final === null,
-  allow_bridges: false,
+  inference: false,
   read_copies: false,
 });
+
+/** The release a row that converts to nothing is asked about: where it was read (the last release of a range read). */
+function lifeRelease(r: ConversionResult): number | null {
+  return r.status !== "unresolved" || r.graph_id === null || r.read_at === null ? null : r.read_at.last;
+}
 
 /** The identifiers of the rows that convert to nothing, by the release each was read at (each once, in order). */
 function retiredByRelease(rows: readonly { result: ConversionResult }[]): [number, string[]][] {
   const byRelease = new Map<number, string[]>();
   for (const { result: r } of rows) {
-    if (r.status !== "no_conversion" || r.graph_id === null || r.from_release === null) continue;
-    const list = byRelease.get(r.from_release) ?? [];
+    const release = lifeRelease(r);
+    if (release === null || r.graph_id === null) continue;
+    const list = byRelease.get(release) ?? [];
     if (!list.includes(r.graph_id)) list.push(r.graph_id);
-    byRelease.set(r.from_release, list);
+    byRelease.set(release, list);
   }
   return [...byRelease.entries()].sort((a, b) => a[0] - b[0]);
 }
@@ -177,8 +183,9 @@ export function useRetiredLives(
     const byRow = new Map<number, Life>();
     const pending = new Set<number>();
     for (const { index, result: r } of rows) {
-      if (r.status !== "no_conversion" || r.graph_id === null || r.from_release === null) continue;
-      const at = `${String(r.from_release)}|${r.graph_id}`;
+      const release = lifeRelease(r);
+      if (release === null || r.graph_id === null) continue;
+      const at = `${String(release)}|${r.graph_id}`;
       const life = lives.get(at);
       if (life) byRow.set(index, life);
       else if (pendingIds.has(at)) pending.add(index);

@@ -2,26 +2,26 @@
 // (String.raw: a backslash in the recipe is the recipe's own, never JavaScript's), and checked by tests/apiRecipes.test.ts:
 // the Python is parsed by Python, the R by R where it is installed.
 //
-// A list is read as it was when it was made: the release of its annotation is given (FROM_RELEASE), or asked of the
-// API from the list itself (`POST .../source-inference` in the mode `release`), of at most `batch_max` of its distinct
-// identifiers: all of them where there are no more, else that many evenly spaced through the list (the i-th of n is
-// the one at floor(i * N / n), counted from 0: the same identifiers in Python and R, drawn from the whole list
-// whatever its order, where its first ones would be, for one, a single chromosome's). IDTrack answers with a band (the
-// releases the list cannot tell apart from the best one) and a margin (by how many identifiers the best release leads
-// the best one outside the band; null where no release lies outside it: IDTrack's documentation, "Where a list comes
-// from"). One rule decides, as on the site's own pages: where the margin is a number, every batch is read at the
-// inferred `from_release`; where it is null the list does not date itself, and each identifier is read at its own
-// release (no `from_release` sent: the key is left out of the body), with a warning. How many identifiers the
-// inference read, the band and the margin are written in the table's first line, with the versions of the API and of
+// A list is read as it was written: the release or the range of releases of its annotation is given (FROM_RELEASE), or
+// the list is dated once, whole, by IDTrack (`POST .../dating`), of at most `batch_max` of its distinct identifiers:
+// all of them where there are no more, else that many evenly spaced through the list (the i-th of n is the one at
+// floor(i * N / n), counted from 0: the same identifiers in Python and R, drawn from the whole list whatever its order,
+// where its first ones would be, for one, a single chromosome's). Where the dating dates the list (`dating.datable`),
+// every request is read at its range, sent as `from_release` in IDTrack's text of a range (`"74-75"`, or `"74"` for
+// one release); where it does not, no `from_release` is sent (the key is left out of the body): each identifier is
+// read by the default reading, with a warning that quotes the dating's sentence. The list is dated once rather than
+// sent with `from_release` `"infer"`: a list sent in several requests would then be dated request by request, each
+// part on its own, where the whole list dates itself best. The range, with the month Ensembl published its first and
+// last release, and the dating's sentence are written in the table's first line, with the versions of the API and of
 // IDTrack (`GET /version`).
 //
 // A batch's answers can depend on its members (`read_copies`, on by default: IDTrack answers an item that is another
 // item of the batch with `-`, `_` or `.` and a number appended as its copy, `idtrack.ids.NUMBERED_SUFFIX`), so the
 // recipes never split a name from its copies: they tie the items by IDTrack's rule, through chains (as the API's own
 // `batch_groups` does), fill each request with whole groups up to `batch_max`, and write the answers in the order
-// given, with how each was read (`match`), the bridges it crossed, the criterion that decided it and its cautions (the
-// codes of the API's `cautions` whose tone is `caution`: what changes how far the answer can be trusted; the notes,
-// exact facts that are no fault, are left out). A refusal is sent
+// given, each with IDTrack's own fields: how it was read (`match`), what it rests on (`route`), what became of the
+// identifier (`change`), what decided it (`decided_by`) and the codes of its notes of tone `warning` (what to review
+// before relying on the answer; the notes of tone `fact` are left out). A refusal is sent
 // again where the API's vocabulary says a retry helps (`retryable` of `GET /vocabulary`, read first; before it is
 // read, where the answer names its wait): after the `Retry-After` it names (429 and 503), longer each time; after a
 // few seconds, longer each time, for a fault of the server's own without one (500); at once for a request that came
@@ -36,7 +36,7 @@ export function pipelinePython(base: string): string {
 
 BASE = "${base}"
 ORGANISM = "homo_sapiens"
-FROM_RELEASE = None  # the Ensembl release of the list's annotation (e.g. 98); None: inferred from the list
+FROM_RELEASE = None  # the Ensembl release (98) or range ("74-75") of the list's annotation; None: dated from the list
 
 
 class Smaller(Exception):
@@ -76,34 +76,39 @@ MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 dates = {d["release"]: f"{MONTHS[d['month'] - 1]} {d['year']}" for d in call("GET", "/releases").json()["releases"]}
 
 
-def dated(release, how=""):
-    """A release with the month Ensembl published it (GET /releases; none where it is not dated) and how it was read."""
-    words = [w for w in (dates.get(release), how) if w]
-    return f"{release} ({', '.join(words)})" if words else str(release)
+def dated(first, last=None, how=""):
+    """A release or a range with the months Ensembl published its first and last release (GET /releases; none where
+    the table does not date them) and how it was read."""
+    last = first if last is None else last
+    ends = list(dict.fromkeys((first, last)))
+    months = " to ".join(dates[r] for r in ends) if all(r in dates for r in ends) else ""
+    words = [w for w in (months, how) if w]
+    text = "-".join(str(r) for r in ends)
+    return f"{text} ({', '.join(words)})" if words else text
 
 
 identifiers = ["TP53", "TP53-1", "BRCA1", "ENSG00000146648", "NOT_A_GENE"]  # e.g. adata.var_names
 size = call("GET", "/limits").json()["batch_max"]
 
-if FROM_RELEASE is None:  # read each name as it was when the list was made, where the list tells when
+# The whole list is dated once, here, and its range sent with every request: sent with "infer" as its from_release, a
+# list in several requests would be dated request by request, each part on its own.
+if FROM_RELEASE is None:  # dated once, the whole list: read at its range where the list tells when it was written
     distinct = list(dict.fromkeys(identifiers))
     n = min(size, len(distinct))  # at most batch_max, evenly spaced through the whole list
     sample = [distinct[i * len(distinct) // n] for i in range(n)]
-    inferred = call(
-        "POST", f"/organisms/{ORGANISM}/source-inference", json={"identifiers": sample, "mode": "release"}
-    ).json()
-    band, margin = inferred["inference"]["band"], inferred["inference"]["margin"]
+    dating = call("POST", f"/organisms/{ORGANISM}/dating", json={"identifiers": sample}).json()["dating"]
     spaced = ", evenly spaced" if n < len(distinct) else ""
-    read = f"source inference on {n} of {len(distinct)} distinct identifiers{spaced}"
-    span = f"{read}: band {min(band)} to {max(band)}, {len(band)} releases, margin {'null' if margin is None else margin}"
-    if margin is None:  # no release lies outside the band: the list does not date itself
-        read_at = f"none, each identifier at its own release ({span}; the list does not date itself)"
-        print(f"warning: the list fits every release ({span}); each identifier is read at its own release", file=sys.stderr)
-    else:
-        FROM_RELEASE = inferred["from_release"]
-        read_at = dated(FROM_RELEASE, span)
+    how = f"dating of {n} of {len(distinct)} distinct identifiers{spaced}: {dating['sentence']}"
+    if dating["datable"]:  # the range, as IDTrack writes it: "74-75", or "74" for one release
+        first, last = dating["range"]["first"], dating["range"]["last"]
+        FROM_RELEASE = str(first) if first == last else f"{first}-{last}"
+        read_at = dated(first, last, how)
+    else:  # no from_release is sent: each identifier is read by the default reading
+        read_at = f"none, each identifier read by the default reading ({how})"
+        print(f"warning: {dating['sentence']}; each identifier is read by the default reading", file=sys.stderr)
 else:
-    read_at = dated(FROM_RELEASE, "given")
+    first, _, last = str(FROM_RELEASE).partition("-")
+    read_at = dated(int(first), int(last or first), "given")
 
 def batches(identifiers, size):
     """The requests of a list, a name and its copies always in one.
@@ -140,8 +145,8 @@ answers, graphs, targets = {}, set(), set()
 waiting = batches(identifiers, size)
 while waiting:
     chunk = waiting.pop(0)
-    body = {"identifiers": chunk, "final_database": "HGNC Symbol"}
-    if FROM_RELEASE is not None:  # left out where None: each identifier at its own release
+    body = {"identifiers": chunk, "to_database": "HGNC Symbol"}
+    if FROM_RELEASE is not None:  # left out where None: each identifier by the default reading
         body["from_release"] = FROM_RELEASE
     try:
         response = call("POST", f"/organisms/{ORGANISM}/convert/batch", json=body)
@@ -160,10 +165,11 @@ while waiting:
             result["status"],
             ";".join(c["target"] for c in best),
             result["match"] or "",  # how the string was read: synonym:, copy:, ...
-            max((c["bridges"] for c in best), default=0),  # above 0: IDTrack's inference, not Ensembl's history
+            result["route"] or "",  # what the answer rests on: same_id, gene_record, transcript_record, inferred
+            result["change"] or "",  # what became of the identifier
             result["decided_by"] or "",
-            # what changes how far the answer can be trusted (tone "caution"); the notes are left out
-            ";".join(c["code"] for c in result.get("cautions") or [] if c["tone"] == "caution"),
+            # what to review before relying on the answer (tone "warning"); the facts are left out
+            ";".join(n["code"] for n in result["notes"] if n["tone"] == "warning"),
         ]
 assert len(graphs) == 1, f"the graph changed during the run: {graphs}"
 
@@ -173,7 +179,7 @@ with open("mapping.tsv", "w", newline="") as out:
         f"graph {graphs.pop()}, from_release {read_at}, to_release {dated(targets.pop())}\n"
     )
     rows = [[name, *answers[name]] for name in identifiers]
-    head = ["query", "status", "best", "match", "bridges", "decided_by", "cautions"]
+    head = ["query", "status", "best", "match", "route", "change", "decided_by", "warnings"]
     csv.writer(out, delimiter="\t", lineterminator="\n").writerows([head, *rows])`;
 }
 
@@ -183,7 +189,7 @@ export function pipelineR(base: string): string {
 
 base <- "${base}"
 organism <- "homo_sapiens"
-from_release <- NULL  # the Ensembl release of the list's annotation (e.g. 98); NULL: inferred from the list
+from_release <- NULL  # the Ensembl release (98) or range ("74-75") of the list's annotation; NULL: dated from the list
 
 vocabulary <- list()  # each error code's meaning (GET /vocabulary): whether a retry helps
 
@@ -224,36 +230,42 @@ months <- c("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"
 released <- resp_body_json(call(request(paste0(base, "/releases"))))$releases
 dates <- setNames(vapply(released, \(d) paste(months[d$month], d$year), ""),
   vapply(released, \(d) as.character(d$release), ""))
-# A release with the month Ensembl published it (GET /releases; none where it is not dated) and how it was read.
-dated <- function(release, how = "") {
-  words <- c(dates[as.character(release)], how)
-  words <- words[!is.na(words) & nzchar(words)]
-  if (length(words)) sprintf("%s (%s)", release, paste(words, collapse = ", ")) else as.character(release)
+# A release or a range with the months Ensembl published its first and last release (GET /releases; none where the
+# table does not date them) and how it was read.
+dated <- function(first, last = first, how = "") {
+  ends <- unique(c(first, last))
+  months <- dates[as.character(ends)]
+  months <- if (anyNA(months)) "" else paste(months, collapse = " to ")
+  words <- c(months, how)
+  words <- words[nzchar(words)]
+  text <- paste(ends, collapse = "-")
+  if (length(words)) sprintf("%s (%s)", text, paste(words, collapse = ", ")) else text
 }
 identifiers <- c("TP53", "TP53-1", "BRCA1", "ENSG00000146648", "NOT_A_GENE")
 size <- resp_body_json(call(request(paste0(base, "/limits"))))$batch_max
 
-if (is.null(from_release)) {  # read each name as it was when the list was made, where the list tells when
+# The whole list is dated once, here, and its range sent with every request: sent with "infer" as its from_release, a
+# list in several requests would be dated request by request, each part on its own.
+if (is.null(from_release)) {  # dated once, the whole list: read at its range where the list tells when it was written
   distinct <- unique(identifiers)
   n <- min(size, length(distinct))  # at most batch_max, evenly spaced through the whole list
   sample <- distinct[floor((seq_len(n) - 1) * length(distinct) / n) + 1]
-  inferred <- resp_body_json(call(request(paste0(base, "/organisms/", organism, "/source-inference")) |>
-    req_body_json(list(identifiers = as.list(sample), mode = "release"))))
-  band <- unlist(inferred$inference$band)
-  margin <- inferred$inference$margin
-  read <- sprintf("source inference on %s of %s distinct identifiers%s", n, length(distinct),
-    if (n < length(distinct)) ", evenly spaced" else "")
-  span <- sprintf("%s: band %s to %s, %s releases, margin %s", read, min(band), max(band), length(band),
-    if (is.null(margin)) "null" else margin)
-  if (is.null(margin)) {  # no release lies outside the band: the list does not date itself
-    read_at <- sprintf("none, each identifier at its own release (%s; the list does not date itself)", span)
-    warning(sprintf("the list fits every release (%s); each identifier is read at its own release", span))
-  } else {
-    from_release <- inferred$from_release
-    read_at <- dated(from_release, span)
+  dating <- resp_body_json(call(request(paste0(base, "/organisms/", organism, "/dating")) |>
+    req_body_json(list(identifiers = as.list(sample)))))$dating
+  how <- sprintf("dating of %s of %s distinct identifiers%s: %s", n, length(distinct),
+    if (n < length(distinct)) ", evenly spaced" else "", dating$sentence)
+  if (isTRUE(dating$datable)) {  # the range, as IDTrack writes it: "74-75", or "74" for one release
+    first <- dating$range$first
+    last <- dating$range$last
+    from_release <- if (first == last) as.character(first) else sprintf("%s-%s", first, last)
+    read_at <- dated(first, last, how)
+  } else {  # no from_release is sent: each identifier is read by the default reading
+    read_at <- sprintf("none, each identifier read by the default reading (%s)", how)
+    warning(sprintf("%s; each identifier is read by the default reading", dating$sentence))
   }
 } else {
-  read_at <- dated(from_release, "given")
+  ends <- as.integer(strsplit(as.character(from_release), "-", fixed = TRUE)[[1]])
+  read_at <- dated(ends[1], ends[length(ends)], "given")
 }
 
 # The requests of a list, a name and its copies always in one. IDTrack's rule (idtrack.ids.NUMBERED_SUFFIX): an
@@ -285,6 +297,7 @@ batches <- function(identifiers, size) {
   chunks
 }
 
+or_empty <- function(value) if (is.null(value)) "" else value  # a field that may be null, as text
 rows <- list()
 graphs <- character()
 targets <- integer()
@@ -292,8 +305,8 @@ waiting <- batches(identifiers, size)
 while (length(waiting) > 0) {
   chunk <- waiting[[1]]
   waiting <- waiting[-1]
-  body <- list(identifiers = as.list(chunk), final_database = "HGNC Symbol")
-  body$from_release <- from_release  # left out where NULL: each identifier at its own release
+  body <- list(identifiers = as.list(chunk), to_database = "HGNC Symbol")
+  body$from_release <- from_release  # left out where NULL: each identifier by the default reading
   response <- tryCatch(
     call(request(paste0(base, "/organisms/", organism, "/convert/batch")) |> req_body_json(body)),
     smaller = function(refusal) {
@@ -312,11 +325,12 @@ while (length(waiting) > 0) {
     rows[[result$query_id]] <- data.frame(
       query = result$query_id, status = result$status,
       best = paste(vapply(best, \(c) c$target, ""), collapse = ";"),
-      match = if (is.null(result$match)) "" else result$match,  # synonym:, copy:, ...
-      bridges = max(c(0, vapply(best, \(c) c$bridges, 0))),  # above 0: IDTrack's inference
-      decided_by = if (is.null(result$decided_by)) "" else result$decided_by,
-      # what changes how far the answer can be trusted (tone "caution"); the notes are left out
-      cautions = paste(vapply(Filter(\(c) c$tone == "caution", result$cautions), \(c) c$code, ""), collapse = ";")
+      match = or_empty(result$match),  # how the string was read: synonym:, copy:, ...
+      route = or_empty(result$route),  # what the answer rests on: same_id, gene_record, transcript_record, inferred
+      change = or_empty(result$change),  # what became of the identifier
+      decided_by = or_empty(result$decided_by),
+      # what to review before relying on the answer (tone "warning"); the facts are left out
+      warnings = paste(vapply(Filter(\(n) n$tone == "warning", result$notes), \(n) n$code, ""), collapse = ";")
     )
   }
 }

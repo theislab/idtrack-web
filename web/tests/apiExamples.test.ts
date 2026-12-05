@@ -113,6 +113,8 @@ describe("the OpenAPI document as the page reads it", () => {
       nullable: true,
       bounds: "0 to 999999999",
     });
+    // A release, a range of releases or `infer`: an integer written bare, any other value as text.
+    expect(byName["from_release"]).toMatchObject({ type: "integer | string", kind: "integer", nullable: true });
     expect(byName["explain"]).toMatchObject({ kind: "boolean", default: false });
     expect(byName["organism"]).toMatchObject({ in: "path", bounds: "at most 100 characters" });
     const batch = list.find((e) => e.method === "POST");
@@ -206,7 +208,7 @@ describe("the examples", () => {
     const expected: Record<string, string> = { identifier: first.identifier, explain: "true" };
     if (first.from_release !== null) expected["from_release"] = String(first.from_release);
     if (first.to_release !== null) expected["to_release"] = String(first.to_release);
-    if (first.final_database !== null) expected["final_database"] = first.final_database;
+    if (first.to_database !== null) expected["to_database"] = first.to_database;
     expect(Object.fromEntries(url.searchParams)).toEqual(expected);
     const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
       Promise.resolve(new Response("{}", { status: 200, headers: { "content-type": "application/json" } })),
@@ -254,7 +256,7 @@ describe("the examples", () => {
       organism: "homo_sapiens",
       identifier: "AGPAT9",
       from_release: "80",
-      final_database: "HGNC Symbol",
+      to_database: "HGNC Symbol",
       to_release: "",
     });
   });
@@ -264,17 +266,27 @@ describe("the examples", () => {
     if (!e) throw new Error("no convert endpoint");
     const spec = exampleRequest(e, "sus_scrofa", EXAMPLES["sus_scrofa"] ?? null, ["sus_scrofa"]);
     spec.values["to_release"] = "100";
-    spec.values["final_database"] = "HGNC Symbol";
+    spec.values["to_database"] = "HGNC Symbol";
     expect(python(ORIGIN, spec)).toContain(
-      'params={"identifier": "HSPB1", "to_release": 100, "final_database": "HGNC Symbol"}',
+      'params={"identifier": "HSPB1", "to_release": 100, "to_database": "HGNC Symbol"}',
     );
     expect(python(ORIGIN, spec)).toContain(`"${ORIGIN}/api/v1/organisms/sus_scrofa/convert"`);
     expect(r(ORIGIN, spec)).toContain(
-      'req_url_query(identifier = "HSPB1", to_release = 100, final_database = "HGNC Symbol")',
+      'req_url_query(identifier = "HSPB1", to_release = 100, to_database = "HGNC Symbol")',
     );
     expect(javascript(ORIGIN, spec)).toContain(
-      'new URLSearchParams({ identifier: "HSPB1", to_release: "100", final_database: "HGNC Symbol" })',
+      'new URLSearchParams({ identifier: "HSPB1", to_release: "100", to_database: "HGNC Symbol" })',
     );
+    // A range of releases and `infer` are text in every language; a release is a number.
+    for (const [value, written] of [
+      ["74-75", '"74-75"'],
+      ["infer", '"infer"'],
+      ["80", "80"],
+    ] as const) {
+      spec.values["from_release"] = value;
+      expect(python(ORIGIN, spec)).toContain(`"from_release": ${written}`);
+      expect(r(ORIGIN, spec)).toContain(`from_release = ${written}`);
+    }
     const batch = list.find((x) => x.method === "POST" && x.path.endsWith("/batch"));
     if (!batch) throw new Error("no batch endpoint");
     const body = exampleRequest(batch, "sus_scrofa", EXAMPLES["sus_scrofa"] ?? null, ["sus_scrofa"]);

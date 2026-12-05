@@ -1,5 +1,5 @@
 // A list's pictures and words, read from the answer alone (DESIGN.md, "The batch and the names"): the strip has one
-// cell for each identifier in the list's order, each cell's kind its row's status and cautions, never under one device
+// cell for each identifier in the list's order, each cell's kind its row's status and warnings, never under one device
 // pixel; the threads are the rows with a path, each from the release it was read at to its target; the table says the
 // list's reading once and a row only how its own differs; the settings line says the target and every setting that is
 // not a default.
@@ -24,7 +24,7 @@ import {
   threadsHeight,
   threadsOf,
 } from "../src/lib/batchThreads";
-import { batchRows, listReading, readAt, readingDiffers, type BatchRow } from "../src/lib/batchTable";
+import { batchRows, listReading, readAt, readingDiffers, readWords, type BatchRow } from "../src/lib/batchTable";
 import { namePieces, settingPieces, type SettingFacts } from "../src/lib/settingWords";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { datesOf, NO_DATES } from "../src/lib/releaseDates";
@@ -49,7 +49,7 @@ function expected(r: ConversionResult): CellKind {
   const targets = r.no_target ? [] : r.candidates.filter((c) => c.best);
   if (!targets.length) return "none";
   if (r.status === "tie") return "tie";
-  return r.cautions.some((c) => c.tone !== "note") ? "care" : "answer";
+  return r.notes.some((n) => n.tone === "warning") ? "care" : "answer";
 }
 
 describe("the list's strip", () => {
@@ -57,7 +57,7 @@ describe("the list's strip", () => {
     ["eight", eight],
     ["a thousand", thousand],
   ] as const) {
-    it(`${name}: one cell per identifier in the list's order, each its row's status and cautions`, () => {
+    it(`${name}: one cell per identifier in the list's order, each its row's status and warnings`, () => {
       const rows = batchRows(results, vocabulary);
       const kinds = rows.map(stripKind);
       expect(kinds).toHaveLength(results.length);
@@ -140,7 +140,7 @@ describe("the threads through the releases", () => {
     threads.forEach((t, k) => {
       const r = expectedRows[k]?.result;
       if (!r) throw new Error("no row");
-      expect(t.from).toBe(r.from_release);
+      expect(t.from).toBe(r.read_at?.first);
       expect(t.to).toBe(r.to_release);
       expect(t.lo).toBeLessThanOrEqual(Math.min(t.from, t.to));
       expect(t.hi).toBeGreaterThanOrEqual(Math.max(t.from, t.to));
@@ -248,18 +248,21 @@ describe("the threads through the releases", () => {
 });
 
 describe("the table says the list's reading once", () => {
-  it("a row says only how its reading differs, and not where a caution of the row says it", () => {
+  it("a row says only how its reading differs, and not where a warning of the row says it", () => {
     const rows = batchRows(all, vocabulary);
     const list = listReading(rows);
     expect(list).not.toBeNull();
     for (const row of rows) {
-      const said = readingDiffers(row, list);
+      const said = readingDiffers(row, list, null, vocabulary);
       if (row.result.graph_id === null) expect(said).toBeNull();
-      const codes = new Set(row.result.cautions.map((c) => c.code));
-      if (row.read === "synonym" && codes.has("match_synonym")) expect(said ?? "").not.toContain("synonym");
-      if (row.read === "case" && codes.has("match_case")) expect(said ?? "").not.toContain("letter case");
+      const warned = new Set(row.result.notes.filter((n) => n.tone === "warning").map((n) => n.code));
+      // The title of the reading a warning says is not said again.
+      if (row.read === "synonym" && warned.has("match_synonym"))
+        expect(said ?? "").not.toContain(readWords(vocabulary, "synonym"));
+      if (row.read === "case" && warned.has("match_case"))
+        expect(said ?? "").not.toContain(readWords(vocabulary, "case"));
       if (said === null && row.result.graph_id !== null && row.read !== list?.kind)
-        expect(row.result.cautions.length, row.result.query_id).toBeGreaterThan(0);
+        expect(warned.size, row.result.query_id).toBeGreaterThan(0);
     }
   });
 });

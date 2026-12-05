@@ -3,9 +3,8 @@
 // answer is kept for the session once (typing does not write it again), a row named in another row is reached by a
 // press, and a large insertion never holds the page. The summary and the tabs of the results.
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { data, expectAccessible, expectWholeAndTyped } from "./helpers";
-import { statusTitle } from "../src/lib/vocabulary";
 
 const list = () => data.batch.join("\n");
 
@@ -258,27 +257,37 @@ test("the summary draws only the counts that hold rows; the others are one quiet
 });
 
 /** A result as the strip must draw it, from the api's fields alone: no answer at the target, a tie, an answer with a
- *  caution, an answer. */
+ *  warning, an answer. */
 interface Answered {
   query_id: string;
   status: string;
   no_target: boolean;
   graph_id: string | null;
-  from_release: number | null;
+  read_at: { first: number; last: number } | null;
   to_release: number;
   decided_by: string | null;
   tie: boolean;
   candidates: { best: boolean }[];
-  cautions: { tone: string }[];
+  notes: { code: string; tone: string }[];
 }
+const warned = (r: Answered) => r.notes.some((n) => n.tone === "warning");
 const kindOf = (r: Answered) =>
   r.no_target || !r.candidates.some((c) => c.best)
     ? "none"
     : r.status === "tie"
       ? "tie"
-      : r.cautions.some((c) => c.tone !== "note")
+      : warned(r)
         ? "care"
         : "answer";
+
+/** The titles of one of the api's tables of codes (`GET /api/v1/vocabulary`): every word the page shows for a code. */
+async function titlesOf(request: APIRequestContext, table: string): Promise<Map<string, string>> {
+  const vocabulary = (await (await request.get("/api/v1/vocabulary")).json()) as Record<
+    string,
+    { code: string; title: string }[]
+  >;
+  return new Map((vocabulary[table] ?? []).map((t) => [t.code, t.title]));
+}
 
 /** Convert a list on the page and return the api's answer of it. */
 async function convertList(page: Page, lines: readonly string[]): Promise<Answered[]> {
@@ -307,7 +316,7 @@ async function stripCells(page: Page, count: number): Promise<string[]> {
   }, count);
 }
 
-test("the list's strip: one cell per identifier in the list's order, each its row's status and cautions", async ({
+test("the list's strip: one cell per identifier in the list's order, each its row's status and warnings", async ({
   page,
 }) => {
   const results = await convertList(page, data.batch);
@@ -386,15 +395,21 @@ test("the strip is exactly as wide as its column at a thousand identifiers, and 
   }
 });
 
-test("the table says once what holds for every row: each status's mark and word, no empty column", async ({ page }) => {
+test("the table says once what holds for every row: each status's mark and word, no empty column", async ({
+  page,
+  request,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  const statuses = await titlesOf(request, "statuses");
+  const notes = await titlesOf(request, "notes");
   const results = await convertList(page, data.batch);
   const table = page.getByRole("region", { name: /^Results: / });
   await expect(table).toBeVisible();
   for (const [i, r] of results.entries()) {
     const status = page.locator(`tbody[data-row="${String(i)}"] td.b-status`);
-    // Every status is its mark and its word, written ("● Converted"), so that no status is a guess.
-    await expect(status).toContainText(statusTitle(r.status));
+    // Every status is its mark and its word, IDTrack's title of it ("● Converted"), so that no status is a guess.
+    const title = statuses.get(r.status) ?? r.status;
+    await expect(status).toContainText(title, { ignoreCase: true });
     const seen = await status.evaluate((e) => {
       const visible = (n: Node): string =>
         n instanceof Element && n.classList.contains("visually-hidden")
@@ -409,25 +424,28 @@ test("the table says once what holds for every row: each status's mark and word,
     const read = (await status.locator(".b-status__read").count())
       ? ((await status.locator(".b-status__read").textContent()) ?? "")
       : "";
-    if (r.status === "converted") expect(seen).toBe(`●${statusTitle(r.status)}${read}`);
-    else expect(seen).toContain(statusTitle(r.status));
-    // A row with a caution shows it.
-    if (r.cautions.some((c) => c.tone !== "note"))
-      await expect(
-        page.locator(`tbody[data-row="${String(i)}"] td.b-evidence .evidence__glyph--caution`).first(),
-      ).toBeVisible();
+    if (r.status === "converted") expect(seen.toLowerCase()).toBe(`●${title}${read}`.toLowerCase());
+    else expect(seen.toLowerCase()).toContain(title.toLowerCase());
+    // A row with a warning shows it by IDTrack's title of the note, the first three of them in IDTrack's order.
+    const shown = page.locator(`tbody[data-row="${String(i)}"] td.b-evidence li[data-note]`);
+    const warnings = r.notes.filter((n) => n.tone === "warning").slice(0, 3);
+    await expect(shown).toHaveCount(warnings.length);
+    for (const [k, n] of warnings.entries()) {
+      await expect(shown.nth(k)).toHaveAttribute("data-note", n.code);
+      await expect(shown.nth(k)).toContainText(notes.get(n.code) ?? n.code);
+    }
   }
   // A column whose every cell would be empty is not drawn; its name stays in Filter and sort.
-  const decided = results.some((r) => r.decided_by !== null || r.tie);
+  const decided = results.some((r) => r.decided_by !== null);
   await expect(table.getByRole("columnheader", { name: "Decided by" })).toHaveCount(decided ? 1 : 0);
   if (!decided) {
     await page.getByRole("button", { name: /^Filter and sort/ }).click();
     await expect(page.locator(".batch-tools")).toContainText("Decided by");
   }
-  // A row without a caution says at most nine words at 1440 px: its place, its identifier, its gene and name, what
-  // it shares.
+  // A row without a warning says at most nine words at 1440 px: its place, its identifier, its gene and name, what
+  // decided it, what it shares.
   for (const [i, r] of results.entries()) {
-    if (r.cautions.some((c) => c.tone !== "note")) continue;
+    if (warned(r)) continue;
     const text = await page
       .locator(`tbody[data-row="${String(i)}"] > tr`)
       .first()
@@ -488,26 +506,47 @@ test("through the releases: one thread for each row with a path, from its read r
     await expect(plate.locator(`.plate__legend [data-glyph="${glyph ?? ""}"]`).first()).toBeAttached();
 });
 
-test("a list converted without a release is asked where it comes from, and read at that release in one press", async ({
+/** IDTrack's dating of a list (`POST …/dating`), as the page asks it: the list's distinct identifiers. */
+async function datingOf(request: APIRequestContext, identifiers: readonly string[]) {
+  return (
+    (await (
+      await request.post(`/api/v1/organisms/${data.organism}/dating`, {
+        data: { identifiers: [...new Set(identifiers)] },
+      })
+    ).json()) as {
+      dating: {
+        range: { first: number; last: number } | null;
+        datable: boolean;
+        sentence: string;
+        found: number;
+        distinct: number;
+      };
+    }
+  ).dating;
+}
+
+/** A range as the page writes it (`74–75`) and as `from_release` takes it (`74-75`, or `74` for one release). */
+const rangeWords = (r: { first: number; last: number }) =>
+  r.first === r.last ? String(r.first) : `${String(r.first)}–${String(r.last)}`;
+const rangeArgument = (r: { first: number; last: number }) =>
+  r.first === r.last ? r.first : `${String(r.first)}-${String(r.last)}`;
+
+test("a list converted without a release is dated by IDTrack, and read at its range in one press", async ({
   page,
   request,
 }) => {
   const dated = data.dated;
-  test.skip(!dated, "no list that dates itself in this graph's data");
+  test.skip(!dated, "no list the dating dates in this graph's data");
   if (!dated) return;
-  // IDTrack's own answer of where the list comes from: a margin (the list dates itself), and the release that finds
-  // the most (the first of them where several tie).
-  const inference = (await (
-    await request.post(`/api/v1/organisms/${data.organism}/source-inference`, {
-      data: { identifiers: [...new Set(dated)], mode: "release" },
-    })
-  ).json()) as { inference: { band: number[]; margin: number | null; counts: [number, number][] } };
-  expect(inference.inference.margin).not.toBeNull();
-  const most = Math.max(...inference.inference.counts.map(([, n]) => n));
-  const best = Math.min(...inference.inference.counts.filter(([, n]) => n === most).map(([r]) => r));
-  const asked: (number | null)[] = [];
+  // IDTrack's own dating of the list: a range that dates it.
+  const dating = await datingOf(request, dated);
+  expect(dating.datable).toBe(true);
+  const range = dating.range;
+  if (!range) throw new Error("a datable list has a range");
+  const words = rangeWords(range);
+  const asked: (number | string | null)[] = [];
   await page.route("**/convert/batch?format=json", (route) => {
-    const body = route.request().postDataJSON() as { from_release: number | null; identifiers: string[] };
+    const body = route.request().postDataJSON() as { from_release: number | string | null; identifiers: string[] };
     if (body.identifiers.join("\n") === dated.join("\n")) asked.push(body.from_release);
     return route.continue();
   });
@@ -515,76 +554,71 @@ test("a list converted without a release is asked where it comes from, and read 
   await page.getByLabel("Identifiers", { exact: true }).fill(dated.join("\n"));
   await page.getByRole("button", { name: /^Convert/ }).click();
   const line = page.locator(".list-release");
-  await expect(line).toContainText(String(best));
-  // The line offers to read all at the list's release, and the lead over the table says, once, how each row was read
-  // (IDTrack's rule for each identifier): no sentence on the screen says the list was already read at that release.
-  await expect(page.locator(".batch-lead").first()).toContainText("where it exists, else at its latest release");
-  await expect(page.locator(".batch-lead").first()).not.toContainText(`at ${String(best)}, inferred`);
-  // What the inference found is the hint of "looks like", in at most 30 words: the band, the margin and what reading
-  // all at the release changes; the press is a button of its own.
-  const press = line.getByRole("button", { name: `Read all at ${String(best)}` });
+  await expect(line).toContainText(`Your list was written at ${words}`);
+  // The lead over the table says, once, how each row was read (IDTrack's default reading): no sentence on the
+  // screen says the list was already read at the range.
+  await expect(page.locator(".batch-lead").first()).toContainText("where it holds at the target, else at its latest");
+  // IDTrack's sentence is the hint of "was written at"; the press is a button of its own.
+  const press = line.getByRole("button", { name: `Read all at ${words}` });
   await line.locator(".list-release__term").first().hover();
   const card = page.locator(".list-release__card .hovercard__card");
-  await expect(card).toContainText("band");
-  // The release with its month (on a phone the month is said here alone, not in the line).
-  await expect(card).toContainText(
-    new RegExp(`Read all at ${String(best)} \\([A-Z][a-z]+ \\d{4}\\) reads old symbols as named then`),
-  );
-  const words = ((await card.innerText()).match(/\S+/g) ?? []).length;
-  expect(words, "the card's words").toBeLessThanOrEqual(30);
+  await expect(card).toContainText(dating.sentence.slice(1, 40));
   await expectAccessible(page);
   await press.click();
-  await expect(page.locator(".batch-figure-head__setting")).toContainText(`from ${String(best)} to`);
-  expect(asked).toEqual([null, best]);
-  // After the press one quiet line says where the release came from, with the way back; the lead says it once.
-  await expect(page.locator(".list-release")).toContainText(`Read at ${String(best)}, the release the list looks like`);
-  await expect(page.locator(".batch-lead").first()).toContainText(`Read as written at ${String(best)}, from the list`);
+  await expect(page.locator(".batch-figure-head__setting")).toContainText(`from ${words}`);
+  expect(asked).toEqual([null, rangeArgument(range)]);
+  // After the press one quiet line says where the range came from, with the way back; the lead says it once.
+  await expect(page.locator(".list-release")).toContainText(`Read at ${words}, the list’s range`);
+  await expect(page.locator(".batch-lead").first()).toContainText(`at ${words}, from the list`);
   await expect(page.getByRole("button", { name: "Read each at its own release" })).toBeVisible();
-  // The setting's words in the head open the form with the setting unfolded, To release focused.
+  // The setting's words in the head open the form with the setting unfolded, From release holding the range.
   await page.getByRole("button", { name: /^The list/ }).click();
   await page.getByRole("button", { name: /^Change the list or the setting/ }).click();
   await expect(page.getByLabel("Identifiers", { exact: true })).toBeFocused();
   await expect(page.getByLabel("To release", { exact: true })).toBeVisible();
-  await expect(page.getByLabel("From release", { exact: true })).toHaveValue(String(best));
+  await expect(page.getByLabel("From release", { exact: true })).toHaveValue(String(rangeArgument(range)));
 });
 
-test("Infer it from the list fills From release only where one release finds the most", async ({ page, request }) => {
+test("Date the list shows IDTrack's dating and fills From release with its range where it dates the list", async ({
+  page,
+  request,
+}) => {
   const dated = data.dated;
-  test.skip(!dated, "no list that dates itself in this graph's data");
+  test.skip(!dated, "no list the dating dates in this graph's data");
   if (!dated) return;
-  const inference = (await (
-    await request.post(`/api/v1/organisms/${data.organism}/source-inference`, {
-      data: { identifiers: [...new Set(dated)], mode: "release" },
-    })
-  ).json()) as { inference: { counts: [number, number][] } };
-  const most = Math.max(...inference.inference.counts.map(([, n]) => n));
-  const maxima = inference.inference.counts.filter(([, n]) => n === most).map(([r]) => r);
-  const first = String(Math.min(...maxima));
+  const dating = await datingOf(request, dated);
+  const range = dating.range;
+  if (!range) throw new Error("a datable list has a range");
+  const words = rangeWords(range);
   await page.goto(`/batch?organism=${data.organism}`);
   await page.getByLabel("Identifiers", { exact: true }).fill(dated.join("\n"));
   await page.getByRole("button", { name: /^Settings / }).click();
   const from = page.getByLabel("From release", { exact: true });
   await expect(from).toHaveValue("");
-  await expect(from).toHaveAttribute("placeholder", "each at its own release");
-  await page.getByRole("button", { name: "Infer it from the list" }).click();
-  // Pointing at a column names it: its release and what it finds (the plate's summary says every column).
-  await page.locator(".infer__column.is-band").first().hover();
-  await expect(page.locator(".infer__note")).toContainText(/Release \d+/);
-  await expect(page.locator(".infer__note")).toContainText("distinct identifiers found");
-  await page.mouse.move(0, 0);
-  await expect(page.locator(".infer__note")).toHaveCount(0);
-  if (maxima.length === 1) {
-    // One release finds the most: it fills From release, and the line says so.
-    await expect(page.locator(".infer__use")).toContainText("holds");
-    await expect(from).toHaveValue(first);
-  } else {
-    // Several tie: none is singled out or filled in; the first of them is offered.
-    await expect(page.locator(".infer__words").first()).toContainText("each find");
-    await expect(from).toHaveValue("");
-    await page.getByRole("button", { name: `Read the list at ${first}, the first of them` }).click();
-    await expect(from).toHaveValue(first);
-  }
-  await expect(page.locator(".batch-form__setting .settings-line")).toContainText(`from ${first} to`);
+  await expect(from).toHaveAttribute("placeholder", "where each holds");
+  await page.getByRole("button", { name: "Date the list" }).click();
+  // IDTrack's sentence leads; its values follow, one a row: the range, whether it dates the list, what it rests on.
+  const figure = page.locator(".infer__figure");
+  await expect(figure.locator(".infer__sentence")).toContainText(dating.sentence.slice(1, 40));
+  await expect(figure.locator(".infer__fact").first()).toContainText(rangeWords(range));
+  await expect(figure).toContainText(`${String(dating.found)} of ${String(dating.distinct)}`);
+  // The range dates the list: it fills From release, and the line says so.
+  await expect(page.locator(".infer__use")).toContainText("holds");
+  await expect(from).toHaveValue(String(rangeArgument(range)));
+  await expect(page.locator(".batch-form__setting .settings-line")).toContainText(`from ${words}`);
+  await expectAccessible(page);
+});
+
+test("a list the dating cannot date is offered no range", async ({ page, request }) => {
+  const dating = await datingOf(request, data.batch);
+  test.skip(dating.datable, "the graph's list is dated by its dating");
+  await page.goto(`/batch?organism=${data.organism}`);
+  await page.getByLabel("Identifiers", { exact: true }).fill(list());
+  await page.getByRole("button", { name: /^Settings / }).click();
+  await page.getByRole("button", { name: "Date the list" }).click();
+  await expect(page.locator(".infer__sentence")).toContainText(dating.sentence.slice(1, 40));
+  await expect(page.locator(".infer__use")).toHaveCount(0);
+  await expect(page.getByLabel("From release", { exact: true })).toHaveValue("");
 });
 
 test("one result, one count on every tab: an identifier the graph did not match is read at no release", async ({
@@ -603,14 +637,14 @@ test("one result, one count on every tab: an identifier the graph did not match 
     await request.post(`/api/v1/organisms/${data.organism}/convert/batch?format=json`, {
       data: { identifiers: data.batch, from_release: top, explain: false },
     })
-  ).json()) as { results: { graph_id: string | null; from_release: number | null }[] };
+  ).json()) as { results: { graph_id: string | null; read_at: { first: number; last: number } | null }[] };
   // Read at a release only where the graph matched the identifier; the others at none, whatever release was given.
   const none = asked.results.filter((r) => r.graph_id === null).length;
   expect(none).toBeGreaterThan(0);
-  const byRelease = new Map<number, number>();
+  const byRelease = new Map<string, number>();
   for (const r of asked.results)
-    if (r.graph_id !== null && r.from_release !== null)
-      byRelease.set(r.from_release, (byRelease.get(r.from_release) ?? 0) + 1);
+    if (r.graph_id !== null && r.read_at !== null)
+      byRelease.set(rangeWords(r.read_at), (byRelease.get(rangeWords(r.read_at)) ?? 0) + 1);
   await page.getByRole("button", { name: /^Filter and sort/ }).click();
   await expect(page.getByRole("group", { name: "Show the rows by read" })).toContainText(`not read ${String(none)}`);
   await page.getByRole("tab", { name: "Through the releases" }).click();
@@ -619,7 +653,7 @@ test("one result, one count on every tab: an identifier the graph did not match 
   await page.locator(".batch-threads").getByRole("button", { name: /^More/ }).click();
   const line = page.locator(".batch-readat__data").first();
   await expect(line).toContainText(`${String(none)} read at no release`);
-  for (const [release, n] of byRelease) await expect(line).toContainText(`${String(release)} (${String(n)})`);
+  for (const [release, n] of byRelease) await expect(line).toContainText(`${release} (${String(n)})`);
   // Kept for the session a second after it came, at the browser's next idle moment; then a reload shows it again.
   await expect
     .poll(() => page.evaluate(() => Object.keys(sessionStorage).some((k) => k.includes("batch.result"))), {
@@ -701,8 +735,11 @@ test("one filter: a count's Show lights its chip, and the download offers the ro
   const rows = page.getByRole("region", { name: /^Results: / }).locator("tbody:not(.batch-spacer) > tr");
   await expect(rows).toHaveCount(data.batch.length);
   await page.getByRole("button", { name: /^How the list was answered/ }).click();
+  // A list whose every count is none shows no Show at all: the test has nothing to narrow.
+  await expect(page.getByRole("group", { name: "How the list was answered" })).toBeVisible();
   const show = page.getByRole("button", { name: /^Show only these rows: / }).first();
-  const n = Number(/, (\d+)$/.exec((await show.getAttribute("aria-label")) ?? "")?.[1] ?? "0");
+  const shown = (await show.count()) > 0;
+  const n = shown ? Number(/, (\d+)$/.exec((await show.getAttribute("aria-label")) ?? "")?.[1] ?? "0") : 0;
   test.skip(n === 0 || n === data.batch.length, "no count narrows this list");
   await show.click();
   await expect(rows).toHaveCount(n);
@@ -781,10 +818,12 @@ test("Names: a gene id without its version offers its versions with their releas
   await expect(page).toHaveURL(new RegExp(`gene=${refusal.error.allowed.at(-1)?.replace(".", "\\.") ?? ""}`));
   // At a release: IDTrack's convert says which version is active there, and its names follow.
   const last = refusal.error.allowed.at(-1) ?? "";
-  // The release the id is read at by IDTrack alone (the latest at which it exists), and the version convert gives there.
-  const { from_release: top } = (await (
-    await request.get(`/api/v1/organisms/${data.organism}/convert?identifier=${gene}`)
-  ).json()) as { from_release: number };
+  // The release the id is read at by IDTrack alone (the latest at which it holds), and the version convert gives there.
+  const {
+    read_at: { last: top },
+  } = (await (await request.get(`/api/v1/organisms/${data.organism}/convert?identifier=${gene}`)).json()) as {
+    read_at: { first: number; last: number };
+  };
   const at = (await (
     await request.get(
       `/api/v1/organisms/${data.organism}/convert?identifier=${gene}&from_release=${String(top)}&to_release=${String(top)}`,

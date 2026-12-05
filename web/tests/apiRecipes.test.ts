@@ -1,6 +1,7 @@
 // The API page's recipes for a whole feature list run as copied: the Python is parsed by Python (the CI's runner has
 // it) and run whole against a stub of the API, the R parsed by R where it is installed; both keep a name and its
-// copies in one request, retry as the API's vocabulary says and date a list by a sample spread over it.
+// copies in one request, retry as the API's vocabulary says and date the whole list once by a sample spread over it,
+// then read every request at the dating's range (or by the default reading where the list cannot be dated).
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -56,15 +57,27 @@ def answer(path, body):
         return {"api_version": "9.9.9", "idtrack_version": "8.8.8"}
     if path.endswith("/limits"):
         return {"batch_max": scenario["batch_max"]}
-    if path.endswith("/releases"):  # 50 and 115 dated, 51 not
-        return {"releases": [{"release": 50, "year": 2008, "month": 7}, {"release": 115, "year": 2025, "month": 9}]}
-    if path.endswith("/source-inference"):
-        return {"inference": {"band": [50, 51], "margin": scenario["margin"]}, "from_release": scenario["from_release"]}
-    # Each answer carries a caution and a note: the table keeps the caution's code alone.
-    cautions = [{"code": "places_apart", "tone": "caution"}, {"code": "lowest_score", "tone": "note"}]
+    if path.endswith("/releases"):  # 50, 51 and 115 dated, 52 not
+        dated = [(50, 2008, 7), (51, 2008, 11), (115, 2025, 9)]
+        return {"releases": [{"release": r, "year": y, "month": m, "sources": []} for r, y, m in dated]}
+    if path.endswith("/dating"):  # the document's DatingResponse: IDTrack's ListDate.to_dict()
+        first, last = scenario["range"] if scenario["range"] else (None, None)
+        sentence = scenario["sentence"]
+        dating = {
+            "range": {"first": first, "last": last} if first is not None else None, "assembly": None,
+            "datable": scenario["datable"], "years": None, "rests_on": "symbols", "found": len(body["identifiers"]),
+            "distinct": len(body["identifiers"]), "margin": None, "next_best": None, "by_kind": {},
+            "changes_if_read_today": None, "differ_within_range": None, "sentence": sentence,
+        }
+        return {"organism": "homo_sapiens", "arguments": {}, "dating": dating}
+    # Each answer carries a warning and a fact: the table keeps the warning's code alone.
+    notes = [
+        {"code": "places_apart", "tone": "warning", "text": "w", "genes": [], "releases": []},
+        {"code": "lowest_score", "tone": "fact", "text": "f", "genes": [], "releases": []},
+    ]
     results = [
-        {"query_id": q, "status": "converted", "match": "exact", "decided_by": None, "to_release": 115,
-         "candidates": [{"best": True, "target": q.upper(), "bridges": 0}], "cautions": cautions}
+        {"query_id": q, "status": "converted", "match": "exact", "route": "same_id", "change": "unchanged",
+         "decided_by": None, "to_release": 115, "candidates": [{"best": True, "target": q.upper()}], "notes": notes}
         for q in body["identifiers"]
     ]
     return {"results": results}
@@ -95,16 +108,26 @@ print(json.dumps({"asked": asked, "slept": slept, "table": table, "outcome": out
 `;
 
 interface Run {
-  asked: [string, string, { identifiers?: string[]; from_release?: number } | null][];
+  asked: [string, string, { identifiers?: string[]; from_release?: number | string } | null][];
   slept: number[];
   table: string;
   outcome: string;
 }
 
+/** The list cannot tell when it was written: no from_release is sent. */
+const UNDATED = {
+  range: [48, 112] as [number, number],
+  datable: false,
+  sentence: "cannot tell when it was written: its symbols fit every release from 48 to 112 alike (two assemblies)",
+};
+/** The list dates itself to two releases. */
+const DATED = { range: [50, 51] as [number, number], datable: true, sentence: "written at Ensembl 50 or 51" };
+
 function runPython(scenario: {
   batch_max: number;
-  margin: number | null;
-  from_release: number | null;
+  range: [number, number] | null;
+  datable: boolean;
+  sentence: string;
   refusals: Record<string, [string, number | null][]>;
 }): Run {
   const folder = mkdtempSync(join(tmpdir(), "recipe-"));
@@ -151,14 +174,16 @@ describe("the recipes of a whole feature list", () => {
       expect(code).toContain("^(.+)([-_.])([0-9]+)$"); // idtrack.ids.NUMBERED_SUFFIX
       expect(code).toContain("batch_max");
       expect(code).toContain(BASE);
-      // The evidence a pipeline should keep beside each answer.
-      for (const column of ["match", "bridges", "decided_by", "cautions"]) expect(code).toContain(column);
-      // The cautions kept are those of tone caution; the dates are the API's (GET /releases).
-      expect(code).toContain('"caution"');
+      // IDTrack's own fields a pipeline should keep beside each answer, and the arguments of 0.2.0.
+      for (const column of ["match", "route", "change", "decided_by", "warnings"]) expect(code).toContain(column);
+      expect(code).toContain("to_database");
+      for (const old of ["final_database", "bridges", "cautions", "source-inference"]) expect(code).not.toContain(old);
+      // The notes kept are those of tone warning; the dates are the API's (GET /releases).
+      expect(code).toContain('"warning"');
       expect(code).toContain("/releases");
-      // The list is read as it was made (its release given, or inferred from the list), and the table names the graph
+      // The list is read as it was written (its release given, or the dating's range), and the table names the graph
       // every answer came from (one digest, from the answers' own header) with both releases.
-      expect(code).toContain("/source-inference");
+      expect(code).toContain("/dating");
       expect(code).toMatch(/from_release/);
       expect(code).toContain("Idtrack-Graph-Digest");
       expect(code).toContain("mapping.tsv");
@@ -166,15 +191,16 @@ describe("the recipes of a whole feature list", () => {
     }
   });
 
-  it("both date the list by IDTrack's band and margin, and write them in the table's first line", () => {
+  it("both date the whole list once by IDTrack's dating, and write its range and sentence in the table's first line", () => {
     for (const code of [pipelinePython(BASE), pipelineR(BASE)]) {
-      // The release asked of the list itself, in the mode of releases.
-      expect(code).toMatch(/mode"?\s*[=:]\s*"release"/);
-      // The margin decides: null (no release outside the band) is read as a list that does not date itself, and
-      // no from_release is sent; a number takes the inferred from_release.
-      expect(code).toContain("margin");
-      expect(code).toContain("does not date itself");
-      expect(code).toMatch(/band %?\{?.*to.*releases, margin/);
+      // Whether the list is dated is IDTrack's `datable`; the range is sent as IDTrack writes it, never "infer" (a
+      // list in several requests would be dated request by request).
+      expect(code).toContain("datable");
+      expect(code).toMatch(/range.*first/);
+      expect(code).toContain("sentence");
+      expect(code).toContain("default reading");
+      expect(code).toContain("dated request by request");
+      expect(code).not.toMatch(/from_release\W+"infer"/);
       expect(code).toContain("read_at");
     }
   });
@@ -182,11 +208,10 @@ describe("the recipes of a whole feature list", () => {
   it("Python, against a stub: retries as the vocabulary says (500 once, 408, 429), a seeded spread of the list dated", () => {
     const run = runPython({
       batch_max: 2,
-      margin: null,
-      from_release: null,
+      ...UNDATED,
       refusals: {
         vocabulary: [["rate_limited", 3]], // before the vocabulary is read: retried as its wait names
-        "source-inference": [["request_timeout", null]], // 408: sent again at once
+        dating: [["request_timeout", null]], // 408: sent again at once
         batch: [["internal_error", null]], // 500 once: a few seconds, then again
       },
     });
@@ -194,12 +219,12 @@ describe("the recipes of a whole feature list", () => {
     // The waits slept: Retry-After's 3 s, nothing for the 408, 2 s for the 500.
     expect(run.slept).toEqual([3, 2]);
     const paths = run.asked.map(([method, path]) => `${method} ${path}`);
-    expect(paths.filter((p) => p.endsWith("/source-inference"))).toHaveLength(2);
+    expect(paths.filter((p) => p.endsWith("/dating"))).toHaveLength(2); // once, and once again after the 408
     expect(paths.filter((p) => p.endsWith("/convert/batch"))).toHaveLength(4); // 3 batches, the first twice
     // The list of 5 dated by 2 of its identifiers evenly spaced (the 0th and the 2nd), not by its first 2.
-    const inference = run.asked.find(([, path]) => path.endsWith("/source-inference"));
-    expect(inference?.[2]?.identifiers).toEqual(["TP53", "BRCA1"]);
-    // A margin of null: no from_release in any batch's body (the key left out, not sent as null).
+    const dating = run.asked.find(([, path]) => path.endsWith("/dating"));
+    expect(dating?.[2]).toEqual({ identifiers: ["TP53", "BRCA1"] });
+    // A list that cannot be dated: no from_release in any batch's body (the key left out, not sent as null).
     for (const [, path, body] of run.asked)
       if (path.endsWith("/convert/batch")) expect(Object.keys(body ?? {})).not.toContain("from_release");
     const first = run.table.split("\n")[0] ?? "";
@@ -207,27 +232,37 @@ describe("the recipes of a whole feature list", () => {
       "idtrack-web 9.9.9 at https://idtrack.example/api/v1, IDTrack 8.8.8, organism homo_sapiens",
     );
     expect(first).toContain("graph d1");
-    expect(first).toContain("source inference on 2 of 5 distinct identifiers, evenly spaced: band 50 to 51");
-    expect(first).toContain("margin null; the list does not date itself");
+    // Read by the default reading, with the dating's sentence as IDTrack wrote it.
+    expect(first).toContain(
+      `from_release none, each identifier read by the default reading (dating of 2 of 5 distinct identifiers, evenly spaced: ${UNDATED.sentence})`,
+    );
     // A release with the month Ensembl published it (GET /releases).
     expect(first).toMatch(/, to_release 115 \(Sep 2025\)$/);
     expect(run.table.split("\n")).toHaveLength(1 + 1 + 5 + 1); // the line, the head, a row per identifier, the end
-    // The cautions of each answer (tone caution), the notes left out.
+    // IDTrack's fields of each answer, and the codes of its warnings (the facts left out).
     const [, head = "", row = ""] = run.table.split("\n");
-    expect(head.split("\t")).toEqual(["query", "status", "best", "match", "bridges", "decided_by", "cautions"]);
-    expect(row.split("\t").at(-1)).toBe("places_apart");
+    expect(head.split("\t")).toEqual(["query", "status", "best", "match", "route", "change", "decided_by", "warnings"]);
+    expect(row.split("\t")).toEqual(["TP53", "converted", "TP53", "exact", "same_id", "unchanged", "", "places_apart"]);
   });
 
-  it("Python, against a stub: a dated list sends its release; a code the vocabulary calls final stops at once", () => {
-    const dated = runPython({ batch_max: 1000, margin: 3, from_release: 50, refusals: {} });
-    for (const [, path, body] of dated.asked) if (path.endsWith("/convert/batch")) expect(body?.from_release).toBe(50);
-    expect(dated.table).toContain(
-      "from_release 50 (Jul 2008, source inference on 5 of 5 distinct identifiers: band 50 to 51",
+  it("Python, against a stub: a dated list sends its range in every request; a code the vocabulary calls final stops at once", () => {
+    const dated = runPython({ batch_max: 2, ...DATED, refusals: {} });
+    const batches = dated.asked.filter(([, path]) => path.endsWith("/convert/batch"));
+    expect(batches).toHaveLength(3);
+    for (const [, , body] of batches) expect(body?.from_release).toBe("50-51");
+    expect(dated.asked.filter(([, path]) => path.endsWith("/dating"))).toHaveLength(1); // the whole list, once
+    expect(dated.table.split("\n")[0]).toContain(
+      `from_release 50-51 (Jul 2008 to Nov 2008, dating of 2 of 5 distinct identifiers, evenly spaced: ${DATED.sentence}), to_release 115 (Sep 2025)`,
     );
+    // A range of one release is sent as that release's text; a release the table does not date is its number alone.
+    const one = runPython({ batch_max: 1000, ...DATED, range: [50, 50], refusals: {} });
+    for (const [, path, body] of one.asked) if (path.endsWith("/convert/batch")) expect(body?.from_release).toBe("50");
+    expect(one.table).toContain(`from_release 50 (Jul 2008, dating of 5 of 5 distinct identifiers: ${DATED.sentence})`);
+    const undated = runPython({ batch_max: 1000, ...DATED, range: [52, 52], refusals: {} });
+    expect(undated.table).toContain(`from_release 52 (dating of 5 of 5 distinct identifiers: ${DATED.sentence})`);
     const refused = runPython({
       batch_max: 1000,
-      margin: 3,
-      from_release: 50,
+      ...DATED,
       refusals: { batch: [["invalid_request", null]] },
     });
     expect(refused.outcome).toMatch(/^stopped: invalid_request: stub/);

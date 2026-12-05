@@ -105,9 +105,22 @@ export function mergeParts(
   return { ...first, count: results.length, results };
 }
 
-/** The api's TSV of a list asked in parts: each part asked in turn (whole groups, as the list was), and one table made
- *  of them: the first part's header line, then every row in the order of the list, its `input_index` counted over the
- *  list's different identifiers from 0 (each part counts its own from 0). The request ids are kept in order. */
+/** IDTrack's table of one request (`format=tsv`), in its parts: the provenance's `#` lines before the header (only
+ *  there: a row whose identifier begins with `#` is a row), the header line, and the rows, one per identifier in the
+ *  request's order. */
+export function tsvParts(raw: string): { provenance: string[]; header: string; rows: string[] } {
+  const lines = raw.split("\n");
+  if (lines[lines.length - 1] === "") lines.pop();
+  let at = 0;
+  while (at < lines.length && lines[at]?.startsWith("#")) at += 1;
+  return { provenance: lines.slice(0, at), header: lines[at] ?? "", rows: lines.slice(at + 1) };
+}
+
+/** IDTrack's table of a list asked in parts, made one table: each part asked in turn (whole groups, as the list was),
+ *  then the first part's provenance lines and header, and each identifier's row in the order of the list. A part's
+ *  rows are its identifiers' rows in its own order (IDTrack writes one row per identifier, in the order given), so row
+ *  k of a part is the row of the part's identifier k: found by its place, not by its `query` cell, which IDTrack's
+ *  writer quotes where the identifier holds a quote. The request ids are kept in order. */
 export async function tsvInParts(
   identifiers: readonly string[],
   bound: number,
@@ -115,23 +128,24 @@ export async function tsvInParts(
 ): Promise<{ raw: string; requestIds: (string | null)[] }> {
   const planned = planParts(identifiers, bound);
   if (!planned.parts) throw new Error("A group of copies is larger than one request takes.");
-  const place = new Map(identifiers.map((id, i) => [id, i]));
-  const rows: { at: number; order: number; cells: string[] }[] = [];
+  const rowOf = new Map<string, string>();
   const requestIds: (string | null)[] = [];
-  let header: string | null = null;
+  let head: string[] | null = null;
   for (const part of planned.parts) {
     const answer = await ask(part);
     requestIds.push(answer.requestId);
-    const lines = answer.raw.split("\n").filter((line) => line !== "");
-    header ??= lines[0] ?? "";
-    for (const line of lines.slice(1)) {
-      const cells = line.split("\t");
-      const id = part[Number(cells[0])];
-      const at = id === undefined ? -1 : (place.get(id) ?? -1);
-      if (at < 0) throw new Error(`A row of the API's TSV names no identifier of its request: ${line.slice(0, 80)}`);
-      rows.push({ at, order: rows.length, cells: [String(at), ...cells.slice(1)] });
-    }
+    const table = tsvParts(answer.raw);
+    if (table.rows.length !== part.length)
+      throw new Error(
+        `A part of ${String(part.length)} identifiers was answered with a table of ${String(table.rows.length)} rows.`,
+      );
+    head ??= [...table.provenance, table.header];
+    part.forEach((id, k) => rowOf.set(id, table.rows[k] ?? ""));
   }
-  rows.sort((a, b) => a.at - b.at || a.order - b.order);
-  return { raw: `${[header ?? "", ...rows.map((r) => r.cells.join("\t"))].join("\n")}\n`, requestIds };
+  const rows = identifiers.map((id) => {
+    const row = rowOf.get(id);
+    if (row === undefined) throw new Error(`No part answered ${id}.`);
+    return row;
+  });
+  return { raw: `${[...(head ?? []), ...rows].join("\n")}\n`, requestIds };
 }

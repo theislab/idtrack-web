@@ -1573,15 +1573,6 @@ th[aria-sort] .sort-state {
   color: var(--ink-2);
 }
 
-/* A not-found identifier in the form of a spreadsheet's date: one line, its sentence in the (i)'s card. */
-.batch-date {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--ink-2);
-}
-
 /* An opened row's way to the conversion with its path. */
 .batch-detail__path {
   display: flex;
@@ -2487,12 +2478,8 @@ th[aria-sort] .sort-state {
   color: var(--ink-3);
 }
 
-.b-decided__runner {
+.b-decided__agreement {
   white-space: nowrap;
-}
-
-.b-decided__values .mono {
-  color: var(--ink-1);
 }
 
 .batch-retry {
@@ -2699,7 +2686,7 @@ th[aria-sort] .sort-state {
   font-size: var(--text-sm);
 }
 
-/* ---- Batch form: where the list comes from (idtrack's source inference), drawn on the release axis --------------- */
+/* ---- Batch form: when the list was written (IDTrack's dating of the list), drawn on the release axis ------------- */
 
 .infer {
   display: grid;
@@ -2737,10 +2724,63 @@ th[aria-sort] .sort-state {
   color: var(--ink-1);
 }
 
+/* The dating's values, one a row: the name in the quiet ink, the value after it. */
+.infer__facts {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+}
+
+.infer__fact {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, max-content) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.infer__fact dt {
+  color: var(--ink-3);
+}
+
+.infer__fact dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.infer__fact .mono {
+  color: var(--ink-1);
+}
+
+.infer__more {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* One lane of columns per kind of identifier, on one scale; its kind named over it where there are several. */
+.infer__lanes {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.infer__lane {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.infer__kind {
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
 .infer__plot {
   position: relative;
   height: 64px;
   border-bottom: 1px solid var(--ink-3);
+}
+
+.infer__lane:not(:only-child) .infer__plot {
+  height: 40px;
 }
 
 .infer__bands {
@@ -2766,10 +2806,6 @@ th[aria-sort] .sort-state {
   bottom: calc(100% + var(--space-1));
   pointer-events: none;
   white-space: nowrap;
-}
-
-.infer__column.is-band {
-  background: var(--ink-2);
 }
 
 .infer__column.is-best {
@@ -2798,7 +2834,6 @@ th[aria-sort] .sort-state {
     background: GrayText;
   }
 
-  .infer__column.is-band,
   .infer__column.is-best {
     background: CanvasText;
   }

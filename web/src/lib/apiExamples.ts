@@ -123,7 +123,7 @@ export interface ShowcaseConversion {
   identifier: string;
   from_release: number | null;
   to_release: number | null;
-  final_database: string | null;
+  to_database: string | null;
 }
 
 /** The API page's first request (DESIGN.md, "The API page"): the convert endpoint's request `convert` asked with its
@@ -141,7 +141,7 @@ export function firstRequest(
     values["identifier"] = conversion.identifier;
     values["from_release"] = conversion.from_release === null ? "" : String(conversion.from_release);
     values["to_release"] = conversion.to_release === null ? "" : String(conversion.to_release);
-    values["final_database"] = conversion.final_database ?? "";
+    values["to_database"] = conversion.to_database ?? "";
   }
   return { ...convert, values };
 }

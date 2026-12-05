@@ -130,7 +130,7 @@ test("a switch in the address that is neither true nor false is said, and nothin
   page.on("request", (r) => {
     if (/\/api\/v1\/organisms\/[^/]+\/convert/.test(r.url())) asked.push(r.url());
   });
-  for (const key of ["bridges", "explain"]) {
+  for (const key of ["inference", "explain"]) {
     await page.goto(`/convert?organism=${data.organism}&id=${data.symbol.identifier}&${key}=maybe`);
     await expect(page.getByText(`Not a value of ${key}: maybe`)).toBeVisible();
     await expect(page.getByText("Nothing was asked of the API.")).toBeVisible();
