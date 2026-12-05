@@ -1,10 +1,21 @@
 [
   {
+    "kind": "get",
+    "name": "databases",
+    "path": "/organisms/{organism}/databases"
+  },
+  {
     "kind": "convert",
-    "name": "convert_runner_named",
-    "identifier": "Rhbg",
+    "name": "convert_robo2",
+    "identifier": "Robo2",
     "arguments": {
-      "from_release": 77
+      "from_release": 50,
+      "to_database": "MGI Symbol"
     }
+  },
+  {
+    "kind": "get",
+    "name": "showcase",
+    "path": "/organisms/{organism}/showcase"
   }
 ]

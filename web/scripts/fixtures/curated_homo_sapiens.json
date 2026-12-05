@@ -9,7 +9,7 @@
     "name": "convert_tp53_to_hgnc",
     "identifier": "TP53",
     "arguments": {
-      "final_database": "HGNC Symbol"
+      "to_database": "HGNC Symbol"
     }
   },
   {
@@ -41,7 +41,13 @@
       "format": "json"
     },
     "body": {
-      "identifiers": ["INS", "TP53", "NOT_A_GENE", "ENSG00000254647", "pdx1"]
+      "identifiers": [
+        "INS",
+        "TP53",
+        "NOT_A_GENE",
+        "ENSG00000254647",
+        "pdx1"
+      ]
     }
   },
   {
@@ -52,7 +58,56 @@
       "format": "tsv"
     },
     "body": {
-      "identifiers": ["INS", "TP53", "NOT_A_GENE", "ENSG00000254647", "pdx1"]
+      "identifiers": [
+        "INS",
+        "TP53",
+        "NOT_A_GENE",
+        "ENSG00000254647",
+        "pdx1"
+      ]
+    }
+  },
+  {
+    "kind": "post",
+    "name": "dating_batch_list",
+    "path": "/organisms/{organism}/dating",
+    "body": {
+      "identifiers": [
+        "INS",
+        "TP53",
+        "NOT_A_GENE",
+        "ENSG00000254647",
+        "pdx1"
+      ]
+    }
+  },
+  {
+    "kind": "post",
+    "name": "dating_gene_ids",
+    "path": "/organisms/{organism}/dating",
+    "body": {
+      "identifiers": [
+        "ENSG00000141510.14",
+        "ENSG00000012048.18",
+        "ENSG00000146648.14",
+        "ENSG00000136997.13",
+        "ENSG00000133703.10",
+        "ENSG00000171862.8",
+        "ENSG00000147889.15",
+        "ENSG00000111640.13",
+        "ENSG00000075624.12",
+        "ENSG00000254647.5",
+        "ENSG00000115263.13",
+        "ENSG00000163631.15",
+        "ENSG00000130203.8",
+        "ENSG00000001626.13",
+        "ENSG00000244734.2",
+        "ENSG00000112715.19",
+        "ENSG00000232810.3",
+        "ENSG00000136244.10",
+        "ENSG00000091831.20",
+        "ENSG00000169083.14"
+      ]
     }
   },
   {
@@ -62,7 +117,7 @@
     "arguments": {
       "from_release": 85,
       "to_release": 115,
-      "final_database": "HGNC Symbol"
+      "to_database": "HGNC Symbol"
     }
   },
   {
@@ -72,7 +127,7 @@
   },
   {
     "kind": "convert",
-    "name": "convert_retired_bridge",
+    "name": "convert_answered_by_transcript_record",
     "identifier": "ENSG00000199004",
     "arguments": {
       "from_release": 84
@@ -86,7 +141,14 @@
       "format": "json"
     },
     "body": {
-      "identifiers": ["INS", "INS-1", "TP53", "TP53.2", "TP53.2_1", "PDX1"]
+      "identifiers": [
+        "INS",
+        "INS-1",
+        "TP53",
+        "TP53.2",
+        "TP53.2_1",
+        "PDX1"
+      ]
     }
   },
   {
@@ -101,7 +163,7 @@
   },
   {
     "kind": "convert",
-    "name": "convert_no_conversion_retired",
+    "name": "convert_replaced_same_coordinates",
     "identifier": "ENSG00000180725.4",
     "arguments": {
       "from_release": 67,
@@ -129,7 +191,7 @@
     "arguments": {
       "from_release": 67,
       "to_release": 67,
-      "allow_bridges": false
+      "inference": false
     }
   },
   {
@@ -149,7 +211,7 @@
       "from_release": 69,
       "to_release": 70,
       "explain": "false",
-      "allow_bridges": "false"
+      "inference": "false"
     }
   },
   {
@@ -160,7 +222,7 @@
       "from_release": 70,
       "to_release": 69,
       "explain": "false",
-      "allow_bridges": "false"
+      "inference": "false"
     }
   },
   {
@@ -175,13 +237,48 @@
     "arguments": {
       "from_release": 70,
       "to_release": 70,
-      "final_database": "HGNC Symbol"
+      "to_database": "HGNC Symbol"
     }
   },
   {
     "kind": "convert",
     "name": "convert_versioned_number",
     "identifier": "2633.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_typed_spreadsheet_date",
+    "identifier": "1-Mar"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_typed_greek_letter",
+    "identifier": "TNFα"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_typed_fullwidth",
+    "identifier": "ＴＰ５３"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_typed_punctuation",
+    "identifier": "BRCA1;"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_typed_isoform",
+    "identifier": "P04637-2"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_typed_par_y",
+    "identifier": "ENSG00000002586_PAR_Y"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_typed_separator",
+    "identifier": "HLA_A"
   },
   {
     "kind": "convert",
@@ -193,7 +290,7 @@
   },
   {
     "kind": "convert",
-    "name": "showcase_merge_back",
+    "name": "convert_replaced_back_shared_identifier",
     "identifier": "ENSG00000258574",
     "arguments": {
       "from_release": 64,
@@ -202,7 +299,7 @@
   },
   {
     "kind": "convert",
-    "name": "showcase_replaced_back",
+    "name": "convert_replaced_back",
     "identifier": "ENSG00000291237",
     "arguments": {
       "from_release": 115,
@@ -211,12 +308,61 @@
   },
   {
     "kind": "convert",
-    "name": "showcase_split_back",
+    "name": "convert_split_back",
     "identifier": "ENSG00000239975",
     "arguments": {
       "from_release": 115,
       "to_release": 48
     }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_other_release_same_gene",
+    "identifier": "C17orf44",
+    "arguments": {
+      "from_release": 67
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_merged_back_shared_identifier",
+    "identifier": "ENSG00000255833",
+    "arguments": {
+      "from_release": 115,
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_tie_back",
+    "identifier": "ENSG00000234278",
+    "arguments": {
+      "from_release": 115,
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_backward_unresolved",
+    "identifier": "ENSG00000237495.3",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_backward_life_at_61",
+    "identifier": "ENSG00000237495.3",
+    "arguments": {
+      "from_release": 61,
+      "to_release": 61,
+      "inference": false
+    }
+  },
+  {
+    "kind": "get",
+    "name": "showcase",
+    "path": "/organisms/{organism}/showcase"
   },
   {
     "kind": "convert",
@@ -230,6 +376,22 @@
     "path": "/organisms/{organism}/lineages",
     "query": {
       "id": "ENSG00000263949"
+    }
+  },
+  {
+    "kind": "get",
+    "name": "lineage_of_tp53",
+    "path": "/organisms/{organism}/lineages",
+    "query": {
+      "id": "ENSG00000141510"
+    }
+  },
+  {
+    "kind": "get",
+    "name": "lineage_of_showcase_merge",
+    "path": "/organisms/{organism}/lineages",
+    "query": {
+      "id": "ENSG00000257620"
     }
   }
 ]
