@@ -381,6 +381,26 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organisms/{organism}/join": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Join two lists through identifier history, beside every exact join, with IDTrack's report
+     * @description Join two lists of identifiers (IDTrack's `API.join`). Each list is read as IDTrack reads a list (by default dated from its own identifiers and read at that range: `from_release_a`, `from_release_b`), every feature carried to `to_release`, and two features are joined where their answers share a gene; beside that join, IDTrack computes what each exact join (by gene id, by symbol, by gene id then symbol, and the release-aware baseline) does with every feature, and gives each feature a class (`report_classes.join` of `GET /api/v1/vocabulary`). Nothing in the report decides a gene: every row is the answer of the batch's conversion. The answer is IDTrack's report: one row per feature of either list, the summary per list by class, route and way of joining, the most counted features of each class, the provenance and the sentence for a Methods section; `format=tsv` gives its table and `format=html` its page, as IDTrack writes them. Each list is bounded as a batch (`batch_max`); the join is one search of both lists, charged to the client's search time as it took.
+     */
+    post: operations["join"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organisms/{organism}/genes-named": {
     parameters: {
       query?: never;
@@ -1763,6 +1783,417 @@ export type components = {
       endpoints: components["schemas"]["IndexEndpoint"][];
     };
     /**
+     * JoinArguments
+     * @description The arguments of a join as the API read them, its lists and counts aside.
+     */
+    JoinArguments: {
+      /**
+       * From Release A
+       * @description `from_release_a` of the body.
+       */
+      from_release_a: number | string | null;
+      /**
+       * From Release B
+       * @description `from_release_b` of the body.
+       */
+      from_release_b: number | string | null;
+      /**
+       * To Release
+       * @description `to_release` of the body (`summary.to_release` is the one used).
+       */
+      to_release: number | null;
+      /**
+       * To Database
+       * @description `to_database` of the body.
+       */
+      to_database: string | null;
+    };
+    /**
+     * JoinCount
+     * @description How many features of a list hold one value, and their counts summed where the list gives counts.
+     */
+    JoinCount: {
+      /**
+       * Features
+       * @description The features.
+       */
+      features: number;
+      /**
+       * Counts
+       * @description Their counts, summed (present only where the list gives counts: `with_counts` of its side).
+       */
+      counts?: number | null;
+    };
+    /**
+     * JoinGenes
+     * @description The genes the two lists reach at the target release.
+     */
+    JoinGenes: {
+      /**
+       * A
+       * @description The genes the first list's answers reach.
+       */
+      a: number;
+      /**
+       * B
+       * @description The genes the second list's answers reach.
+       */
+      b: number;
+      /**
+       * Both
+       * @description The genes both reach.
+       */
+      both: number;
+    };
+    /**
+     * JoinReportModel
+     * @description IDTrack's ``JoinReport.to_dict()``: two lists joined through identifier history, beside every exact join.
+     */
+    JoinReportModel: {
+      /**
+       * Table
+       * @description One row per feature of either list, the first list's then the second's, each in its order.
+       */
+      table: components["schemas"]["JoinRow"][];
+      /** @description The summary. */
+      summary: components["schemas"]["JoinSummary"];
+      /**
+       * Top
+       * @description Per class of `report_classes.join`, its 5 most counted features (without counts, its first 5).
+       */
+      top: {
+        [key: string]: components["schemas"]["JoinTopRow"][];
+      };
+      /** @description What made the report: IDTrack's version, the graph and its content digest, the options of each list's reading, and the API's request as the `command`. */
+      provenance: components["schemas"]["Provenance"];
+      /**
+       * Methods Sentence
+       * @description The sentence a Methods section prints for the join, filled with the call's own numbers.
+       */
+      methods_sentence: string;
+    };
+    /**
+     * JoinResponse
+     * @description Two lists joined: IDTrack's report, with the organism and the arguments read.
+     */
+    JoinResponse: {
+      /**
+       * Organism
+       * @description The organism whose graph answered.
+       */
+      organism: string;
+      /** @description The arguments of the join, as read (its lists aside). */
+      arguments: components["schemas"]["JoinArguments"];
+      /** @description IDTrack's `JoinReport.to_dict()`. Each list is read as IDTrack reads a list (by default dated from its own identifiers and read at that range: `from_release_a`, `from_release_b`), every feature carried to `to_release`, and two features are joined where their answers share a gene; beside that join, IDTrack computes what each exact join (by gene id, by symbol, by gene id then symbol, and the release-aware baseline) does with every feature, and gives each feature a class (`report_classes.join` of `GET /api/v1/vocabulary`). Nothing in the report decides a gene: every row is the answer of the batch's conversion. */
+      join: components["schemas"]["JoinReportModel"];
+    };
+    /**
+     * JoinRow
+     * @description One feature of either list, in the columns of IDTrack's table of a join (`idtrack.join.TABLE_COLUMNS`).
+     */
+    JoinRow: {
+      /**
+       * Side
+       * @description The list the feature is of: `a` (the first) or `b` (the second).
+       */
+      side: string;
+      /**
+       * Position
+       * @description The feature's place in its list, counted from 0.
+       */
+      position: number;
+      /**
+       * Written Symbol
+       * @description The name the list wrote, where IDTrack reads the list as names (a list of identifiers alone, as here: where they are not all Ensembl ids); empty otherwise.
+       */
+      written_symbol: string;
+      /**
+       * Query
+       * @description The identifier as given.
+       */
+      query: string;
+      /**
+       * Read As
+       * @description The graph's identifier it was read as (`ConversionResult.graph_id`).
+       */
+      read_as: string;
+      /**
+       * Match
+       * @description How it matched (`ConversionResult.match`).
+       */
+      match: string;
+      /**
+       * Read At
+       * @description The release or the range of releases it was read at (`115`, `74-75`).
+       */
+      read_at: string;
+      /**
+       * Status
+       * @description A key of `statuses` of `GET /api/v1/vocabulary`.
+       */
+      status: string;
+      /**
+       * Gene
+       * @description The answer's gene id with version; several, joined by `;`, for a tie; empty without an answer.
+       */
+      gene: string;
+      /**
+       * Target
+       * @description Its id in the database asked; empty for `no_target` and without an answer (never a gene id standing in).
+       */
+      target: string;
+      /**
+       * Symbol
+       * @description The organism's name authority's symbol of the gene at the target release (empty where none).
+       */
+      symbol: string;
+      /**
+       * Route
+       * @description A key of `routes` of `GET /api/v1/vocabulary`.
+       */
+      route: string;
+      /**
+       * Change
+       * @description A key of `changes` of `GET /api/v1/vocabulary`.
+       */
+      change: string;
+      /**
+       * Class
+       * @description The class of the answer (`class_of`): what decided it, how many origins agree, the assemblies, a fork.
+       */
+      class: string;
+      /**
+       * Record Answer
+       * @description What Ensembl's gene record alone gives (`ConversionResult.record_answer`): gene ids with version, joined by `;`.
+       */
+      record_answer: string;
+      /**
+       * Candidates
+       * @description The number of (gene, target) pairs the search reached.
+       */
+      candidates: number;
+      /**
+       * Notes
+       * @description The codes of the notes (`notes` of `GET /api/v1/vocabulary`), joined by `;`.
+       */
+      notes: string;
+      /**
+       * Note
+       * @description The text of the first warning (or, without a warning, of the first fact).
+       */
+      note: string;
+      /**
+       * Exact Id
+       * @description The feature's gene id without version, as exact matching by gene id compares it (empty without one).
+       */
+      exact_id: string;
+      /**
+       * Exact Symbol
+       * @description The feature's symbol as exact matching by symbol compares it: without a single-cell tool's suffix for a repeated name (empty without one).
+       */
+      exact_symbol: string;
+      /**
+       * Partner
+       * @description The features of the other list whose answers share a gene with this one's, joined by `;`.
+       */
+      partner: string;
+      /**
+       * Counts
+       * @description The feature's counts, summed over cells, where the list gives them (empty otherwise). `null` where the list gives none.
+       */
+      counts: number | null;
+      /**
+       * By Id
+       * @description What exact matching by gene id does with the feature (`idtrack.report.METHOD_OUTCOMES`).
+       */
+      by_id: string;
+      /**
+       * By Symbol
+       * @description What exact matching by symbol does with it.
+       */
+      by_symbol: string;
+      /**
+       * By Id Then Symbol
+       * @description What exact matching by gene id, then by symbol, does with it.
+       */
+      by_id_then_symbol: string;
+      /**
+       * Release Aware
+       * @description What the release-aware baseline does with it (Ensembl's gene record walked from each list's release).
+       */
+      release_aware: string;
+      /**
+       * History
+       * @description What the join through identifier history does with it: `kept` or `lost`.
+       */
+      history: string;
+      /**
+       * Report Class
+       * @description The feature's class, a key of `REPORT_CLASSES['join']` (`idtrack.report.join_class`).
+       */
+      report_class: string;
+      /**
+       * Rests On
+       * @description What the answer rests on, in one line (`idtrack.report.path_line`).
+       */
+      rests_on: string;
+    };
+    /**
+     * JoinSide
+     * @description How one list of a join was read.
+     */
+    JoinSide: {
+      /**
+       * Source
+       * @description How IDTrack read the list (here a sequence of identifiers given in memory).
+       */
+      source: string;
+      /**
+       * Kind
+       * @description The kind of list (a code of `list_kinds` of `GET /api/v1/vocabulary`).
+       */
+      kind: string;
+      /**
+       * Features
+       * @description Its features.
+       */
+      features: number;
+      /**
+       * Distinct
+       * @description Its different identifiers.
+       */
+      distinct: number;
+      /**
+       * From Release
+       * @description Where it was asked to be read: `infer`, a release, a range (`74-75`) or `null`.
+       */
+      from_release: number | string | null;
+      /**
+       * Read At
+       * @description The release or range it was read at (`74-75`); `null` where each identifier was read where the graph holds it.
+       */
+      read_at: string | null;
+      /**
+       * Dating
+       * @description IDTrack's dating of the list in one sentence (with `infer`); `null` without one.
+       */
+      dating: string | null;
+      /**
+       * Counts
+       * @description Whether the list gives counts.
+       */
+      counts: boolean;
+    };
+    /**
+     * JoinSummary
+     * @description A join's summary, as IDTrack makes it (JSON data): each list by class, route and method.
+     */
+    JoinSummary: {
+      /**
+       * Sides
+       * @description How each list (`a`, `b`) was read.
+       */
+      sides: {
+        [key: string]: components["schemas"]["JoinSide"];
+      };
+      /**
+       * To Release
+       * @description The target release.
+       */
+      to_release: number;
+      /**
+       * To Database
+       * @description The database of the column `target`.
+       */
+      to_database: string | null;
+      /**
+       * With Counts
+       * @description Whether either list gives counts.
+       */
+      with_counts: boolean;
+      /**
+       * Classes
+       * @description Per list, its features per class of `report_classes.join` of `GET /api/v1/vocabulary`, in that order.
+       */
+      classes: {
+        [key: string]: {
+          [key: string]: components["schemas"]["JoinCount"];
+        };
+      };
+      /**
+       * Routes
+       * @description Per list, its features with one gene per route (`routes` of the vocabulary).
+       */
+      routes: {
+        [key: string]: {
+          [key: string]: components["schemas"]["JoinCount"];
+        };
+      };
+      /**
+       * Restored
+       * @description Per list, its features of the class `restored` per route.
+       */
+      restored: {
+        [key: string]: {
+          [key: string]: components["schemas"]["JoinCount"];
+        };
+      };
+      /**
+       * Methods
+       * @description Per way of joining (`join_methods` of the vocabulary), per list, its features per outcome (`method_outcomes`); `null` where the way does not apply to the list (a list without gene ids is joined by no gene id).
+       */
+      methods: {
+        [key: string]: {
+          [key: string]: {
+            [key: string]: components["schemas"]["JoinCount"];
+          } | null;
+        };
+      };
+      /** @description The genes each list reaches, and both. */
+      genes: components["schemas"]["JoinGenes"];
+    };
+    /**
+     * JoinTopRow
+     * @description One of a class's most counted features (`idtrack.join.TOP_COLUMNS`), its cells as in its row.
+     */
+    JoinTopRow: {
+      /**
+       * Side
+       * @description The list the feature is of: `a` (the first) or `b` (the second).
+       */
+      side: string;
+      /**
+       * Query
+       * @description The identifier as given.
+       */
+      query: string;
+      /**
+       * Counts
+       * @description The feature's counts, summed over cells, where the list gives them (empty otherwise). `null` where the list gives none.
+       */
+      counts: number | null;
+      /**
+       * Gene
+       * @description The answer's gene id with version; several, joined by `;`, for a tie; empty without an answer.
+       */
+      gene: string;
+      /**
+       * Symbol
+       * @description The organism's name authority's symbol of the gene at the target release (empty where none).
+       */
+      symbol: string;
+      /**
+       * Route
+       * @description A key of `routes` of `GET /api/v1/vocabulary`.
+       */
+      route: string;
+      /**
+       * Rests On
+       * @description What the answer rests on, in one line (`idtrack.report.path_line`).
+       */
+      rests_on: string;
+    };
+    /**
      * LatencyLoad
      * @description How long the server's recent requests took, from arrival to the last byte sent.
      */
@@ -2606,6 +3037,59 @@ export type components = {
        * @enum {string}
        */
       items: "identifiers" | "databases";
+    };
+    /**
+     * Provenance
+     * @description What an output was made with: the package, the graph and the options that change an answer.
+     */
+    Provenance: {
+      /**
+       * Package Version
+       * @description The version of IDTrack that made the output.
+       */
+      package_version: string;
+      /**
+       * Graph Digest
+       * @description The content digest of the graph (`GraphDescription.content_digest`), what a paper cites; `null` for a graph made in memory.
+       */
+      graph_digest: string | null;
+      /**
+       * Organism
+       * @description The graph's organism.
+       */
+      organism: string;
+      /**
+       * First Release
+       * @description The graph's first release.
+       */
+      first_release: number;
+      /**
+       * Snapshot Release
+       * @description The graph's last release.
+       */
+      snapshot_release: number;
+      /**
+       * Graph Format
+       * @description The graph file's format version; `null` for a graph made in memory.
+       */
+      graph_format: number | null;
+      /**
+       * Options
+       * @description The options of the call that change an answer (`from_release`, `to_release`, `to_database`, `from_database`, `inference`, ...), as JSON data (a range of releases written as `"74-75"`).
+       */
+      options: {
+        [key: string]: unknown;
+      };
+      /**
+       * Command
+       * @description The command line that made the output; `null` for a call from Python.
+       */
+      command: string | null;
+      /**
+       * Written
+       * @description When the output was made, in UTC (ISO 8601, `2026-12-14T10:02:11Z`).
+       */
+      written: string;
     };
     /**
      * ReleaseDate
@@ -3520,6 +4004,11 @@ export type components = {
        */
       join_methods: components["schemas"]["Term"][];
       /**
+       * Method Outcomes
+       * @description What a way of joining does with a feature of a join (`POST .../join`): the values of the columns of `join_methods` in its table, and the keys of `summary.methods`.
+       */
+      method_outcomes: components["schemas"]["Term"][];
+      /**
        * List Kinds
        * @description The kinds of file IDTrack reads a gene list from.
        */
@@ -3695,6 +4184,54 @@ export type components = {
        * @description The identifiers, as a list from one source holds them (at most `batch_max` of `GET /api/v1/limits`, each checked as a batch's). Each kind of identifier (Ensembl ids; every other string) is counted at every release at which the graph reads it as that release wrote it, and the releases the list fits alike are its range (`dating.range`, with the assembly that serves it, the years and what it rests on). The range dates the list where it spans one assembly and at most 3 years (`dating.datable`); else `dating.sentence` says that the list cannot tell when it was written. A list none of whose strings is found at any release has no range (`dating.range` `null`). To read the list as it was written, send the range as `from_release` (`74-75`) when the list is converted, or send `from_release` `infer`, which dates the batch the same way.
        */
       identifiers: string[];
+    };
+    /**
+     * JoinRequest
+     * @description Two lists of identifiers to join through identifier history.
+     */
+    JoinRequest: {
+      /**
+       * A
+       * @description The first list, its identifiers in order: at most `batch_max` of `GET /api/v1/limits` (`413 too_many_identifiers` beyond), each checked as a batch's (`400 invalid_identifier`, `details` naming each such item's index).
+       */
+      a: string[];
+      /**
+       * B
+       * @description The second list, likewise.
+       */
+      b: string[];
+      /**
+       * Counts A
+       * @description The first list's counts, one finite number per identifier (molecules summed over cells, for example), as many as `a` holds (else IDTrack's `400 invalid_argument`, `argument` `counts_a`); `null`: none. With counts, the summary counts each class by its counts too, and `top` lists the most counted features.
+       */
+      counts_a?: number[] | null;
+      /**
+       * Counts B
+       * @description The second list's counts, likewise (`argument` `counts_b`).
+       */
+      counts_b?: number[] | null;
+      /**
+       * From Release A
+       * @description Where the first list is read: `infer` (the default: the list dated from its own identifiers and read at that range, `POST .../dating`), a release, a range of releases written `<first>-<last>` (`74-75`), or `null` (each identifier read where the graph holds it, as a conversion without `from_release`). Whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`).
+       * @default infer
+       */
+      from_release_a: number | string | null;
+      /**
+       * From Release B
+       * @description Where the second list is read, likewise. `infer` (the default: the list dated from its own identifiers and read at that range, `POST .../dating`), a release, a range of releases written `<first>-<last>` (`74-75`), or `null` (each identifier read where the graph holds it, as a conversion without `from_release`). Whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`).
+       * @default infer
+       */
+      from_release_b: number | string | null;
+      /**
+       * To Release
+       * @description The target release of both lists; `null`: the graph's snapshot release. An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: `GET /api/v1/organisms/{organism}` lists them as `releases`).
+       */
+      to_release?: number | null;
+      /**
+       * To Database
+       * @description The database of the column `target`; `null`: `ensembl_gene`. It never changes which features are joined: two features are joined by their genes. The values a release takes: `GET /api/v1/organisms/{organism}/final-databases?to_release=`.
+       */
+      to_database?: string | null;
     };
   };
   responses: {
@@ -12976,6 +13513,57 @@ export interface operations {
         };
       };
       400: components["responses"]["Refusal400_dating"];
+      404: components["responses"]["Refusal404"];
+      405: components["responses"]["Refusal405_index"];
+      408: components["responses"]["Refusal408"];
+      413: components["responses"]["Refusal413"];
+      414: components["responses"]["Refusal414_index"];
+      415: components["responses"]["Refusal415"];
+      422: components["responses"]["Refusal422_convert_batch"];
+      429: components["responses"]["Refusal429"];
+      500: components["responses"]["Refusal500_index"];
+      503: components["responses"]["Refusal503"];
+    };
+  };
+  join: {
+    parameters: {
+      query?: {
+        /** @description `json` (default): IDTrack's `JoinReport.to_dict()`; `tsv`: its table with its provenance (`JoinReport.to_tsv`); `html`: its page (`JoinReport.to_html`). */
+        format?: "json" | "tsv" | "html";
+      };
+      header?: never;
+      path: {
+        /** @description The organism: its Ensembl production name (`homo_sapiens`), with spaces or in any letter case (`Homo sapiens`), or a short name IDTrack declares (`human`, `pig`); the names a server holds: `names` of `GET /api/v1/organisms`. */
+        organism: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["JoinRequest"];
+      };
+    };
+    responses: {
+      /** @description JSON (`format=json`): IDTrack's report of the join; or its table (`format=tsv`) or its page (`format=html`), as files. */
+      200: {
+        headers: {
+          "X-Request-ID": components["headers"]["X-Request-ID"];
+          "Server-Timing": components["headers"]["Server-Timing"];
+          "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+          RateLimit: components["headers"]["RateLimit"];
+          "Idtrack-Version": components["headers"]["Idtrack-Version"];
+          "Idtrack-Graph-Digest": components["headers"]["Idtrack-Graph-Digest"];
+          /** @description With `format=tsv` or `format=html`: `attachment; filename="idtrack_<organism>_<to_release>_<the first 12 characters of the graph's digest>_join.<tsv or html>"`. */
+          "Content-Disposition"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JoinResponse"];
+          "text/tab-separated-values": string;
+          "text/html": string;
+        };
+      };
+      400: components["responses"]["Refusal400_convert_batch"];
       404: components["responses"]["Refusal404"];
       405: components["responses"]["Refusal405_index"];
       408: components["responses"]["Refusal408"];

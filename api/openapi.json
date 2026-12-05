@@ -9874,6 +9874,257 @@
         }
       }
     },
+    "/api/v1/organisms/{organism}/join": {
+      "post": {
+        "tags": [
+          "conversion"
+        ],
+        "summary": "Join two lists through identifier history, beside every exact join, with IDTrack's report",
+        "description": "Join two lists of identifiers (IDTrack's `API.join`). Each list is read as IDTrack reads a list (by default dated from its own identifiers and read at that range: `from_release_a`, `from_release_b`), every feature carried to `to_release`, and two features are joined where their answers share a gene; beside that join, IDTrack computes what each exact join (by gene id, by symbol, by gene id then symbol, and the release-aware baseline) does with every feature, and gives each feature a class (`report_classes.join` of `GET /api/v1/vocabulary`). Nothing in the report decides a gene: every row is the answer of the batch's conversion. The answer is IDTrack's report: one row per feature of either list, the summary per list by class, route and way of joining, the most counted features of each class, the provenance and the sentence for a Methods section; `format=tsv` gives its table and `format=html` its page, as IDTrack writes them. Each list is bounded as a batch (`batch_max`); the join is one search of both lists, charged to the client's search time as it took.",
+        "operationId": "join",
+        "parameters": [
+          {
+            "name": "organism",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "examples": [
+                "homo_sapiens"
+              ]
+            },
+            "description": "The organism: its Ensembl production name (`homo_sapiens`), with spaces or in any letter case (`Homo sapiens`), or a short name IDTrack declares (`human`, `pig`); the names a server holds: `names` of `GET /api/v1/organisms`."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "tsv",
+                "html"
+              ],
+              "type": "string",
+              "default": "json"
+            },
+            "description": "`json` (default): IDTrack's `JoinReport.to_dict()`; `tsv`: its table with its provenance (`JoinReport.to_tsv`); `html`: its page (`JoinReport.to_html`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON (`format=json`): IDTrack's report of the join; or its table (`format=tsv`) or its page (`format=html`), as files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinResponse"
+                }
+              },
+              "text/tab-separated-values": {
+                "schema": {
+                  "type": "string",
+                  "description": "IDTrack's table of the join, as `JoinReport.to_tsv` writes it: IDTrack's provenance as lines beginning with `#`, then tab-separated values, UTF-8: the first line names the columns, then one row per feature, the first list's then the second's, each in its order. The columns, in order (also as `x-columns`):\n\n| Column | What it holds |\n| --- | --- |\n| `side` | The list the feature is of: `a` (the first) or `b` (the second). |\n| `position` | The feature's place in its list, counted from 0. |\n| `written_symbol` | The name the list wrote, where IDTrack reads the list as names (a list of identifiers alone, as here: where they are not all Ensembl ids); empty otherwise. |\n| `query` | The identifier as given. |\n| `read_as` | The graph's identifier it was read as (`ConversionResult.graph_id`). |\n| `match` | How it matched (`ConversionResult.match`). |\n| `read_at` | The release or the range of releases it was read at (`115`, `74-75`). |\n| `status` | A key of `STATUSES`. |\n| `gene` | The answer's gene id with version; several, joined by `;`, for a tie; empty without an answer. |\n| `target` | Its id in the database asked; empty for `no_target` and without an answer (never a gene id standing in). |\n| `symbol` | The organism's name authority's symbol of the gene at the target release (empty where none). |\n| `route` | A key of `ROUTES`. |\n| `change` | A key of `CHANGES`. |\n| `class` | The class of the answer (`class_of`): what decided it, how many origins agree, the assemblies, a fork. |\n| `record_answer` | What Ensembl's gene record alone gives (`ConversionResult.record_answer`): gene ids with version, joined by `;`. |\n| `candidates` | The number of (gene, target) pairs the search reached. |\n| `notes` | The codes of the notes (`NOTE_CODES`), joined by `;`. |\n| `note` | The text of the first warning (or, without a warning, of the first fact). |\n| `exact_id` | The feature's gene id without version, as exact matching by gene id compares it (empty without one). |\n| `exact_symbol` | The feature's symbol as exact matching by symbol compares it: without a single-cell tool's suffix for a repeated name (empty without one). |\n| `partner` | The features of the other list whose answers share a gene with this one's, joined by `;`. |\n| `counts` | The feature's counts, summed over cells, where the list gives them (empty otherwise). `null` where the list gives none. |\n| `by_id` | What exact matching by gene id does with the feature (`idtrack.report.METHOD_OUTCOMES`). |\n| `by_symbol` | What exact matching by symbol does with it. |\n| `by_id_then_symbol` | What exact matching by gene id, then by symbol, does with it. |\n| `release_aware` | What the release-aware baseline does with it (Ensembl's gene record walked from each list's release). |\n| `history` | What the join through identifier history does with it: `kept` or `lost`. |\n| `report_class` | The feature's class, a key of `REPORT_CLASSES['join']` (`idtrack.report.join_class`). |\n| `rests_on` | What the answer rests on, in one line (`idtrack.report.path_line`). |"
+                },
+                "x-columns": [
+                  {
+                    "name": "side",
+                    "description": "The list the feature is of: `a` (the first) or `b` (the second)."
+                  },
+                  {
+                    "name": "position",
+                    "description": "The feature's place in its list, counted from 0."
+                  },
+                  {
+                    "name": "written_symbol",
+                    "description": "The name the list wrote, where IDTrack reads the list as names (a list of identifiers alone, as here: where they are not all Ensembl ids); empty otherwise."
+                  },
+                  {
+                    "name": "query",
+                    "description": "The identifier as given."
+                  },
+                  {
+                    "name": "read_as",
+                    "description": "The graph's identifier it was read as (`ConversionResult.graph_id`)."
+                  },
+                  {
+                    "name": "match",
+                    "description": "How it matched (`ConversionResult.match`)."
+                  },
+                  {
+                    "name": "read_at",
+                    "description": "The release or the range of releases it was read at (`115`, `74-75`)."
+                  },
+                  {
+                    "name": "status",
+                    "description": "A key of `STATUSES`."
+                  },
+                  {
+                    "name": "gene",
+                    "description": "The answer's gene id with version; several, joined by `;`, for a tie; empty without an answer."
+                  },
+                  {
+                    "name": "target",
+                    "description": "Its id in the database asked; empty for `no_target` and without an answer (never a gene id standing in)."
+                  },
+                  {
+                    "name": "symbol",
+                    "description": "The organism's name authority's symbol of the gene at the target release (empty where none)."
+                  },
+                  {
+                    "name": "route",
+                    "description": "A key of `ROUTES`."
+                  },
+                  {
+                    "name": "change",
+                    "description": "A key of `CHANGES`."
+                  },
+                  {
+                    "name": "class",
+                    "description": "The class of the answer (`class_of`): what decided it, how many origins agree, the assemblies, a fork."
+                  },
+                  {
+                    "name": "record_answer",
+                    "description": "What Ensembl's gene record alone gives (`ConversionResult.record_answer`): gene ids with version, joined by `;`."
+                  },
+                  {
+                    "name": "candidates",
+                    "description": "The number of (gene, target) pairs the search reached."
+                  },
+                  {
+                    "name": "notes",
+                    "description": "The codes of the notes (`NOTE_CODES`), joined by `;`."
+                  },
+                  {
+                    "name": "note",
+                    "description": "The text of the first warning (or, without a warning, of the first fact)."
+                  },
+                  {
+                    "name": "exact_id",
+                    "description": "The feature's gene id without version, as exact matching by gene id compares it (empty without one)."
+                  },
+                  {
+                    "name": "exact_symbol",
+                    "description": "The feature's symbol as exact matching by symbol compares it: without a single-cell tool's suffix for a repeated name (empty without one)."
+                  },
+                  {
+                    "name": "partner",
+                    "description": "The features of the other list whose answers share a gene with this one's, joined by `;`."
+                  },
+                  {
+                    "name": "counts",
+                    "description": "The feature's counts, summed over cells, where the list gives them (empty otherwise). `null` where the list gives none."
+                  },
+                  {
+                    "name": "by_id",
+                    "description": "What exact matching by gene id does with the feature (`idtrack.report.METHOD_OUTCOMES`)."
+                  },
+                  {
+                    "name": "by_symbol",
+                    "description": "What exact matching by symbol does with it."
+                  },
+                  {
+                    "name": "by_id_then_symbol",
+                    "description": "What exact matching by gene id, then by symbol, does with it."
+                  },
+                  {
+                    "name": "release_aware",
+                    "description": "What the release-aware baseline does with it (Ensembl's gene record walked from each list's release)."
+                  },
+                  {
+                    "name": "history",
+                    "description": "What the join through identifier history does with it: `kept` or `lost`."
+                  },
+                  {
+                    "name": "report_class",
+                    "description": "The feature's class, a key of `REPORT_CLASSES['join']` (`idtrack.report.join_class`)."
+                  },
+                  {
+                    "name": "rests_on",
+                    "description": "What the answer rests on, in one line (`idtrack.report.path_line`)."
+                  }
+                ]
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "description": "IDTrack's page of the join, as `JoinReport.to_html` writes it: one HTML file, its style inline, no script and no address outside it, holding the lists, the classes, the methods, the routes, the most counted features of each class, the Methods sentence and the provenance."
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "Server-Timing": {
+                "$ref": "#/components/headers/Server-Timing"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "Idtrack-Version": {
+                "$ref": "#/components/headers/Idtrack-Version"
+              },
+              "Idtrack-Graph-Digest": {
+                "$ref": "#/components/headers/Idtrack-Graph-Digest"
+              },
+              "Content-Disposition": {
+                "description": "With `format=tsv` or `format=html`: `attachment; filename=\"idtrack_<organism>_<to_release>_<the first 12 characters of the graph's digest>_join.<tsv or html>\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refusal400_convert_batch"
+          },
+          "404": {
+            "$ref": "#/components/responses/Refusal404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Refusal405_index"
+          },
+          "408": {
+            "$ref": "#/components/responses/Refusal408"
+          },
+          "413": {
+            "$ref": "#/components/responses/Refusal413"
+          },
+          "414": {
+            "$ref": "#/components/responses/Refusal414_index"
+          },
+          "415": {
+            "$ref": "#/components/responses/Refusal415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Refusal422_convert_batch"
+          },
+          "429": {
+            "$ref": "#/components/responses/Refusal429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Refusal500_index"
+          },
+          "503": {
+            "$ref": "#/components/responses/Refusal503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisms/{organism}/genes-named": {
       "get": {
         "tags": [
@@ -13470,6 +13721,642 @@
         "title": "IndexResponse",
         "description": "Where everything is: the API's documents and every endpoint."
       },
+      "JoinArguments": {
+        "properties": {
+          "from_release_a": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Release A",
+            "description": "`from_release_a` of the body."
+          },
+          "from_release_b": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Release B",
+            "description": "`from_release_b` of the body."
+          },
+          "to_release": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Release",
+            "description": "`to_release` of the body (`summary.to_release` is the one used)."
+          },
+          "to_database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Database",
+            "description": "`to_database` of the body."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "from_release_a",
+          "from_release_b",
+          "to_release",
+          "to_database"
+        ],
+        "title": "JoinArguments",
+        "description": "The arguments of a join as the API read them, its lists and counts aside."
+      },
+      "JoinCount": {
+        "properties": {
+          "features": {
+            "type": "integer",
+            "title": "Features",
+            "description": "The features."
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counts",
+            "description": "Their counts, summed (present only where the list gives counts: `with_counts` of its side)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "features"
+        ],
+        "title": "JoinCount",
+        "description": "How many features of a list hold one value, and their counts summed where the list gives counts."
+      },
+      "JoinGenes": {
+        "properties": {
+          "a": {
+            "type": "integer",
+            "title": "A",
+            "description": "The genes the first list's answers reach."
+          },
+          "b": {
+            "type": "integer",
+            "title": "B",
+            "description": "The genes the second list's answers reach."
+          },
+          "both": {
+            "type": "integer",
+            "title": "Both",
+            "description": "The genes both reach."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "both"
+        ],
+        "title": "JoinGenes",
+        "description": "The genes the two lists reach at the target release."
+      },
+      "JoinReportModel": {
+        "properties": {
+          "table": {
+            "items": {
+              "$ref": "#/components/schemas/JoinRow"
+            },
+            "type": "array",
+            "title": "Table",
+            "description": "One row per feature of either list, the first list's then the second's, each in its order."
+          },
+          "summary": {
+            "$ref": "#/components/schemas/JoinSummary",
+            "description": "The summary."
+          },
+          "top": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/JoinTopRow"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Top",
+            "description": "Per class of `report_classes.join`, its 5 most counted features (without counts, its first 5)."
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance",
+            "description": "What made the report: IDTrack's version, the graph and its content digest, the options of each list's reading, and the API's request as the `command`."
+          },
+          "methods_sentence": {
+            "type": "string",
+            "title": "Methods Sentence",
+            "description": "The sentence a Methods section prints for the join, filled with the call's own numbers."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "table",
+          "summary",
+          "top",
+          "provenance",
+          "methods_sentence"
+        ],
+        "title": "JoinReportModel",
+        "description": "IDTrack's ``JoinReport.to_dict()``: two lists joined through identifier history, beside every exact join."
+      },
+      "JoinResponse": {
+        "properties": {
+          "organism": {
+            "type": "string",
+            "title": "Organism",
+            "description": "The organism whose graph answered."
+          },
+          "arguments": {
+            "$ref": "#/components/schemas/JoinArguments",
+            "description": "The arguments of the join, as read (its lists aside)."
+          },
+          "join": {
+            "$ref": "#/components/schemas/JoinReportModel",
+            "description": "IDTrack's `JoinReport.to_dict()`. Each list is read as IDTrack reads a list (by default dated from its own identifiers and read at that range: `from_release_a`, `from_release_b`), every feature carried to `to_release`, and two features are joined where their answers share a gene; beside that join, IDTrack computes what each exact join (by gene id, by symbol, by gene id then symbol, and the release-aware baseline) does with every feature, and gives each feature a class (`report_classes.join` of `GET /api/v1/vocabulary`). Nothing in the report decides a gene: every row is the answer of the batch's conversion."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organism",
+          "arguments",
+          "join"
+        ],
+        "title": "JoinResponse",
+        "description": "Two lists joined: IDTrack's report, with the organism and the arguments read."
+      },
+      "JoinRow": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "title": "Side",
+            "description": "The list the feature is of: `a` (the first) or `b` (the second)."
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position",
+            "description": "The feature's place in its list, counted from 0."
+          },
+          "written_symbol": {
+            "type": "string",
+            "title": "Written Symbol",
+            "description": "The name the list wrote, where IDTrack reads the list as names (a list of identifiers alone, as here: where they are not all Ensembl ids); empty otherwise."
+          },
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "description": "The identifier as given."
+          },
+          "read_as": {
+            "type": "string",
+            "title": "Read As",
+            "description": "The graph's identifier it was read as (`ConversionResult.graph_id`)."
+          },
+          "match": {
+            "type": "string",
+            "title": "Match",
+            "description": "How it matched (`ConversionResult.match`)."
+          },
+          "read_at": {
+            "type": "string",
+            "title": "Read At",
+            "description": "The release or the range of releases it was read at (`115`, `74-75`)."
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "A key of `statuses` of `GET /api/v1/vocabulary`."
+          },
+          "gene": {
+            "type": "string",
+            "title": "Gene",
+            "description": "The answer's gene id with version; several, joined by `;`, for a tie; empty without an answer."
+          },
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "description": "Its id in the database asked; empty for `no_target` and without an answer (never a gene id standing in)."
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "description": "The organism's name authority's symbol of the gene at the target release (empty where none)."
+          },
+          "route": {
+            "type": "string",
+            "title": "Route",
+            "description": "A key of `routes` of `GET /api/v1/vocabulary`."
+          },
+          "change": {
+            "type": "string",
+            "title": "Change",
+            "description": "A key of `changes` of `GET /api/v1/vocabulary`."
+          },
+          "class": {
+            "type": "string",
+            "title": "Class",
+            "description": "The class of the answer (`class_of`): what decided it, how many origins agree, the assemblies, a fork."
+          },
+          "record_answer": {
+            "type": "string",
+            "title": "Record Answer",
+            "description": "What Ensembl's gene record alone gives (`ConversionResult.record_answer`): gene ids with version, joined by `;`."
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates",
+            "description": "The number of (gene, target) pairs the search reached."
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "description": "The codes of the notes (`notes` of `GET /api/v1/vocabulary`), joined by `;`."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "The text of the first warning (or, without a warning, of the first fact)."
+          },
+          "exact_id": {
+            "type": "string",
+            "title": "Exact Id",
+            "description": "The feature's gene id without version, as exact matching by gene id compares it (empty without one)."
+          },
+          "exact_symbol": {
+            "type": "string",
+            "title": "Exact Symbol",
+            "description": "The feature's symbol as exact matching by symbol compares it: without a single-cell tool's suffix for a repeated name (empty without one)."
+          },
+          "partner": {
+            "type": "string",
+            "title": "Partner",
+            "description": "The features of the other list whose answers share a gene with this one's, joined by `;`."
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counts",
+            "description": "The feature's counts, summed over cells, where the list gives them (empty otherwise). `null` where the list gives none."
+          },
+          "by_id": {
+            "type": "string",
+            "title": "By Id",
+            "description": "What exact matching by gene id does with the feature (`idtrack.report.METHOD_OUTCOMES`)."
+          },
+          "by_symbol": {
+            "type": "string",
+            "title": "By Symbol",
+            "description": "What exact matching by symbol does with it."
+          },
+          "by_id_then_symbol": {
+            "type": "string",
+            "title": "By Id Then Symbol",
+            "description": "What exact matching by gene id, then by symbol, does with it."
+          },
+          "release_aware": {
+            "type": "string",
+            "title": "Release Aware",
+            "description": "What the release-aware baseline does with it (Ensembl's gene record walked from each list's release)."
+          },
+          "history": {
+            "type": "string",
+            "title": "History",
+            "description": "What the join through identifier history does with it: `kept` or `lost`."
+          },
+          "report_class": {
+            "type": "string",
+            "title": "Report Class",
+            "description": "The feature's class, a key of `REPORT_CLASSES['join']` (`idtrack.report.join_class`)."
+          },
+          "rests_on": {
+            "type": "string",
+            "title": "Rests On",
+            "description": "What the answer rests on, in one line (`idtrack.report.path_line`)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "side",
+          "position",
+          "written_symbol",
+          "query",
+          "read_as",
+          "match",
+          "read_at",
+          "status",
+          "gene",
+          "target",
+          "symbol",
+          "route",
+          "change",
+          "class",
+          "record_answer",
+          "candidates",
+          "notes",
+          "note",
+          "exact_id",
+          "exact_symbol",
+          "partner",
+          "counts",
+          "by_id",
+          "by_symbol",
+          "by_id_then_symbol",
+          "release_aware",
+          "history",
+          "report_class",
+          "rests_on"
+        ],
+        "title": "JoinRow",
+        "description": "One feature of either list, in the columns of IDTrack's table of a join (`idtrack.join.TABLE_COLUMNS`)."
+      },
+      "JoinSide": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "How IDTrack read the list (here a sequence of identifiers given in memory)."
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "The kind of list (a code of `list_kinds` of `GET /api/v1/vocabulary`)."
+          },
+          "features": {
+            "type": "integer",
+            "title": "Features",
+            "description": "Its features."
+          },
+          "distinct": {
+            "type": "integer",
+            "title": "Distinct",
+            "description": "Its different identifiers."
+          },
+          "from_release": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Release",
+            "description": "Where it was asked to be read: `infer`, a release, a range (`74-75`) or `null`."
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At",
+            "description": "The release or range it was read at (`74-75`); `null` where each identifier was read where the graph holds it."
+          },
+          "dating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dating",
+            "description": "IDTrack's dating of the list in one sentence (with `infer`); `null` without one."
+          },
+          "counts": {
+            "type": "boolean",
+            "title": "Counts",
+            "description": "Whether the list gives counts."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "kind",
+          "features",
+          "distinct",
+          "from_release",
+          "read_at",
+          "dating",
+          "counts"
+        ],
+        "title": "JoinSide",
+        "description": "How one list of a join was read."
+      },
+      "JoinSummary": {
+        "properties": {
+          "sides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JoinSide"
+            },
+            "type": "object",
+            "title": "Sides",
+            "description": "How each list (`a`, `b`) was read."
+          },
+          "to_release": {
+            "type": "integer",
+            "title": "To Release",
+            "description": "The target release."
+          },
+          "to_database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Database",
+            "description": "The database of the column `target`."
+          },
+          "with_counts": {
+            "type": "boolean",
+            "title": "With Counts",
+            "description": "Whether either list gives counts."
+          },
+          "classes": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JoinCount"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Classes",
+            "description": "Per list, its features per class of `report_classes.join` of `GET /api/v1/vocabulary`, in that order."
+          },
+          "routes": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JoinCount"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Routes",
+            "description": "Per list, its features with one gene per route (`routes` of the vocabulary)."
+          },
+          "restored": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JoinCount"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Restored",
+            "description": "Per list, its features of the class `restored` per route."
+          },
+          "methods": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/components/schemas/JoinCount"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Methods",
+            "description": "Per way of joining (`join_methods` of the vocabulary), per list, its features per outcome (`method_outcomes`); `null` where the way does not apply to the list (a list without gene ids is joined by no gene id)."
+          },
+          "genes": {
+            "$ref": "#/components/schemas/JoinGenes",
+            "description": "The genes each list reaches, and both."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sides",
+          "to_release",
+          "to_database",
+          "with_counts",
+          "classes",
+          "routes",
+          "restored",
+          "methods",
+          "genes"
+        ],
+        "title": "JoinSummary",
+        "description": "A join's summary, as IDTrack makes it (JSON data): each list by class, route and method."
+      },
+      "JoinTopRow": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "title": "Side",
+            "description": "The list the feature is of: `a` (the first) or `b` (the second)."
+          },
+          "query": {
+            "type": "string",
+            "title": "Query",
+            "description": "The identifier as given."
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counts",
+            "description": "The feature's counts, summed over cells, where the list gives them (empty otherwise). `null` where the list gives none."
+          },
+          "gene": {
+            "type": "string",
+            "title": "Gene",
+            "description": "The answer's gene id with version; several, joined by `;`, for a tie; empty without an answer."
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "description": "The organism's name authority's symbol of the gene at the target release (empty where none)."
+          },
+          "route": {
+            "type": "string",
+            "title": "Route",
+            "description": "A key of `routes` of `GET /api/v1/vocabulary`."
+          },
+          "rests_on": {
+            "type": "string",
+            "title": "Rests On",
+            "description": "What the answer rests on, in one line (`idtrack.report.path_line`)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "side",
+          "query",
+          "counts",
+          "gene",
+          "symbol",
+          "route",
+          "rests_on"
+        ],
+        "title": "JoinTopRow",
+        "description": "One of a class's most counted features (`idtrack.join.TOP_COLUMNS`), its cells as in its row."
+      },
       "LatencyLoad": {
         "properties": {
           "count": {
@@ -15046,6 +15933,92 @@
         "title": "Progress",
         "description": "How far a request's search went before its time budget ran out."
       },
+      "Provenance": {
+        "properties": {
+          "package_version": {
+            "type": "string",
+            "title": "Package Version",
+            "description": "The version of IDTrack that made the output."
+          },
+          "graph_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Digest",
+            "description": "The content digest of the graph (`GraphDescription.content_digest`), what a paper cites; `null` for a graph made in memory."
+          },
+          "organism": {
+            "type": "string",
+            "title": "Organism",
+            "description": "The graph's organism."
+          },
+          "first_release": {
+            "type": "integer",
+            "title": "First Release",
+            "description": "The graph's first release."
+          },
+          "snapshot_release": {
+            "type": "integer",
+            "title": "Snapshot Release",
+            "description": "The graph's last release."
+          },
+          "graph_format": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Format",
+            "description": "The graph file's format version; `null` for a graph made in memory."
+          },
+          "options": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Options",
+            "description": "The options of the call that change an answer (`from_release`, `to_release`, `to_database`, `from_database`, `inference`, ...), as JSON data (a range of releases written as `\"74-75\"`)."
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command",
+            "description": "The command line that made the output; `null` for a call from Python."
+          },
+          "written": {
+            "type": "string",
+            "title": "Written",
+            "description": "When the output was made, in UTC (ISO 8601, `2026-12-14T10:02:11Z`)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "package_version",
+          "graph_digest",
+          "organism",
+          "first_release",
+          "snapshot_release",
+          "graph_format",
+          "options",
+          "command",
+          "written"
+        ],
+        "title": "Provenance",
+        "description": "What an output was made with: the package, the graph and the options that change an answer."
+      },
       "ReleaseDate": {
         "properties": {
           "release": {
@@ -16594,6 +17567,14 @@
             "title": "Join Methods",
             "description": "The ways of joining two gene lists a join report compares."
           },
+          "method_outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/Term"
+            },
+            "type": "array",
+            "title": "Method Outcomes",
+            "description": "What a way of joining does with a feature of a join (`POST .../join`): the values of the columns of `join_methods` in its table, and the keys of `summary.methods`."
+          },
           "list_kinds": {
             "items": {
               "$ref": "#/components/schemas/Term"
@@ -16661,6 +17642,7 @@
           "standard_columns",
           "report_classes",
           "join_methods",
+          "method_outcomes",
           "list_kinds",
           "release_date_sources",
           "errors",
@@ -16952,6 +17934,130 @@
           "identifiers"
         ],
         "title": "DatingRequest",
+        "type": "object"
+      },
+      "JoinRequest": {
+        "additionalProperties": false,
+        "description": "Two lists of identifiers to join through identifier history.",
+        "properties": {
+          "a": {
+            "description": "The first list, its identifiers in order: at most `batch_max` of `GET /api/v1/limits` (`413 too_many_identifiers` beyond), each checked as a batch's (`400 invalid_identifier`, `details` naming each such item's index).",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "A",
+            "type": "array"
+          },
+          "b": {
+            "description": "The second list, likewise.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "B",
+            "type": "array"
+          },
+          "counts_a": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first list's counts, one finite number per identifier (molecules summed over cells, for example), as many as `a` holds (else IDTrack's `400 invalid_argument`, `argument` `counts_a`); `null`: none. With counts, the summary counts each class by its counts too, and `top` lists the most counted features.",
+            "title": "Counts A"
+          },
+          "counts_b": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The second list's counts, likewise (`argument` `counts_b`).",
+            "title": "Counts B"
+          },
+          "from_release_a": {
+            "anyOf": [
+              {
+                "maximum": 999999999,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "infer",
+            "description": "Where the first list is read: `infer` (the default: the list dated from its own identifiers and read at that range, `POST .../dating`), a release, a range of releases written `<first>-<last>` (`74-75`), or `null` (each identifier read where the graph holds it, as a conversion without `from_release`). Whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`).",
+            "title": "From Release A"
+          },
+          "from_release_b": {
+            "anyOf": [
+              {
+                "maximum": 999999999,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "infer",
+            "description": "Where the second list is read, likewise. `infer` (the default: the list dated from its own identifiers and read at that range, `POST .../dating`), a release, a range of releases written `<first>-<last>` (`74-75`), or `null` (each identifier read where the graph holds it, as a conversion without `from_release`). Whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`).",
+            "title": "From Release B"
+          },
+          "to_release": {
+            "anyOf": [
+              {
+                "maximum": 999999999,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The target release of both lists; `null`: the graph's snapshot release. An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: `GET /api/v1/organisms/{organism}` lists them as `releases`).",
+            "title": "To Release"
+          },
+          "to_database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The database of the column `target`; `null`: `ensembl_gene`. It never changes which features are joined: two features are joined by their genes. The values a release takes: `GET /api/v1/organisms/{organism}/final-databases?to_release=`.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "To Database"
+          }
+        },
+        "required": [
+          "a",
+          "b"
+        ],
+        "title": "JoinRequest",
         "type": "object"
       }
     },
