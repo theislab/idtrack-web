@@ -15,7 +15,7 @@ rule stated in :py:data:`idtrack_web_api.showcase.RULE`. It writes, in ``<folder
   ``api/idtrack_web_api/showcase_data/<organism>.json``;
 - ``<organism>.answers.jsonl``: every query and its answer, as converted (a second run reads them instead of converting
   again, so a run stopped part way continues);
-- ``<organism>.ranked.tsv``: every answer with its form, its measure, its cautions, the kinds it holds and allows, and
+- ``<organism>.ranked.tsv``: every answer with its form, its measure, its notes, the kinds it holds and allows, and
   what the search made of it.
 """
 
@@ -216,7 +216,7 @@ class Answers:
         Returns:
             str: The key.
         """
-        return json.dumps([query.get(k) for k in ("identifier", "from_release", "to_release", "final_database")])
+        return json.dumps([query.get(k) for k in ("identifier", "from_release", "to_release", "to_database")])
 
     def get(self, query: dict[str, Any]) -> dict[str, Any]:
         """Return a query's answer: the one read, else converted now and kept.
@@ -269,7 +269,7 @@ def query_of(identifier: str, from_release: int | None, to_release: int | None, 
         "identifier": identifier,
         "from_release": from_release,
         "to_release": to_release,
-        "final_database": database,
+        "to_database": database,
     }
 
 
@@ -428,9 +428,9 @@ def write_ranked(path: Path, found: list[dict[str, Any]]) -> None:
         path: The file (tab-separated).
         found: The conversions.
     """
-    columns = ("identifier", "from_release", "to_release", "final_database")
+    columns = ("identifier", "from_release", "to_release", "to_database")
     lines = [
-        "\t".join([*columns, "form", "family", "total", "history", "status", "cautions", "holds", "allowed", "chosen"])
+        "\t".join([*columns, "form", "family", "total", "history", "status", "notes", "holds", "allowed", "chosen"])
     ]
     for item in sorted(found, key=lambda f: showcase.rank_key(f["result"], f["query"]["identifier"])):
         result = item["result"]
@@ -444,7 +444,7 @@ def write_ranked(path: Path, found: list[dict[str, Any]]) -> None:
                     str(measure["total"]),
                     str(measure["history"]),
                     result["status"] if result else f"refused: {(item['error'] or {}).get('code')}",
-                    ",".join(c["code"] for c in (result or {}).get("cautions") or []),
+                    ",".join(n["code"] for n in (result or {}).get("notes") or []),
                     ",".join(item.get("holds", [])),
                     ",".join(item.get("allowed", [])),
                     item.get("chosen", ""),

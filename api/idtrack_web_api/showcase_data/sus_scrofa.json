@@ -3,9 +3,9 @@
  "journeys": [
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "HIST2H3PS2",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -19,9 +19,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "OR56A1",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -35,9 +35,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "OR52E4",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 3,
@@ -51,9 +51,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "HIST1H2AA",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -67,9 +67,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "OR13G1",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -83,9 +83,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "OR2B2",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -99,9 +99,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "DEXI",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -115,9 +115,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "HIST2H2AC",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -131,9 +131,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "LINGO2",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -147,9 +147,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "OR1J1",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -163,9 +163,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000013686.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 3,
@@ -179,9 +179,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000014637.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 3,
@@ -195,9 +195,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000010777.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 4,
@@ -211,9 +211,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000001123.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 3,
@@ -227,9 +227,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000020660.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -243,9 +243,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000002157.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 3,
@@ -259,9 +259,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000000832.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -275,9 +275,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000002158.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -291,9 +291,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000014515.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -307,9 +307,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000025036.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -323,9 +323,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000026777.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -339,9 +339,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000005328.2",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -355,9 +355,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000022238.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -371,9 +371,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000000305.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 3,
@@ -387,9 +387,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000057747.1",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 4,
@@ -403,9 +403,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000056146.1",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -419,9 +419,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000062835.1",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -435,9 +435,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000053072.1",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -451,9 +451,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000046657.1",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -467,9 +467,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000045257.1",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -483,9 +483,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000057512.1",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -499,9 +499,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSSSCG00000034392.1",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 2,
@@ -518,9 +518,9 @@
   {
    "kind": "lineage",
    "explain": true,
-   "final_database": null,
    "from_release": 98,
    "identifier": "ENSSSCG00000043830",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -535,9 +535,9 @@
   {
    "kind": "split",
    "explain": true,
-   "final_database": null,
    "from_release": 107,
    "identifier": "ENSSSCG00000052488",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -552,9 +552,9 @@
   {
    "kind": "handoff",
    "explain": true,
-   "final_database": null,
    "from_release": 107,
    "identifier": "ENSSSCG00000054872",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 4,
@@ -569,9 +569,9 @@
   {
    "kind": "tie",
    "explain": true,
-   "final_database": null,
    "from_release": 107,
    "identifier": "ENSSSCG00000055130",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 4,
@@ -586,9 +586,9 @@
   {
    "kind": "bridge",
    "explain": true,
-   "final_database": null,
    "from_release": 107,
    "identifier": "ENSSSCG00000053508",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -603,9 +603,9 @@
   {
    "kind": "new_version",
    "explain": true,
-   "final_database": null,
    "from_release": 107,
    "identifier": "ENSSSCG00000055074",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 3,
@@ -620,9 +620,9 @@
   {
    "kind": "merge",
    "explain": true,
-   "final_database": null,
    "from_release": 107,
    "identifier": "ENSSSCG00000055875",
+   "to_database": null,
    "to_release": 56,
    "measure": {
     "id_changes": 4,
@@ -637,9 +637,9 @@
   {
    "kind": "final",
    "explain": true,
-   "final_database": "HGNC Symbol",
    "from_release": 56,
    "identifier": "OR3A2",
+   "to_database": "HGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 3,
@@ -654,9 +654,9 @@
   {
    "kind": "renamed",
    "explain": true,
-   "final_database": "HGNC Symbol",
    "from_release": 56,
    "identifier": "C1orf230",
+   "to_database": "HGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 2,
@@ -671,9 +671,9 @@
   {
    "kind": "replaced",
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 56,
    "identifier": "GP5",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -688,9 +688,9 @@
   {
    "kind": "retired",
    "explain": true,
-   "final_database": null,
    "from_release": 66,
    "identifier": "ENSSSCG00000001181",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 0,

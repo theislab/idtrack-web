@@ -67,7 +67,7 @@ def holds_kind(kind: str, result: dict[str, Any], assemblies: set[int]) -> bool:
             and result["query_id"] not in targets
         )
     if kind == "retired":
-        return result["status"] == "no_conversion" and "no_path_to_target" in result["reasons"]
+        return result["status"] == "unresolved" and any(n["code"] == "no_path_to_target" for n in result["notes"])
     if kind == "refused":
         return any(s["reason"] == "mitochondrial_genome" for s in (result.get("path") or {}).get("refused") or [])
     if kind == "split":
@@ -75,7 +75,7 @@ def holds_kind(kind: str, result: dict[str, Any], assemblies: set[int]) -> bool:
     if kind == "handoff":
         return any(is_handoff(s) for s in steps)
     if kind == "bridge":
-        return {"bridge_near", "bridge_far"} <= reasons
+        return {"shared_identifier_out", "shared_identifier_in"} <= reasons
     if kind == "other_release":  # another gene than the best answer's at other releases
         best = {c["gene"] for c in result["candidates"] if c["best"]}
         return any(r["reason"] == "other_release" and not set(r["genes"]) <= best for r in result["other_readings"])
@@ -222,7 +222,7 @@ def test_examples_are_the_answers(human: TestClient) -> None:
 def test_history_holds_together(human: TestClient) -> None:
     data = human.get(f"{P}/organisms/homo_sapiens/history").json()
     releases = {r["release"]: r for r in data["releases"]}
-    assert min(releases) == 48 and max(releases) == 115
+    assert min(releases) == 48 and max(releases) == 116
     # A gene id begins once: the ids created over the releases are at least the ids active at the first release.
     assert sum(r["created"] for r in data["releases"]) >= releases[48]["genes_active"]
     assert all(r["versions_active"] >= r["genes_active"] > 0 for r in data["releases"])

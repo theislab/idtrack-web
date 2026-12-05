@@ -14,7 +14,7 @@ found on; ``tests/test_real_showcase.py`` checks every case's kind on the real g
 The rules the search chooses by are here, beside the data they made: the kind of an answer (:py:func:`holds_kind`, the
 rules of ``web/src/lib/home/caseKinds.ts``), the measure of how convoluted it is (:py:func:`convolution`, the measure
 of ``web/src/lib/path/steps.ts``; the web's unit tests recompute it on the recorded human showcase and compare), and
-the cautions a case of a kind may carry (:py:func:`allows`).
+the warnings a case of a kind may carry (:py:func:`allows`).
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ KINDS = (
     "retired",
     "refused",
 )
-_QUERY_KEYS = ("identifier", "from_release", "to_release", "final_database")
+_QUERY_KEYS = ("identifier", "from_release", "to_release", "to_database")
 
 #: The rule of the search that makes ``showcase_data/<organism>.json`` (``scripts/make_showcase.py``), in words; the
 #: file states it beside the data it made.
@@ -70,22 +70,26 @@ RULE = (
     " that names the gene there) and answered in the first of them the graph answers in at its last release (and,"
     " where that is another, also in the database that names it), and the same name read without a release as an "
     "Ensembl gene. Every answer is scored by the measure (convolution). The cases: repeatedly the highest-scoring"
-    " answer that holds a kind no case has yet, of a family of ids no case has yet, whose cautions are those the "
+    " answer that holds a kind no case has yet, of a family of ids no case has yet, whose warnings are those the "
     "kind allows, taken as the kind it holds that the fewest allowed answers hold; in the file by the measure. "
     "The journeys: in each of the three forms of query, the highest-scoring answers with a best answer and its "
-    "path whose cautions every kind allows, one per family of ids, none of a case's family. Ties by the history "
+    "path whose warnings every kind allows, one per family of ids, none of a case's family. Ties by the history "
     "steps, then by the identifier."
 )
 
-#: Cautions (tone ``caution``) that any case may carry: what the case's card itself says (the path passes a bridge,
-#: IDTrack's inference marked as one: ``web/src/lib/path/steps.ts`` ``conceptClauses``) or a fact of the graph's
-#: assembly change rather than of the answer (Ensembl published no mapping of places across it). Every note (tone
-#: ``note``) is an exact fact that is no fault, and any case may carry it.
-CAUTIONS_ANY_KIND = frozenset({"bridge", "places_unknown"})
-#: The further cautions a kind allows: those that are what the kind shows (a bridge's own doubts; a string's other
-#: meanings, among them its reading as another gene's synonym).
-CAUTIONS_OF_KIND: dict[str, frozenset[str]] = {
-    "bridge": frozenset({"bridge_beside", "bridge_rival"}),
+#: IDTrack's notes of tone ``warning`` that any case may carry: what the case's card itself says (the path passes a
+#: link through a shared identifier, IDTrack's inference marked as one: ``web/src/lib/path/steps.ts``
+#: ``conceptClauses``) or a fact of the graph's assembly change rather than of the answer (Ensembl published no mapping
+#: of places across it). Every note of tone ``fact`` is an exact fact that is no fault, and any case may carry it.
+WARNINGS_ANY_KIND = frozenset({"shared_identifier", "places_unknown"})
+#: The further warnings a kind allows: those that say what the kind shows (a split's several genes; a tie; the gene
+#: record refused across the mitochondrial genome; a shared identifier's own doubt; a string's other meanings, among
+#: them its reading as another gene's synonym).
+WARNINGS_OF_KIND: dict[str, frozenset[str]] = {
+    "split": frozenset({"split"}),
+    "tie": frozenset({"tie"}),
+    "refused": frozenset({"mitochondrial_genome"}),
+    "bridge": frozenset({"shared_identifier_beside"}),
     "other_release": frozenset({"other_release", "other_reading", "match_synonym"}),
 }
 _HISTORY = frozenset({"history", "self_loop"})
@@ -174,7 +178,8 @@ def convolution(result: dict[str, Any] | None) -> dict[str, int]:
     Returns:
         dict[str, int]: ``id_changes`` (history steps between two stable ids), ``splits`` and ``merges`` (for each
         history step whose earlier id passed to other ids too, or whose later id received other ids too, the width of
-        that fan: :py:func:`fan`), ``bridges`` (steps ``bridge_near``), ``handoffs`` (history steps across an
+        that fan: :py:func:`fan`), ``bridges`` (links through a shared identifier: steps of reason
+        ``shared_identifier_out``), ``handoffs`` (history steps across an
         assembly change), ``history`` (history steps of any kind, which break ties) and ``total``, the sum of the
         first five.
     """
@@ -182,7 +187,7 @@ def convolution(result: dict[str, Any] | None) -> dict[str, int]:
     if result is None:
         return counts
     for step in best_steps(result):
-        if step["kind"] == "bridge_near":
+        if step["reason"] == "shared_identifier_out":
             counts["bridges"] += 1
         if step["kind"] not in _HISTORY:
             continue
@@ -240,7 +245,7 @@ def holds_kind(kind: str, result: dict[str, Any], assemblies: set[int]) -> bool:
     if kind == "handoff":
         return any(crosses_assembly(s) for s in steps)
     if kind == "bridge":
-        return {"bridge_near", "bridge_far"} <= reasons
+        return {"shared_identifier_out", "shared_identifier_in"} <= reasons
     if kind == "other_release":
         # Another meaning: at other releases the string answers a gene outside the best answer, not the same gene.
         best_genes = {c["gene"] for c in result["candidates"] if c["best"]}
@@ -251,7 +256,7 @@ def holds_kind(kind: str, result: dict[str, Any], assemblies: set[int]) -> bool:
     if kind == "tie":
         return bool(result["status"] == "tie" and result["tie"])
     if kind == "retired":
-        return result["status"] == "no_conversion" and "no_path_to_target" in result["reasons"]
+        return result["status"] == "unresolved" and any(n["code"] == "no_path_to_target" for n in result["notes"])
     if kind == "refused":
         return any(s["reason"] == "mitochondrial_genome" for s in (result.get("path") or {}).get("refused") or [])
     if kind == "lineage":
@@ -262,11 +267,11 @@ def holds_kind(kind: str, result: dict[str, Any], assemblies: set[int]) -> bool:
 
 
 def allows(kind: str | None, result: dict[str, Any]) -> bool:
-    """Return whether every caution of an answer is one a case of the kind may carry (``None``: a journey).
+    """Return whether every warning of an answer is one a case of the kind may carry (``None``: a journey).
 
-    A case shows its kind where its answer is what Ensembl's records support: its cautions are those any case may
-    carry (:py:data:`CAUTIONS_ANY_KIND`) and those that are what its kind shows (:py:data:`CAUTIONS_OF_KIND`); a
-    journey's, those any case may carry.
+    A case shows its kind where its answer is what Ensembl's records support: its notes of tone ``warning`` are those
+    any case may carry (:py:data:`WARNINGS_ANY_KIND`) and those that say what its kind shows
+    (:py:data:`WARNINGS_OF_KIND`); a journey's, those any case may carry.
 
     Args:
         kind: The kind (``None``: a journey).
@@ -275,8 +280,8 @@ def allows(kind: str | None, result: dict[str, Any]) -> bool:
     Returns:
         bool: Whether it may be a case of the kind (or a journey).
     """
-    allowed = CAUTIONS_ANY_KIND | CAUTIONS_OF_KIND.get(kind or "", frozenset())
-    return all(c["tone"] == "note" or c["code"] in allowed for c in result.get("cautions") or [])
+    allowed = WARNINGS_ANY_KIND | WARNINGS_OF_KIND.get(kind or "", frozenset())
+    return all(n["tone"] != "warning" or n["code"] in allowed for n in result.get("notes") or [])
 
 
 def answer(graph: LoadedGraph, item: dict[str, Any], settings: Settings) -> dict[str, Any]:
@@ -284,7 +289,7 @@ def answer(graph: LoadedGraph, item: dict[str, Any], settings: Settings) -> dict
 
     Args:
         graph: The graph.
-        item: The query (``identifier``, ``from_release``, ``to_release``, ``final_database``).
+        item: The query (``identifier``, ``from_release``, ``to_release``, ``to_database``).
         settings: The server's settings (its search budget).
 
     Returns:
@@ -294,10 +299,10 @@ def answer(graph: LoadedGraph, item: dict[str, Any], settings: Settings) -> dict
     arguments = ConversionArguments(
         from_release=query["from_release"],
         to_release=query["to_release"],
-        final_database=query["final_database"],
+        to_database=query["to_database"],
         from_database=None,
         explain=True,
-        allow_bridges=True,
+        inference=True,
     )
     try:
         result = service.convert_one(graph, str(query["identifier"]), arguments, settings, time.monotonic() + 3600.0)
@@ -340,16 +345,16 @@ def queries_of(body: dict[str, Any]) -> dict[str, Any]:
     Returns:
         dict[str, Any]: As :py:class:`idtrack_web_api.schemas.ShowcaseQueriesResponse` describes it: each journey's
         query, each case's query and kind (the cases given exactly where the showcase gives them), each with the codes
-        of its answer's cautions, so that an example of a code is one request away.
+        of its answer's notes, so that an example of a code is one request away.
     """
 
     def codes(item: dict[str, Any]) -> list[str]:
-        return [c["code"] for c in (item.get("result") or {}).get("cautions", [])]
+        return [n["code"] for n in (item.get("result") or {}).get("notes", [])]
 
     return {
         "organism": body["organism"],
         "content_digest": body["content_digest"],
         "checked_on": body["checked_on"],
-        "journeys": [{"query": item["query"], "cautions": codes(item)} for item in body["journeys"]],
-        "cases": [{"query": item["query"], "kind": item["kind"], "cautions": codes(item)} for item in body["cases"]],
+        "journeys": [{"query": item["query"], "notes": codes(item)} for item in body["journeys"]],
+        "cases": [{"query": item["query"], "kind": item["kind"], "notes": codes(item)} for item in body["cases"]],
     }

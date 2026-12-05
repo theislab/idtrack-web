@@ -3,9 +3,9 @@
  "journeys": [
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "HIST1H2AA",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -19,9 +19,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "LOC102117721",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -35,9 +35,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "LOC102140303",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -51,9 +51,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "CRYGD",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -67,9 +67,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "LOC102126079",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -83,9 +83,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "LOC102127026",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -99,9 +99,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "LOC102144258",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -115,9 +115,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "TRAV8-6",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -131,9 +131,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "LOC102119223",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -147,9 +147,9 @@
   },
   {
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "LOC102121406",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -163,9 +163,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000005876.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -179,9 +179,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000008168.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -195,9 +195,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000011573.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -211,9 +211,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000014926.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -227,9 +227,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000004090.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -243,9 +243,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000004364.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -259,9 +259,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000004459.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -275,9 +275,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000004852.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -291,9 +291,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000005845.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -307,9 +307,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000006378.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -323,9 +323,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000011423.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -339,9 +339,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000004093.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -355,9 +355,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000004869.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -371,9 +371,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000005369.1",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -387,9 +387,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000047928.1",
+   "to_database": null,
    "to_release": 91,
    "measure": {
     "id_changes": 1,
@@ -403,9 +403,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000048859.1",
+   "to_database": null,
    "to_release": 91,
    "measure": {
     "id_changes": 1,
@@ -419,9 +419,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000051728.1",
+   "to_database": null,
    "to_release": 91,
    "measure": {
     "id_changes": 1,
@@ -435,9 +435,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000052173.1",
+   "to_database": null,
    "to_release": 91,
    "measure": {
     "id_changes": 1,
@@ -451,9 +451,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000047582.1",
+   "to_database": null,
    "to_release": 91,
    "measure": {
     "id_changes": 1,
@@ -467,9 +467,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000048166.1",
+   "to_database": null,
    "to_release": 91,
    "measure": {
     "id_changes": 1,
@@ -483,9 +483,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000048217.1",
+   "to_database": null,
    "to_release": 91,
    "measure": {
     "id_changes": 1,
@@ -499,9 +499,9 @@
   },
   {
    "explain": true,
-   "final_database": null,
    "from_release": null,
    "identifier": "ENSMFAG00000048658.1",
+   "to_database": null,
    "to_release": 91,
    "measure": {
     "id_changes": 1,
@@ -518,9 +518,9 @@
   {
    "kind": "tie",
    "explain": true,
-   "final_database": null,
    "from_release": 102,
    "identifier": "ENSMFAG00000006113",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -535,9 +535,9 @@
   {
    "kind": "split",
    "explain": true,
-   "final_database": null,
    "from_release": 102,
    "identifier": "ENSMFAG00000004233",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -552,9 +552,9 @@
   {
    "kind": "lineage",
    "explain": true,
-   "final_database": null,
    "from_release": 102,
    "identifier": "ENSMFAG00000004944",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -569,9 +569,9 @@
   {
    "kind": "handoff",
    "explain": true,
-   "final_database": null,
    "from_release": 102,
    "identifier": "ENSMFAG00000008682",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -586,9 +586,9 @@
   {
    "kind": "renamed",
    "explain": true,
-   "final_database": "NCBI gene (formerly Entrezgene)",
    "from_release": 91,
    "identifier": "LOC102120366",
+   "to_database": "NCBI gene (formerly Entrezgene)",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -603,9 +603,9 @@
   {
    "kind": "final",
    "explain": true,
-   "final_database": "NCBI gene (formerly Entrezgene)",
    "from_release": 91,
    "identifier": "LOC102117606",
+   "to_database": "NCBI gene (formerly Entrezgene)",
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -620,9 +620,9 @@
   {
    "kind": "merge",
    "explain": true,
-   "final_database": null,
    "from_release": 102,
    "identifier": "ENSMFAG00000004110",
+   "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
@@ -637,9 +637,9 @@
   {
    "kind": "new_version",
    "explain": true,
-   "final_database": "VGNC Symbol",
    "from_release": 91,
    "identifier": "LOC102140123",
+   "to_database": "VGNC Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 0,
