@@ -1561,9 +1561,8 @@ class LineagesResponse(BaseModel):
 
 #: The text of a release argument, the same in the query and in a body.
 RELEASE_TEXT = (
-    "An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the "
-    "graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: "
-    "`GET /api/v1/organisms/{organism}` lists them as `releases`)."
+    "A whole number from 0 to 999999999 (anything else is `400 invalid_request`); a release the graph does not cover "
+    "is `400 unknown_release`, its releases in `allowed` (`releases` of `GET /api/v1/organisms/{organism}`)."
 )
 RELEASE_MAX = 999_999_999
 
@@ -1571,23 +1570,18 @@ RELEASE_MAX = 999_999_999
 #: IDTrack's two readings of an identifier (its documentation, "Reading an identifier"), stated wherever
 #: ``from_release`` is taken.
 FROM_RELEASE_RULE = (
-    "Without it, the default reading (IDTrack's): what the identifier denotes, read where it holds at the target "
-    "release, else at the latest release at which it does, every other meaning of it listed in `other_readings` with "
-    "its releases; the result says where it was read (`read_at`). A release, a range of releases or `infer` asks the "
-    "other question, what became of what that release called so: the identifier is read as that release wrote it "
-    "(`infer`: at the range IDTrack's dating of the list gives, `POST .../dating`; for a batch, the whole batch's). "
-    "Where the graph does not hold it at the release given, it is read by the rule without a release, and the result "
-    "says so (`read_at_fallback`, the note `read_at_another_release`); a range reads it at each release of the range "
-    "at which the graph holds it: one answer where they agree, else the tie of the answers (the note "
-    "`answers_differ_in_range`)."
+    "Without it, IDTrack's default reading: where the identifier holds at the target release, else at the latest "
+    "release where it does (`read_at`; its other meanings in `other_readings`). A release, a range or `infer` reads it "
+    "as that release wrote it (`infer`: at the range of `POST .../dating`). Not held there, it is read by default "
+    "(`read_at_fallback`); a range reads it at each of its releases that holds it: one answer where they agree, else "
+    "their tie (note `answers_differ_in_range`)."
 )
 
 #: The text of ``from_release``, the same in the query and in a body.
 FROM_RELEASE_TEXT = (
-    "A release (a whole number from 0 to 999999999), a range of releases written `<first>-<last>` (`74-75`, as "
-    "IDTrack's `ReleaseRange.parse` reads it: anything else is IDTrack's `400 invalid_argument`), or `infer`. "
-    "Whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in "
-    "`allowed`: a range is taken where the graph covers one of its releases)."
+    "A release (0 to 999999999), a range `<first>-<last>` (`74-75`; anything else is `400 invalid_argument`) or "
+    "`infer`; a release the graph does not cover is `400 unknown_release` (its releases in `allowed`; a range needs "
+    "one of its releases covered)."
 )
 
 _MONTHS = (
@@ -1633,10 +1627,9 @@ WRITTEN_TEXT = (
 
 #: What ``inference`` asks (IDTrack's text of the argument), the same in the query and in a body.
 INFERENCE_TEXT = (
-    "Read IDTrack's inferences beside Ensembl's record: the identical place (which can decide), the records of other "
-    "databases, the nearest place and the genes that only overlap (rows that decide nothing), and, where every kind of "
-    "statement is silent, a link through an identifier two genes carried. `false` reads Ensembl's record of the genes "
-    "and of their transcripts alone."
+    "Read IDTrack's inferences beside Ensembl's record: the identical place, other databases' records, the nearest "
+    "place, overlapping genes and, where every statement is silent, a link through an identifier two genes carried. "
+    "`false`: Ensembl's record of genes and transcripts alone."
 )
 
 #: The most characters of a database name the API passes on (the longest of Ensembl's is under 50).
@@ -1660,7 +1653,8 @@ class BatchRequest(BaseModel):
     from_release: Annotated[int, Field(ge=0, le=RELEASE_MAX)] | str | None = Field(
         None,
         description=(
-            f"Where the identifiers are read; `null`: the default reading. {FROM_RELEASE_RULE} {FROM_RELEASE_TEXT}"
+            "Where the identifiers are read (`null`: without it; `infer`: at the dating of the whole batch). "
+            f"{FROM_RELEASE_RULE} {FROM_RELEASE_TEXT}"
         ),
     )
     to_release: int | None = Field(

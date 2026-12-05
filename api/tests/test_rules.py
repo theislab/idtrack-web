@@ -548,7 +548,7 @@ def test_texts_for_programs_are_compressed_and_revalidated(client: TestClient) -
     text = client.get("/llms-full.txt").text
     assert "to_database=HGNC%20Symbol" in text and "to_database=HGNC Symbol" not in text
     assert 'BASE = "http://testserver/api/v1"' in text
-    assert "else at the latest release at which it does" in text  # the default reading
+    assert "else at the latest release where it does" in text  # the default reading
     short = client.get("/llms.txt").text
     # The examples are drawn from what this server holds: the pig graph's first showcase journey.
     journey = client.get(f"{P}/organisms/pig/showcase/queries").json()["journeys"][0]["query"]

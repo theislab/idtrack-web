@@ -1290,9 +1290,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             state["gzipped"] = found[1]
         return memory(found[0], graph)
 
-    from_release_query = _from_release_query(
-        f"Where the identifier is read; omitted: the default reading. {schemas.FROM_RELEASE_RULE}"
-    )
+    from_release_query = _from_release_query(f"Where the identifier is read. {schemas.FROM_RELEASE_RULE}")
     to_release_query = _release_query("The target release; omitted: the snapshot release.")
 
     def database_query(text: str, examples: list[str] | None = None) -> Any:
@@ -1314,12 +1312,10 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
     )
     from_database_query = database_query(
         "The database the identifier is meant in; omitted: any. The values: `external_databases` of "
-        "`GET /api/v1/organisms/{organism}` (a database's synonyms are read under its name). An identifier that "
-        "is not an id "
-        "of the database named is read as absent from it (`unresolved` with the note `no_gene_at_start`, or "
-        "`not_found`), "
-        "not as retired; some databases come in two forms, accessions and their labels (`RefSeq_peptide` and "
-        "`RefSeq peptide`: `kind` of `GET /api/v1/organisms/{organism}/databases`)."
+        "`GET /api/v1/organisms/{organism}` (a database's synonyms read under its name). An identifier that is no id "
+        "of it is read as absent (`unresolved`, note `no_gene_at_start`, or `not_found`), not as retired; some "
+        "databases come in two forms, accessions and labels (`RefSeq_peptide`, `RefSeq peptide`: `kind` of "
+        "`GET /api/v1/organisms/{organism}/databases`)."
     )
     identifier_query = Annotated[
         str,
@@ -1350,14 +1346,11 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         summary="Convert one identifier: every candidate, the best marked, what decided it, optionally its path",
         operation_id="convert",
         description=(
-            "Convert one identifier (IDTrack's `API.convert`): how the string was read and where, every candidate the "
-            "search reached, the best marked, what the answer rests on (`route`), what became of the identifier "
-            "(`change`), the kind of statement that decided it (`decided_by`) with the rows of evidence and the "
-            "origins that agree, the notes a reader should weigh, and with `explain=true` the path of every candidate "
-            "as a graph of nodes and steps. An identifier not in the graph is not an error: it is a result with status "
-            "`not_found`. Only `converted` and `tie` answer in the requested database: for `no_target`, "
-            "`final_database` is `ensembl_gene` and the best candidates are the genes reached, standing in for the "
-            "missing id."
+            "Convert one identifier (IDTrack's `API.convert`): where the string was read, every candidate reached with "
+            "the best marked, what decided it (`decided_by`) with its rows of evidence, the notes to weigh, and with "
+            "`explain=true` the path of every candidate. An identifier not in the graph is a result with status "
+            "`not_found`, not an error. Only `converted` and `tie` answer in the database asked: for `no_target` the "
+            "best candidates are the genes reached (`final_database` is `ensembl_gene`)."
         ),
         dependencies=[
             Depends(

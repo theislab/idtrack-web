@@ -310,7 +310,7 @@ export type paths = {
     };
     /**
      * Convert one identifier: every candidate, the best marked, what decided it, optionally its path
-     * @description Convert one identifier (IDTrack's `API.convert`): how the string was read and where, every candidate the search reached, the best marked, what the answer rests on (`route`), what became of the identifier (`change`), the kind of statement that decided it (`decided_by`) with the rows of evidence and the origins that agree, the notes a reader should weigh, and with `explain=true` the path of every candidate as a graph of nodes and steps. An identifier not in the graph is not an error: it is a result with status `not_found`. Only `converted` and `tie` answer in the requested database: for `no_target`, `final_database` is `ensembl_gene` and the best candidates are the genes reached, standing in for the missing id.
+     * @description Convert one identifier (IDTrack's `API.convert`): where the string was read, every candidate reached with the best marked, what decided it (`decided_by`) with its rows of evidence, the notes to weigh, and with `explain=true` the path of every candidate. An identifier not in the graph is a result with status `not_found`, not an error. Only `converted` and `tie` answer in the database asked: for `no_target` the best candidates are the genes reached (`final_database` is `ensembl_gene`).
      */
     get: operations["convert"];
     put?: never;
@@ -3711,12 +3711,12 @@ export type components = {
       identifiers: string[];
       /**
        * From Release
-       * @description Where the identifiers are read; `null`: the default reading. Without it, the default reading (IDTrack's): what the identifier denotes, read where it holds at the target release, else at the latest release at which it does, every other meaning of it listed in `other_readings` with its releases; the result says where it was read (`read_at`). A release, a range of releases or `infer` asks the other question, what became of what that release called so: the identifier is read as that release wrote it (`infer`: at the range IDTrack's dating of the list gives, `POST .../dating`; for a batch, the whole batch's). Where the graph does not hold it at the release given, it is read by the rule without a release, and the result says so (`read_at_fallback`, the note `read_at_another_release`); a range reads it at each release of the range at which the graph holds it: one answer where they agree, else the tie of the answers (the note `answers_differ_in_range`). A release (a whole number from 0 to 999999999), a range of releases written `<first>-<last>` (`74-75`, as IDTrack's `ReleaseRange.parse` reads it: anything else is IDTrack's `400 invalid_argument`), or `infer`. Whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: a range is taken where the graph covers one of its releases).
+       * @description Where the identifiers are read (`null`: without it; `infer`: at the dating of the whole batch). Without it, IDTrack's default reading: where the identifier holds at the target release, else at the latest release where it does (`read_at`; its other meanings in `other_readings`). A release, a range or `infer` reads it as that release wrote it (`infer`: at the range of `POST .../dating`). Not held there, it is read by default (`read_at_fallback`); a range reads it at each of its releases that holds it: one answer where they agree, else their tie (note `answers_differ_in_range`). A release (0 to 999999999), a range `<first>-<last>` (`74-75`; anything else is `400 invalid_argument`) or `infer`; a release the graph does not cover is `400 unknown_release` (its releases in `allowed`; a range needs one of its releases covered).
        */
       from_release?: number | string | null;
       /**
        * To Release
-       * @description The target release; `null`: the graph's snapshot release. An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: `GET /api/v1/organisms/{organism}` lists them as `releases`).
+       * @description The target release; `null`: the graph's snapshot release. A whole number from 0 to 999999999 (anything else is `400 invalid_request`); a release the graph does not cover is `400 unknown_release`, its releases in `allowed` (`releases` of `GET /api/v1/organisms/{organism}`).
        */
       to_release?: number | null;
       /**
@@ -3737,7 +3737,7 @@ export type components = {
       explain: boolean;
       /**
        * Inference
-       * @description Read IDTrack's inferences beside Ensembl's record: the identical place (which can decide), the records of other databases, the nearest place and the genes that only overlap (rows that decide nothing), and, where every kind of statement is silent, a link through an identifier two genes carried. `false` reads Ensembl's record of the genes and of their transcripts alone.
+       * @description Read IDTrack's inferences beside Ensembl's record: the identical place, other databases' records, the nearest place, overlapping genes and, where every statement is silent, a link through an identifier two genes carried. `false`: Ensembl's record of genes and transcripts alone.
        * @default true
        */
       inference: boolean;
@@ -6493,7 +6493,7 @@ export interface operations {
     parameters: {
       query?: {
         /**
-         * @description The target release; omitted: the snapshot release. An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: `GET /api/v1/organisms/{organism}` lists them as `releases`).
+         * @description The target release; omitted: the snapshot release. A whole number from 0 to 999999999 (anything else is `400 invalid_request`); a release the graph does not cover is `400 unknown_release`, its releases in `allowed` (`releases` of `GET /api/v1/organisms/{organism}`).
          * @example 100
          */
         to_release?: number | null;
@@ -10428,22 +10428,22 @@ export interface operations {
          */
         identifier: string;
         /**
-         * @description Where the identifier is read; omitted: the default reading. Without it, the default reading (IDTrack's): what the identifier denotes, read where it holds at the target release, else at the latest release at which it does, every other meaning of it listed in `other_readings` with its releases; the result says where it was read (`read_at`). A release, a range of releases or `infer` asks the other question, what became of what that release called so: the identifier is read as that release wrote it (`infer`: at the range IDTrack's dating of the list gives, `POST .../dating`; for a batch, the whole batch's). Where the graph does not hold it at the release given, it is read by the rule without a release, and the result says so (`read_at_fallback`, the note `read_at_another_release`); a range reads it at each release of the range at which the graph holds it: one answer where they agree, else the tie of the answers (the note `answers_differ_in_range`). A release (a whole number from 0 to 999999999), a range of releases written `<first>-<last>` (`74-75`, as IDTrack's `ReleaseRange.parse` reads it: anything else is IDTrack's `400 invalid_argument`), or `infer`. Whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: a range is taken where the graph covers one of its releases).
+         * @description Where the identifier is read. Without it, IDTrack's default reading: where the identifier holds at the target release, else at the latest release where it does (`read_at`; its other meanings in `other_readings`). A release, a range or `infer` reads it as that release wrote it (`infer`: at the range of `POST .../dating`). Not held there, it is read by default (`read_at_fallback`); a range reads it at each of its releases that holds it: one answer where they agree, else their tie (note `answers_differ_in_range`). A release (0 to 999999999), a range `<first>-<last>` (`74-75`; anything else is `400 invalid_argument`) or `infer`; a release the graph does not cover is `400 unknown_release` (its releases in `allowed`; a range needs one of its releases covered).
          * @example 80
          */
         from_release?: number | string | null;
-        /** @description The target release; omitted: the snapshot release. An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: `GET /api/v1/organisms/{organism}` lists them as `releases`). */
+        /** @description The target release; omitted: the snapshot release. A whole number from 0 to 999999999 (anything else is `400 invalid_request`); a release the graph does not cover is `400 unknown_release`, its releases in `allowed` (`releases` of `GET /api/v1/organisms/{organism}`). */
         to_release?: number | null;
         /**
          * @description The database of the targets; omitted: `ensembl_gene`. The values a release takes: `GET /api/v1/organisms/{organism}/final-databases?to_release=`; what each holds: `kind` of `GET /api/v1/organisms/{organism}/databases` (NCBI's gene numbers are `EntrezGene`, its symbols `NCBI gene (formerly Entrezgene)`).
          * @example HGNC Symbol
          */
         to_database?: string | null;
-        /** @description The database the identifier is meant in; omitted: any. The values: `external_databases` of `GET /api/v1/organisms/{organism}` (a database's synonyms are read under its name). An identifier that is not an id of the database named is read as absent from it (`unresolved` with the note `no_gene_at_start`, or `not_found`), not as retired; some databases come in two forms, accessions and their labels (`RefSeq_peptide` and `RefSeq peptide`: `kind` of `GET /api/v1/organisms/{organism}/databases`). */
+        /** @description The database the identifier is meant in; omitted: any. The values: `external_databases` of `GET /api/v1/organisms/{organism}` (a database's synonyms read under its name). An identifier that is no id of it is read as absent (`unresolved`, note `no_gene_at_start`, or `not_found`), not as retired; some databases come in two forms, accessions and labels (`RefSeq_peptide`, `RefSeq peptide`: `kind` of `GET /api/v1/organisms/{organism}/databases`). */
         from_database?: string | null;
         /** @description Add the path of every candidate (`path`); it makes answers much larger. Written true or false. */
         explain?: boolean;
-        /** @description Read IDTrack's inferences beside Ensembl's record: the identical place (which can decide), the records of other databases, the nearest place and the genes that only overlap (rows that decide nothing), and, where every kind of statement is silent, a link through an identifier two genes carried. `false` reads Ensembl's record of the genes and of their transcripts alone. Written true or false. */
+        /** @description Read IDTrack's inferences beside Ensembl's record: the identical place, other databases' records, the nearest place, overlapping genes and, where every statement is silent, a link through an identifier two genes carried. `false`: Ensembl's record of genes and transcripts alone. Written true or false. */
         inference?: boolean;
       };
       header?: never;
@@ -10701,16 +10701,16 @@ export interface operations {
          * @example TP53
          */
         identifier: string;
-        /** @description Where the identifier is read; omitted: the default reading. Without it, the default reading (IDTrack's): what the identifier denotes, read where it holds at the target release, else at the latest release at which it does, every other meaning of it listed in `other_readings` with its releases; the result says where it was read (`read_at`). A release, a range of releases or `infer` asks the other question, what became of what that release called so: the identifier is read as that release wrote it (`infer`: at the range IDTrack's dating of the list gives, `POST .../dating`; for a batch, the whole batch's). Where the graph does not hold it at the release given, it is read by the rule without a release, and the result says so (`read_at_fallback`, the note `read_at_another_release`); a range reads it at each release of the range at which the graph holds it: one answer where they agree, else the tie of the answers (the note `answers_differ_in_range`). A release (a whole number from 0 to 999999999), a range of releases written `<first>-<last>` (`74-75`, as IDTrack's `ReleaseRange.parse` reads it: anything else is IDTrack's `400 invalid_argument`), or `infer`. Whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: a range is taken where the graph covers one of its releases). */
+        /** @description Where the identifier is read. Without it, IDTrack's default reading: where the identifier holds at the target release, else at the latest release where it does (`read_at`; its other meanings in `other_readings`). A release, a range or `infer` reads it as that release wrote it (`infer`: at the range of `POST .../dating`). Not held there, it is read by default (`read_at_fallback`); a range reads it at each of its releases that holds it: one answer where they agree, else their tie (note `answers_differ_in_range`). A release (0 to 999999999), a range `<first>-<last>` (`74-75`; anything else is `400 invalid_argument`) or `infer`; a release the graph does not cover is `400 unknown_release` (its releases in `allowed`; a range needs one of its releases covered). */
         from_release?: number | string | null;
         /**
-         * @description The target release; omitted: the snapshot release. An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: `GET /api/v1/organisms/{organism}` lists them as `releases`).
+         * @description The target release; omitted: the snapshot release. A whole number from 0 to 999999999 (anything else is `400 invalid_request`); a release the graph does not cover is `400 unknown_release`, its releases in `allowed` (`releases` of `GET /api/v1/organisms/{organism}`).
          * @example 116
          */
         to_release?: number | null;
-        /** @description The database the identifier is meant in; omitted: any. The values: `external_databases` of `GET /api/v1/organisms/{organism}` (a database's synonyms are read under its name). An identifier that is not an id of the database named is read as absent from it (`unresolved` with the note `no_gene_at_start`, or `not_found`), not as retired; some databases come in two forms, accessions and their labels (`RefSeq_peptide` and `RefSeq peptide`: `kind` of `GET /api/v1/organisms/{organism}/databases`). */
+        /** @description The database the identifier is meant in; omitted: any. The values: `external_databases` of `GET /api/v1/organisms/{organism}` (a database's synonyms read under its name). An identifier that is no id of it is read as absent (`unresolved`, note `no_gene_at_start`, or `not_found`), not as retired; some databases come in two forms, accessions and labels (`RefSeq_peptide`, `RefSeq peptide`: `kind` of `GET /api/v1/organisms/{organism}/databases`). */
         from_database?: string | null;
-        /** @description Read IDTrack's inferences beside Ensembl's record: the identical place (which can decide), the records of other databases, the nearest place and the genes that only overlap (rows that decide nothing), and, where every kind of statement is silent, a link through an identifier two genes carried. `false` reads Ensembl's record of the genes and of their transcripts alone. Written true or false. */
+        /** @description Read IDTrack's inferences beside Ensembl's record: the identical place, other databases' records, the nearest place, overlapping genes and, where every statement is silent, a link through an identifier two genes carried. `false`: Ensembl's record of genes and transcripts alone. Written true or false. */
         inference?: boolean;
       };
       header?: never;
@@ -12664,7 +12664,9 @@ export interface operations {
           /**
            * @example {
            *       "organism": "homo_sapiens",
-           *       "arguments": {},
+           *       "arguments": {
+           *         "written": null
+           *       },
            *       "dating": {
            *         "range": {
            *           "first": 48,
@@ -13066,7 +13068,7 @@ export interface operations {
         name: string;
         /** @description Match without letter case. Written true or false. */
         fold_case?: boolean;
-        /** @description Only the matches that hold at this release (whose `releases` hold it); omitted: every match. An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: `GET /api/v1/organisms/{organism}` lists them as `releases`). */
+        /** @description Only the matches that hold at this release (whose `releases` hold it); omitted: every match. A whole number from 0 to 999999999 (anything else is `400 invalid_request`); a release the graph does not cover is `400 unknown_release`, its releases in `allowed` (`releases` of `GET /api/v1/organisms/{organism}`). */
         release?: number | null;
       };
       header?: never;
@@ -13900,7 +13902,7 @@ export interface operations {
          */
         gene: string;
         /**
-         * @description Only names that hold at this release; omitted: every release, each match listing its `releases`. An Ensembl release, a whole number from 0 to 999999999 (anything else is `400 invalid_request`); whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in `allowed`: `GET /api/v1/organisms/{organism}` lists them as `releases`).
+         * @description Only names that hold at this release; omitted: every release, each match listing its `releases`. A whole number from 0 to 999999999 (anything else is `400 invalid_request`); a release the graph does not cover is `400 unknown_release`, its releases in `allowed` (`releases` of `GET /api/v1/organisms/{organism}`).
          * @example 116
          */
         release?: number | null;
