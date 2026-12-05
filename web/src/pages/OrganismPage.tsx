@@ -28,6 +28,7 @@ import { fansWords, fieldCounts, flatFrame, LINES_DRAWN, ticksDrawn } from "../c
 import { fieldKey } from "../components/explore/fieldKey";
 import { failureWords as endpointFailure } from "../lib/hero/failure";
 import { FactsStrip } from "../components/explore/FactsStrip";
+import { catalogueLine } from "../lib/explore/catalogue";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { momentWords } from "../lib/releaseDates";
 import { Plate } from "../components/figure/Plate";
@@ -504,6 +505,27 @@ export function OrganismsIndex() {
   );
 }
 
+/** One quiet line where IDTrack publishes graphs of organisms this server does not serve: how many of how many, and
+ *  the catalogue's page. */
+function CatalogueNote({ organisms }: { organisms: GraphDescription[] }) {
+  const { version } = useOrganisms();
+  const line = catalogueLine(
+    version,
+    organisms.map((o) => o.organism),
+  );
+  if (!line) return null;
+  return (
+    <p className="graphs-catalogue">
+      This server serves {line.served} of the {line.published} organisms whose graphs IDTrack publishes; the package
+      fetches each of them by name (
+      <a href={docsPage("graphs.html#the-catalogue")} target="_blank" rel="noreferrer">
+        the catalogue
+      </a>
+      ).
+    </p>
+  );
+}
+
 /** Every graph of the server side by side: one sentence of their sums (every sum one gesture away), their releases and
  *  assemblies on one axis, Ensembl's id history of each, and their builds' counts, each figure a plate. */
 function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
@@ -517,6 +539,7 @@ function TheGraphs({ organisms }: { organisms: GraphDescription[] }) {
     <>
       <section className="explore-graphs" aria-label="The graphs this server holds">
         <FactsStrip organisms={organisms} />
+        <CatalogueNote organisms={organisms} />
       </section>
 
       <section className="explore-panel" aria-label="The graphs, one field each on one axis of releases">

@@ -1901,3 +1901,11 @@
   margin: 0;
   color: var(--ink-2);
 }
+
+/* What IDTrack publishes beside what this server serves: one quiet line under the graphs' sums. */
+.graphs-catalogue {
+  margin: var(--space-3) 0 0;
+  max-width: var(--measure);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
