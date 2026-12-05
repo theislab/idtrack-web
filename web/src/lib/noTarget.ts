@@ -1,7 +1,7 @@
-// What a `no_target` result says, and no more: idtrack ranks the genes reached as Ensembl genes and takes the target
-// from the genes of the best answer; where none of them has an id in the database asked for, the result is the genes.
-// So the absence is the best answer's only: the other genes reached were not looked up in the database, and may have
-// an id there (idtrack's known limitation on a gene whose history splits, in its documentation's own words).
+// What a `no_target` result says, and no more: IDTrack decides among the genes reached as Ensembl genes and takes the
+// target from the genes of the best answer; where none of them has an id in the database asked for, the result is the
+// genes. So the absence is the best answer's only: the other genes reached were not looked up in the database, and may
+// have an id there (IDTrack's known limitation on a gene whose history splits, in its documentation's own words).
 import type { ConversionResult } from "../api/types";
 import { limitationAt, type Limitation } from "./evidence";
 
@@ -10,12 +10,12 @@ export interface NoTarget {
   best: string[];
   /** The other genes reached, ranked below: their ids in the database were not looked up. */
   others: string[];
-  /** idtrack's limitation on a split gene converted to an external database, where the path holds a split (else
-   *  null): its title and its section of the documentation. */
+  /** IDTrack's limitation on a split gene converted to an external database, where IDTrack states the change as a
+   *  split (`change`; else null): its title and its section of the documentation. */
   limitation: Limitation | null;
 }
 
-/** The anchor of idtrack's limitation on a split gene converted to an external database (`scripts/limitations.ts`). */
+/** The anchor of IDTrack's limitation on a split gene converted to an external database (`scripts/limitations.ts`). */
 const SPLIT_LIMITATION = "a-split-gene-converted-to-an-external-database";
 
 export function noTargetOf(result: ConversionResult): NoTarget | null {
@@ -24,10 +24,11 @@ export function noTargetOf(result: ConversionResult): NoTarget | null {
   const others = [...new Set(result.candidates.filter((c) => !c.best).map((c) => c.gene))].filter(
     (gene) => !best.includes(gene),
   );
-  const split = (result.path?.steps ?? []).some(
-    (step) => step.kind === "history" && ["split", "split_and_merge"].includes(step.reason),
-  );
-  return { best, others, limitation: others.length && split ? limitationAt(SPLIT_LIMITATION) : null };
+  return {
+    best,
+    others,
+    limitation: others.length && result.change === "split" ? limitationAt(SPLIT_LIMITATION) : null,
+  };
 }
 
 /** The genes of the best answer in words: "the best-ranked gene" or "the genes of the best answer". */

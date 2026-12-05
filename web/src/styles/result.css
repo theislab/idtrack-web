@@ -647,10 +647,6 @@ a.anatomy__link:hover .anatomy__go {
   color: var(--ink-2);
 }
 
-.steps__unscored {
-  color: var(--ink-1);
-}
-
 /* Ensembl's score on the figures' one encoding, turned along the line: 1.0 at the left, the floor at the right. */
 .steps__mark {
   display: inline-block;
@@ -871,7 +867,7 @@ a.anatomy__link:hover .anatomy__go {
   overflow-wrap: anywhere;
 }
 
-.compare__criterion {
+.compare__kind {
   font-weight: var(--weight-medium);
   white-space: nowrap;
 }
@@ -1134,7 +1130,7 @@ a.anatomy__link:hover .anatomy__go {
     color: var(--ink-3);
   }
 
-  .compare__criterion {
+  .compare__kind {
     white-space: normal;
   }
 

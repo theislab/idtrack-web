@@ -1,10 +1,11 @@
-// The life of an identifier that converts to nothing (`no_conversion`): what it was at the release it is read at, and
+// The life of an identifier that converts to nothing (`unresolved`): what it was at the release it is read at, and
 // over which releases each gene it named there exists, drawn on the release axis over the assembly bands, with the
 // names the external databases gave each gene there. Read from the api alone: the same identifier converted at the
 // release it is read at, with its path (each gene's `active` releases and places), and the names of each gene at that
 // release (`/names-of`), at most three genes. The end of a gene's life in the direction asked (its last release for a
 // walk forward, its first for a walk back in time) is read from the releases at which it exists, as everywhere in the
-// figures, with where the gene lies; the result's own reason says why nothing is reached at the target release.
+// figures, with where the gene lies; IDTrack's note that explains the status says why nothing is reached at the target
+// release.
 import type { ConversionResult, GraphDescription, PathNode } from "../api/types";
 import { api } from "../api/client";
 import { assemblyNames, assemblyText } from "../lib/pathReading";

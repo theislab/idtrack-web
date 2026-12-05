@@ -1700,8 +1700,6 @@ function AnatomyStrip({
             <span className="anatomy__line">
               decided by <strong>{titleOf(vocabulary, "decidedBy", decided.decidedBy)}</strong>
             </span>
-          ) : decided.candidates === 1 && !decided.decidedBy ? (
-            <span className="anatomy__line">nothing to decide</span>
           ) : null}
           {decided.agreement ? (
             <span className="anatomy__line">{capitalized(titleOf(vocabulary, "agreements", decided.agreement))}</span>

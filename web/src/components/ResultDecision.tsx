@@ -180,7 +180,7 @@ export function StatementTable({ result, context = null }: { result: ConversionR
         <tbody>
           {rows.map((row) => (
             <tr key={row.kind} className={`compare__row compare__row--${row.standing}`}>
-              <th scope="row" className="compare__criterion">
+              <th scope="row" className="compare__kind">
                 <Code table="statements" code={row.kind} />
               </th>
               <td data-label="Genes it names">

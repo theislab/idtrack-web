@@ -9,14 +9,11 @@ export function statusTone(status: string): "ok" | "warn" | "danger" | "none" {
   return "none";
 }
 
-/** idtrack's or the api's text for a reader of the answer: the references it makes to fields of the result by their
- *  code (`(\`known_versions\`)`, "; \`reasons\` says why", "(see \`error\`)") are left out, since the page shows those
- *  fields' values in words beside it; the rest of the text is kept as written. */
+/** IDTrack's or the api's text for a reader of the answer: the references it makes to fields of the result by their
+ *  code (`(\`read_at_given\`)`, "(see \`error\`)") are left out, since the page shows those fields' values in words
+ *  beside it; the rest of the text is kept as written. */
 export function readerText(text: string): string {
-  return text
-    .replace(/\s*\((?:see )?`[^`]+`\)/g, "")
-    .replace(/[;,]\s*`[^`]+` says why/g, "")
-    .replace(/\s+([.;,])/g, "$1");
+  return text.replace(/\s*\((?:see )?`[^`]+`\)/g, "").replace(/\s+([.;,])/g, "$1");
 }
 
 /** The significant digits a score is shown with in a table before "…" (Ensembl writes its scores with six). */

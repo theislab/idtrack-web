@@ -10,9 +10,10 @@ import { Button, Mono, Prose } from "./ui";
 
 /** The api's arguments in the words of the page's form. */
 const ARGUMENT_WORDS: Record<string, string> = {
-  final_database: "the target database at this release",
+  to_database: "the target database at this release",
   from_database: "the source database",
   from_release: "the release read at",
+  inference: "whether IDTrack's inferences are allowed",
   to_release: "the target release",
   organism: "the organism",
 };
@@ -138,7 +139,7 @@ export function ErrorPanel({
         body.code,
       );
     const listed = body.allowed?.length ? body.allowed : null;
-    const databases = body.argument === "final_database" || body.argument === "from_database";
+    const databases = body.argument === "to_database" || body.argument === "from_database";
     // A problem of `details` that the message already says is not said twice.
     const details = (body.details ?? []).filter((detail) => !body.message.includes(detail.message));
     return (
