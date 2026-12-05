@@ -298,6 +298,39 @@ class GraphFile(BaseModel):
     size: int = Field(..., description="The size of the file in bytes.")
 
 
+class CrosswalkFileVersion(BaseModel):
+    """One crosswalk file of a graph, as IDTrack's manifest of the release's crosswalks lists it."""
+
+    model_config = _STRICT
+    file: str = Field(
+        ...,
+        description=(
+            "The file's name, as IDTrack's `tools/make_crosswalks.py` writes it: "
+            "`crosswalk_<organism>_<from_release>_<to_release>[_all_ids].<format>`."
+        ),
+    )
+    from_release: int = Field(..., description="The earlier release, whose gene ids the table holds.")
+    to_release: int = Field(..., description="The later release, at which each gene id is answered.")
+    all_ids: bool = Field(
+        ...,
+        description=(
+            "`true`: every gene id of `from_release`; `false`: only those no longer active at `to_release` "
+            "(IDTrack's `API.crosswalk`, `all_ids`)."
+        ),
+    )
+    format: Literal["tsv", "parquet"] = Field(..., description="The file's format.")
+    rows: int = Field(..., description="The table's rows (one per gene id).")
+    bytes: int = Field(..., description="The file's size in bytes.")
+    sha256: str = Field(..., description="The SHA-256 of the file's bytes, as the manifest gives it.")
+    download: str | None = Field(
+        ...,
+        description=(
+            "Where the file can be downloaded: the server's folder of the release's files (`IDTRACK_WEB_GRAPHS_URL`, "
+            "where the graph files lie) and the file's name; `null` where the server offers no download."
+        ),
+    )
+
+
 class GraphVersion(BaseModel):
     """What a loaded graph is and what built it."""
 
@@ -331,6 +364,15 @@ class GraphVersion(BaseModel):
             "(`IDTRACK_WEB_GRAPHS_URL`) and the name IDTrack gives the file "
             "(`graph_<organism>_assembly<assembly>_min<first>_max<snapshot>.npz`, `idtrack.API.graph_path`), the same "
             "bytes as `file` (its SHA-256 and size); `null` where the server offers no download."
+        ),
+    )
+    crosswalks: list[CrosswalkFileVersion] | None = Field(
+        default=None,
+        description=(
+            "The crosswalk files of the release made from this graph (IDTrack's `crosswalk_<organism>_manifest.json`, "
+            "checked against the graph and against every file's bytes when the graph was published, and read at "
+            "start): per file its pair of releases, rows, size and SHA-256 and where to download it; `null` for a "
+            "graph published without crosswalks."
         ),
     )
 

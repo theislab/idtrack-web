@@ -5,7 +5,7 @@
       "description": "A published file: where it is and what its bytes are.",
       "properties": {
         "key": {
-          "description": "The key in the store: `idtrack/<format>/<organism>/<sha256>.npz` (a graph) or `idtrack/<format>/<organism>/<sha256>.lineages.json` (its lineages).",
+          "description": "The key in the store: `idtrack/<format>/<organism>/<sha256>.npz` (a graph), `idtrack/<format>/<organism>/<sha256>.lineages.json` (its lineages) or `idtrack/<format>/<organism>/<sha256>.crosswalks.json` (its crosswalk manifest).",
           "title": "Key",
           "type": "string"
         },
@@ -52,6 +52,18 @@
         "lineages": {
           "$ref": "#/$defs/ManifestFile",
           "description": "The lineages of the graph's gene ids, computed from the graph by the publisher and read by the server at start (`GET /api/v1/organisms/{organism}/lineages`)."
+        },
+        "crosswalks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ManifestFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "IDTrack's manifest of the graph's crosswalk files (`crosswalk_<organism>_manifest.json` of the release, stored as it is), checked by the publisher against the graph and against every file it lists, and read by the server at start (`GET /api/v1/version`, `crosswalks`); absent or `null`: the graph is published without crosswalks."
         },
         "content_digest": {
           "description": "The graph's content digest (its build's).",

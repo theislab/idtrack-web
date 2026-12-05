@@ -38,6 +38,7 @@ from starlette.types import ASGIApp
 
 import idtrack_web_api
 from idtrack_web_api import contract, docs, history, lineages, schemas, service, showcase, writing
+from idtrack_web_api import crosswalks as crosswalk_files
 from idtrack_web_api.adapter import (
     FORMAT_VERSION,
     idtrack_commit,
@@ -2079,7 +2080,8 @@ def _version(registry: Registry, settings: Settings) -> dict[str, Any]:
     """Return the body of ``/version``: the versions, and the settings the pages state.
 
     The settings are the documentation's address, the measurement id of the statistics and the route of https; and,
-    where the graph files are published for download, each graph's address there (its file under IDTrack's name).
+    where the graph files are published for download, each graph's address there (its file under IDTrack's name);
+    and each graph's crosswalk files, with their addresses beside the graph's.
     """
     graphs = []
     for graph in registry.graphs.values():
@@ -2095,6 +2097,9 @@ def _version(registry: Registry, settings: Settings) -> dict[str, Any]:
                 "package_commit": identity.package_commit,
                 "build_date": identity.build_date,
                 "download": None if settings.graphs_url is None else settings.graphs_url + graph.graph.file_name(),
+                "crosswalks": None
+                if graph.crosswalks is None
+                else crosswalk_files.listing(graph.crosswalks, settings.graphs_url),
             }
         )
     return {

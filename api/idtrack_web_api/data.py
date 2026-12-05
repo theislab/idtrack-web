@@ -3,7 +3,9 @@
 A release of graphs is published (:py:mod:`idtrack_web_api.publish`) as immutable objects named by their content,
 ``idtrack/<graph format version>/<organism>/<sha256>.npz`` (the graph) and
 ``idtrack/<graph format version>/<organism>/<sha256>.lineages.json`` (the lineages of its gene ids, computed by the
-publisher: :py:mod:`idtrack_web_api.lineages`), beside a small manifest (``idtrack/<format>/manifest.json`` by default)
+publisher: :py:mod:`idtrack_web_api.lineages`) and, where the release has them,
+``idtrack/<graph format version>/<organism>/<sha256>.crosswalks.json`` (IDTrack's manifest of the graph's crosswalk
+files: :py:mod:`idtrack_web_api.crosswalks`), beside a small manifest (``idtrack/<format>/manifest.json`` by default)
 that lists, per organism, each file's key, SHA-256 and size and what the graph is (snapshot release, content digest,
 the IDTrack that built it). A store is either a folder with that layout (a Hetzner node) or an
 S3-compatible bucket (Cloudflare R2).
@@ -39,7 +41,8 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-#: The version of the manifest's own layout (not IDTrack's graph format): 2 names each graph's lineages file.
+#: The version of the manifest's own layout (not IDTrack's graph format): 2 names each graph's lineages file (and,
+#: optionally, its crosswalk manifest: a field added without a change of any other field's meaning).
 MANIFEST_SCHEMA_VERSION: Final = 2
 #: The largest manifest read (a manifest of five organisms is about 3 kB).
 MANIFEST_MAX_BYTES = 1_048_576
@@ -92,6 +95,20 @@ def lineages_key(format_version: int, organism: str, sha256: str) -> str:
     return f"idtrack/{format_version}/{organism}/{sha256}.lineages.json"
 
 
+def crosswalks_key(format_version: int, organism: str, sha256: str) -> str:
+    """Return the key of a graph's crosswalk manifest (IDTrack's, stored as it is), named by its content.
+
+    Args:
+        format_version: The graph format version.
+        organism: The organism.
+        sha256: The SHA-256 of the file's bytes (lowercase hex).
+
+    Returns:
+        str: ``idtrack/<format_version>/<organism>/<sha256>.crosswalks.json``.
+    """
+    return f"idtrack/{format_version}/{organism}/{sha256}.crosswalks.json"
+
+
 # ------------------------------------------------------------------------------------------------------------------
 # The manifest
 
@@ -105,8 +122,9 @@ class ManifestFile(BaseModel):
     key: str = Field(
         ...,
         description=(
-            "The key in the store: `idtrack/<format>/<organism>/<sha256>.npz` (a graph) or "
-            "`idtrack/<format>/<organism>/<sha256>.lineages.json` (its lineages)."
+            "The key in the store: `idtrack/<format>/<organism>/<sha256>.npz` (a graph), "
+            "`idtrack/<format>/<organism>/<sha256>.lineages.json` (its lineages) or "
+            "`idtrack/<format>/<organism>/<sha256>.crosswalks.json` (its crosswalk manifest)."
         ),
     )
     sha256: str = Field(..., pattern=_SHA256.pattern, description="The SHA-256 of the file's bytes (lowercase hex).")
@@ -125,6 +143,15 @@ class ManifestGraph(BaseModel):
         description=(
             "The lineages of the graph's gene ids, computed from the graph by the publisher and read by the server at "
             "start (`GET /api/v1/organisms/{organism}/lineages`)."
+        ),
+    )
+    crosswalks: ManifestFile | None = Field(
+        default=None,
+        description=(
+            "IDTrack's manifest of the graph's crosswalk files (`crosswalk_<organism>_manifest.json` of the release, "
+            "stored as it is), checked by the publisher against the graph and against every file it lists, and read "
+            "by the server at start (`GET /api/v1/version`, `crosswalks`); absent or `null`: the graph is published "
+            "without crosswalks."
         ),
     )
     content_digest: str = Field(..., pattern=_SHA256.pattern, description="The graph's content digest (its build's).")
@@ -162,6 +189,14 @@ class Manifest(BaseModel):
             if graph.lineages.key != expected:
                 msg = f"the lineages key of {graph.organism} is {graph.lineages.key!r}; a content key is {expected!r}"
                 raise ValueError(msg)
+            if graph.crosswalks is not None:
+                expected = crosswalks_key(self.format_version, graph.organism, graph.crosswalks.sha256)
+                if graph.crosswalks.key != expected:
+                    msg = (
+                        f"the crosswalks key of {graph.organism} is {graph.crosswalks.key!r}; a content key is "
+                        f"{expected!r}"
+                    )
+                    raise ValueError(msg)
         return self
 
     def graph(self, organism: str) -> ManifestGraph:
@@ -555,12 +590,14 @@ class VerifiedData:
         manifest_file: The manifest's own key, SHA-256 and size.
         files: Organism to its verified local graph file.
         lineages: Organism to its verified local lineages file.
+        crosswalks: Organism to its verified local crosswalk manifest, for the graphs published with crosswalks.
     """
 
     manifest: Manifest
     manifest_file: ManifestFile
     files: dict[str, Path]
     lineages: dict[str, Path]
+    crosswalks: dict[str, Path]
 
 
 def prepare(store: Store, manifest_key: str, organisms: tuple[str, ...]) -> VerifiedData:
@@ -590,6 +627,7 @@ def prepare(store: Store, manifest_key: str, organisms: tuple[str, ...]) -> Veri
     wanted = organisms or tuple(g.organism for g in manifest.graphs)
     files: dict[str, Path] = {}
     lineages: dict[str, Path] = {}
+    crosswalks: dict[str, Path] = {}
     for organism in wanted:
         entry = manifest.graph(organism)
         files[organism] = store.local_file(entry.file)
@@ -603,5 +641,18 @@ def prepare(store: Store, manifest_key: str, organisms: tuple[str, ...]) -> Veri
             )
             raise DataError(msg) from None
         log.info("%s: %s verified (sha256 %s).", organism, entry.lineages.key, entry.lineages.sha256)
+        if entry.crosswalks is None:
+            continue
+        try:
+            crosswalks[organism] = store.local_file(entry.crosswalks)
+        except DataError as error:
+            msg = (
+                f"The crosswalk manifest of {organism} that the manifest names cannot be used ({error}). `idtrack-web "
+                "publish --crosswalks` stores it beside the graph: publish the graphs again (SETUP.md, section 7)."
+            )
+            raise DataError(msg) from None
+        log.info("%s: %s verified (sha256 %s).", organism, entry.crosswalks.key, entry.crosswalks.sha256)
     manifest_file = ManifestFile(key=manifest_key, sha256=hashlib.sha256(content).hexdigest(), size=len(content))
-    return VerifiedData(manifest=manifest, manifest_file=manifest_file, files=files, lineages=lineages)
+    return VerifiedData(
+        manifest=manifest, manifest_file=manifest_file, files=files, lineages=lineages, crosswalks=crosswalks
+    )
