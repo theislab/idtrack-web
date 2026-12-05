@@ -17,7 +17,8 @@ import { groupByGene, nameCounts, turnsOf, type GeneGroup, type NameCounts, type
 import { groupedInteger, plural, releaseRanges } from "../lib/numbers";
 import { assemblyBands, releaseScale, runsOf, axisOf, type ReleaseScale } from "./figure/releases";
 import { useRequest } from "../lib/useRequest";
-import { statusTitle } from "../lib/vocabulary";
+import { capitalized, titleOf } from "../lib/vocabulary";
+import { useVocabulary } from "../lib/vocabularyContext";
 import { Bands, ReleaseTicks } from "./figure/axis";
 import { FigureNote } from "./figure/FigureNote";
 import { placeLabels, type PlacedLabel } from "./figure/labels";
@@ -252,10 +253,10 @@ function useToday(description: GraphDescription, groups: readonly GeneGroup[]) {
           identifiers: genes,
           from_release: null,
           to_release: description.snapshot_release,
-          final_database: database,
+          to_database: database,
           from_database: null,
           explain: false,
-          allow_bridges: true,
+          inference: true,
           read_copies: false,
         },
         signal,
@@ -290,6 +291,7 @@ function GeneNow({
   today: Today | "failed" | "loading";
   snapshot: number;
 }) {
+  const vocabulary = useVocabulary();
   const parts =
     typeof today === "string"
       ? []
@@ -324,7 +326,7 @@ function GeneNow({
               {genes.length > 3 ? ` and ${String(genes.length - 3)} more` : ""}
             </li>
           ) : (
-            <li>{statusTitle(parts[0]?.status ?? "no_conversion")}: no gene</li>
+            <li>{capitalized(titleOf(vocabulary, "statuses", parts[0]?.status ?? "unresolved"))}: no gene</li>
           )}
           {parts.map((p) => (
             <li key={p.database}>
@@ -808,10 +810,10 @@ function useTurnNames(description: GraphDescription, groups: readonly GeneGroup[
           identifiers: w.versions,
           from_release: w.release,
           to_release: w.release,
-          final_database: w.database,
+          to_database: w.database,
           from_database: null,
           explain: false,
-          allow_bridges: false,
+          inference: false,
           read_copies: false,
         },
         signal,

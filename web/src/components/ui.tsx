@@ -13,7 +13,7 @@ import {
 import { focusWhenThere, fragmentTarget } from "../lib/focus";
 import { navigate } from "../lib/router";
 import { prose } from "../lib/values";
-import { statusTitle } from "../lib/vocabulary";
+import { capitalized, titleOf } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { FoldChevron } from "./v2/fold";
 import { Hint } from "./v2/HoverCard";
@@ -275,7 +275,7 @@ const STATUS_GLYPH: Record<string, string> = {
   no_target: "◌",
   not_found: "○",
   unknown_version: "○",
-  no_conversion: "○",
+  unresolved: "○",
   error: "✕",
 };
 
@@ -289,14 +289,14 @@ const STATUS_TONE: Record<string, string> = {
 
 export function StatusBadge({ status, said = false }: { status: string; said?: boolean }) {
   // `said`: a sentence beside the badge says what the status means for this result (the answer's panel a).
-  const known = useVocabulary().statuses.get(status);
-  const meaning = said ? null : known;
+  const vocabulary = useVocabulary();
+  const meaning = said ? null : (vocabulary.statuses.get(status)?.meaning ?? null);
   return (
     <span className={`status status--${STATUS_TONE[status] ?? "none"}`}>
       <span aria-hidden="true" className="status__glyph">
         {STATUS_GLYPH[status] ?? "·"}
       </span>
-      {statusTitle(status)}
+      {capitalized(titleOf(vocabulary, "statuses", status))}
       {/* The status's meaning is read after its word, not left to a hover (no browser tooltip: the site's one note on
           pointing is the hint; the meaning stands in the Key and in the opened row). */}
       {meaning ? <span className="visually-hidden">: {prose(meaning)}</span> : null}

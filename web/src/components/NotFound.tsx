@@ -2,7 +2,7 @@
 // (an address, a graph the server does not hold). Once the graph in view's lineages are read (`GET .../lineages`, a
 // size the server holds ready), the page shows a real thread that ends: an id whose history ends before the graph's
 // last release with no successor (lib/site/endedThread.ts), drawn by the visit's draw among all such ids of the
-// answer and named only once IDTrack's answer from its last release agrees (`no_conversion`), with the threads round
+// answer and named only once IDTrack's answer from its last release agrees (`unresolved`), with the threads round
 // it on the plates' one rule: its id and the way to its history stand in the plate's gutter, and the sentence likens
 // the address to it ("Like ENSG…, last seen in Ensembl 59, …"). Without script, while the lineages are read or where
 // they cannot be, the site's one figure of an ended line (lib/site/motif.ts) and its sentence stand instead: no id is
@@ -139,7 +139,7 @@ function useEndedThread(): Ended | null {
           { identifier: thread.id, from_release: thread.last },
           { signal, fresh },
         );
-        if (answer.data.status === "no_conversion") return { ...answer, data: thread };
+        if (answer.data.status === "unresolved") return { ...answer, data: thread };
       }
       throw new Error("No id asked ends in IDTrack's answer too.");
     },
