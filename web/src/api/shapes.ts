@@ -183,6 +183,19 @@ export const SCHEMAS: Record<string, Shape> = {
     },
     opt: { source: "string" },
   },
+  EvidenceCheckArguments: {
+    o: {
+      identifier: "string",
+      from_release: { u: ["integer", "string", "null"] },
+      to_release: { u: ["integer", "null"] },
+      to_database: { u: ["string", "null"] },
+      from_database: { u: ["string", "null"] },
+      inference: "boolean",
+    },
+  },
+  EvidenceCheckResponse: {
+    o: { organism: "string", arguments: { r: "EvidenceCheckArguments" }, rows: "integer", problems: { a: "string" } },
+  },
   EvidenceKindTerm: {
     o: {
       code: "string",
@@ -851,6 +864,7 @@ export const RESPONSES: Record<string, Shape> = {
   "GET /organisms/{organism}/lineages": { r: "LineagesResponse" },
   "GET /organisms/{organism}/convert": { r: "ConversionResult" },
   "GET /organisms/{organism}/convert/each-database": { r: "EachDatabaseResponse" },
+  "GET /organisms/{organism}/convert/evidence-check": { r: "EvidenceCheckResponse" },
   "POST /organisms/{organism}/convert/batch": { r: "BatchResponse" },
   "POST /organisms/{organism}/dating": { r: "DatingResponse" },
   "POST /organisms/{organism}/join": { r: "JoinResponse" },

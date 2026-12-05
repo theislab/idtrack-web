@@ -341,6 +341,26 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organisms/{organism}/convert/evidence-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Convert one identifier and check its evidence again: every row found again, the answer decided again
+     * @description Convert one identifier exactly as `GET .../convert` does with the same arguments, then check the answer's evidence again (IDTrack's `API.verify_evidence`): every row of evidence is found again in the graph's stored tables by the look-ups of its kind, not by the engine that made it, and the answer's genes, `decided_by`, agreement, fork and class are computed again from the rows. `problems` holds IDTrack's sentence for each row or field not found again. What no row holds (the candidates beside the answer, the targets in the database asked, the notes' sentences) is not checked again.
+     */
+    get: operations["verify_evidence"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organisms/{organism}/convert/batch": {
     parameters: {
       query?: never;
@@ -1245,6 +1265,65 @@ export type components = {
        * @constant
        */
       source: "idtrack-web";
+    };
+    /**
+     * EvidenceCheckArguments
+     * @description The arguments of `convert/evidence-check` as the API read them (`null`: not given, the default applies).
+     */
+    EvidenceCheckArguments: {
+      /**
+       * Identifier
+       * @description The identifier, as sent.
+       */
+      identifier: string;
+      /**
+       * From Release
+       * @description `from_release` of the query.
+       */
+      from_release: number | string | null;
+      /**
+       * To Release
+       * @description `to_release` of the query.
+       */
+      to_release: number | null;
+      /**
+       * To Database
+       * @description `to_database` of the query.
+       */
+      to_database: string | null;
+      /**
+       * From Database
+       * @description `from_database` of the query.
+       */
+      from_database: string | null;
+      /**
+       * Inference
+       * @description `inference` of the query.
+       */
+      inference: boolean;
+    };
+    /**
+     * EvidenceCheckResponse
+     * @description An answer's evidence checked again: IDTrack's ``API.verify_evidence``.
+     */
+    EvidenceCheckResponse: {
+      /**
+       * Organism
+       * @description The organism whose graph answered.
+       */
+      organism: string;
+      /** @description The arguments of the conversion, as read. */
+      arguments: components["schemas"]["EvidenceCheckArguments"];
+      /**
+       * Rows
+       * @description The rows of evidence of the answer (`evidence` of `GET .../convert` with the same arguments).
+       */
+      rows: number;
+      /**
+       * Problems
+       * @description IDTrack's sentence for each row of evidence or field of the answer not found again, as it writes it; empty: every row was found again in the graph's stored tables and the answer decided again from them.
+       */
+      problems: string[];
     };
     /**
      * EvidenceKindTerm
@@ -4809,7 +4888,7 @@ export interface operations {
            *           "method": "GET",
            *           "path": "/api/v1/version",
            *           "operation_id": "version",
-           *           "summary": "The versions of the API, IDTrack and every loaded graph"
+           *           "summary": "The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files"
            *         },
            *         {
            *           "method": "GET",
@@ -4890,6 +4969,12 @@ export interface operations {
            *           "summary": "Convert one identifier into every database a conversion to the target release can end in"
            *         },
            *         {
+           *           "method": "GET",
+           *           "path": "/api/v1/organisms/{organism}/convert/evidence-check",
+           *           "operation_id": "verify_evidence",
+           *           "summary": "Convert one identifier and check its evidence again: every row found again, the answer decided again"
+           *         },
+           *         {
            *           "method": "POST",
            *           "path": "/api/v1/organisms/{organism}/convert/batch",
            *           "operation_id": "convert_batch",
@@ -4918,6 +5003,12 @@ export interface operations {
            *           "path": "/api/v1/organisms/{organism}/names-of",
            *           "operation_id": "names_of",
            *           "summary": "The names external databases give a gene, per database and release"
+           *         },
+           *         {
+           *           "method": "GET",
+           *           "path": "/api/v1/organisms/{organism}/genes/{gene}",
+           *           "operation_id": "gene_page",
+           *           "summary": "A gene id's whole life: its versions, places, names and Ensembl's events into and from it"
            *         }
            *       ]
            *     }
@@ -4991,9 +5082,9 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "sampled_at": "2026-12-05T21:07:39.405Z",
-           *       "started_at": "2026-12-05T21:06:19.704Z",
-           *       "uptime_seconds": 79.70088298618793,
+           *       "sampled_at": "2026-12-05T22:15:16.626Z",
+           *       "started_at": "2026-12-05T22:13:52.295Z",
+           *       "uptime_seconds": 84.33047614619136,
            *       "sample_interval_seconds": 1,
            *       "memory_sample_interval_seconds": 5,
            *       "cache_seconds": 1,
@@ -5002,26 +5093,26 @@ export interface operations {
            *       "workers_exited": 0,
            *       "last_worker_exit_at": null,
            *       "master": {
-           *         "started_at": "2026-12-05T21:06:19.704Z",
+           *         "started_at": "2026-12-05T22:13:52.295Z",
            *         "cpu_share": 0,
-           *         "cpu_seconds": 103.64,
-           *         "rss_bytes": 5280153600,
-           *         "pss_bytes": 2643432448,
-           *         "uss_bytes": 11026432,
-           *         "cpu_sample_age_seconds": 0.9151807446032763,
-           *         "memory_sample_age_seconds": 2.9168825950473547
+           *         "cpu_seconds": 111.13,
+           *         "rss_bytes": 5288312832,
+           *         "pss_bytes": 2646042624,
+           *         "uss_bytes": 8761344,
+           *         "cpu_sample_age_seconds": 0.2884631436318159,
+           *         "memory_sample_age_seconds": 1.2893422171473503
            *       },
            *       "workers": [
            *         {
            *           "worker": 1,
-           *           "started_at": "2026-12-05T21:07:36.392Z",
-           *           "cpu_share": 0,
-           *           "cpu_seconds": 0.2,
-           *           "rss_bytes": 5270323200,
-           *           "pss_bytes": 2639156224,
-           *           "uss_bytes": 11091968,
-           *           "cpu_sample_age_seconds": 0.9155625998973846,
-           *           "memory_sample_age_seconds": 2.9648821242153645,
+           *           "started_at": "2026-12-05T22:15:15.250Z",
+           *           "cpu_share": 0.19330901764639397,
+           *           "cpu_seconds": 0.22,
+           *           "rss_bytes": 5278982144,
+           *           "pss_bytes": 2642033664,
+           *           "uss_bytes": 8683520,
+           *           "cpu_sample_age_seconds": 0.28873237036168575,
+           *           "memory_sample_age_seconds": 1.332311749458313,
            *           "requests": 4,
            *           "in_flight": 0,
            *           "searches_running": 0,
@@ -5033,19 +5124,19 @@ export interface operations {
            *         }
            *       ],
            *       "cpu": {
-           *         "cores_used": 0,
-           *         "share_of_available": 0,
+           *         "cores_used": 0.19330901764639397,
+           *         "share_of_available": 0.04832725441159849,
            *         "cores_available": 4,
            *         "affinity_cores": 4,
            *         "quota_cores": null,
            *         "source": "affinity"
            *       },
            *       "memory": {
-           *         "rss_bytes": 10550476800,
-           *         "pss_bytes": 5282588672,
-           *         "uss_bytes": 22118400,
-           *         "limit_bytes": 19327352832,
-           *         "limit_used_bytes": 10786635776,
+           *         "rss_bytes": 10567294976,
+           *         "pss_bytes": 5288076288,
+           *         "uss_bytes": 17444864,
+           *         "limit_bytes": 30064771072,
+           *         "limit_used_bytes": 11375652864,
            *         "source": "cgroup"
            *       },
            *       "requests": {
@@ -5065,10 +5156,10 @@ export interface operations {
            *           "count": 4,
            *           "most_recent": 1000,
            *           "window_seconds": 300,
-           *           "p50_ms": 2.31260247528553,
-           *           "p95_ms": 94.87455897033215,
-           *           "p99_ms": 94.87455897033215,
-           *           "max_ms": 94.87455897033215
+           *           "p50_ms": 2.477627247571945,
+           *           "p95_ms": 129.0716491639614,
+           *           "p99_ms": 129.0716491639614,
+           *           "max_ms": 129.0716491639614
            *         }
            *       },
            *       "history": {
@@ -5076,9 +5167,9 @@ export interface operations {
            *         "most_samples": 90,
            *         "samples": [
            *           {
-           *             "sampled_at": "2026-12-05T21:07:36.488Z",
+           *             "sampled_at": "2026-12-05T22:15:15.337Z",
            *             "cores_used": null,
-           *             "pss_bytes": 5282588672,
+           *             "pss_bytes": 5288076288,
            *             "waiting": 0
            *           }
            *         ]
@@ -5166,7 +5257,8 @@ export interface operations {
            *           "package_version_note": null,
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T19:17:40Z",
-           *           "download": null
+           *           "download": null,
+           *           "crosswalks": null
            *         },
            *         {
            *           "organism": "macaca_fascicularis",
@@ -5182,7 +5274,8 @@ export interface operations {
            *           "package_version_note": null,
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T15:19:47Z",
-           *           "download": null
+           *           "download": null,
+           *           "crosswalks": null
            *         },
            *         {
            *           "organism": "macaca_mulatta",
@@ -5198,7 +5291,8 @@ export interface operations {
            *           "package_version_note": null,
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T15:41:29Z",
-           *           "download": null
+           *           "download": null,
+           *           "crosswalks": null
            *         },
            *         {
            *           "organism": "mus_musculus",
@@ -5214,7 +5308,8 @@ export interface operations {
            *           "package_version_note": null,
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T17:04:41Z",
-           *           "download": null
+           *           "download": null,
+           *           "crosswalks": null
            *         },
            *         {
            *           "organism": "sus_scrofa",
@@ -5230,7 +5325,8 @@ export interface operations {
            *           "package_version_note": null,
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T15:44:33Z",
-           *           "download": null
+           *           "download": null,
+           *           "crosswalks": null
            *         }
            *       ],
            *       "docs_url": "https://idtrack.readthedocs.io/en/stable/",
@@ -10864,7 +10960,7 @@ export interface operations {
            *           "many_to_one": 0
            *         }
            *       ],
-           *       "compute_seconds": 23.423
+           *       "compute_seconds": 25.094
            *     }
            */
           "application/json": components["schemas"]["HistoryResponse"];
@@ -12787,6 +12883,86 @@ export interface operations {
       503: components["responses"]["Refusal503"];
     };
   };
+  verify_evidence: {
+    parameters: {
+      query: {
+        /**
+         * @description An Ensembl id (with or without version), a symbol or another id of a database the graph holds (`external_databases` of `GET /api/v1/organisms/{organism}`). White space at its ends is no part of it. Ids of databases the graph does not hold are `not_found`: the name authorities' own ids (`HGNC:11998`), UniProt's secondary accessions, entry names and isoforms, RNAcentral, microarray probe sets (`201746_at`).
+         * @example AGPAT9
+         */
+        identifier: string;
+        /**
+         * @description Where the identifier is read. Without it, IDTrack's default reading: where the identifier holds at the target release, else at the latest release where it does (`read_at`; its other meanings in `other_readings`). A release, a range or `infer` reads it as that release wrote it (`infer`: at the range of `POST .../dating`). Not held there, it is read by default (`read_at_fallback`); a range reads it at each of its releases that holds it: one answer where they agree, else their tie (note `answers_differ_in_range`). A release (0 to 999999999), a range `<first>-<last>` (`74-75`; anything else is `400 invalid_argument`) or `infer`; a release the graph does not cover is `400 unknown_release` (its releases in `allowed`; a range needs one of its releases covered).
+         * @example 80
+         */
+        from_release?: number | string | null;
+        /** @description The target release; omitted: the snapshot release. A whole number from 0 to 999999999 (anything else is `400 invalid_request`); a release the graph does not cover is `400 unknown_release`, its releases in `allowed` (`releases` of `GET /api/v1/organisms/{organism}`). */
+        to_release?: number | null;
+        /**
+         * @description The database of the targets; omitted: `ensembl_gene`. The values a release takes: `GET /api/v1/organisms/{organism}/final-databases?to_release=`; what each holds: `kind` of `GET /api/v1/organisms/{organism}/databases` (NCBI's gene numbers are `EntrezGene`, its symbols `NCBI gene (formerly Entrezgene)`).
+         * @example HGNC Symbol
+         */
+        to_database?: string | null;
+        /** @description The database the identifier is meant in; omitted: any. The values: `external_databases` of `GET /api/v1/organisms/{organism}` (a database's synonyms read under its name). An identifier that is no id of it is read as absent (`unresolved`, note `no_gene_at_start`, or `not_found`), not as retired; some databases come in two forms, accessions and labels (`RefSeq_peptide`, `RefSeq peptide`: `kind` of `GET /api/v1/organisms/{organism}/databases`). */
+        from_database?: string | null;
+        /** @description Read IDTrack's inferences beside Ensembl's record: the identical place, other databases' records, the nearest place, overlapping genes and, where every statement is silent, a link through an identifier two genes carried. `false`: Ensembl's record of genes and transcripts alone. Written true or false. */
+        inference?: boolean;
+      };
+      header?: never;
+      path: {
+        /**
+         * @description The organism: its Ensembl production name (`homo_sapiens`), with spaces or in any letter case (`Homo sapiens`), or a short name IDTrack declares (`human`, `pig`); the names a server holds: `names` of `GET /api/v1/organisms`.
+         * @example homo_sapiens
+         */
+        organism: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The evidence checked again. */
+      200: {
+        headers: {
+          "X-Request-ID": components["headers"]["X-Request-ID"];
+          "Server-Timing": components["headers"]["Server-Timing"];
+          "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+          RateLimit: components["headers"]["RateLimit"];
+          ETag: components["headers"]["ETag"];
+          "Cache-Control": components["headers"]["Cache-Control"];
+          "Idtrack-Version": components["headers"]["Idtrack-Version"];
+          "Idtrack-Graph-Digest": components["headers"]["Idtrack-Graph-Digest"];
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "organism": "homo_sapiens",
+           *       "arguments": {
+           *         "identifier": "AGPAT9",
+           *         "from_release": 80,
+           *         "to_release": null,
+           *         "to_database": "HGNC Symbol",
+           *         "from_database": null,
+           *         "inference": true
+           *       },
+           *       "rows": 4,
+           *       "problems": []
+           *     }
+           */
+          "application/json": components["schemas"]["EvidenceCheckResponse"];
+        };
+      };
+      400: components["responses"]["Refusal400_convert"];
+      404: components["responses"]["Refusal404"];
+      405: components["responses"]["Refusal405_index"];
+      408: components["responses"]["Refusal408"];
+      414: components["responses"]["Refusal414_index"];
+      422: components["responses"]["Refusal422_convert"];
+      429: components["responses"]["Refusal429"];
+      500: components["responses"]["Refusal500_index"];
+      503: components["responses"]["Refusal503"];
+    };
+  };
   convert_batch: {
     parameters: {
       query?: {
@@ -14460,8 +14636,8 @@ export interface operations {
            *             "dating_a": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 112 (May 2024) alike (two assemblies); 7 of 7 identifiers found",
            *             "dating_b": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 116 (June 2026) alike (two assemblies); 7 of 7 identifiers found"
            *           },
-           *           "command": "idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request e5cc76802c1249e9ae63272721618e19",
-           *           "written": "2026-12-05T21:07:42Z"
+           *           "command": "idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request 56ec129714794d9cbd557ae106fafb01",
+           *           "written": "2026-12-05T22:15:23Z"
            *         },
            *         "methods_sentence": "Gene lists were joined with IDTrack 0.2.0 (graph homo_sapiens 48-116, content digest 0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828): the first list (7 features) was read at Ensembl 48 to 112 and the second (7 features) at Ensembl 48 to 116, as their identifiers date them, and each feature was carried to Ensembl 116 through the identifier history; of the features with one gene, 12 on the identifier itself or Ensembl's gene id history and 0 on IDTrack's inference (the identical place, or an identifier two genes carried); 2 features were ties of several genes, 0 had no gene at Ensembl 116, and 6 features that exact matching lost were joined through identifier history."
            *       }
@@ -14471,9 +14647,9 @@ export interface operations {
           /**
            * @example # IDTrack 0.2.0
            *     # graph homo_sapiens 48-116 format 7 digest 0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828
-           *     # command idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request 9bf47c0f087d443494153ae0aa2c7991
+           *     # command idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request 6f8043ffd8d146b3a759ea3d0e592985
            *     # options {"dating_a": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 112 (May 2024) alike (two assemblies); 7 of 7 identifiers found", "dating_b": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 116 (June 2026) alike (two assemblies); 7 of 7 identifiers found", "from_release_a": "infer", "from_release_b": "infer", "inference": true, "read_at_a": "48-112", "read_at_b": "48-116", "to_database": "ensembl_gene", "to_release": 116}
-           *     # written 2026-12-05T21:07:45Z
+           *     # written 2026-12-05T22:15:26Z
            *     side	position	written_symbol	query	read_as	match	read_at	status	gene	target	symbol	route	change	class	record_answer	candidates	notes	note	exact_id	exact_symbol	partner	counts	by_id	by_symbol	by_id_then_symbol	release_aware	history	report_class	rests_on
            *     a	0	TP53	TP53	TP53	exact	48-112	converted	ENSG00000141510.21	ENSG00000141510.21	TP53	same_id	unchanged	record/corroborated/same/no_fork	ENSG00000141510.21;LRG_321.1	1	lowest_score	The lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.		TP53	TP53	120.0		kept	kept	kept	kept	kept	ENSG00000141510.19 (112): ENSG00000141510.19 → ENSG00000141510.20 (114→115, 0.99), ENSG00000141510.20 → ENSG00000141510.21 (115→116, 0.99)
            *     a	1	BRCA1	BRCA1	BRCA1	exact	48-112	converted	ENSG00000012048.28	ENSG00000012048.28	BRCA1	same_id	unchanged	record/single/same/no_fork	ENSG00000012048.28;LRG_292.1	1	lowest_score	The lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.		BRCA1	BRCA1	35.0		kept	kept	kept	kept	kept	ENSG00000012048.26 (112): ENSG00000012048.26 → ENSG00000012048.27 (114→115, 0.99), ENSG00000012048.27 → ENSG00000012048.28 (115→116, 0.99)

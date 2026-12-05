@@ -60,7 +60,7 @@
                       "method": "GET",
                       "path": "/api/v1/version",
                       "operation_id": "version",
-                      "summary": "The versions of the API, IDTrack and every loaded graph"
+                      "summary": "The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files"
                     },
                     {
                       "method": "GET",
@@ -141,6 +141,12 @@
                       "summary": "Convert one identifier into every database a conversion to the target release can end in"
                     },
                     {
+                      "method": "GET",
+                      "path": "/api/v1/organisms/{organism}/convert/evidence-check",
+                      "operation_id": "verify_evidence",
+                      "summary": "Convert one identifier and check its evidence again: every row found again, the answer decided again"
+                    },
+                    {
                       "method": "POST",
                       "path": "/api/v1/organisms/{organism}/convert/batch",
                       "operation_id": "convert_batch",
@@ -169,6 +175,12 @@
                       "path": "/api/v1/organisms/{organism}/names-of",
                       "operation_id": "names_of",
                       "summary": "The names external databases give a gene, per database and release"
+                    },
+                    {
+                      "method": "GET",
+                      "path": "/api/v1/organisms/{organism}/genes/{gene}",
+                      "operation_id": "gene_page",
+                      "summary": "A gene id's whole life: its versions, places, names and Ensembl's events into and from it"
                     }
                   ]
                 },
@@ -284,9 +296,9 @@
                   "$ref": "#/components/schemas/StatusResponse"
                 },
                 "example": {
-                  "sampled_at": "2026-12-05T21:07:39.405Z",
-                  "started_at": "2026-12-05T21:06:19.704Z",
-                  "uptime_seconds": 79.70088298618793,
+                  "sampled_at": "2026-12-05T22:15:16.626Z",
+                  "started_at": "2026-12-05T22:13:52.295Z",
+                  "uptime_seconds": 84.33047614619136,
                   "sample_interval_seconds": 1.0,
                   "memory_sample_interval_seconds": 5.0,
                   "cache_seconds": 1.0,
@@ -295,26 +307,26 @@
                   "workers_exited": 0,
                   "last_worker_exit_at": null,
                   "master": {
-                    "started_at": "2026-12-05T21:06:19.704Z",
+                    "started_at": "2026-12-05T22:13:52.295Z",
                     "cpu_share": 0.0,
-                    "cpu_seconds": 103.64,
-                    "rss_bytes": 5280153600,
-                    "pss_bytes": 2643432448,
-                    "uss_bytes": 11026432,
-                    "cpu_sample_age_seconds": 0.9151807446032763,
-                    "memory_sample_age_seconds": 2.9168825950473547
+                    "cpu_seconds": 111.13,
+                    "rss_bytes": 5288312832,
+                    "pss_bytes": 2646042624,
+                    "uss_bytes": 8761344,
+                    "cpu_sample_age_seconds": 0.2884631436318159,
+                    "memory_sample_age_seconds": 1.2893422171473503
                   },
                   "workers": [
                     {
                       "worker": 1,
-                      "started_at": "2026-12-05T21:07:36.392Z",
-                      "cpu_share": 0.0,
-                      "cpu_seconds": 0.2,
-                      "rss_bytes": 5270323200,
-                      "pss_bytes": 2639156224,
-                      "uss_bytes": 11091968,
-                      "cpu_sample_age_seconds": 0.9155625998973846,
-                      "memory_sample_age_seconds": 2.9648821242153645,
+                      "started_at": "2026-12-05T22:15:15.250Z",
+                      "cpu_share": 0.19330901764639397,
+                      "cpu_seconds": 0.22,
+                      "rss_bytes": 5278982144,
+                      "pss_bytes": 2642033664,
+                      "uss_bytes": 8683520,
+                      "cpu_sample_age_seconds": 0.28873237036168575,
+                      "memory_sample_age_seconds": 1.332311749458313,
                       "requests": 4,
                       "in_flight": 0,
                       "searches_running": 0,
@@ -326,19 +338,19 @@
                     }
                   ],
                   "cpu": {
-                    "cores_used": 0.0,
-                    "share_of_available": 0.0,
+                    "cores_used": 0.19330901764639397,
+                    "share_of_available": 0.04832725441159849,
                     "cores_available": 4.0,
                     "affinity_cores": 4,
                     "quota_cores": null,
                     "source": "affinity"
                   },
                   "memory": {
-                    "rss_bytes": 10550476800,
-                    "pss_bytes": 5282588672,
-                    "uss_bytes": 22118400,
-                    "limit_bytes": 19327352832,
-                    "limit_used_bytes": 10786635776,
+                    "rss_bytes": 10567294976,
+                    "pss_bytes": 5288076288,
+                    "uss_bytes": 17444864,
+                    "limit_bytes": 30064771072,
+                    "limit_used_bytes": 11375652864,
                     "source": "cgroup"
                   },
                   "requests": {
@@ -358,10 +370,10 @@
                       "count": 4,
                       "most_recent": 1000,
                       "window_seconds": 300.0,
-                      "p50_ms": 2.31260247528553,
-                      "p95_ms": 94.87455897033215,
-                      "p99_ms": 94.87455897033215,
-                      "max_ms": 94.87455897033215
+                      "p50_ms": 2.477627247571945,
+                      "p95_ms": 129.0716491639614,
+                      "p99_ms": 129.0716491639614,
+                      "max_ms": 129.0716491639614
                     }
                   },
                   "history": {
@@ -369,9 +381,9 @@
                     "most_samples": 90,
                     "samples": [
                       {
-                        "sampled_at": "2026-12-05T21:07:36.488Z",
+                        "sampled_at": "2026-12-05T22:15:15.337Z",
                         "cores_used": null,
-                        "pss_bytes": 5282588672,
+                        "pss_bytes": 5288076288,
                         "waiting": 0
                       }
                     ]
@@ -478,7 +490,8 @@
                       "package_version_note": null,
                       "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
                       "build_date": "2026-12-05T19:17:40Z",
-                      "download": null
+                      "download": null,
+                      "crosswalks": null
                     },
                     {
                       "organism": "macaca_fascicularis",
@@ -494,7 +507,8 @@
                       "package_version_note": null,
                       "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
                       "build_date": "2026-12-05T15:19:47Z",
-                      "download": null
+                      "download": null,
+                      "crosswalks": null
                     },
                     {
                       "organism": "macaca_mulatta",
@@ -510,7 +524,8 @@
                       "package_version_note": null,
                       "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
                       "build_date": "2026-12-05T15:41:29Z",
-                      "download": null
+                      "download": null,
+                      "crosswalks": null
                     },
                     {
                       "organism": "mus_musculus",
@@ -526,7 +541,8 @@
                       "package_version_note": null,
                       "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
                       "build_date": "2026-12-05T17:04:41Z",
-                      "download": null
+                      "download": null,
+                      "crosswalks": null
                     },
                     {
                       "organism": "sus_scrofa",
@@ -542,7 +558,8 @@
                       "package_version_note": null,
                       "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
                       "build_date": "2026-12-05T15:44:33Z",
-                      "download": null
+                      "download": null,
+                      "crosswalks": null
                     }
                   ],
                   "docs_url": "https://idtrack.readthedocs.io/en/stable/",
@@ -6509,7 +6526,7 @@
                       "many_to_one": 0
                     }
                   ],
-                  "compute_seconds": 23.423
+                  "compute_seconds": 25.094
                 },
                 "x-recorded": "a real answer of a server holding the human graph of Ensembl 116; trimmed: `transitions` to its first 6 of 55 items"
               }
@@ -8771,6 +8788,203 @@
         }
       }
     },
+    "/api/v1/organisms/{organism}/convert/evidence-check": {
+      "get": {
+        "tags": [
+          "conversion"
+        ],
+        "summary": "Convert one identifier and check its evidence again: every row found again, the answer decided again",
+        "description": "Convert one identifier exactly as `GET .../convert` does with the same arguments, then check the answer's evidence again (IDTrack's `API.verify_evidence`): every row of evidence is found again in the graph's stored tables by the look-ups of its kind, not by the engine that made it, and the answer's genes, `decided_by`, agreement, fork and class are computed again from the rows. `problems` holds IDTrack's sentence for each row or field not found again. What no row holds (the candidates beside the answer, the targets in the database asked, the notes' sentences) is not checked again.",
+        "operationId": "verify_evidence",
+        "parameters": [
+          {
+            "name": "organism",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "The organism: its Ensembl production name (`homo_sapiens`), with spaces or in any letter case (`Homo sapiens`), or a short name IDTrack declares (`human`, `pig`); the names a server holds: `names` of `GET /api/v1/organisms`.",
+            "example": "homo_sapiens"
+          },
+          {
+            "name": "identifier",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An Ensembl id (with or without version), a symbol or another id of a database the graph holds (`external_databases` of `GET /api/v1/organisms/{organism}`). White space at its ends is no part of it. Ids of databases the graph does not hold are `not_found`: the name authorities' own ids (`HGNC:11998`), UniProt's secondary accessions, entry names and isoforms, RNAcentral, microarray probe sets (`201746_at`).",
+            "example": "AGPAT9"
+          },
+          {
+            "name": "from_release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Where the identifier is read. Without it, IDTrack's default reading: where the identifier holds at the target release, else at the latest release where it does (`read_at`; its other meanings in `other_readings`). A release, a range or `infer` reads it as that release wrote it (`infer`: at the range of `POST .../dating`). Not held there, it is read by default (`read_at_fallback`); a range reads it at each of its releases that holds it: one answer where they agree, else their tie (note `answers_differ_in_range`). A release (0 to 999999999), a range `<first>-<last>` (`74-75`; anything else is `400 invalid_argument`) or `infer`; a release the graph does not cover is `400 unknown_release` (its releases in `allowed`; a range needs one of its releases covered).",
+            "example": 80
+          },
+          {
+            "name": "to_release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999999999
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "The target release; omitted: the snapshot release. A whole number from 0 to 999999999 (anything else is `400 invalid_request`); a release the graph does not cover is `400 unknown_release`, its releases in `allowed` (`releases` of `GET /api/v1/organisms/{organism}`)."
+          },
+          {
+            "name": "to_database",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "The database of the targets; omitted: `ensembl_gene`. The values a release takes: `GET /api/v1/organisms/{organism}/final-databases?to_release=`; what each holds: `kind` of `GET /api/v1/organisms/{organism}/databases` (NCBI's gene numbers are `EntrezGene`, its symbols `NCBI gene (formerly Entrezgene)`).",
+            "example": "HGNC Symbol"
+          },
+          {
+            "name": "from_database",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "The database the identifier is meant in; omitted: any. The values: `external_databases` of `GET /api/v1/organisms/{organism}` (a database's synonyms read under its name). An identifier that is no id of it is read as absent (`unresolved`, note `no_gene_at_start`, or `not_found`), not as retired; some databases come in two forms, accessions and labels (`RefSeq_peptide`, `RefSeq peptide`: `kind` of `GET /api/v1/organisms/{organism}/databases`)."
+          },
+          {
+            "name": "inference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "Read IDTrack's inferences beside Ensembl's record: the identical place, other databases' records, the nearest place, overlapping genes and, where every statement is silent, a link through an identifier two genes carried. `false`: Ensembl's record of genes and transcripts alone. Written true or false."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The evidence checked again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceCheckResponse"
+                },
+                "example": {
+                  "organism": "homo_sapiens",
+                  "arguments": {
+                    "identifier": "AGPAT9",
+                    "from_release": 80,
+                    "to_release": null,
+                    "to_database": "HGNC Symbol",
+                    "from_database": null,
+                    "inference": true
+                  },
+                  "rows": 4,
+                  "problems": []
+                },
+                "x-recorded": "a real answer of a server holding the human graph of Ensembl 116"
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "Server-Timing": {
+                "$ref": "#/components/headers/Server-Timing"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Idtrack-Version": {
+                "$ref": "#/components/headers/Idtrack-Version"
+              },
+              "Idtrack-Graph-Digest": {
+                "$ref": "#/components/headers/Idtrack-Graph-Digest"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refusal400_convert"
+          },
+          "404": {
+            "$ref": "#/components/responses/Refusal404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Refusal405_index"
+          },
+          "408": {
+            "$ref": "#/components/responses/Refusal408"
+          },
+          "414": {
+            "$ref": "#/components/responses/Refusal414_index"
+          },
+          "422": {
+            "$ref": "#/components/responses/Refusal422_convert"
+          },
+          "429": {
+            "$ref": "#/components/responses/Refusal429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Refusal500_index"
+          },
+          "503": {
+            "$ref": "#/components/responses/Refusal503"
+          }
+        }
+      }
+    },
     "/api/v1/organisms/{organism}/convert/batch": {
       "post": {
         "tags": [
@@ -10602,8 +10816,8 @@
                         "dating_a": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 112 (May 2024) alike (two assemblies); 7 of 7 identifiers found",
                         "dating_b": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 116 (June 2026) alike (two assemblies); 7 of 7 identifiers found"
                       },
-                      "command": "idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request e5cc76802c1249e9ae63272721618e19",
-                      "written": "2026-12-05T21:07:42Z"
+                      "command": "idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request 56ec129714794d9cbd557ae106fafb01",
+                      "written": "2026-12-05T22:15:23Z"
                     },
                     "methods_sentence": "Gene lists were joined with IDTrack 0.2.0 (graph homo_sapiens 48-116, content digest 0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828): the first list (7 features) was read at Ensembl 48 to 112 and the second (7 features) at Ensembl 48 to 116, as their identifiers date them, and each feature was carried to Ensembl 116 through the identifier history; of the features with one gene, 12 on the identifier itself or Ensembl's gene id history and 0 on IDTrack's inference (the identical place, or an identifier two genes carried); 2 features were ties of several genes, 0 had no gene at Ensembl 116, and 6 features that exact matching lost were joined through identifier history."
                   }
@@ -10733,7 +10947,7 @@
                     "description": "What the answer rests on, in one line (`idtrack.report.path_line`)."
                   }
                 ],
-                "example": "# IDTrack 0.2.0\n# graph homo_sapiens 48-116 format 7 digest 0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828\n# command idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request 9bf47c0f087d443494153ae0aa2c7991\n# options {\"dating_a\": \"cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 112 (May 2024) alike (two assemblies); 7 of 7 identifiers found\", \"dating_b\": \"cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 116 (June 2026) alike (two assemblies); 7 of 7 identifiers found\", \"from_release_a\": \"infer\", \"from_release_b\": \"infer\", \"inference\": true, \"read_at_a\": \"48-112\", \"read_at_b\": \"48-116\", \"to_database\": \"ensembl_gene\", \"to_release\": 116}\n# written 2026-12-05T21:07:45Z\nside\tposition\twritten_symbol\tquery\tread_as\tmatch\tread_at\tstatus\tgene\ttarget\tsymbol\troute\tchange\tclass\trecord_answer\tcandidates\tnotes\tnote\texact_id\texact_symbol\tpartner\tcounts\tby_id\tby_symbol\tby_id_then_symbol\trelease_aware\thistory\treport_class\trests_on\na\t0\tTP53\tTP53\tTP53\texact\t48-112\tconverted\tENSG00000141510.21\tENSG00000141510.21\tTP53\tsame_id\tunchanged\trecord/corroborated/same/no_fork\tENSG00000141510.21;LRG_321.1\t1\tlowest_score\tThe lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.\t\tTP53\tTP53\t120.0\t\tkept\tkept\tkept\tkept\tkept\tENSG00000141510.19 (112): ENSG00000141510.19 → ENSG00000141510.20 (114→115, 0.99), ENSG00000141510.20 → ENSG00000141510.21 (115→116, 0.99)\na\t1\tBRCA1\tBRCA1\tBRCA1\texact\t48-112\tconverted\tENSG00000012048.28\tENSG00000012048.28\tBRCA1\tsame_id\tunchanged\trecord/single/same/no_fork\tENSG00000012048.28;LRG_292.1\t1\tlowest_score\tThe lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.\t\tBRCA1\tBRCA1\t35.0\t\tkept\tkept\tkept\tkept\tkept\tENSG00000012048.26 (112): ENSG00000012048.26 → ENSG00000012048.27 (114→115, 0.99), ENSG00000012048.27 → ENSG00000012048.28 (115→116, 0.99)\na\t2\tAGPAT9\tAGPAT9\tAGPAT9\tsynonym:exact\t50-112\ttie\tENSG00000138678.13;ENSG00000153395.13\tENSG00000138678.13;ENSG00000153395.13\tGPAT3;LPCAT1\tsame_id\tunchanged\t\tENSG00000138678.13;ENSG00000153395.13;ENSG00000275079.3\t2\ttie;tie;match_synonym;other_release;lowest_score;answers_differ_in_range\tENSG00000138678.13 (GPAT3), one of the 2 genes of the tie: HGNC Symbol and NCBI gene (formerly Entrezgene) give AGPAT9 to it at 50–112; it covers at least half of the old gene's place; it holds 2 of the 2 transcripts of release 50–112, which decides nothing (the string reads as several genes, each with its own answer).\t\tAGPAT9\tGPAT3\t8.0\t\tlost\tlost\tkept\tkept\ttie\tENSG00000138678.4 (50): ENSG00000138678.4 → ENSG00000138678.5 (55→56, 0.992068), ENSG00000138678.5 → ENSG00000138678.6 (57→58, 0.847974), ENSG00000138678.6 → ENSG00000138678.7 (75→76, 0.994921), ENSG00000138678.7 → ENSG00000138678.8 (76→77, 1), ENSG00000138678.8 → ENSG00000138678.9 (78→79, 1), ENSG00000138678.9 → ENSG00000138678.10 (80→81, 1), ENSG00000138678.10 → ENSG00000138678.11 (95→96, 0.990085), ENSG00000138678.11 → ENSG00000138678.12 (114→115, 0.99), ENSG00000138678.12 → ENSG00000138678.13 (115→116, 0.99) | ENSG00000153395.9 (88): ENSG00000153395.9 → ENSG00000153395.10 (95→96, 0.999268), ENSG00000153395.10 → ENSG00000153395.11 (112→113, 0.99), ENSG00000153395.11 → ENSG00000153395.12 (114→115, 0.99), ENSG00000153395.12 → ENSG00000153395.13 (115→116, 0.99)\na\t3\tC1orf112\tC1orf112\tC1orf112\texact\t48-112\tconverted\tENSG00000000460.19\tENSG00000000460.19\tFIRRM\tsame_id\trenamed\trecord/single/same/no_fork\tENSG00000000460.19\t1\trenamed;lowest_score\tC1orf112 named ENSG00000000460.17 at 48–112; at 116 the gene no longer carries it and HGNC Symbol names it FIRRM.\t\tC1orf112\t\t14.0\t\tlost\tlost\tlost\tlost\tlost_by_symbol\tENSG00000000460.17 (112): ENSG00000000460.17 → ENSG00000000460.18 (114→115, 0.99), ENSG00000000460.18 → ENSG00000000460.19 (115→116, 0.99)\na\t4\tHIST1H2BC\tHIST1H2BC\tHIST1H2BC\tsynonym:exact\t48-112\ttie\tENSG00000180596.11;ENSG00000197903.11;ENSG00000273703.2;ENSG00000273802.4;ENSG00000274290.3;ENSG00000274641.2;ENSG00000275713.3;ENSG00000276410.5;ENSG00000277224.3;ENSG00000278588.2\tENSG00000180596.11;ENSG00000197903.11;ENSG00000273703.2;ENSG00000273802.4;ENSG00000274290.3;ENSG00000274641.2;ENSG00000275713.3;ENSG00000276410.5;ENSG00000277224.3;ENSG00000278588.2\tH2BC4;H2BC12;H2BC14;H2BC8;H2BC6;H2BC17;H2BC9;H2BC3;H2BC7;H2BC10\tsame_id\tsplit\t\tENSG00000124635.12;ENSG00000180596.11;ENSG00000197903.11;ENSG00000273703.2;ENSG00000273802.4;ENSG00000274290.3;ENSG00000274641.2;ENSG00000275713.3;ENSG00000276410.5;ENSG00000277224.3;ENSG00000278588.2\t11\ttie;tie;tie;tie;tie;tie;tie;tie;tie;tie;split;split;places_apart;match_synonym;other_release;merged;replaced;replaced;lowest_score;answers_differ_in_range\tENSG00000180596.11 (H2BC4), one of the 10 genes of the tie: NCBI gene (formerly Entrezgene) gives HIST1H2BC to it at 48–112; it overlaps the old gene's place; it holds 2 of the 2 transcripts of release 48–112, which decides nothing (the string reads as several genes, each with its own answer).\t\tHIST1H2BC\tH2BC4\t230.0\t\tlost\tlost\tkept\tkept\ttie\tENSG00000180596.3 (48): ENSG00000180596.3 → ENSG00000180596.4 (49→50, 0.808311), ENSG00000180596.4 → ENSG00000180596.5 (54→55, 0.830832), ENSG00000180596.5 → ENSG00000180596.6 (61→62, 0.888224), ENSG00000180596.6 → ENSG00000180596.7 (70→71, 0.982762), ENSG00000180596.7 → ENSG00000180596.8 (104→105, 0.957339), ENSG00000180596.8 → ENSG00000180596.9 (109→110, 0.99), ENSG00000180596.9 → ENSG00000180596.10 (114→115, 0.99), ENSG00000180596.10 → ENSG00000180596.11 (115→116, 0.99) | ENSG00000197903.3 (48): ENSG00000197903.3 → ENSG00000197903.4 (49→50, 0.685624), ENSG00000197903.4 → ENSG00000197903.5 (54→55, 0.787395), ENSG00000197903.5 → ENSG00000197903.6 (61→62, 0.802664), ENSG00000197903.6 → ENSG00000197903.7 (75→76, 0.811834), ENSG00000197903.7 → ENSG00000197903.8 (99→100, -), ENSG00000197903.8 → ENSG00000197903.9 (112→113, 0.99), ENSG00000197903.9 → ENSG00000197903.10 (114→115, 0.99), ENSG00000197903.10 → ENSG00000197903.11 (115→116, 0.99) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000273703.1 (75→76, 0.886047), ENSG00000273703.1 → ENSG00000273703.2 (99→100, -) | ENSG00000187990.3 (48): ENSG00000187990.3 → ENSG00000187990.4 (61→62, 0.94572), ENSG00000187990.4 → ENSG00000273802.1 (75→76, 0.854864), ENSG00000273802.1 → ENSG00000273802.2 (82→83, 0.704368), ENSG00000273802.2 → ENSG00000273802.3 (104→105, 0.659387), ENSG00000273802.3 → ENSG00000273802.4 (115→116, 0.99) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000274290.1 (75→76, 0.890173), ENSG00000274290.1 → ENSG00000274290.2 (82→83, 0.506102), ENSG00000274290.2 → ENSG00000274290.3 (99→100, -) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000274641.1 (75→76, 0.886047), ENSG00000274641.1 → ENSG00000274641.2 (99→100, -) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000275713.1 (75→76, 0.886047), ENSG00000275713.1 → ENSG00000275713.2 (82→83, 0.592476), ENSG00000275713.2 → ENSG00000275713.3 (104→105, 0.563112) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000276410.1 (75→76, 0.886047), ENSG00000276410.1 → ENSG00000276410.2 (78→79, 0.863565), ENSG00000276410.2 → ENSG00000276410.3 (84→85, 0.863565), ENSG00000276410.3 → ENSG00000276410.4 (99→100, -), ENSG00000276410.4 → ENSG00000276410.5 (112→113, 0.99) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000277224.1 (75→76, 0.886047), ENSG00000277224.1 → ENSG00000277224.2 (82→83, 0.593353), ENSG00000277224.2 → ENSG00000277224.3 (104→105, 0.691842) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000278588.1 (75→76, 0.897704), ENSG00000278588.1 → ENSG00000278588.2 (99→100, -)\na\t5\tFAM46A\tFAM46A\tFAM46A\tsynonym:exact\t48-112\tconverted\tENSG00000112773.18\tENSG00000112773.18\tTENT5A\tsame_id\tunchanged\trecord/corroborated/same/no_fork\tENSG00000112773.18\t1\tmatch_synonym;other_release_same_gene;lowest_score\tFAM46A was read as a synonym that HGNC Symbol records, not as a name or id of the gene itself.\t\tFAM46A\tTENT5A\t41.0\t\tlost\tlost\tkept\tkept\trestored\tENSG00000112773.16 (112): ENSG00000112773.16 → ENSG00000112773.17 (114→115, 0.99), ENSG00000112773.17 → ENSG00000112773.18 (115→116, 0.99)\na\t6\tKIAA0100\tKIAA0100\tKIAA0100\tsynonym:exact\t48-112\tconverted\tENSG00000007202.18\tENSG00000007202.18\tBLTP2\tsame_id\tunchanged\trecord/single/same/no_fork\tENSG00000007202.18\t1\tmatch_synonym;other_release_same_gene;lowest_score\tKIAA0100 was read as a synonym that HGNC Symbol records, not as a name or id of the gene itself.\t\tKIAA0100\tBLTP2\t17.0\t\tlost\tlost\tkept\tkept\trestored\tENSG00000007202.16 (112): ENSG00000007202.16 → ENSG00000007202.17 (114→115, 0.99), ENSG00000007202.17 → ENSG00000007202.18 (115→116, 0.99)\nb\t0\tTP53\tTP53\tTP53\texact\t48-116\tconverted\tENSG00000141510.21\tENSG00000141510.21\tTP53\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000141510.21;LRG_321.1\t1\t\t\t\tTP53\tTP53\t\t\tkept\tkept\tkept\tkept\tkept\tENSG00000141510.21 listed at 116\nb\t1\tBRCA1\tBRCA1\tBRCA1\texact\t48-116\tconverted\tENSG00000012048.28\tENSG00000012048.28\tBRCA1\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000012048.28;LRG_292.1\t1\t\t\t\tBRCA1\tBRCA1\t\t\tkept\tkept\tkept\tkept\tkept\tENSG00000012048.28 listed at 116\nb\t2\tGPAT3\tGPAT3\tGPAT3\texact\t48-116\tconverted\tENSG00000138678.13\tENSG00000138678.13\tGPAT3\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000138678.13\t1\t\t\t\tGPAT3\tAGPAT9\t\t\tlost\tlost\tkept\tkept\trestored\tENSG00000138678.13 listed at 116\nb\t3\tH2BC4\tH2BC4\tH2BC4\texact\t99-116\tconverted\tENSG00000180596.11\tENSG00000180596.11\tH2BC4\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000180596.11\t1\t\t\t\tH2BC4\tHIST1H2BC\t\t\tlost\tlost\tkept\tkept\trestored\tENSG00000180596.11 listed at 116\nb\t4\tTENT5A\tTENT5A\tTENT5A\texact\t93-116\tconverted\tENSG00000112773.18\tENSG00000112773.18\tTENT5A\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000112773.18\t1\t\t\t\tTENT5A\tFAM46A\t\t\tlost\tlost\tkept\tkept\trestored\tENSG00000112773.18 listed at 116\nb\t5\tBLTP2\tBLTP2\tBLTP2\texact\t109-116\tconverted\tENSG00000007202.18\tENSG00000007202.18\tBLTP2\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000007202.18\t1\t\t\t\tBLTP2\tKIAA0100\t\t\tlost\tlost\tkept\tkept\trestored\tENSG00000007202.18 listed at 116\nb\t6\tMYC\tMYC\tMYC\texact\t48-116\tconverted\tENSG00000136997.22\tENSG00000136997.22\tMYC\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000136997.22;LRG_1397.1\t1\t\t\t\tMYC\t\t\t\tlost\tlost\tlost\tlost\tlost_by_symbol\tENSG00000136997.22 listed at 116\n",
+                "example": "# IDTrack 0.2.0\n# graph homo_sapiens 48-116 format 7 digest 0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828\n# command idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request 6f8043ffd8d146b3a759ea3d0e592985\n# options {\"dating_a\": \"cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 112 (May 2024) alike (two assemblies); 7 of 7 identifiers found\", \"dating_b\": \"cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 116 (June 2026) alike (two assemblies); 7 of 7 identifiers found\", \"from_release_a\": \"infer\", \"from_release_b\": \"infer\", \"inference\": true, \"read_at_a\": \"48-112\", \"read_at_b\": \"48-116\", \"to_database\": \"ensembl_gene\", \"to_release\": 116}\n# written 2026-12-05T22:15:26Z\nside\tposition\twritten_symbol\tquery\tread_as\tmatch\tread_at\tstatus\tgene\ttarget\tsymbol\troute\tchange\tclass\trecord_answer\tcandidates\tnotes\tnote\texact_id\texact_symbol\tpartner\tcounts\tby_id\tby_symbol\tby_id_then_symbol\trelease_aware\thistory\treport_class\trests_on\na\t0\tTP53\tTP53\tTP53\texact\t48-112\tconverted\tENSG00000141510.21\tENSG00000141510.21\tTP53\tsame_id\tunchanged\trecord/corroborated/same/no_fork\tENSG00000141510.21;LRG_321.1\t1\tlowest_score\tThe lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.\t\tTP53\tTP53\t120.0\t\tkept\tkept\tkept\tkept\tkept\tENSG00000141510.19 (112): ENSG00000141510.19 → ENSG00000141510.20 (114→115, 0.99), ENSG00000141510.20 → ENSG00000141510.21 (115→116, 0.99)\na\t1\tBRCA1\tBRCA1\tBRCA1\texact\t48-112\tconverted\tENSG00000012048.28\tENSG00000012048.28\tBRCA1\tsame_id\tunchanged\trecord/single/same/no_fork\tENSG00000012048.28;LRG_292.1\t1\tlowest_score\tThe lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.\t\tBRCA1\tBRCA1\t35.0\t\tkept\tkept\tkept\tkept\tkept\tENSG00000012048.26 (112): ENSG00000012048.26 → ENSG00000012048.27 (114→115, 0.99), ENSG00000012048.27 → ENSG00000012048.28 (115→116, 0.99)\na\t2\tAGPAT9\tAGPAT9\tAGPAT9\tsynonym:exact\t50-112\ttie\tENSG00000138678.13;ENSG00000153395.13\tENSG00000138678.13;ENSG00000153395.13\tGPAT3;LPCAT1\tsame_id\tunchanged\t\tENSG00000138678.13;ENSG00000153395.13;ENSG00000275079.3\t2\ttie;tie;match_synonym;other_release;lowest_score;answers_differ_in_range\tENSG00000138678.13 (GPAT3), one of the 2 genes of the tie: HGNC Symbol and NCBI gene (formerly Entrezgene) give AGPAT9 to it at 50–112; it covers at least half of the old gene's place; it holds 2 of the 2 transcripts of release 50–112, which decides nothing (the string reads as several genes, each with its own answer).\t\tAGPAT9\tGPAT3\t8.0\t\tlost\tlost\tkept\tkept\ttie\tENSG00000138678.4 (50): ENSG00000138678.4 → ENSG00000138678.5 (55→56, 0.992068), ENSG00000138678.5 → ENSG00000138678.6 (57→58, 0.847974), ENSG00000138678.6 → ENSG00000138678.7 (75→76, 0.994921), ENSG00000138678.7 → ENSG00000138678.8 (76→77, 1), ENSG00000138678.8 → ENSG00000138678.9 (78→79, 1), ENSG00000138678.9 → ENSG00000138678.10 (80→81, 1), ENSG00000138678.10 → ENSG00000138678.11 (95→96, 0.990085), ENSG00000138678.11 → ENSG00000138678.12 (114→115, 0.99), ENSG00000138678.12 → ENSG00000138678.13 (115→116, 0.99) | ENSG00000153395.9 (88): ENSG00000153395.9 → ENSG00000153395.10 (95→96, 0.999268), ENSG00000153395.10 → ENSG00000153395.11 (112→113, 0.99), ENSG00000153395.11 → ENSG00000153395.12 (114→115, 0.99), ENSG00000153395.12 → ENSG00000153395.13 (115→116, 0.99)\na\t3\tC1orf112\tC1orf112\tC1orf112\texact\t48-112\tconverted\tENSG00000000460.19\tENSG00000000460.19\tFIRRM\tsame_id\trenamed\trecord/single/same/no_fork\tENSG00000000460.19\t1\trenamed;lowest_score\tC1orf112 named ENSG00000000460.17 at 48–112; at 116 the gene no longer carries it and HGNC Symbol names it FIRRM.\t\tC1orf112\t\t14.0\t\tlost\tlost\tlost\tlost\tlost_by_symbol\tENSG00000000460.17 (112): ENSG00000000460.17 → ENSG00000000460.18 (114→115, 0.99), ENSG00000000460.18 → ENSG00000000460.19 (115→116, 0.99)\na\t4\tHIST1H2BC\tHIST1H2BC\tHIST1H2BC\tsynonym:exact\t48-112\ttie\tENSG00000180596.11;ENSG00000197903.11;ENSG00000273703.2;ENSG00000273802.4;ENSG00000274290.3;ENSG00000274641.2;ENSG00000275713.3;ENSG00000276410.5;ENSG00000277224.3;ENSG00000278588.2\tENSG00000180596.11;ENSG00000197903.11;ENSG00000273703.2;ENSG00000273802.4;ENSG00000274290.3;ENSG00000274641.2;ENSG00000275713.3;ENSG00000276410.5;ENSG00000277224.3;ENSG00000278588.2\tH2BC4;H2BC12;H2BC14;H2BC8;H2BC6;H2BC17;H2BC9;H2BC3;H2BC7;H2BC10\tsame_id\tsplit\t\tENSG00000124635.12;ENSG00000180596.11;ENSG00000197903.11;ENSG00000273703.2;ENSG00000273802.4;ENSG00000274290.3;ENSG00000274641.2;ENSG00000275713.3;ENSG00000276410.5;ENSG00000277224.3;ENSG00000278588.2\t11\ttie;tie;tie;tie;tie;tie;tie;tie;tie;tie;split;split;places_apart;match_synonym;other_release;merged;replaced;replaced;lowest_score;answers_differ_in_range\tENSG00000180596.11 (H2BC4), one of the 10 genes of the tie: NCBI gene (formerly Entrezgene) gives HIST1H2BC to it at 48–112; it overlaps the old gene's place; it holds 2 of the 2 transcripts of release 48–112, which decides nothing (the string reads as several genes, each with its own answer).\t\tHIST1H2BC\tH2BC4\t230.0\t\tlost\tlost\tkept\tkept\ttie\tENSG00000180596.3 (48): ENSG00000180596.3 → ENSG00000180596.4 (49→50, 0.808311), ENSG00000180596.4 → ENSG00000180596.5 (54→55, 0.830832), ENSG00000180596.5 → ENSG00000180596.6 (61→62, 0.888224), ENSG00000180596.6 → ENSG00000180596.7 (70→71, 0.982762), ENSG00000180596.7 → ENSG00000180596.8 (104→105, 0.957339), ENSG00000180596.8 → ENSG00000180596.9 (109→110, 0.99), ENSG00000180596.9 → ENSG00000180596.10 (114→115, 0.99), ENSG00000180596.10 → ENSG00000180596.11 (115→116, 0.99) | ENSG00000197903.3 (48): ENSG00000197903.3 → ENSG00000197903.4 (49→50, 0.685624), ENSG00000197903.4 → ENSG00000197903.5 (54→55, 0.787395), ENSG00000197903.5 → ENSG00000197903.6 (61→62, 0.802664), ENSG00000197903.6 → ENSG00000197903.7 (75→76, 0.811834), ENSG00000197903.7 → ENSG00000197903.8 (99→100, -), ENSG00000197903.8 → ENSG00000197903.9 (112→113, 0.99), ENSG00000197903.9 → ENSG00000197903.10 (114→115, 0.99), ENSG00000197903.10 → ENSG00000197903.11 (115→116, 0.99) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000273703.1 (75→76, 0.886047), ENSG00000273703.1 → ENSG00000273703.2 (99→100, -) | ENSG00000187990.3 (48): ENSG00000187990.3 → ENSG00000187990.4 (61→62, 0.94572), ENSG00000187990.4 → ENSG00000273802.1 (75→76, 0.854864), ENSG00000273802.1 → ENSG00000273802.2 (82→83, 0.704368), ENSG00000273802.2 → ENSG00000273802.3 (104→105, 0.659387), ENSG00000273802.3 → ENSG00000273802.4 (115→116, 0.99) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000274290.1 (75→76, 0.890173), ENSG00000274290.1 → ENSG00000274290.2 (82→83, 0.506102), ENSG00000274290.2 → ENSG00000274290.3 (99→100, -) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000274641.1 (75→76, 0.886047), ENSG00000274641.1 → ENSG00000274641.2 (99→100, -) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000275713.1 (75→76, 0.886047), ENSG00000275713.1 → ENSG00000275713.2 (82→83, 0.592476), ENSG00000275713.2 → ENSG00000275713.3 (104→105, 0.563112) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000276410.1 (75→76, 0.886047), ENSG00000276410.1 → ENSG00000276410.2 (78→79, 0.863565), ENSG00000276410.2 → ENSG00000276410.3 (84→85, 0.863565), ENSG00000276410.3 → ENSG00000276410.4 (99→100, -), ENSG00000276410.4 → ENSG00000276410.5 (112→113, 0.99) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000277224.1 (75→76, 0.886047), ENSG00000277224.1 → ENSG00000277224.2 (82→83, 0.593353), ENSG00000277224.2 → ENSG00000277224.3 (104→105, 0.691842) | ENSG00000168242.3 (48): ENSG00000168242.3 → ENSG00000278588.1 (75→76, 0.897704), ENSG00000278588.1 → ENSG00000278588.2 (99→100, -)\na\t5\tFAM46A\tFAM46A\tFAM46A\tsynonym:exact\t48-112\tconverted\tENSG00000112773.18\tENSG00000112773.18\tTENT5A\tsame_id\tunchanged\trecord/corroborated/same/no_fork\tENSG00000112773.18\t1\tmatch_synonym;other_release_same_gene;lowest_score\tFAM46A was read as a synonym that HGNC Symbol records, not as a name or id of the gene itself.\t\tFAM46A\tTENT5A\t41.0\t\tlost\tlost\tkept\tkept\trestored\tENSG00000112773.16 (112): ENSG00000112773.16 → ENSG00000112773.17 (114→115, 0.99), ENSG00000112773.17 → ENSG00000112773.18 (115→116, 0.99)\na\t6\tKIAA0100\tKIAA0100\tKIAA0100\tsynonym:exact\t48-112\tconverted\tENSG00000007202.18\tENSG00000007202.18\tBLTP2\tsame_id\tunchanged\trecord/single/same/no_fork\tENSG00000007202.18\t1\tmatch_synonym;other_release_same_gene;lowest_score\tKIAA0100 was read as a synonym that HGNC Symbol records, not as a name or id of the gene itself.\t\tKIAA0100\tBLTP2\t17.0\t\tlost\tlost\tkept\tkept\trestored\tENSG00000007202.16 (112): ENSG00000007202.16 → ENSG00000007202.17 (114→115, 0.99), ENSG00000007202.17 → ENSG00000007202.18 (115→116, 0.99)\nb\t0\tTP53\tTP53\tTP53\texact\t48-116\tconverted\tENSG00000141510.21\tENSG00000141510.21\tTP53\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000141510.21;LRG_321.1\t1\t\t\t\tTP53\tTP53\t\t\tkept\tkept\tkept\tkept\tkept\tENSG00000141510.21 listed at 116\nb\t1\tBRCA1\tBRCA1\tBRCA1\texact\t48-116\tconverted\tENSG00000012048.28\tENSG00000012048.28\tBRCA1\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000012048.28;LRG_292.1\t1\t\t\t\tBRCA1\tBRCA1\t\t\tkept\tkept\tkept\tkept\tkept\tENSG00000012048.28 listed at 116\nb\t2\tGPAT3\tGPAT3\tGPAT3\texact\t48-116\tconverted\tENSG00000138678.13\tENSG00000138678.13\tGPAT3\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000138678.13\t1\t\t\t\tGPAT3\tAGPAT9\t\t\tlost\tlost\tkept\tkept\trestored\tENSG00000138678.13 listed at 116\nb\t3\tH2BC4\tH2BC4\tH2BC4\texact\t99-116\tconverted\tENSG00000180596.11\tENSG00000180596.11\tH2BC4\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000180596.11\t1\t\t\t\tH2BC4\tHIST1H2BC\t\t\tlost\tlost\tkept\tkept\trestored\tENSG00000180596.11 listed at 116\nb\t4\tTENT5A\tTENT5A\tTENT5A\texact\t93-116\tconverted\tENSG00000112773.18\tENSG00000112773.18\tTENT5A\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000112773.18\t1\t\t\t\tTENT5A\tFAM46A\t\t\tlost\tlost\tkept\tkept\trestored\tENSG00000112773.18 listed at 116\nb\t5\tBLTP2\tBLTP2\tBLTP2\texact\t109-116\tconverted\tENSG00000007202.18\tENSG00000007202.18\tBLTP2\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000007202.18\t1\t\t\t\tBLTP2\tKIAA0100\t\t\tlost\tlost\tkept\tkept\trestored\tENSG00000007202.18 listed at 116\nb\t6\tMYC\tMYC\tMYC\texact\t48-116\tconverted\tENSG00000136997.22\tENSG00000136997.22\tMYC\tsame_id\tunchanged\tsame_release/corroborated/same/no_fork\tENSG00000136997.22;LRG_1397.1\t1\t\t\t\tMYC\t\t\t\tlost\tlost\tlost\tlost\tlost_by_symbol\tENSG00000136997.22 listed at 116\n",
                 "x-recorded": "a real answer of a server holding the human graph of Ensembl 116; trimmed: `join.table` to its first 4 of 14 items"
               },
               "text/html": {
@@ -14135,6 +14349,119 @@
         ],
         "title": "ErrorTerm",
         "description": "An error code of the API, its status and when it is answered."
+      },
+      "EvidenceCheckArguments": {
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "title": "Identifier",
+            "description": "The identifier, as sent."
+          },
+          "from_release": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Release",
+            "description": "`from_release` of the query."
+          },
+          "to_release": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Release",
+            "description": "`to_release` of the query."
+          },
+          "to_database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Database",
+            "description": "`to_database` of the query."
+          },
+          "from_database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Database",
+            "description": "`from_database` of the query."
+          },
+          "inference": {
+            "type": "boolean",
+            "title": "Inference",
+            "description": "`inference` of the query."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "identifier",
+          "from_release",
+          "to_release",
+          "to_database",
+          "from_database",
+          "inference"
+        ],
+        "title": "EvidenceCheckArguments",
+        "description": "The arguments of `convert/evidence-check` as the API read them (`null`: not given, the default applies)."
+      },
+      "EvidenceCheckResponse": {
+        "properties": {
+          "organism": {
+            "type": "string",
+            "title": "Organism",
+            "description": "The organism whose graph answered."
+          },
+          "arguments": {
+            "$ref": "#/components/schemas/EvidenceCheckArguments",
+            "description": "The arguments of the conversion, as read."
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows",
+            "description": "The rows of evidence of the answer (`evidence` of `GET .../convert` with the same arguments)."
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "description": "IDTrack's sentence for each row of evidence or field of the answer not found again, as it writes it; empty: every row was found again in the graph's stored tables and the answer decided again from them."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organism",
+          "arguments",
+          "rows",
+          "problems"
+        ],
+        "title": "EvidenceCheckResponse",
+        "description": "An answer's evidence checked again: IDTrack's ``API.verify_evidence``."
       },
       "EvidenceKindTerm": {
         "properties": {
@@ -19789,7 +20116,7 @@
                 "message": "must be a whole number from 0 to 999999999, written in digits only, not \"116.0\""
               }
             ],
-            "request_id": "91c69cd8dee54b838a4a92e3f8f20628",
+            "request_id": "36d59547207d47ad912cb6eb0bcf15dc",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -19813,7 +20140,7 @@
               "to_release"
             ],
             "details": null,
-            "request_id": "87667ded8b4241f0802ef10f49f03bb2",
+            "request_id": "b1d0bbc30869471dad239a7412bc0750",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -19829,7 +20156,7 @@
             "argument": "identifier",
             "allowed": null,
             "details": null,
-            "request_id": "01c64c198180409bbd7176ec54f28401",
+            "request_id": "45b5aec5c7c240a7beeed3a564d114af",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -19915,7 +20242,7 @@
               116
             ],
             "details": null,
-            "request_id": "921cd5ed2da34e8b83ef70ece1df8186",
+            "request_id": "73beb55893fe49f4a5a64aa20249a3dc",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -19959,7 +20286,7 @@
               "miRBase label"
             ],
             "details": null,
-            "request_id": "ebd652dec1d74f92b1959be4d5b868e0",
+            "request_id": "1f5c4756f44345f3a7b892fdfacac11c",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -19975,7 +20302,7 @@
             "argument": "gene",
             "allowed": null,
             "details": null,
-            "request_id": "26a08078b0a24df2a257a8f2224816f5",
+            "request_id": "39e101448f474206ad03a1abe64a30e2",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -19991,7 +20318,7 @@
             "argument": "identifier",
             "allowed": null,
             "details": null,
-            "request_id": "65e2670a663040ebb6a5b5b779b1be1b",
+            "request_id": "e94837ef16c1429f822479bb617bd993",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20007,7 +20334,7 @@
             "argument": "to_database",
             "allowed": null,
             "details": null,
-            "request_id": "c9f890e78d9e409294a57f3c1624c5e7",
+            "request_id": "11f1d4204a8b45aa9b1ec6858be6e5db",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20029,7 +20356,7 @@
               "sus_scrofa"
             ],
             "details": null,
-            "request_id": "375dab465ab5429c97b8e2f3139fa757",
+            "request_id": "50fc33a356f44784ad27f5c3832f9902",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20047,7 +20374,7 @@
               "POST"
             ],
             "details": null,
-            "request_id": "23a38a17ae2e445495b1b61a88828026",
+            "request_id": "13b4637692aa40c9b4385ce21e02203e",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20074,7 +20401,7 @@
                 "given": 1001
               }
             ],
-            "request_id": "ca7c6ecdf6444e268ea75040a4aed84c",
+            "request_id": "be4aa1a727b54333aedee2f28934e0dd",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20090,7 +20417,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "773e1451077c49cdbe3c98d6e3578437",
+            "request_id": "e5221ee12fdf4f22853dde5589ae3954",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20116,7 +20443,7 @@
                 "given": 17049
               }
             ],
-            "request_id": "56bebd3147894882b0d503a1f57dc7ac",
+            "request_id": "36cf093d008a431992a680f1480c1c93",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20132,7 +20459,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "9c01a0b337884d89a3925eec6647366e",
+            "request_id": "b508ab0ead7347f6a1b5c4701b7372aa",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20148,7 +20475,7 @@
             "argument": "explain",
             "allowed": null,
             "details": null,
-            "request_id": "4089a334243a499db10960404abb8eba",
+            "request_id": "06bec57cd4b54d698aed59f9bc6a0e73",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20174,7 +20501,7 @@
                 "given": 2000000
               }
             ],
-            "request_id": "818a8e673cd44288bd2bee667c7b80a3",
+            "request_id": "bac45cfe83a446bea21e3a37c3377387",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20190,7 +20517,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "b15bcaa9f9a84f0e9d0217e157b31d07",
+            "request_id": "ae679e8c9d7b45fdb1ff8780698edfa1",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -20206,7 +20533,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "da924a02989f410793d9def11056e261",
+            "request_id": "102ae8562dda493a939655e5c6a45f91",
             "retry_after": 1,
             "allowance": "searches",
             "progress": null
