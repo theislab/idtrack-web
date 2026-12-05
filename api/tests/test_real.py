@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from fastapi.testclient import TestClient
+from idtrack.releases import ReleaseRange
 
 from idtrack_web_api.app import asgi_app
 from idtrack_web_api.graphs import package_version
@@ -38,11 +39,12 @@ ARGUMENTS: list[dict[str, Any]] = [
     {},
     {"explain": True},
     {"to_release": 89, "explain": True},
-    {"to_release": 66, "final_database": "base_ensembl_gene"},
-    {"from_release": 80, "to_release": 115, "explain": True},
-    {"final_database": "HGNC Symbol", "explain": True},
-    {"final_database": "EntrezGene", "to_release": 100},
-    {"final_database": "RefSeq_peptide", "allow_bridges": False},
+    {"to_release": 66, "to_database": "base_ensembl_gene"},
+    {"from_release": 80, "to_release": 116, "explain": True},
+    {"from_release": ReleaseRange(74, 75), "to_database": "HGNC Symbol"},  # sent as `74-75`
+    {"to_database": "HGNC Symbol", "explain": True},
+    {"to_database": "EntrezGene", "to_release": 100},
+    {"to_database": "RefSeq_peptide", "inference": False},
 ]
 
 
@@ -50,7 +52,7 @@ def params_of(arguments: dict[str, Any]) -> dict[str, str]:
     return {k: (str(v).lower() if isinstance(v, bool) else str(v)) for k, v in arguments.items()}
 
 
-@pytest.mark.parametrize("arguments", ARGUMENTS, ids=[json.dumps(a) for a in ARGUMENTS])
+@pytest.mark.parametrize("arguments", ARGUMENTS, ids=[json.dumps(a, default=str) for a in ARGUMENTS])
 def test_real_conversions_equal_idtrack(
     pig: tuple[TestClient, API], check_response: Callable[..., Any], arguments: dict[str, Any]
 ) -> None:
@@ -64,57 +66,58 @@ def test_real_conversions_equal_idtrack(
         same_json(response.content, reference)
         floats += floats_of(reference)
         statuses.add(reference["status"])
-    assert floats, "the sample holds scores"
+    assert floats, "the sample holds floats"
     assert len(statuses) >= 2, statuses
 
 
-def test_real_scores_that_are_not_round(pig: tuple[TestClient, API]) -> None:
-    """Scores below 1 (Ensembl's mapping scores multiplied along a path) reach the client with every bit."""
+def test_real_floats_that_are_not_round(pig: tuple[TestClient, API]) -> None:
+    """Floats of an answer that are not 0 or 1 (the values of its evidence) reach the client with every bit."""
     client, api = pig
-    seen = []
+    seen: list[float] = []
     nodes = set(api.graph.nodes)
     for identifier in sample_identifiers(api, 3000):
         if identifier not in nodes or api.graph.node_type(identifier) != "ensembl_gene":
             continue
-        reference = api.convert(identifier, to_release=115).to_dict()
-        scores = [c["score"] for c in reference["candidates"] if c["score"] not in (0.0, 1.0)]
-        if scores:
-            response = client.get(f"{P}/organisms/pig/convert", params={"identifier": identifier, "to_release": "115"})
+        reference = api.convert(identifier, to_release=116).to_dict()
+        floats = [f for f in floats_of(reference) if f not in (0.0, 1.0)]
+        if floats:
+            response = client.get(f"{P}/organisms/pig/convert", params={"identifier": identifier, "to_release": "116"})
             same_json(response.content, reference)
-            seen += scores
+            seen += floats
         if len(seen) >= 25:
             break
     assert len(seen) >= 25, seen
 
 
 def test_real_path_example(pig: tuple[TestClient, API], check_response: Callable[..., Any]) -> None:
-    """A gene id gone at the Sscrofa10.2 to 11.1 handoff, answered through a bridge, with every bridge considered."""
+    """A gene id gone at the Sscrofa10.2 to 11.1 handoff, read at its last release and answered through a shared
+    identifier, with every link through a shared identifier the search considered."""
     client, api = pig
     response = client.get(
         f"{P}/organisms/sus_scrofa/convert", params={"identifier": "ENSSSCG00000024116.1", "explain": "true"}
     )
     data = check_response(response, CONVERT)
     same_json(response.content, api.convert("ENSSSCG00000024116.1", explain=True).to_dict())
-    assert data["from_release"] == 89
-    kinds = {step["kind"] for step in data["path"]["steps"]}
-    assert {"bridge_near", "bridge_far"} <= kinds
-    assert any(bridge["taken"] for bridge in data["path"]["bridges"])
+    assert data["read_at"] == {"first": 89, "last": 89} and data["route"] == "inferred"
+    reasons = {step["reason"] for step in data["path"]["steps"]}
+    assert {"shared_identifier_out", "shared_identifier_in"} <= reasons
+    assert data["path"]["shared_identifiers"] and "shared_identifier" in {n["code"] for n in data["notes"]}
 
 
 def test_real_batch_equals_idtrack(pig: tuple[TestClient, API], check_response: Callable[..., Any]) -> None:
     client, api = pig
     identifiers = sample_identifiers(api, 400)
-    for arguments in ({"explain": True}, {"final_database": "HGNC Symbol", "to_release": 100}):
+    for arguments in ({"explain": True}, {"to_database": "HGNC Symbol", "to_release": 100}):
         response = client.post(f"{P}/organisms/pig/convert/batch", json={"identifiers": identifiers, **arguments})
         check_response(response, f"{P}/organisms/{{organism}}/convert/batch", "post")
         reference = [r.to_dict() for r in api.convert_many(identifiers, **arguments)]
         read = {
             "from_release": None,
             "to_release": None,
-            "final_database": None,
+            "to_database": None,
             "from_database": None,
             "explain": False,
-            "allow_bridges": True,
+            "inference": True,
             "read_copies": True,
         } | arguments
         same_json(

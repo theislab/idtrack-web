@@ -1,4 +1,4 @@
-"""Record the OpenAPI document's examples: real answers of running servers over the five graphs of Ensembl 115.
+"""Record the OpenAPI document's examples: real answers of running servers over the human graph of Ensembl 116.
 
     uv run --no-sync python ../scripts/record_examples.py http://127.0.0.1:8000 idtrack_web_api/examples.json \
         --bounded http://127.0.0.1:8001
@@ -49,17 +49,17 @@ OPERATIONS: dict[str, tuple[str, dict[str, str], Any]] = {
     "lineages": (f"/api/v1/organisms/{HUMAN}/lineages", {"id": "ENSG00000258574"}, None),
     "convert_each_database": (
         f"/api/v1/organisms/{HUMAN}/convert/each-database",
-        {"identifier": "TP53", "to_release": "115"},
+        {"identifier": "TP53", "to_release": "116"},
         None,
     ),
-    "source_inference": (
-        f"/api/v1/organisms/{HUMAN}/source-inference",
+    "dating": (
+        f"/api/v1/organisms/{HUMAN}/dating",
         {},
-        {"identifiers": ["TP53", "BRCA1", "AGPAT9", "C1orf112", "HIST1H2BC", "FAM46A", "KIAA0100"], "mode": "release"},
+        {"identifiers": ["TP53", "BRCA1", "AGPAT9", "C1orf112", "HIST1H2BC", "FAM46A", "KIAA0100"]},
     ),
     "convert": (
         f"/api/v1/organisms/{HUMAN}/convert",
-        {"identifier": "AGPAT9", "from_release": "80", "final_database": "HGNC Symbol"},
+        {"identifier": "AGPAT9", "from_release": "80", "to_database": "HGNC Symbol"},
         None,
     ),
     "convert_batch": (
@@ -68,7 +68,7 @@ OPERATIONS: dict[str, tuple[str, dict[str, str], Any]] = {
         {"identifiers": ["TP53", "ENSG00000139618", "NOT_A_GENE"]},
     ),
     "genes_named": (f"/api/v1/organisms/{HUMAN}/genes-named", {"name": "NOV"}, None),
-    "names_of": (f"/api/v1/organisms/{HUMAN}/names-of", {"gene": "ENSG00000141510.20", "release": "115"}, None),
+    "names_of": (f"/api/v1/organisms/{HUMAN}/names-of", {"gene": "ENSG00000141510.20", "release": "116"}, None),
 }
 #: Long answers, trimmed to their first items in the document: the operation, the list (by its path of keys) and how
 #: many items stay.
@@ -84,21 +84,32 @@ TRIMMED: dict[str, list[tuple[tuple[str, ...], int]]] = {
         ((table,), 2)
         for table in (
             "statuses",
-            "reasons",
+            "routes",
+            "changes",
+            "decided_by",
+            "agreements",
+            "origins",
+            "assembly_relations",
+            "statements",
+            "evidence_kinds",
+            "place_classes",
+            "notes",
+            "note_tones",
+            "step_kinds",
             "step_reasons",
-            "criteria",
             "candidate_fields",
             "match_steps",
             "match_prefixes",
             "reading_reasons",
             "place_relations",
-            "bridge_rules",
+            "shared_identifier_rules",
+            "standard_columns",
+            "join_methods",
+            "list_kinds",
             "release_date_sources",
             "errors",
             "database_kinds",
             "allowances",
-            "source_modes",
-            "cautions",
         )
     ],
 }
@@ -109,14 +120,14 @@ ERRORS: dict[str, tuple[str, str, dict[str, str], Any, dict[str, str]]] = {
     "invalid_request": (
         "GET",
         f"/api/v1/organisms/{HUMAN}/convert",
-        {"identifier": "TP53", "to_release": "115.0"},
+        {"identifier": "TP53", "to_release": "116.0"},
         None,
         {},
     ),
     "unknown_parameter": (
         "GET",
         f"/api/v1/organisms/{HUMAN}/convert",
-        {"identifier": "TP53", "to_releas": "115"},
+        {"identifier": "TP53", "to_releas": "116"},
         None,
         {},
     ),
@@ -131,7 +142,7 @@ ERRORS: dict[str, tuple[str, str, dict[str, str], Any, dict[str, str]]] = {
     "unknown_database": (
         "GET",
         f"/api/v1/organisms/{HUMAN}/convert",
-        {"identifier": "TP53", "final_database": "HGNC"},
+        {"identifier": "TP53", "to_database": "HGNC"},
         None,
         {},
     ),
@@ -140,7 +151,7 @@ ERRORS: dict[str, tuple[str, str, dict[str, str], Any, dict[str, str]]] = {
     "invalid_argument": (
         "GET",
         f"/api/v1/organisms/{HUMAN}/convert",
-        {"identifier": "TP53", "final_database": " "},
+        {"identifier": "TP53", "to_database": " "},
         None,
         {},
     ),
@@ -171,7 +182,7 @@ ERRORS: dict[str, tuple[str, str, dict[str, str], Any, dict[str, str]]] = {
             "identifiers": ["BRCA1", "ENSG00000141510.5", "ENST00000346315.2", "INS", "NOT_A_GENE", "TP53"] * 166,
             "explain": True,
             "from_release": 60,
-            "final_database": "RefSeq_mRNA",
+            "to_database": "RefSeq_mRNA",
         },
         {},
     ),
@@ -258,10 +269,10 @@ def constructed() -> dict[str, Any]:
         arguments = ConversionArguments(
             from_release=None,
             to_release=56,
-            final_database=None,
+            to_database=None,
             from_database=None,
             explain=False,
-            allow_bridges=True,
+            inference=True,
         )
         try:
             service.convert_one(cut, "ENSSSCG00000040076.1", arguments, settings, time.monotonic() + 20)
@@ -294,7 +305,7 @@ def trimmed(op: str, answer: Any) -> tuple[Any, str | None]:
 def main(base: str, output: str, bounded: str | None = None) -> int:
     """Record every example; return the exit status."""
     operations: dict[str, Any] = {}
-    note = "a real answer of a server holding the five graphs of Ensembl 115 (human, mouse, pig, rhesus, cynomolgus)"
+    note = "a real answer of a server holding the human graph of Ensembl 116"
     for op, (path, query, body) in OPERATIONS.items():
         answer, cut = trimmed(op, call(base, "POST" if body else "GET", path, query, body, {}))
         sample: dict[str, Any] = {"responses": {"application/json": answer}}
@@ -318,7 +329,7 @@ def main(base: str, output: str, bounded: str | None = None) -> int:
     if bounded is not None:
         errors["request_timeout"] = raw_post(bounded, 100)
         errors |= {code: call(bounded, *request) for code, request in BOUNDED_ERRORS.items()}
-        for release in range(76, 116):  # the rate limit: 30 searches at once, then refused (distinct: none from memory)
+        for release in range(76, 117):  # the rate limit: 30 searches at once, then refused (distinct: none from memory)
             query = {"identifier": "TP53", "to_release": str(release)}
             answer = call(bounded, "GET", f"/api/v1/organisms/{HUMAN}/convert", query, None, {})
             if (answer.get("error") or {}).get("code") == "rate_limited":
@@ -338,7 +349,7 @@ def main(base: str, output: str, bounded: str | None = None) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("server", help="The server with the five graphs, its rate limit off.")
+    parser.add_argument("server", help="The server with the human graph, its rate limit off.")
     parser.add_argument("output", help="The examples' file (idtrack_web_api/examples.json).")
     parser.add_argument("--bounded", help="The second server, with the settings of BOUNDED.")
     arguments = parser.parse_args()

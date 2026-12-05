@@ -5,7 +5,7 @@
 For one organism it asks: health, the server's load, version, vocabulary, release dates, limits, organisms, the
 organism, final databases at every release and the release-by-database matrix (each of its columns must be that
 release's final databases), conversions of a sample of the graph's own identifiers (plain, with ``explain``, to other
-releases and databases; a few into every database at once), the source of the sample as a list, a batch as JSON and as
+releases and databases; a few into every database at once), the dating of the sample as a list, a batch as JSON and as
 TSV (its columns those the document lists), a batch whose items extend others by a numbered suffix (IDTrack's copies),
 names of genes and genes of names, and a set of wrong requests (wrong types, sizes over the server's limits, unknown
 organisms, releases, databases, genes and parameters, and strings of every kind IDTrack refuses: each must answer its
@@ -14,17 +14,19 @@ error code, with a message, and the argument where it names one), and strings ID
 its body must be valid against the declared schema, and it must carry ``X-Request-ID`` and a ``Server-Timing`` the
 script can read (``app``, and ``queue``, ``search`` and ``write`` for a conversion), and an answer of the organism's
 graph ``Idtrack-Graph-Digest`` equal to the graph's ``content_digest`` of ``/version``. With ``--graph`` the script also
-loads the graph with IDTrack and checks that every conversion and batch answer is exactly IDTrack's ``to_dict()`` (every
-float with the same bits), and the database matrix IDTrack's own ``final_databases`` and ``databases_by_assembly``. It
-prints a summary as JSON (with the server's load before and after) and exits 1 on any failure, 2 at once when the server
-limits the rate of requests (serve with ``IDTRACK_WEB_RATE_PER_MINUTE=0`` for the check). Needs the API's development
-environment (jsonschema; IDTrack for ``--graph``).
+loads the graph with IDTrack and checks that every conversion, batch and dating answer is exactly IDTrack's
+``to_dict()`` (every float with the same bits), the batch's table IDTrack's ``to_tsv``, and the database matrix
+IDTrack's own ``final_databases`` and ``databases_by_assembly``. It prints a summary as JSON (with the server's load
+before and after) and exits 1 on any failure, 2 at once when the server limits the rate of requests (serve with
+``IDTRACK_WEB_RATE_PER_MINUTE=0`` for the check). Needs the API's development environment (jsonschema; IDTrack for
+``--graph``).
 """
 
 from __future__ import annotations
 
 import argparse
 import collections
+import io
 import json
 import re
 import sys
@@ -38,10 +40,6 @@ from typing import Any
 import jsonschema
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012
-
-from idtrack_web_api.adapter import Graph
-from idtrack_web_api.cautions import cautions_of
-from idtrack_web_api.service import caution_facts
 
 OPENAPI = Path(__file__).resolve().parents[1] / "api" / "openapi.json"
 #: One entry of ``Server-Timing``: a name and a duration in milliseconds.
@@ -153,16 +151,6 @@ class Checker:
         return []
 
 
-def idtracks(data: Any) -> Any:
-    """Return an answer as IDTrack's record: every result's ``cautions`` (the API's reading) taken out."""
-    if isinstance(data, list):
-        return [idtracks(item) for item in data]
-    if isinstance(data, dict):
-        own = "candidates" in data and "cautions" in data
-        return {k: idtracks(v) for k, v in data.items() if not (own and k == "cautions")}
-    return data
-
-
 def floats(value: Any) -> list[str]:
     """Return every float inside a JSON value, as its exact hexadecimal text."""
     if isinstance(value, float):
@@ -237,33 +225,24 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
         {},
         {"explain": True},
         {"to_release": middle, "explain": True},
-        {"to_release": releases[0], "final_database": "base_ensembl_gene"},
-        {"final_database": description["final_databases"][0], "explain": True},
-        {"allow_bridges": False, "from_release": middle},
+        {"to_release": releases[0], "to_database": "base_ensembl_gene"},
+        {"to_database": description["final_databases"][0], "explain": True},
+        {"inference": False, "from_release": middle},
     ]
     compared = 0
     float_count = 0
-    cautions_compared = 0
-    adapted = Graph(reference) if reference is not None else None
     statuses: collections.Counter[str] = collections.Counter()
     for variant in variants:
         query = {k: (str(v).lower() if isinstance(v, bool) else v) for k, v in variant.items()}
         for identifier in identifiers:
             data = c.check("GET", f"{org}/convert", f"{p}/organisms/{o}/convert", {"identifier": identifier, **query})
             statuses[data["status"]] += 1
-            if reference is not None and adapted is not None:
+            if reference is not None:
                 expected: Any = reference.convert(identifier, **variant).to_dict()
                 compared += 1
                 float_count += len(floats(expected))
-                if idtracks(data) != expected or floats(idtracks(data)) != floats(expected):
+                if data != expected or floats(data) != floats(expected):
                     c.failures.append(f"convert {identifier} {variant}: the answer differs from IDTrack's")
-                # The cautions: those of the result with its path, whatever `explain` asked.
-                explained = reference.convert(identifier, **{**variant, "explain": True}).to_dict()
-                cautions_compared += 1
-                asked = variant.get("final_database")
-                facts = caution_facts(adapted, asked if isinstance(asked, str) else None, 10.0)
-                if data["cautions"] != cautions_of(explained, facts):
-                    c.failures.append(f"convert {identifier} {variant}: the cautions differ from the rules' reading")
     batch = identifiers + identifiers[:5]
     for variant in ({}, {"explain": True, "to_release": middle}):
         data = c.check("POST", f"{org}/convert/batch", f"{p}/organisms/{o}/convert/batch", None,
@@ -271,7 +250,7 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
         if reference is not None:
             expected = [r.to_dict() for r in reference.convert_many(batch, **variant)]
             compared += len(batch)
-            if idtracks(data["results"]) != expected or floats(idtracks(data["results"])) != floats(expected):
+            if data["results"] != expected or floats(data["results"]) != floats(expected):
                 c.failures.append(f"batch {variant}: the answers differ from IDTrack's")
     # Items that extend others by a numbered suffix: IDTrack answers some as copies of the item they extend.
     copied = [i for i in identifiers if not i.startswith("ENS")][:30]
@@ -282,7 +261,7 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
     if reference is not None:
         expected = [r.to_dict() for r in reference.convert_many(batch_copies)]
         compared += len(batch_copies)
-        if idtracks(data["results"]) != expected or floats(idtracks(data["results"])) != floats(expected):
+        if data["results"] != expected or floats(data["results"]) != floats(expected):
             c.failures.append("batch of copies: the answers differ from IDTrack's")
     table = c.check("POST", f"{org}/convert/batch", f"{p}/organisms/{o}/convert/batch", {"format": "tsv"},
                     {"identifiers": batch})  # fmt: skip
@@ -290,25 +269,28 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
     tsv_content = c.document["paths"][f"{org}/convert/batch"]["post"]["responses"]["200"]["content"]
     if rows[0].split("\t") != [c["name"] for c in tsv_content["text/tab-separated-values"]["x-columns"]]:
         c.failures.append("batch as TSV: its columns are not those the document lists")
-    # Every database at once, and the source of the sample as a list: each IDTrack's own call.
+    if reference is not None:
+        own = io.StringIO()
+        reference.convert_many(batch).to_tsv(own)
+        if table.splitlines() != [line for line in own.getvalue().splitlines() if not line.startswith("# ")]:
+            c.failures.append("batch as TSV: the table differs from IDTrack's")
+    # Every database at once, and the dating of the sample as a list: each IDTrack's own call.
     for identifier in identifiers[:5]:
         data = c.check("GET", f"{org}/convert/each-database", f"{p}/organisms/{o}/convert/each-database",
                        {"identifier": identifier, "to_release": middle})  # fmt: skip
         if reference is not None:
             expected = [
-                {"database": d, "result": reference.convert(identifier, to_release=middle, final_database=d).to_dict()}
+                {"database": d, "result": reference.convert(identifier, to_release=middle, to_database=d).to_dict()}
                 for d in reference.final_databases(middle)
             ]
             compared += len(expected)
-            if idtracks(data["conversions"]) != expected or floats(idtracks(data["conversions"])) != floats(expected):
+            if data["conversions"] != expected or floats(data["conversions"]) != floats(expected):
                 c.failures.append(f"each database {identifier}: the answers differ from IDTrack's")
-    for mode in ("release", "assembly_release"):
-        data = c.check("POST", f"{org}/source-inference", f"{p}/organisms/{o}/source-inference", None,
-                       {"identifiers": identifiers, "mode": mode})  # fmt: skip
-        if reference is not None:
-            expected = json.loads(json.dumps(reference.source_inference(identifiers, mode).to_dict()))
-            if data["inference"] != expected:
-                c.failures.append(f"source inference ({mode}): the answer differs from IDTrack's")
+    data = c.check("POST", f"{org}/dating", f"{p}/organisms/{o}/dating", None, {"identifiers": identifiers})
+    if reference is not None:
+        expected = json.loads(json.dumps(reference.date_list(identifiers).to_dict()))
+        if data["dating"] != expected:
+            c.failures.append("dating: the answer differs from IDTrack's")
     genes = set()
     for name in identifiers[:40]:
         matches = c.check("GET", f"{org}/genes-named", f"{p}/organisms/{o}/genes-named", {"name": name})
@@ -356,11 +338,11 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
             "GET",
             f"{org}/convert",
             convert_path,
-            {"identifier": "X", "final_database": "no"},
+            {"identifier": "X", "to_database": "no"},
             None,
             400,
             "unknown_database",
-            "final_database",
+            "to_database",
         ),
         (
             "GET",
@@ -500,11 +482,11 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
             "GET",
             f"{org}/convert",
             convert_path,
-            {"identifier": "X", "final_database": "D" * 201},
+            {"identifier": "X", "to_database": "D" * 201},
             None,
             400,
             "invalid_argument",
-            "final_database",
+            "to_database",
         ),
         # strings IDTrack refuses (and the API's own bound on characters)
         ("GET", f"{org}/convert", convert_path, {"identifier": ""}, None, 400, "missing_value", "identifier"),
@@ -600,7 +582,6 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
         "by_endpoint_and_status": dict(sorted(c.tally.items())),
         "conversion_statuses": dict(statuses),
         "compared_with_idtrack": compared,
-        "cautions_compared": cautions_compared,
         "floats_compared_bit_for_bit": float_count,
         "tsv_rows": len(rows) - 1,
         "copies_answered": copies_answered,
