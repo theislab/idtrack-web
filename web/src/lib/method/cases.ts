@@ -1,7 +1,7 @@
 // The real answers the Method page draws, one per stage of an answer, where the play has no one answer that passes
 // every stage (lib/method/play.ts): each a conversion of the showcase of the graph in view, drawn from the api's answer
 // as it comes. A stage's case claims a property of the answer (the reading took a step past `exact`; the walk splits;
-// a bridge was taken; a criterion decided between two candidates; the answer is an id of another database), read
+// a bridge was taken; a kind of statement decided among two or more candidates; the answer is an id of another database), read
 // from the answer's own fields (`holdsStage`). Every stage's case is chosen by one stated rule (`showcaseCase`,
 // `CASE_RULES`), each ranked on the one measure of how convoluted an answer is (`convolution`, lib/path/steps.ts) after
 // what the stage itself draws, and only among answers that travel between two releases. Where the showcase holds no
@@ -13,7 +13,7 @@ import type { ConversionResult } from "../../api/types";
 import { convolution, journeySteps } from "../path/steps";
 import { matchParts, type Vocabulary } from "../vocabulary";
 
-export type Stage = "read" | "walk" | "bridge" | "rank" | "answer";
+export type Stage = "read" | "walk" | "link" | "decide" | "answer";
 
 /** Whether an answer shows what its stage's figure is drawn for. */
 export function holdsStage(stage: Stage, result: ConversionResult): boolean {
@@ -23,9 +23,13 @@ export function holdsStage(stage: Stage, result: ConversionResult): boolean {
       return result.match !== null && result.match !== "exact";
     case "walk":
       return reasons.has("split") || reasons.has("split_and_merge");
-    case "bridge":
-      return reasons.has("bridge_near") && reasons.has("bridge_far") && (result.path?.bridges.length ?? 0) > 0;
-    case "rank":
+    case "link":
+      return (
+        reasons.has("shared_identifier_out") &&
+        reasons.has("shared_identifier_in") &&
+        (result.path?.shared_identifiers.length ?? 0) > 0
+      );
+    case "decide":
       return result.decided_by !== null && result.candidates.some((c) => !c.best);
     case "answer":
       return reasons.has("final") && result.final_database !== "ensembl_gene";
@@ -33,7 +37,7 @@ export function holdsStage(stage: Stage, result: ConversionResult): boolean {
 }
 
 /** What a stage draws more of, the larger the better, in order, read from the answer's own fields (`vocabulary` for the
- *  orders IDTrack gives its steps of a match and its criteria). */
+ *  order IDTrack gives its steps of a match). */
 function stageDepth(stage: Stage, result: ConversionResult, vocabulary: Vocabulary): number[] {
   switch (stage) {
     case "read": {
@@ -43,9 +47,10 @@ function stageDepth(stage: Stage, result: ConversionResult, vocabulary: Vocabula
       const at = [...vocabulary.matchSteps.keys()].indexOf(step);
       return [Math.max(0, at) + parts.filter((p) => p.role === "prefix").length];
     }
-    case "rank":
-      // The criterion that decided, by its place in IDTrack's order: the later, the more rungs the two are equal on.
-      return [vocabulary.criteria.findIndex((c) => c.code === result.decided_by)];
+    case "decide":
+      // The independent origins that speak on the answer, for it or against it, then those against: the more
+      // statements the decision weighs, the more the figure shows.
+      return [result.origins_for.length + result.origins_against.length, result.origins_against.length];
     case "answer": {
       // The targets, then the steps from the best genes to them (through the transcripts and translations that carry
       // them): the columns the figure draws.
@@ -53,7 +58,7 @@ function stageDepth(stage: Stage, result: ConversionResult, vocabulary: Vocabula
       return [new Set(best.map((c) => c.target)).size, new Set(best.flatMap((c) => c.final_path)).size];
     }
     case "walk":
-    case "bridge":
+    case "link":
       return [];
   }
 }
@@ -61,14 +66,19 @@ function stageDepth(stage: Stage, result: ConversionResult, vocabulary: Vocabula
 /** Whether an answer travels: it is read at one release and answered at another, on a best path. A reading at its
  *  own release alone draws no walk, so no act is drawn on one. */
 export function travels(result: ConversionResult): boolean {
-  return result.from_release !== result.to_release && result.candidates.some((c) => c.best);
+  const read = result.read_at;
+  return (
+    read !== null &&
+    (read.first !== result.to_release || read.last !== result.to_release) &&
+    result.candidates.some((c) => c.best)
+  );
 }
 
 /** Whether an answer of the showcase may be a stage's case: it travels, it shows what the stage draws, and the walk
  *  takes no bridge (the next stage's). */
 function eligible(stage: Stage, result: ConversionResult): boolean {
   if (!travels(result) || !holdsStage(stage, result)) return false;
-  if (stage === "walk") return !journeySteps(result).some((s) => s.kind === "bridge_near");
+  if (stage === "walk") return !journeySteps(result).some((s) => s.kind === "shared_identifier");
   return true;
 }
 
@@ -77,8 +87,9 @@ function eligible(stage: Stage, result: ConversionResult): boolean {
 export const CASE_RULES: Record<Stage, string> = {
   read: "of the showcase's answers read past an exact match, the one read through the most steps of a match and prefixes",
   walk: "of the showcase's answers whose best path walks through a split and takes no bridge (the next stage's), the most convoluted",
-  bridge: "the showcase's case of a bridge, else the most convoluted of its answers whose best path takes one",
-  rank: "of the showcase's answers decided between candidates, the one decided at the latest of IDTrack's criteria",
+  link: "the showcase's case of a link through a shared identifier, else the most convoluted of its answers whose best path takes one",
+  decide:
+    "of the showcase's answers decided among two or more candidates, the one on which the most independent origins speak (for it or against it)",
   answer:
     "of the showcase's answers in a database other than Ensembl's genes, the one with the most targets (then the most steps from its gene to them)",
 };
@@ -109,7 +120,7 @@ export function showcaseCase(
     if (!travels(result)) continue;
     const holds = eligible(stage, result);
     const c = convolution(result);
-    const named = stage === "bridge" && item.kind === "bridge" ? 1 : 0;
+    const named = stage === "link" && item.kind === "bridge" ? 1 : 0;
     found.push({
       query: item.query,
       result,

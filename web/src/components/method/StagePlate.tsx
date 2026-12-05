@@ -6,6 +6,7 @@
 import { useMemo } from "react";
 import type { ConversionResult, GraphDescription } from "../../api/types";
 import type { Highlight } from "../../lib/highlight";
+import { readAtText } from "../../lib/method/play";
 import { PathDrawing } from "../path/PathDrawing";
 import { assemblyBands } from "../figure/releases";
 import type { PenControl } from "../figure/usePen";
@@ -42,7 +43,7 @@ export function StageDrawing({
         highlight={highlight}
         strongCandidate={strongCandidate}
         pen="call"
-        penKey={`stage|${graph.organism}|${result.query_id}|${String(result.from_release)}`}
+        penKey={`stage|${graph.organism}|${result.query_id}|${readAtText(result)}`}
         onPen={onPen}
         svgRef={svgRef}
       />

@@ -1,6 +1,6 @@
 // How IDTrack answers, as a play in five acts on one real answer of this server: one plate on which the answer the
 // stated rule chooses from the showcase of the graph in view (lib/method/play.ts) is drawn by the site's one path
-// drawing (StagePlate.tsx) and played act by act, Read, Walk, Bridge, Rank, Answer, each act a place of the pen along
+// drawing (StagePlate.tsx) and played act by act, Read, Walk, Link, Decide, Answer, each act a place of the pen along
 // the walk and a step lit (lib/method/stageActs.ts); under it the acts as a row of tabs with the site's one replay
 // control (Play, then Pause and Continue: a tab chosen during a play shows that act paused); under that the act's title, its one claim and one exact line of what happened
 // in this answer; then, one press away, the act up close (its figure: the read ladder, the walk's steps and scores,
@@ -28,6 +28,7 @@ import {
   lineText,
   PLAY_RULE,
   playOrder,
+  readAtText,
   type Played,
 } from "../../lib/method/play";
 import { actPlaces, knotShare, type ActPlace } from "../../lib/method/stageActs";
@@ -68,17 +69,17 @@ const ACT_INFO: Record<Stage, ActInfo> = {
     heading: "Walk Ensembl's history",
     claim: "Ensembl's version events lead from the entry gene, forward or backward, toward the target release.",
   },
-  bridge: {
-    heading: "Bridge through a shared id",
-    claim: "Where history reaches no gene, an id two genes carried leads on, if a rule allows.",
+  link: {
+    heading: "Link through a shared id",
+    claim: "Where every kind of statement is silent, an id two genes carried leads on, if a rule allows.",
   },
-  rank: {
-    heading: "Rank the candidates",
-    claim: "Every candidate reached is ranked by IDTrack's criteria in order; the first that differs decides.",
+  decide: {
+    heading: "Decide by the statements",
+    claim: "The first kind of statement that names a gene answers; the others agree or dissent.",
   },
   answer: {
     heading: "Answer in the database asked",
-    claim: "The best answer's gene, or its ids in the database asked; a tie where evidence is equal.",
+    claim: "The answer's gene, or its ids in the database asked; a tie where a statement names several.",
   },
 };
 
@@ -312,9 +313,7 @@ function usePlay(act: Stage, choose: (act: Stage) => void, stage: PlayDrawing, k
 }
 
 function drawingSummary(result: ConversionResult, act: Stage): string {
-  return `The answer to ${result.query_id} from release ${String(result.from_release ?? "")} to ${String(
-    result.to_release,
-  )}, at the act ${ACT_NAMES[act]}.`;
+  return `The answer to ${result.query_id} from release ${readAtText(result)} to ${String(result.to_release)}, at the act ${ACT_NAMES[act]}.`;
 }
 
 /** The plate: the drawing of the answer at the act in hand (its step lit, Rank's runner-up strong) and its signature
@@ -414,15 +413,15 @@ function ActLine({ result, act }: { result: ConversionResult; act: Stage }) {
   );
 }
 
-/** The cautions of the answer drawn: each on the surface, by its one sentence that says why (the api's `line`), with the
- *  way to the answer that states it. */
+/** The warnings of the answer drawn (IDTrack's notes of tone `warning`): each on the surface, by IDTrack's sentence,
+ *  with the way to the answer that states it. */
 function ActCautions({ result, query }: { result: ConversionResult; query: CaseQuery | null }) {
-  const cautions = result.cautions.filter((c) => c.tone === "caution");
+  const warnings = result.notes.filter((n) => n.tone === "warning");
   return (
     <p className="act__cautions">
-      {cautions.map((c) => (
-        <span key={c.code} className="act__caution">
-          <EvidenceGlyph tone="caution" /> <Prose text={c.line} />
+      {warnings.map((n) => (
+        <span key={n.code} className="act__caution">
+          <EvidenceGlyph tone="caution" /> <Prose text={n.text} />
           {" · "}
         </span>
       ))}
