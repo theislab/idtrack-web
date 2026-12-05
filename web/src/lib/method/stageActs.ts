@@ -55,8 +55,8 @@ export function actPlaces(result: ConversionResult): Record<Stage, ActPlace> | n
   return {
     read: place(read, read),
     walk: place(knots[Math.max(0, walkEnd)], event),
-    bridge: place(beforeAnswer, firstBridge < 0 ? undefined : knots[firstBridge]),
-    rank: { ...place(beforeAnswer, undefined), candidate: runnerUp < 0 ? null : runnerUp },
+    link: place(beforeAnswer, firstBridge < 0 ? undefined : knots[firstBridge]),
+    decide: { ...place(beforeAnswer, undefined), candidate: runnerUp < 0 ? null : runnerUp },
     answer: place(undefined, knots[last]),
   };
 }

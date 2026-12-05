@@ -18,7 +18,7 @@ const same = (q: ShowcaseQuery, w: WantedConversion) =>
   q.identifier === w.identifier &&
   (q.from_release ?? null) === (w.from ?? null) &&
   (q.to_release ?? null) === (w.to ?? null) &&
-  (q.final_database ?? null) === (w.db ?? null);
+  (q.to_database ?? null) === (w.db ?? null);
 
 /** The showcase's answer to `wanted`, or null when it does not hold that conversion. */
 export function fromShowcase(showcase: ShowcaseResponse | null, wanted: WantedConversion): ConversionResult | null {

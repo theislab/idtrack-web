@@ -1,6 +1,6 @@
 // One journey up close: the showcase's case of kind `lineage` (a path over every assembly of the graph), drawn by the
 // site's one path drawing at its full scale, with a replay that walks the path step by step, the pen at the step in
-// hand, and writes each step's Ensembl score and the product of the scores so far. A plate on the bare paper under its
+// hand, and writes each step's Ensembl score. A plate on the bare paper under its
 // heading: the answer's cautions stand under the title, as on the answer's verdict (they never fold); the signature
 // line has the Key (the marks the drawing holds), what is drawn, More, and the request of the answer. Every value is
 // the case's answer, as the server's showcase gives it.
@@ -11,10 +11,9 @@ import { apiAddress, caseHref } from "../../lib/home/links";
 import type { CaseQuery } from "../../lib/home/cases";
 import { lazyPart } from "../../lib/lazyPart";
 import { allStepsText, journeyStepsText } from "../../lib/path/steps";
-import { plural, pythonFloat } from "../../lib/numbers";
+import { plural } from "../../lib/numbers";
 import { organismName } from "../../lib/organismNames";
-import { prose } from "../../lib/values";
-import { spaced } from "../../lib/vocabulary";
+import { titleOf } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { evidenceOf } from "../../lib/evidence";
 import { EvidenceGlyph } from "../Evidence";
@@ -23,6 +22,7 @@ import { pathKeyOf } from "../path/key";
 import { Plate } from "../figure/Plate";
 import { FigureReserve } from "./FigureReserve";
 import { Link, Mono, Prose } from "../ui";
+import { rangeText } from "../../lib/values";
 
 const HistoryFigure = lazyPart(() => import("./HistoryFigure").then((m) => ({ default: m.HistoryFigure })));
 
@@ -56,7 +56,6 @@ export function JourneyUpClose({
   const counts = reasonCounts(history, order);
   const readingCounts = reasonCounts(reading, order);
   const handoffs = model.steps.filter((s) => s.handoff).length;
-  const scoreMeaning = vocabulary.candidateFields.get("score") ?? null;
   const assemblies = [...new Set(model.genes.flatMap((g) => g.node.assemblies))]
     .map((a) => graph.assemblies.find((x) => x.assembly === a)?.name ?? String(a))
     .join(", ");
@@ -73,7 +72,7 @@ export function JourneyUpClose({
           <H id={`upclose-${result.query_id}`}>One journey up close</H>
           <p className="hero-figure__query" aria-live="polite">
             <Mono strong>{result.query_id}</Mono>
-            <span className="hero-figure__at"> at release {result.from_release}</span>
+            <span className="hero-figure__at"> at release {result.read_at ? rangeText(result.read_at) : "—"}</span>
             <span className="hero-figure__arrow" aria-hidden="true">
               {" "}
               →{" "}
@@ -119,7 +118,7 @@ export function JourneyUpClose({
             {counts.map(([reason, n], i) => (
               <span key={reason}>
                 {i ? ", " : ""}
-                {n} {spaced(reason)}
+                {n} × {titleOf(vocabulary, "stepReasons", reason)}
               </span>
             ))}
             ), {handoffs === 0 ? "none" : handoffs} of them across an assembly change
@@ -129,24 +128,22 @@ export function JourneyUpClose({
                 {readingCounts.map(([reason, n], i) => (
                   <span key={reason}>
                     {i ? ", " : ""}
-                    {n} {spaced(reason)}
+                    {n} × {titleOf(vocabulary, "stepReasons", reason)}
                   </span>
                 ))}
                 ), which are not Ensembl&apos;s history
               </>
             ) : null}
-            . Replay walks the path step by step and writes each step&apos;s Ensembl score and the product of the scores
-            so far (the page&apos;s own product, cut after six decimals), down to the candidate&apos;s score,{" "}
-            <Mono>{pythonFloat(model.answer.score)}</Mono>, which is{" "}
-            {scoreMeaning ? lowerFirst(prose(scoreMeaning)) : "its score"}. Focus the figure and use the arrow keys for
-            each step&apos;s reading. The same answer as{" "}
+            . Replay walks the path step by step and writes each step&apos;s Ensembl score, a value of the step: a score
+            orders the genes of a tie and chooses nothing. Focus the figure and use the arrow keys for each step&apos;s
+            reading. The same answer as{" "}
             <a href={apiAddress(query)}>
               <Mono>GET {apiAddress(query).replace(/\?.*/, "")}</Mono>
             </a>{" "}
             gives.
           </>
         }
-        summary={`The best answer of this server to ${result.query_id} read at release ${String(result.from_release)} of the ${organismName(graph.organism)} graph and converted to release ${String(result.to_release)}: ${model.answer.target}, through ${plural(model.genes.length, "gene version")} and ${plural(model.steps.length, "step")}.`}
+        summary={`The best answer of this server to ${result.query_id} read at release ${result.read_at ? rangeText(result.read_at) : "—"} of the ${organismName(graph.organism)} graph and converted to release ${String(result.to_release)}: ${model.answer.target}, through ${plural(model.genes.length, "gene version")} and ${plural(model.steps.length, "step")}.`}
       >
         <Suspense fallback={<FigureReserve height={() => 120 + 48 * model.lanes} />}>
           <HistoryFigure model={model} description={graph} />
@@ -154,8 +151,4 @@ export function JourneyUpClose({
       </Plate>
     </section>
   );
-}
-
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, "");
 }

@@ -4,6 +4,7 @@
 import type { Candidate, ConversionResult, PathNode, PathStep } from "../../api/types";
 import { crossesAssembly } from "../path/assembly";
 import { journeySteps } from "../path/steps";
+import { readRelease } from "../values";
 
 /** A gene of the path, over the releases the path holds it (from where the walk enters it to where it leaves). */
 export interface FigureGene {
@@ -61,10 +62,10 @@ function ends(step: PathStep, backward: boolean): { leave: number | null; enter:
 export function figureModel(result: ConversionResult): FigureModel | null {
   const answer = result.candidates.find((c) => c.best);
   const path = result.path;
-  if (!answer || !path || result.from_release === null) return null;
+  const from = readRelease(result);
+  if (!answer || !path || from === null) return null;
   const steps = journeySteps(result);
   const nodes = new Map(path.nodes.map((n) => [n.id, n]));
-  const from = result.from_release;
   const to = result.to_release;
   const backward = to < from;
   const isGene = (id: string | null) => id !== null && nodes.get(id)?.kind === "ensembl_gene";
@@ -134,19 +135,4 @@ export function reasonCounts(steps: readonly FigureStep[], order: readonly strin
   for (const s of steps) counts.set(s.step.reason, (counts.get(s.step.reason) ?? 0) + 1);
   const rank = (r: string) => (order.includes(r) ? order.indexOf(r) : order.length);
   return [...counts.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
-}
-
-/** The product of Ensembl's scores along the path after each history step (a step without a score counts 1.0), by the
- *  step's number: how the candidate's score builds up, step by step. The page's own arithmetic: its last digit can
- *  differ from the engine's (the order of the multiplications), so it is written shortened (sketch.ts,
- *  `shortProduct`) and the candidate's score is the api's. */
-export function runningProduct(steps: readonly FigureStep[]): Map<number, number> {
-  const products = new Map<number, number>();
-  let product = 1;
-  for (const s of steps) {
-    if (s.family === "cross") continue;
-    if (s.step.weight !== null) product *= s.step.weight;
-    products.set(s.number, product);
-  }
-  return products;
 }

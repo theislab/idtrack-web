@@ -5,6 +5,7 @@
 // itself, one link away. The drawing of the answer is the stage's; this act's close-up draws no marks of its own.
 import type { ConversionResult } from "../../api/types";
 import { databaseLabel } from "../../lib/databases";
+import { readAtText } from "../../lib/method/play";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { Link, Mono, Prose, StatusBadge, TableFrame } from "../ui";
 
@@ -30,11 +31,11 @@ export function AnswerFigure({ result, href }: { result: ConversionResult; href:
   const db = databaseLabel(result.final_database ?? "ensembl_gene");
   const answers = answersOf(result);
   const shown = answers.slice(0, SHOWN);
-  const meaning = vocabulary.statuses.get(result.status);
+  const meaning = vocabulary.statuses.get(result.status)?.meaning;
   return (
     <div className="answer-fig">
       <p className="answer-fig__lead">
-        <Mono>{result.query_id}</Mono>, read at release <Mono>{result.from_release ?? "—"}</Mono>, answered at{" "}
+        <Mono>{result.query_id}</Mono>, read at release <Mono>{readAtText(result)}</Mono>, answered at{" "}
         <Mono>{result.to_release}</Mono> in {db}
         {shown.length < answers.length ? (
           <>

@@ -34,11 +34,14 @@ import { lineageOf } from "../../lib/path/lineage";
 import { plateRule } from "../../lib/path/layout";
 import { journeySteps } from "../../lib/path/steps";
 import { nameView, navigate } from "../../lib/router";
+import type { Vocabulary } from "../../lib/vocabulary";
+import { useVocabulary } from "../../lib/vocabularyContext";
 import { PATH_NAMES_HEIGHT, PathDrawing, PathNames, PathRule } from "../path/PathDrawing";
 import { ruleSpan } from "../figure/gutter";
 import { assemblyBands } from "../figure/releases";
 import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
+import { rangeText } from "../../lib/values";
 
 /** Below this width the figure draws three journeys at most (a phone). */
 const PHONE = 640;
@@ -82,11 +85,11 @@ const noneWords = (j: Journey) => (j.error ? `Not answered: ${j.error.message}` 
 
 /** A journey in words, for its row's name: what the row writes, then where it is read, its answer, its steps, what
  *  else the row stands for and its set's whole wording. */
-function rowName(j: Journey, wording: string): string {
+function rowName(j: Journey, wording: string, vocabulary: Vocabulary): string {
   const m = j.model;
   if (!m) return `${rowShown(j)}; of the set ${wording}`;
   const r = m.result;
-  return `${rowShown(j)}, read at release ${String(r.from_release)}, to ${answerText(m)} at release ${String(r.to_release)}: ${stepsInWords(journeySteps(r))}${journeyClauses(j)}${
+  return `${rowShown(j)}, read at release ${r.read_at ? rangeText(r.read_at) : "—"}, to ${answerText(m)} at release ${String(r.to_release)}: ${stepsInWords(journeySteps(r), vocabulary)}${journeyClauses(j, vocabulary)}${
     j.alike?.length ? `; and ${String(j.alike.length)} other journeys of this shape, listed in the figure's More` : ""
   }${j.mirror ? `; read both ways: ${j.mirror.identifier} walks the same ids the other way` : ""}; of the set ${wording}`;
 }
@@ -112,6 +115,7 @@ export function JourneysFigure({
   /** Told what the figure drew (its caption and its Key say it). */
   onDrawn?: (drawn: JourneysDrawn) => void;
 }) {
+  const vocabulary = useVocabulary();
   const { ref, width } = useWidth<HTMLDivElement>(800);
   const waiting = given === null;
   // Journeys of one shape are one row with their count, and one lineage read from its two ends is one row.
@@ -232,7 +236,7 @@ export function JourneysFigure({
                       <a
                         href={hrefOf(j)}
                         className="jr-row__link"
-                        aria-label={rowName(j, wording[j.set] ?? "")}
+                        aria-label={rowName(j, wording[j.set] ?? "", vocabulary)}
                         onPointerEnter={(event) => {
                           if (event.pointerType === "mouse") setLit(key);
                         }}

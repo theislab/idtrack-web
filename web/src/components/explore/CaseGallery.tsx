@@ -32,6 +32,10 @@ import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
 import { CASE_SKETCH, lastRelease } from "../../lib/explore/sketch";
 import { galleryKey } from "./caseKey";
+import { rangeText, readRelease } from "../../lib/values";
+
+/** Where an answer was read: its release, or the range of them. */
+const readAt = (r: { read_at: { first: number; last: number } | null }) => (r.read_at ? rangeText(r.read_at) : "—");
 
 type ShowcaseCase = ShowcaseResponse["cases"][number];
 
@@ -57,10 +61,10 @@ const penned = new Set<string>();
  *  (the same request, held for the page session). */
 function useLives(organism: string, cases: readonly { kind: string; result: ConversionResult }[]) {
   const ended = cases.filter(
-    (c) => c.kind === "retired" && c.result.graph_id !== null && c.result.from_release !== null,
+    (c) => c.kind === "retired" && c.result.graph_id !== null && readRelease(c.result) !== null,
   );
   const key = ended.length
-    ? `lives|${organism}|${ended.map((c) => `${c.result.graph_id ?? ""}@${c.result.from_release ?? ""}`).join(",")}`
+    ? `lives|${organism}|${ended.map((c) => `${c.result.graph_id ?? ""}@${String(readRelease(c.result) ?? "")}`).join(",")}`
     : null;
   return useRequest(key, async (signal, fresh) => {
     const answers = await Promise.all(
@@ -69,10 +73,10 @@ function useLives(organism: string, cases: readonly { kind: string; result: Conv
           organism,
           {
             identifier: result.graph_id ?? "",
-            from_release: result.from_release,
-            to_release: result.from_release,
+            from_release: readRelease(result),
+            to_release: readRelease(result) ?? result.to_release,
             explain: true,
-            allow_bridges: false,
+            inference: false,
           },
           { signal, fresh },
         ),
@@ -100,7 +104,7 @@ function sketchLabel(kind: CaseKind, result: ConversionResult, life: SketchLife 
   const targets = targetsOf(result);
   const last = life ? lastRelease(life.active) : null;
   const lived = life && last !== null ? `; ${life.gene} exists until release ${last}` : "";
-  return `The answer drawn on the releases: ${result.query_id} from release ${result.from_release ?? "—"} to ${
+  return `The answer drawn on the releases: ${result.query_id} from release ${readAt(result)} to ${
     targets.length ? targets.join(", ") : "no gene"
   } at release ${result.to_release}${lived} (${KIND_TEXT[kind].title.toLowerCase()}).`;
 }
@@ -142,7 +146,7 @@ function CaseDrawing({
           bands={bands}
           className="sketch"
           pen="call"
-          penKey={`case|${result.query_id}|${String(result.from_release)}|${String(result.to_release)}`}
+          penKey={`case|${result.query_id}|${readAt(result)}|${String(result.to_release)}`}
           onPen={onPen}
           svgRef={onSvg}
         />
@@ -286,7 +290,7 @@ export function CaseGallery({
             const marks = evidenceOf(item.result, vocabulary);
             const cautions = marks.filter((m) => m.tone === "caution");
             const key = `${item.kind}|${query.identifier}`;
-            const answered = answerWords(item.kind, item.result, item.query.final_database ?? null);
+            const answered = answerWords(item.kind, item.result, item.query.to_database ?? null);
             return (
               <li
                 key={`${item.kind}-${i}`}
@@ -326,7 +330,7 @@ export function CaseGallery({
                   <Mono>{query.identifier}</Mono>
                   <span className="case__releases">
                     {" "}
-                    {item.result.from_release ?? "inferred"}
+                    {readAt(item.result)}
                     <span aria-hidden="true">→</span>
                     <span className="visually-hidden"> to </span>
                     {item.result.to_release}
