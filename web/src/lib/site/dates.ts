@@ -5,7 +5,7 @@
 export const UPDATED = {
   legal: "2026-11-29",
   privacy: "2026-12-05",
-  licences: "2026-11-30",
+  licences: "2026-12-05",
   accessibility: "2026-11-29",
 } as const;
 
