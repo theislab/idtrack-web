@@ -93,11 +93,21 @@ def test_every_declared_bound_is_enforced_with_a_declared_code(
 def test_every_whole_number_of_a_query_is_read_by_one_rule(
     openapi: dict[str, Any], client: TestClient, check_response: Callable[..., Any]
 ) -> None:
-    """Every whole number of a query is digits only: ``12.0``, ``1e2``, ``+5`` and `` 5`` are refused alike."""
-    names = set()
+    """Every whole number of a query is digits only: ``12.0``, ``1e2``, ``+5`` and `` 5`` are refused alike.
+    ``from_release`` is also a range or ``infer``: its text that is no release is IDTrack's to read, and what IDTrack
+    does not read (``12.0``, ``1e2``, ``+5``) is refused as IDTrack refuses it, naming the argument."""
+    names, texts = set(), set()
     for path, method, operation in _operations(openapi):
         for parameter in operation.get("parameters", []):
             if parameter["in"] != "query" or _schema(parameter).get("type") != "integer":
+                continue
+            kinds = {a.get("type") for a in parameter["schema"].get("anyOf", [parameter["schema"]])}
+            if "string" in kinds:
+                texts.add(parameter["name"])
+                for value in ("12.0", "1e2", "+5"):
+                    response, error = _ask(client, path, method, operation, parameter["name"], value)
+                    check_response(response, path, method)
+                    assert (error.get("code"), error.get("argument")) == ("invalid_argument", parameter["name"])
                 continue
             names.add(parameter["name"])
             for value in ("12.0", "1e2", "+5", " 5"):
@@ -105,7 +115,8 @@ def test_every_whole_number_of_a_query_is_read_by_one_rule(
                 check_response(response, path, method)
                 assert error.get("code") == "invalid_request", (path, parameter["name"], value)
                 assert "written in digits only" in error["message"]
-    assert {"limit", "from_release", "to_release", "release"} <= names
+    assert {"limit", "to_release", "release"} <= names
+    assert texts == {"from_release"}
 
 
 def test_an_empty_required_value_is_missing_everywhere(
@@ -137,7 +148,7 @@ def _year() -> tuple[int, list[int]]:
 
 def test_a_year_sent_as_a_release_names_its_releases_and_what_to_send_by_the_argument(client: TestClient) -> None:
     """A year of the table is ``unknown_release`` with its releases in the message and ``details``; the advice is the
-    argument's: source inference for ``from_release``, a choice among them for a target or a release to read at; a
+    argument's: dating a list for ``from_release``, a choice among them for a target or a release to read at; a
     four-digit number that is no dated year gets no such sentence."""
     year, releases = _year()
     named = ", ".join(map(str, releases[:-1])) + f" and {releases[-1]}"
@@ -165,9 +176,9 @@ def test_a_year_sent_as_a_release_names_its_releases_and_what_to_send_by_the_arg
             assert found in error["message"]
             assert found in error["details"][0]["message"]
             if argument == "from_release":
-                assert "source-inference" in error["message"]
+                assert "POST .../dating" in error["message"] and "`infer`" in error["message"]
             else:
-                assert "source-inference" not in error["message"]
+                assert "dating" not in error["message"]
                 assert "Choose the release" in error["message"] and f"leave `{argument}` out" in error["message"]
     dated = {int(d["year"]) for d in release_dates()}
     last = max(int(d["release"]) for d in release_dates())

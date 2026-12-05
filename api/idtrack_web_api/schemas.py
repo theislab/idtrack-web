@@ -2,9 +2,9 @@
 
 The results of IDTrack (:py:data:`idtrack_web_api.adapter.RESULT_CLASSES`) are frozen dataclasses whose
 ``to_dict()`` is what the API sends, unchanged. Their response schemas are made here from those dataclasses: one
-field per dataclass field, in the same order, every field required (``to_dict()`` writes every key), with the
-field's text from the dataclass's docstring. So the schema follows IDTrack exactly, and a change of IDTrack's results
-shows as a change of ``api/openapi.json``, which a test compares with what the app serves.
+field per dataclass field that ``to_dict()`` writes, in the same order, every field required (``to_dict()`` writes
+every key), with the field's text from the dataclass's docstring. So the schema follows IDTrack exactly, and a change
+of IDTrack's results shows as a change of ``api/openapi.json``, which a test compares with what the app serves.
 """
 
 from __future__ import annotations
@@ -14,12 +14,12 @@ import inspect
 import re
 import types
 import typing
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from idtrack_web_api import limitations
-from idtrack_web_api.adapter import COPY_SUFFIX_WORDS, RESULT_CLASSES, release_dates
+from idtrack_web_api.adapter import ANNOTATION_NAMES, COPY_SUFFIX_WORDS, DATABLE_YEARS, RESULT_CLASSES, release_dates
 
 _STRICT = ConfigDict(extra="forbid", strict=True, frozen=True)
 _ATTRIBUTE = re.compile(r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*) \((?P<type>.+?)\): (?P<text>.*)$")
@@ -95,81 +95,10 @@ def _summary(cls: type) -> str:
 _MODELS: dict[type, type[BaseModel]] = {}
 
 
-class CautionAsk(BaseModel):
-    """The conversion that answers what a mark doubts: the result's own request, with the parts named changed."""
-
-    model_config = _STRICT
-    words: str = Field(..., description='What a link to it says ("Ask TP53 at release 115").')
-    identifier: str | None = Field(..., description="The identifier to ask, where `changes` names it.")
-    from_release: int | None = Field(..., description="The release to read it at, where `changes` names it.")
-    to_release: int | None = Field(..., description="The target release, where `changes` names it.")
-    final_database: str | None = Field(
-        ..., description="The database to convert to (`null`: Ensembl genes), where `changes` names it."
-    )
-    from_database: str | None = Field(..., description="The database to read it in, where `changes` names it.")
-    changes: list[str] = Field(
-        ..., description="The parts of the request this conversion changes; every other part is the result's own."
-    )
-
-
-class Caution(BaseModel):
-    """A fact of a result to weigh before trusting its answer: the API's reading of IDTrack's fields."""
-
-    model_config = _STRICT
-    code: str = Field(
-        ..., description="The class of evidence (`cautions` of `GET /api/v1/vocabulary` gives its meaning)."
-    )
-    tone: Literal["caution", "note"] = Field(
-        ...,
-        description=(
-            "`caution`: it changes how far the answer can be trusted (review it); `note`: an exact fact about the "
-            "answer that is no fault."
-        ),
-    )
-    label: str = Field(..., description="A few words that name it, with the result's values (for a mark on a page).")
-    line: str = Field(
-        ...,
-        description=(
-            "The mark in one sentence of 8 to 24 words, with the result's values: what is doubtful and why (for the "
-            "line a page shows beside the answer; the whole is `text`)."
-        ),
-    )
-    text: str = Field(..., description="What the result says, with its own values.")
-    limitation: str | None = Field(
-        ...,
-        description=(
-            "The address of the section of IDTrack's documented limitations that describes this class, where there is "
-            "one."
-        ),
-    )
-    alert: bool = Field(
-        ...,
-        description="Another gene than the best answer may be the gene meant (worth saying beside the status itself).",
-    )
-    ask: CautionAsk | None = Field(..., description="The conversion that answers what the mark doubts, where one does.")
-    read_at: int | None = Field(
-        ..., description="A release at which the identifier means what this mark says (another meaning's last release)."
-    )
-
-
 #: The fields the API adds to IDTrack's results, by result class: the additions to IDTrack's ``to_dict()``. A batch
 #: item's error carries the API's stable code of its kind, as the same input sent alone would be answered (the
-#: frontend and other programs branch on codes, not on IDTrack's class names); a result carries the API's reading of
-#: its evidence (:py:mod:`idtrack_web_api.cautions`).
+#: frontend and other programs branch on codes, not on IDTrack's class names).
 API_FIELDS: dict[str, dict[str, tuple[Any, str]]] = {
-    "ConversionResult": {
-        "cautions": (
-            list[Caution],
-            (
-                "The API's reading of this result's evidence, by stated rules (`cautions` of `GET "
-                "/api/v1/vocabulary`): each "
-                "fact of the best answer a reader should weigh before trusting it (`tone` `caution`: review the "
-                "answer) or that is worth knowing (`note`), cautions first, with the section of IDTrack's documented "
-                "limitations it falls under. Read with the path whatever `explain` asks: every rule holds for every "
-                "answer. Empty: nothing to weigh. Added by the API to IDTrack's result."
-            ),
-        )
-    },
     "GraphDescription": {
         "package_version_note": (
             str | None,
@@ -214,17 +143,20 @@ def model_of(cls: type) -> type[BaseModel]:
         cls: A dataclass of :py:mod:`idtrack.results`.
 
     Returns:
-        type[BaseModel]: The model: the dataclass's fields in order, all required, documented from its docstring.
+        type[BaseModel]: The model: the dataclass's fields that ``to_dict()`` writes, in order, all required, documented
+        from its docstring.
 
     Raises:
         TypeError: If a field of the dataclass has no text in its docstring (the schema would be undocumented).
     """
     if cls in _MODELS:
         return _MODELS[cls]
-    hints = typing.get_type_hints(cls)
+    hints = typing.get_type_hints(cls, localns=ANNOTATION_NAMES)
     docs = attribute_docs(cls)
     definitions: dict[str, Any] = {}
     for f in dataclasses.fields(cls):
+        if not f.metadata.get("written", True):  # a field ``to_dict()`` leaves out
+            continue
         if f.name not in docs:
             msg = f"{cls.__name__}.{f.name} has no text in the docstring of {cls.__name__}."
             raise TypeError(msg)
@@ -241,7 +173,7 @@ def model_of(cls: type) -> type[BaseModel]:
 ConversionResultModel = model_of(RESULT_CLASSES["ConversionResult"])
 GraphDescriptionModel = model_of(RESULT_CLASSES["GraphDescription"])
 NameMatchModel = model_of(RESULT_CLASSES["NameMatch"])
-SourceInferenceModel = model_of(RESULT_CLASSES["SourceInference"])
+ListDateModel = model_of(RESULT_CLASSES["ListDate"])
 ReleaseDateModel = model_of(RESULT_CLASSES["ReleaseDate"])
 
 
@@ -473,14 +405,14 @@ class FinalDatabasesResponse(BaseModel):
     model_config = _STRICT
     organism: str = Field(..., description="The organism.")
     to_release: int = Field(..., description="The target release.")
-    final_databases: list[str] = Field(..., description="The values `final_database` accepts for this release.")
+    final_databases: list[str] = Field(..., description="The values `to_database` accepts for this release.")
 
 
 class DatabaseReleases(BaseModel):
     """An external database (or one of Ensembl's gene namespaces) and the releases a conversion can end in it."""
 
     model_config = _STRICT
-    name: str = Field(..., description="The database, as `final_database` takes it.")
+    name: str = Field(..., description="The database, as `to_database` takes it.")
     form: str | None = Field(
         ...,
         description=(
@@ -536,7 +468,7 @@ class DatabaseReleases(BaseModel):
         ...,
         description=(
             "Names Ensembl gave the database at some release that the graph does not use (the graph's "
-            "`renamed_databases`): sent as `final_database` or `from_database`, such a name is refused with the "
+            "`renamed_databases`): sent as `to_database` or `from_database`, such a name is refused with the "
             "graph's name in the message."
         ),
     )
@@ -577,14 +509,14 @@ class BatchArguments(BaseModel):
     """The arguments of a batch as the API read them (`null`: not given, the default applies)."""
 
     model_config = _STRICT
-    from_release: int | None = Field(..., description="`from_release` of the body.")
+    from_release: int | str | None = Field(..., description="`from_release` of the body.")
     to_release: int | None = Field(
         ..., description="`to_release` of the body (each result's `to_release` is the one used)."
     )
-    final_database: str | None = Field(..., description="`final_database` of the body.")
+    to_database: str | None = Field(..., description="`to_database` of the body.")
     from_database: str | None = Field(..., description="`from_database` of the body.")
     explain: bool = Field(..., description="`explain` of the body.")
-    allow_bridges: bool = Field(..., description="`allow_bridges` of the body.")
+    inference: bool = Field(..., description="`inference` of the body.")
     read_copies: bool = Field(..., description="`read_copies` of the body.")
 
 
@@ -630,18 +562,25 @@ class NamesResponse(BaseModel):
 
 
 class Term(BaseModel):
-    """A code of the API's answers and what it means, from the one place that defines it."""
+    """A code of the API's answers, what it means and its title, from the one place that defines it."""
 
     model_config = _STRICT
     code: str = Field(..., description="The code, as answers carry it.")
     meaning: str | None = Field(
         ..., description="What it means, in the defining table's words; `null` where that table gives no text."
     )
+    title: str = Field(
+        ...,
+        description=(
+            "A few words that name it, for a page: the defining table's title where it gives one (notes and step "
+            "reasons), else the code with `_` as spaces."
+        ),
+    )
     source: Literal["idtrack", "idtrack-web"] = Field(
         ...,
         description=(
-            "Whose words `meaning` is: `idtrack` (its own table of the codes), or `idtrack-web` (the API's own table, "
-            "kept where IDTrack gives no text, and tested against IDTrack's set of codes)."
+            "Whose table it is: `idtrack` (its own table of the codes, its words), or `idtrack-web` (the API's own "
+            "table, of what is the API's)."
         ),
     )
 
@@ -652,77 +591,50 @@ class StatusTerm(Term):
     answers_requested_database: bool = Field(
         ...,
         description=(
-            "Whether the best candidates of a result with this status hold answers in the database asked "
-            "(`final_database` as requested): `true` for `converted` and `tie`; for `no_target` the candidates are "
-            "genes standing in for the missing id (`final_database` is then `ensembl_gene`), and the other statuses "
-            "have no best candidate."
+            "The API's reading of the status: whether the best candidates of a result with it hold answers in the "
+            "database asked (`to_database` as requested): `true` for `converted` and `tie`; for `no_target` the "
+            "candidates are genes standing in for the missing id (`final_database` is then `ensembl_gene`), and the "
+            "other statuses have no best candidate."
         ),
     )
 
 
-class CautionTerm(BaseModel):
-    """A class of evidence of the cautions, its tone and meaning, and the limitations its marks can fall under."""
+class NoteTerm(Term):
+    """A code of `ConversionResult.notes`: its tone, meaning and title, and the limitations it falls under."""
 
-    model_config = _STRICT
-    code: str = Field(..., description="The code, as `cautions[].code` carries it.")
-    tone: Literal["caution", "note"] = Field(..., description="`caution` (review the answer) or `note`.")
-    meaning: str = Field(..., description="What it means, in the API's words.")
-    reads_path: bool = Field(..., description="Whether its rule reads the path (its steps, nodes or bridges).")
+    tone: str = Field(..., description="Its tone (`note_tones`): `warning` or `fact`.")
+    explains_status: bool = Field(
+        ...,
+        description=(
+            "Whether it says why a result has no target or answers another question than the one asked (IDTrack's "
+            "`STATUS_NOTE_CODES`; a result lists these first)."
+        ),
+    )
     limitations: list[str] = Field(
         ...,
         description=(
-            "The addresses of every section of IDTrack's documented limitations that a mark of this class can name; "
-            "each answer's mark names the one that applies to it (`limitation`), or none."
-        ),
-    )
-    source: Literal["idtrack-web"] = Field(..., description="The API's own table (`api/idtrack_web_api/cautions.py`).")
-
-
-class CriterionField(BaseModel):
-    """A `Candidate` field a criterion compares, and which of its values ranks first."""
-
-    model_config = _STRICT
-    field: str = Field(..., description="The `Candidate` field.")
-    first: Literal["yes", "lower", "higher"] = Field(
-        ...,
-        description=(
-            "Which value ranks first: `yes` (true before false), `lower` or `higher` (a tuple compared part by part, "
-            "from its first part)."
-        ),
-    )
-    parts: list[str] | None = Field(
-        ...,
-        description=(
-            "For a field that is a tuple, the names of its parts, each the negated count (as IDTrack's text of the "
-            "field states); `null` otherwise."
+            "The addresses of the sections of IDTrack's documented limitations that a note of this code falls under, "
+            "in the document's order; empty where none does. The API's table "
+            "(`api/idtrack_web_api/cautions.py`)."
         ),
     )
 
 
-class CriterionTerm(BaseModel):
-    """A criterion that ranks candidates: IDTrack's text of its field, and the fields its ranking compares."""
+class EvidenceKindTerm(Term):
+    """A kind of evidence (`EvidenceRow.kind`, `Candidate.links`), the strongest first, and where it belongs."""
 
-    model_config = _STRICT
-    code: str = Field(..., description="The criterion, as `ConversionResult.decided_by` names it.")
-    meaning: str | None = Field(..., description="IDTrack's text of the `Candidate` field of the same name.")
-    source: Literal["idtrack"] = Field(..., description="Whose words `meaning` is (IDTrack's).")
-    fields: list[CriterionField] = Field(
-        ...,
-        description=(
-            "The fields IDTrack's ranking compares for this criterion, in order, the first that differs deciding "
-            "(the API's reading of IDTrack's ranking, which gives no such table; tested against IDTrack's criteria)."
-        ),
+    statement: str = Field(..., description="The kind of statement its rows belong to (`statements`).")
+    origin: str = Field(..., description="The independent origin behind it (`origins`).")
+    route: str = Field(..., description="The route of an answer that rests on it first (`routes`).")
+    step: str | None = Field(
+        ..., description="The kind of the step that shows it on an explained path (`step_kinds`); `null`: none."
     )
 
 
-class BridgeRuleTerm(BaseModel):
-    """A rule that takes or refuses a bridge (`BridgeCheck.through`), with IDTrack's text."""
+class SharedIdentifierRuleTerm(Term):
+    """A rule that takes or refuses a link through a shared identifier (`SharedIdentifierCheck.through`)."""
 
-    model_config = _STRICT
-    code: str = Field(..., description="The rule, as `BridgeCheck.through` carries it.")
-    meaning: str | None = Field(..., description="IDTrack's text of the rule.")
-    source: Literal["idtrack"] = Field(..., description="Whose words `meaning` is (IDTrack's).")
-    taken: bool = Field(..., description="`true`: a bridge is taken under this rule; `false`: refused.")
+    taken: bool = Field(..., description="`true`: the link is taken under this rule; `false`: refused.")
 
 
 class ErrorTerm(BaseModel):
@@ -762,27 +674,35 @@ class ErrorTerm(BaseModel):
 
 
 class VocabularyResponse(BaseModel):
-    """What the codes of the answers mean: IDTrack's own tables, and the API's tables where IDTrack gives no text.
+    """What the codes of the answers mean: IDTrack's own tables, and the API's tables of what is the API's.
 
-    Every code is IDTrack's, with IDTrack's text wherever it gives one; a criterion's meaning is IDTrack's text of the
-    `Candidate` field it compares. Where IDTrack gives codes without texts (the statuses) the meaning is the API's
-    (`source` says so), and the fields a criterion compares are the API's reading of IDTrack's ranking; both are tested
-    against IDTrack's codes. The same codes are the enumerations of the OpenAPI document.
+    Every code of an answer is IDTrack's, with IDTrack's words and, for notes and step reasons, its titles. The API's
+    own tables (`source` `idtrack-web`) are of its own codes: the errors, the allowances, the kinds of database, and its
+    reading of which statuses answer in the database asked. The same codes are the enumerations of the OpenAPI
+    document.
     """
 
     model_config = _STRICT
     statuses: list[StatusTerm] = Field(..., description="The values of `ConversionResult.status`, in IDTrack's order.")
-    reasons: list[Term] = Field(..., description="The values of `ConversionResult.reasons` and `reason`.")
-    step_reasons: list[Term] = Field(..., description="The values of `PathStep.reason`.")
-    criteria: list[CriterionTerm] = Field(
-        ...,
-        description=(
-            "The values of `ConversionResult.decided_by`, in the order in which they decide; each criterion is the "
-            "`Candidate` field of the same name, and its meaning is that field's text."
-        ),
+    routes: list[Term] = Field(
+        ..., description="The values of `ConversionResult.route` and `Candidate.route`, the strongest first."
     )
+    changes: list[Term] = Field(..., description="The values of `ConversionResult.change`.")
+    decided_by: list[Term] = Field(..., description="The values of `ConversionResult.decided_by`.")
+    agreements: list[Term] = Field(..., description="The values of `ConversionResult.agreement`.")
+    origins: list[Term] = Field(..., description="The values of `ConversionResult.origins_for` and `origins_against`.")
+    assembly_relations: list[Term] = Field(..., description="The values of `ConversionResult.assembly_relation`.")
+    statements: list[Term] = Field(..., description="The kinds of statement an answer is decided by, in their order.")
+    evidence_kinds: list[EvidenceKindTerm] = Field(
+        ..., description="The values of `EvidenceRow.kind` and `Candidate.links`, the strongest first."
+    )
+    place_classes: list[Term] = Field(..., description="The values of `EvidenceRow.place`, the nearest first.")
+    notes: list[NoteTerm] = Field(..., description="The values of `Note.code`, in IDTrack's order.")
+    note_tones: list[Term] = Field(..., description="The values of `Note.tone`.")
+    step_kinds: list[Term] = Field(..., description="The values of `PathStep.kind`.")
+    step_reasons: list[Term] = Field(..., description="The values of `PathStep.reason`.")
     candidate_fields: list[Term] = Field(
-        ..., description="Every field of `Candidate`, in order, with IDTrack's text of it (its ranking record)."
+        ..., description="Every field of `Candidate`, in order, with IDTrack's text of it."
     )
     match_steps: list[Term] = Field(
         ..., description="The last part of `ConversionResult.match` and `OtherReading.match`."
@@ -792,28 +712,30 @@ class VocabularyResponse(BaseModel):
         description="The parts of a match before its step, each followed by `:`, in this order.",
     )
     reading_reasons: list[Term] = Field(..., description="The values of `OtherReading.reason`.")
-    place_relations: list[Term] = Field(..., description="The values of `BridgeCheck.places` and `PathStep.places`.")
-    bridge_rules: list[BridgeRuleTerm] = Field(..., description="The rules of `BridgeCheck.through`.")
+    place_relations: list[Term] = Field(
+        ..., description="The values of `SharedIdentifierCheck.places` and `PathStep.places`."
+    )
+    shared_identifier_rules: list[SharedIdentifierRuleTerm] = Field(
+        ..., description="The rules of `SharedIdentifierCheck.through`."
+    )
+    standard_columns: list[Term] = Field(
+        ..., description="The columns of a batch's table (`format=tsv` of `POST .../convert/batch`), in order."
+    )
+    report_classes: dict[str, list[Term]] = Field(
+        ..., description="The classes of the rows of each of IDTrack's reports (`join`, `crosswalk`, `vocab`)."
+    )
+    join_methods: list[Term] = Field(..., description="The ways of joining two gene lists a join report compares.")
+    list_kinds: list[Term] = Field(..., description="The kinds of file IDTrack reads a gene list from.")
     release_date_sources: list[Term] = Field(
-        default_factory=list,
+        ...,
         description="The statements of Ensembl a release's month is taken from: the values of `ReleaseDate.sources`.",
     )
     errors: list[ErrorTerm] = Field(..., description="The API's error codes (`error.code`), with their HTTP status.")
     database_kinds: list[Term] = Field(
-        default_factory=list,
+        ...,
         description="The values of `kind` of a database of `GET /api/v1/organisms/{organism}/databases`.",
     )
-    allowances: list[Term] = Field(
-        default_factory=list, description="The values of `allowance` of a `429 rate_limited` refusal."
-    )
-    source_modes: list[Term] = Field(
-        default_factory=list,
-        description="The values of `mode` of `POST /api/v1/organisms/{organism}/source-inference`: what an origin is.",
-    )
-    cautions: list[CautionTerm] = Field(
-        default_factory=list,
-        description="The classes of evidence a result's `cautions` name: the API's reading of IDTrack's fields.",
-    )
+    allowances: list[Term] = Field(..., description="The values of `allowance` of a `429 rate_limited` refusal.")
 
 
 class ReleaseDateSource(BaseModel):
@@ -829,13 +751,29 @@ class ReleaseDateSource(BaseModel):
 
 
 class ReleaseDateDisagreement(BaseModel):
-    """A release whose month the two statements give differently, and the one taken."""
+    """A release the two statements give differently (its month, or the archive site serving it), and the one taken."""
 
     model_config = _STRICT
     release: int = Field(..., description="The Ensembl release.")
-    ens_release: str = Field(..., description="The month `ens_release` states, `YYYY-MM`.")
-    archive_list: str = Field(..., description="The month `archive_list` states, `YYYY-MM`.")
-    taken: str = Field(..., description="The statement whose month the table takes (a code of `sources`).")
+    about: Literal["month", "archive"] = Field(
+        ...,
+        description="What the statements disagree on: the month of the release, or the archive site that serves it.",
+    )
+    ens_release: str | None = Field(
+        ...,
+        description=(
+            "What `ens_release` states: for `month`, the month, `YYYY-MM`; for `archive`, the archive site's address "
+            "(`null`: none)."
+        ),
+    )
+    archive_list: str | None = Field(
+        ...,
+        description=(
+            "What `archive_list` states: for `month`, the month, `YYYY-MM`; for `archive`, the archive site's address "
+            "(`null`: none)."
+        ),
+    )
+    taken: str = Field(..., description="The statement the table takes (a code of `sources`).")
 
 
 class ReleaseDateTable(BaseModel):
@@ -1356,9 +1294,9 @@ class ShowcaseQuery(BaseModel):
 
     model_config = _STRICT
     identifier: str = Field(..., description="The identifier.")
-    from_release: int | None = Field(..., description="The release it is read at; `null`: inferred.")
+    from_release: int | None = Field(..., description="The release it is read at; `null`: the default reading.")
     to_release: int | None = Field(..., description="The target release; `null`: the snapshot release.")
-    final_database: str | None = Field(..., description="The database of the targets; `null`: `ensembl_gene`.")
+    to_database: str | None = Field(..., description="The database of the targets; `null`: `ensembl_gene`.")
     explain: bool = Field(..., description="Always `true`: every result holds its paths.")
 
 
@@ -1386,8 +1324,9 @@ class ShowcaseCase(ShowcaseItem):
             "or `final` (the best candidate's path takes a step of that reason), `renamed` (a step `final`, the "
             "identifier read in the database it is answered in, and no best target the identifier itself), `split` "
             "(a step `split` or `split_and_merge`), `handoff` (a history step between two assemblies), `bridge` "
-            "(steps `bridge_near` and `bridge_far`), `other_release` (an other reading of reason `other_release`), "
-            "`tie` (status `tie`), `retired` (status `no_conversion` with the reason `no_path_to_target`), `refused` "
+            "(steps `shared_identifier_out` and `shared_identifier_in`: a link through a shared identifier), "
+            "`other_release` (an other reading of reason `other_release`), `tie` (status `tie`), `retired` (status "
+            "`unresolved` with the note `no_path_to_target`), `refused` "
             "(a refused step of reason `mitochondrial_genome` in `path.refused`), `lineage` (the best candidate's "
             "path holds steps on every assembly of the graph)."
         ),
@@ -1416,11 +1355,11 @@ class ShowcaseQueryItem(BaseModel):
 
     model_config = _STRICT
     query: ShowcaseQuery = Field(..., description="The conversion as `GET .../convert` takes it.")
-    cautions: list[str] = Field(
+    notes: list[str] = Field(
         ...,
         description=(
-            "The codes of its answer's `cautions`, in their order (`cautions` of `GET /api/v1/vocabulary`): a "
-            "conversion that shows a code, one request away."
+            "The codes of its answer's `notes`, in their order (`notes` of `GET /api/v1/vocabulary`): a conversion "
+            "that shows a code, one request away."
         ),
     )
 
@@ -1587,14 +1526,26 @@ RELEASE_TEXT = (
 RELEASE_MAX = 999_999_999
 
 
-#: IDTrack's rule of the release an identifier is read at when none is given (its documentation, "The starting
-#: release"), stated wherever ``from_release`` is taken.
+#: IDTrack's two readings of an identifier (its documentation, "Reading an identifier"), stated wherever
+#: ``from_release`` is taken.
 FROM_RELEASE_RULE = (
-    "Without it, an identifier is read at the target release if it exists there, and otherwise at the latest release "
-    "at which it exists (IDTrack's rule, the same for Ensembl ids, symbols and other databases' ids); the result says "
-    "which release was used (`from_release`) and whether it was chosen (`from_release_inferred`). So a symbol sent "
-    "without `from_release` is read as what it names at the target release, not as what it named years ago: give the "
-    "release of the list's source to read it as it was then (`POST .../source-inference` finds it for a list)."
+    "Without it, the default reading (IDTrack's): what the identifier denotes, read where it holds at the target "
+    "release, else at the latest release at which it does, every other meaning of it listed in `other_readings` with "
+    "its releases; the result says where it was read (`read_at`). A release, a range of releases or `infer` asks the "
+    "other question, what became of what that release called so: the identifier is read as that release wrote it "
+    "(`infer`: at the range IDTrack's dating of the list gives, `POST .../dating`; for a batch, the whole batch's). "
+    "Where the graph does not hold it at the release given, it is read by the rule without a release, and the result "
+    "says so (`read_at_fallback`, the note `read_at_another_release`); a range reads it at each release of the range "
+    "at which the graph holds it: one answer where they agree, else the tie of the answers (the note "
+    "`answers_differ_in_range`)."
+)
+
+#: The text of ``from_release``, the same in the query and in a body.
+FROM_RELEASE_TEXT = (
+    "A release (a whole number from 0 to 999999999), a range of releases written `<first>-<last>` (`74-75`, as "
+    "IDTrack's `ReleaseRange.parse` reads it: anything else is IDTrack's `400 invalid_argument`), or `infer`. "
+    "Whether the graph covers it is IDTrack's to answer (`400 unknown_release`, with the graph's releases in "
+    "`allowed`: a range is taken where the graph covers one of its releases)."
 )
 
 _MONTHS = (
@@ -1620,23 +1571,24 @@ def _release_series() -> str:
 #: texts for programs.
 RELEASE_SERIES = _release_series()
 
-#: IDTrack's rule of which strings a source inference counts (its documentation, "Where a list comes from"), stated in
-#: the endpoint, its request, its answer and the texts for programs.
-SOURCE_COUNT_RULE = (
-    "A name counts where it is a name, never where it is only a synonym (a synonym says the string was once a name or "
-    "an alias, not that a table of that release wrote it); an Ensembl id counts at every origin of its gene. A string "
-    "that counts nowhere is in `inference.not_found` and named in `not_counted`."
+#: How a list is dated (IDTrack's documentation, "Dating a list"), stated in the endpoint, its answer, README and the
+#: texts for programs.
+DATING_RULE = (
+    "Each kind of identifier (Ensembl ids; every other string) is counted at every release at which the graph reads "
+    "it as that release wrote it, and the releases the list fits alike are its range (`dating.range`, with the "
+    "assembly that serves it, the years and what it rests on). The range dates the list where it spans one assembly "
+    f"and at most {DATABLE_YEARS} years (`dating.datable`); else `dating.sentence` says that the list cannot tell "
+    "when it was written. A list none of whose strings is found at any release has no range (`dating.range` "
+    "`null`). To read the list as it was written, send the range as `from_release` (`74-75`) when the list is "
+    "converted, or send `from_release` `infer`, which dates the batch the same way."
 )
 
-#: The one rule of dating a list by its source inference, stated in the schema, the endpoint, README and the texts for
-#: programs: IDTrack's margin (its documentation, "Where a list comes from") decides, and no other threshold.
-SOURCE_RELEASE_RULE = (
-    "Where `inference.margin` is a number, `from_release` is the best origin's release: send it as `from_release` "
-    "when the list is converted, so each identifier is read as it was then. Where `inference.margin` is `null`, no "
-    "origin lies outside the band, so the list does not date itself: `from_release` is `null`, and the list is "
-    "converted without it (each identifier read at its own release), the band kept beside the results. Several "
-    "origins of the band can find as many identifiers as the best; the best is the first of them in IDTrack's order "
-    "(by count, then by origin)."
+#: What ``inference`` asks (IDTrack's text of the argument), the same in the query and in a body.
+INFERENCE_TEXT = (
+    "Read IDTrack's inferences beside Ensembl's record: the identical place (which can decide), the records of other "
+    "databases, the nearest place and the genes that only overlap (rows that decide nothing), and, where every kind of "
+    "statement is silent, a link through an identifier two genes carried. `false` reads Ensembl's record of the genes "
+    "and of their transcripts alone."
 )
 
 #: The most characters of a database name the API passes on (the longest of Ensembl's is under 50).
@@ -1657,11 +1609,11 @@ class BatchRequest(BaseModel):
             "`400 invalid_identifier`, `details` naming each such item's index)."
         ),
     )
-    from_release: int | None = Field(
+    from_release: Annotated[int, Field(ge=0, le=RELEASE_MAX)] | str | None = Field(
         None,
-        ge=0,
-        le=RELEASE_MAX,
-        description=f"The release the identifiers are read at; `null`: inferred. {FROM_RELEASE_RULE} {RELEASE_TEXT}",
+        description=(
+            f"Where the identifiers are read; `null`: the default reading. {FROM_RELEASE_RULE} {FROM_RELEASE_TEXT}"
+        ),
     )
     to_release: int | None = Field(
         None,
@@ -1669,7 +1621,7 @@ class BatchRequest(BaseModel):
         le=RELEASE_MAX,
         description=f"The target release; `null`: the graph's snapshot release. {RELEASE_TEXT}",
     )
-    final_database: str | None = Field(
+    to_database: str | None = Field(
         None,
         json_schema_extra={"minLength": 1, "maxLength": DATABASE_MAX_LENGTH},
         description=(
@@ -1688,7 +1640,7 @@ class BatchRequest(BaseModel):
             "The database the identifiers are meant in; `null`: any. The values: `external_databases` of "
             "`GET /api/v1/organisms/{organism}` (a database's synonyms are read under its name). An identifier "
             "that is not "
-            "an id of the database named is read as absent from it (`no_conversion` with `no_gene_at_start`, or "
+            "an id of the database named is read as absent from it (`unresolved` with the note `no_gene_at_start`, or "
             "`not_found`), not as retired; some databases come in two forms, accessions and their labels "
             "(`RefSeq_peptide` and `RefSeq peptide`: `kind` of `GET /api/v1/organisms/{organism}/databases`)."
         ),
@@ -1696,9 +1648,7 @@ class BatchRequest(BaseModel):
     explain: bool = Field(
         default=False, description="Add the path of every candidate (`true` makes answers much larger)."
     )
-    allow_bridges: bool = Field(
-        default=True, description="Allow bridges through ids two genes share when history ends."
-    )
+    inference: bool = Field(default=True, description=f"{INFERENCE_TEXT}")
     read_copies: bool = Field(
         default=True,
         description=(
@@ -1710,8 +1660,8 @@ class BatchRequest(BaseModel):
     )
 
 
-class SourceInferenceRequest(BaseModel):
-    """A list of identifiers whose source (release, assembly, database) is asked."""
+class DatingRequest(BaseModel):
+    """A list of identifiers to date: the releases it was written at."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
     identifiers: list[str] = Field(
@@ -1719,74 +1669,25 @@ class SourceInferenceRequest(BaseModel):
         min_length=1,
         description=(
             "The identifiers, as a list from one source holds them (at most `batch_max` of `GET /api/v1/limits`, "
-            "each checked "
-            "as a batch's): each distinct identifier counts once at every origin at which it is an identifier, read "
-            f"as it was at each release. {SOURCE_COUNT_RULE}"
+            f"each checked as a batch's). {DATING_RULE}"
         ),
     )
-    mode: Literal["assembly_release", "release", "assembly", "complete"] = Field(
-        "assembly_release",
-        description="What an origin is (`source_modes` of `GET /api/v1/vocabulary`); default `[assembly, release]`.",
-    )
 
 
-class Origin(BaseModel):
-    """An origin of a list, its parts named (those the mode has no part for are `null`)."""
+class DatingArguments(BaseModel):
+    """The arguments of a list's dating as the API read them, its identifiers aside (the body has no other yet)."""
 
     model_config = _STRICT
-    database: str | None = Field(..., description="The database (mode `complete`).")
-    assembly: int | None = Field(
-        ...,
-        description=(
-            "The genome assembly, by its key in IDTrack's organism table (modes `assembly_release`, `assembly`, "
-            "`complete`)."
-        ),
-    )
-    release: int | None = Field(
-        ..., description="The Ensembl release (modes `assembly_release`, `release`, `complete`)."
-    )
 
 
-class SourceInferenceResponse(BaseModel):
-    """Where a list of identifiers comes from: IDTrack's ``API.source_inference``, with the best origin named."""
+class DatingResponse(BaseModel):
+    """A list's dating: IDTrack's ``API.date_list``."""
 
     model_config = _STRICT
-    organism: str = Field(..., description="The organism.")
-    mode: str = Field(..., description="The mode asked (`source_modes` of `GET /api/v1/vocabulary`).")
-    best: Origin | None = Field(
-        ...,
-        description=(
-            "The band's first origin in IDTrack's order (the best), its parts named; `null` when the band is empty. "
-            "Not a release to send unless `from_release` is set: `from_release` is the field to send. The same origin "
-            "is `inference.band[0]`, written as IDTrack writes an origin of the mode."
-        ),
-    )
-    from_release: int | None = Field(
-        ...,
-        description=(
-            f"The release to send as `from_release` when the list is converted, or `null`. {SOURCE_RELEASE_RULE} "
-            "It is `null` too in mode `assembly` (an origin without a release) and with no band."
-        ),
-    )
-    inference: SourceInferenceModel = Field(  # type: ignore[valid-type]
-        ...,
-        description=(
-            "IDTrack's `SourceInference.to_dict()`: the band of origins the list cannot tell apart from the best, best "
-            "first, the margin and every origin's count; an origin is written by the mode (`[assembly, release]`, a "
-            "release, an assembly, or `[database, assembly, release]`). Its `not_found` counts the distinct strings "
-            "IDTrack counts at no origin: not in the graph, only a synonym, or refused as identifiers (`not_counted` "
-            "names them)."
-        ),
-    )
-    not_counted: list[str] = Field(
-        ...,
-        description=(
-            "The distinct identifiers IDTrack counts at no origin, as sent, in the list's order (the strings "
-            "`inference.not_found` counts; two spellings of one identifier, such as one with white space, are each "
-            "named): each not in the graph, only a synonym at every release, or refused as an identifier (a missing "
-            "value). Each is found by IDTrack's own inference of it alone, which it refuses exactly there. Converted, "
-            "such a string can still answer a gene (read as a synonym)."
-        ),
+    organism: str = Field(..., description="The organism whose graph answered.")
+    arguments: DatingArguments = Field(..., description="The arguments of the dating, as read.")
+    dating: ListDateModel = Field(  # type: ignore[valid-type]
+        ..., description=f"IDTrack's `ListDate.to_dict()`. {DATING_RULE}"
     )
 
 
@@ -1794,11 +1695,11 @@ class DatabaseConversion(BaseModel):
     """One identifier converted into one database."""
 
     model_config = _STRICT
-    database: str = Field(..., description="The database asked for (`final_database`).")
+    database: str = Field(..., description="The database asked for (`to_database`).")
     result: ConversionResultModel = Field(  # type: ignore[valid-type]
         ...,
         description=(
-            "The result, exactly as `GET .../convert` answers it with this `final_database` (and without `explain`): "
+            "The result, exactly as `GET .../convert` answers it with this `to_database` (and without `explain`): "
             "for `no_target` its `final_database` is `ensembl_gene`, so `database` keeps the one asked for."
         ),
     )
@@ -1809,10 +1710,10 @@ class EachDatabaseArguments(BaseModel):
 
     model_config = _STRICT
     identifier: str = Field(..., description="The identifier, as sent.")
-    from_release: int | None = Field(..., description="`from_release` of the query.")
+    from_release: int | str | None = Field(..., description="`from_release` of the query.")
     to_release: int | None = Field(..., description="`to_release` of the query (the one used: `to_release` above).")
     from_database: str | None = Field(..., description="`from_database` of the query.")
-    allow_bridges: bool = Field(..., description="`allow_bridges` of the query.")
+    inference: bool = Field(..., description="`inference` of the query.")
 
 
 class EachDatabaseResponse(BaseModel):
@@ -1833,29 +1734,28 @@ class EachDatabaseResponse(BaseModel):
 
 __all__ = [
     "DATABASE_MAX_LENGTH",
+    "DATING_RULE",
     "FROM_RELEASE_RULE",
+    "FROM_RELEASE_TEXT",
+    "INFERENCE_TEXT",
     "RELEASE_SERIES",
-    "SOURCE_COUNT_RULE",
-    "SOURCE_RELEASE_RULE",
     "BatchArguments",
     "BatchRequest",
     "BatchResponse",
-    "BridgeRuleTerm",
-    "Caution",
-    "CautionAsk",
-    "CautionTerm",
     "ConversionResultModel",
     "CpuLoad",
-    "CriterionField",
-    "CriterionTerm",
     "DatabaseConversion",
     "DatabaseReleases",
     "DatabasesResponse",
+    "DatingArguments",
+    "DatingRequest",
+    "DatingResponse",
     "EachDatabaseArguments",
     "EachDatabaseResponse",
     "ErrorBody",
     "ErrorResponse",
     "ErrorTerm",
+    "EvidenceKindTerm",
     "FinalDatabasesResponse",
     "GenesNamedArguments",
     "GraphDescriptionModel",
@@ -1871,13 +1771,14 @@ __all__ = [
     "LatencyLoad",
     "LimitsResponse",
     "LineagesResponse",
+    "ListDateModel",
     "MemoryLoad",
     "NameMatchModel",
     "NamesOfArguments",
     "NamesResponse",
+    "NoteTerm",
     "OrganismNames",
     "OrganismsResponse",
-    "Origin",
     "ProcessLoad",
     "ReleaseDateDisagreement",
     "ReleaseDateModel",
@@ -1885,6 +1786,7 @@ __all__ = [
     "ReleaseDateTable",
     "ReleasesResponse",
     "RequestsLoad",
+    "SharedIdentifierRuleTerm",
     "ShowcaseCase",
     "ShowcaseItem",
     "ShowcaseQueriesResponse",
@@ -1892,9 +1794,6 @@ __all__ = [
     "ShowcaseQueryCase",
     "ShowcaseQueryItem",
     "ShowcaseResponse",
-    "SourceInferenceModel",
-    "SourceInferenceRequest",
-    "SourceInferenceResponse",
     "StatusResponse",
     "StatusTerm",
     "Term",

@@ -11,7 +11,7 @@ from typing import Any
 from idtrack import results
 
 from idtrack_web_api import contract
-from idtrack_web_api.adapter import RESULT_CLASSES
+from idtrack_web_api.adapter import ANNOTATION_NAMES, RESULT_CLASSES
 from idtrack_web_api.contract import ITEM_ERROR_CODES
 from idtrack_web_api.errors import CODES, RETRYABLE
 from idtrack_web_api.openapi import openapi_text
@@ -67,14 +67,26 @@ def test_closed_sets_are_enumerations_of_the_vocabulary(openapi: dict[str, Any])
     schemas = openapi["components"]["schemas"]
     table = {
         ("ConversionResult", "status"): "statuses",
-        ("ConversionResult", "reason"): "reasons",
-        ("ConversionResult", "reasons"): "reasons",
-        ("ConversionResult", "decided_by"): "criteria",
+        ("ConversionResult", "route"): "routes",
+        ("ConversionResult", "change"): "changes",
+        ("ConversionResult", "decided_by"): "decided_by",
+        ("ConversionResult", "agreement"): "agreements",
+        ("ConversionResult", "origins_for"): "origins",
+        ("ConversionResult", "origins_against"): "origins",
+        ("ConversionResult", "assembly_relation"): "assembly_relations",
+        ("Candidate", "route"): "routes",
+        ("Candidate", "links"): "evidence_kinds",
+        ("Note", "code"): "notes",
+        ("Note", "tone"): "note_tones",
+        ("EvidenceRow", "kind"): "evidence_kinds",
+        ("EvidenceRow", "place"): "place_classes",
         ("OtherReading", "reason"): "reading_reasons",
+        ("PathStep", "kind"): "step_kinds",
         ("PathStep", "reason"): "step_reasons",
         ("PathStep", "places"): "place_relations",
-        ("BridgeCheck", "places"): "place_relations",
-        ("BridgeCheck", "through"): "bridge_rules",
+        ("SharedIdentifierCheck", "places"): "place_relations",
+        ("SharedIdentifierCheck", "through"): "shared_identifier_rules",
+        ("ReleaseDate", "sources"): "release_date_sources",
         ("ErrorBody", "code"): "errors",
     }
     for (schema, prop), key in table.items():
@@ -82,10 +94,9 @@ def test_closed_sets_are_enumerations_of_the_vocabulary(openapi: dict[str, Any])
         assert found["enum"] == [t["code"] for t in words[key]], (schema, prop)
         assert len(found["x-enum-descriptions"]) == len(found["enum"])
         assert all(found["x-enum-descriptions"]), (schema, prop)
-    # Each criterion's description is what it compares, as the vocabulary's criteria say, never its code again.
-    decided = _enum_of(schemas["ConversionResult"]["properties"]["decided_by"])
-    assert decided["x-enum-descriptions"] == [t["meaning"] for t in words["criteria"]]
-    assert all(f"`{c}` decided" not in d for c, d in zip(decided["enum"], decided["x-enum-descriptions"], strict=True))
+        # Each code's description is the vocabulary's meaning of it (written in Markdown), never its code again.
+        meanings = [t["meaning"].replace("``", "`") for t in words[key]]
+        assert [d.replace("``", "`") for d in found["x-enum-descriptions"]] == meanings, (schema, prop)
     assert set(_enum_of(schemas["ErrorInfo"]["properties"]["code"])["enum"]) <= set(CODES)
     match = schemas["ConversionResult"]["properties"]["match"]["anyOf"][0]
     assert match["pattern"].startswith("^((")
@@ -152,17 +163,17 @@ def test_every_result_class_reached_from_an_answer_is_listed() -> None:
     seen: set[type] = set()
     pending: list[type] = [
         RESULT_CLASSES[name]
-        for name in ("ConversionResult", "GraphDescription", "NameMatch", "SourceInference", "ReleaseDate")
+        for name in ("ConversionResult", "GraphDescription", "NameMatch", "ListDate", "ReleaseDate")
     ]
     while pending:
         cls = pending.pop()
         if cls in seen:
             continue
         seen.add(cls)
-        for hint in typing.get_type_hints(cls).values():
+        for hint in typing.get_type_hints(cls, localns=ANNOTATION_NAMES).values():
             pending += [t for t in _types_in(hint) if dataclasses.is_dataclass(t) and isinstance(t, type)]
     assert seen == set(RESULT_CLASSES.values())
-    assert all(getattr(results, cls.__name__) is cls for cls in seen)
+    assert all(getattr(results, cls.__name__, None) is cls or cls in ANNOTATION_NAMES.values() for cls in seen)
 
 
 def _types_in(hint: Any) -> list[Any]:

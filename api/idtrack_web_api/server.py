@@ -127,7 +127,7 @@ class HandOff:
 
     @property
     def lists_waiting(self) -> int:
-        """The searches of a list (a batch, a source inference) among them."""
+        """The searches of a list (a batch, a dating) among them."""
         return max(0, min(int(self._lists.value), self.waiting))
 
     def put(
@@ -706,7 +706,7 @@ class _Taker:
         """Return the refusal of a search that would wait longer for a worker than a search may, by an estimate.
 
         Every worker holds a search; the estimate is the searches queued before it shared among the workers (a search
-        of one identifier taking the recent searches' mean time, a search of a list, a batch or a source inference
+        of one identifier taking the recent searches' mean time, a search of a list, a batch or a dating
         whose time grows with the list, the recent lists' mean time), plus the one each worker runs (the recent
         searches' mean time). Before any list has
         been searched (a server just started), a list is taken to last ``search_seconds``, the longest one

@@ -4,14 +4,15 @@ FastAPI writes the endpoints, parameters and schemas; :py:func:`complete` adds, 
 client needs to use the API from the document alone:
 
 - **closed sets as enumerations**, each with its meanings (``x-enum-descriptions``, in the order of ``enum``), from the
-  same tables as ``/vocabulary`` (``tests/test_openapi.py`` compares them): the statuses, reasons, step reasons,
-  criteria, reading reasons, place relations, bridge rules, the error codes; a match (prefixes, then a step) as a
-  pattern with both tables;
+  same tables as ``/vocabulary`` (``tests/test_openapi.py`` compares them): the statuses, routes, changes, kinds of
+  decision and agreements, origins, assembly relations, kinds of evidence and classes of place, note codes and tones,
+  step kinds and reasons, reading reasons, place relations, the rules of shared identifiers, the error codes; a match
+  (prefixes, then a step) as a pattern with both tables;
 - **the error codes each endpoint can answer** (:py:data:`ENDPOINT_ERRORS`), per status, in each response's text and as
   ``x-error-codes``, with the code's ``enum`` narrowed to them;
 - **the headers** every answer carries (``X-Request-ID``, ``Server-Timing``), those of a ``GET`` of the API that is
   kept (``ETag``, ``Cache-Control``) and those of a refusal to retry (``Retry-After``);
-- **examples**: real answers of this API over the human graph of Ensembl 115 (``examples.json``, written by
+- **examples**: real answers of this API over the human graph (``examples.json``, written by
   ``scripts/record_examples.py``; ``tests/test_real.py`` checks them against the graph where it is present), every one
   checked against its schema;
 - ``servers``, ``license`` and ``externalDocs``; the batch's request body (read by the API's own strict reader).
@@ -27,21 +28,28 @@ from typing import Any
 
 from idtrack_web_api import schemas
 from idtrack_web_api.adapter import (
-    BRIDGE_RULES,
-    CRITERIA,
+    AGREEMENTS,
+    ASSEMBLY_RELATIONS,
+    CHANGES,
+    DECIDED_BY,
+    EVIDENCE_KINDS,
     MATCH_PREFIXES,
     MATCH_STEPS,
+    NOTE_CODES,
+    NOTE_TONES,
+    ORIGINS,
+    PLACE_CLASSES,
     PLACE_RELATIONS,
     READING_REASONS,
-    REASONS,
     RELEASE_DATE_SOURCES,
-    RESULT_CLASSES,
+    ROUTES,
+    SHARED_IDENTIFIER_RULES,
+    STANDARD_COLUMNS,
     STATUSES,
+    STEP_KINDS,
     STEP_REASONS,
 )
-from idtrack_web_api.cautions import CAUTIONS
 from idtrack_web_api.errors import CODES, RETRYABLE, TITLES
-from idtrack_web_api.vocabulary import STATUS_MEANINGS
 
 DESCRIPTION = (
     "Converts gene identifiers (Ensembl gene, transcript and protein ids, symbols, other databases' ids) between "
@@ -107,7 +115,7 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
         "search_budget_exceeded",
     ),
     "convert_batch": (*_SEARCH, *_BODY, "unknown_release", "unknown_database", "invalid_argument"),
-    "source_inference": (*_SEARCH, *_BODY, "unknown_identifier"),
+    "dating": (*_SEARCH, *_BODY),
     "genes_named": (*_SEARCH, "unknown_release", "missing_value"),
     "names_of": (*_SEARCH, "unknown_release", "unknown_identifier", "invalid_argument", "missing_value"),
 }
@@ -220,23 +228,32 @@ HEADERS: dict[str, dict[str, Any]] = {
     },
 }
 
-#: What each criterion of the ranking compares, by IDTrack's text of the ``Candidate`` field it reads (the meanings of
-#: ``criteria`` of ``/vocabulary``), so that ``decided_by`` says where it is read what the criterion that decided means.
-CRITERION_MEANINGS: dict[str, str] = {
-    code: str(schemas.attribute_docs(RESULT_CLASSES["Candidate"]).get(code, "")) for code in CRITERIA
-}
+#: The meanings of the kinds of evidence and of the note codes, as their tables give them.
+_EVIDENCE_MEANINGS: dict[str, str] = {code: str(kind["meaning"]) for code, kind in EVIDENCE_KINDS.items()}
+_NOTE_MEANINGS: dict[str, str] = {code: meaning for code, (_, meaning) in NOTE_CODES.items()}
 
 #: Where each closed set of codes is a field of a schema: (schema, property, table, whether in a list).
 _ENUMS: tuple[tuple[str, str, dict[str, str], bool], ...] = (
-    ("ConversionResult", "status", STATUS_MEANINGS, False),
-    ("ConversionResult", "reason", REASONS, False),
-    ("ConversionResult", "reasons", REASONS, True),
-    ("ConversionResult", "decided_by", CRITERION_MEANINGS, False),
+    ("ConversionResult", "status", STATUSES, False),
+    ("ConversionResult", "route", ROUTES, False),
+    ("ConversionResult", "change", CHANGES, False),
+    ("ConversionResult", "decided_by", DECIDED_BY, False),
+    ("ConversionResult", "agreement", AGREEMENTS, False),
+    ("ConversionResult", "origins_for", ORIGINS, True),
+    ("ConversionResult", "origins_against", ORIGINS, True),
+    ("ConversionResult", "assembly_relation", ASSEMBLY_RELATIONS, False),
+    ("Candidate", "route", ROUTES, False),
+    ("Candidate", "links", _EVIDENCE_MEANINGS, True),
+    ("Note", "code", _NOTE_MEANINGS, False),
+    ("Note", "tone", NOTE_TONES, False),
+    ("EvidenceRow", "kind", _EVIDENCE_MEANINGS, False),
+    ("EvidenceRow", "place", PLACE_CLASSES, False),
     ("OtherReading", "reason", READING_REASONS, False),
+    ("PathStep", "kind", STEP_KINDS, False),
     ("PathStep", "reason", STEP_REASONS, False),
     ("PathStep", "places", PLACE_RELATIONS, False),
-    ("BridgeCheck", "places", PLACE_RELATIONS, False),
-    ("BridgeCheck", "through", BRIDGE_RULES, True),
+    ("SharedIdentifierCheck", "places", PLACE_RELATIONS, False),
+    ("SharedIdentifierCheck", "through", SHARED_IDENTIFIER_RULES, True),
     ("ReleaseDate", "sources", RELEASE_DATE_SOURCES, True),
     ("ShowcaseCase", "kind", {}, False),
     ("ShowcaseQueryCase", "kind", {}, False),
@@ -252,14 +269,10 @@ def enum_tables() -> dict[tuple[str, str], list[str]]:
     from idtrack_web_api.showcase import KINDS
 
     found = {(schema, prop): list(table) for schema, prop, table, _ in _ENUMS}
-    found[("ConversionResult", "status")] = list(STATUSES)
-    found[("ConversionResult", "decided_by")] = list(CRITERIA)
     found[("ShowcaseCase", "kind")] = list(KINDS)
     found[("ShowcaseQueryCase", "kind")] = list(KINDS)
     found[("ErrorBody", "code")] = list(CODES)
     found[("ErrorInfo", "code")] = list(ITEM_ERROR_CODES)
-    found[("Caution", "code")] = list(CAUTIONS)
-    found[("CautionTerm", "code")] = list(CAUTIONS)
     return found
 
 
@@ -289,15 +302,30 @@ def _set_enum(prop: dict[str, Any], codes: list[str], meanings: dict[str, str], 
 #: vocabulary's key of each.
 _TABLES = {
     "STATUSES": "statuses",
-    "REASONS": "reasons",
+    "ROUTES": "routes",
+    "CHANGES": "changes",
+    "DECIDED_BY": "decided_by",
+    "AGREEMENTS": "agreements",
+    "ORIGINS": "origins",
+    "ASSEMBLY_RELATIONS": "assembly_relations",
+    "STATEMENTS": "statements",
+    "EVIDENCE_KINDS": "evidence_kinds",
+    "PLACE_CLASSES": "place_classes",
+    "NOTE_CODES": "notes",
+    "STATUS_NOTE_CODES": "notes",
+    "NOTE_TONES": "note_tones",
+    "STEP_KINDS": "step_kinds",
     "STEP_REASONS": "step_reasons",
-    "CRITERIA": "criteria",
     "MATCH_STEPS": "match_steps",
     "MATCH_PREFIXES": "match_prefixes",
     "READING_REASONS": "reading_reasons",
     "PLACE_RELATIONS": "place_relations",
-    "BRIDGE_RULES": "bridge_rules",
-    "BRIDGE_RULES_TAKEN": "bridge_rules",
+    "SHARED_IDENTIFIER_RULES": "shared_identifier_rules",
+    "SHARED_IDENTIFIER_RULES_TAKEN": "shared_identifier_rules",
+    "STANDARD_COLUMNS": "standard_columns",
+    "REPORT_CLASSES": "report_classes",
+    "JOIN_METHODS": "join_methods",
+    "LIST_KINDS": "list_kinds",
     "RELEASE_DATE_SOURCES": "release_date_sources",
 }
 _TABLE_NAME = re.compile(
@@ -367,28 +395,23 @@ def responses(operation_id: str, success: dict[str, Any]) -> dict[int | str, dic
 
 
 def tsv_content() -> dict[str, Any]:
-    """Return the ``text/tab-separated-values`` content of a batch's answer: its columns, how each is written.
+    """Return the ``text/tab-separated-values`` content of a batch's answer: IDTrack's table, its columns.
 
     Returns:
-        dict[str, Any]: The media type object; ``x-columns`` lists the columns in order, each with its group
-        (``result``, ``error`` or ``candidate``) and what it holds.
+        dict[str, Any]: The media type object; ``x-columns`` lists the columns in order, each with what it holds
+        (IDTrack's ``STANDARD_COLUMNS``).
     """
-    from idtrack_web_api import tsv
-
-    columns = [
-        {"name": name, "group": tsv.column_group(name), "description": tsv.column_text(name)} for name in tsv.COLUMNS
-    ]
-    rows = [f"| `{c['name']}` | {c['group']} | {c['description']} |" for c in columns]
+    columns = [{"name": name, "description": schemas.plain_text(text)} for name, text in STANDARD_COLUMNS.items()]
+    rows = [f"| `{c['name']}` | {c['description']} |" for c in columns]
     text = (
-        "A table of tab-separated values, UTF-8, each line ending in a line feed: the first line names the columns, "
-        "then one row per candidate of each result in input order (a result without candidates: one row, its "
-        "candidate columns empty). A result's columns repeat on each of its rows. Each value as the JSON answer "
-        "writes it: `null` as an empty cell; `true` and `false` as those words; a number as written in the JSON "
-        "answer (nothing rounded); a list's items joined by `;`. The explained path (`path`, `final_path`) is not in "
-        "the table: ask for JSON. With `provenance=true`, one line before the header begins with `#` and names the "
-        "graph and the request (`Content-Disposition` names the file after the organism, the target release and "
-        "the graph's digest). The columns, in order (also as `x-columns`):\n\n"
-        "| Column | Of | What it holds |\n| --- | --- | --- |\n" + "\n".join(rows)
+        "IDTrack's table of the batch, as `ConversionTable.to_tsv` writes it (strategy `best`): tab-separated values, "
+        "UTF-8, each line ending in a line feed; the first line names the columns, then one row per identifier in "
+        "input order (repeats included), with the best answer's genes and targets joined by `;`. The symbols are "
+        "those of the whole batch. Ask for JSON for every candidate, the rows of evidence and the paths. With "
+        "`provenance=true`, IDTrack's provenance comes first as lines beginning with `#` "
+        "(`Content-Disposition` names the file after the organism, the target release and the graph's digest). The "
+        "columns, in order (also as `x-columns`):\n\n"
+        "| Column | What it holds |\n| --- | --- |\n" + "\n".join(rows)
     )
     return {"schema": {"type": "string", "description": text}, "x-columns": columns}
 
@@ -429,7 +452,7 @@ def complete(document: dict[str, Any]) -> dict[str, Any]:  # noqa: PLR0912, PLR0
     found = components.setdefault("schemas", {})
     for name in ("HTTPValidationError", "ValidationError"):
         found.pop(name, None)
-    for model in (schemas.BatchRequest, schemas.SourceInferenceRequest):
+    for model in (schemas.BatchRequest, schemas.DatingRequest):
         body = model.model_json_schema(ref_template="#/components/schemas/{model}")
         for prop in body["properties"].values():
             if prop.get("default", ...) is None:
@@ -439,8 +462,6 @@ def complete(document: dict[str, Any]) -> dict[str, Any]:  # noqa: PLR0912, PLR0
     meanings = {(schema, prop): table for schema, prop, table, _ in _ENUMS}
     meanings[("ErrorBody", "code")] = {c: m for c, (_, m) in CODES.items()}
     meanings[("ErrorInfo", "code")] = meanings[("ErrorBody", "code")]
-    meanings[("Caution", "code")] = {code: meaning for code, (_, meaning, _) in CAUTIONS.items()}
-    meanings[("CautionTerm", "code")] = meanings[("Caution", "code")]
     listed = {(schema, prop): is_list for schema, prop, _, is_list in _ENUMS}
     for (schema, prop), codes in tables.items():
         target = found.get(schema, {}).get("properties", {}).get(prop)

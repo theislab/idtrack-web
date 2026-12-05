@@ -308,7 +308,7 @@ def test_graph_entry() -> None:
     assert entry.organism == "sus_scrofa"
     assert entry.lineages.size == len(content)
     assert json.loads(content)["content_digest"] == entry.content_digest
-    assert entry.snapshot_release == 115
+    assert entry.snapshot_release == 116
 
 
 # ------------------------------------------------------------------------------------------------------------------

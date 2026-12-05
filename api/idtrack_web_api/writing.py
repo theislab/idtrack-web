@@ -9,11 +9,12 @@ written in C), adds up their bytes, and stops at the first part that passes the 
 
 from __future__ import annotations
 
+import io
 import json
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable
 
 #: The levels of objects and lists written part by part: a batch, its results, a result's lists (candidates, paths).
 DEPTH = 3
@@ -90,23 +91,40 @@ def json_bytes(data: Any, limit: int) -> bytes:
     return b"".join(out.parts)
 
 
-def lines_bytes(lines: Iterable[str], limit: int) -> bytes:
-    """Return lines of text (each with its line break) as UTF-8, refused once they pass *limit* bytes.
+class TextOut(io.StringIO):
+    """A text handle that keeps what is written as UTF-8 and refuses it once it passes a bound (a table's writer).
 
     Args:
-        lines: The lines.
         limit: The most bytes.
-
-    Returns:
-        bytes: The text.
-
-    Raises:
-        TooLargeError: When it has more than *limit* bytes.
     """
-    out = _Out(limit)
-    for line in lines:
-        out.put(line)
-    return b"".join(out.parts)
+
+    def __init__(self, limit: int) -> None:
+        """Hold the bound."""
+        super().__init__()
+        self._out = _Out(limit)
+
+    def write(self, text: str, /) -> int:
+        """Write text (kept apart from the handle's own buffer, which stays empty).
+
+        Args:
+            text: The text.
+
+        Returns:
+            int: The characters written.
+
+        Raises:
+            TooLargeError: When the text written passes the bound.
+        """
+        self._out.put(text)
+        return len(text)
+
+    def bytes(self) -> bytes:
+        """Return what was written, as UTF-8.
+
+        Returns:
+            bytes: The text.
+        """
+        return b"".join(self._out.parts)
 
 
-__all__ = ["DEPTH", "TooLargeError", "json_bytes", "lines_bytes"]
+__all__ = ["DEPTH", "TextOut", "TooLargeError", "json_bytes"]

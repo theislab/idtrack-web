@@ -198,10 +198,10 @@ def conversion_preload(organism: str, params: Mapping[str, str], repeated: froze
     query: list[tuple[str, str]] = [("identifier", params["id"])]
     query += [(name, str(value)) for name, value in releases.items() if value is not None]
     query += [
-        (name, params[key]) for key, name in (("db", "final_database"), ("from_db", "from_database")) if params.get(key)
+        (name, params[key]) for key, name in (("db", "to_database"), ("from_db", "from_database")) if params.get(key)
     ]
     query.append(("explain", "false" if params.get("explain") == "false" else "true"))
-    query.append(("allow_bridges", "false" if params.get("bridges") == "false" else "true"))
+    query.append(("inference", "false" if params.get("bridges") == "false" else "true"))
     written = "&".join(f"{_form_encoded(k)}={_form_encoded(v)}" for k, v in query)
     return f"/api/v1/organisms/{quote(organism, safe='')}/convert?{written}"
 

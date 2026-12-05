@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import dataclasses
 import io
 import json
 import math
@@ -13,10 +12,8 @@ import pytest
 from idtrack import releases, results
 from idtrack.ids import public_name
 
-from idtrack_web_api import tsv
-from idtrack_web_api.adapter import FORMAT_VERSION
+from idtrack_web_api.adapter import FORMAT_VERSION, STANDARD_COLUMNS
 from idtrack_web_api.graphs import package_version
-from tests.conftest import without_cautions
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -50,9 +47,8 @@ def floats_of(data: Any) -> list[float]:
 
 
 def same_json(web: bytes, reference: Any) -> None:
-    """The bytes the api sent read back to exactly idtrack's data (the api's `cautions` aside), and every float with
-    the same bits."""
-    data = without_cautions(json.loads(web))
+    """The bytes the api sent read back to exactly idtrack's data, and every float with the same bits."""
+    data = json.loads(web)
     assert data == reference
     assert [f.hex() for f in floats_of(data)] == [f.hex() for f in floats_of(reference)]
     assert all(math.isfinite(f) for f in floats_of(data))
@@ -94,7 +90,7 @@ def test_version_offers_each_graph_for_download_where_the_setting_says(
     assert (
         graph["download"]
         == folder + path.rsplit("/", 1)[-1]
-        == folder + "graph_sus_scrofa_assembly111_min56_max115.npz"
+        == folder + "graph_sus_scrofa_assembly111_min56_max116.npz"
     )
 
 
@@ -113,48 +109,74 @@ def test_releases_are_idtracks_dates(client: TestClient, check_response: Callabl
 
 
 def test_vocabulary_is_idtracks_own_tables(client: TestClient, check_response: Callable[..., Any]) -> None:
-    from idtrack import results
-
+    """Every table of IDTrack's codes is served from IDTrack, each entry with IDTrack's text, a title and its source;
+    the API's own tables are marked as the API's."""
+    from idtrack_web_api.cautions import limitations_of
     from idtrack_web_api.errors import CODES, RETRY, RETRYABLE, TITLES, retry_words
     from idtrack_web_api.schemas import attribute_docs, plain_text
-    from idtrack_web_api.vocabulary import STATUS_MEANINGS
 
     data = check_response(client.get(f"{P}/vocabulary"), f"{P}/vocabulary")
-    # idtrack's STATUSES carries no texts: the meanings are the api's, and say so.
-    assert data["statuses"] == [
-        {
-            "code": k,
-            "meaning": STATUS_MEANINGS[k],
-            "source": "idtrack-web",
-            "answers_requested_database": k in {"converted", "tie"},
+
+    def term(code: str, meaning: str, title: str | None = None) -> dict[str, Any]:
+        return {
+            "code": code,
+            "meaning": plain_text(meaning),
+            "title": code.replace("_", " ") if title is None else title,
+            "source": "idtrack",
         }
-        for k in results.STATUSES
+
+    assert data["statuses"] == [
+        term(k, v) | {"answers_requested_database": k in {"converted", "tie"}} for k, v in results.STATUSES.items()
     ]
     tables = {
-        "release_date_sources": releases.RELEASE_DATE_SOURCES,
-        "reasons": results.REASONS,
-        "step_reasons": results.STEP_REASONS,
+        "routes": results.ROUTES,
+        "changes": results.CHANGES,
+        "decided_by": results.DECIDED_BY,
+        "agreements": results.AGREEMENTS,
+        "origins": results.ORIGINS,
+        "assembly_relations": results.ASSEMBLY_RELATIONS,
+        "statements": results.STATEMENTS,
+        "place_classes": results.PLACE_CLASSES,
+        "note_tones": results.NOTE_TONES,
+        "step_kinds": results.STEP_KINDS,
         "match_steps": results.MATCH_STEPS,
         "match_prefixes": results.MATCH_PREFIXES,
         "reading_reasons": results.READING_REASONS,
         "place_relations": results.PLACE_RELATIONS,
+        "standard_columns": results.STANDARD_COLUMNS,
+        "join_methods": results.JOIN_METHODS,
+        "list_kinds": results.LIST_KINDS,
+        "release_date_sources": releases.RELEASE_DATE_SOURCES,
     }
     for key, table in tables.items():
-        assert data[key] == [{"code": k, "meaning": plain_text(v), "source": "idtrack"} for k, v in table.items()]
-    assert data["bridge_rules"] == [
-        {"code": k, "meaning": plain_text(v), "source": "idtrack", "taken": k in results.BRIDGE_RULES_TAKEN}
-        for k, v in results.BRIDGE_RULES.items()
+        assert data[key] == [term(k, v) for k, v in dict(table).items()], key
+    assert [t["code"] for t in data["step_reasons"]] == list(results.STEP_REASONS)
+    assert all(t["meaning"] == plain_text(results.STEP_REASONS[t["code"]]) for t in data["step_reasons"])
+    assert data["report_classes"] == {
+        report: [term(k, v) for k, v in dict(classes).items()] for report, classes in results.REPORT_CLASSES.items()
+    }
+    assert data["shared_identifier_rules"] == [
+        term(k, v) | {"taken": k in results.SHARED_IDENTIFIER_RULES_TAKEN}
+        for k, v in results.SHARED_IDENTIFIER_RULES.items()
     ]
+    assert [t["code"] for t in data["evidence_kinds"]] == list(results.EVIDENCE_KINDS)
+    for entry in data["evidence_kinds"]:
+        kind = results.EVIDENCE_KINDS[entry["code"]]
+        assert (entry["statement"], entry["origin"], entry["route"], entry["step"]) == (
+            kind.statement, kind.origin, kind.route, kind.step,
+        )  # fmt: skip
+        assert entry["meaning"] == plain_text(kind.meaning)
+    # The notes: IDTrack's codes, tones and meanings in its order, which explain a status, and the limitations each
+    # falls under (the API's table).
+    assert [t["code"] for t in data["notes"]] == list(results.NOTE_CODES)
+    for entry in data["notes"]:
+        note = results.NOTE_CODES[entry["code"]]
+        assert (entry["tone"], entry["meaning"], entry["source"]) == (note.tone, plain_text(note.meaning), "idtrack")
+        assert entry["explains_status"] == (entry["code"] in results.STATUS_NOTE_CODES)
+        assert entry["limitations"] == limitations_of(entry["code"])
+        assert entry["title"]
     candidate = attribute_docs(results.Candidate)
-    assert data["candidate_fields"] == [{"code": k, "meaning": v, "source": "idtrack"} for k, v in candidate.items()]
-    assert [t["code"] for t in data["criteria"]] == list(results.CRITERIA)
-    for term in data["criteria"]:
-        # Every criterion is the Candidate field of its name; its meaning is that field's text in idtrack.
-        assert term["code"] in {f.name for f in dataclasses.fields(results.Candidate)}
-        assert term["meaning"] == candidate[term["code"]]
-        assert term["meaning"]
-        assert term["source"] == "idtrack"
-        assert term["fields"]
+    assert data["candidate_fields"] == [term(k, v) for k, v in candidate.items()]
     assert data["errors"] == [
         {
             "code": k,
@@ -168,15 +190,11 @@ def test_vocabulary_is_idtracks_own_tables(client: TestClient, check_response: C
         }
         for k, (s, m) in CODES.items()
     ]
-    # The api's own tables: the kinds of database, the allowances a 429 names, the modes of source inference.
+    # The api's own tables: the kinds of database and the allowances a 429 names.
     assert [t["code"] for t in data["database_kinds"]] == ["ensembl", "accession", "label"]
     assert [t["code"] for t in data["allowances"]] == ["searches", "reads", "search_seconds", "concurrent_searches"]
-    from idtrack.engine import SOURCE_MODES
-
-    assert [t["code"] for t in data["source_modes"]] == list(SOURCE_MODES)
-    assert all(
-        t["source"] == "idtrack-web" for key in ("database_kinds", "allowances", "source_modes") for t in data[key]
-    )
+    assert all(t["source"] == "idtrack-web" for key in ("database_kinds", "allowances") for t in data[key])
+    assert {"criteria", "source_modes", "cautions", "reasons", "bridge_rules"}.isdisjoint(data)
 
 
 def test_limits_are_the_settings(make_client: Callable[..., TestClient], check_response: Callable[..., Any]) -> None:
@@ -244,12 +262,12 @@ def test_organisms(client: TestClient, check_response: Callable[..., Any], cut_i
 
 def test_final_databases(client: TestClient, check_response: Callable[..., Any], cut_idtrack: API) -> None:
     path = f"{P}/organisms/{{organism}}/final-databases"
-    for release in (None, 56, 66, 67, 89, 90, 115):
+    for release in (None, 56, 66, 67, 89, 90, 116):
         query = "" if release is None else f"?to_release={release}"
         data = check_response(client.get(f"{P}/organisms/pig/final-databases{query}"), path)
         assert data == {
             "organism": "sus_scrofa",
-            "to_release": 115 if release is None else release,
+            "to_release": 116 if release is None else release,
             "final_databases": cut_idtrack.final_databases(release),
         }
 
@@ -301,18 +319,20 @@ def test_convert_equals_idtrack(
     ("arguments", "params"),
     [
         ({"to_release": 80}, {"to_release": "80"}),
-        ({"from_release": 70, "to_release": 115}, {"from_release": "70", "to_release": "115"}),
-        ({"final_database": "HGNC Symbol"}, {"final_database": "HGNC Symbol"}),
-        ({"final_database": "hgnc symbol"}, {"final_database": "hgnc symbol"}),
+        ({"from_release": 70, "to_release": 116}, {"from_release": "70", "to_release": "116"}),
+        ({"from_release": "74-75"}, {"from_release": "74-75"}),
+        ({"from_release": "infer"}, {"from_release": "infer"}),
+        ({"to_database": "HGNC Symbol"}, {"to_database": "HGNC Symbol"}),
+        ({"to_database": "hgnc symbol"}, {"to_database": "hgnc symbol"}),
         (
-            {"final_database": "RefSeq_peptide", "to_release": 100},
-            {"final_database": "RefSeq_peptide", "to_release": "100"},
+            {"to_database": "RefSeq_peptide", "to_release": 100},
+            {"to_database": "RefSeq_peptide", "to_release": "100"},
         ),
         (
-            {"final_database": "base_ensembl_gene", "to_release": 60},
-            {"final_database": "base_ensembl_gene", "to_release": "60"},
+            {"to_database": "base_ensembl_gene", "to_release": 60},
+            {"to_database": "base_ensembl_gene", "to_release": "60"},
         ),
-        ({"allow_bridges": False}, {"allow_bridges": "false"}),
+        ({"inference": False}, {"inference": "false"}),
         ({"from_database": "EntrezGene"}, {"from_database": "EntrezGene"}),
     ],
 )
@@ -328,7 +348,12 @@ def test_convert_arguments_equal_idtrack(
             f"{P}/organisms/sus_scrofa/convert", params={"identifier": identifier, "explain": "true", **params}
         )
         check_response(response, f"{P}/organisms/{{organism}}/convert")
-        same_json(response.content, cut_idtrack.convert(identifier, explain=True, **arguments).to_dict())
+        keywords = arguments | (
+            {"from_release": releases.ReleaseRange.parse(arguments["from_release"])}
+            if str(arguments.get("from_release", "")).count("-") == 1
+            else {}
+        )
+        same_json(response.content, cut_idtrack.convert(identifier, explain=True, **keywords).to_dict())
 
 
 def test_convert_keeps_the_identifier_as_given(client: TestClient, cut_idtrack: API) -> None:
@@ -343,7 +368,7 @@ def test_batch_equals_idtrack(client: TestClient, check_response: Callable[..., 
     identifiers = sample_identifiers(cut_idtrack, 150)
     identifiers += identifiers[:7]  # repeated identifiers keep their places
     identifiers += ["NOT_AN_IDENTIFIER_OF_THIS_GRAPH", " " + identifiers[0]]
-    choices: list[dict[str, Any]] = [{}, {"to_release": 90, "final_database": "EntrezGene", "explain": True}]
+    choices: list[dict[str, Any]] = [{}, {"to_release": 90, "to_database": "EntrezGene", "explain": True}]
     for arguments in choices:
         response = client.post(
             f"{P}/organisms/sus_scrofa/convert/batch", json={"identifiers": identifiers, **arguments}
@@ -355,10 +380,10 @@ def test_batch_equals_idtrack(client: TestClient, check_response: Callable[..., 
         read = {
             "from_release": None,
             "to_release": None,
-            "final_database": None,
+            "to_database": None,
             "from_database": None,
             "explain": False,
-            "allow_bridges": True,
+            "inference": True,
             "read_copies": True,
         } | arguments
         same_json(
@@ -390,43 +415,37 @@ def test_batch_with_copies_equals_idtrack(
 
 
 def test_batch_tsv(client: TestClient, check_response: Callable[..., Any], cut_idtrack: API) -> None:
+    """`format=tsv` is IDTrack's own table of the batch (`ConversionTable.to_tsv`), one row per identifier, its
+    symbols those of one call over the whole batch; with `provenance=true`, IDTrack's provenance first, the API's
+    request as its command."""
     identifiers = sample_identifiers(cut_idtrack, 80)
-    response = client.post(
-        f"{P}/organisms/sus_scrofa/convert/batch?format=tsv",
-        json={"identifiers": identifiers, "final_database": "HGNC Symbol"},
-    )
+    identifiers += identifiers[:3]
+    body = {"identifiers": identifiers, "to_database": "HGNC Symbol"}
+    response = client.post(f"{P}/organisms/sus_scrofa/convert/batch?format=tsv", json=body)
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/tab-separated-values; charset=utf-8"
     # The file is named after what made it: the organism, the target release and the graph's digest.
     digest = str(cut_idtrack.describe().content_digest)
-    assert response.headers["content-disposition"] == f'attachment; filename="idtrack_sus_scrofa_115_{digest[:12]}.tsv"'
+    assert response.headers["content-disposition"] == f'attachment; filename="idtrack_sus_scrofa_116_{digest[:12]}.tsv"'
     check_response(response, f"{P}/organisms/{{organism}}/convert/batch", "post")
-    rows = list(csv.reader(io.StringIO(response.text), delimiter="\t", quoting=csv.QUOTE_NONE))
-    assert tuple(rows[0]) == tsv.COLUMNS
-    reference = [r.to_dict() for r in cut_idtrack.convert_many(identifiers, final_database="HGNC Symbol")]
-    expected_rows = sum(max(1, len(r["candidates"])) for r in reference)
-    assert len(rows) - 1 == expected_rows
-    # Every field of a result and of a candidate is a column (but the path and the candidates' indices into it).
-    fields = {f.name for f in dataclasses.fields(results.ConversionResult)} - {"candidates", "path", "error"}
-    assert fields <= set(tsv.RESULT_COLUMNS)
-    assert {f.name for f in dataclasses.fields(results.Candidate)} - {"path", "final_path"} <= set(
-        tsv.CANDIDATE_COLUMNS
+    expected = io.StringIO()
+    cut_idtrack.convert_many(identifiers, to_database="HGNC Symbol").to_tsv(expected, strategy="best")
+    own = [line for line in expected.getvalue().split("\n") if not line.startswith("# ")]
+    assert response.text.split("\n") == own
+    rows = list(csv.reader(io.StringIO(response.text), delimiter="\t", quoting=csv.QUOTE_MINIMAL))
+    assert tuple(rows[0]) == tuple(STANDARD_COLUMNS)
+    assert len(rows) - 1 == len(identifiers)
+    assert [r[list(STANDARD_COLUMNS).index("query")] for r in rows[1:]] == identifiers
+    written = client.post(
+        f"{P}/organisms/sus_scrofa/convert/batch?format=tsv&provenance=true",
+        json=body,
+        headers={"x-request-id": "tsv-1"},
     )
-    position = {name: i for i, name in enumerate(tsv.COLUMNS)}
-    row = 1
-    for index, result in enumerate(reference):
-        for rank, candidate in enumerate(result["candidates"] or [None], start=1):
-            cells = rows[row]
-            assert cells[position["input_index"]] == str(index)
-            assert cells[position["query_id"]] == result["query_id"]
-            assert cells[position["status"]] == result["status"]
-            if candidate is not None:
-                assert cells[position["rank"]] == str(rank)
-                assert cells[position["target"]] == candidate["target"]
-                # The score reads back as exactly the same float.
-                assert float(cells[position["score"]]) == candidate["score"]
-                assert cells[position["best"]] == ("true" if candidate["best"] else "false")
-            row += 1
+    comments = [line for line in written.text.split("\n") if line.startswith("# ")]
+    theirs = [line for line in expected.getvalue().split("\n") if line.startswith("# ")]
+    assert comments[:2] == theirs[:2]
+    assert comments[2].startswith("# command idtrack-web ") and comments[2].endswith(", request tsv-1")
+    assert [line for line in written.text.split("\n") if not line.startswith("# ")] == own
 
 
 def test_names(client: TestClient, check_response: Callable[..., Any], cut_idtrack: API) -> None:
@@ -439,7 +458,7 @@ def test_names(client: TestClient, check_response: Callable[..., Any], cut_idtra
     assert genes
     seen_names = []
     for gene in genes:
-        for release in (None, 115, 80):
+        for release in (None, 116, 80):
             params = {"gene": gene} | ({} if release is None else {"release": str(release)})
             data = check_response(
                 client.get(f"{P}/organisms/pig/names-of", params=params), f"{P}/organisms/{{organism}}/names-of"

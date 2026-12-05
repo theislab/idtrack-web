@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from idtrack_web_api import docs, schemas
-from idtrack_web_api.cautions import CAUTIONS
+from idtrack_web_api.adapter import NOTE_CODES
 from idtrack_web_api.contract import index
 from idtrack_web_api.errors import CODES
 from idtrack_web_api.guard import ANSWER_SECONDS, API_POLICY, CACHE_CONTROL, URI_MAX_BYTES, AnswerCache, Guard, Kept
@@ -433,7 +433,10 @@ def test_llms_full_txt_holds_every_rule(client: TestClient) -> None:
         "201746_at",
         "Retry-After",
         "If-None-Match",
-        "places_apart",
+        "unresolved",
+        "`warning`",
+        "read_at",
+        "POST .../dating",
         "answers_requested_database",
         "sus_scrofa",  # the organisms this server holds
     ):
@@ -448,17 +451,19 @@ def test_llms_full_txt_holds_every_rule(client: TestClient) -> None:
     # showcase gives an example of a code (counted from the showcases held), and a trimmed list marked as trimmed.
     for words in ("runs `[first, last]`", "`[from index, to index, old release, new release, score]`"):
         assert words in text, words
-    assert schemas.RELEASE_SERIES in text and "A year names candidates, not the release a list was made with" in text
+    assert schemas.RELEASE_SERIES in text and "A year names candidates, not the release a list was written at" in text
     assert docs.showcase_codes([]) in text or "codes: `" in text
     assert "... 25 more" in text  # the each-database example's conversions, cut to 2 of 27 when recorded
     releases = client.get(f"{P}/openapi.json").json()["paths"][f"{P}/releases"]["get"]["description"]
-    assert schemas.RELEASE_SERIES in releases and "source-inference" in releases
+    assert schemas.RELEASE_SERIES in releases and "POST .../dating" in releases
 
 
 def test_the_showcases_say_how_far_they_give_an_example_of_a_code() -> None:
-    held = [{"caution_codes": ["bridge", "match_synonym"]}, {"caution_codes": ["bridge"]}]
+    held = [{"note_codes": ["shared_identifier", "match_synonym"]}, {"note_codes": ["shared_identifier"]}]
     words = docs.showcase_codes(held)
-    assert words.startswith(f"on this server's graphs 2 of the {len(CAUTIONS)} codes: `bridge`, `match_synonym`")
+    assert words.startswith(
+        f"on this server's graphs 2 of the {len(NOTE_CODES)} codes: `match_synonym`, `shared_identifier`"
+    )
     assert docs.showcase_codes([]).endswith("its graphs hold no showcase")
 
 
@@ -486,7 +491,7 @@ def test_showcase_and_history(client: TestClient) -> None:
     assert showcase["cases"] == []
     history = client.get(f"{P}/organisms/pig/history").json()
     releases = [r["release"] for r in history["releases"]]
-    assert releases == list(range(56, 116))
+    assert releases == list(range(56, 117))
     assert all(r["versions_active"] >= r["genes_active"] >= 0 for r in history["releases"])
     assert sum(r["genes_active"] for r in history["releases"]) > 0
     assert all(t["from_release"] < t["to_release"] for t in history["transitions"])
@@ -537,7 +542,7 @@ def test_a_batch_whose_client_went_away_stops(cut_registry: Any, cut_settings: A
 
     graph = cut_registry.graphs["sus_scrofa"]
     arguments = ConversionArguments(
-        from_release=None, to_release=None, final_database=None, from_database=None, explain=False, allow_bridges=True
+        from_release=None, to_release=None, to_database=None, from_database=None, explain=False, inference=True
     )
     with pytest.raises(ApiError) as caught:
         service.convert_batch(graph, [GENE], arguments, cut_settings, time.monotonic() + 10, abandoned=lambda: True)

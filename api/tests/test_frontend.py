@@ -168,7 +168,7 @@ def test_api_answers_go_compressed_where_accepted(web: TestClient) -> None:
         headers={"Accept-Encoding": "gzip"},
     ) as response:
         assert response.status_code == 200 and response.headers["content-encoding"] == "gzip"
-        assert gzip.decompress(b"".join(response.iter_raw())).startswith(b"input_index\t")
+        assert gzip.decompress(b"".join(response.iter_raw())).startswith(b"query\tread_as\t")
 
 
 def test_the_page_has_its_security_policy(web: TestClient) -> None:
@@ -516,7 +516,7 @@ def test_the_frame_holds_what_only_the_server_knows(make_client: Callable[..., T
     assert '<meta property="og:title" content="Sus scrofa · IDTrack">' in organism
     assert "Explore · IDTrack" not in organism and "One graph." not in organism
     assert re.search(
-        r'name="description" content="The Sus scrofa graph of IDTrack: Ensembl releases \d+ to 115', organism
+        r'name="description" content="The Sus scrofa graph of IDTrack: Ensembl releases \d+ to 116', organism
     )
     for path in ("/legal/de", "/privacy/de/"):
         assert '<html lang="de"' in web.get(path).text, path

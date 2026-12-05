@@ -37,7 +37,7 @@ from starlette.routing import Match
 from starlette.types import ASGIApp
 
 import idtrack_web_api
-from idtrack_web_api import contract, docs, history, lineages, schemas, service, showcase, tsv, writing
+from idtrack_web_api import contract, docs, history, lineages, schemas, service, showcase, writing
 from idtrack_web_api.adapter import (
     FORMAT_VERSION,
     idtrack_commit,
@@ -45,6 +45,7 @@ from idtrack_web_api.adapter import (
     organism_aliases,
     release_dates,
     release_dates_provenance,
+    write_table,
 )
 from idtrack_web_api.config import DOCS_URL, Settings
 from idtrack_web_api.errors import ApiError, bound_detail, error_json, listed
@@ -185,6 +186,29 @@ def _boolean_text(value: Any) -> Any:
             raise ValueError(msg)
         return value == "true"
     return value
+
+
+def _from_release_text(value: Any) -> Any:
+    """Read ``from_release`` of the query: digits are a release (:py:func:`_release_text`); any other text is passed on.
+
+    A text that is not a release (a range, ``infer``) is IDTrack's to read
+    (:py:func:`idtrack_web_api.adapter.from_release_argument`), which answers what it does not read.
+    """
+    if isinstance(value, str) and value.isascii() and value.isdigit():
+        release = int(value)
+        if release > schemas.RELEASE_MAX:
+            msg = f"must be a release from 0 to {schemas.RELEASE_MAX}, a range of releases or `infer`, not {value[:80]}"
+            raise ValueError(msg)
+        return release
+    return value
+
+
+def _from_release_query(text: str) -> Any:
+    return Annotated[
+        int | str | None,
+        BeforeValidator(_from_release_text),
+        Query(description=f"{text} {schemas.FROM_RELEASE_TEXT}", examples=["74", "74-75", "infer"]),
+    ]
 
 
 def _release_query(text: str) -> Any:
@@ -603,9 +627,9 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
     }
     # Each graph's example for the texts for programs: the first journey of its showcase.
     examples_of = {o: (body.get("journeys") or [{}])[0].get("query") for o, body in showcases.items()}
-    # And the codes of the cautions its conversions carry (an example of a code, one request away).
+    # And the codes of the notes its conversions carry (an example of a code, one request away).
     codes_of = {
-        o: sorted({c for part in ("journeys", "cases") for item in queries[part] for c in item["cautions"]})
+        o: sorted({c for part in ("journeys", "cases") for item in queries[part] for c in item["notes"]})
         for o, queries in ((o, showcase.queries_of(body)) for o, body in showcases.items())
     }
     del showcases
@@ -874,7 +898,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
 
     responses = contract.responses
     explain_query = _boolean_query("Add the path of every candidate (`path`); it makes answers much larger.")
-    allow_bridges_query = _boolean_query("Allow bridges through ids two genes share when history ends.")
+    inference_query = _boolean_query(schemas.INFERENCE_TEXT)
 
     # ---------------------------------------------------------------------------------------------------------------
     # Endpoints
@@ -965,9 +989,11 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         summary="What the codes of the answers mean: IDTrack's own tables, the API's where IDTrack has none",
         operation_id="vocabulary",
         description=(
-            "What every code in an answer means: IDTrack's own tables (statuses, reasons, step reasons, criteria, "
-            "match steps and prefixes, reading reasons, place relations, bridge rules, the fields of a candidate) and, "
-            "where IDTrack has none, the API's own words (marked by `source`), and the API's error codes. Read it once "
+            "What every code in an answer means: IDTrack's own tables (statuses, routes, changes, what decided an "
+            "answer, agreements and origins, kinds of statement and of evidence, notes with their tones and titles, "
+            "steps of a path, match steps and prefixes, reading reasons, places, the rules of shared identifiers, the "
+            "columns of a table, the classes of its reports) with its words and titles, and the API's own tables of "
+            "its own codes (marked by `source`: the error codes, the allowances, the kinds of database). Read it once "
             "and keep it (`ETag`)."
         ),
         dependencies=[Depends(only())],
@@ -989,8 +1015,8 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             "IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for "
             "every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their "
             f"files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). {schemas.RELEASE_SERIES} "
-            "A year names candidates, not the release a list was made with: the releases of one `year` are those "
-            "Ensembl published then; to date a list, ask `POST .../source-inference` and send its `from_release`."
+            "A year names candidates, not the release a list was written at: the releases of one `year` are those "
+            "Ensembl published then; to date a list, ask `POST .../dating` and send its range as `from_release`."
         ),
         dependencies=[Depends(only())],
     )
@@ -1062,7 +1088,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         operation_id="final_databases",
         description=(
             "The databases a conversion to one release can end in (IDTrack's `API.final_databases(to_release)`): the "
-            "values `final_database` takes for that release. What each holds (an accession, a label, an Ensembl id "
+            "values `to_database` takes for that release. What each holds (an accession, a label, an Ensembl id "
             "with or without version): `GET /api/v1/organisms/{organism}/databases`."
         ),
         dependencies=[Depends(only("to_release"))],
@@ -1262,7 +1288,9 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             state["gzipped"] = found[1]
         return memory(found[0], graph)
 
-    from_release_query = _release_query(f"The release it is read at; omitted: inferred. {schemas.FROM_RELEASE_RULE}")
+    from_release_query = _from_release_query(
+        f"Where the identifier is read; omitted: the default reading. {schemas.FROM_RELEASE_RULE}"
+    )
     to_release_query = _release_query("The target release; omitted: the snapshot release.")
 
     def database_query(text: str, examples: list[str] | None = None) -> Any:
@@ -1275,7 +1303,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             ),
         ]
 
-    final_database_query = database_query(
+    to_database_query = database_query(
         "The database of the targets; omitted: `ensembl_gene`. The values a release takes: "
         "`GET /api/v1/organisms/{organism}/final-databases?to_release=`; what each holds: `kind` of "
         "`GET /api/v1/organisms/{organism}/databases` (NCBI's gene numbers are `EntrezGene`, its symbols `NCBI gene "
@@ -1286,7 +1314,8 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         "The database the identifier is meant in; omitted: any. The values: `external_databases` of "
         "`GET /api/v1/organisms/{organism}` (a database's synonyms are read under its name). An identifier that "
         "is not an id "
-        "of the database named is read as absent from it (`no_conversion` with `no_gene_at_start`, or `not_found`), "
+        "of the database named is read as absent from it (`unresolved` with the note `no_gene_at_start`, or "
+        "`not_found`), "
         "not as retired; some databases come in two forms, accessions and their labels (`RefSeq_peptide` and "
         "`RefSeq peptide`: `kind` of `GET /api/v1/organisms/{organism}/databases`)."
     )
@@ -1316,15 +1345,17 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             },
         ),
         tags=["conversion"],
-        summary="Convert one identifier: every candidate ranked, the best marked, optionally its path",
+        summary="Convert one identifier: every candidate, the best marked, what decided it, optionally its path",
         operation_id="convert",
         description=(
-            "Convert one identifier (IDTrack's `API.convert`): how the string was read, every candidate the search "
-            "reached, ranked, the best marked, the criterion that decided between the best and the runner-up, the "
-            "reason of a result without answer, and with `explain=true` the path of every candidate as a graph of "
-            "nodes and steps. An identifier not in the graph is not an error: it is a result with status `not_found`. "
-            "Only `converted` and `tie` answer in the requested database: for `no_target`, `final_database` is "
-            "`ensembl_gene` and the best candidates are the genes reached, standing in for the missing id."
+            "Convert one identifier (IDTrack's `API.convert`): how the string was read and where, every candidate the "
+            "search reached, the best marked, what the answer rests on (`route`), what became of the identifier "
+            "(`change`), the kind of statement that decided it (`decided_by`) with the rows of evidence and the "
+            "origins that agree, the notes a reader should weigh, and with `explain=true` the path of every candidate "
+            "as a graph of nodes and steps. An identifier not in the graph is not an error: it is a result with status "
+            "`not_found`. Only `converted` and `tie` answer in the requested database: for `no_target`, "
+            "`final_database` is `ensembl_gene` and the best candidates are the genes reached, standing in for the "
+            "missing id."
         ),
         dependencies=[
             Depends(
@@ -1332,10 +1363,10 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                     "identifier",
                     "from_release",
                     "to_release",
-                    "final_database",
+                    "to_database",
                     "from_database",
                     "explain",
-                    "allow_bridges",
+                    "inference",
                 )
             )
         ],
@@ -1346,15 +1377,15 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         identifier: identifier_query,
         from_release: from_release_query = None,  # type: ignore[valid-type]
         to_release: to_release_query = None,  # type: ignore[valid-type]
-        final_database: final_database_query = None,  # type: ignore[valid-type]
+        to_database: to_database_query = None,  # type: ignore[valid-type]
         from_database: from_database_query = None,  # type: ignore[valid-type]
         *,
         explain: explain_query = False,  # type: ignore[valid-type]
-        allow_bridges: allow_bridges_query = True,  # type: ignore[valid-type]
+        inference: inference_query = True,  # type: ignore[valid-type]
     ) -> Response:
         service.require_text(identifier, "identifier", settings)
         conversion = service.conversion_arguments(
-            from_release, to_release, final_database, from_database, explain=explain, allow_bridges=allow_bridges
+            from_release, to_release, to_database, from_database, explain=explain, inference=inference
         )
         body = await on_search_thread(
             request,
@@ -1375,11 +1406,11 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         operation_id="convert_each_database",
         description=(
             "Convert one identifier into each database of `GET .../final-databases?to_release=`, in that order: each "
-            "conversion exactly as `GET .../convert` answers it with that `final_database` (without `explain`), so "
+            "conversion exactly as `GET .../convert` answers it with that `to_database` (without `explain`), so "
             "that which databases hold an answer for it, and which, is one request. It is as many searches as there "
             "are databases (about 20), each charged to the client's search time."
         ),
-        dependencies=[Depends(only("identifier", "from_release", "to_release", "from_database", "allow_bridges"))],
+        dependencies=[Depends(only("identifier", "from_release", "to_release", "from_database", "inference"))],
     )
     async def convert_each_database(
         request: Request,
@@ -1389,11 +1420,11 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         to_release: to_release_query = None,  # type: ignore[valid-type]
         from_database: from_database_query = None,  # type: ignore[valid-type]
         *,
-        allow_bridges: allow_bridges_query = True,  # type: ignore[valid-type]
+        inference: inference_query = True,  # type: ignore[valid-type]
     ) -> Response:
         service.require_text(identifier, "identifier", settings)
         conversion = service.conversion_arguments(
-            from_release, to_release, None, from_database, explain=False, allow_bridges=allow_bridges
+            from_release, to_release, None, from_database, explain=False, inference=inference
         )
 
         arguments = {
@@ -1401,7 +1432,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             "from_release": from_release,
             "to_release": to_release,
             "from_database": from_database,
-            "allow_bridges": allow_bridges,
+            "inference": inference,
         }
 
         def work(deadline: float) -> dict[str, Any]:
@@ -1425,8 +1456,8 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
                 "model": schemas.BatchResponse,
                 "content": {"text/tab-separated-values": contract.tsv_content()},
                 "description": (
-                    "JSON (`format=json`), or a table with one row per candidate (`format=tsv`; its columns and how "
-                    "each is written: the description of `text/tab-separated-values`)."
+                    "JSON (`format=json`), or IDTrack's table of the batch, one row per identifier (`format=tsv`; its "
+                    "columns: the description of `text/tab-separated-values`)."
                 ),
                 "headers": {
                     "Content-Disposition": {
@@ -1449,7 +1480,8 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             "with `error.code`, and the batch goes on; an identifier the API refuses at its boundary (too long, "
             "control characters inside it) refuses the whole batch (`400 invalid_identifier`, every such index in "
             "`details`). With `read_copies` (the default) an item can be answered as the copy of another item of the "
-            "same batch. `format=tsv` gives one row per candidate. Prefer it to many single calls."
+            "same batch. `format=tsv` gives IDTrack's table of the batch, one row per identifier. Prefer it to many "
+            "single calls."
         ),
         dependencies=[Depends(only("format", "provenance"))],
         openapi_extra={
@@ -1467,24 +1499,26 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             Query(
                 alias="format",
                 description=(
-                    "`json` (default) or `tsv`: a table with one row per candidate, one for a result without "
-                    "candidates (its columns: the description of the `200` answer's `text/tab-separated-values`)."
+                    "`json` (default) or `tsv`: IDTrack's table of the batch (`ConversionTable.to_tsv`), one row per "
+                    "identifier with its best answer (its columns: the description of the `200` answer's "
+                    "`text/tab-separated-values`)."
                 ),
             ),
         ] = "json",
         *,
         provenance: _boolean_query(  # type: ignore[valid-type]
-            "With `format=tsv`: write one line before the header, beginning with `#`, that names the API's and "
-            "IDTrack's versions, the organism, the graph's content digest, the arguments and the request's id, so a "
-            "saved table stays tied to what produced it (a reader of the table skips it as a comment). Not taken "
-            "with `format=json`, whose answer and headers carry the same."
+            "With `format=tsv`: write IDTrack's provenance before the header, as lines beginning with `#` (IDTrack's "
+            "version; the graph's organism, releases, format and content digest; the API's version and the request's "
+            "id as the `command`; the options that change an answer; when it was written), so a saved table stays "
+            "tied to what produced it (a reader of the table skips them as comments; IDTrack's `read_tsv` reads them "
+            "back). Not taken with `format=json`, whose answer and headers carry the same."
         ) = False,
     ) -> Response:
         if provenance and answer_format != "tsv":
             msg = "invalid_argument"
             raise ApiError(
                 msg,
-                "`provenance=true` writes a line of the table (`format=tsv`); a JSON answer names the organism and the "
+                "`provenance=true` writes lines of the table (`format=tsv`); a JSON answer names the organism and the "
                 "arguments itself, and its headers the versions and the graph's digest.",
                 argument="provenance",
             )
@@ -1498,14 +1532,14 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         conversion = service.conversion_arguments(
             body.from_release,
             body.to_release,
-            body.final_database,
+            body.to_database,
             body.from_database,
             explain=body.explain,
-            allow_bridges=body.allow_bridges,
+            inference=body.inference,
         )
         advice = advice_of(identifiers=len(identifiers), explain=body.explain)
 
-        def work(deadline: float) -> list[dict[str, Any]]:
+        def work(deadline: float) -> service.Converted:
             return service.convert_batch(
                 graph,
                 identifiers,
@@ -1521,27 +1555,24 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             identity = graph.graph.identity()
             target = identity.snapshot_release if body.to_release is None else body.to_release
             digest = identity.content_digest or "none"
-            head: list[str] = []
-            if provenance:
-                # The arguments as sent, the releases as read: the target resolved, a missing source release said.
-                shown = {
-                    **{k: json.dumps(v) for k, v in arguments.items()},
-                    "from_release": "null (each identifier read at its own release)"
-                    if body.from_release is None
-                    else str(body.from_release),
-                    "to_release": f"{target}" + (" (the snapshot release)" if body.to_release is None else ""),
-                }
-                written_args = ", ".join(f"{k} {v}" for k, v in shown.items())
-                head.append(
-                    f"# idtrack-web {idtrack_web_api.__version__}, IDTrack {idtrack_version()}, organism "
-                    f"{graph.organism}, graph {digest}, {written_args}, request {_request_id(request)}\n"
-                )
+            command = (
+                f"idtrack-web {idtrack_web_api.__version__} POST {request.url.path}, request {_request_id(request)}"
+            )
 
-            def table(results: list[dict[str, Any]]) -> bytes:
+            def table(converted: service.Converted) -> bytes:
+                out = writing.TextOut(settings.response_max_bytes)
                 try:
-                    return writing.lines_bytes([*head, *tsv.lines(results)], settings.response_max_bytes)
+                    write_table(
+                        converted.batches,
+                        identifiers,
+                        out,
+                        provenance=provenance,
+                        options={**converted.options, "read_copies": body.read_copies},
+                        command=command,
+                    )
                 except writing.TooLargeError as error:
                     raise too_large(error, advice) from None
+                return out.bytes()
 
             text = await on_search_thread(request, work, table)
             name = f"idtrack_{graph.organism}_{target}_{digest[:12]}.tsv"
@@ -1555,8 +1586,13 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         data = await on_search_thread(
             request,
             work,
-            lambda results: write(
-                {"organism": graph.organism, "arguments": arguments, "count": len(results), "results": results}
+            lambda converted: write(
+                {
+                    "organism": graph.organism,
+                    "arguments": arguments,
+                    "count": len(converted.results),
+                    "results": converted.results,
+                }
             ),
         )
         return answered(data, graph)
@@ -1595,52 +1631,42 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         return identifiers
 
     @app.post(
-        f"{API_PREFIX}/organisms/{{organism}}/source-inference",
+        f"{API_PREFIX}/organisms/{{organism}}/dating",
         response_model=None,
         responses=responses(
-            "source_inference",
-            {"model": schemas.SourceInferenceResponse, "description": "Where the list comes from."},
+            "dating",
+            {"model": schemas.DatingResponse, "description": "The list's dating."},
         ),
         tags=["conversion"],
-        summary="Where a list of identifiers comes from: the releases, assemblies or databases it fits",
-        operation_id="source_inference",
+        summary="When a list of identifiers was written: the range of releases it fits, or that it cannot tell",
+        operation_id="dating",
         description=(
-            "Infer where a list of identifiers comes from (IDTrack's `API.source_inference`): each distinct "
-            "identifier counts once at every origin (release, assembly, database, by `mode`) at which it is an "
-            f"identifier, read as it was at that release. {schemas.SOURCE_COUNT_RULE} The best origin is the one where "
-            "most are found, and the band holds the origins the list cannot tell apart from it (a one-sided sign test "
-            f"at IDTrack's level 0.05). For a list from a paper, ask this first. {schemas.SOURCE_RELEASE_RULE} Refused "
-            "with `unknown_identifier` when IDTrack counts none of the identifiers (none is in the graph, or each is "
-            "only a synonym)."
+            f"Date a list of identifiers (IDTrack's `API.date_list`). {schemas.DATING_RULE} For a list from a paper "
+            "or a dataset, ask this first, or convert it with `from_release` `infer`."
         ),
         dependencies=[Depends(only())],
         openapi_extra={
             "requestBody": {
                 "required": True,
-                "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SourceInferenceRequest"}}},
+                "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DatingRequest"}}},
             }
         },
     )
-    async def source_inference(request: Request, graph: Annotated[LoadedGraph, Depends(graph_of)]) -> Response:
-        body: schemas.SourceInferenceRequest = read_json_body(
+    async def dating(request: Request, graph: Annotated[LoadedGraph, Depends(graph_of)]) -> Response:
+        body: schemas.DatingRequest = read_json_body(
             await request.body(),
             request.headers.get("content-type", ""),
-            schemas.SourceInferenceRequest,
+            schemas.DatingRequest,
             request.headers.get("content-encoding"),
         )
         identifiers = checked_identifiers(body.identifiers)
+        arguments = body.model_dump(exclude={"identifiers"})
 
         def work(_deadline: float) -> dict[str, Any]:
-            inference = service.source_inference(graph, identifiers, body.mode)
-            best = service.named_origin(inference["band"][0], body.mode) if inference["band"] else None
-            dated = best is not None and inference["margin"] is not None  # IDTrack's margin dates the list, or not
             return {
                 "organism": graph.organism,
-                "mode": body.mode,
-                "best": best,
-                "from_release": best["release"] if dated and best is not None else None,
-                "inference": inference,
-                "not_counted": service.not_counted(graph, identifiers, body.mode) if inference["not_found"] else [],
+                "arguments": arguments,
+                "dating": service.date_list(graph, identifiers),
             }
 
         body_bytes = await on_search_thread(request, work, written(advice_of(identifiers=len(identifiers))))
@@ -1700,8 +1726,9 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         operation_id="names_of",
         description=(
             "The names external databases give one gene, per database and the releases at which each holds (IDTrack's "
-            "`API.names_of`). The gene is an Ensembl gene id with version; an id without version is refused with "
-            "`invalid_argument`, its versions in `allowed`."
+            "`API.names_of`). The gene is an Ensembl gene id with its version, which names that version, or without "
+            "it, which names every version of it the graph holds (at a release, the version listed there); each "
+            "match names its version (`gene`)."
         ),
         dependencies=[Depends(only("gene", "release"))],
     )
@@ -1712,8 +1739,8 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             str,
             Query(
                 description=(
-                    "An Ensembl gene id with version (e.g. `ENSG00000141510.20`); the versions of an id: "
-                    "`known_versions` or the candidates of `GET .../convert`."
+                    "An Ensembl gene id, with its version (e.g. `ENSG00000141510.20`) or without it (every version the "
+                    "graph holds)."
                 ),
                 examples=["ENSG00000141510.20"],
             ),
@@ -1752,7 +1779,7 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             "aliases": list(organism_aliases(organism)),
             "releases": list(graph.description.get("releases", [])),
             "example": examples_of.get(organism),
-            "caution_codes": codes_of.get(organism, []),
+            "note_codes": codes_of.get(organism, []),
         }
         for organism, graph in registry.graphs.items()
     ]

@@ -4,6 +4,8 @@ the tables a client reads (databases, TSV columns), and the endpoints that answe
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import logging
 import random
@@ -13,13 +15,13 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from idtrack_web_api import lineages, tsv, writing
+from idtrack_web_api import lineages, writing
+from idtrack_web_api.adapter import STANDARD_COLUMNS
 from idtrack_web_api.contract import ENDPOINT_ERRORS
 from idtrack_web_api.errors import CODES
 from idtrack_web_api.frontend import Frontend
 from idtrack_web_api.graphs import package_version
-from idtrack_web_api.schemas import SOURCE_COUNT_RULE, SOURCE_RELEASE_RULE
-from tests.conftest import without_cautions
+from idtrack_web_api.schemas import DATING_RULE
 from tests.test_endpoints import sample_identifiers
 
 if TYPE_CHECKING:
@@ -67,6 +69,20 @@ def test_the_bounded_writer_writes_json_exactly(cut_idtrack: API) -> None:
     assert size // 3 < stopped.value.written < size // 3 + max(len(exact(a)) for a in answers) + 64
 
 
+def test_the_bounded_text_writer_keeps_a_table_within_its_bound(cut_idtrack: API) -> None:
+    """IDTrack's table written into the bounded handle is its text exactly, and stops soon after the bound."""
+    table = cut_idtrack.convert_many(sample_identifiers(cut_idtrack, 40))
+    whole = io.StringIO()
+    table.to_tsv(whole)
+    out = writing.TextOut(1 << 30)
+    table.to_tsv(out)
+    assert out.bytes() == whole.getvalue().encode()
+    size = len(whole.getvalue().encode())
+    with pytest.raises(writing.TooLargeError) as stopped:
+        table.to_tsv(writing.TextOut(size // 3))
+    assert size // 3 < stopped.value.written < size // 3 + max(len(line) for line in whole.getvalue().split("\n")) * 4
+
+
 def test_a_large_answer_is_refused_with_advice_for_its_request(make_client: Callable[..., TestClient]) -> None:
     client = make_client(rate_per_minute=0, response_max_bytes=65_536)
     many = [f"ENSSSCG{n:011d}" for n in range(1, 400)] + [GENE] * 3
@@ -95,7 +111,7 @@ def test_writing_is_part_of_the_charged_search(client: TestClient) -> None:
 
 def test_refusals_hold_no_programming_spelling(client: TestClient) -> None:
     answers = [
-        client.get(CONVERT, params={"identifier": GENE, "final_database": "Foo"}),
+        client.get(CONVERT, params={"identifier": GENE, "to_database": "Foo"}),
         client.get(CONVERT, params={"identifier": GENE, "foo": "1", "bar": "2"}),
         client.get(f"{CONVERT}?identifier={GENE}&identifier=X"),
         client.get(f"{P}/organisms/cow"),
@@ -138,11 +154,11 @@ def test_white_space_at_the_ends_is_no_part_of_an_identifier(client: TestClient,
     items = [f"{GENE}\t", f"\t{GENE}\r\n", f" {GENE} "]
     answer = client.post(BATCH, json={"identifiers": items}).json()
     assert [r["query_id"] for r in answer["results"]] == items
-    assert without_cautions(answer["results"]) == [cut_idtrack.convert(i).to_dict() for i in items]
+    assert answer["results"] == [cut_idtrack.convert(i).to_dict() for i in items]
     table = client.post(f"{BATCH}?format=tsv", json={"identifiers": items}).text
-    rows = [line.split("\t") for line in table.splitlines()]
-    assert all(len(row) == len(tsv.COLUMNS) for row in rows)
-    assert rows[1][tsv.COLUMNS.index("query_id")] == f"{GENE}\\t"
+    rows = list(csv.reader(io.StringIO(table), delimiter="\t"))
+    assert all(len(row) == len(STANDARD_COLUMNS) for row in rows)
+    assert [row[list(STANDARD_COLUMNS).index("query")] for row in rows[1:]] == items
     single = client.get(CONVERT, params={"identifier": f"{GENE}\t"})
     assert single.status_code == 200 and single.json()["query_id"] == f"{GENE}\t"
     inside = error_of(client.post(BATCH, json={"identifiers": ["TP\t53"]}))
@@ -180,13 +196,13 @@ def test_a_trailing_slash_keeps_the_paths_encoding(client: TestClient, caplog: p
 def test_no_validation_message_speaks_the_validators_words(client: TestClient) -> None:
     """Every refusal of a request's shape is in the api's own words: no validator's prefix or type names."""
     answers = [
-        client.get(CONVERT, params={"identifier": GENE, "to_release": "115.0"}),
+        client.get(CONVERT, params={"identifier": GENE, "to_release": "116.0"}),
         client.get(CONVERT, params={"identifier": GENE, "explain": "yes"}),
         client.post(BATCH, json={"identifiers": []}),
-        client.post(BATCH, json={"identifiers": [GENE], "to_release": "115"}),
+        client.post(BATCH, json={"identifiers": [GENE], "to_release": "116"}),
         client.post(BATCH, json={"identifiers": [GENE], "explain": "yes"}),
         client.post(f"{BATCH}?format=csv", json={"identifiers": [GENE]}),
-        client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": [GENE], "mode": "genes"}),
+        client.post(f"{P}/organisms/pig/dating", json={"identifiers": [GENE], "mode": "genes"}),
         client.post(BATCH, json={"identifiers": [GENE, 7]}),
     ]
     for response in answers:
@@ -214,20 +230,27 @@ def test_a_compressed_body_is_refused_by_its_encoding(client: TestClient) -> Non
     assert "Content-Encoding: gzip" in error["message"] and "uncompressed" in error["message"]
 
 
-def test_a_saved_table_names_what_made_it(client: TestClient) -> None:
+def test_a_saved_table_names_what_made_it(client: TestClient, cut_idtrack: API) -> None:
+    """With `provenance=true`, the table begins with IDTrack's provenance: its version, the graph, the API's request as
+    the command (with its id), the options of the conversion as IDTrack names them and those the API adds."""
     response = client.post(f"{BATCH}?format=tsv&provenance=true", json={"identifiers": [GENE], "to_release": 100})
-    first, header = response.text.splitlines()[:2]
-    assert first.startswith("# idtrack-web ") and "organism sus_scrofa" in first and "to_release 100" in first
-    assert f"request {response.headers['x-request-id']}" in first
-    assert response.headers["idtrack-graph-digest"] in first
-    assert header.startswith("input_index\t")
+    lines = response.text.splitlines()
+    described = cut_idtrack.describe()
+    assert lines[0] == f"# IDTrack {described.package_version}"
+    assert lines[1].startswith(f"# graph sus_scrofa {described.releases[0]}-{described.snapshot_release} format ")
+    assert lines[1].endswith(f"digest {response.headers['idtrack-graph-digest']}")
+    assert lines[2].startswith("# command idtrack-web ") and "POST /api/v1/organisms/pig/convert/batch" in lines[2]
+    assert lines[2].endswith(f"request {response.headers['x-request-id']}")
+    options = json.loads(lines[3].removeprefix("# options "))
+    assert options["to_release"] == 100 and options["read_copies"] is True and options["from_release"] is None
+    assert lines[4].startswith("# written ")
+    assert lines[5].split("\t") == list(STANDARD_COLUMNS)
     assert response.headers["content-disposition"].startswith('attachment; filename="idtrack_sus_scrofa_100_')
     assert not client.post(f"{BATCH}?format=tsv", json={"identifiers": [GENE]}).text.startswith("#")
-    # The releases as read: the target the server resolved where none was sent, and a source release not sent said.
+    # The target the server resolved where none was sent.
     snapshot = client.get(f"{P}/organisms/pig").json()["snapshot_release"]
-    unsent = client.post(f"{BATCH}?format=tsv&provenance=true", json={"identifiers": [GENE]}).text.splitlines()[0]
-    assert f"to_release {snapshot} (the snapshot release)" in unsent and "to_release null" not in unsent
-    assert "from_release null (each identifier read at its own release)" in unsent
+    unsent = client.post(f"{BATCH}?format=tsv&provenance=true", json={"identifiers": [GENE]}).text.splitlines()
+    assert json.loads(unsent[3].removeprefix("# options "))["to_release"] == snapshot
     refused = error_of(client.post(f"{BATCH}?provenance=true", json={"identifiers": [GENE]}))
     assert (refused["code"], refused["argument"]) == ("invalid_argument", "provenance")
 
@@ -238,11 +261,16 @@ def test_no_endpoint_points_to_the_index(client: TestClient) -> None:
         assert error["code"] == "not_found" and f"`GET {P}`" in error["message"], path
 
 
-def test_names_of_an_id_without_version_lists_its_versions(client: TestClient, cut_idtrack: API) -> None:
+def test_names_of_an_id_without_version_are_idtracks(client: TestClient, cut_idtrack: API) -> None:
+    """An id without version names every version of it the graph holds, as IDTrack's ``names_of`` answers it."""
     base = GENE.split(".", maxsplit=1)[0]
-    error = error_of(client.get(f"{P}/organisms/pig/names-of", params={"gene": base}))
+    data = client.get(f"{P}/organisms/pig/names-of", params={"gene": base}).json()
+    assert data["matches"] == [m.to_dict() for m in cut_idtrack.names_of(base)]
+    assert data["matches"] and {m["gene"] for m in data["matches"]} <= set(cut_idtrack.graph.versions_of(base))
+    # A version the graph does not hold is refused as the argument it is, with IDTrack's message naming those it holds.
+    error = error_of(client.get(f"{P}/organisms/pig/names-of", params={"gene": f"{base}.999"}))
     assert (error["code"], error["argument"]) == ("invalid_argument", "gene")
-    assert error["allowed"] == list(cut_idtrack.graph.versions_of(base))
+    assert all(v in error["message"] for v in cut_idtrack.graph.versions_of(base))
     assert error_of(client.get(f"{P}/organisms/pig/names-of", params={"gene": "ENSSSCG99999999999"}))["code"] == (
         "unknown_identifier"
     )
@@ -258,7 +286,7 @@ def test_genes_named_at_one_release(client: TestClient, cut_idtrack: API) -> Non
     name = next(n for n in names if len({r for m in cut_idtrack.genes_named(n) for r in m.releases}) > 1)
     every = cut_idtrack.genes_named(name)
     releases = sorted({r for m in every for r in m.releases})
-    for release in (releases[0], releases[-1], 115):
+    for release in (releases[0], releases[-1], 116):
         data = client.get(f"{P}/organisms/pig/genes-named", params={"name": name, "release": release}).json()
         assert data["matches"] == [m.to_dict() for m in every if release in m.releases]
     error = error_of(client.get(f"{P}/organisms/pig/genes-named", params={"name": name, "release": 3}))
@@ -388,83 +416,72 @@ def test_the_table_has_its_documented_columns(client: TestClient, openapi: dict[
     header = response.text.splitlines()[0].split("\t")
     content = openapi["paths"][BATCH.replace("pig", "{organism}")]["post"]["responses"]["200"]["content"]
     documented = content["text/tab-separated-values"]
-    assert header == list(tsv.COLUMNS) == [c["name"] for c in documented["x-columns"]]
-    assert all(f"`{c}`" in documented["schema"]["description"] for c in tsv.COLUMNS)
+    assert header == list(STANDARD_COLUMNS) == [c["name"] for c in documented["x-columns"]]
+    assert all(f"`{c}`" in documented["schema"]["description"] for c in STANDARD_COLUMNS)
     last = response.text.splitlines()[-1].split("\t")
-    assert last[tsv.COLUMNS.index("error_code")] == "missing_value"
-    assert response.headers["content-disposition"].startswith('attachment; filename="idtrack_sus_scrofa_115_')
+    assert (last[list(STANDARD_COLUMNS).index("status")], last[list(STANDARD_COLUMNS).index("notes")]) == (
+        "error",
+        "error",
+    )
+    assert response.headers["content-disposition"].startswith('attachment; filename="idtrack_sus_scrofa_116_')
 
 
 # ------------------------------------------------------------------------------------------------------------------
-# A list's source, and every database
+# When a list was written, and every database
 
 
-def test_source_inference_is_idtracks(client: TestClient, cut_idtrack: API, check_response: Callable[..., Any]) -> None:
-    identifiers = sample_identifiers(cut_idtrack, 30)
-    path = f"{P}/organisms/{{organism}}/source-inference"
-    for mode in ("assembly_release", "release", "assembly", "complete"):
-        data = check_response(
-            client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": identifiers, "mode": mode}),
-            path,
-            "post",
-        )
-        assert data["inference"] == json.loads(json.dumps(cut_idtrack.source_inference(identifiers, mode).to_dict()))
-    none = client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": ["NOT_A_GENE"]})
-    assert error_of(none)["code"] == "unknown_identifier"
+def test_dating_is_idtracks(client: TestClient, cut_idtrack: API, check_response: Callable[..., Any]) -> None:
+    """`POST .../dating` is IDTrack's `API.date_list`, as it answers: a range, or none where nothing is found."""
+    path = f"{P}/organisms/{{organism}}/dating"
+    data: dict[str, Any] = {}
+    for identifiers in ([GENE], sample_identifiers(cut_idtrack, 30), ["NOT_A_GENE", "NA"]):
+        data = check_response(client.post(f"{P}/organisms/pig/dating", json={"identifiers": identifiers}), path, "post")
+        assert data == {
+            "organism": "sus_scrofa",
+            "arguments": {},
+            "dating": json.loads(json.dumps(cut_idtrack.date_list(identifiers).to_dict())),
+        }
+    assert data["dating"]["range"] is None and data["dating"]["sentence"]
+    empty = client.post(f"{P}/organisms/pig/dating", json={"identifiers": []})
+    assert error_of(empty)["code"] == "invalid_request"
 
 
-def test_source_inference_names_the_strings_it_counted_nowhere(client: TestClient, cut_idtrack: API) -> None:
-    """The strings IDTrack counts at no origin are named (``not_counted``), as many as it counts (``not_found``), each
-    found by IDTrack's own inference of it alone; the served texts state which strings count (a name where it is a
-    name, never where it is only a synonym)."""
-    sample = sample_identifiers(cut_idtrack, 10)
-    identifiers = [*sample, "NOT_A_GENE", "NA", "ALSO_NOT_A_GENE"]
-    data = client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": identifiers}).json()
-    assert data["not_counted"][-3:] == ["NOT_A_GENE", "NA", "ALSO_NOT_A_GENE"]
-    assert data["inference"]["not_found"] == len(data["not_counted"])
-    # The sample's strings counted nowhere are in the graph only as synonyms: converted, each is read as one.
-    synonyms = data["not_counted"][:-3]
-    assert synonyms, "the sample holds a string that is only a synonym"
-    for name in synonyms:
-        assert error_of(client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": [name]}))
-        result = client.get(f"{P}/organisms/pig/convert", params={"identifier": name}).json()
-        assert "synonym" in str(result["match"]).split(":"), (name, result["match"])
-    counted = [i for i in sample if i not in synonyms]
-    whole = client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": counted}).json()
-    assert whole["not_counted"] == [] and whole["inference"]["not_found"] == 0
+def test_infer_reads_a_batch_as_idtrack_reads_it(client: TestClient, cut_idtrack: API) -> None:
+    """`from_release` `infer` dates the whole batch and reads every item at its range, as IDTrack's `convert_many`
+    does, in a batch answered in several groups too; the table's provenance says how it was dated."""
+    identifiers = [*sample_identifiers(cut_idtrack, 40), "NOT_A_GENE"]
+    for sent in (identifiers, ["NOT_A_GENE", "NA"]):
+        answer = client.post(BATCH, json={"identifiers": sent, "from_release": "infer"}).json()
+        assert answer["arguments"]["from_release"] == "infer"
+        own = [r.to_dict() for r in cut_idtrack.convert_many(sent, from_release="infer")]
+        for result in own:
+            if result["error"] is not None:
+                result["error"]["code"] = "missing_value"
+        assert answer["results"] == json.loads(json.dumps(own))
+    table = client.post(
+        f"{BATCH}?format=tsv&provenance=true", json={"identifiers": identifiers, "from_release": "infer"}
+    )
+    options = json.loads(table.text.splitlines()[3].removeprefix("# options "))
+    dated = cut_idtrack.date_list(identifiers)
+    assert options["from_release"] == "infer"
+    assert options["read_at"] == (None if dated.range is None else str(dated.range))
+    assert options["dating"] == dated.sentence
+
+
+def test_one_rule_dates_a_list(client: TestClient) -> None:
+    """The endpoint, its request, README and the texts for programs state how a list is dated in the same words."""
     document = client.get(f"{P}/openapi.json").json()
-    operation = document["paths"][f"{P}/organisms/{{organism}}/source-inference"]["post"]
-    request = document["components"]["schemas"]["SourceInferenceRequest"]["properties"]["identifiers"]
-    for text in (operation["description"], request["description"], client.get("/llms-full.txt").text):
-        assert SOURCE_COUNT_RULE in text and "only a synonym" in text
-
-
-def test_one_rule_dates_a_list(client: TestClient, cut_idtrack: API) -> None:
-    """IDTrack's margin alone dates a list: ``from_release`` is the best release where the margin is a number and
-    ``null`` where it is ``null``; the schema, the endpoint, README and the texts for programs state the one rule in the
-    same words, and no other threshold."""
-    url = f"{P}/organisms/pig/source-inference"
-    seen = set()
-    for identifiers in ([GENE], sample_identifiers(cut_idtrack, 30)):
-        data = client.post(url, json={"identifiers": identifiers, "mode": "release"}).json()
-        margin = data["inference"]["margin"]
-        seen.add(margin is None)
-        assert data["from_release"] == (None if margin is None else data["inference"]["band"][0]), data
-    assert seen == {True, False}  # both cases met
-    document = client.get(f"{P}/openapi.json").json()
-    schema = document["components"]["schemas"]["SourceInferenceResponse"]["properties"]["from_release"]
-    operation = document["paths"][f"{P}/organisms/{{organism}}/source-inference"]["post"]
+    operation = document["paths"][f"{P}/organisms/{{organism}}/dating"]["post"]
+    request = document["components"]["schemas"]["DatingRequest"]["properties"]["identifiers"]
     readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
     texts = {
-        "schema": schema["description"],
         "endpoint": operation["description"],
-        "llms.txt": client.get("/llms.txt").text,
+        "request": request["description"],
         "llms-full.txt": client.get("/llms-full.txt").text,
         "README.md": readme,
     }
     for name, text in texts.items():
-        assert SOURCE_RELEASE_RULE in text, name
-        assert "narrow" not in text.replace("The longer the list, the narrower the band", ""), name
+        assert DATING_RULE in text, name
 
 
 def test_each_database_is_convert_with_it(
@@ -476,17 +493,15 @@ def test_each_database_is_convert_with_it(
     )
     assert [c["database"] for c in data["conversions"]] == cut_idtrack.final_databases(100)
     for conversion in data["conversions"]:
-        alone = cut_idtrack.convert("INS", to_release=100, final_database=conversion["database"]).to_dict()
-        assert without_cautions(conversion["result"]) == json.loads(json.dumps(alone))
+        alone = cut_idtrack.convert("INS", to_release=100, to_database=conversion["database"]).to_dict()
+        assert conversion["result"] == json.loads(json.dumps(alone))
 
 
 def test_the_listed_codes_of_each_endpoint_are_met(make_client: Callable[..., TestClient]) -> None:
     """Every new or narrowed code is reached at its endpoint (the conftest's check keeps every other one listed)."""
     client = make_client(rate_per_minute=0)
-    assert error_of(client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": []}))["code"] == (
-        "invalid_request"
-    )
-    for endpoint in ("convert_each_database", "source_inference"):
+    assert error_of(client.post(f"{P}/organisms/pig/dating", json={"identifiers": []}))["code"] == "invalid_request"
+    for endpoint in ("convert_each_database", "dating"):
         assert endpoint in ENDPOINT_ERRORS
     # `missing_value` and `search_budget_exceeded` are a batch item's, never the batch's refusal.
     assert "missing_value" not in ENDPOINT_ERRORS["convert_batch"]
@@ -507,9 +522,9 @@ def test_texts_for_programs_are_compressed_and_revalidated(client: TestClient) -
         again = client.get(path, headers={"If-None-Match": plain.headers["etag"]})
         assert again.status_code == 304
     text = client.get("/llms-full.txt").text
-    assert "final_database=HGNC%20Symbol" in text and "final_database=HGNC Symbol" not in text
+    assert "to_database=HGNC%20Symbol" in text and "to_database=HGNC Symbol" not in text
     assert 'BASE = "http://testserver/api/v1"' in text
-    assert "latest release at which it exists" in text  # the rule of the starting release
+    assert "else at the latest release at which it does" in text  # the default reading
     short = client.get("/llms.txt").text
     # The examples are drawn from what this server holds: the pig graph's first showcase journey.
     journey = client.get(f"{P}/organisms/pig/showcase/queries").json()["journeys"][0]["query"]
@@ -561,7 +576,7 @@ def test_a_search_that_waited_out_its_budget_is_not_run(make_client: Callable[..
     for response in (
         client.get(f"{P}/organisms/pig/genes-named", params={"name": "INS"}),
         client.get(f"{P}/organisms/pig/names-of", params={"gene": GENE}),
-        client.post(f"{P}/organisms/pig/source-inference", json={"identifiers": [GENE]}),
+        client.post(f"{P}/organisms/pig/dating", json={"identifiers": [GENE]}),
         client.get(CONVERT, params={"identifier": GENE}),
     ):
         error = error_of(response)

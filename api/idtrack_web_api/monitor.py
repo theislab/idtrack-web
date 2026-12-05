@@ -98,7 +98,7 @@ _EXITS, _LAST_EXIT_WALL, _LOST, _RETIRED_STATUS, _LOCK_HOLDER = 5, 6, 7, 8, 9
 # The ring of the server's totals: when its last sample was claimed (monotonic) and how many were written.
 _HISTORY_AT, _HISTORY_WRITTEN = 10, 11
 # The mean time of the recent searches (each weighted by :py:data:`SEARCH_WEIGHT`), and the searches measured; the
-# same of the searches of a list (a batch, a source inference: a POST), whose time grows with the list.
+# same of the searches of a list (a batch, a dating: a POST), whose time grows with the list.
 _SEARCH_MEAN, _SEARCHES_MEASURED = 12, 13
 _LIST_MEAN, _LISTS_MEASURED = 14, 15
 _SERVER = 16
@@ -619,7 +619,7 @@ class LoadMonitor:
 
         Args:
             seconds: Its time.
-            listed: Whether it searched a list (a batch, a source inference): its time is also in their own mean.
+            listed: Whether it searched a list (a batch, a dating): its time is also in their own mean.
         """
         for mean_at, count_at in (
             (_SEARCH_MEAN, _SEARCHES_MEASURED),

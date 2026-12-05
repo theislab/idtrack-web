@@ -4,34 +4,35 @@ The API checks only what HTTP itself must bound (lengths, control characters, th
 databases and identifiers a graph accepts, and what an empty string or a spelling of a missing value is, is IDTrack's to
 decide (:py:mod:`idtrack_web_api.adapter`), and its refusals
 are answered with their own codes. Every function here that searches runs on the worker's search thread
-(:py:class:`idtrack_web_api.limits.SearchSlot`). Results are IDTrack's ``to_dict()``, unchanged, with the API's reading
-of their evidence beside (``cautions``: :py:func:`with_cautions`).
+(:py:class:`idtrack_web_api.limits.SearchSlot`). Results are IDTrack's ``to_dict()``, unchanged (a batch item's error
+with the API's code of its kind added).
 """
 
 from __future__ import annotations
 
 import time
 import unicodedata
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from idtrack_web_api.adapter import (
+    INFER,
     SEARCH_BUDGET_ERROR_TYPE,
+    Batch,
     ConversionArguments,
     InputRefusedError,
     SearchBudgetError,
     batch_groups,
+    from_release_argument,
     item_error_code,
     release_dates,
 )
-from idtrack_web_api.cautions import Facts, cautions_of
-from idtrack_web_api.errors import ApiError, listed
+from idtrack_web_api.errors import ApiError
 from idtrack_web_api.schemas import DATABASE_MAX_LENGTH
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from idtrack_web_api.adapter import Graph
     from idtrack_web_api.config import Settings
     from idtrack_web_api.graphs import LoadedGraph
 
@@ -138,36 +139,45 @@ def check_database_text(value: str | None, name: str) -> None:
 
 
 def conversion_arguments(
-    from_release: int | None,
+    from_release: int | str | None,
     to_release: int | None,
-    final_database: str | None,
+    to_database: str | None,
     from_database: str | None,
     *,
     explain: bool,
-    allow_bridges: bool,
+    inference: bool,
 ) -> ConversionArguments:
-    """Return a conversion's arguments after the API's own bounds.
+    """Return a conversion's arguments after the API's own bounds, ``from_release`` read as IDTrack reads it.
 
     Args:
-        from_release: See the endpoint.
+        from_release: See the endpoint (a release, a range's text or ``infer``:
+            :py:func:`idtrack_web_api.adapter.from_release_argument`).
         to_release: See the endpoint.
-        final_database: See the endpoint.
+        to_database: See the endpoint.
         from_database: See the endpoint.
         explain: See the endpoint.
-        allow_bridges: See the endpoint.
+        inference: See the endpoint.
 
     Returns:
         ConversionArguments: The arguments.
+
+    Raises:
+        ApiError: For a database name the API does not pass on, or a ``from_release`` that IDTrack reads as no release
+            and no range.
     """
-    check_database_text(final_database, "final_database")
+    check_database_text(to_database, "to_database")
     check_database_text(from_database, "from_database")
+    try:
+        read = from_release_argument(from_release)
+    except InputRefusedError as problem:
+        raise answered(problem) from None
     return ConversionArguments(
-        from_release=from_release,
+        from_release=read,
         to_release=to_release,
-        final_database=final_database,
+        to_database=to_database,
         from_database=from_database,
         explain=explain,
-        allow_bridges=allow_bridges,
+        inference=inference,
     )
 
 
@@ -175,8 +185,8 @@ def year_words(value: int, argument: str | None = "from_release") -> str | None:
     """Return what a release argument that is a year means, by IDTrack's table of release dates (``None``: no year).
 
     A year names the releases Ensembl published in it (the table's, never typed). What to send instead depends on the
-    argument's role: the release a list was made with (``from_release``) is what source inference answers; a release to
-    convert to or to read at (``to_release``, ``release``) is chosen among the year's releases.
+    argument's role: the release a list was written at (``from_release``) is what a list's dating answers; a release
+    to convert to or to read at (``to_release``, ``release``) is chosen among the year's releases.
 
     Args:
         value: The value sent as a release.
@@ -193,8 +203,8 @@ def year_words(value: int, argument: str | None = "from_release") -> str | None:
     found = f"{value} is a year: Ensembl published {kind} {named} in {value} "
     if argument == "from_release":
         return (
-            f"{found}(`GET /api/v1/releases`). A year names candidates, not the release a list was made with: ask "
-            "`POST .../source-inference` and send its `from_release`."
+            f"{found}(`GET /api/v1/releases`). A year names candidates, not the release a list was written at: ask "
+            "`POST .../dating` and send its range as `from_release`, or send `from_release` `infer`."
         )
     if argument == "to_release":
         return (
@@ -208,7 +218,7 @@ def year_words(value: int, argument: str | None = "from_release") -> str | None:
 
 
 def answered(
-    problem: InputRefusedError, releases: Mapping[str, int | None] | None = None, where: str = "query"
+    problem: InputRefusedError, releases: Mapping[str, object] | None = None, where: str = "query"
 ) -> ApiError:
     """Return the API error of IDTrack's refusal of an input.
 
@@ -224,7 +234,7 @@ def answered(
         ApiError: The error, with IDTrack's message, argument and accepted values.
     """
     value = (releases or {}).get(problem.argument or "")
-    year = year_words(value, problem.argument) if problem.code == "unknown_release" and value is not None else None
+    year = year_words(value, problem.argument) if problem.code == "unknown_release" and isinstance(value, int) else None
     if year is None:
         return ApiError(problem.code, problem.message, argument=problem.argument, allowed=problem.allowed)
     return ApiError(
@@ -261,9 +271,9 @@ def waited_out(settings: Settings, waited: float) -> ApiError:
 def out_of_time(settings: Settings, converted: int, total: int) -> ApiError:
     """Return the refusal of a batch whose time budget ran out after *converted* of its *total* identifiers.
 
-    Every search is made with its path (the cautions read it), so asking without ``explain`` makes a batch's answer
-    smaller but its searches no shorter: the one change that helps is fewer identifiers per request, named as the
-    refusal's ``argument``.
+    IDTrack builds the path of every candidate for its notes whether or not ``explain`` asks for it, so asking without
+    ``explain`` makes a batch's answer smaller but its searches no shorter: the one change that helps is fewer
+    identifiers per request, named as the refusal's ``argument``.
 
     Args:
         settings: The server's settings (its request budget).
@@ -284,200 +294,15 @@ def out_of_time(settings: Settings, converted: int, total: int) -> ApiError:
     )
 
 
-def _releases(arguments: ConversionArguments) -> dict[str, int | None]:
+def _releases(arguments: ConversionArguments) -> dict[str, object]:
     """Return a conversion's release arguments by name (to say what a refused one was)."""
     return {"from_release": arguments.from_release, "to_release": arguments.to_release}
-
-
-def _searched(arguments: ConversionArguments) -> ConversionArguments:
-    """Return the arguments a search is made with: always with its path, which the cautions read."""
-    return replace(arguments, explain=True)
-
-
-def _name_lookups(
-    graph: Graph, releases: list[int]
-) -> tuple[
-    Callable[[str, str, int], dict[str, tuple[int, str]]],
-    Callable[[str, int], list[tuple[str, bool]]],
-    Callable[[str, str], list[int]],
-]:
-    """Return the rules' lookups of names (:py:class:`idtrack_web_api.cautions.Facts`).
-
-    ``holders``, ``spellings`` and ``held_at``; each name's ``genes_named`` is asked once per result.
-    """
-    named: dict[str, list[dict[str, Any]]] = {}
-
-    def matches_of(name: str) -> list[dict[str, Any]]:
-        """IDTrack's ``genes_named`` of a name in any letter case, asked once per name for the result's rules."""
-        if name not in named:
-            try:
-                named[name] = graph.genes_named(name, fold_case=True)
-            except InputRefusedError:
-                named[name] = []
-        return named[name]
-
-    def holders(name: str, database: str, release: int) -> dict[str, tuple[int, str]]:
-        typed = name.lower()
-        held: dict[str, set[int]] = {}
-        at: dict[str, tuple[str, str]] = {}
-        for m in matches_of(name):
-            if m["database"] != database or m["synonym"] or m["name"].lower() != typed:
-                continue
-            stable = m["gene"].rsplit(".", 1)[0]
-            held.setdefault(stable, set()).update(int(r) for r in m.get("releases", ()))
-            if release in m.get("releases", ()):
-                at[stable] = (m["gene"], str(m["name"]))
-        found: dict[str, tuple[int, str]] = {}
-        for stable, (gene, spelt) in at.items():
-            first = release
-            for earlier in reversed([r for r in releases if r < release]):
-                if earlier not in held[stable]:
-                    break
-                first = earlier
-            found[gene] = (first, spelt)
-        return found
-
-    def spellings(name: str, release: int) -> list[tuple[str, bool]]:
-        folded = name.lower()
-        return list(
-            dict.fromkeys(
-                (str(m["name"]), bool(m["synonym"]))
-                for m in matches_of(name)
-                if m["name"].lower() == folded and release in m.get("releases", ())
-            )
-        )
-
-    def held_at(gene: str, database: str) -> list[int]:
-        found: set[int] = set()
-        try:
-            versions = graph.gene_versions(gene.rsplit(".", 1)[0]) or (gene,)
-            for version in versions:
-                for m in graph.names_of(version, None):
-                    if m["database"] == database and not m.get("synonym"):
-                        found.update(int(r) for r in m.get("releases", ()))
-        except InputRefusedError:
-            return []
-        return sorted(found)
-
-    return holders, spellings, held_at
-
-
-def caution_facts(graph: Graph, asked: str | None, budget_seconds: float) -> Facts:
-    """Return what the rules of the cautions read beside a result, from IDTrack's own calls on the graph.
-
-    The organism's name authority at a release is the first of its symbol databases (IDTrack's order) that a
-    conversion to the release can end in; a gene's symbols there are the best targets of IDTrack's conversion of the
-    gene read at that release, to it, without bridges (each gene alone); the genes to which a database gives a name at
-    a release are IDTrack's ``genes_named`` in any letter case, its matches of that database that are no synonym and
-    hold at the release (looked up first, so that symbols are converted only for a name some gene carries), each with
-    the first release from which a version of the same stable id holds it there without a break (the graph's
-    releases, one after another, back from that release).
-
-    Args:
-        graph: The graph (the adapter's).
-        asked: The database the conversion asked for (``None``: Ensembl genes).
-        budget_seconds: The search budget of each gene's conversion (a conversion over it gives the gene no symbol).
-
-    Returns:
-        Facts: The facts.
-    """
-    held = graph.databases()
-    symbol_databases = tuple(held.get("symbol_databases", ()))
-    kinds = {str(d["name"]): str(d["kind"]) for d in held.get("databases", ())}
-    forms = {str(d["name"]): str(d["form"]) for d in held.get("databases", ())}
-    record = graph.api.graph.record
-    mappings = frozenset(
-        (int(m["from"]), int(m["to"])) for m in (record.assembly_mappings.values() if record is not None else ())
-    )
-    names = {int(a["assembly"]): str(a["name"]) for a in graph.describe().get("assemblies", ()) if a.get("name")}
-    finals: dict[int, list[str]] = {}
-
-    def authority_at(release: int) -> str | None:
-        if release not in finals:
-            try:
-                finals[release] = graph.final_databases(release)
-            except InputRefusedError:
-                finals[release] = []
-        return next((d for d in symbol_databases if d in finals[release]), None)
-
-    releases = list(graph.releases())
-
-    holders, spellings, held_at = _name_lookups(graph, releases)
-
-    def held_in(gene: str, release: int) -> list[str]:
-        authority_at(release)  # the release's final databases, read once
-        found: set[str] = set()
-        try:
-            for version in graph.gene_versions(gene.rsplit(".", 1)[0]) or (gene,):
-                found.update(str(m["database"]) for m in graph.names_of(version, release) if not m.get("synonym"))
-        except InputRefusedError:
-            return []
-        return [d for d in finals[release] if d in found]
-
-    def symbols_of(genes: list[str], release: int, database: str) -> dict[str, list[str]]:
-        arguments = ConversionArguments(
-            from_release=release,
-            to_release=release,
-            final_database=database,
-            from_database=None,
-            explain=False,
-            allow_bridges=False,
-        )
-        found: dict[str, list[str]] = {}
-        for gene in genes:
-            try:
-                result = graph.convert(gene, arguments, budget_seconds)
-            except (InputRefusedError, SearchBudgetError):
-                found[gene] = []
-                continue
-            best = [c["target"] for c in result.get("candidates", []) if c.get("best")]
-            found[gene] = [] if result.get("no_target") else list(dict.fromkeys(best))
-        return found
-
-    return Facts(
-        symbol_databases,
-        authority_at,
-        holders,
-        symbols_of,
-        asked,
-        mappings=mappings,
-        assembly_names=names,
-        kinds=kinds,
-        spellings=spellings,
-        held_at=held_at,
-        held_in=held_in,
-        forms=forms,
-    )
-
-
-def with_cautions(result: dict[str, Any], facts: Facts, *, explain: bool) -> dict[str, Any]:
-    """Add a result's cautions (:py:mod:`idtrack_web_api.cautions`), then drop its path where it was not asked for.
-
-    A result searched with its path and stripped of it is IDTrack's result without the path, field for field (the
-    path, and each candidate's indices into it, ``path`` and ``final_path``, empty): ``tests/test_endpoints.py`` holds
-    the API to it.
-
-    Args:
-        result: IDTrack's ``to_dict()`` of a search made with its path.
-        facts: What the rules read beside the result (:py:func:`caution_facts`).
-        explain: Whether the request asked for the path.
-
-    Returns:
-        dict[str, Any]: The result, with ``cautions``.
-    """
-    result["cautions"] = [] if result.get("status") == "error" else cautions_of(result, facts)
-    if not explain:
-        result["path"] = None
-        for candidate in result.get("candidates", []):
-            candidate["path"] = []
-            candidate["final_path"] = []
-    return result
 
 
 def convert_one(
     graph: LoadedGraph, identifier: str, arguments: ConversionArguments, settings: Settings, deadline: float
 ) -> dict[str, Any]:
-    """Convert one identifier: IDTrack's ``API.convert(...).to_dict()``, with its cautions.
+    """Convert one identifier: IDTrack's ``API.convert(...).to_dict()``.
 
     Args:
         graph: The graph.
@@ -494,7 +319,7 @@ def convert_one(
     """
     budget = min(settings.search_seconds, max(0.0, _remaining(deadline)))
     try:
-        result = graph.graph.convert(identifier, _searched(arguments), budget)
+        result = graph.graph.convert(identifier, arguments, budget)
     except InputRefusedError as problem:
         raise answered(problem, _releases(arguments)) from None
     except SearchBudgetError as error:
@@ -510,11 +335,9 @@ def convert_one(
         raise ApiError(
             msg,
             f"{error.message} The server's budget of one search is {settings.search_states} states and "
-            f"{settings.search_seconds} s; ask with `allow_bridges=false`, or with the release the identifier is read "
-            "at.",
+            f"{settings.search_seconds} s; ask with `inference=false`, or with the release the identifier is read at.",
         ) from None
-    facts = caution_facts(graph.graph, arguments.final_database, settings.search_seconds)
-    return with_cautions(result, facts, explain=arguments.explain)
+    return result
 
 
 def convert_batch(
@@ -526,7 +349,7 @@ def convert_batch(
     *,
     read_copies: bool = True,
     abandoned: Callable[[], bool] = lambda: False,
-) -> list[dict[str, Any]]:
+) -> Converted:
     """Convert a batch: what IDTrack's ``API.convert_many(identifiers, ...)`` returns, each ``to_dict()``, in order.
 
     The distinct identifiers are converted in the groups that IDTrack answers together
@@ -535,7 +358,9 @@ def convert_batch(
     item gets the answer of one call over the whole batch and the request's time budget is checked between groups;
     an error of one identifier is that item's ``error``, as IDTrack records it, with the API's ``code`` of its kind
     added (:py:func:`idtrack_web_api.adapter.item_error_code`). Without *read_copies* every distinct item is a group
-    of its own, so that each is answered as ``convert`` answers it alone.
+    of its own, so that each is answered as ``convert`` answers it alone. With ``from_release`` ``infer`` the whole
+    batch is dated first, as ``convert_many`` dates it, and every group read at its range
+    (:py:meth:`idtrack_web_api.adapter.Dating.reading`).
 
     Args:
         graph: The graph.
@@ -547,16 +372,23 @@ def convert_batch(
         abandoned: Whether the client has gone (checked between groups: the rest is not searched).
 
     Returns:
-        list[dict[str, Any]]: One result per identifier.
+        Converted: One result per identifier, and the calls that made them (for the batch's table).
 
     Raises:
         ApiError: For an input IDTrack refuses, or a request out of time (``request_budget_exceeded``; also when an
             identifier ran out of time only because the request had less time left than a search's budget).
     """
     groups = batch_groups(identifiers) if read_copies else [[item] for item in dict.fromkeys(identifiers)]
-    facts = caution_facts(graph.graph, arguments.final_database, settings.search_seconds)
+    options: dict[str, Any] = {}
+    if arguments.from_release == INFER:
+        try:
+            read, options = graph.graph.date_list(identifiers).reading()
+        except InputRefusedError as problem:
+            raise answered(problem, _releases(arguments), "body") from None
+        arguments = replace(arguments, from_release=read)
     total = sum(len(group) for group in groups)
     done: dict[str, dict[str, Any]] = {}
+    batches: list[Batch] = []
     for group in groups:
         if abandoned():
             msg = "request_timeout"
@@ -566,18 +398,18 @@ def convert_batch(
             raise out_of_time(settings, len(done), total)
         budget = min(settings.search_seconds, remaining)
         try:
-            results = graph.graph.convert_many(group, _searched(arguments), budget)
+            batch = graph.graph.convert_many(group, arguments, budget)
         except InputRefusedError as problem:
             raise answered(problem, _releases(arguments), "body") from None
-        for result in results:
+        for result in batch.results:
             error = result.get("error")
             if error is not None:
                 if error.get("type") == SEARCH_BUDGET_ERROR_TYPE and budget < settings.search_seconds:
                     raise out_of_time(settings, len(done), total)
                 error["code"] = item_error_code(str(error.get("type")))
-            with_cautions(result, facts, explain=arguments.explain)
-        done.update(zip(group, results, strict=True))
-    return [done[identifier] for identifier in identifiers]
+        done.update(zip(group, batch.results, strict=True))
+        batches.append(batch)
+    return Converted(results=[done[identifier] for identifier in identifiers], batches=batches, options=options)
 
 
 def final_databases(graph: LoadedGraph, to_release: int | None) -> list[str]:
@@ -653,104 +485,41 @@ def names_of(graph: LoadedGraph, gene: str, release: int | None) -> list[dict[st
 
     Args:
         graph: The graph.
-        gene: An Ensembl gene id with version (checked by :py:func:`require_text`).
+        gene: An Ensembl gene id, with or without its version (checked by :py:func:`require_text`).
         release: Only names that hold at this release.
 
     Returns:
         list[dict[str, Any]]: The names.
 
     Raises:
-        ApiError: For an input IDTrack refuses (an unknown gene or release).
+        ApiError: For an input IDTrack refuses (an unknown gene, version or release).
     """
     try:
         return graph.graph.names_of(gene, release)
     except InputRefusedError as problem:
         if problem.code == "unknown_release":
             raise answered(problem, {"release": release}) from None
-        versions = graph.graph.gene_versions(gene.strip()) if problem.code == "unknown_identifier" else ()
-        if versions:
-            msg = "invalid_argument"
-            raise ApiError(
-                msg,
-                f"{gene.strip()!r} is an Ensembl id without its version; `gene` takes a gene id with version, and this "
-                f"graph holds {listed(versions, 5)} (every one in `allowed`; `GET .../convert` reads an id without "
-                "version at a release).",
-                argument="gene",
-                allowed=list(versions),
-            ) from None
-        raise answered(problem) from None
+        # Every other refusal is of the one id the endpoint takes, which it names `gene`.
+        raise ApiError(problem.code, problem.message, argument="gene", allowed=problem.allowed) from None
 
 
-def source_inference(graph: LoadedGraph, identifiers: list[str], mode: str) -> dict[str, Any]:
-    """Return IDTrack's ``API.source_inference(identifiers, mode).to_dict()``.
+def date_list(graph: LoadedGraph, identifiers: list[str]) -> dict[str, Any]:
+    """Return IDTrack's ``API.date_list(identifiers).to_dict()``.
 
     Args:
         graph: The graph.
         identifiers: The identifiers (each checked by :py:func:`check_text`).
-        mode: What an origin is.
 
     Returns:
-        dict[str, Any]: The inference.
+        dict[str, Any]: The dating.
 
     Raises:
-        ApiError: For an input IDTrack refuses (``unknown_identifier`` when none of the identifiers is in the graph).
+        ApiError: For an input IDTrack refuses.
     """
     try:
-        return graph.graph.source_inference(identifiers, mode)
+        return graph.graph.date_list(identifiers).body
     except InputRefusedError as problem:
-        raise answered(problem) from None
-
-
-def not_counted(graph: LoadedGraph, identifiers: list[str], mode: str) -> list[str]:
-    """Return the distinct identifiers IDTrack's source inference counts at no origin, as sent, in the list's order.
-
-    IDTrack counts a string only where it is an identifier (a name where it is a name, never where it is only a
-    synonym; an Ensembl id at every origin of its node), and gives their number alone (``not_found``). Each is found
-    by IDTrack's own call: the inference of that identifier alone, which IDTrack refuses (``unknown_identifier``)
-    exactly where it counts the string nowhere. Asked only where ``not_found`` is not 0.
-
-    Args:
-        graph: The graph.
-        identifiers: The identifiers, as checked for the inference.
-        mode: What an origin is.
-
-    Returns:
-        list[str]: The identifiers not counted.
-    """
-    found = []
-    for identifier in dict.fromkeys(identifiers):
-        try:
-            graph.graph.source_inference([identifier], mode)
-        except InputRefusedError:
-            found.append(identifier)
-    return found
-
-
-#: The parts of an origin of each mode of ``API.source_inference``, in the order IDTrack writes them (its text of
-#: ``SourceInference``: an origin is ``[database, assembly, release]``, ``release``, ``assembly`` or
-#: ``[assembly, release]`` by the mode).
-ORIGIN_PARTS: dict[str, tuple[str, ...]] = {
-    "assembly_release": ("assembly", "release"),
-    "release": ("release",),
-    "assembly": ("assembly",),
-    "complete": ("database", "assembly", "release"),
-}
-
-
-def named_origin(origin: Any, mode: str) -> dict[str, Any]:
-    """Return an origin of IDTrack's source inference with its parts named (``null`` for the parts the mode lacks).
-
-    Args:
-        origin: An origin as IDTrack writes it for the mode (a list, or one value).
-        mode: The mode.
-
-    Returns:
-        dict[str, Any]: ``database``, ``assembly`` and ``release``.
-    """
-    parts = ORIGIN_PARTS[mode]
-    values = list(origin) if isinstance(origin, (list, tuple)) else [origin]
-    named = dict(zip(parts, values, strict=True))
-    return {part: named.get(part) for part in ("database", "assembly", "release")}
+        raise answered(problem, where="body") from None
 
 
 def convert_each_database(
@@ -759,12 +528,12 @@ def convert_each_database(
     """Convert one identifier into every database a conversion to the target release can end in.
 
     One IDTrack ``API.convert`` per database of ``API.final_databases(to_release)``, in that order, each exactly as
-    :py:func:`convert_one` with that ``final_database`` (the request's time budget checked before each).
+    :py:func:`convert_one` with that ``to_database`` (the request's time budget checked before each).
 
     Args:
         graph: The graph.
         identifier: The identifier (checked by :py:func:`require_text`).
-        arguments: The arguments (``final_database`` is set per database; ``explain`` is not taken).
+        arguments: The arguments (``to_database`` is set per database; ``explain`` is not taken).
         settings: The budgets.
         deadline: The request's deadline.
 
@@ -788,13 +557,21 @@ def convert_each_database(
                 headers={"Retry-After": "5"},
                 progress={"answered": len(found), "of": len(databases), "items": "databases"},
             )
-        each = ConversionArguments(
-            from_release=arguments.from_release,
-            to_release=to_release,
-            final_database=database,
-            from_database=arguments.from_database,
-            explain=False,
-            allow_bridges=arguments.allow_bridges,
-        )
+        each = replace(arguments, to_release=to_release, to_database=database, explain=False)
         found.append({"database": database, "result": convert_one(graph, identifier, each, settings, deadline)})
     return to_release, found
+
+
+@dataclass(frozen=True)
+class Converted:
+    """A batch converted: one result per identifier, the calls that made them, and the options of its reading.
+
+    Attributes:
+        results: One ``to_dict()`` per identifier, in input order.
+        batches: The ``API.convert_many`` calls, in the order made (:py:func:`idtrack_web_api.adapter.write_table`).
+        options: What the batch's reading adds to IDTrack's options of each call (``infer``: the list's dating).
+    """
+
+    results: list[dict[str, Any]]
+    batches: list[Batch]
+    options: dict[str, Any]

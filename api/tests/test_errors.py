@@ -12,7 +12,6 @@ import pytest
 from idtrack_web_api import service
 from idtrack_web_api.errors import CODES, RETRY
 from idtrack_web_api.graphs import LoadedGraph, Registry, load_graph
-from tests.conftest import without_cautions
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,7 +22,7 @@ if TYPE_CHECKING:
 P = "/api/v1"
 CONVERT = f"{P}/organisms/{{organism}}/convert"
 BATCH = f"{P}/organisms/{{organism}}/convert/batch"
-INFERENCE = f"{P}/organisms/{{organism}}/source-inference"
+DATING = f"{P}/organisms/{{organism}}/dating"
 CONVERT_URL = f"{P}/organisms/pig/convert"
 GENE = "ENSSSCG00000040076.1"
 
@@ -42,25 +41,32 @@ def error_of(response: Any, check_response: Callable[..., Any], path: str, metho
     [
         ({"identifier": GENE, "to_release": "999"}, 400, "unknown_release", "to_release"),
         ({"identifier": GENE, "from_release": "55"}, 400, "unknown_release", "from_release"),
+        ({"identifier": GENE, "from_release": "40-55"}, 400, "unknown_release", "from_release"),
+        ({"identifier": GENE, "from_release": "74-"}, 400, "invalid_argument", "from_release"),
+        ({"identifier": GENE, "from_release": "75-74"}, 400, "invalid_argument", "from_release"),
+        ({"identifier": GENE, "from_release": "inferred"}, 400, "invalid_argument", "from_release"),
+        ({"identifier": GENE, "from_release": "1" * 10}, 400, "invalid_request", "from_release"),
         ({"identifier": GENE, "to_release": "0"}, 400, "unknown_release", "to_release"),
         ({"identifier": GENE, "to_release": "80.5"}, 400, "invalid_request", "to_release"),
         ({"identifier": GENE, "to_release": "eighty"}, 400, "invalid_request", "to_release"),
-        ({"identifier": GENE, "to_release": "115.0"}, 400, "invalid_request", "to_release"),
-        ({"identifier": GENE, "to_release": " 115"}, 400, "invalid_request", "to_release"),
-        ({"identifier": GENE, "to_release": "+115"}, 400, "invalid_request", "to_release"),
+        ({"identifier": GENE, "to_release": "116.0"}, 400, "invalid_request", "to_release"),
+        ({"identifier": GENE, "to_release": " 116"}, 400, "invalid_request", "to_release"),
+        ({"identifier": GENE, "to_release": "+116"}, 400, "invalid_request", "to_release"),
         ({"identifier": GENE, "to_release": "1" * 12}, 400, "invalid_request", "to_release"),
         ({"identifier": GENE, "explain": "maybe"}, 400, "invalid_request", "explain"),
         ({"identifier": GENE, "explain": "yes"}, 400, "invalid_request", "explain"),
         ({"identifier": GENE, "explain": "1"}, 400, "invalid_request", "explain"),
-        ({"identifier": GENE, "final_database": "NOT A DATABASE"}, 400, "unknown_database", "final_database"),
+        ({"identifier": GENE, "to_database": "NOT A DATABASE"}, 400, "unknown_database", "to_database"),
         (
-            {"identifier": GENE, "final_database": "VGNC Symbol", "to_release": "60"},
+            {"identifier": GENE, "to_database": "VGNC Symbol", "to_release": "60"},
             400,
             "unknown_database",
-            "final_database",
+            "to_database",
         ),
-        ({"identifier": GENE, "final_database": ""}, 400, "invalid_argument", "final_database"),
-        ({"identifier": GENE, "final_database": "x" * 201}, 400, "invalid_argument", "final_database"),
+        ({"identifier": GENE, "to_database": ""}, 400, "invalid_argument", "to_database"),
+        ({"identifier": GENE, "to_database": "x" * 201}, 400, "invalid_argument", "to_database"),
+        ({"identifier": GENE, "final_database": "EntrezGene"}, 400, "unknown_parameter", "final_database"),
+        ({"identifier": GENE, "allow_bridges": "false"}, 400, "unknown_parameter", "allow_bridges"),
         ({"identifier": GENE, "from_database": "ensembl_gene"}, 400, "unknown_database", "from_database"),
         ({}, 400, "invalid_request", "identifier"),
         ({"identifier": ""}, 400, "missing_value", "identifier"),
@@ -88,12 +94,12 @@ def test_convert_input_errors(
 
 def test_unknown_release_lists_the_releases(client: TestClient, check_response: Callable[..., Any]) -> None:
     error = error_of(
-        client.get(f"{P}/organisms/pig/convert", params={"identifier": GENE, "to_release": 116}),
+        client.get(f"{P}/organisms/pig/convert", params={"identifier": GENE, "to_release": 117}),
         check_response,
         CONVERT,
     )
-    assert error["allowed"] == list(range(56, 116))
-    assert "56 to 115" in error["message"]
+    assert error["allowed"] == list(range(56, 117))
+    assert "56 to 116" in error["message"]
 
 
 def test_repeated_parameter(client: TestClient, check_response: Callable[..., Any]) -> None:
@@ -154,13 +160,18 @@ def test_names_errors(client: TestClient, check_response: Callable[..., Any]) ->
         ({"identifiers": []}, "invalid_request"),
         ({"identifiers": "TP53"}, "invalid_request"),
         ({"identifiers": ["TP53", 5]}, "invalid_request"),
-        ({"identifiers": ["TP53"], "to_release": "115"}, "invalid_request"),
-        ({"identifiers": ["TP53"], "to_release": 115.0}, "invalid_request"),
+        ({"identifiers": ["TP53"], "to_release": "116"}, "invalid_request"),
+        ({"identifiers": ["TP53"], "to_release": 116.0}, "invalid_request"),
+        ({"identifiers": ["TP53"], "from_release": 116.0}, "invalid_request"),
+        ({"identifiers": ["TP53"], "from_release": "74-"}, "invalid_argument"),
+        ({"identifiers": ["TP53"], "from_release": 20}, "unknown_release"),
         ({"identifiers": ["TP53"], "to_release": True}, "invalid_request"),
         ({"identifiers": ["TP53"], "explain": "yes"}, "invalid_request"),
         ({"identifiers": ["TP53"], "strategy": "all"}, "unknown_parameter"),
         ({"identifiers": ["TP53"], "to_release": 200}, "unknown_release"),
-        ({"identifiers": ["TP53"], "final_database": "nope"}, "unknown_database"),
+        ({"identifiers": ["TP53"], "to_database": "nope"}, "unknown_database"),
+        ({"identifiers": ["TP53"], "final_database": "EntrezGene"}, "unknown_parameter"),
+        ({"identifiers": ["TP53"], "allow_bridges": False}, "unknown_parameter"),
         ({"identifiers": ["TP53", "", "INS", "A\tB"]}, "invalid_identifier"),
     ],
 )
@@ -189,7 +200,7 @@ def test_batch_empty_and_missing_items_are_idtracks_to_answer(
     for item in reference:  # the api adds the stable code of an item's error
         if item["error"] is not None:
             item["error"]["code"] = "missing_value"
-    assert without_cautions(data["results"]) == reference
+    assert data["results"] == reference
     assert [r["status"] for r in data["results"]] == ["converted", "error", "error", "error", "error"]
     assert data["results"][1]["error"]["code"] == "missing_value"
 
@@ -207,7 +218,7 @@ def test_batch_body_errors(make_client: Callable[..., TestClient], check_respons
     # The bound passed is named in fields, by its key in /limits, with its value and the request's size.
     assert error["code"] == "too_many_identifiers"
     assert [(d["limit"], d["most"], d["given"]) for d in error["details"]] == [("batch_max", 3, 4)]
-    big = json.dumps({"identifiers": ["A" * 200] * 3, "final_database": "x" * 2000}).encode()
+    big = json.dumps({"identifiers": ["A" * 200] * 3, "to_database": "x" * 2000}).encode()
     response = client.post(url, content=big, headers={"content-type": "application/json"})
     assert response.status_code == 413
     error = error_of(response, check_response, BATCH, "post")
@@ -394,8 +405,11 @@ def test_a_result_that_is_not_strict_json_is_never_sent(
     """idtrack refuses NaN and infinity in a result (``to_dict()``); the api answers 500 rather than send them."""
     graph: LoadedGraph = cut_registry.graphs["sus_scrofa"]
     result = cut_idtrack.convert(GENE)
-    assert result.candidates
-    nan = replace(result, candidates=(replace(result.candidates[0], score=float("nan")),))
+    assert result.evidence
+    # A float of a result: the score of an event of Ensembl's history an evidence row cites.
+    row = result.evidence[0]
+    events = (("a", "b", 80, 81, float("nan"), None),)
+    nan = replace(result, evidence=(replace(row, events=events), *result.evidence[1:]))
     monkeypatch.setattr(graph.graph.api, "convert", lambda *_a, **_k: nan)
     response = client.get(f"{P}/organisms/pig/convert", params={"identifier": GENE})
     assert response.status_code == 500
@@ -416,20 +430,17 @@ def test_a_value_outside_a_set_is_quoted_and_the_set_listed(
     """A body's value of the right type outside its set is named as sent (not by its type) and the set's values are
     in `allowed`; a key the body does not take lists the keys it takes; a query's whole number is written in digits
     in every message, whichever parameter it is."""
-    url = f"{P}/organisms/pig/source-inference"
-    for sent in ("nope", 5):
-        error = error_of(client.post(url, json={"identifiers": ["A"], "mode": sent}), check_response, INFERENCE, "post")
+    batch = f"{P}/organisms/pig/convert/batch"
+    for sent in ("xml", "5"):
+        response = client.post(batch, params={"format": sent}, json={"identifiers": ["A"]})
+        error = error_of(response, check_response, BATCH, "post")
         assert f"not {json.dumps(sent)}" in error["message"] and "not a string" not in error["message"]
-        assert error["argument"] == "mode" and error["allowed"] == [
-            "assembly_release",
-            "release",
-            "assembly",
-            "complete",
-        ]
-    error = error_of(client.post(url, json={"identifiers": ["A"], "modes": "x"}), check_response, INFERENCE, "post")
+        assert error["argument"] == "format" and error["allowed"] == ["json", "tsv"]
+    url = f"{P}/organisms/pig/dating"
+    error = error_of(client.post(url, json={"identifiers": ["A"], "mode": "x"}), check_response, DATING, "post")
     assert error["code"] == "unknown_parameter"  # as a query parameter the endpoint does not take
-    assert error["argument"] == "modes" and error["allowed"] == ["identifiers", "mode"]
-    error = error_of(client.post(url, json={"identifiers": "A"}), check_response, INFERENCE, "post")
+    assert error["argument"] == "mode" and error["allowed"] == ["identifiers"]
+    error = error_of(client.post(url, json={"identifiers": "A"}), check_response, DATING, "post")
     assert error["allowed"] is None and "not a string" in error["message"]
     for path, params in ((f"{P}/organisms/pig/lineages", {}), (CONVERT_URL, {"identifier": GENE})):
         name = "limit" if params == {} else "to_release"

@@ -99,7 +99,7 @@ DRAIN_FACTOR = 4
 SEND_MIN_RATE = 65_536
 #: The requests that search, by path: they need a worker's search thread. Every other request of the API is a read.
 SEARCH_PATH = re.compile(
-    r"^/api/v1/organisms/[^/]+/(convert|convert/batch|convert/each-database|genes-named|names-of|source-inference)$"
+    r"^/api/v1/organisms/[^/]+/(convert|convert/batch|convert/each-database|genes-named|names-of|dating)$"
 )
 _SEARCH_METHODS = frozenset({"GET", "HEAD", "POST"})
 #: The statuses of a searching request refused for what it holds, before any search (a malformed or unknown
