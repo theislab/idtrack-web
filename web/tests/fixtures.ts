@@ -99,6 +99,31 @@ export function showcaseOf(organism: string): ShowcaseResponse {
   return JSON.parse(fixture(organism, "showcase").raw) as ShowcaseResponse;
 }
 
+/** A graph's showcase's answers (its cases, then its journeys) as the api sent them inside the showcase, each as a
+ *  recorded conversion of its query: real answers of a kind the conversions chosen for the fixtures may not show. */
+export function showcaseConversions(organism: string): { entry: Recorded; result: ConversionResult }[] {
+  const body = showcaseOf(organism);
+  return [...body.cases, ...body.journeys].flatMap(({ query, result }) =>
+    result
+      ? [
+          {
+            entry: {
+              organism,
+              name: `showcase ${query.identifier}`,
+              method: "GET",
+              path: `/organisms/${organism}/convert`,
+              query: query.to_database ? { to_database: query.to_database } : {},
+              status: 200,
+              file: "showcase.json",
+              raw: JSON.stringify(result),
+            },
+            result,
+          },
+        ]
+      : [],
+  );
+}
+
 export function showcaseAnswers(): { name: string; result: ConversionResult }[] {
   const body = showcaseResponse();
   return [

@@ -19,7 +19,7 @@ import { rangeText, readRelease } from "../src/lib/values";
 import { capitalized, readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { openTab, resetAddress } from "./disclose";
-import { conversions, description, fixture, recorded, vocabularyResponse, type Recorded } from "./fixtures";
+import { conversions, description, fixture, recorded, showing, vocabularyResponse, type Recorded } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 
@@ -186,12 +186,14 @@ describe("words that follow the result", () => {
   });
 
   it("shows no symbol for a gene the database asked gives none, and says so", () => {
-    show("convert_split_no_target");
+    const entry = showing("status:no_target", ["homo_sapiens"]);
+    showEntry(entry);
+    const asked = String(entry.query["to_database"]);
     const reached = document.querySelector(".answer__reached")?.textContent ?? "";
     expect(reached).toMatch(/, an Ensembl gene$/);
     expect(reached).not.toContain("(");
     const others = document.querySelector(".answer__other-genes")?.textContent ?? "";
-    expect(others).not.toMatch(/HGNC Symbol: ENSG/);
+    expect(others).not.toContain(`${asked}: ENSG`);
   });
 
   it("tells a name authority's own id that the graphs do not hold such ids, with the way on", async () => {
