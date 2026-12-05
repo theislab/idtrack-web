@@ -153,7 +153,8 @@ export function outcomeWords(result: ConversionResult, database: string, vocabul
       : null,
   ].filter((p): p is string => p !== null);
   const said = how.length ? ` (${how.join(", ")})` : "";
-  if (result.tie && genes.length > 1) return `IDTrack answered a tie of ${genes.length} genes (${list(targets)})${said}`;
+  if (result.tie && genes.length > 1)
+    return `IDTrack answered a tie of ${genes.length} genes (${list(targets)})${said}`;
   return `IDTrack answered ${list(targets)}${said}`;
 }
 

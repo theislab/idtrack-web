@@ -9,7 +9,7 @@ import type { Candidate, ConversionResult } from "../api/types";
 import { databaseLabel } from "../lib/databases";
 import type { Highlight } from "../lib/highlight";
 import { groupedInteger, plural } from "../lib/numbers";
-import { statementRows, type Standing, type StatementRow } from "../lib/statements";
+import { placeClassOf, statementRows, type Standing, type StatementRow } from "../lib/statements";
 import { ABSENT, contentText } from "../lib/values";
 import type { Vocabulary } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
@@ -207,15 +207,6 @@ const FIRST_ROWS = 10;
 const PAGE_SIZE = 25;
 const PAGE_SIZE_PHONE = 10;
 
-/** Where a candidate's gene lies against the gene read, as the rows of evidence class it (the nearest class of its rows
- *  in the vocabulary's order), or null where no row gives a class. */
-export function placeClassOf(result: ConversionResult, gene: string, vocabulary: Vocabulary): string | null {
-  const classes = new Set(result.evidence.filter((r) => r.gene === gene && r.place !== null).map((r) => r.place));
-  if (!classes.size) return null;
-  const order = [...vocabulary.placeClasses.keys()];
-  return [...classes].sort((a, b) => order.indexOf(a ?? "") - order.indexOf(b ?? ""))[0] ?? null;
-}
-
 function CandidateRow({
   c,
   i,
@@ -402,8 +393,8 @@ function Candidates({
         <table className="table table--candidates table--cards">
           <caption className="visually-hidden">
             Every target the search reached, the best first as IDTrack lists them: the gene, the gene read, the
-            databases read through, the route and the kinds of evidence that name the gene, its share of the
-            transcripts and where it lies against the gene read.
+            databases read through, the route and the kinds of evidence that name the gene, its share of the transcripts
+            and where it lies against the gene read.
           </caption>
           <thead>
             <tr>
@@ -505,7 +496,8 @@ function NoDecision({ result, context }: { result: ConversionResult; context: Id
       IDTrack names no kind of statement that decided this answer
       {result.answer_genes.length ? (
         <>
-          ; its {result.answer_genes.length === 1 ? "gene" : "genes"}: <Genes genes={result.answer_genes} context={context} />
+          ; its {result.answer_genes.length === 1 ? "gene" : "genes"}:{" "}
+          <Genes genes={result.answer_genes} context={context} />
         </>
       ) : null}
       .

@@ -724,9 +724,13 @@ function AskedLine({ parameters }: { parameters: ConvertParameters }) {
   return (
     <p className="answer__asked">
       <span className="visually-hidden">
-        Asked: read at {from === null ? "the release asked where the identifier is there, else its latest" : from === INFER ? "the releases IDTrack infers" : from}, to{" "}
-        {to ?? "the graph's last release"}, in{" "}
-        {databaseLabel(parameters.finalDatabase ?? "ensembl_gene")}, read in{" "}
+        Asked: read at{" "}
+        {from === null
+          ? "the release asked where the identifier is there, else its latest"
+          : from === INFER
+            ? "the releases IDTrack infers"
+            : from}
+        , to {to ?? "the graph's last release"}, in {databaseLabel(parameters.finalDatabase ?? "ensembl_gene")}, read in{" "}
         {parameters.fromDatabase === null ? "any database" : databaseLabel(parameters.fromDatabase)},{" "}
         {parameters.inference ? "inference allowed" : "no inference"}
         {parameters.explain ? "" : ", no path asked"}
@@ -1295,9 +1299,8 @@ function RangeNote({
       {fromBand && from !== null ? (
         <>
           From {range ? "releases" : "release"}{" "}
-          <span className="mono">{range ? `${String(range.first)}–${String(range.last)}` : from}</span> ({fromBand.name}) to{" "}
-          <span className="mono">{to}</span> (
-          {toBand.name})
+          <span className="mono">{range ? `${String(range.first)}–${String(range.last)}` : from}</span> ({fromBand.name}
+          ) to <span className="mono">{to}</span> ({toBand.name})
           {crossed.length > 1
             ? `: the releases between are served by ${crossed.length} assemblies, ${crossed.map((b) => b.name).join(", ")}.`
             : `: one assembly serves the releases between.`}

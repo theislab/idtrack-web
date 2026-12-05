@@ -345,11 +345,7 @@ export const ResultView = memo(function ResultView({
             summary={`In every database at ${String(result.to_release)}`}
             meta="the answer's ids, a database a line"
           >
-            <EveryDatabase
-              result={result}
-              organism={description.organism}
-              inference={inference}
-            />
+            <EveryDatabase result={result} organism={description.organism} inference={inference} />
           </Expandable>
         ) : null}
         {hasPath ? (

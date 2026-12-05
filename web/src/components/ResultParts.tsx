@@ -76,7 +76,9 @@ export function Term({
 export function Code({ table, code, capital = false }: { table: TermTable; code: string; capital?: boolean }) {
   const vocabulary = useVocabulary();
   const title = titleOf(vocabulary, table, code);
-  return <Term code={code} meaning={vocabulary[table].get(code)?.meaning} words={capital ? capitalized(title) : title} />;
+  return (
+    <Term code={code} meaning={vocabulary[table].get(code)?.meaning} words={capital ? capitalized(title) : title} />
+  );
 }
 
 /** A match as idtrack writes it, by its parts' titles: its prefixes, then its step, each with its meaning and code on a
@@ -88,7 +90,11 @@ export function Match({ match }: { match: string }) {
     <span className="match">
       {parts.map((part, i) => (
         <span key={`${part.code}|${i}`}>
-          <Term code={part.code} meaning={part.meaning} words={titleOf(vocabulary, part.role === "prefix" ? "matchPrefixes" : "matchSteps", part.code)} />
+          <Term
+            code={part.code}
+            meaning={part.meaning}
+            words={titleOf(vocabulary, part.role === "prefix" ? "matchPrefixes" : "matchSteps", part.code)}
+          />
           {i < parts.length - 1 ? ", " : ""}
         </span>
       ))}

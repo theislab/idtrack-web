@@ -41,7 +41,9 @@ export function pathEvents(
 
 /** Words joined as a list is said ("a", "a and b", "a, b and c"). */
 function joined(words: readonly string[]): string {
-  return words.length > 2 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1] ?? ""}` : words.join(" and ");
+  return words.length > 2
+    ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1] ?? ""}`
+    : words.join(" and ");
 }
 
 /** Ensembl's events on the best path counted as the verdict counts them (each release pair once) and their kinds by
@@ -54,7 +56,9 @@ export function eventCount(model: PathModel, vocabulary: Vocabulary): { count: n
 
 /** The events counted in words: "Ensembl's split" (one), "3 of Ensembl's events: split and merge" (several). */
 export function eventsPhrase(counted: { count: number; kinds: string }): string {
-  return counted.count === 1 ? `Ensembl's ${counted.kinds}` : `${String(counted.count)} of Ensembl's events: ${counted.kinds}`;
+  return counted.count === 1
+    ? `Ensembl's ${counted.kinds}`
+    : `${String(counted.count)} of Ensembl's events: ${counted.kinds}`;
 }
 
 /** The verdict's thread in miniature in one sentence for a screen reader: the releases it runs between, the events of

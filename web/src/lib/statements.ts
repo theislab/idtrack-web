@@ -81,3 +81,12 @@ export function statementRows(result: ConversionResult, vocabulary: Vocabulary):
     return { kind, genes, standing, rows };
   });
 }
+
+/** Where a candidate's gene lies against the gene read, as the rows of evidence class it (the nearest class of its rows
+ *  in the vocabulary's order), or null where no row gives a class. */
+export function placeClassOf(result: ConversionResult, gene: string, vocabulary: Vocabulary): string | null {
+  const classes = new Set(result.evidence.filter((r) => r.gene === gene && r.place !== null).map((r) => r.place));
+  if (!classes.size) return null;
+  const order = [...vocabulary.placeClasses.keys()];
+  return [...classes].sort((a, b) => order.indexOf(a ?? "") - order.indexOf(b ?? ""))[0] ?? null;
+}

@@ -201,6 +201,7 @@ export function CrossingView({
   /** The request the reading was drawn from. */
   request: string;
 }) {
+  const vocabulary = useVocabulary();
   const bests = model.candidates.filter((c) => c.best);
   const shown = bests.slice(0, SHOWN);
   const rest = model.candidates.length - shown.length;
@@ -223,7 +224,7 @@ export function CrossingView({
         </>
       }
       request={request}
-      summary={pathSummary(model)}
+      summary={pathSummary(model, vocabulary)}
       legend={keyOf(model, shown, external)}
       more={
         <>

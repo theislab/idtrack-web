@@ -20,7 +20,13 @@ export function EvidenceGlyph({ tone }: { tone: EvidenceTone }) {
       <path d="M5 0.8 L9.4 9 L0.6 9 Z" />
     </svg>
   ) : (
-    <svg className="evidence__glyph evidence__glyph--fact" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+    <svg
+      className="evidence__glyph evidence__glyph--fact"
+      viewBox="0 0 10 10"
+      width="10"
+      height="10"
+      aria-hidden="true"
+    >
       <circle cx="5" cy="5" r="2.6" />
     </svg>
   );

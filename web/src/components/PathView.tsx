@@ -69,7 +69,7 @@ export function PathView({ model, description, highlight: store, lead = null, re
       >
         {lead ? <div className="pv-toolbar">{lead}</div> : null}
         <p id={summaryId} className="visually-hidden">
-          {pathSummary(model)}
+          {pathSummary(model, vocabulary)}
         </p>
         <PathFrame className="pv-frame">
           {width > 0 ? (
@@ -85,7 +85,7 @@ export function PathView({ model, description, highlight: store, lead = null, re
               onStep={onStep}
               pen="now"
               penKey={`answer|${description.organism}|${r.query_id}|${r.read_at ? rangeText(r.read_at) : "none"}|${String(r.to_release)}|${r.final_database ?? ""}`}
-              label={`The path of ${r.query_id}; the arrow keys go along its knots (the other candidates are listed in the decision). ${pathSummary(model)}`}
+              label={`The path of ${r.query_id}; the arrow keys go along its knots (the other candidates are listed in the decision). ${pathSummary(model, vocabulary)}`}
             />
           ) : (
             <div className="pv-frame--waiting" aria-hidden="true" />
