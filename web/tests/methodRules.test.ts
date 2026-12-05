@@ -27,6 +27,7 @@ import { holdsStage, showcaseCase, travels, type Stage } from "../src/lib/method
 import { convolution, journeySteps } from "../src/lib/path/steps";
 import { limitationsNaming } from "../src/lib/method/limitations";
 import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary } from "../src/lib/vocabulary";
+import { readRelease } from "../src/lib/values";
 import { conversions, vocabularyResponse } from "./fixtures";
 
 const all = conversions();
@@ -39,9 +40,9 @@ function showcaseOf(results: readonly ConversionResult[]): ShowcaseResponse {
     journeys: results.map((r) => ({
       query: {
         identifier: r.query_id,
-        from_release: r.from_release,
+        from_release: readRelease(r),
         to_release: r.to_release,
-        final_database: r.final_database,
+        to_database: r.final_database,
         explain: true,
       },
       result: r,
@@ -54,12 +55,12 @@ function showcaseOf(results: readonly ConversionResult[]): ShowcaseResponse {
 describe("each stage's case", () => {
   const results = all.map((c) => c.result);
   const v = readVocabulary(vocabularyResponse());
-  const STAGES: Stage[] = ["read", "walk", "bridge", "rank", "answer"];
+  const STAGES: Stage[] = ["read", "walk", "link", "decide", "answer"];
 
-  it("is the walk's most convoluted answer that walks through a split without a bridge, not the longest chain", () => {
+  it("is the walk's most convoluted answer that walks through a split without a shared identifier, not the longest chain", () => {
     const chosen = showcaseCase("walk", showcaseOf(results), v);
     const eligible = results.filter(
-      (r) => travels(r) && holdsStage("walk", r) && !journeySteps(r).some((s) => s.kind === "bridge_near"),
+      (r) => travels(r) && holdsStage("walk", r) && !journeySteps(r).some((s) => s.kind === "shared_identifier"),
     );
     expect(eligible.length).toBeGreaterThan(0);
     if (!chosen) throw new Error("no walk case chosen");
@@ -80,19 +81,26 @@ describe("each stage's case", () => {
       if (!chosen) continue;
       expect(holdsStage(stage, chosen.result), stage).toBe(chosen.holds);
       // A case travels: it is read at one release and answered at another.
-      expect(chosen.result.from_release, stage).not.toBe(chosen.result.to_release);
+      expect(readRelease(chosen.result), stage).not.toBe(chosen.result.to_release);
       expect(showcaseCase(stage, showcaseOf([...results].reverse()), v)?.result.query_id, stage).toBe(
         chosen.result.query_id,
       );
     }
   }, 30_000);
 
-  it("ranks the rank stage by the latest criterion that decided, and the answer stage by its targets", () => {
-    const rank = showcaseCase("rank", showcaseOf(results), v);
-    const at = (r: ConversionResult) => v.criteria.findIndex((c) => c.code === r.decided_by);
-    if (rank)
-      for (const r of results.filter((x) => travels(x) && holdsStage("rank", x)))
-        expect(at(r)).toBeLessThanOrEqual(at(rank.result));
+  it("ranks the decide stage by the independent origins that speak on the answer, and the answer stage by its targets", () => {
+    const decide = showcaseCase("decide", showcaseOf(results), v);
+    // The origins for the answer and against it, then those against: compared in that order.
+    const weighed = (r: ConversionResult) => [
+      r.origins_for.length + r.origins_against.length,
+      r.origins_against.length,
+    ];
+    const notAbove = (a: number[], b: number[]) =>
+      (a[0] ?? 0) < (b[0] ?? 0) || (a[0] === b[0] && (a[1] ?? 0) <= (b[1] ?? 0));
+    expect(decide?.holds).toBe(true);
+    if (decide)
+      for (const r of results.filter((x) => travels(x) && holdsStage("decide", x)))
+        expect(notAbove(weighed(r), weighed(decide.result)), r.query_id).toBe(true);
     const answer = showcaseCase("answer", showcaseOf(results), v);
     const targets = (r: ConversionResult) => new Set(r.candidates.filter((c) => c.best).map((c) => c.target)).size;
     if (answer)
@@ -110,7 +118,7 @@ describe("each stage's case", () => {
       expect(convolution(chosen?.result ?? null).total, stage).toBe(most);
     }
     // No answer that travels: nothing to draw.
-    const still = results.filter((r) => r.from_release === r.to_release);
+    const still = results.filter((r) => !travels(r));
     expect(showcaseCase("walk", showcaseOf(still), v)).toBeNull();
   });
 });
