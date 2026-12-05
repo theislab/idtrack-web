@@ -13,7 +13,10 @@ export type Route =
   | { page: "redirect"; title: string; to: string }
   | { page: "none"; title: string };
 
-const PAGES: Record<string, { page: Exclude<Route["page"], "organism" | "gene" | "redirect" | "none">; title: string }> = {
+const PAGES: Record<
+  string,
+  { page: Exclude<Route["page"], "organism" | "gene" | "redirect" | "none">; title: string }
+> = {
   "/": { page: "home", title: "Gene ids through Ensembl's history" },
   "/convert": { page: "convert", title: "Convert" },
   "/batch": { page: "batch", title: "Convert a list" },
