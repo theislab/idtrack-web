@@ -150,7 +150,7 @@ def title_of(code: str) -> str:
 
 
 def note_title(code: str) -> str:
-    """Return the title of a note code (a few words for a mark on a page): IDTrack's own where it gives one.
+    """Return the title of a note code (a few words for a mark on a page), IDTrack's own (``NoteCode.title``).
 
     Args:
         code: A key of :py:data:`NOTE_CODES`.
@@ -161,14 +161,11 @@ def note_title(code: str) -> str:
     Raises:
         KeyError: For a code that is not one of IDTrack's.
     """
-    title = getattr(_results.NOTE_CODES[code], "title", None)
-    # The bridge to the coming pin: IDTrack gives each note code its title (``NoteCode.title``) from the release that
-    # follows the commit pinned now; until the pin moves there, the title is the code spaced (:py:func:`title_of`).
-    return title if isinstance(title, str) else title_of(code)
+    return _results.NOTE_CODES[code].title
 
 
 def step_title(code: str) -> str:
-    """Return the title of a step reason (a few words for a step of a drawn path): IDTrack's own where it gives one.
+    """Return the title of a step reason (a few words for a drawn step), IDTrack's own (``STEP_REASON_TITLES``).
 
     Args:
         code: A key of :py:data:`STEP_REASONS`.
@@ -179,13 +176,7 @@ def step_title(code: str) -> str:
     Raises:
         KeyError: For a code that is not one of IDTrack's.
     """
-    STEP_REASONS[code]
-    titles = getattr(_results, "STEP_REASON_TITLES", None)
-    # The bridge to the coming pin: IDTrack gives each step reason its title in a table beside ``STEP_REASONS`` from the
-    # release that follows the commit pinned now (read here as ``STEP_REASON_TITLES``; should IDTrack name its table
-    # otherwise, that name is the one word to change); until the pin moves there, the title is the code spaced.
-    title = titles.get(code) if isinstance(titles, dict) else None
-    return title if isinstance(title, str) else title_of(code)
+    return _results.STEP_REASON_TITLES[code]
 
 
 #: IDTrack's table of the statements of Ensembl a release's month is taken from (``ReleaseDate.sources``): code to

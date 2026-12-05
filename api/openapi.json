@@ -274,9 +274,9 @@
                   "$ref": "#/components/schemas/StatusResponse"
                 },
                 "example": {
-                  "sampled_at": "2026-12-05T14:06:27.236Z",
-                  "started_at": "2026-12-05T14:05:42.505Z",
-                  "uptime_seconds": 44.73082028585486,
+                  "sampled_at": "2026-12-05T19:41:56.743Z",
+                  "started_at": "2026-12-05T19:41:19.848Z",
+                  "uptime_seconds": 36.89451208600076,
                   "sample_interval_seconds": 1.0,
                   "memory_sample_interval_seconds": 5.0,
                   "cache_seconds": 1.0,
@@ -285,26 +285,26 @@
                   "workers_exited": 0,
                   "last_worker_exit_at": null,
                   "master": {
-                    "started_at": "2026-12-05T14:05:42.505Z",
+                    "started_at": "2026-12-05T19:41:19.848Z",
                     "cpu_share": 0.0,
-                    "cpu_seconds": 62.35,
-                    "rss_bytes": 2483052544,
-                    "pss_bytes": 1243652096,
-                    "uss_bytes": 9572352,
-                    "cpu_sample_age_seconds": 0.6759353508241475,
-                    "memory_sample_age_seconds": 1.6905526740010828
+                    "cpu_seconds": 41.82,
+                    "rss_bytes": 2481946624,
+                    "pss_bytes": 1242264576,
+                    "uss_bytes": 9043968,
+                    "cpu_sample_age_seconds": 0.4773124060011469,
+                    "memory_sample_age_seconds": 2.478624998999294
                   },
                   "workers": [
                     {
                       "worker": 1,
-                      "started_at": "2026-12-05T14:06:25.462Z",
-                      "cpu_share": 0.1277407320404158,
-                      "cpu_seconds": 0.16,
-                      "rss_bytes": 2473013248,
-                      "pss_bytes": 1239458816,
-                      "uss_bytes": 9527296,
-                      "cpu_sample_age_seconds": 0.6767855540383607,
-                      "memory_sample_age_seconds": 1.7323781449813396,
+                      "started_at": "2026-12-05T19:41:54.229Z",
+                      "cpu_share": 0.09995312538278643,
+                      "cpu_seconds": 0.14,
+                      "rss_bytes": 2472185856,
+                      "pss_bytes": 1238667264,
+                      "uss_bytes": 8933376,
+                      "cpu_sample_age_seconds": 0.4776315150083974,
+                      "memory_sample_age_seconds": 2.4958603840204887,
                       "requests": 4,
                       "in_flight": 0,
                       "searches_running": 0,
@@ -316,19 +316,19 @@
                     }
                   ],
                   "cpu": {
-                    "cores_used": 0.1277407320404158,
-                    "share_of_available": 0.03193518301010395,
+                    "cores_used": 0.09995312538278643,
+                    "share_of_available": 0.024988281345696608,
                     "cores_available": 4.0,
                     "affinity_cores": 4,
                     "quota_cores": null,
                     "source": "affinity"
                   },
                   "memory": {
-                    "rss_bytes": 4956065792,
-                    "pss_bytes": 2483110912,
-                    "uss_bytes": 19099648,
+                    "rss_bytes": 4954132480,
+                    "pss_bytes": 2480931840,
+                    "uss_bytes": 17977344,
                     "limit_bytes": 12884901888,
-                    "limit_used_bytes": 5410689024,
+                    "limit_used_bytes": 5147623424,
                     "source": "cgroup"
                   },
                   "requests": {
@@ -348,10 +348,10 @@
                       "count": 4,
                       "most_recent": 1000,
                       "window_seconds": 300.0,
-                      "p50_ms": 2.183707896620035,
-                      "p95_ms": 158.441737992689,
-                      "p99_ms": 158.441737992689,
-                      "max_ms": 158.441737992689
+                      "p50_ms": 1.8484549946151674,
+                      "p95_ms": 185.12208000174724,
+                      "p99_ms": 185.12208000174724,
+                      "max_ms": 185.12208000174724
                     }
                   },
                   "history": {
@@ -359,9 +359,9 @@
                     "most_samples": 90,
                     "samples": [
                       {
-                        "sampled_at": "2026-12-05T14:06:25.546Z",
+                        "sampled_at": "2026-12-05T19:41:54.265Z",
                         "cores_used": null,
-                        "pss_bytes": 2483110912,
+                        "pss_bytes": 2480931840,
                         "waiting": 0
                       }
                     ]
@@ -369,10 +369,10 @@
                   "graphs": [
                     {
                       "organism": "homo_sapiens",
-                      "file_bytes": 225736383
+                      "file_bytes": 225736380
                     }
                   ],
-                  "graphs_file_bytes": 225736383,
+                  "graphs_file_bytes": 225736380,
                   "unavailable": []
                 },
                 "x-recorded": "a real answer of a server holding the human graph of Ensembl 116"
@@ -429,12 +429,12 @@
                 },
                 "example": {
                   "api_version": "0.1.3",
-                  "idtrack_version": "0.1.3",
-                  "idtrack_commit": "6841f124adf3b5a8da731486c456daf226f83e0f",
+                  "idtrack_version": "0.2.0",
+                  "idtrack_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
                   "graph_format_version": 7,
                   "manifest": {
                     "key": "idtrack/7/manifest.json",
-                    "sha256": "90716934b917615a24a0d1ebf21184e24ef33cf3b251b3757976f76aef064e23",
+                    "sha256": "74fa89002d54e29c8df507bf0ac198d6031d5ecf1a8c1d5f176895cf2154a3c9",
                     "size": 982
                   },
                   "graphs": [
@@ -442,16 +442,16 @@
                       "organism": "homo_sapiens",
                       "snapshot_release": 116,
                       "file": {
-                        "key": "idtrack/7/homo_sapiens/0101976dcd7345b7b2419db17db34e847afe8026d0bd603edc9074ec93531e05.npz",
-                        "sha256": "0101976dcd7345b7b2419db17db34e847afe8026d0bd603edc9074ec93531e05",
-                        "size": 225736383
+                        "key": "idtrack/7/homo_sapiens/9caa0292304ba0d0af0a7ab54f6632d9e6be545bcdc15aa78aef31d9ff8b4395.npz",
+                        "sha256": "9caa0292304ba0d0af0a7ab54f6632d9e6be545bcdc15aa78aef31d9ff8b4395",
+                        "size": 225736380
                       },
                       "format_version": 7,
                       "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
                       "package_version": "0.2.0",
                       "package_version_note": null,
-                      "package_commit": "822e17cda11f2cdc5e23c24d03cae8e66e901ad9",
-                      "build_date": "2026-12-05T10:46:20Z",
+                      "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
+                      "build_date": "2026-12-05T19:17:40Z",
                       "download": null
                     }
                   ],
@@ -672,25 +672,25 @@
                     {
                       "code": "not_in_graph",
                       "meaning": "The identifier is not an identifier of this graph at any release.",
-                      "title": "not in graph",
+                      "title": "not in the graph",
                       "source": "idtrack",
                       "tone": "fact",
                       "explains_status": true,
                       "limitations": [
-                        "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst#low-9-quotation-marks",
-                        "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst#databases-the-graph-does-not-hold",
-                        "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst#what-idtrack-reads-of-an-identifier-and-what-its-own-database-states"
+                        "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#low-9-quotation-marks",
+                        "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#databases-the-graph-does-not-hold",
+                        "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#what-idtrack-reads-of-an-identifier-and-what-its-own-database-states"
                       ]
                     },
                     {
                       "code": "unknown_version",
                       "meaning": "The identifier is an Ensembl id, or a sequence accession, with a version this graph does not hold.",
-                      "title": "unknown version",
+                      "title": "version not held",
                       "source": "idtrack",
                       "tone": "fact",
                       "explains_status": true,
                       "limitations": [
-                        "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst#a-version-written-with-a-leading-zero"
+                        "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#a-version-written-with-a-leading-zero"
                       ]
                     }
                   ],
@@ -726,13 +726,13 @@
                     {
                       "code": "identity",
                       "meaning": "The gene exists at the target release.",
-                      "title": "identity",
+                      "title": "gene at the target release",
                       "source": "idtrack"
                     },
                     {
                       "code": "entry",
                       "meaning": "The identifier is attached to this gene at the release it is read at.",
-                      "title": "entry",
+                      "title": "reading of the identifier",
                       "source": "idtrack"
                     }
                   ],
@@ -1141,7 +1141,7 @@
           "server"
         ],
         "summary": "The month Ensembl published each of its releases, as IDTrack states it",
-        "description": "The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was written at: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../dating` and send its range as `from_release`.",
+        "description": "The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was written at: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../dating` and send its range as `from_release`.",
         "operationId": "list_releases",
         "responses": {
           "200": {
@@ -1893,9 +1893,9 @@
                       ],
                       "format_version": 7,
                       "package_version": "0.2.0",
-                      "package_commit": "822e17cda11f2cdc5e23c24d03cae8e66e901ad9",
+                      "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
                       "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
-                      "build_date": "2026-12-05T10:46:20Z",
+                      "build_date": "2026-12-05T19:17:40Z",
                       "counts": {
                         "accession_versions": 4575665,
                         "assembly_exceptions": 691,
@@ -2536,9 +2536,9 @@
                   ],
                   "format_version": 7,
                   "package_version": "0.2.0",
-                  "package_commit": "822e17cda11f2cdc5e23c24d03cae8e66e901ad9",
+                  "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
                   "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
-                  "build_date": "2026-12-05T10:46:20Z",
+                  "build_date": "2026-12-05T19:17:40Z",
                   "counts": {
                     "accession_versions": 4575665,
                     "assembly_exceptions": 691,
@@ -5251,7 +5251,7 @@
                       "many_to_one": 0
                     }
                   ],
-                  "compute_seconds": 32.369
+                  "compute_seconds": 20.724
                 },
                 "x-recorded": "a real answer of a server holding the human graph of Ensembl 116; trimmed: `transitions` to its first 6 of 55 items"
               }
@@ -15887,7 +15887,7 @@
                 "message": "must be a whole number from 0 to 999999999, written in digits only, not \"116.0\""
               }
             ],
-            "request_id": "2915101e773241eca2836fd79950733d",
+            "request_id": "e5408749714a459b852c56fdeb3df394",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -15911,7 +15911,7 @@
               "to_release"
             ],
             "details": null,
-            "request_id": "90f3f91936004f97a38ba0beef3403eb",
+            "request_id": "4c4a46e79c40482fb1e1d79bb74658cb",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -15927,7 +15927,7 @@
             "argument": "identifier",
             "allowed": null,
             "details": null,
-            "request_id": "6a8ddb838f154a67bae2cad823eaadc5",
+            "request_id": "33222b162d674e45b89b27ba09518857",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16013,7 +16013,7 @@
               116
             ],
             "details": null,
-            "request_id": "d25da5664e2f46bcbca31febd1a3d2a7",
+            "request_id": "17a54eae09774575978dcc485285a993",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16057,7 +16057,7 @@
               "miRBase label"
             ],
             "details": null,
-            "request_id": "c35dd8b10fa74201915ae00189222e5b",
+            "request_id": "f72b4087eed94b07be4966b057417968",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16073,7 +16073,7 @@
             "argument": "gene",
             "allowed": null,
             "details": null,
-            "request_id": "ae86b1fb252b413e8da81ecaa7a718bf",
+            "request_id": "d0585262281b4e7181e596e874a33e7f",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16089,7 +16089,7 @@
             "argument": "identifier",
             "allowed": null,
             "details": null,
-            "request_id": "fef8d9f4414a4ff7abff31cb12ec1605",
+            "request_id": "fcd37eb0704e4fa29b41b3949934989e",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16105,7 +16105,7 @@
             "argument": "to_database",
             "allowed": null,
             "details": null,
-            "request_id": "cc981809464d4f2b8ea64de73db033b4",
+            "request_id": "47551e3f89284d118bce5c9428d4bf72",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16123,7 +16123,7 @@
               "homo_sapiens"
             ],
             "details": null,
-            "request_id": "0d0becef5ae54b5aa8bf6a36a878127b",
+            "request_id": "f523dfa7af1843149d25d3a2d6ae1aef",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16141,7 +16141,7 @@
               "POST"
             ],
             "details": null,
-            "request_id": "166dc0eaab1847299120842b100a487e",
+            "request_id": "5afb2291432c4370927cbe10b3f0cce2",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16168,7 +16168,7 @@
                 "given": 1001
               }
             ],
-            "request_id": "31290c7f3c734f9faa482de08643619e",
+            "request_id": "79f21920fdd14296a314f2b48024b581",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16184,7 +16184,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "83c9a392cdc9461ca163fa37f939294c",
+            "request_id": "3161957e698f48ce82f12366eb1db95a",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16210,7 +16210,7 @@
                 "given": 17049
               }
             ],
-            "request_id": "e5525ed684ca4098a71e78fb676027a2",
+            "request_id": "82c847abb51042bda43fca15e27f21c7",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16226,7 +16226,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "7f70639c45804fe2875ab0f635ca6ec9",
+            "request_id": "285acb9040c140089e4b5d416064102c",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16242,7 +16242,7 @@
             "argument": "explain",
             "allowed": null,
             "details": null,
-            "request_id": "8955fc3b5af8416a8c10d3a61a1be8cd",
+            "request_id": "1fb498ef3ec54fe3997d3905f10fcbe6",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16268,7 +16268,7 @@
                 "given": 2000000
               }
             ],
-            "request_id": "081b6ef04ce845ac8dd8b50e78acfa3c",
+            "request_id": "a5fbeb0edb5f4388923533e6a5d43754",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16284,7 +16284,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "e97aeef7f8ae46618c0e04127ee4f7c7",
+            "request_id": "8eed426713ae46f28bc5e20fb55713b1",
             "retry_after": null,
             "allowance": null,
             "progress": null
@@ -16300,7 +16300,7 @@
             "argument": null,
             "allowed": null,
             "details": null,
-            "request_id": "77a7a7bc01294419a0adbbb92288b45b",
+            "request_id": "37be6f65781e4151b35ca02820e9c1dc",
             "retry_after": 1,
             "allowance": "searches",
             "progress": null

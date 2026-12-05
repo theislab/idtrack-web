@@ -15,7 +15,7 @@ commit, every section and title), so that a change of the pin fails there until 
 from __future__ import annotations
 
 #: The document: IDTrack's ``docs/limitations.rst`` at the documentation commit the pages quote.
-DOCUMENT = "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst"
+DOCUMENT = "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst"
 
 #: Every section of the document by its anchor, with its title, in the document's order.
 SECTIONS: dict[str, str] = {
