@@ -420,8 +420,8 @@
         "tags": [
           "server"
         ],
-        "summary": "The versions of the API, IDTrack and every loaded graph",
-        "description": "The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per graph its file (key, SHA-256, size), content digest and build record. Quote it with any result you publish.",
+        "summary": "The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files",
+        "description": "The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per graph its file (key, SHA-256, size), content digest and build record, where to download the file, and the crosswalk files of the release made from it (each with its pair of releases, rows, size, SHA-256 and address) where the graph was published with them. Quote it with any result you publish.",
         "operationId": "version",
         "responses": {
           "200": {
