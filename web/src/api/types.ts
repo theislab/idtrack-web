@@ -42,6 +42,12 @@ export type ListDate = Schemas["ListDate"];
 export type Note = Schemas["Note"];
 export type EvidenceRow = Schemas["EvidenceRow"];
 export type SharedIdentifierCheck = Schemas["SharedIdentifierCheck"];
+export type JoinRequest = Schemas["JoinRequest"];
+export type JoinResponse = Schemas["JoinResponse"];
+export type JoinReport = Schemas["JoinReportModel"];
+export type JoinRow = Schemas["JoinRow"];
+export type JoinSummary = Schemas["JoinSummary"];
+export type JoinCount = Schemas["JoinCount"];
 
 /** The query of one conversion, as the convert endpoint takes it. */
 export type ConvertQuery = NonNullable<operations["convert"]["parameters"]["query"]>;

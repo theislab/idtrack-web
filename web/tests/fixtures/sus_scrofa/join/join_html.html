@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>IDTrack join report</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:2rem auto;max-width:72rem;padding:0 1rem;
+color:#1d2330;background:#fff;line-height:1.45}
+h1{font-size:1.5rem;margin-bottom:.2rem}h2{font-size:1.15rem;margin-top:2rem;border-bottom:1px solid #d6dbe4}
+table{border-collapse:collapse;margin:.6rem 0;font-size:.9rem}
+th,td{border:1px solid #d6dbe4;padding:.25rem .55rem;text-align:left;vertical-align:top}
+th{background:#f1f4f8}td.n{text-align:right;font-variant-numeric:tabular-nums}
+p.lede{color:#4a5468}code{font-size:.85rem}.methods{background:#f7f8fb;border-left:3px solid #6b7ea8;padding:.6rem 1rem}
+</style>
+</head>
+<body>
+<h1>Two gene lists joined</h1>
+<p class="lede">IDTrack 0.2.0, graph sus_scrofa 56-116; every feature carried to Ensembl 116. Each class is a function of the feature's conversion; where a class says that a feature is joined to another gene, the gene is the one of IDTrack's reading.</p>
+<h2>The lists</h2>
+<table><tr><th>list</th><th>what was read</th><th>features</th><th>read at</th><th>dating</th></tr>
+<tr><td>first</td><td>8 identifiers given in memory; Ensembl ids in column &#x27;1&#x27; (8 of 8)</td><td class="n">8</td><td>56-89</td><td>cannot tell when it was written: its gene ids fit every release from 56 (September 2009) to 89 (May 2017) alike (two assemblies); 7 of 8 identifiers found</td></tr>
+<tr><td>second</td><td>4 identifiers given in memory; Ensembl ids in column &#x27;1&#x27; (4 of 4)</td><td class="n">4</td><td>56-116</td><td>cannot tell when it was written: its gene ids fit every release from 56 (September 2009) to 116 (June 2026) alike (two assemblies); 4 of 4 identifiers found</td></tr>
+</table>
+<h2>What became of each feature</h2>
+<table>
+<tr><th>class</th><th>meaning</th><th>first list</th><th>second list</th><th>counts, first</th><th>counts, second</th></tr>
+<tr><td>kept</td><td>Exact matching (by gene id, then by symbol) and identifier history both join it to the other list.</td><td class="n">1</td><td class="n">1</td><td class="n">10</td><td class="n"></td></tr>
+<tr><td>lost_by_id</td><td>No feature of the other list shares its gene through identifier history, and both lists hold gene ids: exact matching by gene id joins it to no feature of its gene either.</td><td class="n">0</td><td class="n">2</td><td class="n">0</td><td class="n"></td></tr>
+<tr><td>lost_by_symbol</td><td>No feature of the other list shares its gene through identifier history, and a list holds no gene ids: exact matching by symbol joins it to no feature of its gene either.</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n"></td></tr>
+<tr><td>restored</td><td>Lost by exact matching, joined through identifier history (with its route: by a recorded link, at another level of Ensembl&#x27;s record, or by an inferred link).</td><td class="n">1</td><td class="n">1</td><td class="n">20</td><td class="n"></td></tr>
+<tr><td>another_gene_by_symbol</td><td>Exact matching joins it only to features that IDTrack&#x27;s reading puts on other genes: joined to another gene; where two genes exchanged a name, the two are swapped.</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n"></td></tr>
+<tr><td>merged_in_list</td><td>Another feature of the same list, with one gene, reaches one of its genes.</td><td class="n">2</td><td class="n">0</td><td class="n">130</td><td class="n"></td></tr>
+<tr><td>tie</td><td>The feature&#x27;s identifier gives several genes the evidence cannot rank.</td><td class="n">2</td><td class="n">0</td><td class="n">90</td><td class="n"></td></tr>
+<tr><td>unresolved</td><td>The identifier is in the graph, but no link leads from it to a gene at the target release.</td><td class="n">1</td><td class="n">0</td><td class="n">30</td><td class="n"></td></tr>
+<tr><td>not_found</td><td>The string is no identifier of the graph at any release, or a version the graph does not hold.</td><td class="n">1</td><td class="n">0</td><td class="n">80</td><td class="n"></td></tr>
+<tr><td>error</td><td>The conversion of the feature raised an error (its status is ``error``).</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n"></td></tr>
+</table>
+<h2>Each method of joining</h2>
+<table><tr><th>method</th><th>meaning</th><th>list</th><th>kept</th><th>lost</th><th>joined to another gene</th></tr>
+<tr><td>by_id</td><td>Exact matching by gene id: equal gene ids without version.</td><td>first</td><td class="n">1</td><td class="n">7</td><td class="n">0</td></tr>
+<tr><td>by_id</td><td>Exact matching by gene id: equal gene ids without version.</td><td>second</td><td class="n">1</td><td class="n">3</td><td class="n">0</td></tr>
+<tr><td>by_id_then_symbol</td><td>Exact matching by gene id, then by symbol for the features left.</td><td>first</td><td class="n">1</td><td class="n">7</td><td class="n">0</td></tr>
+<tr><td>by_id_then_symbol</td><td>Exact matching by gene id, then by symbol for the features left.</td><td>second</td><td class="n">1</td><td class="n">3</td><td class="n">0</td></tr>
+<tr><td>release_aware</td><td>Each list read with its own release&#x27;s table and Ensembl&#x27;s record walked between the two releases: the release-aware baseline.</td><td>first</td><td class="n">2</td><td class="n">6</td><td class="n">0</td></tr>
+<tr><td>release_aware</td><td>Each list read with its own release&#x27;s table and Ensembl&#x27;s record walked between the two releases: the release-aware baseline.</td><td>second</td><td class="n">2</td><td class="n">2</td><td class="n">0</td></tr>
+<tr><td>history</td><td>Through identifier history: each list read at its release and carried to the target release by IDTrack.</td><td>first</td><td class="n">2</td><td class="n">6</td><td class="n">0</td></tr>
+<tr><td>history</td><td>Through identifier history: each list read at its release and carried to the target release by IDTrack.</td><td>second</td><td class="n">2</td><td class="n">2</td><td class="n">0</td></tr>
+</table>
+<h2>What the answers rest on</h2>
+<table>
+<tr><th>class</th><th>meaning</th><th>first list</th><th>second list</th><th>counts, first</th><th>counts, second</th></tr>
+<tr><td>same_id</td><td>The identifier is the answer&#x27;s gene id (a version of it), or a name of it at the release read: no link between two gene ids.</td><td class="n">1</td><td class="n">4</td><td class="n">10</td><td class="n"></td></tr>
+<tr><td>gene_record</td><td>Every link between two gene ids is an event of Ensembl&#x27;s gene id history.</td><td class="n">1</td><td class="n">0</td><td class="n">20</td><td class="n"></td></tr>
+<tr><td>transcript_record</td><td>The answer is Ensembl&#x27;s own statement at another level: the gene that holds, at the target release, the transcripts of the gene read, each carried by its own stable id or by its own recorded events (a translation where its transcript cannot be carried).</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n"></td></tr>
+<tr><td>inferred</td><td>The answer is IDTrack&#x27;s inference where Ensembl&#x27;s record ends: the gene at the identical place, or a gene that carried the same identifier.</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n"></td></tr>
+</table>
+<h2>The most counted features of each class</h2>
+<h3>kept</h3>
+<table><tr><th>side</th><th>query</th><th>counts</th><th>gene</th><th>symbol</th><th>route</th><th>rests_on</th></tr>
+<tr><td>a</td><td>ENSSSCG00000000058</td><td>10.0</td><td>ENSSSCG00000000058.5</td><td></td><td>same_id</td><td>ENSSSCG00000000058.2 (89): ENSSSCG00000000058.2 → ENSSSCG00000000058.3 (89→90, 0.942198), ENSSSCG00000000058.3 → ENSSSCG00000000058.4 (97→98, 0.867324), ENSSSCG00000000058.4 → ENSSSCG00000000058.5 (106→107, 0.995732)</td></tr>
+<tr><td>b</td><td>ENSSSCG00000000058</td><td>nan</td><td>ENSSSCG00000000058.5</td><td></td><td>same_id</td><td>ENSSSCG00000000058.5 listed at 116</td></tr>
+</table>
+<h3>lost_by_id</h3>
+<table><tr><th>side</th><th>query</th><th>counts</th><th>gene</th><th>symbol</th><th>route</th><th>rests_on</th></tr>
+<tr><td>b</td><td>ENSSSCG00000000066</td><td>nan</td><td>ENSSSCG00000000066.5</td><td>L3MBTL2</td><td>same_id</td><td>ENSSSCG00000000066.5 listed at 116</td></tr>
+<tr><td>b</td><td>ENSSSCG00000000158</td><td>nan</td><td>ENSSSCG00000000158.5</td><td>RTCB</td><td>same_id</td><td>ENSSSCG00000000158.5 listed at 116</td></tr>
+</table>
+<h3>restored</h3>
+<table><tr><th>side</th><th>query</th><th>counts</th><th>gene</th><th>symbol</th><th>route</th><th>rests_on</th></tr>
+<tr><td>a</td><td>ENSSSCG00000001462</td><td>20.0</td><td>ENSSSCG00000025618.5</td><td>TAP1</td><td>gene_record</td><td>ENSSSCG00000001462.1 (66): ENSSSCG00000001462.1 → ENSSSCG00000025618.1 (66→67, 1), ENSSSCG00000025618.1 → ENSSSCG00000025618.2 (89→90, 0.876802), ENSSSCG00000025618.2 → ENSSSCG00000025618.3 (97→98, 0.957538), ENSSSCG00000025618.3 → ENSSSCG00000025618.4 (106→107, 0.773325), ENSSSCG00000025618.4 → ENSSSCG00000025618.5 (112→113, 0.99)</td></tr>
+<tr><td>b</td><td>ENSSSCG00000025618</td><td>nan</td><td>ENSSSCG00000025618.5</td><td>TAP1</td><td>same_id</td><td>ENSSSCG00000025618.5 listed at 116</td></tr>
+</table>
+<h3>merged_in_list</h3>
+<table><tr><th>side</th><th>query</th><th>counts</th><th>gene</th><th>symbol</th><th>route</th><th>rests_on</th></tr>
+<tr><td>a</td><td>ENSSSCG00000001228</td><td>70.0</td><td>ENSSSCG00000063560.1</td><td></td><td></td><td>ENSSSCG00000001228.1 (56) → ENSSSCG00000063560.1 (116) carried the same identifier: 100135029</td></tr>
+<tr><td>a</td><td>ENSSSCG00000001227</td><td>60.0</td><td>ENSSSCG00000063560.1</td><td></td><td></td><td>ENSSSCG00000001227.1 (56) → ENSSSCG00000063560.1 (116) carried the same identifier: SLA-5</td></tr>
+</table>
+<h3>tie</h3>
+<table><tr><th>side</th><th>query</th><th>counts</th><th>gene</th><th>symbol</th><th>route</th><th>rests_on</th></tr>
+<tr><td>a</td><td>ENSSSCG00000001194</td><td>50.0</td><td>ENSSSCG00000054786.1;ENSSSCG00000061386.1</td><td></td><td>gene_record</td><td>ENSSSCG00000001194.1 (66): ENSSSCG00000001194.1 → ENSSSCG00000023340.1 (66→67, 0.971246), ENSSSCG00000023340.1 → ENSSSCG00000037411.1 (89→90, 0.816693), ENSSSCG00000037411.1 → ENSSSCG00000037411.2 (97→98, 0.814113), ENSSSCG00000037411.2 → ENSSSCG00000054786.1 (106→107, 1) | ENSSSCG00000001194.1 (66): ENSSSCG00000001194.1 → ENSSSCG00000023340.1 (66→67, 0.971246), ENSSSCG00000023340.1 → ENSSSCG00000037411.1 (89→90, 0.816693), ENSSSCG00000037411.1 → ENSSSCG00000037411.2 (97→98, 0.814113), ENSSSCG00000037411.2 → ENSSSCG00000061386.1 (106→107, 1)</td></tr>
+<tr><td>a</td><td>ENSSSCG00000000654</td><td>40.0</td><td>ENSSSCG00000034555.2;ENSSSCG00000039708.3</td><td>;KLRB1</td><td>inferred</td><td>ENSSSCG00000000654.3 (89) → ENSSSCG00000034555.2 (116) carried the same identifier: 100520491 | ENSSSCG00000000654.3 (89) → ENSSSCG00000039708.3 (116) carried the same identifier: KLRB1</td></tr>
+</table>
+<h3>unresolved</h3>
+<table><tr><th>side</th><th>query</th><th>counts</th><th>gene</th><th>symbol</th><th>route</th><th>rests_on</th></tr>
+<tr><td>a</td><td>ENSSSCG00000000468</td><td>30.0</td><td></td><td></td><td></td><td>ENSSSCG00000000468, read at 56–89, has no gene at 116: neither Ensembl&#x27;s record nor an inferred link leads from it to a gene there.</td></tr>
+</table>
+<h3>not_found</h3>
+<table><tr><th>side</th><th>query</th><th>counts</th><th>gene</th><th>symbol</th><th>route</th><th>rests_on</th></tr>
+<tr><td>a</td><td>ENSSSCG00000999999</td><td>80.0</td><td></td><td></td><td></td><td>ENSSSCG00000999999 is not an identifier of this graph at any release (56–116).</td></tr>
+</table>
+<h2>Methods</h2>
+<p class="methods">Gene lists were joined with IDTrack 0.2.0 (graph sus_scrofa 56-116, content digest ae215fc0a18122f14d05127a3af26c09bfbabab119ff2c427ed7a7bd807e80e4): the first list (8 features) was read at Ensembl 56 to 89 and the second (4 features) at Ensembl 56 to 116, as their identifiers date them, and each feature was carried to Ensembl 116 through the identifier history; of the features with one gene, 6 on the identifier itself or Ensembl&#x27;s gene id history and 0 on IDTrack&#x27;s inference (the identical place, or an identifier two genes carried); 2 features were ties of several genes, 2 had no gene at Ensembl 116, and 2 features that exact matching lost were joined through identifier history.</p>
+<h2>Provenance</h2>
+<pre># IDTrack 0.2.0
+# graph sus_scrofa 56-116 format 7 digest ae215fc0a18122f14d05127a3af26c09bfbabab119ff2c427ed7a7bd807e80e4
+# command idtrack-web 0.1.3 POST /api/v1/organisms/sus_scrofa/join, request baa0014578c0410e8f4a1b9e4b6274cd
+# options {&quot;dating_a&quot;: &quot;cannot tell when it was written: its gene ids fit every release from 56 (September 2009) to 89 (May 2017) alike (two assemblies); 7 of 8 identifiers found&quot;, &quot;dating_b&quot;: &quot;cannot tell when it was written: its gene ids fit every release from 56 (September 2009) to 116 (June 2026) alike (two assemblies); 4 of 4 identifiers found&quot;, &quot;from_release_a&quot;: &quot;infer&quot;, &quot;from_release_b&quot;: &quot;infer&quot;, &quot;inference&quot;: true, &quot;read_at_a&quot;: &quot;56-89&quot;, &quot;read_at_b&quot;: &quot;56-116&quot;, &quot;to_database&quot;: &quot;ensembl_gene&quot;, &quot;to_release&quot;: 116}
+# written 2026-12-05T21:24:37Z</pre>
+</body>
+</html>

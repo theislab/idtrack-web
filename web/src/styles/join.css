@@ -1,0 +1,117 @@
+/* The batch page's second view, two lists joined (components/JoinView.tsx): the choice of the view where the form
+   starts, the two list fields side by side from 720 px, and the report under them in the batch's types and the one
+   table style. */
+
+/* The choice "One list / Two lists": the first thing of the form, at the column's left edge. */
+.lists-choice {
+  justify-self: start;
+}
+
+.join-form__lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+@media (min-width: 720px) {
+  .join-form__lists {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.join-form__list {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.join-form__under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* The report. */
+.join-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.join-results__head {
+  margin: 0;
+}
+
+.join-results__readings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.join-results__readings li + li {
+  margin-top: var(--space-1);
+}
+
+.join-results__actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.join-results__part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-4);
+}
+
+.join-results__title {
+  margin: 0;
+}
+
+.join-results__note,
+.join-results__more {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.join-results__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+
+.join-results__filters .field {
+  min-width: 192px;
+}
+
+.join-table__sub {
+  display: block;
+  font-weight: var(--weight-regular);
+  color: var(--ink-3);
+}
+
+.join-table__counts,
+.join-table__symbol,
+.join-table__status {
+  color: var(--ink-2);
+}
+
+/* What an answer rests on: IDTrack's path in words, the longest cell, in the small size and the quiet ink. */
+.join-table__rests {
+  min-width: 288px;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.join-table__rests .mono {
+  white-space: normal;
+}

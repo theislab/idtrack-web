@@ -1,0 +1,192 @@
+[
+  {
+    "name": "vocabulary",
+    "method": "GET",
+    "path": "/vocabulary",
+    "query": {},
+    "body": null,
+    "status": 200,
+    "content_type": "application/json",
+    "file": "vocabulary.json"
+  },
+  {
+    "name": "join_json",
+    "method": "POST",
+    "path": "/organisms/sus_scrofa/join",
+    "query": {},
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000025618",
+        "ENSSSCG00000000066",
+        "ENSSSCG00000000158"
+      ],
+      "counts_a": [
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+        50.0,
+        60.0,
+        70.0,
+        80.0
+      ]
+    },
+    "status": 200,
+    "content_type": "application/json",
+    "file": "join_json.json"
+  },
+  {
+    "name": "join_tsv",
+    "method": "POST",
+    "path": "/organisms/sus_scrofa/join",
+    "query": {
+      "format": "tsv"
+    },
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000025618",
+        "ENSSSCG00000000066",
+        "ENSSSCG00000000158"
+      ],
+      "counts_a": [
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+        50.0,
+        60.0,
+        70.0,
+        80.0
+      ]
+    },
+    "status": 200,
+    "content_type": "text/tab-separated-values; charset=utf-8",
+    "file": "join_tsv.tsv"
+  },
+  {
+    "name": "join_html",
+    "method": "POST",
+    "path": "/organisms/sus_scrofa/join",
+    "query": {
+      "format": "html"
+    },
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000025618",
+        "ENSSSCG00000000066",
+        "ENSSSCG00000000158"
+      ],
+      "counts_a": [
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+        50.0,
+        60.0,
+        70.0,
+        80.0
+      ]
+    },
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "file": "join_html.html"
+  },
+  {
+    "name": "join_settings",
+    "method": "POST",
+    "path": "/organisms/sus_scrofa/join",
+    "query": {},
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000025618",
+        "ENSSSCG00000000066",
+        "ENSSSCG00000000158"
+      ],
+      "from_release_a": "56-60",
+      "from_release_b": null,
+      "to_release": 100,
+      "to_database": "HGNC Symbol",
+      "counts_b": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "status": 200,
+    "content_type": "application/json",
+    "file": "join_settings.json"
+  },
+  {
+    "name": "error_join_from_release",
+    "method": "POST",
+    "path": "/organisms/sus_scrofa/join",
+    "query": {},
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000025618",
+        "ENSSSCG00000000066",
+        "ENSSSCG00000000158"
+      ],
+      "from_release_b": 200
+    },
+    "status": 400,
+    "content_type": "application/json",
+    "file": "error_join_from_release.json"
+  }
+]

@@ -76,9 +76,16 @@ describe("the headers of the answers", () => {
     const rows = [...container.querySelectorAll(".api-header-list__row")];
     const names = rows.map((r) => r.querySelector("dt .mono")?.textContent);
     for (const h of shared) expect(names).toContain(h.name);
-    // A header one endpoint's answers carry alone (the batch's Content-Disposition) is listed too, with its endpoint.
+    // A header that some endpoints' answers carry alone (the files of the batch and of the join: Content-Disposition)
+    // is listed too, with how many of the endpoints carry it.
     const disposition = rows.find((r) => r.querySelector("dt .mono")?.textContent === "Content-Disposition");
-    expect(disposition?.textContent).toContain("POST /api/v1/organisms/{organism}/convert/batch");
+    const carrying = Object.values(RAW.paths).filter((methods) =>
+      Object.values(methods as Record<string, { responses?: Record<string, { headers?: object }> }>).some((operation) =>
+        Object.values(operation.responses ?? {}).some((r) => "Content-Disposition" in (r.headers ?? {})),
+      ),
+    ).length;
+    expect(carrying).toBe(2);
+    expect(disposition?.textContent).toContain(`the success of ${String(carrying)} of the`);
     const where = (name: string) =>
       rows.find((r) => r.querySelector("dt .mono")?.textContent === name)?.querySelector(".api-header-list__where")
         ?.textContent;

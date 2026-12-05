@@ -37,6 +37,7 @@ export type TermTable =
   | "sharedIdentifierRules"
   | "standardColumns"
   | "joinMethods"
+  | "methodOutcomes"
   | "listKinds"
   | "databaseKinds"
   | "allowances";
@@ -90,6 +91,7 @@ const TABLES: Record<TermTable, keyof VocabularyResponse> = {
   sharedIdentifierRules: "shared_identifier_rules",
   standardColumns: "standard_columns",
   joinMethods: "join_methods",
+  methodOutcomes: "method_outcomes",
   listKinds: "list_kinds",
   databaseKinds: "database_kinds",
   allowances: "allowances",
@@ -125,8 +127,10 @@ const terms = (list: readonly Entry[]) =>
   new Map<string, Term>(list.map((t) => [t.code, { meaning: t.meaning, title: t.title }]));
 
 export function readVocabulary(data: VocabularyResponse): Vocabulary {
+  // A table the answer does not hold (an answer recorded before the api served it) is read as empty: its codes are
+  // shown spaced, as every code is where the vocabulary is not read.
   const tables = Object.fromEntries(
-    Object.entries(TABLES).map(([table, key]) => [table, terms(data[key] as readonly Entry[])]),
+    Object.entries(TABLES).map(([table, key]) => [table, terms((data[key] as readonly Entry[] | undefined) ?? [])]),
   ) as Record<TermTable, Map<string, Term>>;
   return {
     state: "done",

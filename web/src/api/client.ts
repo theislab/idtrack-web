@@ -19,6 +19,8 @@ import type {
   GraphDescription,
   HealthResponse,
   HistoryResponse,
+  JoinRequest,
+  JoinResponse,
   LineagesResponse,
   LimitsResponse,
   ShowcaseQueriesResponse,
@@ -619,6 +621,23 @@ export const api = {
     request(`${organismPath(organism)}/convert/batch`, {
       method: "POST",
       query: provenance ? { format: "tsv", provenance: true } : { format: "tsv" },
+      body,
+      signal,
+      expect: "text",
+    }) as Promise<Answer<string>>,
+  /** Two lists joined (IDTrack's `API.join`): its report as JSON. */
+  join: (organism: string, body: JoinRequest, signal?: AbortSignal) =>
+    request(`${organismPath(organism)}/join`, {
+      method: "POST",
+      body,
+      signal,
+      endpoint: "POST /organisms/{organism}/join",
+    }) as Promise<Answer<JoinResponse>>,
+  /** A join as IDTrack writes it to a file: its table (`JoinReport.to_tsv`) or its page (`JoinReport.to_html`). */
+  joinFile: (organism: string, body: JoinRequest, format: "tsv" | "html", signal?: AbortSignal) =>
+    request(`${organismPath(organism)}/join`, {
+      method: "POST",
+      query: { format },
       body,
       signal,
       expect: "text",

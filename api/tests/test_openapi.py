@@ -163,7 +163,15 @@ def test_every_result_class_reached_from_an_answer_is_listed() -> None:
     seen: set[type] = set()
     pending: list[type] = [
         RESULT_CLASSES[name]
-        for name in ("ConversionResult", "GraphDescription", "NameMatch", "ListDate", "ReleaseDate", "GeneLife")
+        for name in (
+            "ConversionResult",
+            "GraphDescription",
+            "NameMatch",
+            "ListDate",
+            "ReleaseDate",
+            "GeneLife",
+            "Provenance",
+        )
     ]
     while pending:
         cls = pending.pop()

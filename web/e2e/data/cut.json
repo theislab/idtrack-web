@@ -156,5 +156,21 @@
         "db": "HGNC Symbol"
       }
     }
-  ]
+  ],
+  "join": {
+    "about": "Two lists for the join (the batch page's Two lists), chosen by a stated search over IDTrack's crosswalk of the graph's gene ids from 56 to 116 (all_ids): A, read at 56, the first id of each of the crosswalk's classes same, replaced, retired, tie and split, the first two ids whose answers at 116 are one gene, and an id the graph never held; B, at 116, the ids of A's same and replaced rows at 116 and the next two ids of class same. They give seven of the join's classes.",
+    "a": [
+      "ENSSSCG00000000058",
+      "ENSSSCG00000001462",
+      "ENSSSCG00000000468",
+      "ENSSSCG00000000654",
+      "ENSSSCG00000001194",
+      "ENSSSCG00000001227",
+      "ENSSSCG00000001228",
+      "ENSSSCG00000999999"
+    ],
+    "countsA": [10, 20, 30, 40, 50, 60, 70, 80],
+    "b": ["ENSSSCG00000000058", "ENSSSCG00000025618", "ENSSSCG00000000066", "ENSSSCG00000000158"],
+    "classes": ["kept", "restored", "unresolved", "tie", "merged_in_list", "not_found", "lost_by_id"]
+  }
 }
