@@ -55,6 +55,8 @@ RESULT_CLASSES: dict[str, type] = {
     "GraphDescription": _results.GraphDescription,
     "AssemblyDescription": _results.AssemblyDescription,
     "NameMatch": _results.NameMatch,
+    "GeneLife": _results.GeneLife,
+    "GeneVersion": _results.GeneVersion,
     "ListDate": _results.ListDate,
     "SourceInference": _results.SourceInference,
     "ReleaseRange": _releases.ReleaseRange,
@@ -69,13 +71,13 @@ ANNOTATION_NAMES: dict[str, type] = {"ReleaseRange": _releases.ReleaseRange}
 ENSEMBL_NAMESPACES: dict[str, bool] = {"ensembl_gene": True, "base_ensembl_gene": False}
 
 # IDTrack's input errors, the most specific first: the first class of an error's method resolution order found here
-# names its code. A version of a gene id the graph does not hold, which ``API.names_of`` refuses (``API.convert``
-# answers it as a result), is an argument the endpoint names and is refused as one (``invalid_argument``, IDTrack's
-# message listing the versions there are). IDTrack's refusals that the API's own checks make unreachable through its
-# endpoints (an argument of the wrong type, which the API's typed parameters refuse first; an inactive release or an
-# unknown assembly, which ``API.convert`` answers as results or falls back from, and which no endpoint takes as an
-# argument) have no code of their own: should one arrive, its root class answers it (``invalid_input``, with IDTrack's
-# message).
+# names its code. A version of a gene id the graph does not hold, which ``API.names_of`` and ``API.gene_page`` refuse
+# (``API.convert`` answers it as a result), is an argument the endpoint names and is refused as one
+# (``invalid_argument``, IDTrack's message listing the versions there are). IDTrack's refusals that the API's own checks
+# make unreachable through its endpoints (an argument of the wrong type, which the API's typed parameters refuse first;
+# an inactive release or an unknown assembly, which ``API.convert`` answers as results or falls back from, and which no
+# endpoint takes as an argument) have no code of their own: should one arrive, its root class answers it
+# (``invalid_input``, with IDTrack's message).
 _INPUT_CODES: dict[type[BaseException], str] = {
     _errors.UnknownOrganismError: "unknown_organism",
     _errors.UnknownReleaseError: "unknown_release",
@@ -810,6 +812,18 @@ class Graph:
             list[dict[str, Any]]: The names.
         """
         return [dict(m.to_dict()) for m in _translated(self.api.names_of, gene, release)]
+
+    def gene_page(self, gene: str) -> dict[str, Any]:
+        """Return ``API.gene_page(gene).to_dict()``: a gene id's whole life over the releases of the graph.
+
+        Args:
+            gene: An Ensembl gene id, with or without its version.
+
+        Returns:
+            dict[str, Any]: The life (``GeneLife``): its versions, places, names and the events of Ensembl's gene id
+            history within it, into it and from it.
+        """
+        return dict(_translated(self.api.gene_page, gene).to_dict())
 
 
 #: The value of ``from_release`` that asks IDTrack to date the list and read it at the range found (``"infer"``).

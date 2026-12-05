@@ -440,6 +440,7 @@ _SHOWN = (
     ("convert_each_database", "One identifier in every database"),
     ("genes_named", "The genes a name names"),
     ("names_of", "The names of a gene"),
+    ("gene_page", "A gene id's whole life"),
 )
 #: The most items of each list of a recorded answer the text shows (the document holds the answer as recorded).
 _SHOWN_ITEMS = 2

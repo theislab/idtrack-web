@@ -99,7 +99,7 @@ DRAIN_FACTOR = 4
 SEND_MIN_RATE = 65_536
 #: The requests that search, by path: they need a worker's search thread. Every other request of the API is a read.
 SEARCH_PATH = re.compile(
-    r"^/api/v1/organisms/[^/]+/(convert|convert/batch|convert/each-database|genes-named|names-of|dating)$"
+    r"^/api/v1/organisms/[^/]+/(convert|convert/batch|convert/each-database|genes-named|names-of|genes/[^/]+|dating)$"
 )
 _SEARCH_METHODS = frozenset({"GET", "HEAD", "POST"})
 #: The statuses of a searching request refused for what it holds, before any search (a malformed or unknown
@@ -203,6 +203,23 @@ def printable(text: str) -> str:
         str: The escaped text.
     """
     return text.encode("unicode_escape").decode("ascii").replace('"', '\\"')
+
+
+#: A gene id in a path (a gene's page, ``/organisms/<organism>/genes/<gene>``, and its endpoint under ``/api/v1``): what
+#: a visitor looked up, which the log keeps out as it keeps out the query that holds a converted identifier.
+_GENE_SEGMENT = re.compile(r"(/organisms/[^/?]+/genes/)[^/?]+")
+
+
+def logged_path(path: str) -> str:
+    """Return a request's path as the log writes it: a gene id's segment as ``{gene}``, every other character as sent.
+
+    Args:
+        path: The path as sent (percent-encoded), or as read.
+
+    Returns:
+        str: The path, the gene of a gene's page left out.
+    """
+    return _GENE_SEGMENT.sub(r"\1{gene}", path)
 
 
 def _matches(wanted: str, etag: str) -> bool:
@@ -883,7 +900,9 @@ class Guard:
             if connection is not None:
                 connection.abort()
         except Exception:
-            log.exception("Internal error in request %s (%s %s)", request_id, scope.get("method"), printable(path))
+            log.exception(
+                "Internal error in request %s (%s %s)", request_id, scope.get("method"), printable(logged_path(path))
+            )
             await self._fault(refuse, request_id, started=sent["start"], connection=connection)
             if not sent["start"]:
                 status["code"] = 500
@@ -901,10 +920,10 @@ class Guard:
             raw = scope.get("raw_path") or path.encode("utf-8", "surrogateescape")
             given = _header(scope, b"x-request-id")
             # The client's address is not written: the proxy in front keeps it in its own log, for a bounded time
-            # (deploy/Caddyfile), and the request id ties a line of one log to the other.
+            # (deploy/Caddyfile), and the request id ties a line of one log to the other. Nor is a gene a page shows.
             access_log.info(
                 "%s %s %d %.3fs %s%s", "HEAD" if head else scope.get("method"),
-                printable(raw.decode("latin-1")), status["code"], seconds, request_id,
+                printable(logged_path(raw.decode("latin-1"))), status["code"], seconds, request_id,
                 "" if given is None or given == request_id else f" (client's id refused: {printable(given[:80])})",
             )  # fmt: skip
 

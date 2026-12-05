@@ -503,6 +503,27 @@ def names_of(graph: LoadedGraph, gene: str, release: int | None) -> list[dict[st
         raise ApiError(problem.code, problem.message, argument="gene", allowed=problem.allowed) from None
 
 
+def gene_page(graph: LoadedGraph, gene: str) -> dict[str, Any]:
+    """Return IDTrack's ``API.gene_page(gene).to_dict()``.
+
+    Args:
+        graph: The graph.
+        gene: An Ensembl gene id, with or without its version (checked by :py:func:`require_text`).
+
+    Returns:
+        dict[str, Any]: The gene id's life.
+
+    Raises:
+        ApiError: For an input IDTrack refuses: no gene id of the graph (a name, a transcript id), a version the graph
+            does not hold, or one of the graph's internal names; each a refusal of the one id the endpoint takes,
+            which it names `gene`.
+    """
+    try:
+        return graph.graph.gene_page(gene)
+    except InputRefusedError as problem:
+        raise ApiError(problem.code, problem.message, argument="gene", allowed=problem.allowed) from None
+
+
 def date_list(graph: LoadedGraph, identifiers: list[str]) -> dict[str, Any]:
     """Return IDTrack's ``API.date_list(identifiers).to_dict()``.
 

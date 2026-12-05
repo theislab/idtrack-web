@@ -76,6 +76,9 @@ _VERSIONED = re.compile(r"^[A-Za-z0-9_]+\.[0-9]+$")
 _DIGITS = re.compile(r"[0-9]{1,9}")
 #: The page of one organism's graph (``web/src/lib/routes.ts``), its name as the path writes it.
 ORGANISM_PAGE = re.compile(r"^/organisms/([^/]+)/?$")
+#: The page of one gene id in one organism's graph (``web/src/lib/routes.ts``): the organism's name and the gene id as
+#: the path writes them (a gene id's version holds a dot, so its page is never taken for a file of the build).
+GENE_PAGE = re.compile(r"^/organisms/([^/]+)/genes/([^/]+)/?$")
 #: JSON's names of the types of Python's values, for messages about a body.
 _JSON_TYPES = {
     "dict": "an object", "list": "an array", "str": "a string", "int": "a number", "float": "a number",
@@ -1762,6 +1765,44 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         )
         return answered(body, graph)
 
+    @app.get(
+        f"{API_PREFIX}/organisms/{{organism}}/genes/{{gene}}",
+        response_model=None,
+        responses=responses("gene_page", {"model": schemas.GeneLifeModel, "description": "The gene id's life."}),
+        tags=["organisms"],
+        summary="A gene id's whole life: its versions, places, names and Ensembl's events into and from it",
+        operation_id="gene_page",
+        description=(
+            "One Ensembl gene id over every release of the graph (IDTrack's `API.gene_page`): the releases at which "
+            "some version of it is listed and the first release that no longer lists it; every version with its "
+            "releases, the releases at which it lies outside the reference sequence and its places; every name "
+            "external databases attach to it, per database and releases; and the events of Ensembl's gene id history "
+            "between its own versions (`within`), from another gene id into it (`before`) and from it to another gene "
+            "id (`after`), in the order of releases. It is what Ensembl's records say of this id: it chooses no gene. "
+            "A name or a transcript id is no gene id (`unknown_identifier`): `genes-named` gives the genes a name "
+            "names, and a conversion reads any identifier."
+        ),
+        dependencies=[Depends(only())],
+    )
+    async def gene_page(
+        request: Request,
+        graph: Annotated[LoadedGraph, Depends(graph_of)],
+        gene: Annotated[
+            str,
+            PathParam(
+                description=(
+                    "An Ensembl gene id, with its version (e.g. `ENSG00000255800.1`) or without it: the same life "
+                    "either way; a version the graph does not hold is refused."
+                ),
+                examples=["ENSG00000255800"],
+            ),
+        ],
+    ) -> Response:
+        service.require_text(gene, "gene", settings)
+        service.require_present(gene, "gene", "an Ensembl gene id, such as `ENSG00000255800`")
+        body = await on_search_thread(request, lambda _deadline: service.gene_page(graph, gene), written(advice_of()))
+        return answered(body, graph)
+
     def base_url(request: Request) -> str:
         """The site's address for absolute links: ``public_url``, else the request's, if its host is a plain name."""
         if settings.public_url:
@@ -1897,13 +1938,14 @@ def _serve_frontend(
     Text files go compressed to clients that accept gzip, the content-hashed files under ``assets/`` are cached as
     immutable and every other file is revalidated (:py:mod:`idtrack_web_api.frontend`). A path of the page's routes
     gets ``index.html`` with ``200``; any other path without a file extension, and any path that names no file where
-    the request asks for HTML (``/index.html`` too), gets it with ``404`` (the page says so), so that the status tells
-    crawlers and link checkers the truth; so does the page of an organism the server does not hold
-    (``/organisms/<name>``: ``404``). Every other path that names no file is a JSON ``404``. Every path under ``/api``
-    that is no endpoint
-    is a JSON ``404`` (``405`` with ``Allow`` where the path takes other methods). ``/robots.txt`` and
-    ``/sitemap.xml`` are made from the site's address, the build's pages and the graphs held; ``security.txt`` is the
-    build's, with its canonical address where the server is set to its public one.
+    the request asks for HTML (``/index.html`` too), gets it with ``404`` (the page says so), so that the status
+    tells crawlers and link checkers the truth; so does the page of an organism the server does not hold, and a
+    gene's page in it (``/organisms/<name>``, ``/organisms/<name>/genes/<gene id>``: ``404``); a gene's page is a
+    page whatever its Accept, though its id's version holds a dot. Every other path that names no file is a JSON
+    ``404``. Every path under ``/api`` that is no endpoint is a JSON ``404`` (``405`` with ``Allow`` where the path
+    takes other methods). ``/robots.txt`` and ``/sitemap.xml`` are made from the site's address, the build's pages
+    and the graphs held; ``security.txt`` is the build's, with its canonical address where the server is set to its
+    public one.
 
     Args:
         app: The application.
@@ -1956,6 +1998,23 @@ def _serve_frontend(
         canonical = f"Canonical: {public_url}/.well-known/security.txt"
         return site_text(request, f"{text}\n{canonical}\n", "text/plain; charset=utf-8")
 
+    def page_at(path: str) -> tuple[bool, str, tuple[str, str] | None]:
+        # Whether a path is a page this server serves, its canonical address and its graph's card: a graph's page and a
+        # gene's page in it by the graph's production name, whatever name the address used; neither where the server
+        # does not hold the graph (the page says so, the status too).
+        page = files.is_page(f"/{path}")
+        organism = ORGANISM_PAGE.match(f"/{path}")
+        gene = GENE_PAGE.match(f"/{path}")
+        named = organism or gene
+        name = None if named is None else resolve(named.group(1))
+        if named is not None and name is None:
+            return False, "/" + path.strip("/"), None
+        if gene is not None:
+            return page, f"/organisms/{name}/genes/{gene.group(2)}", None
+        if organism is not None and name is not None:
+            return page, f"/organisms/{name}", cards.get(name)
+        return page, "/" + path.strip("/"), None
+
     @app.get("/{path:path}", include_in_schema=False, name="frontend")
     async def frontend(request: Request, path: str) -> Response:
         if path == "api" or path.startswith("api/"):
@@ -1967,19 +2026,10 @@ def _serve_frontend(
         target = files.file(path)
         if target is not None:
             return files.answer(target, request.headers)
-        asks_page = "." not in Path(path).name or prefers_html(request.headers.get("accept"))
+        gene = GENE_PAGE.match(f"/{path}")
+        asks_page = "." not in Path(path).name or gene is not None or prefers_html(request.headers.get("accept"))
         if asks_page and files.index.is_file():
-            page = files.is_page(f"/{path}")
-            canonical = "/" + path.strip("/")
-            card = None
-            organism = ORGANISM_PAGE.match(f"/{path}")
-            if organism is not None:
-                name = resolve(organism.group(1))
-                if name is None:
-                    page = False  # the page of a graph this server does not hold: the page says so, the status too
-                else:
-                    canonical = f"/organisms/{name}"  # its production name, whatever name the address used
-                    card = cards.get(name)
+            page, canonical, card = page_at(path)
             frame = frame_of(f"/{path}", asked=frozenset(request.query_params)) if page else "none"
             # An answer's conversion goes with the document (its address as the page will ask it).
             asked = resolve(request.query_params.get("organism") or "") if frame == "answer" else None

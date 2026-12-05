@@ -341,6 +341,16 @@ def test_one_request_one_log_line(client: TestClient, caplog: pytest.LogCaptureF
     assert line.startswith("GET /api/v1/x") and "testclient" not in line
 
 
+def test_a_genes_page_is_logged_without_its_gene(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    """The gene a page or its endpoint shows is what a visitor looked up: the log line holds `{gene}` in its place."""
+    with caplog.at_level(logging.INFO, logger="idtrack_web_api.access"):
+        client.get(f"{P}/organisms/pig/genes/ENSSSCG00000029247.2")
+        client.get("/organisms/pig/genes/ENSSSCG00000029247")
+    lines = [r.getMessage() for r in caplog.records if r.name == "idtrack_web_api.access"]
+    assert [line.split()[1] for line in lines] == [f"{P}/organisms/pig/genes/{{gene}}", "/organisms/pig/genes/{gene}"]
+    assert not any("ENSSSCG" in line for line in lines)
+
+
 def test_a_slow_body_is_408(cut_settings: Any) -> None:
     from dataclasses import replace
 

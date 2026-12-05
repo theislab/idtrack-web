@@ -48,13 +48,16 @@ CODES: dict[str, tuple[int, str]] = {
     "unknown_database": (400, "A database the graph does not hold at that release (`allowed` lists those it holds)."),
     "unknown_identifier": (
         400,
-        "An identifier the call needs to exist in the graph does not (the gene of names-of).",
+        "An identifier the call needs to exist in the graph does not (the gene of names-of and of a gene's page).",
     ),
     "missing_value": (
         400,
         "An identifier is empty or a spelling of a missing value (IDTrack's refusal), or a name to look up is empty.",
     ),
-    "invalid_argument": (400, "An argument whose value is not accepted (an empty or over-long database name)."),
+    "invalid_argument": (
+        400,
+        "An argument whose value is not accepted (an empty or over-long database name, a version a gene id never had).",
+    ),
     "invalid_input": (400, "Another input IDTrack refuses (IDTrack's message says which)."),
     "unknown_organism": (404, "An organism this server does not hold (`allowed` lists those it holds)."),
     "not_found": (404, "No such endpoint or file."),
