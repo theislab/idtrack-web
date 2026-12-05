@@ -5,8 +5,8 @@
 // The verdict keeps its shape whatever the answer's size: the query, the arrow of releases, the answer and the status
 // stand together on the first screen. An answer of many targets reads as the genes they are ids of (each gene at
 // display size with its symbol, its first targets in small type, "and N more" on request), never as a wall of ids.
-// Under the status, the cautions a reader must weigh (`Evidence`; the notes are on the Evidence tab), then what the
-// string meant at other releases with a way to read it there.
+// Under the status, the warnings of IDTrack's notes a reader must weigh, each by its title and IDTrack's sentence (every
+// note, warnings and facts, with what it rests on, is on the Evidence tab), then their way on where they have one.
 import {
   memo,
   useEffect,
@@ -23,14 +23,7 @@ import type { Candidate, ConversionResult, GraphDescription } from "../api/types
 import type { Anatomy } from "../lib/anatomy";
 import { convertHref, plainConversion } from "../lib/convertParameters";
 import { databaseLabel } from "../lib/databases";
-import {
-  cautionCount,
-  evidenceHrefs,
-  limitationAt,
-  LIMITATION_OF,
-  type EvidenceAsk,
-  type EvidenceMark,
-} from "../lib/evidence";
+import { limitationAt, LIMITATION_OF, readAtHrefOf, warningCount, type EvidenceMark } from "../lib/evidence";
 import { docsPage } from "../lib/links";
 import { bestWords, noTargetOf, NOT_HELD_WORDS, notHeldScheme, type NoTarget } from "../lib/noTarget";
 import { looksLikeSpreadsheetDate } from "../lib/batchList";
@@ -40,21 +33,21 @@ import type { PathModel } from "../lib/pathModel";
 import { assemblyText, stableId, type AssemblyNames } from "../lib/pathReading";
 import { href } from "../lib/router";
 import { parseServerTiming } from "../lib/serverTiming";
-import { spaced, statusTitle } from "../lib/vocabulary";
+import { capitalized, matchParts, meaningOf, titleOf, type Vocabulary } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { readerText, statusTone } from "../lib/resultWords";
 import { askOtherGraphs, type OtherGraphsAnswer } from "../lib/otherGraphs";
-import { WayOn } from "./Evidence";
+import { EvidenceGlyph, MarkTitle, WayOn } from "./Evidence";
 import { ReleaseDate } from "./ReleaseDate";
-import { lowerFirst, verdictOrder } from "../lib/evidenceWords";
+import { verdictOrder } from "../lib/evidenceWords";
 import {
   answerDatabaseLabel,
-  cautionsWords,
   eventCount,
-  noConversionHeadline,
+  eventsPhrase,
   pathEvents,
   statusGlyph,
   threadSentence,
+  warningsWords,
 } from "../lib/answerWords";
 import { litProps, useLit } from "../lib/lit";
 import { lineageOf } from "../lib/path/lineage";
@@ -62,9 +55,10 @@ import { PathSketch } from "./figure/PathSketch";
 import { useWidth } from "./figure/useWidth";
 import { PlainId, SymbolOf, type IdContext } from "./Identifier";
 import { idWays } from "./idWays";
-import { Reasons, Term } from "./ResultParts";
+import { Term } from "./ResultParts";
 import { usePhone } from "../lib/usePhone";
-import { answerFileName, kindsText, MATCH_WORDS, pinnedLink, shortDigest } from "../lib/answerLinks";
+import { answerFileName, kindsText, pinnedLink, shortDigest } from "../lib/answerLinks";
+import { rangeText, readRelease } from "../lib/values";
 import { answerProvenance, citationOf, methodsSentence } from "../lib/answerProvenance";
 import { saveText } from "../lib/save";
 import { useRequest } from "../lib/useRequest";
@@ -79,27 +73,6 @@ import { Fold } from "./v2/fold";
 export const TARGETS_SHOWN = 6;
 /** The genes of a best answer shown at display size, before "and N more genes". */
 const GENES_SHOWN = 3;
-
-/** The reasons a result gives that its evidence marks do not already say, each in words first. */
-const SAID_BY_EVIDENCE = new Set(["read_at_another_release"]);
-
-function ReasonNotes({ result }: { result: ConversionResult }) {
-  const vocabulary = useVocabulary();
-  const codes = result.reasons.filter((code) => !SAID_BY_EVIDENCE.has(code));
-  if (!codes.length) return null;
-  return (
-    <ul className="answer__notes">
-      {codes.map((code) => {
-        const meaning = vocabulary.reasons.get(code);
-        return (
-          <li key={code}>
-            {meaning ? <Prose text={meaning} /> : spaced(code)} <code className="answer__note-code mono">{code}</code>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 /** The record's facts that neither the verdict nor the four stages state: the organism, the symbols' source, the
  *  graph and the server's time on the answer, in one row. */
@@ -569,19 +542,19 @@ function AnswerTargets({
   );
 }
 
-/** "; its path holds 3 of Ensembl's splits and merges" (several), "; its path holds Ensembl's split at 60 → 61" (one),
- *  or nothing (`own`: as a sentence of its own). */
+/** "; its path holds 3 of Ensembl's events: split and merge" (several), "; its path holds Ensembl's split at 60 → 61"
+ *  (one), or nothing (`own`: as a sentence of its own). The events by their titles in the vocabulary. */
 function EventsClause({ model, own = false }: { model: PathModel; own?: boolean }) {
-  const events = pathEvents(model);
+  const vocabulary = useVocabulary();
+  const events = pathEvents(model, vocabulary);
   if (!events.length) return null;
-  // Several events are said by their kinds and the releases they span (each one is in the path in words); one is
-  // said with the releases it joins.
-  const counted = eventCount(model);
+  // Several events are said by their kinds (each one is in the path in words, and the releases they span stand in the
+  // drawing under the verdict); one is said with the releases it joins.
+  const counted = eventCount(model, vocabulary);
   if (counted && counted.count > 1) {
-    // The releases they span stand in the drawing under the verdict (and each in the path in words).
     return (
       <>
-        {own ? " Its" : "; its"} path holds <Mono>{counted.count}</Mono> of {counted.kinds}
+        {own ? " Its" : "; its"} path holds {eventsPhrase(counted)}
         {own ? "." : null}
       </>
     );
@@ -606,8 +579,8 @@ function EventsClause({ model, own = false }: { model: PathModel; own?: boolean 
   );
 }
 
-/** The status in a sentence that fits the answer: one gene's every id, the best of several candidates or the one
- *  answer, each with Ensembl's events on its path; or idtrack's meaning of the status. */
+/** The status in a sentence that fits the answer: one gene's every id, a tie of genes, the best of several candidates
+ *  or the one answer, each with Ensembl's events on its path; or IDTrack's meaning of the status. */
 function StatusSentence({ result, model, database }: { result: ConversionResult; model: PathModel; database: string }) {
   const vocabulary = useVocabulary();
   const bests = result.candidates.filter((c) => c.best);
@@ -628,13 +601,13 @@ function StatusSentence({ result, model, database }: { result: ConversionResult;
       </span>
     );
   }
-  // A tie of genes in one sentence about this answer: the criteria and the vocabulary's meaning of a tie stand on
-  // the Decision tab.
+  // A tie of genes in one sentence about this answer: what decided it and the rows of each kind of statement stand
+  // on the Decision tab.
   if (result.tie && genes.length > 1 && !result.no_target) {
     return (
       <span className="answer__status-text">
-        These <Mono>{groupedInteger(genes.length)}</Mono> genes are equal on every criterion IDTrack applies;{" "}
-        {genes.length === 2 ? "both" : "all"} are the best answer.
+        The evidence cannot rank these <Mono>{groupedInteger(genes.length)}</Mono> genes: IDTrack returns{" "}
+        {genes.length === 2 ? "both" : "all"} together and chooses none.
       </span>
     );
   }
@@ -652,7 +625,7 @@ function StatusSentence({ result, model, database }: { result: ConversionResult;
       </span>
     );
   }
-  const meaning = vocabulary.statuses.get(result.status);
+  const meaning = meaningOf(vocabulary, "statuses", result.status);
   return meaning ? (
     <span className="answer__status-text">
       <Prose text={readerText(meaning)} />
@@ -661,38 +634,38 @@ function StatusSentence({ result, model, database }: { result: ConversionResult;
   ) : null;
 }
 
-/** The cautions of the answer, each on one line of the verdict as its one sentence that says what is doubtful and why
- *  (the api's `line`; a caution changes how the answer may be used: it never folds), then its way on where it has one.
- *  What it rests on (the answer's own text, this site's reading of the class, the limitation of IDTrack's documentation
- *  it falls under) is written out on the Evidence tab. Where another gene than the best answer may be the gene meant,
- *  its line says so first, with the conversion that answers the doubt. */
-function CautionLines({
+/** The warnings of the answer, one line of the verdict per code of IDTrack's notes (a warning changes how far the
+ *  answer can be trusted: it never folds): its title, and IDTrack's sentence where the code has one note (where it has
+ *  several, one per gene of a tie, they are counted, each written out on the Evidence tab), then its way on where it has
+ *  one. What it rests on (the limitation of IDTrack's documentation it falls under, the code's meaning) is on the
+ *  Evidence tab. */
+function WarningLines({
   marks,
-  askHref,
   readAtHref,
 }: {
   marks: readonly EvidenceMark[];
-  askHref: (ask: EvidenceAsk) => string;
   readAtHref: (release: number) => string;
 }) {
   if (!marks.length) return null;
   return (
-    <ul className="answer__cautions" aria-label="Cautions to weigh">
+    <ul className="answer__cautions" aria-label="Warnings to weigh">
       {verdictOrder(marks).map((mark) => (
-        <li
-          key={`${mark.kind}|${mark.label}`}
-          className={`answer__caution${mark.alert ? " answer__caution--alert" : ""}`}
-        >
-          <CautionGlyph />
+        <li key={mark.kind} className="answer__caution">
+          <EvidenceGlyph tone="warning" />
           <span className="answer__caution-words">
-            {mark.alert ? (
+            <strong className="answer__caution-title">
+              <MarkTitle mark={mark} />
+            </strong>
+            {mark.texts.length === 1 ? (
               <>
-                <strong>Another gene may be the one meant:</strong> <Prose text={lowerFirst(mark.line)} />
+                : <Prose text={mark.texts[0] ?? ""} />
               </>
             ) : (
-              <Prose text={mark.line} />
+              <span className="muted">
+                : {mark.texts.length} notes, one per gene ({mark.genes.length}), each on the Evidence tab.
+              </span>
             )}
-            <WayOn mark={mark} askHref={askHref} readAtHref={readAtHref} />
+            <WayOn mark={mark} readAtHref={readAtHref} />
           </span>
         </li>
       ))}
@@ -719,7 +692,7 @@ function TieGuidance({ result }: { result: ConversionResult }) {
             <span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
             <span aria-hidden="true"> ↗</span>
           </a>{" "}
-          <a href={docsPage("harmonization.html")} target="_blank" rel="noreferrer">
+          <a href={docsPage("harmonization.html#harmonization-ties")} target="_blank" rel="noreferrer">
             Harmonizing<span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
             <span aria-hidden="true"> ↗</span>
           </a>
@@ -729,7 +702,7 @@ function TieGuidance({ result }: { result: ConversionResult }) {
   );
 }
 
-/** idtrack's citation with the version that answered, and a sentence for a methods section that states this run. */
+/** IDTrack's citation with the version that answered, and a sentence for a methods section that states this run. */
 export function CiteBlock({
   id,
   result,
@@ -758,15 +731,16 @@ export function CiteBlock({
     };
   }, []);
   const bibtex = citation ? citationOf(citation.bibtex, known) : "";
-  const bridges = bridgesAllowed(apiUrl);
+  const vocabulary = useVocabulary();
   const sentence = known
     ? methodsSentence({
         result,
         description,
         version: known,
         database,
-        bridges,
+        inference: inferenceAllowed(apiUrl),
         date: new Date().toISOString().slice(0, 10),
+        vocabulary,
         dates,
       })
     : null;
@@ -853,23 +827,21 @@ const THREAD_H_PHONE = 40;
  *  its marks, so one press never opens two legends), or, for an answer without a walk, the two releases in words. */
 function VerdictThread({ result, path }: { result: ConversionResult; path: PathModel }) {
   const phone = usePhone();
+  const vocabulary = useVocabulary();
   const { ref, width } = useWidth<HTMLDivElement>(THREAD_W);
   const model = lineageOf(result);
   const travels = model !== null && model.first !== model.last;
-  const fromNote =
-    result.from_release === null
-      ? null
-      : result.from_release_fallback
-        ? `${result.from_release_given ?? ""} given`
-        : result.from_release_inferred
-          ? "inferred"
-          : null;
+  // Where the identifier was read (`read_at`, a release or a range), with what was given where the graph does not hold
+  // it there (`read_at_fallback`).
+  const read = result.read_at ? rangeText(result.read_at) : "—";
+  const fromNote = result.read_at_fallback && result.read_at_given ? `${rangeText(result.read_at_given)} given` : null;
   // A mark, not a control: its knots named for a screen reader; the plate's Key below names its glyphs.
-  const sentence = travels ? threadSentence(path) : null;
-  const back = result.from_release !== null && result.to_release < result.from_release;
+  const sentence = travels ? threadSentence(path, vocabulary) : null;
+  const start = readRelease(result);
+  const back = start !== null && result.to_release < start;
   const readAt = (
     <>
-      {result.from_release ?? "—"}
+      {read}
       {fromNote ? <span className="answer__arrow-note">, {fromNote}</span> : null}
     </>
   );
@@ -889,7 +861,7 @@ function VerdictThread({ result, path }: { result: ConversionResult; path: PathM
         // at its left): the release read with its note, and the release answered.
         <span className="answer__arrow-text answer__arrow-text--ends mono">
           <span className="visually-hidden">
-            Read at release {result.from_release ?? "—"}
+            Read at release {read}
             {fromNote ? `, ${fromNote}` : ""}, answered at release {result.to_release}
           </span>
           <span className="answer__arrow-end" aria-hidden="true">
@@ -902,7 +874,7 @@ function VerdictThread({ result, path }: { result: ConversionResult; path: PathM
       ) : (
         <span className="answer__arrow-text mono">
           <span className="visually-hidden">Read at release </span>
-          {result.from_release ?? "—"}
+          {read}
           {fromNote ? <span className="answer__arrow-note">, {fromNote}</span> : null}
           <span aria-hidden="true"> → </span>
           <span className="visually-hidden">, answered at release </span>
@@ -913,41 +885,27 @@ function VerdictThread({ result, path }: { result: ConversionResult; path: PathM
   );
 }
 
-/** The verdict's count of cautions after its status, after a quiet dot ("· ▲ 1 caution"), or "no caution" in plain
- *  text. */
-function CautionCount({ cautions }: { cautions: number }) {
+/** The verdict's count of warnings after its status, after a quiet dot ("· ▲ 1 warning"), or "no warning" in plain
+ *  text (the tone's title in the vocabulary). */
+function WarningCount({ warnings }: { warnings: number }) {
+  const vocabulary = useVocabulary();
   return (
     <span className="answer__caution-count">
       <span className="answer__dot" aria-hidden="true">
         ·
       </span>{" "}
-      {cautions ? (
+      {warnings ? (
         <>
-          <CautionGlyph /> {cautionsWords(cautions)}
+          <EvidenceGlyph tone="warning" /> {warningsWords(warnings, vocabulary)}
         </>
       ) : (
-        "no caution"
+        `no ${titleOf(vocabulary, "noteTones", "warning")}`
       )}
     </span>
   );
 }
 
-/** The caution's glyph, as the evidence marks draw it (a small triangle: a shape, never colour alone). */
-function CautionGlyph() {
-  return (
-    <svg
-      className="evidence__glyph evidence__glyph--caution"
-      viewBox="0 0 10 10"
-      width="10"
-      height="10"
-      aria-hidden="true"
-    >
-      <path d="M5 0.8 L9.4 9 L0.6 9 Z" />
-    </svg>
-  );
-}
-
-/** The way on from a link of idtrack's documentation on limitations. */
+/** The way on from a link of IDTrack's documentation on limitations. */
 function LimitationLink({ anchors }: { anchors: readonly string[] }) {
   const limitation = limitationAt(anchors);
   if (!limitation) return null;
@@ -1172,7 +1130,9 @@ function NoAnswerWaysOn({
   requestedDatabase: string | null;
 }) {
   const base = result.status === "unknown_version" ? stableId(result.query_id) : null;
-  const given = result.from_release_given ?? result.from_release;
+  // The release given, else the one read: the version of that release is the one asked for.
+  const range = result.read_at_given ?? result.read_at;
+  const given = range ? (range.first === range.last ? range.first : rangeText(range)) : null;
   return (
     <>
       {base && base !== result.query_id ? (
@@ -1180,7 +1140,7 @@ function NoAnswerWaysOn({
           <Link
             to={convertHref(organism, {
               ...plainConversion(base),
-              fromRelease: given,
+              fromRelease: typeof given === "string" ? given.replace("–", "-") : given,
               toRelease: result.to_release,
               finalDatabase: requestedDatabase,
             })}
@@ -1220,7 +1180,7 @@ function NoAnswerWaysOn({
         </div>
       ) : null}
       {result.status === "not_found" ? <NotFoundHints result={result} organism={organism} /> : null}
-      {result.status === "no_conversion" ? <RetiredLife result={result} description={description} /> : null}
+      {result.status === "unresolved" ? <RetiredLife result={result} description={description} /> : null}
       {result.status === "not_found" && !looksLikeSpreadsheetDate(result.query_id) ? (
         <p className="answer__next">
           <Link to={href("/names", { organism, name: result.query_id, fold_case: true })}>
@@ -1242,20 +1202,18 @@ function NoAnswerWaysOn({
   );
 }
 
-/** Whether the conversion allowed bridges, read from the API's address it was asked with (`allow_bridges`). */
-function bridgesAllowed(apiUrl: string | null): boolean {
-  return new URL(apiUrl ?? "/", "http://page.invalid").searchParams.get("allow_bridges") !== "false";
+/** Whether the conversion allowed IDTrack's inferences, read from the API's address it was asked with (`inference`). */
+function inferenceAllowed(apiUrl: string | null): boolean {
+  return new URL(apiUrl ?? "/", "http://page.invalid").searchParams.get("inference") !== "false";
 }
 
-/** Without an id of the database asked for the best answer, its one line where the graph holds one at other releases
- *  (the API's note `target_at_other_releases`, its `line`), with its way on. */
+/** Without an id of the database asked for the best answer, IDTrack's sentences where the graph holds one at other
+ *  releases (the note `target_at_other_releases`), with its way on. */
 function OtherReleasesLine({
   marks,
-  askHref,
   readAtHref,
 }: {
   marks: readonly EvidenceMark[];
-  askHref: (ask: EvidenceAsk) => string;
   readAtHref: (release: number) => string;
 }) {
   const mark = marks.find((m) => m.kind === "target_at_other_releases");
@@ -1263,11 +1221,31 @@ function OtherReleasesLine({
   return (
     <p className="answer__sentence">
       <span className="answer__status-text">
-        <Prose text={mark.line} />
-        <WayOn mark={mark} askHref={askHref} readAtHref={readAtHref} />
+        {mark.texts.map((text, i) => (
+          <span key={i}>
+            {i ? " " : ""}
+            <Prose text={text} />
+          </span>
+        ))}
+        <WayOn mark={mark} readAtHref={readAtHref} />
       </span>
     </p>
   );
+}
+
+/** The first note of a result that says why it has the status it has (`explains_status` of the vocabulary's notes). */
+function explainingNote(result: ConversionResult, vocabulary: Vocabulary) {
+  return result.notes.find((n) => vocabulary.noteFacts.get(n.code)?.explainsStatus) ?? null;
+}
+
+/** IDTrack's sentence of why a result has no answer: the text of its first note that says why (`explains_status` of
+ *  the vocabulary's notes), else the status's meaning, else its title. */
+function NoAnswerWords({ result }: { result: ConversionResult }) {
+  const vocabulary = useVocabulary();
+  const note = explainingNote(result, vocabulary);
+  if (note) return <Prose text={note.text} />;
+  const meaning = meaningOf(vocabulary, "statuses", result.status);
+  return meaning ? <Prose text={readerText(meaning)} /> : <>{titleOf(vocabulary, "statuses", result.status)}.</>;
 }
 
 /** Whether the query, unbroken, is wider than its room beside the thread (the grid's first four columns less the
@@ -1349,20 +1327,18 @@ export const AnswerPanel = memo(function AnswerPanel({
   const vocabulary = useVocabulary();
   const organism = description.organism;
   const bests = result.candidates.filter((c) => c.best);
-  const reason = result.reason;
-  const reasonMeaning = reason ? vocabulary.reasons.get(reason) : null;
   const asked = requestedDatabase ?? "ensembl_gene";
-  const cautions = cautionCount(marks);
+  const warnings = warningCount(marks);
   // A tie of the ids of one gene is no doubt about the gene (idtrack calls it a tie: one gene, several targets): it
   // is not drawn in the colour of a tie between genes.
   const oneGene = result.tie && new Set(bests.map((c) => c.gene)).size === 1;
   const tone = oneGene ? "ok" : statusTone(result.status);
-  const shownTone = tone === "ok" && cautions ? "caution" : tone;
+  const shownTone = tone === "ok" && warnings ? "caution" : tone;
   // On a phone Edit and the menu are one press ("⋯") at the head's right end.
   const phone = usePhone();
   const absent = noTargetOf(result);
-  const codes = result.reasons.length ? result.reasons : reason ? [reason] : [];
-  const { askHref, readAtHref } = evidenceHrefs(organism, result, requestedDatabase);
+  const readAtHref = readAtHrefOf(organism, result, requestedDatabase);
+  const statusTitle = capitalized(titleOf(vocabulary, "statuses", result.status));
   const flowRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLSpanElement>(null);
   const longQuery = useLongQuery(flowRef, probeRef);
@@ -1395,18 +1371,17 @@ export const AnswerPanel = memo(function AnswerPanel({
       {word} · {answerDatabaseLabel(asked, databaseLabel)}
     </p>
   );
-  // The status as a glyph and its word, then the cautions counted: "● Converted · 1 caution". A converted answer is
+  // The status as a glyph and its word, then the warnings counted: "● Converted · 1 warning". A converted answer is
   // ink; the warning ink is for a tie of genes or a missing target, the danger ink for an error.
   const status = (
     <div className={`answer__codes answer__codes--${shownTone} ${oneGene ? "answer__codes--one-gene" : ""}`}>
       <span className={`answer__status answer__status--${statusGlyph(result.status, oneGene)}`}>
         <StatusMark kind={statusGlyph(result.status, oneGene)} />
-        {statusTitle(result.status)}
+        {statusTitle}
       </span>
-      {tone === "ok" || (cautions > 0 && bests.length > 0 && !result.no_target) ? (
-        <CautionCount cautions={cautions} />
+      {tone === "ok" || (warnings > 0 && bests.length > 0 && !result.no_target) ? (
+        <WarningCount warnings={warnings} />
       ) : null}
-      {codes.length && !bests.length ? <Reasons codes={codes} /> : null}
     </div>
   );
   // Without an answer, the headline says the reason in IDTrack's words: the status's meaning would say it again.
@@ -1415,11 +1390,9 @@ export const AnswerPanel = memo(function AnswerPanel({
       <StatusSentence result={result} model={model} database={databaseLabel(asked)} />
     </p>
   ) : null;
-  // Only the cautions stand with the verdict, each on its line (a caution changes how the answer may be used); the
-  // notes are on the answer's Evidence tab.
-  const cautionLines = (
-    <CautionLines marks={marks.filter((m) => m.tone === "caution")} askHref={askHref} readAtHref={readAtHref} />
-  );
+  // Only the warnings stand with the verdict, each on its line (a warning changes how far the answer can be trusted);
+  // the facts are on the answer's Evidence tab.
+  const warningLines = <WarningLines marks={marks.filter((m) => m.tone === "warning")} readAtHref={readAtHref} />;
   const actions = (
     <Actions
       result={result}
@@ -1477,8 +1450,8 @@ export const AnswerPanel = memo(function AnswerPanel({
           </>,
         )}
         {status}
-        <OtherReleasesLine marks={marks} askHref={askHref} readAtHref={readAtHref} />
-        {cautionLines}
+        <OtherReleasesLine marks={marks} readAtHref={readAtHref} />
+        {warningLines}
         <OtherGenesReached
           absent={absent}
           organism={organism}
@@ -1495,24 +1468,17 @@ export const AnswerPanel = memo(function AnswerPanel({
           <>
             {label("Asked for")}
             <p className="answer__headline answer__headline--none">
-              {result.status === "no_conversion" ? (
-                noConversionHeadline(result.to_release, bridgesAllowed(apiUrl))
-              ) : (
-                <>
-                  No answer:{" "}
-                  {reasonMeaning ? (
-                    <Prose text={readerText(reasonMeaning).replace(/^The identifier/, "the identifier")} />
-                  ) : (
-                    `${statusTitle(result.status).toLowerCase()}.`
-                  )}
-                </>
-              )}
+              No answer: <NoAnswerWords result={result} />
             </p>
           </>,
         )}
         {status}
         {sentence}
-        {cautionLines}
+        {/* The note the headline says is not said again. */}
+        <WarningLines
+          marks={marks.filter((m) => m.tone === "warning" && m.kind !== explainingNote(result, vocabulary)?.code)}
+          readAtHref={readAtHref}
+        />
         <NoAnswerWaysOn
           result={result}
           organism={organism}
@@ -1533,8 +1499,7 @@ export const AnswerPanel = memo(function AnswerPanel({
         {status}
         {sentence}
         <TieGuidance result={result} />
-        {cautionLines}
-        <ReasonNotes result={result} />
+        {warningLines}
       </>
     );
   }
@@ -1542,10 +1507,10 @@ export const AnswerPanel = memo(function AnswerPanel({
   return (
     <section className={`answer-panel answer-panel--${shownTone}`} id={id} aria-labelledby={`${id}-title`}>
       {/* The verdict's heading is for the document's outline and a screen reader: the answer itself is its title. Its
-          name carries the status and the cautions counted, as the status line says them. */}
+          name carries the status and the warnings counted, as the status line says them. */}
       <h2 id={`${id}-title`} className="visually-hidden">
-        The answer: {statusTitle(result.status)}
-        {cautions ? `, ${cautionsWords(cautions)}` : ""}
+        The answer: {statusTitle}
+        {warnings ? `, ${warningsWords(warnings, vocabulary)}` : ""}
       </h2>
       <div className="answer">
         {tour}
@@ -1582,8 +1547,8 @@ function Stage({ name, to, children }: { name: string; to: string | null; childr
   );
 }
 
-/** The Walked card: the best path's steps and its events, its kinds of step, handoffs and the bridges considered, each
- *  a line (nothing in it opens), whether it walked backward and its assemblies. */
+/** The Walked card: the best path's steps and its events, its kinds of step, handoffs and the links through a shared
+ *  identifier considered, each a line (nothing in it opens), whether it walked backward and its assemblies. */
 function WalkedStage({
   walked,
   names,
@@ -1595,8 +1560,10 @@ function WalkedStage({
   result: ConversionResult;
   model: PathModel;
 }) {
-  const events = eventCount(model);
+  const vocabulary = useVocabulary();
+  const events = eventCount(model, vocabulary);
   const history = walked.byReason.filter((r) => ["history", "event"].includes(r.hue)).length > 0;
+  const shared = titleOf(vocabulary, "stepKinds", "shared_identifier");
   const span = walked.releases ? [...walked.releases].sort((a, b) => a - b) : null;
   const noAnswer = !result.candidates.some((c) => c.best);
   return (
@@ -1607,13 +1574,14 @@ function WalkedStage({
             <Mono>{walked.steps}</Mono> step{walked.steps === 1 ? "" : "s"}
             {events ? (
               <span className="anatomy__aside">
-                , <Mono>{events.count}</Mono> of them {events.kinds}
+                , <Mono>{events.count}</Mono> of them Ensembl&apos;s {events.count === 1 ? "event" : "events"}:{" "}
+                {events.kinds}
               </span>
             ) : null}
           </span>
           <span className="anatomy__line">
             {history
-              ? kindsText(walked.byReason)
+              ? kindsText(walked.byReason, vocabulary)
               : `no history step: read through databases at release ${span?.[0] ?? result.to_release}`}
           </span>
           {walked.handoffs ? (
@@ -1622,12 +1590,12 @@ function WalkedStage({
             </span>
           ) : null}
           <span className="anatomy__line">
-            {walked.bridgesTaken + walked.bridgesRefused
-              ? noAnswer && walked.bridgesTaken
-                ? `bridges considered: ${walked.bridgesTaken} allowed, none leading to a gene at release ${result.to_release}; ${walked.bridgesRefused} refused`
-                : `bridges considered: ${walked.bridgesTaken} allowed, ${walked.bridgesRefused} refused`
-              : "no bridge considered"}
-            {walked.refused ? ` · ${walked.refused} history step${walked.refused === 1 ? "" : "s"} refused` : ""}
+            {walked.sharedTaken + walked.sharedRefused
+              ? noAnswer && walked.sharedTaken
+                ? `links through a ${shared} considered: ${walked.sharedTaken} taken, none leading to a gene at release ${result.to_release}; ${walked.sharedRefused} refused`
+                : `links through a ${shared} considered: ${walked.sharedTaken} taken, ${walked.sharedRefused} refused`
+              : `no link through a ${shared} considered`}
+            {walked.refused ? ` · ${walked.refused} step${walked.refused === 1 ? "" : "s"} refused` : ""}
           </span>
           {walked.backward ? (
             <span className="anatomy__line">
@@ -1662,7 +1630,8 @@ function AnatomyStrip({
   result: ConversionResult;
   model: PathModel;
 }) {
-  const { read, walked, ranked, answered } = anatomy;
+  const vocabulary = useVocabulary();
+  const { read, walked, decided, answered } = anatomy;
   const shownDatabases = read.databases.slice(0, 2).map(databaseLabel);
   const more = read.databases.length - shownDatabases.length;
   return (
@@ -1684,9 +1653,23 @@ function AnatomyStrip({
                 </span>
               ) : null}
               <span className="anatomy__line">
-                at release{" "}
-                <Mono>{read.release === null ? "—" : <ReleaseDate release={read.release} variant="aside" />}</Mono>
-                {read.fallback ? `, ${read.given ?? ""} given` : read.inferred ? ", inferred" : ", as given"}
+                at {read.readAt && read.readAt.first !== read.readAt.last ? "releases" : "release"}{" "}
+                <Mono>
+                  {read.readAt === null ? (
+                    "—"
+                  ) : read.readAt.first === read.readAt.last ? (
+                    <ReleaseDate release={read.readAt.first} variant="aside" />
+                  ) : (
+                    rangeText(read.readAt)
+                  )}
+                </Mono>
+                {read.given === null
+                  ? ", no release given"
+                  : read.fallback
+                    ? `, ${rangeText(read.given)} given`
+                    : read.given.first !== read.readAt?.first || read.given.last !== read.readAt.last
+                      ? `, of ${rangeText(read.given)} given`
+                      : ", as given"}
               </span>
             </>
           ) : (
@@ -1705,28 +1688,25 @@ function AnatomyStrip({
         <Stage name="Walked" to={links.walked}>
           <WalkedStage walked={walked} names={names} result={result} model={model} />
         </Stage>
-        <Stage name="Ranked" to={links.ranked}>
+        <Stage name="Decided" to={links.decided}>
           <span className="anatomy__main">
-            <Mono>{groupedInteger(ranked.candidates)}</Mono> candidate{ranked.candidates === 1 ? "" : "s"}
+            <Mono>{groupedInteger(decided.candidates)}</Mono> candidate{decided.candidates === 1 ? "" : "s"}
           </span>
-          {ranked.decidedBy ? (
+          {decided.decidedBy && decided.decidedBy !== "tie" ? (
             <span className="anatomy__line">
-              decided by <strong>{spaced(ranked.decidedBy)}</strong>
-              {ranked.position ? `, criterion ${ranked.position} of ${ranked.criteria}` : ""}
+              decided by <strong>{titleOf(vocabulary, "decidedBy", decided.decidedBy)}</strong>
             </span>
-          ) : ranked.candidates === 1 ? (
+          ) : decided.candidates === 1 && !decided.decidedBy ? (
             <span className="anatomy__line">nothing to decide</span>
           ) : null}
-          {ranked.tie ? (
-            <span className="anatomy__line">
-              {ranked.bestGenes > 1
-                ? `${groupedInteger(ranked.best)} equal best: a tie of ${groupedInteger(ranked.bestGenes)} genes`
-                : `${groupedInteger(ranked.best)} equal best, all ids of one gene`}
-            </span>
+          {decided.agreement ? (
+            <span className="anatomy__line">{capitalized(titleOf(vocabulary, "agreements", decided.agreement))}</span>
           ) : null}
-          {ranked.position && ranked.position > 1 ? (
-            <span className="anatomy__line anatomy__line--quiet">
-              {ranked.position - 1} criteri{ranked.position - 1 === 1 ? "on" : "a"} compared equal before it
+          {decided.tie ? (
+            <span className="anatomy__line">
+              {decided.bestGenes > 1
+                ? `a ${titleOf(vocabulary, "decidedBy", "tie")} of ${groupedInteger(decided.bestGenes)} genes`
+                : `${groupedInteger(decided.best)} ids of one gene`}
             </span>
           ) : null}
         </Stage>
@@ -1751,13 +1731,13 @@ function AnatomyStrip({
   );
 }
 
-/** The match in the Read card in words (the card is a link: no control inside it). */
+/** The match in the Read card by its parts' titles (the card is a link: no control inside it). */
 function ReadMatch({ match }: { match: string }) {
+  const vocabulary = useVocabulary();
   return (
     <>
-      {match
-        .split(":")
-        .map((p) => MATCH_WORDS[p] ?? spaced(p))
+      {matchParts(vocabulary, match)
+        .map((p) => titleOf(vocabulary, p.role === "prefix" ? "matchPrefixes" : "matchSteps", p.code))
         .join(", ")}
     </>
   );
@@ -1785,7 +1765,7 @@ export function AnswerRecord({
   model: PathModel;
 }) {
   const asked = requestedDatabase ?? "ensembl_gene";
-  const links = { read: null, walked: null, ranked: null, answered: null };
+  const links = { read: null, walked: null, decided: null, answered: null };
   return (
     <>
       <Facts description={description} serverTiming={serverTiming} context={context} />
