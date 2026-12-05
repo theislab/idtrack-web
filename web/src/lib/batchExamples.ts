@@ -19,7 +19,7 @@ export function exampleSets(showcase: ShowcaseResponse | null): ExampleSet[] {
   const sets: ExampleSet[] = [];
   for (const item of showcase.journeys) {
     const q = item.query;
-    const settings = { from: q.from_release ?? null, to: q.to_release ?? null, database: q.final_database ?? null };
+    const settings = { from: q.from_release ?? null, to: q.to_release ?? null, database: q.to_database ?? null };
     const last = sets[sets.length - 1];
     if (last?.from === settings.from && last.to === settings.to && last.database === settings.database) {
       if (!last.identifiers.includes(q.identifier)) last.identifiers.push(q.identifier);
@@ -30,7 +30,7 @@ export function exampleSets(showcase: ShowcaseResponse | null): ExampleSet[] {
 
 /** A set's settings in words, as its request sends them (the api's defaults named). */
 export function exampleWords(set: ExampleSet, snapshot: number): string {
-  const from = set.from !== null ? `read at ${String(set.from)}` : "read where IDTrack infers";
+  const from = set.from !== null ? `read at ${String(set.from)}` : "read where it holds at the target";
   const to =
     set.to !== null && set.from !== null && set.to < set.from
       ? `back to ${String(set.to)}`
