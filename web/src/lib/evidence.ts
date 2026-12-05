@@ -1,17 +1,20 @@
-// The evidence of an answer that a reader should weigh before trusting it, as the api states it on every result
-// (`cautions`: one item per class of evidence that holds, computed by the server from the result's own fields; the
-// meaning of each class in `/vocabulary`, `cautions`). The page computes none of its own: it reads each item into a
-// mark it can draw (`components/Evidence.tsx`, and the status line of panel a for the classes that say another gene may
-// be the one meant), with the limitation of idtrack's documentation the item names (its lead sentence and its section
-// at the documentation commit the page's text is generated from, `src/generated/limitations.json`).
+// What a reader should weigh before trusting an answer, as IDTrack states it on every result (`notes`: each note a
+// code of the vocabulary's `notes`, its tone, IDTrack's sentence made from the result's own values, and the genes and
+// releases it is about). The page computes none of its own: it reads the notes into marks it can draw
+// (`components/Evidence.tsx`, and the verdict's lines), one mark per code in IDTrack's order, each with its title and
+// meaning from the vocabulary and the limitations of IDTrack's documentation the code falls under (the vocabulary's
+// addresses; the lead sentence and the section at the documentation commit the page's text is generated from,
+// `src/generated/limitations.json`).
 //
-// A "caution" changes how far an answer can be trusted; a "note" says something exact about it that is not a fault.
-import type { ConversionResult } from "../api/types";
+// A note of tone "warning" changes how far an answer can be trusted; one of tone "fact" says what happened.
+import type { ConversionResult, Note } from "../api/types";
 import { convertHref, plainConversion } from "./convertParameters";
 import limitations from "../generated/limitations.json";
-import { NO_VOCABULARY, type Vocabulary } from "./vocabulary";
+import { readRelease } from "./values";
+import { meaningOf, NO_VOCABULARY, titleOf, type Vocabulary } from "./vocabulary";
 
-type EvidenceTone = "caution" | "note";
+/** A note's tone, as IDTrack gives it (`note_tones` of the vocabulary). */
+export type EvidenceTone = "warning" | "fact";
 
 export interface Limitation {
   title: string;
@@ -20,41 +23,26 @@ export interface Limitation {
   href: string;
 }
 
-/** A conversion a mark offers as the way on: the result's own, with the parts named here changed. */
-export interface EvidenceAsk {
-  /** What the link says ("Ask Rhbg at release 115"). */
-  words: string;
-  identifier?: string;
-  fromRelease?: number | null;
-  toRelease?: number;
-  /** The database to convert to (`null`: Ensembl genes); left out, the one asked. */
-  finalDatabase?: string | null;
-  fromDatabase?: string | null;
-}
-
 export interface EvidenceMark {
-  /** The class of evidence, as the api names it (`cautions[].code`). */
+  /** The note's code (`notes[].code`). */
   kind: string;
   tone: EvidenceTone;
-  /** A few words, shown in the mark. */
+  /** The code's title in the vocabulary (the code spaced where the vocabulary lacks it). */
   label: string;
-  /** The mark in one sentence of 8 to 24 words: what is doubtful and why (the line beside an answer). */
-  line: string;
-  /** What the result says, with its own values (code spans in backticks). */
-  detail: string;
-  /** The api's text of the class (`/vocabulary`, `cautions`). */
+  /** IDTrack's sentence of each note of the code, in the result's order (a code may stand for several notes: one per
+   *  gene of a tie). */
+  texts: string[];
+  /** The genes and the releases the code's notes are about (ascending, each once). */
+  genes: string[];
+  releases: number[];
+  /** IDTrack's meaning of the code (`/vocabulary`, `notes`). */
   meaning: string | null;
-  /** Whose reading the class is (`/vocabulary`, `cautions[].source`): the web api's own, or IDTrack's. */
-  source: string | null;
   /** Where the mark is read from, as the api names it. */
   code: string;
   limitation: Limitation | null;
-  /** A release at which to read the identifier again (the release a reading of another time holds). */
+  /** A release at which to read the identifier again: where every release the note names is one at which the string
+   *  reads otherwise (an other reading's `releases`), the first of them. */
   readAt?: number;
-  /** The conversion that answers what the mark doubts, where one does. */
-  ask?: EvidenceAsk;
-  /** Another gene than the best answer may be the gene meant: said beside the status, not only among the marks. */
-  alert?: boolean;
 }
 
 /** The sections of idtrack's limitations by the anchor of their title (`scripts/limitations.ts`). */
@@ -69,87 +57,62 @@ export const LIMITATION_OF = {
   other_release: ["without-a-release-a-string-is-what-it-means-today"],
 } as const satisfies Record<string, readonly string[]>;
 
+/** The first section of the anchors (or addresses: their part after `#`) that the generated file holds. */
 export function limitationAt(anchors: string | readonly string[]): Limitation | null {
-  for (const anchor of typeof anchors === "string" ? [anchors] : anchors) {
-    const section = SECTIONS.get(anchor);
+  for (const address of typeof anchors === "string" ? [anchors] : anchors) {
+    const section = SECTIONS.get(address.replace(/^[^#]*#/, ""));
     if (section) return { title: section.title, lead: section.lead, href: `${PAGE}#${section.anchor}` };
   }
   return null;
 }
 
-type Caution = ConversionResult["cautions"][number];
-
-/** The api's way on as the page's: only the parts the api names as changed are set (a part set to null is changed to
- *  none, a part left out keeps the result's own). */
-function askOf(ask: NonNullable<Caution["ask"]>): EvidenceAsk {
-  const out: EvidenceAsk = { words: ask.words };
-  const changes = new Set(ask.changes);
-  if (changes.has("identifier") && ask.identifier !== null) out.identifier = ask.identifier;
-  if (changes.has("from_release")) out.fromRelease = ask.from_release;
-  if (changes.has("to_release") && ask.to_release !== null) out.toRelease = ask.to_release;
-  if (changes.has("final_database")) out.finalDatabase = ask.final_database;
-  if (changes.has("from_database")) out.fromDatabase = ask.from_database;
-  return out;
+/** The release at which to read the identifier again for a note: where every release the note names is one at which
+ *  the string reads otherwise (`other_readings[].releases`), the first of them; none otherwise. */
+function readAtOf(notes: readonly Note[], result: ConversionResult): number | null {
+  const other = new Set(result.other_readings.flatMap((r) => r.releases));
+  const releases = [...new Set(notes.flatMap((n) => n.releases))].sort((a, b) => a - b);
+  const read = readRelease(result);
+  if (!releases.length || !releases.every((r) => other.has(r))) return null;
+  return releases.find((r) => r !== read) ?? null;
 }
 
-/** Whether the api's way on is the reading at another release that `read_at` names (it changes the release read at
- *  alone, to that release): then the mark has one way on to that reading, the api's own words, not two. */
-function asksReadAt(ask: Caution["ask"], readAt: number | null): boolean {
-  return (
-    ask !== null &&
-    readAt !== null &&
-    ask.changes.length === 1 &&
-    ask.changes[0] === "from_release" &&
-    ask.from_release === readAt
-  );
-}
-
-/** Every mark of the result's best answer, in the api's order (cautions first). A mark leads to each other question
- *  once: a way on that reads the identifier at the release `read_at` names is that reading (`asksReadAt`). */
+/** Every mark of the result, one per note code, in IDTrack's order of the notes. */
 export function evidenceOf(result: ConversionResult, vocabulary: Vocabulary = NO_VOCABULARY): EvidenceMark[] {
-  return result.cautions.map((c) => ({
-    kind: c.code,
-    tone: c.tone === "note" ? "note" : "caution",
-    label: c.label,
-    line: c.line,
-    detail: c.text,
-    meaning: vocabulary.cautions.get(c.code)?.meaning ?? null,
-    source: vocabulary.cautions.get(c.code)?.source ?? null,
-    code: `cautions[].code = ${c.code}`,
-    limitation: c.limitation ? limitationAt(c.limitation.replace(/^[^#]*#/, "")) : null,
-    ...(c.alert ? { alert: true } : {}),
-    ...(c.ask ? { ask: askOf(c.ask) } : {}),
-    ...(c.read_at !== null && !asksReadAt(c.ask, c.read_at) ? { readAt: c.read_at } : {}),
-  }));
+  const byCode = new Map<string, Note[]>();
+  for (const note of result.notes) byCode.set(note.code, [...(byCode.get(note.code) ?? []), note]);
+  return [...byCode.entries()].map(([code, notes]) => {
+    const readAt = readAtOf(notes, result);
+    return {
+      kind: code,
+      tone: notes.some((n) => n.tone === "warning") ? "warning" : "fact",
+      label: titleOf(vocabulary, "notes", code),
+      texts: notes.map((n) => n.text),
+      genes: [...new Set(notes.flatMap((n) => n.genes))].sort(),
+      releases: [...new Set(notes.flatMap((n) => n.releases))].sort((a, b) => a - b),
+      meaning: meaningOf(vocabulary, "notes", code),
+      code: `notes[].code = ${code}`,
+      limitation: limitationAt(vocabulary.noteFacts.get(code)?.limitations ?? []),
+      ...(readAt !== null ? { readAt } : {}),
+    };
+  });
 }
 
-/** The number of cautions: an answer without any is shown as plainly converted. */
-export function cautionCount(marks: readonly EvidenceMark[]): number {
-  return marks.filter((m) => m.tone === "caution").length;
+/** The number of warnings: an answer without any is shown as plainly converted. */
+export function warningCount(marks: readonly EvidenceMark[]): number {
+  return marks.filter((m) => m.tone === "warning").length;
 }
 
-/** The addresses a mark of evidence leads to: the conversion that answers what it doubts (only the parts the api names
- *  as changed differ from this conversion), and the identifier read at another release. */
-export function evidenceHrefs(
+/** The address of the identifier read at another release (the release asked and the database asked kept). */
+export function readAtHrefOf(
   organism: string,
   result: ConversionResult,
   requestedDatabase: string | null,
-): { askHref: (ask: EvidenceAsk) => string; readAtHref: (release: number) => string } {
-  return {
-    askHref: (ask) =>
-      convertHref(organism, {
-        ...plainConversion(ask.identifier ?? result.query_id),
-        fromRelease: ask.fromRelease !== undefined ? ask.fromRelease : (result.from_release_given ?? null),
-        toRelease: ask.toRelease ?? result.to_release,
-        finalDatabase: ask.finalDatabase !== undefined ? ask.finalDatabase : requestedDatabase,
-        fromDatabase: ask.fromDatabase ?? null,
-      }),
-    readAtHref: (release) =>
-      convertHref(organism, {
-        ...plainConversion(result.query_id),
-        fromRelease: release,
-        toRelease: result.to_release,
-        finalDatabase: requestedDatabase,
-      }),
-  };
+): (release: number) => string {
+  return (release) =>
+    convertHref(organism, {
+      ...plainConversion(result.query_id),
+      fromRelease: String(release),
+      toRelease: result.to_release,
+      finalDatabase: requestedDatabase,
+    });
 }
