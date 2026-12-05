@@ -636,8 +636,8 @@ function StatusSentence({ result, model, database }: { result: ConversionResult;
 
 /** The warnings of the answer, one line of the verdict per code of IDTrack's notes (a warning changes how far the
  *  answer can be trusted: it never folds): its title, and IDTrack's sentence where the code has one note (where it has
- *  several, one per gene of a tie, they are counted, each written out on the Evidence tab), then its way on where it has
- *  one. What it rests on (the limitation of IDTrack's documentation it falls under, the code's meaning) is on the
+ *  several, as a tie has one for each of its genes, they are counted, each written out on the Evidence tab), then its way
+ *  on where it has one. What it rests on (the limitation of IDTrack's documentation it falls under, the code's meaning) is on the
  *  Evidence tab. */
 function WarningLines({
   marks,
@@ -662,7 +662,11 @@ function WarningLines({
               </>
             ) : (
               <span className="muted">
-                : {mark.texts.length} notes, one per gene ({mark.genes.length}), each on the Evidence tab.
+                :{" "}
+                {mark.genes.length === mark.texts.length
+                  ? `one note for each of ${String(mark.texts.length)} genes`
+                  : `${String(mark.texts.length)} notes`}
+                , written out on the Evidence tab.
               </span>
             )}
             <WayOn mark={mark} readAtHref={readAtHref} />
