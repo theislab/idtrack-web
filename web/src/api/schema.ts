@@ -110,7 +110,7 @@ export type paths = {
     };
     /**
      * The month Ensembl published each of its releases, as IDTrack states it
-     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was written at: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../dating` and send its range as `from_release`.
+     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was written at: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../dating` and send its range as `from_release`.
      */
     get: operations["list_releases"];
     put?: never;
@@ -4261,9 +4261,9 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "sampled_at": "2026-12-05T14:06:27.236Z",
-           *       "started_at": "2026-12-05T14:05:42.505Z",
-           *       "uptime_seconds": 44.73082028585486,
+           *       "sampled_at": "2026-12-05T19:41:56.743Z",
+           *       "started_at": "2026-12-05T19:41:19.848Z",
+           *       "uptime_seconds": 36.89451208600076,
            *       "sample_interval_seconds": 1,
            *       "memory_sample_interval_seconds": 5,
            *       "cache_seconds": 1,
@@ -4272,26 +4272,26 @@ export interface operations {
            *       "workers_exited": 0,
            *       "last_worker_exit_at": null,
            *       "master": {
-           *         "started_at": "2026-12-05T14:05:42.505Z",
+           *         "started_at": "2026-12-05T19:41:19.848Z",
            *         "cpu_share": 0,
-           *         "cpu_seconds": 62.35,
-           *         "rss_bytes": 2483052544,
-           *         "pss_bytes": 1243652096,
-           *         "uss_bytes": 9572352,
-           *         "cpu_sample_age_seconds": 0.6759353508241475,
-           *         "memory_sample_age_seconds": 1.6905526740010828
+           *         "cpu_seconds": 41.82,
+           *         "rss_bytes": 2481946624,
+           *         "pss_bytes": 1242264576,
+           *         "uss_bytes": 9043968,
+           *         "cpu_sample_age_seconds": 0.4773124060011469,
+           *         "memory_sample_age_seconds": 2.478624998999294
            *       },
            *       "workers": [
            *         {
            *           "worker": 1,
-           *           "started_at": "2026-12-05T14:06:25.462Z",
-           *           "cpu_share": 0.1277407320404158,
-           *           "cpu_seconds": 0.16,
-           *           "rss_bytes": 2473013248,
-           *           "pss_bytes": 1239458816,
-           *           "uss_bytes": 9527296,
-           *           "cpu_sample_age_seconds": 0.6767855540383607,
-           *           "memory_sample_age_seconds": 1.7323781449813396,
+           *           "started_at": "2026-12-05T19:41:54.229Z",
+           *           "cpu_share": 0.09995312538278643,
+           *           "cpu_seconds": 0.14,
+           *           "rss_bytes": 2472185856,
+           *           "pss_bytes": 1238667264,
+           *           "uss_bytes": 8933376,
+           *           "cpu_sample_age_seconds": 0.4776315150083974,
+           *           "memory_sample_age_seconds": 2.4958603840204887,
            *           "requests": 4,
            *           "in_flight": 0,
            *           "searches_running": 0,
@@ -4303,19 +4303,19 @@ export interface operations {
            *         }
            *       ],
            *       "cpu": {
-           *         "cores_used": 0.1277407320404158,
-           *         "share_of_available": 0.03193518301010395,
+           *         "cores_used": 0.09995312538278643,
+           *         "share_of_available": 0.024988281345696608,
            *         "cores_available": 4,
            *         "affinity_cores": 4,
            *         "quota_cores": null,
            *         "source": "affinity"
            *       },
            *       "memory": {
-           *         "rss_bytes": 4956065792,
-           *         "pss_bytes": 2483110912,
-           *         "uss_bytes": 19099648,
+           *         "rss_bytes": 4954132480,
+           *         "pss_bytes": 2480931840,
+           *         "uss_bytes": 17977344,
            *         "limit_bytes": 12884901888,
-           *         "limit_used_bytes": 5410689024,
+           *         "limit_used_bytes": 5147623424,
            *         "source": "cgroup"
            *       },
            *       "requests": {
@@ -4335,10 +4335,10 @@ export interface operations {
            *           "count": 4,
            *           "most_recent": 1000,
            *           "window_seconds": 300,
-           *           "p50_ms": 2.183707896620035,
-           *           "p95_ms": 158.441737992689,
-           *           "p99_ms": 158.441737992689,
-           *           "max_ms": 158.441737992689
+           *           "p50_ms": 1.8484549946151674,
+           *           "p95_ms": 185.12208000174724,
+           *           "p99_ms": 185.12208000174724,
+           *           "max_ms": 185.12208000174724
            *         }
            *       },
            *       "history": {
@@ -4346,9 +4346,9 @@ export interface operations {
            *         "most_samples": 90,
            *         "samples": [
            *           {
-           *             "sampled_at": "2026-12-05T14:06:25.546Z",
+           *             "sampled_at": "2026-12-05T19:41:54.265Z",
            *             "cores_used": null,
-           *             "pss_bytes": 2483110912,
+           *             "pss_bytes": 2480931840,
            *             "waiting": 0
            *           }
            *         ]
@@ -4356,10 +4356,10 @@ export interface operations {
            *       "graphs": [
            *         {
            *           "organism": "homo_sapiens",
-           *           "file_bytes": 225736383
+           *           "file_bytes": 225736380
            *         }
            *       ],
-           *       "graphs_file_bytes": 225736383,
+           *       "graphs_file_bytes": 225736380,
            *       "unavailable": []
            *     }
            */
@@ -4397,12 +4397,12 @@ export interface operations {
           /**
            * @example {
            *       "api_version": "0.1.3",
-           *       "idtrack_version": "0.1.3",
-           *       "idtrack_commit": "6841f124adf3b5a8da731486c456daf226f83e0f",
+           *       "idtrack_version": "0.2.0",
+           *       "idtrack_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *       "graph_format_version": 7,
            *       "manifest": {
            *         "key": "idtrack/7/manifest.json",
-           *         "sha256": "90716934b917615a24a0d1ebf21184e24ef33cf3b251b3757976f76aef064e23",
+           *         "sha256": "74fa89002d54e29c8df507bf0ac198d6031d5ecf1a8c1d5f176895cf2154a3c9",
            *         "size": 982
            *       },
            *       "graphs": [
@@ -4410,16 +4410,16 @@ export interface operations {
            *           "organism": "homo_sapiens",
            *           "snapshot_release": 116,
            *           "file": {
-           *             "key": "idtrack/7/homo_sapiens/0101976dcd7345b7b2419db17db34e847afe8026d0bd603edc9074ec93531e05.npz",
-           *             "sha256": "0101976dcd7345b7b2419db17db34e847afe8026d0bd603edc9074ec93531e05",
-           *             "size": 225736383
+           *             "key": "idtrack/7/homo_sapiens/9caa0292304ba0d0af0a7ab54f6632d9e6be545bcdc15aa78aef31d9ff8b4395.npz",
+           *             "sha256": "9caa0292304ba0d0af0a7ab54f6632d9e6be545bcdc15aa78aef31d9ff8b4395",
+           *             "size": 225736380
            *           },
            *           "format_version": 7,
            *           "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
            *           "package_version": "0.2.0",
            *           "package_version_note": null,
-           *           "package_commit": "822e17cda11f2cdc5e23c24d03cae8e66e901ad9",
-           *           "build_date": "2026-12-05T10:46:20Z",
+           *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
+           *           "build_date": "2026-12-05T19:17:40Z",
            *           "download": null
            *         }
            *       ],
@@ -4615,25 +4615,25 @@ export interface operations {
            *         {
            *           "code": "not_in_graph",
            *           "meaning": "The identifier is not an identifier of this graph at any release.",
-           *           "title": "not in graph",
+           *           "title": "not in the graph",
            *           "source": "idtrack",
            *           "tone": "fact",
            *           "explains_status": true,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst#low-9-quotation-marks",
-           *             "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst#databases-the-graph-does-not-hold",
-           *             "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst#what-idtrack-reads-of-an-identifier-and-what-its-own-database-states"
+           *             "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#low-9-quotation-marks",
+           *             "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#databases-the-graph-does-not-hold",
+           *             "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#what-idtrack-reads-of-an-identifier-and-what-its-own-database-states"
            *           ]
            *         },
            *         {
            *           "code": "unknown_version",
            *           "meaning": "The identifier is an Ensembl id, or a sequence accession, with a version this graph does not hold.",
-           *           "title": "unknown version",
+           *           "title": "version not held",
            *           "source": "idtrack",
            *           "tone": "fact",
            *           "explains_status": true,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst#a-version-written-with-a-leading-zero"
+           *             "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#a-version-written-with-a-leading-zero"
            *           ]
            *         }
            *       ],
@@ -4669,13 +4669,13 @@ export interface operations {
            *         {
            *           "code": "identity",
            *           "meaning": "The gene exists at the target release.",
-           *           "title": "identity",
+           *           "title": "gene at the target release",
            *           "source": "idtrack"
            *         },
            *         {
            *           "code": "entry",
            *           "meaning": "The identifier is attached to this gene at the release it is read at.",
-           *           "title": "entry",
+           *           "title": "reading of the identifier",
            *           "source": "idtrack"
            *         }
            *       ],
@@ -5761,9 +5761,9 @@ export interface operations {
            *           ],
            *           "format_version": 7,
            *           "package_version": "0.2.0",
-           *           "package_commit": "822e17cda11f2cdc5e23c24d03cae8e66e901ad9",
+           *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
-           *           "build_date": "2026-12-05T10:46:20Z",
+           *           "build_date": "2026-12-05T19:17:40Z",
            *           "counts": {
            *             "accession_versions": 4575665,
            *             "assembly_exceptions": 691,
@@ -6374,9 +6374,9 @@ export interface operations {
            *       ],
            *       "format_version": 7,
            *       "package_version": "0.2.0",
-           *       "package_commit": "822e17cda11f2cdc5e23c24d03cae8e66e901ad9",
+           *       "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *       "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
-           *       "build_date": "2026-12-05T10:46:20Z",
+           *       "build_date": "2026-12-05T19:17:40Z",
            *       "counts": {
            *         "accession_versions": 4575665,
            *         "assembly_exceptions": 691,
@@ -8886,7 +8886,7 @@ export interface operations {
            *           "many_to_one": 0
            *         }
            *       ],
-           *       "compute_seconds": 32.369
+           *       "compute_seconds": 20.724
            *     }
            */
           "application/json": components["schemas"]["HistoryResponse"];
