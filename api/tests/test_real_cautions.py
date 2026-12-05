@@ -1,11 +1,13 @@
-"""The cautions on the real human graph: a documented class of wrong answers carries its sign (skipped without it)."""
+"""The notes on the real human graph: a documented class of wrong answers carries its note, whose code names the
+section of IDTrack's limitations that describes it (skipped without the graph)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from idtrack_web_api import limitations
 from tests.test_real_showcase import client_of
 
 if TYPE_CHECKING:
@@ -22,69 +24,48 @@ def human(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
     yield from client_of("homo_sapiens", tmp_path_factory)
 
 
+def noted(client: TestClient, **params: str | int) -> tuple[dict[str, Any], dict[str, list[str]]]:
+    """Return a conversion of the human graph and, for each code of its notes, the sections the vocabulary names."""
+    result = client.get(f"{P}/organisms/homo_sapiens/convert", params=params).json()
+    terms = {t["code"]: t["limitations"] for t in client.get(f"{P}/vocabulary").json()["notes"]}
+    return result, {n["code"]: terms[n["code"]] for n in result["notes"]}
+
+
+def section(anchor: str) -> str:
+    return limitations.url(anchor)
+
+
 def test_a_number_answered_by_copies_off_the_reference_says_so(human: TestClient) -> None:
-    """`1898` is held last as a Havana number of release 52, and every gene it answers at 115 lies on a haplotype of
-    the MHC region: the answer is a tie, and both facts are cautions, with or without the path, in a batch too."""
-    alone = human.get(f"{P}/organisms/homo_sapiens/convert", params={"identifier": "1898"}).json()
+    """`1898` is held last as a Havana number of release 52, and every gene it answers lies on a haplotype of the MHC
+    region: the answer is a tie whose notes say both, with or without the path, in a batch too; each code names its
+    section."""
+    alone, codes = noted(human, identifier="1898")
     assert alone["status"] == "tie"
-    codes = [c["code"] for c in alone["cautions"] if c["tone"] == "caution"]
-    assert codes == ["outside_reference", "bare_number"]
-    assert alone["cautions"][0]["limitation"].endswith("#copies-on-patches-and-alternative-loci")
+    assert section("copies-on-patches-and-alternative-loci") in codes["outside_reference"]
+    assert section("numbers-that-several-numbering-schemes-share") in codes["bare_number"]
+    explained = human.get(f"{P}/organisms/homo_sapiens/convert", params={"identifier": "1898", "explain": "true"})
+    assert explained.json()["notes"] == alone["notes"]
     batch = human.post(f"{P}/organisms/homo_sapiens/convert/batch", json={"identifiers": ["1898", "TP53"]}).json()
-    assert batch["results"][0]["cautions"] == alone["cautions"]
-    assert [c for c in batch["results"][1]["cautions"] if c["tone"] == "caution"] == []
+    assert batch["results"][0]["notes"] == alone["notes"]
+    assert [n for n in batch["results"][1]["notes"] if n["tone"] == "warning"] == []
 
 
-def test_another_gene_that_may_be_meant_is_said_with_its_way_on(human: TestClient) -> None:
-    """HLA-DRB3 read at 70 in HGNC symbols: the tie is read through UniProt's gene names alone, while HGNC gives the
-    name to the copies set apart; the retired MIR21 gene id: a bridge enters a host gene, and the gene that holds the
-    miRNA's accession today ranks below by the bridge's gap alone."""
-    hla = human.get(
-        f"{P}/organisms/homo_sapiens/convert",
-        params={"identifier": "HLA-DRB3", "from_release": 70, "to_release": 70, "final_database": "HGNC Symbol"},
-    ).json()
-    [elsewhere] = [c for c in hla["cautions"] if c["code"] == "name_elsewhere"]
-    assert elsewhere["alert"] and elsewhere["ask"]["from_database"] == "HGNC Symbol"
-    assert elsewhere["ask"]["changes"] == ["from_database"]
-    retired = human.get(
-        f"{P}/organisms/homo_sapiens/convert", params={"identifier": "ENSG00000199004", "from_release": 84}
-    ).json()
-    codes = [c["code"] for c in retired["cautions"]]
-    assert codes[:3] == ["bridge", "bridge_beside", "bridge_rival"]
-    rival = retired["cautions"][2]
-    assert rival["alert"] and rival["ask"]["identifier"] == "MI0000077"
+def test_another_gene_that_may_be_meant_is_said(human: TestClient) -> None:
+    """HLA-DRB3 read at 70 in HGNC symbols is answered through UniProt's gene names alone while HGNC gives the name
+    elsewhere; the retired MIR21 gene id is answered by the gene that holds its transcript, which Ensembl's gene record
+    does not state."""
+    _, hla = noted(human, identifier="HLA-DRB3", from_release=70, to_release=70, to_database="HGNC Symbol")
+    assert section("a-name-that-another-source-gives-another-gene") in hla["name_elsewhere"]
+    retired, codes = noted(human, identifier="ENSG00000199004", from_release=84)
+    assert retired["route"] == "transcript_record"
+    assert section("a-retired-gene-whose-accession-another-gene-holds-today") in codes["transcript_record"]
 
 
-@pytest.fixture(scope="module")
-def pig(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
-    yield from client_of("sus_scrofa", tmp_path_factory)
-
-
-def marks(client: TestClient, organism: str, **params: str | int) -> dict[str, dict[str, object]]:
-    data = client.get(f"{P}/organisms/{organism}/convert", params=params).json()
-    return {c["code"]: c for c in data["cautions"]}
-
-
-def test_places_not_compared_say_what_holds_for_the_answer(human: TestClient, pig: TestClient) -> None:
-    """Ensembl's own step whose places cannot be compared is a note, and the mapping the graph's record holds is never
-    said to be missing (human NCBI36 to GRCh37); a tie counts the steps on each path (pig: 2 on each of 6)."""
-    found = marks(human, "homo_sapiens", identifier="ENSG00000212867", from_release=48)
-    assert "places_unknown" not in found
-    note = found["history_places_unknown"]
-    assert note["tone"] == "note" and "no mapping" not in str(note["text"])
-    assert "mapping of NCBI36 onto GRCh37 carries none" in str(note["text"])
-    tie = marks(pig, "sus_scrofa", identifier="ENSSSCG00000055130", from_release=115, to_release=56)
-    assert "2 steps of Ensembl's history on each of the 6 tied answers' paths" in str(
-        tie["history_places_unknown"]["text"]
-    )
-    assert "no mapping of Sscrofa10.2 onto Sscrofa11.1" in str(tie["history_places_unknown"]["text"])
-
-
-def test_the_split_note_holds_only_where_a_split_decided(human: TestClient) -> None:
-    """The bridge case is decided by the bridge's gap: no split note; the split case, walked back, says ancestors."""
-    bridge = marks(human, "homo_sapiens", identifier="ENSG00000255833", from_release=115, to_release=48)
-    assert "split_ranked" not in bridge
-    split = marks(human, "homo_sapiens", identifier="ENSG00000239975", from_release=115, to_release=48)
-    assert str(split["split_ranked"]["text"]).startswith("Walked back") and "merged" in str(
-        split["split_ranked"]["text"]
-    )
+def test_a_shared_identifier_and_an_unmapped_assembly_are_said(human: TestClient) -> None:
+    """ENSG00000212867 read at 48 is answered through shared identifiers across NCBI36 and GRCh37, which Ensembl's
+    mapping of places does not cover: the warning names the section of answers only a bridge reaches, and the fact of
+    the assembly change names the section on places across it."""
+    result, codes = noted(human, identifier="ENSG00000212867", from_release=48)
+    assert result["route"] == "inferred"
+    assert section("answers-that-only-a-bridge-reaches") in codes["shared_identifier"]
+    assert section("places-across-an-assembly-change") in codes["history_places_unknown"]

@@ -1,9 +1,9 @@
 """The document of IDTrack's limitations that the site cites, and its sections.
 
 The site cites one document of IDTrack's known limitations: ``docs/limitations.rst`` of IDTrack's repository at the
-documentation commit the pages quote (``docsCommit`` of ``web/src/generated/limitations.json``, a commit after the one
-the API pins whose changes are documentation only, so that it describes the code the server runs). A caution's
-``limitation`` (:py:mod:`idtrack_web_api.cautions`) and every link of the API's texts to a limitation are addresses of
+documentation commit the pages quote (``docsCommit`` of ``web/src/generated/limitations.json``: the commit the API
+pins, or a later one whose changes are documentation only, so that it describes the code the server runs). A note code's
+limitations (:py:mod:`idtrack_web_api.cautions`) and every link of the API's texts to a limitation are addresses of
 its sections, so that each names a section that exists; the published documentation (Read the Docs' ``stable``) is the
 document of the release, which lacks the sections written since.
 
@@ -15,19 +15,23 @@ commit, every section and title), so that a change of the pin fails there until 
 from __future__ import annotations
 
 #: The document: IDTrack's ``docs/limitations.rst`` at the documentation commit the pages quote.
-DOCUMENT = "https://github.com/theislab/idtrack/blob/ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd/docs/limitations.rst"
+DOCUMENT = "https://github.com/theislab/idtrack/blob/6841f124adf3b5a8da731486c456daf226f83e0f/docs/limitations.rst"
 
 #: Every section of the document by its anchor, with its title, in the document's order.
 SECTIONS: dict[str, str] = {
     "without-a-release-a-string-is-what-it-means-today": "Without a release, a string is what it means today",
+    "what-dating-a-list-cannot-tell": "What dating a list cannot tell",
     "places-across-an-assembly-change": "Places across an assembly change",
     "copies-on-patches-and-alternative-loci": "Copies on patches and alternative loci",
     "numbers-that-several-numbering-schemes-share": "Numbers that several numbering schemes share",
-    "a-branch-can-outrank-the-gene-s-own-continuation": "A branch can outrank the gene's own continuation",
+    "a-version-written-with-a-leading-zero": "A version written with a leading zero",
     "an-id-that-ensembl-moves-to-another-place": "An id that Ensembl moves to another place",
     "an-id-with-two-lives": "An id with two lives",
     "an-id-that-is-a-transcript-at-some-releases-and-a-translation-at-others": (
         "An id that is a transcript at some releases and a translation at others"
+    ),
+    "a-transcript-id-read-at-another-release-than-the-one-asked": (
+        "A transcript id read at another release than the one asked"
     ),
     "a-symbol-of-the-name-authority-can-answer-another-gene": "A symbol of the name authority can answer another gene",
     "a-name-that-another-source-gives-another-gene": "A name that another source gives another gene",
@@ -38,13 +42,15 @@ SECTIONS: dict[str, str] = {
         "Symbols typed in small letters where symbols are written in capitals"
     ),
     "answers-that-only-a-bridge-reaches": "Answers that only a bridge reaches",
+    "a-symbol-of-an-old-release-answered-with-an-lrg-record": "A symbol of an old release answered with an LRG record",
+    "cross-references-of-other-databases-travel-with-an-answer-and-decide-nothing": (
+        "Cross references of other databases travel with an answer and decide nothing"
+    ),
     "a-retired-gene-whose-accession-another-gene-holds-today": (
         "A retired gene whose accession another gene holds today"
     ),
     "a-split-gene-converted-to-an-external-database": "A split gene converted to an external database",
-    "among-the-successors-of-a-split-the-best-answer-does-not-look-at-the-old-place": (
-        "Among the successors of a split, the best answer does not look at the old place"
-    ),
+    "a-split-answers-every-recorded-successor": "A split answers every recorded successor",
     "refseq-mrna-in-mouse-releases-80-and-81": "RefSeq_mRNA in mouse releases 80 and 81",
     "the-support-of-a-name-counts-other-letter-cases": "The support of a name counts other letter cases",
     "single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol": (
@@ -55,13 +61,14 @@ SECTIONS: dict[str, str] = {
     ),
     "low-9-quotation-marks": "Low-9 quotation marks",
     "databases-the-graph-does-not-hold": "Databases the graph does not hold",
+    "a-release-without-cross-references": "A release without cross references",
     "mgi-s-symbols-of-mouse-releases-48-to-54-that-are-havana-ids": (
         "MGI's symbols of mouse releases 48 to 54 that are Havana ids"
     ),
     "mirbase-s-names-on-mirna-genes-only": "miRBase's names on miRNA genes only",
     "synonyms-that-are-fragments-of-uniprot-s-evidence-text": "Synonyms that are fragments of UniProt's evidence text",
-    "ensembl-s-cross-references-against-the-databases-own-files": (
-        "Ensembl's cross references against the databases' own files"
+    "what-idtrack-reads-of-an-identifier-and-what-its-own-database-states": (
+        "What IDTrack reads of an identifier, and what its own database states"
     ),
 }
 
