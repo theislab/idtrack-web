@@ -42,8 +42,15 @@ import {
   setWords,
 } from "../src/lib/home/useJourneys";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
-import { prose } from "../src/lib/values";
-import { FAILED_VOCABULARY, NO_VOCABULARY, readVocabulary, spaced } from "../src/lib/vocabulary";
+import { prose, readRelease } from "../src/lib/values";
+import {
+  FAILED_VOCABULARY,
+  meaningOf,
+  NO_VOCABULARY,
+  readVocabulary,
+  titleOf,
+  type TermTable,
+} from "../src/lib/vocabulary";
 import { OrganismsProvider } from "../src/lib/organisms";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import {
@@ -59,13 +66,18 @@ afterEach(cleanup);
 
 const answers = conversions().map((c) => c.result);
 const withPath = answers.filter((r) => r.path && r.candidates.some((c) => c.best));
+// The answers whose request a showcase's query can carry: read at one release given, or at none given (a showcase
+// query names one release or none, never a range).
+const showcased = withPath.filter((r) => !r.read_at_given || r.read_at_given.first === r.read_at_given.last);
+const vocabulary = readVocabulary(vocabularyResponse());
 
 describe("the figure of one answer", () => {
   it("keeps every step of the best answer, in order, and holds each gene where the walk holds it", () => {
     expect(withPath.length).toBeGreaterThan(50);
     for (const result of withPath) {
       const model = figureModel(result);
-      if (!model || result.from_release === null) continue;
+      const from = readRelease(result);
+      if (!model || from === null) continue;
       const steps = journeySteps(result);
       expect(model.steps.map((s) => s.step)).toEqual(steps);
       expect(model.steps.map((s) => s.number)).toEqual(steps.map((_, i) => i + 1));
@@ -84,8 +96,8 @@ describe("the figure of one answer", () => {
             expect(a.last < b.first || b.last < a.first).toBe(true);
             expect(a.node.id.replace(/\.\d+$/, "")).toBe(b.node.id.replace(/\.\d+$/, ""));
           }
-      expect(model.span[0]).toBeLessThanOrEqual(Math.min(result.from_release, result.to_release));
-      expect(model.span[1]).toBeGreaterThanOrEqual(Math.max(result.from_release, result.to_release));
+      expect(model.span[0]).toBeLessThanOrEqual(Math.min(from, result.to_release));
+      expect(model.span[1]).toBeGreaterThanOrEqual(Math.max(from, result.to_release));
     }
   });
 });
@@ -94,15 +106,16 @@ describe("the journeys", () => {
   it("draw every step of the best answer and leave Ensembl only for external databases", () => {
     for (const result of withPath) {
       const model = journeyModel(result);
-      if (!model || result.from_release === null) continue;
+      const from = readRelease(result);
+      if (!model || from === null) continue;
       expect(model.marks.map((m) => m.step)).toEqual(journeySteps(result));
       for (const c of model.crossings) for (const d of c.databases) expect(isEnsembl(d)).toBe(false);
       const read = model.crossings.find((c) => c.role === "read");
       expect(read?.databases ?? []).toEqual(result.from_databases.filter((d) => !isEnsembl(d)));
       const answered = model.crossings.find((c) => c.role === "answer");
       if (answered) expect(answered.databases).toEqual([result.final_database]);
-      expect(model.lo).toBeLessThanOrEqual(Math.min(result.from_release, result.to_release));
-      expect(model.hi).toBeGreaterThanOrEqual(Math.max(result.from_release, result.to_release));
+      expect(model.lo).toBeLessThanOrEqual(Math.min(from, result.to_release));
+      expect(model.hi).toBeGreaterThanOrEqual(Math.max(from, result.to_release));
       for (const m of model.marks) {
         expect(m.at).toBeGreaterThanOrEqual(model.lo);
         expect(m.at).toBeLessThanOrEqual(model.hi);
@@ -111,7 +124,7 @@ describe("the journeys", () => {
   });
 
   it("are the showcase's, in sets of consecutive equal parameters, one row each", () => {
-    const showcase = showcaseOf(withPath.slice(0, 30));
+    const showcase = showcaseOf(showcased.slice(0, 30));
     const sets = journeySets(showcase);
     const list = journeyList(sets);
     expect(list.map((j) => j.identifier)).toEqual(showcase.journeys.map((j) => j.query.identifier));
@@ -119,7 +132,7 @@ describe("the journeys", () => {
       for (const j of set.journeys) {
         expect(j.set).toBe(i);
         const q = showcase.journeys.find((x) => x.result === j.result)?.query;
-        expect([q?.from_release ?? null, q?.to_release ?? null, q?.final_database ?? null]).toEqual([
+        expect([q?.from_release ?? null, q?.to_release ?? null, q?.to_database ?? null]).toEqual([
           set.from,
           set.to,
           set.db,
@@ -133,7 +146,7 @@ describe("the journeys", () => {
   });
 
   it("draw fewer journeys where the room is short: the most convoluted, by the one rule", () => {
-    const sets = rankedSets(journeySets(showcaseOf(withPath.slice(0, 40))));
+    const sets = rankedSets(journeySets(showcaseOf(showcased.slice(0, 40))));
     const all = journeyList(sets);
     const total = (j: (typeof all)[number] | undefined) => convolution(j?.result ?? null).total;
     // Ranked: in each set the most convoluted journey first, the sets by their most convoluted journey.
@@ -159,7 +172,7 @@ describe("the journeys", () => {
   });
 
   it("keep, by the filter, only the journeys of its kind, read from their answers", () => {
-    const sets = rankedSets(journeySets(showcaseOf(withPath)));
+    const sets = rankedSets(journeySets(showcaseOf(showcased)));
     const events = journeyList(filteredSets(sets, "events"));
     expect(events.length).toBeGreaterThan(0);
     for (const j of events) expect(convolution(j.result).splits + convolution(j.result).merges).toBeGreaterThan(0);
@@ -179,8 +192,8 @@ describe("the journeys", () => {
       expect(apportion([10, 4, 3, 4, 2], rows).reduce((t, n) => t + n, 0)).toBe(rows);
   });
 
-  it("name the databases a set's journeys are read in, and the bridges a journey passes through", () => {
-    const sets = journeySets(showcaseOf(withPath));
+  it("name the databases a set's journeys are read in, and the shared identifiers a journey passes through", () => {
+    const sets = journeySets(showcaseOf(showcased));
     for (const set of sets) {
       const read = setReading(set);
       for (const d of read.databases) expect(isEnsembl(d)).toBe(false);
@@ -188,12 +201,14 @@ describe("the journeys", () => {
       if (read.every)
         for (const j of set.journeys) for (const d of read.databases) expect(j.result?.from_databases).toContain(d);
       for (const j of set.journeys)
-        expect(bridgesOf(j).length).toBe(j.model?.marks.filter((m) => m.step.kind === "bridge_near").length ?? 0);
+        expect(bridgesOf(j).length).toBe(
+          j.model?.marks.filter((m) => m.step.reason === "shared_identifier_out").length ?? 0,
+        );
     }
   });
 
   it("draw journeys of one shape as one row with their count, so no two rows of a set are the same", () => {
-    const sets = journeySets(showcaseOf(withPath));
+    const sets = journeySets(showcaseOf(showcased));
     const rows = alikeSets(sets);
     expect(journeysIn(journeyList(rows))).toBe(journeyList(sets).length);
     for (const set of rows) {
@@ -210,14 +225,14 @@ describe("the journeys", () => {
     expect(row?.journeys[0]?.alike?.map((a) => a.identifier)).toEqual([`${j.identifier}-copy`]);
   });
 
-  it("tell every alert of a journey's answer wherever the journey is told", () => {
-    const sets = journeySets(showcaseOf(withPath));
+  it("tell every warning of a journey's answer wherever the journey is told", () => {
+    const sets = journeySets(showcaseOf(showcased));
     let alerted = 0;
     for (const j of journeyList(sets)) {
-      const alerts = (j.result?.cautions ?? []).filter((c) => c.alert);
-      expect(alertsOf(j)).toHaveLength(alerts.length);
-      for (const a of alertsOf(j)) {
-        expect(journeyClauses(j)).toContain(`; ${a}`);
+      const alerts = (j.result?.notes ?? []).filter((n) => n.tone === "warning");
+      expect(alertsOf(j, vocabulary)).toEqual(alerts.map((n) => titleOf(vocabulary, "notes", n.code)));
+      for (const a of alertsOf(j, vocabulary)) {
+        expect(journeyClauses(j, vocabulary)).toContain(`; ${a}`);
         expect(a).not.toContain("`");
       }
       if (alerts.length) alerted++;
@@ -266,12 +281,13 @@ describe("the journeys", () => {
   });
 
   it("list a journey's stable ids from the identifier's own, also where its first step leaves it", () => {
-    // ENSG00000240318.1, read at 67: its best path steps to ENSG00000264977.1 at 67→68, then to ENSG00000274186.1.
+    // ENSG00000240318.1, read at 67: its best path steps to ENSG00000264710.1 at 67→68, then to ENSG00000274186.1 at
+    // 75→76.
     const result = JSON.parse(fixture("homo_sapiens", "convert_journey_first_id").raw) as ConversionResult;
     const model = journeyModel(result);
     expect(model).not.toBeNull();
     if (!model) return;
-    expect(stableRuns(model).map((r) => r.id)).toEqual(["ENSG00000240318", "ENSG00000264977", "ENSG00000274186"]);
+    expect(stableRuns(model).map((r) => r.id)).toEqual(["ENSG00000240318", "ENSG00000264710", "ENSG00000274186"]);
     expect(stableRuns(model)[0]?.from).toBeNull();
     // Every journey's runs start from the identifier's own gene where its first step leaves an Ensembl gene.
     for (const r of withPath) {
@@ -319,10 +335,12 @@ describe("the kinds of the cases", () => {
       const reasons = new Set(journeySteps(result).map((s) => s.reason));
       expect(holdsKind("merge", result)).toBe(reasons.has("merge") && result.candidates.some((c) => c.best));
       expect(holdsKind("handoff", result)).toBe(journeySteps(result).some(crossesAssembly));
-      expect(holdsKind("bridge", result)).toBe(reasons.has("bridge_near") && reasons.has("bridge_far"));
+      expect(holdsKind("bridge", result)).toBe(
+        reasons.has("shared_identifier_out") && reasons.has("shared_identifier_in"),
+      );
       expect(holdsKind("renamed", result)).toBe(reasons.has("final") && isRenamedAnswer(result));
       expect(holdsKind("retired", result)).toBe(
-        result.status === "no_conversion" && result.reasons.includes("no_path_to_target"),
+        result.status === "unresolved" && result.notes.some((n) => n.code === "no_path_to_target"),
       );
       expect(holdsKind("refused", result)).toBe(
         (result.path?.refused ?? []).some((s) => s.reason === "mitochondrial_genome"),
@@ -346,29 +364,41 @@ describe("the kinds of the cases", () => {
   });
 
   it("tell every step of their line in Ensembl's direction, whichever way the walk went", () => {
-    // The mouse graph's replacement is walked back (103 to 48): its step runs from ENSMUSG00000093992 to
-    // ENSMUSG00000070157, and Ensembl recorded the earlier id (active 48 to 67) replaced by the later (68 to 102).
+    // ENSSSCG00000030921 read at 115 and walked back to 56: its step runs from ENSSSCG00000030921.1 to
+    // ENSSSCG00000015070.2, and Ensembl recorded the earlier id replaced by the later at 68→69.
+    const pig = JSON.parse(fixture("sus_scrofa", "convert_replaced_back").raw) as ConversionResult;
+    expect(pig.to_release).toBeLessThan(readRelease(pig) ?? 0);
+    expect(caseLine("replaced", pig, String)).toBe("ENSSSCG00000015070 replaced by ENSSSCG00000030921 at 68→69.");
+    // The mouse graph's replacement is walked forward (67 to 116), as Ensembl recorded it.
     const mouse = recordedShowcase("mus_musculus").cases.find((c) => c.kind === "replaced");
     if (!mouse?.result) throw new Error("no replacement in the mouse showcase");
-    expect(mouse.result.to_release).toBeLessThan(mouse.result.from_release ?? 0);
     expect(caseLine("replaced", mouse.result, String)).toBe(
-      "ENSMUSG00000070157 replaced by ENSMUSG00000093992 at 67→68.",
+      "ENSMUSG00000063709 replaced by ENSMUSG00000096788 at 67→68.",
     );
-    // On every graph: the id named first is the event's earlier id, the walk's target where it walked back.
+    // On every graph, and every recorded conversion with a replacement: the id named first is the event's earlier id,
+    // the walk's target where it walked back.
     let seen = 0;
-    for (const organism of SHOWCASE_ORGANISMS)
-      for (const c of recordedShowcase(organism).cases) {
-        if (c.kind !== "replaced" || !c.result) continue;
-        const step = journeySteps(c.result).find((s) => s.kind === "history" && s.reason === "replaced");
-        if (!step?.source) continue;
-        const back = c.result.from_release !== null && c.result.to_release < c.result.from_release;
-        const [earlier, later] = back ? [step.target, step.source] : [step.source, step.target];
-        expect(caseLine("replaced", c.result, String)).toBe(
-          `${earlier.replace(/\.\d+$/, "")} replaced by ${later.replace(/\.\d+$/, "")} at ${String(step.old_release)}→${String(step.new_release)}.`,
-        );
-        seen += 1;
-      }
+    let back = 0;
+    const replaced = [
+      ...SHOWCASE_ORGANISMS.flatMap((organism) =>
+        recordedShowcase(organism).cases.flatMap((c) => (c.kind === "replaced" && c.result ? [c.result] : [])),
+      ),
+      ...answers.filter((r) => holdsKind("replaced", r)),
+    ];
+    for (const result of replaced) {
+      const step = journeySteps(result).find((s) => s.kind === "history" && s.reason === "replaced");
+      if (!step?.source) continue;
+      const from = readRelease(result);
+      const backward = from !== null && result.to_release < from;
+      const [earlier, later] = backward ? [step.target, step.source] : [step.source, step.target];
+      expect(caseLine("replaced", result, String)).toBe(
+        `${earlier.replace(/\.\d+$/, "")} replaced by ${later.replace(/\.\d+$/, "")} at ${String(step.old_release)}→${String(step.new_release)}.`,
+      );
+      seen += 1;
+      if (backward) back += 1;
+    }
     expect(seen).toBeGreaterThanOrEqual(3);
+    expect(back).toBeGreaterThanOrEqual(2);
   });
 
   it("each have a title, a concept and the page of idtrack's documentation that states it", () => {
@@ -387,7 +417,7 @@ describe("the kinds of the cases", () => {
       identifier: "SEPT9",
       from_release: 50,
       to_release: null,
-      final_database: "HGNC Symbol",
+      to_database: "HGNC Symbol",
       explain: true,
     });
     const url = new URL(caseHref(query), "http://local");
@@ -403,7 +433,7 @@ describe("the kinds of the cases", () => {
     expect(tie).toBeDefined();
     if (!tie) return;
     render(
-      <VocabularyContext.Provider value={readVocabulary(vocabularyResponse())}>
+      <VocabularyContext.Provider value={vocabulary}>
         <CaseGallery
           graph={description(organismOf(tie))}
           cases={[{ kind: "tie", query: queryOf(tie), result: tie, error: null }]}
@@ -444,12 +474,14 @@ function showcaseOf(results: readonly ConversionResult[]): ShowcaseResponse {
   };
 }
 
+/** The query of a recorded answer, as a showcase writes it: the release given (one, or none), the target release and
+ *  the database answered in. */
 function queryOf(r: ConversionResult) {
   return {
     identifier: r.query_id,
-    from_release: r.from_release,
+    from_release: r.read_at_given?.first ?? null,
     to_release: r.to_release,
-    final_database: r.final_database,
+    to_database: r.final_database,
     explain: true,
   };
 }
@@ -526,8 +558,7 @@ describe("Explore", () => {
 });
 
 describe("the Method figure", () => {
-  it("states every code it names with the api's meaning, criteria in the api's order", () => {
-    const vocabulary = readVocabulary(vocabularyResponse());
+  it("states every code it names by its title, with the api's meaning, the kinds of statement in the api's order", () => {
     render(
       <OrganismsProvider>
         <VocabularyContext.Provider value={vocabulary}>
@@ -543,22 +574,31 @@ describe("the Method figure", () => {
       for (const row of document.querySelectorAll<HTMLElement>('.act__rows button[aria-expanded="false"]'))
         if (row.classList.contains("expandable__summary")) fireEvent.click(row);
       text += document.body.textContent;
-      const ladder = screen.queryByRole("list", { name: "The criteria, in the order they decide" });
-      if (ladder) order = [...ladder.querySelectorAll(".method-criteria__code")].map((e) => e.textContent);
+      for (const list of document.querySelectorAll(".method-termlist"))
+        if (list.querySelector("h4")?.textContent === "The kinds of statement, in the order they speak")
+          order = [...list.querySelectorAll("dt code")].map((e) => e.textContent);
     }
     const plain = (t: string) => prose(t).replace(/`/g, "");
-    for (const [code, meaning] of [
-      ...vocabulary.matchSteps,
-      ...vocabulary.matchPrefixes,
-      ...vocabulary.readingReasons,
-      ...vocabulary.placeRelations,
-    ]) {
-      expect(text).toContain(spaced(code));
+    const said = (table: TermTable, code: string) => {
+      expect(text).toContain(code);
+      expect(text).toContain(table === "statuses" ? code : titleOf(vocabulary, table, code));
+      const meaning = meaningOf(vocabulary, table, code);
       if (meaning) expect(text).toContain(plain(meaning));
-    }
-    for (const [code, rule] of vocabulary.bridgeRules) {
-      expect(text).toContain(spaced(code));
-      if (rule.meaning) expect(text).toContain(plain(rule.meaning));
+    };
+    const tables: TermTable[] = [
+      "matchSteps",
+      "matchPrefixes",
+      "readingReasons",
+      "placeRelations",
+      "sharedIdentifierRules",
+      "statements",
+      "decidedBy",
+      "agreements",
+      "statuses",
+    ];
+    for (const table of tables) {
+      expect(vocabulary[table].size, table).toBeGreaterThan(0);
+      for (const code of vocabulary[table].keys()) said(table, code);
     }
     for (const code of [
       "new_version",
@@ -567,19 +607,17 @@ describe("the Method figure", () => {
       "split",
       "merge",
       "split_and_merge",
-      "bridge_near",
-      "bridge_far",
+      "shared_identifier_out",
+      "shared_identifier_in",
       "final",
       "final_other_release",
       "identity",
       "mitochondrial_genome",
     ]) {
-      const meaning = vocabulary.stepReasons.get(code);
-      expect(meaning).toBeTruthy();
-      expect(text).toContain(plain(meaning ?? ""));
+      expect(meaningOf(vocabulary, "stepReasons", code)).toBeTruthy();
+      said("stepReasons", code);
     }
-    for (const [, meaning] of vocabulary.statuses) if (meaning) expect(text).toContain(plain(meaning));
-    expect(order).toEqual(vocabulary.criteria.map((c) => c.code));
+    expect(order).toEqual([...vocabulary.statements.keys()]);
   });
 
   it("says so when the vocabulary could not be read", () => {
@@ -595,7 +633,7 @@ describe("the Method figure", () => {
   });
 
   it("says nothing of a failure while the vocabulary is still being read, nor once it is read", () => {
-    for (const value of [NO_VOCABULARY, readVocabulary(vocabularyResponse())]) {
+    for (const value of [NO_VOCABULARY, vocabulary]) {
       render(
         <OrganismsProvider>
           <VocabularyContext.Provider value={value}>
