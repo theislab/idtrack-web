@@ -26,6 +26,7 @@ import {
 import { failureWords } from "../src/lib/hero/failure";
 import { convolutedAnswers } from "../src/lib/hero/journey";
 import { journeySteps, stableId } from "../src/lib/path/steps";
+import { readRelease } from "../src/lib/values";
 import { HERO_RETRY_SECONDS, heroRetries } from "../src/lib/hero/retry";
 import { caseWords, journeyKind, ringLifted, ringsSentence } from "../src/lib/hero/words";
 import { KIND_TEXT } from "../src/lib/home/cases";
@@ -230,10 +231,10 @@ describe("the disc in the room the words leave", () => {
   });
 });
 
-/** The human showcase's answers with a path, and the human graph's releases (48 to 115). */
+/** The human showcase's answers with a path, and the human graph's releases (48 to 116). */
 const showcase = JSON.parse(fixture("homo_sapiens", "showcase").raw) as ShowcaseResponse;
 const answers = convolutedAnswers(showcase, 1000);
-const human = { releases: Array.from({ length: 68 }, (_, i) => 48 + i) };
+const human = { releases: Array.from({ length: 69 }, (_, i) => 48 + i) };
 const isHistory = (s: PathStep) => s.kind === "history" || s.kind === "self_loop";
 const changed = (s: PathStep) => s.source !== null && stableId(s.source) !== stableId(s.target);
 const ringOf = (release: number | null) => (release === null ? -1 : human.releases.indexOf(release));
@@ -245,7 +246,8 @@ describe("the visit's journey as one thread", () => {
       const thread = threadOf(r, human);
       if (!thread) continue;
       seen++;
-      if (r.from_release !== null) expect(thread.walk[0], r.query_id).toBe(ringOf(r.from_release));
+      const read = readRelease(r);
+      if (read !== null) expect(thread.walk[0], r.query_id).toBe(ringOf(read));
       expect(thread.walk.at(-1), r.query_id).toBe(ringOf(r.to_release));
       // Consecutive rings of the walk are neighbours: the thread never jumps.
       for (let i = 1; i < thread.walk.length; i++)
@@ -299,12 +301,12 @@ describe("the visit's journey as one thread", () => {
   });
 
   it("walks back in time as it walks forward, from the release read at inward", () => {
-    const backward = answers.filter((r) => r.from_release !== null && r.to_release < r.from_release);
+    const backward = answers.filter((r) => r.to_release < (readRelease(r) ?? 0));
     expect(backward.length).toBeGreaterThan(0);
     for (const r of backward) {
       const thread = threadOf(r, human);
       if (!thread) continue;
-      expect(thread.walk[0]).toBe(ringOf(r.from_release));
+      expect(thread.walk[0]).toBe(ringOf(readRelease(r)));
       expect(thread.walk.at(-1)).toBe(ringOf(r.to_release));
       expect(thread.walk.at(-1) ?? 0).toBeLessThan(thread.walk[0] ?? 0);
     }

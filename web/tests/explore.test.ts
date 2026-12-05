@@ -130,12 +130,12 @@ describe("Ensembl's id history", () => {
 describe("the stages of the method", () => {
   const all = conversions();
   it("are read from an answer's own fields", () => {
-    const bridge = all.find((c) => holdsStage("bridge", c.result));
-    expect(bridge).toBeDefined();
+    const link = all.find((c) => holdsStage("link", c.result));
+    expect(link).toBeDefined();
     const split = all.find((c) => holdsStage("walk", c.result));
     expect(split).toBeDefined();
     for (const { result } of all) {
-      if (holdsStage("rank", result)) expect(result.decided_by).not.toBeNull();
+      if (holdsStage("decide", result)) expect(result.decided_by).not.toBeNull();
       if (holdsStage("read", result)) expect(result.match).not.toBe("exact");
     }
   });
@@ -282,7 +282,7 @@ describe("Explore's graphs as fields", () => {
     const nodes = graphs.reduce((t, g) => t + (g.counts["nodes"] ?? 0), 0);
     const edges = graphs.reduce((t, g) => t + (g.counts["history_edges"] ?? 0), 0);
     expect(graphsSentence(graphs)).toBe(
-      `Two graphs over Ensembl 48 to 115: ${groupedInteger(nodes)} identifiers and ${groupedInteger(edges)} history edges.`,
+      `Two graphs over Ensembl 48 to 116: ${groupedInteger(nodes)} identifiers and ${groupedInteger(edges)} history edges.`,
     );
   });
 
