@@ -1791,15 +1791,15 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
             str,
             PathParam(
                 description=(
-                    "An Ensembl gene id, with its version (e.g. `ENSG00000255800.1`) or without it: the same life "
+                    "An Ensembl gene id, with its version (e.g. `ENSG00000225489.9`) or without it: the same life "
                     "either way; a version the graph does not hold is refused."
                 ),
-                examples=["ENSG00000255800"],
+                examples=["ENSG00000225489"],
             ),
         ],
     ) -> Response:
         service.require_text(gene, "gene", settings)
-        service.require_present(gene, "gene", "an Ensembl gene id, such as `ENSG00000255800`")
+        service.require_present(gene, "gene", "an Ensembl gene id, such as `ENSG00000225489`")
         body = await on_search_thread(request, lambda _deadline: service.gene_page(graph, gene), written(advice_of()))
         return answered(body, graph)
 

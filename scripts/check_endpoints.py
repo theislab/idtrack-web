@@ -299,6 +299,11 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
     for gene in sorted(genes)[:40]:
         c.check("GET", f"{org}/names-of", f"{p}/organisms/{o}/names-of", {"gene": gene})
         c.check("GET", f"{org}/names-of", f"{p}/organisms/{o}/names-of", {"gene": gene, "release": releases[-1]})
+    # Each gene's page, and with the reference IDTrack's own record of it.
+    for gene in sorted(genes)[:40]:
+        life = c.check("GET", f"{org}/genes/{{gene}}", f"{p}/organisms/{o}/genes/{urllib.parse.quote(gene, safe='')}")
+        if reference is not None and life != json.loads(json.dumps(reference.gene_page(gene).to_dict())):
+            c.failures.append(f"gene page {gene}: the answer differs from IDTrack's")
 
     convert_path, batch_path, names_path = (
         f"{p}/organisms/{o}/convert",
@@ -366,6 +371,16 @@ def main() -> int:  # noqa: PLR0912, PLR0915 - one script, read top to bottom
         ),
         ("GET", org, f"{p}/organisms/cow", None, None, 404, "unknown_organism", "organism"),
         ("GET", f"{org}/names-of", names_path, {"gene": "NOT_A_GENE.1"}, None, 400, "unknown_identifier", None),
+        (
+            "GET",
+            f"{org}/genes/{{gene}}",
+            f"{p}/organisms/{o}/genes/NOT_A_GENE",
+            None,
+            None,
+            400,
+            "unknown_identifier",
+            "gene",
+        ),
         ("GET", f"{org}/names-of", names_path, {"gene": gene, "release": 1}, None, 400, "unknown_release", None),
         ("GET", f"{org}/convert", convert_path, {"identifier": "X", "nope": 1}, None, 400, "unknown_parameter", None),
         ("GET", f"{org}/convert", convert_path, {"identifier": ["X", "Y"]}, None, 400, "unknown_parameter", None),
