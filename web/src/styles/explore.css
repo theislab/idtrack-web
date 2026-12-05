@@ -1049,6 +1049,26 @@
   margin-top: var(--space-4);
 }
 
+/* The crosswalk files: each SHA-256 whole, as data set small, in two lines of 32 characters, so the table keeps to
+   the build's measure; "every gene id" beside its pair, the file's name under it; the pair and the name in the row's
+   head, which is a phone's card's title. */
+.crosswalk-files__sha .mono {
+  display: inline-block;
+  width: 32ch;
+  max-width: 100%;
+  font-size: var(--text-2xs);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.crosswalk-files__table tbody th {
+  font-weight: var(--weight-regular);
+}
+
+.crosswalk-files__every {
+  margin-left: var(--space-2);
+}
+
 .build-panel__part h4 {
   margin: 0 0 var(--space-1);
   font-size: var(--text-sm);

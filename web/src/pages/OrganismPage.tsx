@@ -18,6 +18,7 @@ import { Expandable } from "../components/v2/Expandable";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LineageField } from "../components/explore/LineageField";
 import { AssemblyFactsList, AssemblyNames } from "../components/explore/OrganismAssemblies";
+import { CrosswalkFiles } from "../components/CrosswalkFiles";
 import { GraphDownload } from "../components/GraphDownload";
 import { OrganismStrip } from "../components/explore/OrganismStrip";
 import { STRIP, stripScale } from "../lib/explore/strip";
@@ -1456,6 +1457,7 @@ function BuildPanel({ description: d, file }: { description: GraphDescription; f
       <SourceLine request={`GET /api/v1/organisms/${d.organism} · GET /api/v1/version`} />
       <div className="build-panel__rows">
         {file ? <GraphDownload file={file} /> : null}
+        {file ? <CrosswalkFiles graph={file} /> : null}
         {phone ? (
           // On a phone the checks are one row: the first screen holds the tabs, the digest and it.
           <Expandable summary="How it was checked, and how to rebuild it">

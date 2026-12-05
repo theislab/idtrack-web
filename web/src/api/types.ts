@@ -21,6 +21,7 @@ export type NamesResponse = Schemas["NamesResponse"];
 export type NameMatch = Schemas["NameMatch"];
 export type VersionResponse = Schemas["VersionResponse"];
 export type GraphVersion = Schemas["GraphVersion"];
+export type CrosswalkFileVersion = Schemas["CrosswalkFileVersion"];
 export type HealthResponse = Schemas["HealthResponse"];
 export type ErrorBody = Schemas["ErrorBody"];
 export type EachDatabaseResponse = Schemas["EachDatabaseResponse"];
