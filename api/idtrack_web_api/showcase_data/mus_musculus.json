@@ -1,688 +1,688 @@
 {
- "checked_on": "a0663af01bd72b7785c06a69de0eadb7cfc4bf5faa27d8a328fec22a9bf963fc",
+ "checked_on": "7f1027680a911512eb35ce33a635fb49400e32671eee457c6c004d119acb6dca",
  "journeys": [
   {
    "explain": true,
    "from_release": 48,
-   "identifier": "V1rd21",
+   "identifier": "C330014B19Rik",
    "to_database": "MGI Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
-    "splits": 3,
-    "merges": 3,
+    "splits": 0,
+    "merges": 2,
     "bridges": 0,
     "handoffs": 2,
-    "history": 2,
-    "total": 9
+    "history": 8,
+    "total": 5
    }
   },
   {
    "explain": true,
    "from_release": 48,
-   "identifier": "Olfr1084",
+   "identifier": "Ctsf",
    "to_database": "MGI Symbol",
    "to_release": null,
    "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 3,
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
     "bridges": 0,
-    "handoffs": 2,
+    "handoffs": 1,
+    "history": 8,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": 48,
+   "identifier": "Olfr360",
+   "to_database": "MGI Symbol",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 6,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": 48,
+   "identifier": "Rtl1",
+   "to_database": "MGI Symbol",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 6,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": 48,
+   "identifier": "Sycn",
+   "to_database": "MGI Symbol",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 6,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": 48,
+   "identifier": "Dnajb3",
+   "to_database": "MGI Symbol",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
     "history": 5,
-    "total": 8
+    "total": 5
    }
   },
   {
    "explain": true,
    "from_release": 48,
-   "identifier": "Olfr1283",
-   "to_database": "MGI Symbol",
-   "to_release": null,
-   "measure": {
-    "id_changes": 2,
-    "splits": 2,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 4,
-    "total": 8
-   }
-  },
-  {
-   "explain": true,
-   "from_release": 48,
-   "identifier": "Olfr1480",
+   "identifier": "V1rg1",
    "to_database": "MGI Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
-    "splits": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": 48,
+   "identifier": "V1rd11",
+   "to_database": "MGI Symbol",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 0,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 3,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": 48,
+   "identifier": "V1rj2",
+   "to_database": "MGI Symbol",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 3,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": 48,
+   "identifier": "4933413J09Rik",
+   "to_database": "MGI Symbol",
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 0,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 15,
+    "total": 4
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000006458.1",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 8,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000074834.3",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 0,
     "merges": 2,
     "bridges": 0,
     "handoffs": 2,
     "history": 7,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": 48,
-   "identifier": "Olfr907",
-   "to_database": "MGI Symbol",
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 4,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": 48,
-   "identifier": "V1rb1",
-   "to_database": "MGI Symbol",
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 4,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": 48,
-   "identifier": "Gm428",
-   "to_database": "MGI Symbol",
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 3,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": 48,
-   "identifier": "Ifna1",
-   "to_database": "MGI Symbol",
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 3,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": 48,
-   "identifier": "Olfr1306",
-   "to_database": "MGI Symbol",
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 3,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": 48,
-   "identifier": "Olfr265",
-   "to_database": "MGI Symbol",
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 3,
-    "total": 7
+    "total": 5
    }
   },
   {
    "explain": true,
    "from_release": null,
-   "identifier": "ENSMUSG00000076719.2",
+   "identifier": "ENSMUSG00000006551.4",
    "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 2,
-    "splits": 3,
-    "merges": 3,
+    "splits": 1,
+    "merges": 1,
     "bridges": 0,
-    "handoffs": 2,
-    "history": 3,
-    "total": 10
+    "handoffs": 1,
+    "history": 6,
+    "total": 5
    }
   },
   {
    "explain": true,
    "from_release": null,
-   "identifier": "ENSMUSG00000076966.2",
+   "identifier": "ENSMUSG00000047232.2",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 6,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000047314.4",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 6,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000076640.2",
    "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
-    "splits": 4,
-    "merges": 4,
+    "splits": 0,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 6,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000048591.2",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 5,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000070824.1",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000079728.2",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 0,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 4,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000087418.4",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 4,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000050453.4",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 3,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000058399.3",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 0,
+    "merges": 3,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 2,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000083726.1",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 0,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000092930.1",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000096373.1",
+   "to_database": null,
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 1,
+    "history": 2,
+    "total": 6
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000118757.1",
+   "to_database": null,
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 2,
+    "merges": 0,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 6
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000118919.1",
+   "to_database": null,
+   "to_release": 48,
+   "measure": {
+    "id_changes": 2,
+    "splits": 2,
+    "merges": 0,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 6
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000094096.1",
+   "to_database": null,
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 2,
+    "merges": 2,
     "bridges": 0,
     "handoffs": 1,
     "history": 1,
-    "total": 10
+    "total": 6
    }
   },
   {
    "explain": true,
    "from_release": null,
-   "identifier": "ENSMUSG00000082425.1",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 3,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 2,
-    "total": 9
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000051655.2",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 2,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 4,
-    "total": 8
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000064266.2",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 2,
-    "splits": 2,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 4,
-    "total": 8
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000089383.1",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 3,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 2,
-    "total": 8
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000090337.1",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 2,
-    "total": 8
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000090746.1",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 2,
-    "total": 8
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000095208.1",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 3,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 2,
-    "total": 8
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000063485.1",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 7,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000045066.1",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 4,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000058595.1",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 4,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000073498.3",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 4,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000076660.1",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 4,
-    "total": 7
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000107711.1",
-   "to_database": null,
-   "to_release": 48,
-   "measure": {
-    "id_changes": 2,
-    "splits": 4,
-    "merges": 4,
-    "bridges": 0,
-    "handoffs": 0,
-    "history": 3,
-    "total": 10
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000093955.1",
+   "identifier": "ENSMUSG00000120076.2",
    "to_database": null,
    "to_release": 48,
    "measure": {
     "id_changes": 1,
-    "splits": 4,
-    "merges": 4,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 1,
-    "total": 10
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000118692.1",
-   "to_database": null,
-   "to_release": 48,
-   "measure": {
-    "id_changes": 1,
-    "splits": 4,
-    "merges": 4,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 1,
-    "total": 10
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000104452.1",
-   "to_database": null,
-   "to_release": 48,
-   "measure": {
-    "id_changes": 2,
-    "splits": 3,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 3,
-    "total": 9
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000114540.1",
-   "to_database": null,
-   "to_release": 48,
-   "measure": {
-    "id_changes": 2,
-    "splits": 4,
+    "splits": 0,
     "merges": 2,
     "bridges": 0,
-    "handoffs": 1,
-    "history": 2,
-    "total": 9
+    "handoffs": 2,
+    "history": 21,
+    "total": 5
    }
   },
   {
    "explain": true,
    "from_release": null,
-   "identifier": "ENSMUSG00000118901.1",
+   "identifier": "ENSMUSG00000118748.1",
    "to_database": null,
    "to_release": 48,
    "measure": {
     "id_changes": 1,
-    "splits": 3,
-    "merges": 3,
+    "splits": 0,
+    "merges": 2,
     "bridges": 0,
     "handoffs": 2,
     "history": 2,
-    "total": 9
+    "total": 5
    }
   },
   {
    "explain": true,
    "from_release": null,
-   "identifier": "ENSMUSG00000094618.1",
-   "to_database": null,
-   "to_release": 48,
-   "measure": {
-    "id_changes": 2,
-    "splits": 3,
-    "merges": 2,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 2,
-    "total": 8
-   }
-  },
-  {
-   "explain": true,
-   "from_release": null,
-   "identifier": "ENSMUSG00000119032.1",
+   "identifier": "ENSMUSG00000118865.1",
    "to_database": null,
    "to_release": 48,
    "measure": {
     "id_changes": 1,
-    "splits": 2,
-    "merges": 3,
+    "splits": 1,
+    "merges": 1,
     "bridges": 0,
     "handoffs": 2,
     "history": 2,
-    "total": 8
+    "total": 5
+   }
+  },
+  {
+   "explain": true,
+   "from_release": null,
+   "identifier": "ENSMUSG00000118889.1",
+   "to_database": null,
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 5
    }
   }
  ],
  "cases": [
   {
-   "kind": "lineage",
-   "explain": true,
-   "from_release": 60,
-   "identifier": "ENSMUSG00000059168",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 3,
-    "splits": 6,
-    "merges": 6,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 5,
-    "total": 16
-   }
-  },
-  {
-   "kind": "renamed",
-   "explain": true,
-   "from_release": 48,
-   "identifier": "Olfr247",
-   "to_database": "MGI Symbol",
-   "to_release": null,
-   "measure": {
-    "id_changes": 2,
-    "splits": 4,
-    "merges": 4,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 5,
-    "total": 12
-   }
-  },
-  {
    "kind": "split",
    "explain": true,
    "from_release": 67,
-   "identifier": "ENSMUSG00000078120",
+   "identifier": "ENSMUSG00000076224",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 2,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 2,
+    "total": 7
+   }
+  },
+  {
+   "kind": "lineage",
+   "explain": true,
+   "from_release": 67,
+   "identifier": "ENSMUSG00000081785",
    "to_database": null,
    "to_release": null,
    "measure": {
     "id_changes": 1,
-    "splits": 4,
-    "merges": 4,
+    "splits": 2,
+    "merges": 2,
     "bridges": 0,
     "handoffs": 2,
     "history": 2,
-    "total": 11
-   }
-  },
-  {
-   "kind": "replaced",
-   "explain": true,
-   "from_release": 103,
-   "identifier": "ENSMUSG00000119145",
-   "to_database": null,
-   "to_release": 48,
-   "measure": {
-    "id_changes": 2,
-    "splits": 3,
-    "merges": 4,
-    "bridges": 0,
-    "handoffs": 2,
-    "history": 2,
-    "total": 11
+    "total": 7
    }
   },
   {
    "kind": "handoff",
    "explain": true,
-   "from_release": 103,
-   "identifier": "ENSMUSG00000119176",
+   "from_release": 68,
+   "identifier": "ENSMUSG00000093968",
    "to_database": null,
    "to_release": 48,
    "measure": {
-    "id_changes": 2,
+    "id_changes": 1,
     "splits": 2,
-    "merges": 5,
+    "merges": 3,
     "bridges": 0,
-    "handoffs": 2,
+    "handoffs": 1,
     "history": 2,
-    "total": 11
+    "total": 7
    }
   },
   {
    "kind": "new_version",
    "explain": true,
-   "from_release": 60,
-   "identifier": "ENSMUSG00000069701",
+   "from_release": 48,
+   "identifier": "ENSMUSG00000033824",
    "to_database": null,
    "to_release": null,
    "measure": {
-    "id_changes": 3,
-    "splits": 2,
-    "merges": 3,
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
     "bridges": 0,
     "handoffs": 2,
-    "history": 4,
-    "total": 10
-   }
-  },
-  {
-   "kind": "merge",
-   "explain": true,
-   "from_release": 83,
-   "identifier": "ENSMUSG00000108674",
-   "to_database": null,
-   "to_release": 48,
-   "measure": {
-    "id_changes": 3,
-    "splits": 2,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 4,
-    "total": 9
+    "history": 15,
+    "total": 6
    }
   },
   {
    "kind": "final",
    "explain": true,
    "from_release": 48,
-   "identifier": "Olfr969",
+   "identifier": "Btc",
+   "to_database": "MGI Symbol",
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 11,
+    "total": 6
+   }
+  },
+  {
+   "kind": "merge",
+   "explain": true,
+   "from_release": 51,
+   "identifier": "ENSMUSG00000072103",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 2,
+    "splits": 1,
+    "merges": 1,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 6,
+    "total": 6
+   }
+  },
+  {
+   "kind": "renamed",
+   "explain": true,
+   "from_release": 48,
+   "identifier": "EG381936",
    "to_database": "MGI Symbol",
    "to_release": null,
    "measure": {
     "id_changes": 1,
-    "splits": 3,
+    "splits": 0,
     "merges": 3,
     "bridges": 0,
     "handoffs": 2,
-    "history": 3,
-    "total": 9
-   }
-  },
-  {
-   "kind": "tie",
-   "explain": true,
-   "from_release": 102,
-   "identifier": "ENSMUSG00000094826",
-   "to_database": null,
-   "to_release": null,
-   "measure": {
-    "id_changes": 1,
-    "splits": 3,
-    "merges": 3,
-    "bridges": 0,
-    "handoffs": 1,
-    "history": 1,
-    "total": 8
+    "history": 4,
+    "total": 6
    }
   },
   {
    "kind": "bridge",
    "explain": true,
-   "from_release": 68,
-   "identifier": "ENSMUSG00000093913",
+   "from_release": 113,
+   "identifier": "ENSMUSG00000121318",
    "to_database": null,
    "to_release": 48,
    "measure": {
     "id_changes": 1,
-    "splits": 2,
-    "merges": 2,
+    "splits": 0,
+    "merges": 1,
     "bridges": 1,
-    "handoffs": 1,
+    "handoffs": 2,
+    "history": 6,
+    "total": 5
+   }
+  },
+  {
+   "kind": "replaced",
+   "explain": true,
+   "from_release": 67,
+   "identifier": "ENSMUSG00000063709",
+   "to_database": null,
+   "to_release": null,
+   "measure": {
+    "id_changes": 1,
+    "splits": 0,
+    "merges": 0,
+    "bridges": 0,
+    "handoffs": 2,
+    "history": 10,
+    "total": 3
+   }
+  },
+  {
+   "kind": "tie",
+   "explain": true,
+   "from_release": 113,
+   "identifier": "ENSMUSG00000100157",
+   "to_database": null,
+   "to_release": 48,
+   "measure": {
+    "id_changes": 1,
+    "splits": 0,
+    "merges": 1,
+    "bridges": 1,
+    "handoffs": 0,
     "history": 1,
-    "total": 7
+    "total": 3
    }
   },
   {
@@ -721,18 +721,18 @@
   }
  ],
  "found": {
-  "rule": "Every history edge between two stable ids of the graph is read through IDTrack's public graph interface (the lineages of every gene id). The chains of such edges, each edge taken at or after the release the one before it ends, are weighed edge by edge as the measure weighs a step (a change of id, the width of the split and of the merge it is part of, a change of assembly), and the 2,000 heaviest chains with a first id and a last id no heavier chain has are kept, at most three of one family of ids. Each chain gives up to seven conversions: its first id from the release of its first edge to the last release, and the version read there from its own release; its last id from the release of its last edge back to the first release, and the version read there; and the first id's name (else the last id's), read at the first release at which the graph answers in one of the organism's name databases (its symbol databases, then NCBI's symbols: the first that names the gene there) and answered in the first of them the graph answers in at its last release (and, where that is another, also in the database that names it), and the same name read without a release as an Ensembl gene. Every answer is scored by the measure (convolution). The cases: repeatedly the highest-scoring answer that holds a kind no case has yet, of a family of ids no case has yet, whose cautions are those the kind allows, taken as the kind it holds that the fewest allowed answers hold; in the file by the measure. The journeys: in each of the three forms of query, the highest-scoring answers with a best answer and its path whose cautions every kind allows, one per family of ids, none of a case's family. Ties by the history steps, then by the identifier.",
+  "rule": "Every history edge between two stable ids of the graph is read through IDTrack's public graph interface (the lineages of every gene id). The chains of such edges, each edge taken at or after the release the one before it ends, are weighed edge by edge as the measure weighs a step (a change of id, the width of the split and of the merge it is part of, a change of assembly), and the 2,000 heaviest chains with a first id and a last id no heavier chain has are kept, at most three of one family of ids. Each chain gives up to seven conversions: its first id from the release of its first edge to the last release, and the version read there from its own release; its last id from the release of its last edge back to the first release, and the version read there; and the first id's name (else the last id's), read at the first release at which the graph answers in one of the organism's name databases (its symbol databases, then NCBI's symbols: the first that names the gene there) and answered in the first of them the graph answers in at its last release (and, where that is another, also in the database that names it), and the same name read without a release as an Ensembl gene. Every answer is scored by the measure (convolution). The cases: repeatedly the highest-scoring answer that holds a kind no case has yet, of a family of ids no case has yet, whose warnings are those the kind allows, taken as the kind it holds that the fewest allowed answers hold; in the file by the measure. The journeys: in each of the three forms of query, the highest-scoring answers with a best answer and its path whose warnings every kind allows, one per family of ids, none of a case's family. Ties by the history steps, then by the identifier.",
   "script": "scripts/make_showcase.py",
-  "commit": "9069afa6f5632f91e2647cd6469efb4d1e66144e",
-  "date": "2026-11-30",
+  "commit": "82a106af8ee43e303509a6630e3a35c41cd56929",
+  "date": "2026-12-05",
   "graph": {
-   "content_digest": "a0663af01bd72b7785c06a69de0eadb7cfc4bf5faa27d8a328fec22a9bf963fc",
-   "package_version": "0.1.3",
-   "package_commit": "ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd"
+   "content_digest": "7f1027680a911512eb35ce33a635fb49400e32671eee457c6c004d119acb6dca",
+   "package_version": "0.2.0",
+   "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409"
   },
-  "edges": 52515,
-  "chains": 1785,
-  "conversions": 6805,
+  "edges": 52524,
+  "chains": 1793,
+  "conversions": 6983,
   "names": {
    "release": 48,
    "read": [

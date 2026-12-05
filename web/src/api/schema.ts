@@ -4261,9 +4261,9 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "sampled_at": "2026-12-05T19:41:56.743Z",
-           *       "started_at": "2026-12-05T19:41:19.848Z",
-           *       "uptime_seconds": 36.89451208600076,
+           *       "sampled_at": "2026-12-05T20:04:49.501Z",
+           *       "started_at": "2026-12-05T20:04:14.367Z",
+           *       "uptime_seconds": 35.134613975998946,
            *       "sample_interval_seconds": 1,
            *       "memory_sample_interval_seconds": 5,
            *       "cache_seconds": 1,
@@ -4272,26 +4272,26 @@ export interface operations {
            *       "workers_exited": 0,
            *       "last_worker_exit_at": null,
            *       "master": {
-           *         "started_at": "2026-12-05T19:41:19.848Z",
-           *         "cpu_share": 0,
-           *         "cpu_seconds": 41.82,
-           *         "rss_bytes": 2481946624,
-           *         "pss_bytes": 1242264576,
-           *         "uss_bytes": 9043968,
-           *         "cpu_sample_age_seconds": 0.4773124060011469,
-           *         "memory_sample_age_seconds": 2.478624998999294
+           *         "started_at": "2026-12-05T20:04:14.367Z",
+           *         "cpu_share": null,
+           *         "cpu_seconds": 45.38,
+           *         "rss_bytes": 2492542976,
+           *         "pss_bytes": 1248391168,
+           *         "uss_bytes": 8949760,
+           *         "cpu_sample_age_seconds": 0.9311574829916935,
+           *         "memory_sample_age_seconds": 0.911226808995707
            *       },
            *       "workers": [
            *         {
            *           "worker": 1,
-           *           "started_at": "2026-12-05T19:41:54.229Z",
-           *           "cpu_share": 0.09995312538278643,
-           *           "cpu_seconds": 0.14,
-           *           "rss_bytes": 2472185856,
-           *           "pss_bytes": 1238667264,
-           *           "uss_bytes": 8933376,
-           *           "cpu_sample_age_seconds": 0.4776315150083974,
-           *           "memory_sample_age_seconds": 2.4958603840204887,
+           *           "started_at": "2026-12-05T20:04:48.549Z",
+           *           "cpu_share": null,
+           *           "cpu_seconds": 0.03,
+           *           "rss_bytes": 2482716672,
+           *           "pss_bytes": 1244024832,
+           *           "uss_bytes": 8896512,
+           *           "cpu_sample_age_seconds": 0.952052640990587,
+           *           "memory_sample_age_seconds": 0.9313136480050161,
            *           "requests": 4,
            *           "in_flight": 0,
            *           "searches_running": 0,
@@ -4303,19 +4303,19 @@ export interface operations {
            *         }
            *       ],
            *       "cpu": {
-           *         "cores_used": 0.09995312538278643,
-           *         "share_of_available": 0.024988281345696608,
+           *         "cores_used": null,
+           *         "share_of_available": null,
            *         "cores_available": 4,
            *         "affinity_cores": 4,
            *         "quota_cores": null,
            *         "source": "affinity"
            *       },
            *       "memory": {
-           *         "rss_bytes": 4954132480,
-           *         "pss_bytes": 2480931840,
-           *         "uss_bytes": 17977344,
+           *         "rss_bytes": 4975259648,
+           *         "pss_bytes": 2492416000,
+           *         "uss_bytes": 17846272,
            *         "limit_bytes": 12884901888,
-           *         "limit_used_bytes": 5147623424,
+           *         "limit_used_bytes": 5306683392,
            *         "source": "cgroup"
            *       },
            *       "requests": {
@@ -4335,10 +4335,10 @@ export interface operations {
            *           "count": 4,
            *           "most_recent": 1000,
            *           "window_seconds": 300,
-           *           "p50_ms": 1.8484549946151674,
-           *           "p95_ms": 185.12208000174724,
-           *           "p99_ms": 185.12208000174724,
-           *           "max_ms": 185.12208000174724
+           *           "p50_ms": 2.4898780102375895,
+           *           "p95_ms": 181.3229940016754,
+           *           "p99_ms": 181.3229940016754,
+           *           "max_ms": 181.3229940016754
            *         }
            *       },
            *       "history": {
@@ -4346,9 +4346,9 @@ export interface operations {
            *         "most_samples": 90,
            *         "samples": [
            *           {
-           *             "sampled_at": "2026-12-05T19:41:54.265Z",
+           *             "sampled_at": "2026-12-05T20:04:48.591Z",
            *             "cores_used": null,
-           *             "pss_bytes": 2480931840,
+           *             "pss_bytes": 2492416000,
            *             "waiting": 0
            *           }
            *         ]
@@ -4360,7 +4360,11 @@ export interface operations {
            *         }
            *       ],
            *       "graphs_file_bytes": 225736380,
-           *       "unavailable": []
+           *       "unavailable": [
+           *         "cpu.cores_used",
+           *         "master.cpu_share",
+           *         "workers.cpu_share"
+           *       ]
            *     }
            */
           "application/json": components["schemas"]["StatusResponse"];
@@ -7068,19 +7072,19 @@ export interface operations {
            * @example {
            *       "organism": "homo_sapiens",
            *       "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
-           *       "checked_on": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
+           *       "checked_on": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
            *       "journeys": [
            *         {
            *           "query": {
-           *             "identifier": "DND1",
+           *             "identifier": "VPS52",
            *             "from_release": 48,
            *             "to_release": null,
            *             "to_database": "HGNC Symbol",
            *             "explain": true
            *           },
            *           "result": {
-           *             "query_id": "DND1",
-           *             "graph_id": "DND1",
+           *             "query_id": "VPS52",
+           *             "graph_id": "VPS52",
            *             "match": "exact",
            *             "known_versions": [],
            *             "read_at": {
@@ -7100,10 +7104,10 @@ export interface operations {
            *             "final_database": "HGNC Symbol",
            *             "candidates": [
            *               {
-           *                 "gene": "ENSG00000256453.2",
-           *                 "target": "DND1",
+           *                 "gene": "ENSG00000223501.11",
+           *                 "target": "VPS52",
            *                 "best": true,
-           *                 "entry_gene": "ENSG00000183403.1",
+           *                 "entry_gene": "ENSG00000112478.7",
            *                 "entry_databases": [
            *                   "HGNC Symbol",
            *                   "NCBI gene (formerly Entrezgene)"
@@ -7118,22 +7122,26 @@ export interface operations {
            *                   2,
            *                   3,
            *                   4,
-           *                   5
+           *                   5,
+           *                   6,
+           *                   7,
+           *                   8,
+           *                   9,
+           *                   10,
+           *                   11,
+           *                   12,
+           *                   13
            *                 ],
            *                 "final_path": [
-           *                   6
+           *                   14
            *                 ],
            *                 "route": "gene_record",
            *                 "links": [
-           *                   "gene_record",
-           *                   "transcript_history"
+           *                   "gene_record"
            *                 ],
            *                 "place_at_start": null,
            *                 "place_at_target": null,
-           *                 "content": [
-           *                   1,
-           *                   1
-           *                 ]
+           *                 "content": null
            *               }
            *             ],
            *             "status": "converted",
@@ -7143,26 +7151,23 @@ export interface operations {
            *               {
            *                 "code": "merged",
            *                 "tone": "fact",
-           *                 "text": "2 other genes (ENSG00000254147.1 and ENSG00000255017.1) also passed into ENSG00000254679.1 and ENSG00000256453.1 at the events 60→61 and 61→62.",
+           *                 "text": "1 other gene (ENSG00000206214.2) also passed into ENSG00000223501.1 at 54→55.",
            *                 "genes": [
-           *                   "ENSG00000254147.1",
-           *                   "ENSG00000254679.1",
-           *                   "ENSG00000255017.1",
-           *                   "ENSG00000256453.1"
+           *                   "ENSG00000206214.2",
+           *                   "ENSG00000223501.1"
            *                 ],
            *                 "releases": [
-           *                   60,
-           *                   61,
-           *                   62
+           *                   54,
+           *                   55
            *                 ]
            *               },
            *               {
            *                 "code": "replaced",
            *                 "tone": "fact",
-           *                 "text": "ENSG00000183403.1 (DND1), read at 48, is replaced at 116 by another gene id, ENSG00000256453.2 (DND1), reached by Ensembl's history (59→60, 60→61 and 61→62).",
+           *                 "text": "ENSG00000112478.7 (VPS52), read at 48, is replaced at 116 by another gene id, ENSG00000223501.11 (VPS52), reached by Ensembl's history (54→55).",
            *                 "genes": [
-           *                   "ENSG00000183403.1",
-           *                   "ENSG00000256453.2"
+           *                   "ENSG00000112478.7",
+           *                   "ENSG00000223501.11"
            *                 ],
            *                 "releases": [
            *                   48,
@@ -7172,18 +7177,24 @@ export interface operations {
            *               {
            *                 "code": "lowest_score",
            *                 "tone": "fact",
-           *                 "text": "The lowest of Ensembl's mapping scores on the best answer's path is 0.997105, at 95→96.",
+           *                 "text": "The lowest of Ensembl's mapping scores on the best answer's path is 0.818264, at 55→56.",
            *                 "genes": [],
            *                 "releases": [
-           *                   95,
-           *                   96
+           *                   55,
+           *                   56
            *                 ]
            *               }
            *             ],
            *             "tie": false,
            *             "decided_by": "record",
            *             "record_answer": [
-           *               "ENSG00000256453.2"
+           *               "ENSG00000206286.11",
+           *               "ENSG00000223501.11",
+           *               "ENSG00000223618.7",
+           *               "ENSG00000224455.9",
+           *               "ENSG00000225590.9",
+           *               "ENSG00000228425.9",
+           *               "ENSG00000236014.10"
            *             ],
            *             "agreement": "single",
            *             "origins_for": [
@@ -7192,61 +7203,116 @@ export interface operations {
            *             "origins_against": [],
            *             "assembly_relation": "chain",
            *             "fork": true,
-           *             "alternative_locus_genes": [],
+           *             "alternative_locus_genes": [
+           *               "ENSG00000206286.11",
+           *               "ENSG00000223618.7",
+           *               "ENSG00000224455.9",
+           *               "ENSG00000225590.9",
+           *               "ENSG00000228425.9",
+           *               "ENSG00000236014.10"
+           *             ],
            *             "no_target": false,
            *             "no_target_genes": [],
            *             "other_readings": [],
            *             "answer_genes": [
-           *               "ENSG00000256453.2"
+           *               "ENSG00000223501.11"
            *             ],
            *             "answer_read": [
-           *               "ENSG00000183403.1"
+           *               "ENSG00000112478.7"
            *             ],
            *             "evidence": [
            *               {
            *                 "kind": "gene_record",
-           *                 "entry_gene": "ENSG00000183403.1",
-           *                 "gene": "ENSG00000256453.2",
+           *                 "entry_gene": "ENSG00000112478.7",
+           *                 "gene": "ENSG00000223501.11",
            *                 "objects": [],
            *                 "events": [
            *                   [
-           *                     "ENSG00000183403.1",
-           *                     "ENSG00000183403.2",
+           *                     "ENSG00000112478.7",
+           *                     "ENSG00000223501.1",
+           *                     54,
+           *                     55,
+           *                     0.900709,
+           *                     49302
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.1",
+           *                     "ENSG00000223501.2",
            *                     55,
            *                     56,
-           *                     0.998444,
+           *                     0.818264,
            *                     null
            *                   ],
            *                   [
-           *                     "ENSG00000183403.2",
-           *                     "ENSG00000253511.1",
-           *                     59,
-           *                     60,
-           *                     1,
-           *                     173104
-           *                   ],
-           *                   [
-           *                     "ENSG00000253511.1",
-           *                     "ENSG00000254679.1",
-           *                     60,
-           *                     61,
-           *                     1,
-           *                     275194
-           *                   ],
-           *                   [
-           *                     "ENSG00000254679.1",
-           *                     "ENSG00000256453.1",
+           *                     "ENSG00000223501.2",
+           *                     "ENSG00000223501.3",
            *                     61,
            *                     62,
-           *                     1,
-           *                     278162
+           *                     0.978162,
+           *                     null
            *                   ],
            *                   [
-           *                     "ENSG00000256453.1",
-           *                     "ENSG00000256453.2",
+           *                     "ENSG00000223501.3",
+           *                     "ENSG00000223501.4",
+           *                     67,
+           *                     68,
+           *                     0.996254,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.4",
+           *                     "ENSG00000223501.5",
+           *                     75,
+           *                     76,
+           *                     0.991678,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.5",
+           *                     "ENSG00000223501.6",
+           *                     76,
+           *                     77,
+           *                     1,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.6",
+           *                     "ENSG00000223501.7",
+           *                     78,
+           *                     79,
+           *                     1,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.7",
+           *                     "ENSG00000223501.8",
+           *                     80,
+           *                     81,
+           *                     1,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.8",
+           *                     "ENSG00000223501.9",
            *                     95,
            *                     96,
-           *                     0.997105,
+           *                     0.999207,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.9",
+           *                     "ENSG00000223501.10",
+           *                     114,
+           *                     115,
+           *                     0.99,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.10",
+           *                     "ENSG00000223501.11",
+           *                     115,
+           *                     116,
+           *                     0.99,
            *                     null
            *                   ]
            *                 ],
@@ -7257,46 +7323,30 @@ export interface operations {
            *               },
            *               {
            *                 "kind": "transcript_history",
-           *                 "entry_gene": "ENSG00000183403.1",
-           *                 "gene": "ENSG00000256453.2",
+           *                 "entry_gene": "ENSG00000112478.7",
+           *                 "gene": "ENSG00000223501.11",
            *                 "objects": [
-           *                   "ENST00000331657"
+           *                   "ENST00000293739"
            *                 ],
            *                 "events": [
            *                   [
-           *                     "ENST00000331657.2",
-           *                     "ENST00000520081.1",
-           *                     59,
-           *                     60,
+           *                     "ENST00000293739.4",
+           *                     "ENST00000445902.1",
+           *                     54,
+           *                     55,
            *                     1,
-           *                     144
-           *                   ],
-           *                   [
-           *                     "ENST00000520081.1",
-           *                     "ENST00000533480.1",
-           *                     60,
-           *                     61,
-           *                     1,
-           *                     null
-           *                   ],
-           *                   [
-           *                     "ENST00000533480.1",
-           *                     "ENST00000542735.1",
-           *                     61,
-           *                     62,
-           *                     1,
-           *                     null
+           *                     63
            *                   ]
            *                 ],
            *                 "read_release": 48,
            *                 "held_release": 116,
-           *                 "votes": true,
+           *                 "votes": false,
            *                 "place": null
            *               },
            *               {
            *                 "kind": "nearest_place",
-           *                 "entry_gene": "ENSG00000183403.1",
-           *                 "gene": "ENSG00000256453.2",
+           *                 "entry_gene": "ENSG00000112478.7",
+           *                 "gene": "ENSG00000223501.11",
            *                 "objects": [],
            *                 "events": [],
            *                 "read_release": 48,
@@ -7306,15 +7356,152 @@ export interface operations {
            *               },
            *               {
            *                 "kind": "record_key",
-           *                 "entry_gene": "ENSG00000183403.1",
-           *                 "gene": "ENSG00000256453.2",
+           *                 "entry_gene": "ENSG00000112478.7",
+           *                 "gene": "ENSG00000223501.11",
            *                 "objects": [
-           *                   "CCDS:CCDS4236",
-           *                   "EntrezGene:373863",
-           *                   "HGNC:HGNC:23799",
-           *                   "RefSeq_mRNA:NM_194249",
-           *                   "RefSeq_peptide:NP_919225",
-           *                   "Uniprot/SWISSPROT:Q8IYX4"
+           *                   "CCDS:CCDS4770",
+           *                   "EntrezGene:6293",
+           *                   "HGNC:HGNC:10518",
+           *                   "RefSeq_mRNA:NM_022553",
+           *                   "RefSeq_peptide:NP_072047",
+           *                   "Uniprot/SWISSPROT:Q8N1B4"
+           *                 ],
+           *                 "events": [],
+           *                 "read_release": 48,
+           *                 "held_release": 116,
+           *                 "votes": false,
+           *                 "place": null
+           *               },
+           *               {
+           *                 "kind": "gene_record",
+           *                 "entry_gene": "ENSG00000206214.2",
+           *                 "gene": "ENSG00000223501.11",
+           *                 "objects": [],
+           *                 "events": [
+           *                   [
+           *                     "ENSG00000206214.2",
+           *                     "ENSG00000223501.1",
+           *                     54,
+           *                     55,
+           *                     0.941152,
+           *                     205088
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.1",
+           *                     "ENSG00000223501.2",
+           *                     55,
+           *                     56,
+           *                     0.818264,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.2",
+           *                     "ENSG00000223501.3",
+           *                     61,
+           *                     62,
+           *                     0.978162,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.3",
+           *                     "ENSG00000223501.4",
+           *                     67,
+           *                     68,
+           *                     0.996254,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.4",
+           *                     "ENSG00000223501.5",
+           *                     75,
+           *                     76,
+           *                     0.991678,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.5",
+           *                     "ENSG00000223501.6",
+           *                     76,
+           *                     77,
+           *                     1,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.6",
+           *                     "ENSG00000223501.7",
+           *                     78,
+           *                     79,
+           *                     1,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.7",
+           *                     "ENSG00000223501.8",
+           *                     80,
+           *                     81,
+           *                     1,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.8",
+           *                     "ENSG00000223501.9",
+           *                     95,
+           *                     96,
+           *                     0.999207,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.9",
+           *                     "ENSG00000223501.10",
+           *                     114,
+           *                     115,
+           *                     0.99,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000223501.10",
+           *                     "ENSG00000223501.11",
+           *                     115,
+           *                     116,
+           *                     0.99,
+           *                     null
+           *                   ]
+           *                 ],
+           *                 "read_release": 48,
+           *                 "held_release": 116,
+           *                 "votes": true,
+           *                 "place": null
+           *               },
+           *               {
+           *                 "kind": "transcript_history",
+           *                 "entry_gene": "ENSG00000206214.2",
+           *                 "gene": "ENSG00000223501.11",
+           *                 "objects": [
+           *                   "ENST00000383078"
+           *                 ],
+           *                 "events": [
+           *                   [
+           *                     "ENST00000383078.2",
+           *                     "ENST00000445902.1",
+           *                     54,
+           *                     55,
+           *                     0.998308,
+           *                     453
+           *                   ]
+           *                 ],
+           *                 "read_release": 48,
+           *                 "held_release": 116,
+           *                 "votes": false,
+           *                 "place": null
+           *               },
+           *               {
+           *                 "kind": "record_key",
+           *                 "entry_gene": "ENSG00000206214.2",
+           *                 "gene": "ENSG00000223501.11",
+           *                 "objects": [
+           *                   "EntrezGene:6293",
+           *                   "RefSeq_peptide:NP_072047",
+           *                   "Uniprot/SWISSPROT:Q8N1B4"
            *                 ],
            *                 "events": [],
            *                 "read_release": 48,
@@ -7327,10 +7514,11 @@ export interface operations {
            *             "path": {
            *               "nodes": [
            *                 {
-           *                   "id": "DND1",
+           *                   "id": "VPS52",
            *                   "kind": "external",
-           *                   "label": "DND1",
+           *                   "label": "VPS52",
            *                   "databases": [
+           *                     "HGNC (curated)",
            *                     "HGNC Symbol",
            *                     "NCBI gene (formerly Entrezgene)",
            *                     "UniProtKB Gene Name",
@@ -7342,27 +7530,26 @@ export interface operations {
            *                   "places": []
            *                 },
            *                 {
-           *                   "id": "ENSG00000183403.1",
+           *                   "id": "ENSG00000112478.7",
            *                   "kind": "ensembl_gene",
-           *                   "label": "ENSG00000183403.1",
+           *                   "label": "ENSG00000112478.7",
            *                   "databases": [],
            *                   "active": [
            *                     [
            *                       48,
-           *                       55
+           *                       54
            *                     ]
            *                   ],
            *                   "assemblies": [
-           *                     36,
-           *                     37
+           *                     36
            *                   ],
            *                   "non_reference": [],
            *                   "places": [
            *                     {
            *                       "assembly": 36,
-           *                       "region": "5",
-           *                       "start": 140030568,
-           *                       "end": 140033355,
+           *                       "region": "6",
+           *                       "start": 33326028,
+           *                       "end": 33347717,
            *                       "strand": -1,
            *                       "releases": [
            *                         [
@@ -7371,12 +7558,30 @@ export interface operations {
            *                         ]
            *                       ],
            *                       "reference": true
-           *                     },
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000223501.1",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000223501.1",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       55,
+           *                       55
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     37
+           *                   ],
+           *                   "non_reference": [],
+           *                   "places": [
            *                     {
            *                       "assembly": 37,
-           *                       "region": "5",
-           *                       "start": 140050384,
-           *                       "end": 140053171,
+           *                       "region": "6",
+           *                       "start": 33218050,
+           *                       "end": 33239662,
            *                       "strand": -1,
            *                       "releases": [
            *                         [
@@ -7389,77 +7594,13 @@ export interface operations {
            *                   ]
            *                 },
            *                 {
-           *                   "id": "ENSG00000183403.2",
+           *                   "id": "ENSG00000223501.2",
            *                   "kind": "ensembl_gene",
-           *                   "label": "ENSG00000183403.2",
+           *                   "label": "ENSG00000223501.2",
            *                   "databases": [],
            *                   "active": [
            *                     [
            *                       56,
-           *                       59
-           *                     ]
-           *                   ],
-           *                   "assemblies": [
-           *                     37
-           *                   ],
-           *                   "non_reference": [],
-           *                   "places": [
-           *                     {
-           *                       "assembly": 37,
-           *                       "region": "5",
-           *                       "start": 140050379,
-           *                       "end": 140053171,
-           *                       "strand": -1,
-           *                       "releases": [
-           *                         [
-           *                           56,
-           *                           59
-           *                         ]
-           *                       ],
-           *                       "reference": true
-           *                     }
-           *                   ]
-           *                 },
-           *                 {
-           *                   "id": "ENSG00000253511.1",
-           *                   "kind": "ensembl_gene",
-           *                   "label": "ENSG00000253511.1",
-           *                   "databases": [],
-           *                   "active": [
-           *                     [
-           *                       60,
-           *                       60
-           *                     ]
-           *                   ],
-           *                   "assemblies": [
-           *                     37
-           *                   ],
-           *                   "non_reference": [],
-           *                   "places": [
-           *                     {
-           *                       "assembly": 37,
-           *                       "region": "5",
-           *                       "start": 140050379,
-           *                       "end": 140053171,
-           *                       "strand": -1,
-           *                       "releases": [
-           *                         [
-           *                           60,
-           *                           60
-           *                         ]
-           *                       ],
-           *                       "reference": true
-           *                     }
-           *                   ]
-           *                 },
-           *                 {
-           *                   "id": "ENSG00000254679.1",
-           *                   "kind": "ensembl_gene",
-           *                   "label": "ENSG00000254679.1",
-           *                   "databases": [],
-           *                   "active": [
-           *                     [
-           *                       61,
            *                       61
            *                     ]
            *                   ],
@@ -7470,13 +7611,13 @@ export interface operations {
            *                   "places": [
            *                     {
            *                       "assembly": 37,
-           *                       "region": "5",
-           *                       "start": 140050379,
-           *                       "end": 140053171,
+           *                       "region": "6",
+           *                       "start": 33218049,
+           *                       "end": 33239824,
            *                       "strand": -1,
            *                       "releases": [
            *                         [
-           *                           61,
+           *                           56,
            *                           61
            *                         ]
            *                       ],
@@ -7485,45 +7626,190 @@ export interface operations {
            *                   ]
            *                 },
            *                 {
-           *                   "id": "ENSG00000256453.1",
+           *                   "id": "ENSG00000223501.3",
            *                   "kind": "ensembl_gene",
-           *                   "label": "ENSG00000256453.1",
+           *                   "label": "ENSG00000223501.3",
            *                   "databases": [],
            *                   "active": [
            *                     [
            *                       62,
-           *                       95
+           *                       67
            *                     ]
            *                   ],
            *                   "assemblies": [
-           *                     37,
-           *                     38
+           *                     37
            *                   ],
            *                   "non_reference": [],
            *                   "places": [
            *                     {
            *                       "assembly": 37,
-           *                       "region": "5",
-           *                       "start": 140050379,
-           *                       "end": 140053171,
+           *                       "region": "6",
+           *                       "start": 33218049,
+           *                       "end": 33239824,
            *                       "strand": -1,
            *                       "releases": [
            *                         [
            *                           62,
+           *                           67
+           *                         ]
+           *                       ],
+           *                       "reference": true
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000223501.4",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000223501.4",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       68,
+           *                       75
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     37
+           *                   ],
+           *                   "non_reference": [],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 37,
+           *                       "region": "6",
+           *                       "start": 33218049,
+           *                       "end": 33239824,
+           *                       "strand": -1,
+           *                       "releases": [
+           *                         [
+           *                           68,
            *                           75
            *                         ]
            *                       ],
            *                       "reference": true
-           *                     },
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000223501.5",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000223501.5",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       76,
+           *                       76
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     38
+           *                   ],
+           *                   "non_reference": [],
+           *                   "places": [
            *                     {
            *                       "assembly": 38,
-           *                       "region": "5",
-           *                       "start": 140670794,
-           *                       "end": 140673586,
+           *                       "region": "6",
+           *                       "start": 33250272,
+           *                       "end": 33272047,
            *                       "strand": -1,
            *                       "releases": [
            *                         [
            *                           76,
+           *                           76
+           *                         ]
+           *                       ],
+           *                       "reference": true
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000223501.6",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000223501.6",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       77,
+           *                       78
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     38
+           *                   ],
+           *                   "non_reference": [],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 38,
+           *                       "region": "6",
+           *                       "start": 33250272,
+           *                       "end": 33272047,
+           *                       "strand": -1,
+           *                       "releases": [
+           *                         [
+           *                           77,
+           *                           78
+           *                         ]
+           *                       ],
+           *                       "reference": true
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000223501.7",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000223501.7",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       79,
+           *                       80
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     38
+           *                   ],
+           *                   "non_reference": [],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 38,
+           *                       "region": "6",
+           *                       "start": 33250272,
+           *                       "end": 33272047,
+           *                       "strand": -1,
+           *                       "releases": [
+           *                         [
+           *                           79,
+           *                           80
+           *                         ]
+           *                       ],
+           *                       "reference": true
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000223501.8",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000223501.8",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       81,
+           *                       95
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     38
+           *                   ],
+           *                   "non_reference": [],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 38,
+           *                       "region": "6",
+           *                       "start": 33250272,
+           *                       "end": 33272047,
+           *                       "strand": -1,
+           *                       "releases": [
+           *                         [
+           *                           81,
            *                           95
            *                         ]
            *                       ],
@@ -7532,13 +7818,77 @@ export interface operations {
            *                   ]
            *                 },
            *                 {
-           *                   "id": "ENSG00000256453.2",
+           *                   "id": "ENSG00000223501.9",
            *                   "kind": "ensembl_gene",
-           *                   "label": "ENSG00000256453.2",
+           *                   "label": "ENSG00000223501.9",
            *                   "databases": [],
            *                   "active": [
            *                     [
            *                       96,
+           *                       114
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     38
+           *                   ],
+           *                   "non_reference": [],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 38,
+           *                       "region": "6",
+           *                       "start": 33250272,
+           *                       "end": 33272047,
+           *                       "strand": -1,
+           *                       "releases": [
+           *                         [
+           *                           96,
+           *                           114
+           *                         ]
+           *                       ],
+           *                       "reference": true
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000223501.10",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000223501.10",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       115,
+           *                       115
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     38
+           *                   ],
+           *                   "non_reference": [],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 38,
+           *                       "region": "6",
+           *                       "start": 33250272,
+           *                       "end": 33272047,
+           *                       "strand": -1,
+           *                       "releases": [
+           *                         [
+           *                           115,
+           *                           115
+           *                         ]
+           *                       ],
+           *                       "reference": true
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000223501.11",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000223501.11",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       116,
            *                       null
            *                     ]
            *                   ],
@@ -7549,13 +7899,13 @@ export interface operations {
            *                   "places": [
            *                     {
            *                       "assembly": 38,
-           *                       "region": "5",
-           *                       "start": 140670794,
-           *                       "end": 140673576,
+           *                       "region": "6",
+           *                       "start": 33250272,
+           *                       "end": 33272047,
            *                       "strand": -1,
            *                       "releases": [
            *                         [
-           *                           96,
+           *                           116,
            *                           116
            *                         ]
            *                       ],
@@ -7567,8 +7917,8 @@ export interface operations {
            *               "steps": [
            *                 {
            *                   "kind": "entry",
-           *                   "source": "DND1",
-           *                   "target": "ENSG00000183403.1",
+           *                   "source": "VPS52",
+           *                   "target": "ENSG00000112478.7",
            *                   "key": null,
            *                   "release": 48,
            *                   "old_release": null,
@@ -7586,13 +7936,30 @@ export interface operations {
            *                 },
            *                 {
            *                   "kind": "history",
-           *                   "source": "ENSG00000183403.1",
-           *                   "target": "ENSG00000183403.2",
+           *                   "source": "ENSG00000112478.7",
+           *                   "target": "ENSG00000223501.1",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 54,
+           *                   "new_release": 55,
+           *                   "weight": 0.900709,
+           *                   "splits": 4,
+           *                   "merges": 1,
+           *                   "databases": [],
+           *                   "assembly": 37,
+           *                   "old_assembly": 36,
+           *                   "reason": "split_and_merge",
+           *                   "places": "places_overlap"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000223501.1",
+           *                   "target": "ENSG00000223501.2",
            *                   "key": 0,
            *                   "release": null,
            *                   "old_release": 55,
            *                   "new_release": 56,
-           *                   "weight": 0.998444,
+           *                   "weight": 0.818264,
            *                   "splits": 0,
            *                   "merges": 0,
            *                   "databases": [],
@@ -7603,64 +7970,183 @@ export interface operations {
            *                 },
            *                 {
            *                   "kind": "history",
-           *                   "source": "ENSG00000183403.2",
-           *                   "target": "ENSG00000253511.1",
-           *                   "key": 0,
-           *                   "release": null,
-           *                   "old_release": 59,
-           *                   "new_release": 60,
-           *                   "weight": 1,
-           *                   "splits": 1,
-           *                   "merges": 0,
-           *                   "databases": [],
-           *                   "assembly": 37,
-           *                   "old_assembly": 37,
-           *                   "reason": "split",
-           *                   "places": "places_overlap"
-           *                 },
-           *                 {
-           *                   "kind": "history",
-           *                   "source": "ENSG00000253511.1",
-           *                   "target": "ENSG00000254679.1",
-           *                   "key": 0,
-           *                   "release": null,
-           *                   "old_release": 60,
-           *                   "new_release": 61,
-           *                   "weight": 1,
-           *                   "splits": 1,
-           *                   "merges": 1,
-           *                   "databases": [],
-           *                   "assembly": 37,
-           *                   "old_assembly": 37,
-           *                   "reason": "split_and_merge",
-           *                   "places": "places_overlap"
-           *                 },
-           *                 {
-           *                   "kind": "history",
-           *                   "source": "ENSG00000254679.1",
-           *                   "target": "ENSG00000256453.1",
+           *                   "source": "ENSG00000223501.2",
+           *                   "target": "ENSG00000223501.3",
            *                   "key": 0,
            *                   "release": null,
            *                   "old_release": 61,
            *                   "new_release": 62,
-           *                   "weight": 1,
-           *                   "splits": 1,
-           *                   "merges": 1,
+           *                   "weight": 0.978162,
+           *                   "splits": 0,
+           *                   "merges": 0,
            *                   "databases": [],
            *                   "assembly": 37,
            *                   "old_assembly": 37,
-           *                   "reason": "split_and_merge",
+           *                   "reason": "new_version",
            *                   "places": "places_overlap"
            *                 },
            *                 {
            *                   "kind": "history",
-           *                   "source": "ENSG00000256453.1",
-           *                   "target": "ENSG00000256453.2",
+           *                   "source": "ENSG00000223501.3",
+           *                   "target": "ENSG00000223501.4",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 67,
+           *                   "new_release": 68,
+           *                   "weight": 0.996254,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 37,
+           *                   "old_assembly": 37,
+           *                   "reason": "new_version",
+           *                   "places": "places_overlap"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000223501.4",
+           *                   "target": "ENSG00000223501.5",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 75,
+           *                   "new_release": 76,
+           *                   "weight": 0.991678,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 38,
+           *                   "old_assembly": 37,
+           *                   "reason": "new_version",
+           *                   "places": "places_overlap"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000223501.5",
+           *                   "target": "ENSG00000223501.6",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 76,
+           *                   "new_release": 77,
+           *                   "weight": 1,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 38,
+           *                   "old_assembly": 38,
+           *                   "reason": "new_version",
+           *                   "places": "places_overlap"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000223501.6",
+           *                   "target": "ENSG00000223501.7",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 78,
+           *                   "new_release": 79,
+           *                   "weight": 1,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 38,
+           *                   "old_assembly": 38,
+           *                   "reason": "new_version",
+           *                   "places": "places_overlap"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000223501.7",
+           *                   "target": "ENSG00000223501.8",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 80,
+           *                   "new_release": 81,
+           *                   "weight": 1,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 38,
+           *                   "old_assembly": 38,
+           *                   "reason": "new_version",
+           *                   "places": "places_overlap"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000223501.8",
+           *                   "target": "ENSG00000223501.9",
            *                   "key": 0,
            *                   "release": null,
            *                   "old_release": 95,
            *                   "new_release": 96,
-           *                   "weight": 0.997105,
+           *                   "weight": 0.999207,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 38,
+           *                   "old_assembly": 38,
+           *                   "reason": "new_version",
+           *                   "places": "places_overlap"
+           *                 },
+           *                 {
+           *                   "kind": "self_loop",
+           *                   "source": "ENSG00000223501.9",
+           *                   "target": "ENSG00000223501.9",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 97,
+           *                   "new_release": 98,
+           *                   "weight": 0.954559,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 38,
+           *                   "old_assembly": 38,
+           *                   "reason": "self_loop",
+           *                   "places": null
+           *                 },
+           *                 {
+           *                   "kind": "self_loop",
+           *                   "source": "ENSG00000223501.9",
+           *                   "target": "ENSG00000223501.9",
+           *                   "key": 1,
+           *                   "release": null,
+           *                   "old_release": 98,
+           *                   "new_release": 99,
+           *                   "weight": 0.954559,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 38,
+           *                   "old_assembly": 38,
+           *                   "reason": "self_loop",
+           *                   "places": null
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000223501.9",
+           *                   "target": "ENSG00000223501.10",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 114,
+           *                   "new_release": 115,
+           *                   "weight": 0.99,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 38,
+           *                   "old_assembly": 38,
+           *                   "reason": "new_version",
+           *                   "places": "places_overlap"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000223501.10",
+           *                   "target": "ENSG00000223501.11",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 115,
+           *                   "new_release": 116,
+           *                   "weight": 0.99,
            *                   "splits": 0,
            *                   "merges": 0,
            *                   "databases": [],
@@ -7671,8 +8157,8 @@ export interface operations {
            *                 },
            *                 {
            *                   "kind": "final",
-           *                   "source": "ENSG00000256453.2",
-           *                   "target": "DND1",
+           *                   "source": "ENSG00000223501.11",
+           *                   "target": "VPS52",
            *                   "key": null,
            *                   "release": 116,
            *                   "old_release": null,
@@ -7698,7 +8184,655 @@ export interface operations {
            *           "error": null
            *         }
            *       ],
-           *       "cases": []
+           *       "cases": [
+           *         {
+           *           "kind": "split",
+           *           "query": {
+           *             "identifier": "ENSG00000260270",
+           *             "from_release": 66,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "result": {
+           *             "query_id": "ENSG00000260270",
+           *             "graph_id": "ENSG00000260270",
+           *             "match": "exact",
+           *             "known_versions": [],
+           *             "read_at": {
+           *               "first": 66,
+           *               "last": 66
+           *             },
+           *             "read_at_given": {
+           *               "first": 66,
+           *               "last": 66
+           *             },
+           *             "read_at_fallback": false,
+           *             "from_databases": [
+           *               "base_ensembl_gene"
+           *             ],
+           *             "to_release": 116,
+           *             "final_database": "ensembl_gene",
+           *             "candidates": [
+           *               {
+           *                 "gene": "ENSG00000256263.1",
+           *                 "target": "ENSG00000256263.1",
+           *                 "best": true,
+           *                 "entry_gene": "ENSG00000260270.1",
+           *                 "entry_databases": [
+           *                   "base_ensembl_gene"
+           *                 ],
+           *                 "authority": false,
+           *                 "display_name": false,
+           *                 "display_rank": 2,
+           *                 "final_confidence": 0,
+           *                 "path": [
+           *                   0,
+           *                   1,
+           *                   2,
+           *                   3,
+           *                   4,
+           *                   5,
+           *                   6
+           *                 ],
+           *                 "final_path": [],
+           *                 "route": "gene_record",
+           *                 "links": [
+           *                   "gene_record",
+           *                   "transcript_history"
+           *                 ],
+           *                 "place_at_start": null,
+           *                 "place_at_target": null,
+           *                 "content": [
+           *                   1,
+           *                   1
+           *                 ]
+           *               }
+           *             ],
+           *             "status": "converted",
+           *             "route": "gene_record",
+           *             "change": "merged",
+           *             "notes": [
+           *               {
+           *                 "code": "merged",
+           *                 "tone": "fact",
+           *                 "text": "4 other genes (ENSG00000263289.1, ENSG00000269829.1, ENSG00000271301.1 and ENSG00000272495.1) also passed into ENSG00000269129.1, ENSG00000270320.1, ENSG00000271747.1 and ENSG00000273127.1 at the events 69→70, 71→72, 72→73 and 1 more.",
+           *                 "genes": [
+           *                   "ENSG00000263289.1",
+           *                   "ENSG00000269129.1",
+           *                   "ENSG00000269829.1",
+           *                   "ENSG00000270320.1",
+           *                   "ENSG00000271301.1",
+           *                   "ENSG00000271747.1",
+           *                   "ENSG00000272495.1",
+           *                   "ENSG00000273127.1"
+           *                 ],
+           *                 "releases": [
+           *                   69,
+           *                   70,
+           *                   71,
+           *                   72,
+           *                   73,
+           *                   74
+           *                 ]
+           *               },
+           *               {
+           *                 "code": "replaced",
+           *                 "tone": "fact",
+           *                 "text": "ENSG00000260270.1 (DDX11L8), read at 66, is replaced at 116 by another gene id, ENSG00000256263.1 (DDX11L8), reached by Ensembl's history (66→67, 69→70, 71→72 and 3 more).",
+           *                 "genes": [
+           *                   "ENSG00000256263.1",
+           *                   "ENSG00000260270.1"
+           *                 ],
+           *                 "releases": [
+           *                   66,
+           *                   116
+           *                 ]
+           *               }
+           *             ],
+           *             "tie": false,
+           *             "decided_by": "record",
+           *             "record_answer": [
+           *               "ENSG00000256263.1",
+           *               "ENSG00000272877.1"
+           *             ],
+           *             "agreement": "single",
+           *             "origins_for": [
+           *               "mapping"
+           *             ],
+           *             "origins_against": [],
+           *             "assembly_relation": "chain",
+           *             "fork": true,
+           *             "alternative_locus_genes": [
+           *               "ENSG00000272877.1"
+           *             ],
+           *             "no_target": false,
+           *             "no_target_genes": [],
+           *             "other_readings": [],
+           *             "answer_genes": [
+           *               "ENSG00000256263.1"
+           *             ],
+           *             "answer_read": [
+           *               "ENSG00000260270.1"
+           *             ],
+           *             "evidence": [
+           *               {
+           *                 "kind": "gene_record",
+           *                 "entry_gene": "ENSG00000260270.1",
+           *                 "gene": "ENSG00000256263.1",
+           *                 "objects": [],
+           *                 "events": [
+           *                   [
+           *                     "ENSG00000260270.1",
+           *                     "ENSG00000262195.1",
+           *                     66,
+           *                     67,
+           *                     1,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENSG00000262195.1",
+           *                     "ENSG00000269129.1",
+           *                     69,
+           *                     70,
+           *                     1,
+           *                     295667
+           *                   ],
+           *                   [
+           *                     "ENSG00000269129.1",
+           *                     "ENSG00000270320.1",
+           *                     71,
+           *                     72,
+           *                     1,
+           *                     306085
+           *                   ],
+           *                   [
+           *                     "ENSG00000270320.1",
+           *                     "ENSG00000271747.1",
+           *                     72,
+           *                     73,
+           *                     1,
+           *                     308054
+           *                   ],
+           *                   [
+           *                     "ENSG00000271747.1",
+           *                     "ENSG00000273127.1",
+           *                     73,
+           *                     74,
+           *                     1,
+           *                     309384
+           *                   ],
+           *                   [
+           *                     "ENSG00000273127.1",
+           *                     "ENSG00000256263.1",
+           *                     75,
+           *                     76,
+           *                     1,
+           *                     null
+           *                   ]
+           *                 ],
+           *                 "read_release": 66,
+           *                 "held_release": 116,
+           *                 "votes": true,
+           *                 "place": null
+           *               },
+           *               {
+           *                 "kind": "transcript_history",
+           *                 "entry_gene": "ENSG00000260270.1",
+           *                 "gene": "ENSG00000256263.1",
+           *                 "objects": [
+           *                   "ENST00000569514"
+           *                 ],
+           *                 "events": [
+           *                   [
+           *                     "ENST00000569514.1",
+           *                     "ENST00000575871.1",
+           *                     66,
+           *                     67,
+           *                     1,
+           *                     null
+           *                   ],
+           *                   [
+           *                     "ENST00000575871.1",
+           *                     "ENST00000535849.1",
+           *                     75,
+           *                     76,
+           *                     1,
+           *                     null
+           *                   ]
+           *                 ],
+           *                 "read_release": 66,
+           *                 "held_release": 116,
+           *                 "votes": true,
+           *                 "place": null
+           *               },
+           *               {
+           *                 "kind": "record_key",
+           *                 "entry_gene": "ENSG00000260270.1",
+           *                 "gene": "ENSG00000256263.1",
+           *                 "objects": [
+           *                   "HGNC:HGNC:37101"
+           *                 ],
+           *                 "events": [],
+           *                 "read_release": 66,
+           *                 "held_release": 116,
+           *                 "votes": false,
+           *                 "place": null
+           *               }
+           *             ],
+           *             "error": null,
+           *             "path": {
+           *               "nodes": [
+           *                 {
+           *                   "id": "ENSG00000260270",
+           *                   "kind": "base_ensembl_gene",
+           *                   "label": "ENSG00000260270",
+           *                   "databases": [],
+           *                   "active": [],
+           *                   "assemblies": [],
+           *                   "non_reference": [],
+           *                   "places": []
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000260270.1",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000260270.1",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       66,
+           *                       66
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     37
+           *                   ],
+           *                   "non_reference": [
+           *                     [
+           *                       66,
+           *                       66
+           *                     ]
+           *                   ],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 37,
+           *                       "region": "HG858_PATCH",
+           *                       "start": 62310,
+           *                       "end": 63501,
+           *                       "strand": 1,
+           *                       "releases": [
+           *                         [
+           *                           66,
+           *                           66
+           *                         ]
+           *                       ],
+           *                       "reference": false
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000262195.1",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000262195.1",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       67,
+           *                       69
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     37
+           *                   ],
+           *                   "non_reference": [
+           *                     [
+           *                       67,
+           *                       69
+           *                     ]
+           *                   ],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 37,
+           *                       "region": "HG858_PATCH",
+           *                       "start": 62310,
+           *                       "end": 63501,
+           *                       "strand": 1,
+           *                       "releases": [
+           *                         [
+           *                           67,
+           *                           69
+           *                         ]
+           *                       ],
+           *                       "reference": false
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000269129.1",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000269129.1",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       70,
+           *                       71
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     37
+           *                   ],
+           *                   "non_reference": [
+           *                     [
+           *                       70,
+           *                       71
+           *                     ]
+           *                   ],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 37,
+           *                       "region": "HG858_PATCH",
+           *                       "start": 62310,
+           *                       "end": 63501,
+           *                       "strand": 1,
+           *                       "releases": [
+           *                         [
+           *                           70,
+           *                           71
+           *                         ]
+           *                       ],
+           *                       "reference": false
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000270320.1",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000270320.1",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       72,
+           *                       72
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     37
+           *                   ],
+           *                   "non_reference": [
+           *                     [
+           *                       72,
+           *                       72
+           *                     ]
+           *                   ],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 37,
+           *                       "region": "HG858_PATCH",
+           *                       "start": 62310,
+           *                       "end": 63501,
+           *                       "strand": 1,
+           *                       "releases": [
+           *                         [
+           *                           72,
+           *                           72
+           *                         ]
+           *                       ],
+           *                       "reference": false
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000271747.1",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000271747.1",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       73,
+           *                       73
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     37
+           *                   ],
+           *                   "non_reference": [
+           *                     [
+           *                       73,
+           *                       73
+           *                     ]
+           *                   ],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 37,
+           *                       "region": "HG858_PATCH",
+           *                       "start": 62310,
+           *                       "end": 63501,
+           *                       "strand": 1,
+           *                       "releases": [
+           *                         [
+           *                           73,
+           *                           73
+           *                         ]
+           *                       ],
+           *                       "reference": false
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000273127.1",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000273127.1",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       74,
+           *                       75
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     37
+           *                   ],
+           *                   "non_reference": [
+           *                     [
+           *                       74,
+           *                       75
+           *                     ]
+           *                   ],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 37,
+           *                       "region": "HG858_PATCH",
+           *                       "start": 62310,
+           *                       "end": 63501,
+           *                       "strand": 1,
+           *                       "releases": [
+           *                         [
+           *                           74,
+           *                           75
+           *                         ]
+           *                       ],
+           *                       "reference": false
+           *                     }
+           *                   ]
+           *                 },
+           *                 {
+           *                   "id": "ENSG00000256263.1",
+           *                   "kind": "ensembl_gene",
+           *                   "label": "ENSG00000256263.1",
+           *                   "databases": [],
+           *                   "active": [
+           *                     [
+           *                       62,
+           *                       null
+           *                     ]
+           *                   ],
+           *                   "assemblies": [
+           *                     37,
+           *                     38
+           *                   ],
+           *                   "non_reference": [],
+           *                   "places": [
+           *                     {
+           *                       "assembly": 37,
+           *                       "region": "12",
+           *                       "start": 92239,
+           *                       "end": 93430,
+           *                       "strand": -1,
+           *                       "releases": [
+           *                         [
+           *                           62,
+           *                           75
+           *                         ]
+           *                       ],
+           *                       "reference": true
+           *                     },
+           *                     {
+           *                       "assembly": 38,
+           *                       "region": "12",
+           *                       "start": 12310,
+           *                       "end": 13501,
+           *                       "strand": 1,
+           *                       "releases": [
+           *                         [
+           *                           76,
+           *                           116
+           *                         ]
+           *                       ],
+           *                       "reference": true
+           *                     }
+           *                   ]
+           *                 }
+           *               ],
+           *               "steps": [
+           *                 {
+           *                   "kind": "entry",
+           *                   "source": "ENSG00000260270",
+           *                   "target": "ENSG00000260270.1",
+           *                   "key": null,
+           *                   "release": 66,
+           *                   "old_release": null,
+           *                   "new_release": null,
+           *                   "weight": null,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [
+           *                     "base_ensembl_gene"
+           *                   ],
+           *                   "assembly": 37,
+           *                   "old_assembly": null,
+           *                   "reason": "entry",
+           *                   "places": null
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000260270.1",
+           *                   "target": "ENSG00000262195.1",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 66,
+           *                   "new_release": 67,
+           *                   "weight": 1,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 37,
+           *                   "old_assembly": 37,
+           *                   "reason": "replaced",
+           *                   "places": "outside_reference"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000262195.1",
+           *                   "target": "ENSG00000269129.1",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 69,
+           *                   "new_release": 70,
+           *                   "weight": 1,
+           *                   "splits": 1,
+           *                   "merges": 1,
+           *                   "databases": [],
+           *                   "assembly": 37,
+           *                   "old_assembly": 37,
+           *                   "reason": "split_and_merge",
+           *                   "places": "outside_reference"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000269129.1",
+           *                   "target": "ENSG00000270320.1",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 71,
+           *                   "new_release": 72,
+           *                   "weight": 1,
+           *                   "splits": 1,
+           *                   "merges": 1,
+           *                   "databases": [],
+           *                   "assembly": 37,
+           *                   "old_assembly": 37,
+           *                   "reason": "split_and_merge",
+           *                   "places": "outside_reference"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000270320.1",
+           *                   "target": "ENSG00000271747.1",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 72,
+           *                   "new_release": 73,
+           *                   "weight": 1,
+           *                   "splits": 1,
+           *                   "merges": 1,
+           *                   "databases": [],
+           *                   "assembly": 37,
+           *                   "old_assembly": 37,
+           *                   "reason": "split_and_merge",
+           *                   "places": "outside_reference"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000271747.1",
+           *                   "target": "ENSG00000273127.1",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 73,
+           *                   "new_release": 74,
+           *                   "weight": 1,
+           *                   "splits": 1,
+           *                   "merges": 1,
+           *                   "databases": [],
+           *                   "assembly": 37,
+           *                   "old_assembly": 37,
+           *                   "reason": "split_and_merge",
+           *                   "places": "outside_reference"
+           *                 },
+           *                 {
+           *                   "kind": "history",
+           *                   "source": "ENSG00000273127.1",
+           *                   "target": "ENSG00000256263.1",
+           *                   "key": 0,
+           *                   "release": null,
+           *                   "old_release": 75,
+           *                   "new_release": 76,
+           *                   "weight": 1,
+           *                   "splits": 0,
+           *                   "merges": 0,
+           *                   "databases": [],
+           *                   "assembly": 38,
+           *                   "old_assembly": 37,
+           *                   "reason": "replaced",
+           *                   "places": "outside_reference"
+           *                 }
+           *               ],
+           *               "shared_identifiers": [],
+           *               "refused": []
+           *             }
+           *           },
+           *           "error": null
+           *         }
+           *       ]
            *     }
            */
           "application/json": components["schemas"]["ShowcaseResponse"];
@@ -7745,58 +8879,8 @@ export interface operations {
            * @example {
            *       "organism": "homo_sapiens",
            *       "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
-           *       "checked_on": "f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb",
+           *       "checked_on": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
            *       "journeys": [
-           *         {
-           *           "query": {
-           *             "identifier": "DND1",
-           *             "from_release": 48,
-           *             "to_release": null,
-           *             "to_database": "HGNC Symbol",
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "HIST1H2BN",
-           *             "from_release": 48,
-           *             "to_release": null,
-           *             "to_database": "HGNC Symbol",
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "HLA-DPB1",
-           *             "from_release": 48,
-           *             "to_release": null,
-           *             "to_database": "HGNC Symbol",
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
            *         {
            *           "query": {
            *             "identifier": "VPS52",
@@ -7814,59 +8898,6 @@ export interface operations {
            *         {
            *           "query": {
            *             "identifier": "LTA",
-           *             "from_release": 48,
-           *             "to_release": null,
-           *             "to_database": "HGNC Symbol",
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "FAM90A20",
-           *             "from_release": 48,
-           *             "to_release": null,
-           *             "to_database": "HGNC Symbol",
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "OR13C2",
-           *             "from_release": 48,
-           *             "to_release": null,
-           *             "to_database": "HGNC Symbol",
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "CCDC45",
            *             "from_release": 48,
            *             "to_release": null,
            *             "to_database": "HGNC Symbol",
@@ -7908,17 +8939,13 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000267863.1",
-           *             "from_release": null,
+           *             "identifier": "RPS18",
+           *             "from_release": 48,
            *             "to_release": null,
-           *             "to_database": null,
+           *             "to_database": "HGNC Symbol",
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -7926,18 +8953,13 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000240318.1",
-           *             "from_release": null,
+           *             "identifier": "RUNDC2B",
+           *             "from_release": 48,
            *             "to_release": null,
-           *             "to_database": null,
+           *             "to_database": "HGNC Symbol",
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -7945,19 +8967,13 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000264170.1",
-           *             "from_release": null,
+           *             "identifier": "PCDHA3",
+           *             "from_release": 48,
            *             "to_release": null,
-           *             "to_database": null,
+           *             "to_database": "HGNC Symbol",
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -7965,21 +8981,13 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000112727.1",
-           *             "from_release": null,
+           *             "identifier": "C19orf24",
+           *             "from_release": 48,
            *             "to_release": null,
-           *             "to_database": null,
+           *             "to_database": "HGNC Symbol",
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -7987,18 +8995,13 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000243376.1",
-           *             "from_release": null,
+           *             "identifier": "C8orf30A",
+           *             "from_release": 48,
            *             "to_release": null,
-           *             "to_database": null,
+           *             "to_database": "HGNC Symbol",
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -8006,45 +9009,20 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000263722.1",
-           *             "from_release": null,
+           *             "identifier": "LRRC37A2",
+           *             "from_release": 48,
            *             "to_release": null,
-           *             "to_database": null,
+           *             "to_database": "HGNC Symbol",
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "merged",
            *             "replaced",
            *             "lowest_score"
            *           ]
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000268311.1",
-           *             "from_release": null,
-           *             "to_release": null,
-           *             "to_database": null,
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "ENSG00000183403.2",
+           *             "identifier": "ENSG00000112478.7",
            *             "from_release": null,
            *             "to_release": null,
            *             "to_database": null,
@@ -8058,16 +9036,13 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000265198.1",
+           *             "identifier": "ENSG00000206421.2",
            *             "from_release": null,
            *             "to_release": null,
            *             "to_database": null,
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "split",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -8075,38 +9050,164 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000264367.1",
+           *             "identifier": "ENSG00000204275.3",
            *             "from_release": null,
            *             "to_release": null,
            *             "to_database": null,
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "split",
            *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000204496.2",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000235739.2",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000264648.1",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000204218.2",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000215309.1",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000182498.6",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000129543.3",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000204968.2",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000203621.2",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000196906.2",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
            *             "replaced"
            *           ]
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000168242.3",
+           *             "identifier": "ENSG00000118050.8",
            *             "from_release": null,
            *             "to_release": null,
            *             "to_database": null,
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -8114,132 +9215,33 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000188987.2",
-           *             "from_release": null,
-           *             "to_release": null,
-           *             "to_database": null,
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "ENSG00000239850.1",
-           *             "from_release": null,
-           *             "to_release": null,
-           *             "to_database": null,
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "ENSG00000239891.2",
-           *             "from_release": null,
-           *             "to_release": null,
-           *             "to_database": null,
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
-           *             "merged",
-           *             "replaced",
-           *             "lowest_score"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "ENSG00000223443.1",
+           *             "identifier": "ENSG00000267532.6",
            *             "from_release": null,
            *             "to_release": 48,
            *             "to_database": null,
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
-           *             "merged",
            *             "replaced",
            *             "lowest_score"
            *           ]
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000239855.1",
+           *             "identifier": "ENSG00000290758.2",
            *             "from_release": null,
            *             "to_release": 48,
            *             "to_database": null,
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
-           *             "merged",
            *             "replaced",
            *             "lowest_score"
            *           ]
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000256453.1",
+           *             "identifier": "ENSG00000224305.1",
            *             "from_release": null,
            *             "to_release": 48,
            *             "to_database": null,
@@ -8253,38 +9255,13 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000259197.1",
+           *             "identifier": "ENSG00000223501.1",
            *             "from_release": null,
            *             "to_release": 48,
            *             "to_database": null,
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "merged",
-           *             "replaced"
-           *           ]
-           *         },
-           *         {
-           *           "query": {
-           *             "identifier": "ENSG00000273542.1",
-           *             "from_release": null,
-           *             "to_release": 48,
-           *             "to_database": null,
-           *             "explain": true
-           *           },
-           *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -8292,21 +9269,13 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000228836.1",
+           *             "identifier": "ENSG00000223919.1",
            *             "from_release": null,
            *             "to_release": 48,
            *             "to_database": null,
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -8314,22 +9283,13 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000274750.1",
+           *             "identifier": "ENSG00000223980.1",
            *             "from_release": null,
            *             "to_release": 48,
            *             "to_database": null,
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
            *             "merged",
            *             "replaced",
            *             "lowest_score"
@@ -8337,25 +9297,217 @@ export interface operations {
            *         },
            *         {
            *           "query": {
-           *             "identifier": "ENSG00000284662.1",
+           *             "identifier": "ENSG00000244558.7",
            *             "from_release": null,
            *             "to_release": 48,
            *             "to_database": null,
            *             "explain": true
            *           },
            *           "notes": [
-           *             "tie",
-           *             "tie",
-           *             "tie",
-           *             "split",
-           *             "places_apart",
-           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000272975.2",
+           *             "from_release": null,
+           *             "to_release": 48,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "notes": [
            *             "replaced",
            *             "lowest_score"
            *           ]
            *         }
            *       ],
-           *       "cases": []
+           *       "cases": [
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000260270",
+           *             "from_release": 66,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "kind": "split",
+           *           "notes": [
+           *             "merged",
+           *             "replaced"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000221215",
+           *             "from_release": 54,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "kind": "bridge",
+           *           "notes": [
+           *             "shared_identifier",
+           *             "places_unknown",
+           *             "merged",
+           *             "replaced",
+           *             "history_places_unknown"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000221871",
+           *             "from_release": 60,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "kind": "merge",
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000255940",
+           *             "from_release": 62,
+           *             "to_release": 48,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "kind": "handoff",
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "history_places_unknown",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000204319",
+           *             "from_release": 54,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "kind": "lineage",
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "DND1",
+           *             "from_release": 48,
+           *             "to_release": null,
+           *             "to_database": "HGNC Symbol",
+           *             "explain": true
+           *           },
+           *           "kind": "final",
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "HLA-DPB1",
+           *             "from_release": 48,
+           *             "to_release": null,
+           *             "to_database": "HGNC Symbol",
+           *             "explain": true
+           *           },
+           *           "kind": "new_version",
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "CCDC45",
+           *             "from_release": 48,
+           *             "to_release": null,
+           *             "to_database": "HGNC Symbol",
+           *             "explain": true
+           *           },
+           *           "kind": "renamed",
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000265497",
+           *             "from_release": 75,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "kind": "replaced",
+           *           "notes": [
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000249559",
+           *             "from_release": 59,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "kind": "tie",
+           *           "notes": [
+           *             "tie",
+           *             "tie",
+           *             "shared_identifier",
+           *             "places_unknown",
+           *             "merged",
+           *             "replaced",
+           *             "lowest_score"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "CBWD3",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "kind": "other_release",
+           *           "notes": [
+           *             "match_synonym",
+           *             "other_release",
+           *             "other_release"
+           *           ]
+           *         },
+           *         {
+           *           "query": {
+           *             "identifier": "ENSG00000176228.6",
+           *             "from_release": null,
+           *             "to_release": null,
+           *             "to_database": null,
+           *             "explain": true
+           *           },
+           *           "kind": "retired",
+           *           "notes": [
+           *             "no_path_to_target"
+           *           ]
+           *         }
+           *       ]
            *     }
            */
           "application/json": components["schemas"]["ShowcaseQueriesResponse"];
@@ -8886,7 +10038,7 @@ export interface operations {
            *           "many_to_one": 0
            *         }
            *       ],
-           *       "compute_seconds": 20.724
+           *       "compute_seconds": 22.507
            *     }
            */
           "application/json": components["schemas"]["HistoryResponse"];
@@ -9014,7 +10166,7 @@ export interface operations {
            *       ],
            *       "genes": 127320,
            *       "families": 120010,
-           *       "focus_families": 0,
+           *       "focus_families": 1,
            *       "ids": [
            *         "ENSG00000221871",
            *         "ENSG00000255264",
