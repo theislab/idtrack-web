@@ -17,7 +17,7 @@
     "name": "convert_symbol_ins_to_hgnc",
     "identifier": "INS",
     "arguments": {
-      "final_database": "HGNC Symbol"
+      "to_database": "HGNC Symbol"
     }
   },
   {
@@ -40,15 +40,31 @@
   },
   {
     "kind": "convert",
+    "name": "convert_symbol_ins_range",
+    "identifier": "INS",
+    "arguments": {
+      "from_release": "80-81"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_symbol_ins_infer",
+    "identifier": "INS",
+    "arguments": {
+      "from_release": "infer"
+    }
+  },
+  {
+    "kind": "convert",
     "name": "convert_not_found",
     "identifier": "NOT_A_GENE"
   },
   {
     "kind": "convert",
-    "name": "convert_no_bridges",
+    "name": "convert_no_inference",
     "identifier": "INS",
     "arguments": {
-      "allow_bridges": false
+      "inference": false
     }
   },
   {
@@ -71,7 +87,7 @@
     "path": "/organisms/{organism}/convert",
     "query": {
       "identifier": "INS",
-      "final_database": "NoSuchDatabase"
+      "to_database": "NoSuchDatabase"
     }
   },
   {
@@ -93,6 +109,24 @@
   },
   {
     "kind": "get",
+    "name": "error_invalid_from_release",
+    "path": "/organisms/{organism}/convert",
+    "query": {
+      "identifier": "INS",
+      "from_release": "abc"
+    }
+  },
+  {
+    "kind": "get",
+    "name": "error_unknown_range",
+    "path": "/organisms/{organism}/convert",
+    "query": {
+      "identifier": "INS",
+      "from_release": "1-2"
+    }
+  },
+  {
+    "kind": "get",
     "name": "error_unknown_parameter",
     "path": "/organisms/{organism}/convert",
     "query": {
@@ -106,6 +140,14 @@
     "path": "/organisms/unicorn/convert",
     "query": {
       "identifier": "INS"
+    }
+  },
+  {
+    "kind": "post",
+    "name": "error_dating_empty",
+    "path": "/organisms/{organism}/dating",
+    "body": {
+      "identifiers": []
     }
   },
   {

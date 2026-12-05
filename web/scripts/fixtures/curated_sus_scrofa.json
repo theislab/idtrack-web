@@ -38,6 +38,14 @@
   },
   {
     "kind": "get",
+    "name": "names_of_ins_gene_unversioned",
+    "path": "/organisms/{organism}/names-of",
+    "query": {
+      "gene": "ENSSSCG00000033740"
+    }
+  },
+  {
+    "kind": "get",
     "name": "error_names_of_unknown_gene",
     "path": "/organisms/{organism}/names-of",
     "query": {
@@ -92,9 +100,96 @@
       "format": "json"
     },
     "body": {
-      "identifiers": ["INS", "XP_003123285"],
+      "identifiers": [
+        "INS",
+        "XP_003123285"
+      ],
       "explain": true,
       "to_release": 80
+    }
+  },
+  {
+    "kind": "post",
+    "name": "batch_json_infer",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "json"
+    },
+    "body": {
+      "identifiers": [
+        "INS",
+        "GCG",
+        "NOT_A_GENE",
+        "ENSSSCG00000040723.3",
+        "ENSSSCG00000040723",
+        "XP_003123285",
+        "ins",
+        "PDX1"
+      ],
+      "from_release": "infer"
+    }
+  },
+  {
+    "kind": "post",
+    "name": "batch_tsv_infer",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "tsv"
+    },
+    "body": {
+      "identifiers": [
+        "INS",
+        "GCG",
+        "NOT_A_GENE",
+        "ENSSSCG00000040723.3",
+        "ENSSSCG00000040723",
+        "XP_003123285",
+        "ins",
+        "PDX1"
+      ],
+      "from_release": "infer"
+    }
+  },
+  {
+    "kind": "post",
+    "name": "dating_batch_list",
+    "path": "/organisms/{organism}/dating",
+    "body": {
+      "identifiers": [
+        "INS",
+        "GCG",
+        "NOT_A_GENE",
+        "ENSSSCG00000040723.3",
+        "ENSSSCG00000040723",
+        "XP_003123285",
+        "ins",
+        "PDX1"
+      ]
+    }
+  },
+  {
+    "kind": "post",
+    "name": "dating_gene_ids",
+    "path": "/organisms/{organism}/dating",
+    "body": {
+      "identifiers": [
+        "ENSSSCG00000001163.1",
+        "ENSSSCG00000062360.1",
+        "ENSSSCG00000035078.1",
+        "ENSSSCG00000008047.2",
+        "ENSSSCG00000019202.1",
+        "ENSSSCG00000033428.2",
+        "ENSSSCG00000013037.3",
+        "ENSSSCG00000019785.1",
+        "ENSSSCG00000043686.1",
+        "ENSSSCG00000023935.4",
+        "ENSSSCG00000045119.1",
+        "ENSSSCG00000002495.1",
+        "ENSSSCG00000038317.1",
+        "ENSSSCG00000013236.3",
+        "ENSSSCG00000001164.2",
+        "ENSSSCG00000030551.1"
+      ]
     }
   },
   {
@@ -116,7 +211,9 @@
       "format": "json"
     },
     "body": {
-      "identifiers": ["INS"],
+      "identifiers": [
+        "INS"
+      ],
       "to_release": "115"
     }
   },
@@ -127,7 +224,7 @@
     "arguments": {
       "from_release": 56,
       "to_release": 75,
-      "final_database": "UniProtKB Gene Name"
+      "to_database": "UniProtKB Gene Name"
     }
   },
   {
@@ -138,21 +235,19 @@
       "format": "json"
     },
     "body": {
-      "identifiers": ["INS", "INS-1", "GCG", "GCG.2", "GCG.2_1", "PDX1"]
+      "identifiers": [
+        "INS",
+        "INS-1",
+        "GCG",
+        "GCG.2",
+        "GCG.2_1",
+        "PDX1"
+      ]
     }
   },
   {
     "kind": "convert",
-    "name": "convert_branch_continuation",
-    "identifier": "ENSSSCG00000014532",
-    "arguments": {
-      "from_release": 56,
-      "to_release": 98
-    }
-  },
-  {
-    "kind": "convert",
-    "name": "convert_bridges_tied",
+    "name": "convert_shared_identifiers_tied",
     "identifier": "XM_001925116",
     "arguments": {
       "to_release": 56
@@ -163,21 +258,12 @@
     "name": "convert_projected_no_target",
     "identifier": "445466",
     "arguments": {
-      "final_database": "HGNC Symbol"
+      "to_database": "HGNC Symbol"
     }
   },
   {
     "kind": "convert",
-    "name": "showcase_merge_back",
-    "identifier": "ENSSSCG00000052456",
-    "arguments": {
-      "from_release": 115,
-      "to_release": 56
-    }
-  },
-  {
-    "kind": "convert",
-    "name": "showcase_replaced_back",
+    "name": "convert_replaced_back",
     "identifier": "ENSSSCG00000030921",
     "arguments": {
       "from_release": 115,
@@ -186,7 +272,7 @@
   },
   {
     "kind": "convert",
-    "name": "showcase_split_back",
+    "name": "convert_split_back",
     "identifier": "ENSSSCG00000060783",
     "arguments": {
       "from_release": 115,
@@ -197,5 +283,27 @@
     "kind": "get",
     "name": "showcase",
     "path": "/organisms/{organism}/showcase"
+  },
+  {
+    "kind": "get",
+    "name": "databases",
+    "path": "/organisms/{organism}/databases"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_split_and_merge_back",
+    "identifier": "ENSSSCG00000055130",
+    "arguments": {
+      "from_release": 115,
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "get",
+    "name": "lineage_of_split_and_merge_back",
+    "path": "/organisms/{organism}/lineages",
+    "query": {
+      "id": "ENSSSCG00000050639"
+    }
   }
 ]
