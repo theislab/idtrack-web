@@ -23,7 +23,8 @@ import {
 import type { BatchSource } from "../lib/batchExport";
 import { BATCH_CONVERT_DRAFT } from "../lib/batchList";
 import type { PartAnswer } from "../lib/batchRun";
-import { batchRows, rangeWords, summaryOf } from "../lib/batchTable";
+import { batchRows, summaryOf } from "../lib/batchTable";
+import { rangeText } from "../lib/values";
 import { writeDraft } from "../lib/drafts";
 import { groupedInteger } from "../lib/numbers";
 import { commonName, organismName } from "../lib/organismNames";
@@ -137,7 +138,7 @@ function DatingLine({
         </>
       ) : (
         <>
-          <Mono>{rangeWords(dated.range)}</Mono>.{" "}
+          <Mono>{rangeText(dated.range)}</Mono>.{" "}
         </>
       )}
       <Button
@@ -146,7 +147,7 @@ function DatingLine({
           actions.onReadAt(dated);
         }}
       >
-        Read all at {rangeWords(dated.range)}
+        Read all at {rangeText(dated.range)}
       </Button>
     </p>
   );
@@ -173,7 +174,7 @@ function DatingCard({
       ) : null}{" "}
       {dating.datable && dating.range ? (
         <span>
-          Read all at <Mono>{rangeWords(dating.range)}</Mono> reads each identifier as those releases wrote it.
+          Read all at <Mono>{rangeText(dating.range)}</Mono> reads each identifier as those releases wrote it.
         </span>
       ) : (
         <span>Each identifier is read where it holds at the target, so no range is offered.</span>
@@ -224,10 +225,10 @@ function TraceLine({
   return (
     <p className="list-release list-release--trace">
       Read at{" "}
-      <HoverCard trigger={rangeWords(dated.range)} triggerClassName="list-release__term" className="list-release__card">
+      <HoverCard trigger={rangeText(dated.range)} triggerClassName="list-release__term" className="list-release__card">
         <span className="list-release__card-text">
           <span>
-            Every row is read at <Mono>{rangeWords(dated.range)}</Mono>, the range IDTrack&rsquo;s dating gave the list
+            Every row is read at <Mono>{rangeText(dated.range)}</Mono>, the range IDTrack&rsquo;s dating gave the list
             {elsewhere.length ? (
               <>
                 , but for {groupedInteger(elsewhere.length)} identifier{elsewhere.length === 1 ? "" : "s"} the graph

@@ -52,7 +52,6 @@ import {
   leadsToOthers,
   readWords,
   isCopy,
-  rangeWords,
   readAt,
   readAtCounts,
   reachedGenes,
@@ -71,7 +70,6 @@ import {
   type BatchSummary,
   type Crossing,
   type ReadKind,
-  type ReleaseRange,
   type Sort,
   type SortKey,
 } from "../lib/batchTable";
@@ -82,7 +80,7 @@ import { saveText } from "../lib/save";
 import { navigate, useLocation } from "../lib/router";
 import { light, unlight, useLit } from "../lib/lit";
 import { useAction, useRequest } from "../lib/useRequest";
-import { ABSENT, yesNo } from "../lib/values";
+import { ABSENT, rangeText, type ReleaseRange, yesNo } from "../lib/values";
 import { capitalized, matchParts, meaningOf, titleOf, type Vocabulary } from "../lib/vocabulary";
 import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { readDraft, writeDraft, isText } from "../lib/drafts";
@@ -2675,10 +2673,10 @@ function Detail({
             <span className="muted">no release</span>
           ) : (
             <>
-              <Mono>{rangeWords(range)}</Mono>{" "}
+              <Mono>{rangeText(range)}</Mono>{" "}
               <span className="muted">
                 {r.read_at_fallback && r.read_at_given
-                  ? `(${rangeWords(r.read_at_given)} was ${fromList ? "the list's" : "given"}; the graph does not hold the identifier there)`
+                  ? `(${rangeText(r.read_at_given)} was ${fromList ? "the list's" : "given"}; the graph does not hold the identifier there)`
                   : r.read_at_given === null
                     ? "(where it holds at the target, else at its latest release)"
                     : fromList

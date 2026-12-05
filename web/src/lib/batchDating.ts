@@ -7,7 +7,8 @@
 import { createContext, use } from "react";
 import type { BatchRequest, ConversionResult, ListDate } from "../api/types";
 import type { BatchSource } from "./batchExport";
-import { rangeText, rangeWords, sameRange, type ReleaseRange } from "./batchTable";
+import { rangeArgumentText, sameRange } from "./batchTable";
+import { rangeText, type ReleaseRange } from "./values";
 
 export type { ListDate };
 
@@ -37,7 +38,7 @@ export function listDatingOf(dating: ListDate, requestId: string | null): ListDa
 
 /** The range as `from_release` takes it: a release as a whole number, a range as `first-last`. */
 export function rangeArgument(range: ReleaseRange): number | string {
-  return range.first === range.last ? range.first : rangeText(range);
+  return range.first === range.last ? range.first : rangeArgumentText(range);
 }
 
 /** The range `from_release` names (a release, or `first-last`), or null for none, `infer` or anything else. */
@@ -93,7 +94,7 @@ export function useListRange(range: ReleaseRange | null): ListDating | null {
 /** How a list read at its dated range came to it, in words, for a sentence: "the range IDTrack's dating of the list
  *  gave it (74–75)". */
 export function fromListWords(dated: ListDating): string {
-  return `the range IDTrack's dating of the list gave it, ${rangeWords(dated.range)}`;
+  return `the range IDTrack's dating of the list gave it, ${rangeText(dated.range)}`;
 }
 
 /** A list of at least this many distinct identifiers converted without a release is also dated. */

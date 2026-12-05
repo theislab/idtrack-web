@@ -39,7 +39,8 @@ import {
 } from "../lib/batchList";
 import { exampleKind, exampleSets, exampleWords, listPlaceholder, type ExampleSet } from "../lib/batchExamples";
 import { rangeArgument, rangeOfArgument, type ListDating } from "../lib/batchDating";
-import { rangeText, sameRange } from "../lib/batchTable";
+import { rangeArgumentText, sameRange } from "../lib/batchTable";
+import { rangeText } from "../lib/values";
 import { planParts } from "../lib/batchParts";
 import {
   cancelBatch,
@@ -611,7 +612,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
     (range: ListDating | null) => {
       const { run: last, source, answer: shownAnswer, setFromRelease: setFrom, runOptions: options } = latest.current;
       if (last.state !== "done") return;
-      setFrom(range === null ? "" : rangeText(range.range));
+      setFrom(range === null ? "" : rangeArgumentText(range.range));
       setDated(range);
       setBefore(range === null ? null : (shownAnswer?.results ?? null));
       announce(
@@ -705,7 +706,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
               setting={setting}
               identifiers={identifiers}
               onDated={(next) => {
-                setFromRelease(rangeText(next.range));
+                setFromRelease(rangeArgumentText(next.range));
                 setDated(next);
               }}
             />

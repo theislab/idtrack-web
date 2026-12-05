@@ -11,7 +11,7 @@ import type { Life } from "./batchLives";
 import { SEPARATOR_WORDS, type Separator } from "./batchList";
 import { fromListWords, rangeOfArgument, type ListDating } from "./batchDating";
 import type { PartAnswer, PathsRefused } from "./batchRun";
-import { eventsWords, rangeText, type BatchRow } from "./batchTable";
+import { eventsWords, rangeArgumentText, type BatchRow } from "./batchTable";
 import { NO_DATES, releaseInMethods, type ReleaseDates } from "./releaseDates";
 import { meaningOf, NO_VOCABULARY, type Vocabulary } from "./vocabulary";
 
@@ -285,7 +285,7 @@ export function rowTable(
       r.query_id,
       r.graph_id ?? "",
       r.match ?? "",
-      r.read_at ? rangeText(r.read_at) : "",
+      r.read_at ? rangeArgumentText(r.read_at) : "",
       r.status,
       row.genes.join(";"),
       row.answers.join(";"),
@@ -350,7 +350,7 @@ export function tableNotes(
     `answer ${provenance.answer.parts ? `in ${String(provenance.answer.parts.length)} requests (more different identifiers than one takes; each name with its copies in one), request ids ${provenance.answer.parts.map((p) => p.request_id ?? "none").join(", ")}` : `request id ${provenance.answer.request_id ?? "none"}`}; answered ${provenance.answer.answered_at ?? "at an unknown time"}; exported ${provenance.exported_at}`,
     ...(dating
       ? [
-          `from_release ${rangeText(dating.range)}, the range IDTrack's dating of the list gave it (POST /api/v1/organisms/${provenance.organism}/dating, request id ${dating.request_id ?? "none"}): ${dating.sentence}`,
+          `from_release ${rangeArgumentText(dating.range)}, the range IDTrack's dating of the list gave it (POST /api/v1/organisms/${provenance.organism}/dating, request id ${dating.request_id ?? "none"}): ${dating.sentence}`,
         ]
       : []),
     ...provenance.other_requests.map(

@@ -3,6 +3,7 @@
 // value is changed, rounded or invented.
 import type { ConversionResult, Note, PathStep } from "../api/types";
 import { crossesAssembly } from "./path/assembly";
+import { rangeText, type ReleaseRange } from "./values";
 import { NO_VOCABULARY, titleOf, type TermTable, type Vocabulary } from "./vocabulary";
 
 /** The statuses of a batch in the vocabulary's order (the api's), then any status the vocabulary does not name. */
@@ -25,17 +26,10 @@ export function isCopy(result: ConversionResult): boolean {
   return matchPrefixes(result.match).includes("copy");
 }
 
-/** A release or a range of releases as IDTrack gives it (`read_at`, `read_at_given`). */
-export type ReleaseRange = NonNullable<ConversionResult["read_at"]>;
-
-/** A range in words, as IDTrack writes it in a table: `115` for one release, `74-75` for a range. */
-export function rangeText(range: ReleaseRange): string {
+/** A range as IDTrack writes it in a table and takes it as an argument (`ReleaseRange.parse`): `115` for one
+ *  release, `74-75` for a range (a page writes it with an en dash: `rangeText` of lib/values.ts). */
+export function rangeArgumentText(range: ReleaseRange): string {
   return range.first === range.last ? String(range.first) : `${String(range.first)}-${String(range.last)}`;
-}
-
-/** A range for a page: `115`, or `74–75` with an en dash. */
-export function rangeWords(range: ReleaseRange): string {
-  return rangeText(range).replace("-", "–");
 }
 
 /** Whether two ranges are the same releases (either may be none). */
@@ -49,7 +43,7 @@ export function readAt(result: ConversionResult): ReleaseRange | null {
   return result.graph_id === null ? null : result.read_at;
 }
 
-/** How many results were read at each release or range (`readAt`, by `rangeWords`, the latest first), and how many
+/** How many results were read at each release or range (`readAt`, by `rangeText`, the latest first), and how many
  *  were read at none. */
 export function readAtCounts(results: readonly ConversionResult[]): { byRelease: [string, number][]; none: number } {
   const counts = new Map<string, { first: number; last: number; n: number }>();
@@ -60,7 +54,7 @@ export function readAtCounts(results: readonly ConversionResult[]): { byRelease:
       none += 1;
       continue;
     }
-    const key = rangeWords(range);
+    const key = rangeText(range);
     const held = counts.get(key);
     if (held) held.n += 1;
     else counts.set(key, { ...range, n: 1 });
@@ -139,10 +133,10 @@ export function readingOf(row: Pick<BatchRow, "read" | "result">, fromList: Rele
     how === "none" || range === null
       ? null
       : how === "default"
-        ? `at ${rangeWords(range)}`
+        ? `at ${rangeText(range)}`
         : how === "fallback"
-          ? `at ${rangeWords(range)}, not ${r.read_at_given ? rangeWords(r.read_at_given) : ""} ${given(r.read_at_given)}`
-          : `at ${rangeWords(range)}, ${given(r.read_at_given)}`;
+          ? `at ${rangeText(range)}, not ${r.read_at_given ? rangeText(r.read_at_given) : ""} ${given(r.read_at_given)}`
+          : `at ${rangeText(range)}, ${given(r.read_at_given)}`;
   return { kind: row.read, release };
 }
 

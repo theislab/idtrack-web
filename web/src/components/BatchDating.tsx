@@ -19,7 +19,8 @@ import {
   type ListDate,
   type ListDating,
 } from "../lib/batchDating";
-import { rangeWords, sameRange } from "../lib/batchTable";
+import { sameRange } from "../lib/batchTable";
+import { rangeText } from "../lib/values";
 import { groupedInteger, releaseRanges } from "../lib/numbers";
 import { useAction } from "../lib/useRequest";
 import { axisOf, bandsOf } from "./figure/releases";
@@ -138,7 +139,7 @@ function DatingFigure({
           <dd>
             {range ? (
               <>
-                <Mono>{rangeWords(range)}</Mono>
+                <Mono>{rangeText(range)}</Mono>
                 {dating.assembly ? <> · {dating.assembly}</> : null}
                 {dating.years ? (
                   <>
@@ -229,7 +230,7 @@ function DatingFigure({
               position="below"
               axis={axis}
               bands={bands}
-              marks={range ? [{ release: range.first, label: rangeWords(range), kind: "target" }] : []}
+              marks={range ? [{ release: range.first, label: rangeText(range), kind: "target" }] : []}
             />
           }
         >
@@ -247,7 +248,7 @@ function DatingFigure({
         <div className="infer__use" role="status">
           {holds ? (
             <p className="infer__words">
-              <em>From release</em> holds <Mono>{rangeWords(dated.range)}</Mono>, the list&rsquo;s range.
+              <em>From release</em> holds <Mono>{rangeText(dated.range)}</Mono>, the list&rsquo;s range.
             </p>
           ) : (
             <Button
@@ -255,7 +256,7 @@ function DatingFigure({
                 onUse(dated);
               }}
             >
-              Read the list at {rangeWords(dated.range)}
+              Read the list at {rangeText(dated.range)}
             </Button>
           )}
         </div>
