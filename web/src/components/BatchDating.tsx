@@ -3,9 +3,10 @@
 // releases the list fits alike with its assembly and years, whether the range dates the list, what the dating rests on
 // (the identifiers found at the range of the list's distinct ones), the margin and the best release outside the range.
 // A plate draws each kind of identifier's counts on the release axis, a column per release as tall as the identifiers
-// of that kind found there, the range in ink; each kind's band stands in the plate's More, one flat fold away. Where the range dates the list,
-// it fills *From release* once (the list is then read at its range: `from_release` `74-75`), and a press offers it
-// again; a list the dating cannot date is read by the default reading, and nothing is offered.
+// of that kind found there, the range in ink; each kind's band stands in the plate's More, one flat fold away. Where
+// the range dates the list, it fills *From release* once (the list is then read at its range: `from_release`
+// `74-75`), and a press offers it again; a list the dating cannot date is read by the default reading, and nothing is
+// offered.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { GraphDescription } from "../api/types";
