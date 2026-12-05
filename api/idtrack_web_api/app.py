@@ -38,6 +38,7 @@ from starlette.types import ASGIApp
 
 import idtrack_web_api
 from idtrack_web_api import contract, docs, history, lineages, schemas, service, showcase, writing
+from idtrack_web_api import crosswalks as crosswalk_files
 from idtrack_web_api.adapter import (
     FORMAT_VERSION,
     idtrack_commit,
@@ -967,12 +968,13 @@ def create_app(  # noqa: PLR0915 - every endpoint, in one place
         response_model=None,
         responses=responses("version", {"model": schemas.VersionResponse, "description": "The versions."}),
         tags=["server"],
-        summary="The versions of the API, IDTrack and every loaded graph",
+        summary="The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files",
         operation_id="version",
         description=(
             "The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per "
-            "graph its file (key, SHA-256, size), content digest and build record. Quote it with any result you "
-            "publish."
+            "graph its file (key, SHA-256, size), content digest and build record, where to download the file, and "
+            "the crosswalk files of the release made from it (each with its pair of releases, rows, size, SHA-256 "
+            "and address) where the graph was published with them. Quote it with any result you publish."
         ),
         dependencies=[Depends(only())],
     )
@@ -2079,7 +2081,8 @@ def _version(registry: Registry, settings: Settings) -> dict[str, Any]:
     """Return the body of ``/version``: the versions, and the settings the pages state.
 
     The settings are the documentation's address, the measurement id of the statistics and the route of https; and,
-    where the graph files are published for download, each graph's address there (its file under IDTrack's name).
+    where the graph files are published for download, each graph's address there (its file under IDTrack's name);
+    and each graph's crosswalk files, with their addresses beside the graph's.
     """
     graphs = []
     for graph in registry.graphs.values():
@@ -2095,6 +2098,9 @@ def _version(registry: Registry, settings: Settings) -> dict[str, Any]:
                 "package_commit": identity.package_commit,
                 "build_date": identity.build_date,
                 "download": None if settings.graphs_url is None else settings.graphs_url + graph.graph.file_name(),
+                "crosswalks": None
+                if graph.crosswalks is None
+                else crosswalk_files.listing(graph.crosswalks, settings.graphs_url),
             }
         )
     return {

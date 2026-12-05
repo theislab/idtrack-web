@@ -304,7 +304,9 @@ def test_publish_refuses_what_is_not_a_graph(tmp_path: Path) -> None:
 
 
 def test_graph_entry() -> None:
-    entry, content = graph_entry(CUT_GRAPH)
+    entry, content, crosswalk_content = graph_entry(CUT_GRAPH)
+    assert entry.crosswalks is None
+    assert crosswalk_content is None
     assert entry.organism == "sus_scrofa"
     assert entry.lineages.size == len(content)
     assert json.loads(content)["content_digest"] == entry.content_digest

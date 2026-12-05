@@ -95,7 +95,8 @@ jobs:
         working-directory: api
         run: |
           uv sync --locked --python 3.14
-          uv run --no-sync idtrack-web publish --graph tests/data/graph_sus_scrofa_cut.npz --directory "$RUNNER_TEMP/store"
+          uv run --no-sync idtrack-web publish --graph tests/data/graph_sus_scrofa_cut.npz --directory "$RUNNER_TEMP/store" \
+            --crosswalks tests/data/crosswalks
           IDTRACK_WEB_SOURCE=directory IDTRACK_WEB_DIRECTORY="$RUNNER_TEMP/store" IDTRACK_WEB_HOST=127.0.0.1 \
             IDTRACK_WEB_PORT=8000 IDTRACK_WEB_RATE_PER_MINUTE=0 IDTRACK_WEB_STATIC_DIR="$GITHUB_WORKSPACE/web/dist" \
             nohup uv run --no-sync idtrack-web serve > "$RUNNER_TEMP/server.log" 2>&1 &

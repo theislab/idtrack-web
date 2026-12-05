@@ -99,6 +99,19 @@ export const SCHEMAS: Record<string, Shape> = {
       source: "string",
     },
   },
+  CrosswalkFileVersion: {
+    o: {
+      file: "string",
+      from_release: "integer",
+      to_release: "integer",
+      all_ids: "boolean",
+      format: "string",
+      rows: "integer",
+      bytes: "integer",
+      sha256: "string",
+      download: { u: ["string", "null"] },
+    },
+  },
   DatabaseConversion: { o: { database: "string", result: { r: "ConversionResult" } } },
   DatabaseReleases: {
     o: {
@@ -252,7 +265,11 @@ export const SCHEMAS: Record<string, Shape> = {
       package_commit: { u: ["string", "null"] },
       build_date: { u: ["string", "null"] },
     },
-    opt: { package_version_note: { u: ["string", "null"] }, download: { u: ["string", "null"] } },
+    opt: {
+      package_version_note: { u: ["string", "null"] },
+      download: { u: ["string", "null"] },
+      crosswalks: { u: [{ a: { r: "CrosswalkFileVersion" } }, "null"] },
+    },
   },
   HealthResponse: { o: { status: "string", organisms: { a: "string" } } },
   HistoryRelease: {

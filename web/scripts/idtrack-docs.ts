@@ -21,7 +21,8 @@
 //   graph's record, read at the code commit);
 // - what a build of each organism's graph costs (docs/performance/organisms.csv, the table of "Time and Memory" of
 //   docs/performance.rst: the rows of the first build's time and its peak memory, each column's organism read by its
-//   short name from docs/organisms.rst, "Supported organisms"; an organism not measured is left out).
+//   short name from docs/organisms.rst, "Supported organisms"; an organism not measured is left out);
+// - what a crosswalk is for (docs/crosswalks.rst: the page's title and the first sentence under it).
 //
 // The documentation commit is the code commit the api is pinned to (api/uv.lock) or a later commit of idtrack whose
 // changes since it touch only documentation (docs/ and README.rst, never the package): the documentation of the code
@@ -310,6 +311,18 @@ export function mappingScoreOf(rst: string): string {
   const found = paragraphs(rst.split("\n")).find((p) => p.includes("**mapping score**"));
   if (!found) throw new Error("docs/concepts.rst defines no **mapping score**");
   return forReaders(plain(found));
+}
+
+/** What a crosswalk is for, in the package's words: the title of docs/crosswalks.rst and the first sentence under it. */
+export function crosswalksLeadOf(rst: string): { title: string; text: string } {
+  const lines = rst.split("\n");
+  const at = lines.findIndex((l, i) => /^\w/.test(l) && /^={3,}$/.test(lines[i + 1] ?? ""));
+  const title = (lines[at] ?? "").trim();
+  if (at < 0 || !title) throw new Error("docs/crosswalks.rst has no title");
+  const [first] = paragraphs(sectionOf(rst, title, "="));
+  const text = plain(first ?? "").split(/(?<=\.) (?=\S)/)[0] ?? "";
+  if (!text) throw new Error("docs/crosswalks.rst has no sentence under its title");
+  return { title, text };
 }
 
 /** The data sources of docs/authors.rst ("Data Sources"): each row's resources (name and address) and description. */
@@ -653,6 +666,7 @@ async function main() {
   const changes = await read("docs/changes.rst");
   const performance = await read("docs/performance/organisms.csv");
   const organisms = await read("docs/organisms.rst");
+  const crosswalks = await read("docs/crosswalks.rst");
   // The titles cross-references show, from every page read and the page of reading (whose sections they name).
   for (const page of [authors, databases, concepts, limitations, comparison, await read("docs/reading.rst")])
     learnRefTitles(page);
@@ -689,6 +703,7 @@ async function main() {
       source: blob("docs/performance.rst", "time-and-memory"),
       items: buildCostsOf(performance, organisms),
     },
+    crosswalks: { ...crosswalksLeadOf(crosswalks), source: blob("docs/crosswalks.rst", "") },
     counts: {
       source: `${REPOSITORY}/blob/${commit}/idtrack/build/builder.py`,
       concepts: blob("docs/concepts.rst", "the-graph"),

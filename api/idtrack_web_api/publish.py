@@ -5,7 +5,10 @@ published) and its SHA-256 and size are computed. It is stored under ``idtrack/<
 The lineages of its gene ids are then read from the loaded graph (:py:func:`idtrack_web_api.lineages.compute`, about
 30 s for the human graph, the walk a server would otherwise make at every start) and stored as one JSON file under
 ``idtrack/<format>/<organism>/<sha256>.lineages.json``. A key that exists already must hold the same bytes (keys
-named by content are never overwritten; the same graph gives the same lineages file). The manifest is
+named by content are never overwritten; the same graph gives the same lineages file). With ``--crosswalks <folder>``
+(the folder of the release's crosswalk files), each graph's crosswalk manifest there is checked against the graph and
+against every file it lists, and stored as it is under ``idtrack/<format>/<organism>/<sha256>.crosswalks.json``
+(:py:mod:`idtrack_web_api.crosswalks`); the files themselves stay where the release publishes them. The manifest is
 written last: first as an immutable copy named by its own SHA-256 (``idtrack/<format>/manifests/<sha256>.json``),
 then under the current key that servers read (``idtrack/<format>/manifest.json`` by default). A server that starts
 while a release is being published reads either the previous manifest or the new one, and every file of either.
@@ -22,6 +25,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 import idtrack_web_api
+from idtrack_web_api import crosswalks as crosswalk_files
 from idtrack_web_api import lineages
 from idtrack_web_api.adapter import FORMAT_VERSION, Graph, GraphLoadError, idtrack_version
 from idtrack_web_api.data import (
@@ -30,6 +34,7 @@ from idtrack_web_api.data import (
     Manifest,
     ManifestFile,
     ManifestGraph,
+    crosswalks_key,
     default_manifest_key,
     file_digest,
     lineages_key,
@@ -126,7 +131,9 @@ class DirectoryTarget:
         return "linked" if self.link else "copied"
 
     def put_content(self, content: bytes, file: ManifestFile) -> str:
-        """Store a file computed by the publisher (a lineages file) under its content key, always as a copy.
+        """Store a file the publisher wrote or checked (a lineages file, a crosswalk manifest) under its content key.
+
+        Always as a copy.
 
         Args:
             content: The bytes.
@@ -238,7 +245,7 @@ class S3Target:
         return "uploaded"
 
     def put_content(self, content: bytes, file: ManifestFile) -> str:
-        """Upload a file computed by the publisher (a lineages file) under its content key.
+        """Upload a file the publisher wrote or checked (a lineages file, a crosswalk manifest) under its content key.
 
         Args:
             content: The bytes.
@@ -294,17 +301,20 @@ class S3Target:
         )
 
 
-def graph_entry(path: Path) -> tuple[ManifestGraph, bytes]:
-    """Load a graph file with IDTrack, read the lineages of its gene ids, and return its manifest entry.
+def graph_entry(path: Path, crosswalks: Path | None = None) -> tuple[ManifestGraph, bytes, bytes | None]:
+    """Load a graph file with IDTrack, read the lineages of its gene ids and its crosswalks, and return its entry.
 
     Args:
         path: The graph file.
+        crosswalks: The folder of the release's crosswalk files, or ``None``.
 
     Returns:
-        tuple[ManifestGraph, bytes]: The entry, and the bytes of the graph's lineages file that it names.
+        tuple[ManifestGraph, bytes, bytes | None]: The entry, the bytes of the graph's lineages file that it names, and
+        those of its crosswalk manifest (``None``: published without crosswalks).
 
     Raises:
-        DataError: If the file is not a graph this IDTrack reads.
+        DataError: If the file is not a graph this IDTrack reads, or its crosswalks in the folder are not sound
+            (:py:func:`idtrack_web_api.crosswalks.from_folder`).
     """
     try:
         graph = Graph.load(str(path))
@@ -316,6 +326,8 @@ def graph_entry(path: Path) -> tuple[ManifestGraph, bytes]:
         msg = f"{path} records no content digest or another format; build it with this IDTrack."
         raise DataError(msg)
     sha256, size = file_digest(path)
+    crosswalk_bytes = None if crosswalks is None else crosswalk_files.from_folder(crosswalks, graph)
+    crosswalk_sha256 = None if crosswalk_bytes is None else hashlib.sha256(crosswalk_bytes).hexdigest()
     content = lineages.file_bytes(lineages.compute(graph))
     content_sha256 = hashlib.sha256(content).hexdigest()
     entry = ManifestGraph(
@@ -327,45 +339,65 @@ def graph_entry(path: Path) -> tuple[ManifestGraph, bytes]:
             sha256=content_sha256,
             size=len(content),
         ),
+        crosswalks=None
+        if crosswalk_bytes is None or crosswalk_sha256 is None
+        else ManifestFile(
+            key=crosswalks_key(FORMAT_VERSION, identity.organism, crosswalk_sha256),
+            sha256=crosswalk_sha256,
+            size=len(crosswalk_bytes),
+        ),
         content_digest=identity.content_digest,
         idtrack_version=identity.package_version,
         idtrack_commit=identity.package_commit,
         build_date=identity.build_date,
     )
-    return entry, content
+    return entry, content, crosswalk_bytes
 
 
-def publish(paths: list[Path], target: Target, manifest_key: str | None = None) -> tuple[Manifest, dict[str, str]]:
+def publish(
+    paths: list[Path], target: Target, manifest_key: str | None = None, crosswalks: Path | None = None
+) -> tuple[Manifest, dict[str, str]]:
     """Publish graph files and their manifest.
 
     Args:
         paths: The graph files, one per organism.
         target: Where to publish.
         manifest_key: The current manifest's key; ``None``: :py:func:`idtrack_web_api.data.default_manifest_key`.
+        crosswalks: The folder of the release's crosswalk files (``crosswalk_<organism>_manifest.json`` and the files
+            it lists); ``None``: every graph is published without crosswalks.
 
     Returns:
         tuple[Manifest, dict[str, str]]: The manifest written, and per key what was done.
 
     Raises:
-        DataError: If a file is not a graph, two files are of one organism, or a content key holds other bytes.
+        DataError: If a file is not a graph, two files are of one organism, a graph's crosswalks in the folder are not
+            sound, or a content key holds other bytes. Every check is made before anything is stored.
     """
+    if crosswalks is not None and not crosswalks.is_dir():
+        msg = f"--crosswalks {crosswalks}: no such folder."
+        raise DataError(msg)
     entries = []
     contents = []
+    crosswalk_contents = []
     for path in paths:
-        entry, content = graph_entry(path)
+        entry, content, crosswalk_content = graph_entry(path, crosswalks)
         log.info("%s: %s, snapshot %d, sha256 %s", path, entry.organism, entry.snapshot_release, entry.file.sha256)
         entries.append(entry)
         contents.append(content)
+        crosswalk_contents.append(crosswalk_content)
     organisms = [e.organism for e in entries]
     if len(set(organisms)) != len(organisms):
         msg = f"Two graph files are of one organism: {organisms}; a release holds one graph per organism."
         raise DataError(msg)
     done: dict[str, str] = {}
-    for path, entry, content in zip(paths, entries, contents, strict=True):
+    for path, entry, content, crosswalk_content in zip(paths, entries, contents, crosswalk_contents, strict=True):
         done[entry.file.key] = target.put_file(path, entry.file)
         log.info("%s: %s", entry.file.key, done[entry.file.key])
         done[entry.lineages.key] = target.put_content(content, entry.lineages)
         log.info("%s: %s", entry.lineages.key, done[entry.lineages.key])
+        if entry.crosswalks is not None and crosswalk_content is not None:
+            done[entry.crosswalks.key] = target.put_content(crosswalk_content, entry.crosswalks)
+            log.info("%s: %s", entry.crosswalks.key, done[entry.crosswalks.key])
     manifest = Manifest(
         schema_version=MANIFEST_SCHEMA_VERSION,
         format_version=FORMAT_VERSION,

@@ -69,8 +69,8 @@ export type paths = {
       cookie?: never;
     };
     /**
-     * The versions of the API, IDTrack and every loaded graph
-     * @description The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per graph its file (key, SHA-256, size), content digest and build record. Quote it with any result you publish.
+     * The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files
+     * @description The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per graph its file (key, SHA-256, size), content digest and build record, where to download the file, and the crosswalk files of the release made from it (each with its pair of releases, rows, size, SHA-256 and address) where the graph was published with them. Quote it with any result you publish.
      */
     get: operations["version"];
     put?: never;
@@ -811,6 +811,58 @@ export type components = {
        * @enum {string}
        */
       source: "cgroup" | "affinity" | "cpu_count";
+    };
+    /**
+     * CrosswalkFileVersion
+     * @description One crosswalk file of a graph, as IDTrack's manifest of the release's crosswalks lists it.
+     */
+    CrosswalkFileVersion: {
+      /**
+       * File
+       * @description The file's name, as IDTrack's `tools/make_crosswalks.py` writes it: `crosswalk_<organism>_<from_release>_<to_release>[_all_ids].<format>`.
+       */
+      file: string;
+      /**
+       * From Release
+       * @description The earlier release, whose gene ids the table holds.
+       */
+      from_release: number;
+      /**
+       * To Release
+       * @description The later release, at which each gene id is answered.
+       */
+      to_release: number;
+      /**
+       * All Ids
+       * @description `true`: every gene id of `from_release`; `false`: only those no longer active at `to_release` (IDTrack's `API.crosswalk`, `all_ids`).
+       */
+      all_ids: boolean;
+      /**
+       * Format
+       * @description The file's format.
+       * @enum {string}
+       */
+      format: "tsv" | "parquet";
+      /**
+       * Rows
+       * @description The table's rows (one per gene id).
+       */
+      rows: number;
+      /**
+       * Bytes
+       * @description The file's size in bytes.
+       */
+      bytes: number;
+      /**
+       * Sha256
+       * @description The SHA-256 of the file's bytes, as the manifest gives it.
+       */
+      sha256: string;
+      /**
+       * Download
+       * @description Where the file can be downloaded: the server's folder of the release's files (`IDTRACK_WEB_GRAPHS_URL`, where the graph files lie) and the file's name; `null` where the server offers no download.
+       */
+      download: string | null;
     };
     /**
      * DatabaseConversion
@@ -1560,6 +1612,11 @@ export type components = {
        * @description Where the graph's file can be downloaded: the server's folder of published graph files (`IDTRACK_WEB_GRAPHS_URL`) and the name IDTrack gives the file (`graph_<organism>_assembly<assembly>_min<first>_max<snapshot>.npz`, `idtrack.API.graph_path`), the same bytes as `file` (its SHA-256 and size); `null` where the server offers no download.
        */
       download?: string | null;
+      /**
+       * Crosswalks
+       * @description The crosswalk files of the release made from this graph (IDTrack's `crosswalk_<organism>_manifest.json`, checked against the graph and against every file's bytes when the graph was published, and read at start): per file its pair of releases, rows, size and SHA-256 and where to download it; `null` for a graph published without crosswalks.
+       */
+      crosswalks?: components["schemas"]["CrosswalkFileVersion"][] | null;
     };
     /**
      * HealthResponse

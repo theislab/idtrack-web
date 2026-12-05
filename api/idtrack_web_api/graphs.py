@@ -12,11 +12,14 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from idtrack_web_api import crosswalks as crosswalk_files
 from idtrack_web_api.adapter import FORMAT_VERSION, Graph, GraphLoadError, organism_of
 from idtrack_web_api.data import DataError, ManifestFile, ManifestGraph, VerifiedData
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from idtrack_web_api.crosswalks import CrosswalkManifest
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +59,8 @@ class LoadedGraph:
         description: IDTrack's description of the graph (``to_dict()``), its build's version as
             :py:func:`package_version` gives it.
         load_seconds: How long the load took.
+        crosswalks: IDTrack's manifest of the graph's crosswalk files, checked against the graph; ``None`` for a graph
+            published without them.
     """
 
     organism: str
@@ -65,6 +70,7 @@ class LoadedGraph:
     lineages: Path
     description: dict[str, Any]
     load_seconds: float
+    crosswalks: CrosswalkManifest | None = None
 
 
 @dataclass(frozen=True)
@@ -99,8 +105,9 @@ def load_graph(
     budget_states: int | None = None,
     budget_seconds: float | None = None,
     cache_entries: int | None = None,
+    crosswalks: Path | None = None,
 ) -> LoadedGraph:
-    """Load one verified graph file and check that it is the graph the manifest names.
+    """Load one verified graph file and check that it is the graph the manifest names, and its crosswalks of it.
 
     Args:
         path: The verified file.
@@ -109,12 +116,14 @@ def load_graph(
         budget_states: The search budget of one identifier in states (``None``: IDTrack's default).
         budget_seconds: The search budget of one identifier in seconds (``None``: IDTrack's default).
         cache_entries: The bound of the graph's per-node caches (``None``: IDTrack's default).
+        crosswalks: The verified crosswalk manifest of the graph, where the manifest names one.
 
     Returns:
         LoadedGraph: The graph.
 
     Raises:
-        DataError: If the file is not the manifest's graph (organism, snapshot, content digest, format).
+        DataError: If the file is not the manifest's graph (organism, snapshot, content digest, format), or the
+            crosswalk manifest is not of it.
     """
     start = time.monotonic()
     try:
@@ -141,6 +150,10 @@ def load_graph(
         msg = f"{entry.file.key} is not the graph the manifest names: {differing} (file, manifest)."
         raise DataError(msg)
     log.info("%s: loaded in %.1f s.", identity.organism, seconds)
+    listed = None
+    if crosswalks is not None and entry.crosswalks is not None:
+        listed = crosswalk_files.read(crosswalks, graph, entry.crosswalks.key)
+        log.info("%s: %d crosswalk files listed by %s.", identity.organism, len(listed.files), entry.crosswalks.key)
     return LoadedGraph(
         organism=identity.organism,
         graph=graph,
@@ -149,6 +162,7 @@ def load_graph(
         lineages=lineages,
         description=(described := graph.describe()) | package_version(described.get("package_version")),
         load_seconds=seconds,
+        crosswalks=listed,
     )
 
 
@@ -171,7 +185,13 @@ def load_registry(
     """
     graphs = {
         organism: load_graph(
-            path, data.lineages[organism], data.manifest.graph(organism), budget_states, budget_seconds, cache_entries
+            path,
+            data.lineages[organism],
+            data.manifest.graph(organism),
+            budget_states,
+            budget_seconds,
+            cache_entries,
+            data.crosswalks.get(organism),
         )
         for organism, path in data.files.items()
     }

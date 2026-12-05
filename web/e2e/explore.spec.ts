@@ -4,7 +4,7 @@
 // counts, and a failed history said with a way to ask again; the assembly changes with their mapping in IDTrack's
 // words; the database matrix in its order, what each name holds and a conversion into each; the stories' sentences
 // in Ensembl's direction, the journeys ranked, the journey up close with its cautions; the lineage field moved by
-// buttons, found by id, and an address's bad release said.
+// buttons, found by id, and an address's bad release said; the Build tab's crosswalk files where the server offers them.
 import { expect, test, type Page } from "@playwright/test";
 import type {
   ConversionResult,
@@ -12,7 +12,9 @@ import type {
   GraphDescription,
   HistoryResponse,
   ShowcaseResponse,
+  VersionResponse,
 } from "../src/api/types";
+import docs from "../src/generated/idtrack_docs.json" with { type: "json" };
 import { databaseLabel } from "../src/lib/databases";
 import { readMatrix } from "../src/lib/explore/databaseMatrix";
 import { BENCHMARKS, comparable, familyRows, historyOf, measuredGraph, rateText } from "../src/lib/benchmarks";
@@ -23,7 +25,7 @@ import { ensemblSteps } from "../src/lib/path/steps";
 import { storiesOf } from "../src/lib/explore/gallery";
 import { journeySets } from "../src/lib/home/journeys";
 import { filterChoices, rankedSets } from "../src/lib/home/useJourneys";
-import { groupedInteger, releaseRanges } from "../src/lib/numbers";
+import { byteSize, groupedInteger, releaseRanges } from "../src/lib/numbers";
 import { organismName } from "../src/lib/organismNames";
 import {
   data,
@@ -34,6 +36,7 @@ import {
   shot,
   systemColoursOf,
   titlesOf,
+  withoutPreload,
 } from "./helpers";
 
 async function organisms(page: Page): Promise<GraphDescription[]> {
@@ -456,6 +459,51 @@ test("Organism: the counts are text, not stops; the build says how to check a gr
   const sha = version.graphs.find((g) => g.organism === data.organism)?.file.sha256 ?? "-";
   await expect(page.locator(".build-panel")).toContainText(sha);
   expect((await page.locator(".build-panel").innerText()).split(sha).length - 1).toBe(1);
+});
+
+test("Organism: the Build tab offers the graph's crosswalk files, one row closed at first, where the server publishes its files", async ({
+  page,
+}, info) => {
+  // The store of these tests is published with the api tests' crosswalks (SETUP.md, 14.6); the server offers no
+  // download (no IDTRACK_WEB_GRAPHS_URL), so the row is not drawn.
+  const version = (await (await page.request.get("/api/v1/version")).json()) as VersionResponse;
+  const files = version.graphs.find((g) => g.organism === data.organism)?.crosswalks ?? [];
+  expect(files.length).toBeGreaterThan(0);
+  expect(files.every((f) => f.download === null)).toBe(true);
+  const row = page.getByRole("button", { name: /^Crosswalk files/ });
+  await page.goto(`/organisms/${data.organism}?tab=build`);
+  await expect(page.getByRole("button", { name: /^(How it was checked|Check a graph file)/ }).first()).toBeVisible();
+  await expect(row).toHaveCount(0);
+  // A server of the release's files: its answer of /version gives each file's address in the folder of the graphs.
+  const folder = "https://example.org/releases/download/v0/";
+  await withoutPreload(page);
+  await page.route("**/api/v1/version", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as VersionResponse;
+    for (const graph of body.graphs) {
+      graph.download = `${folder}graph.npz`;
+      graph.crosswalks = graph.crosswalks?.map((f) => ({ ...f, download: folder + f.file })) ?? null;
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto(`/organisms/${data.organism}?tab=build`);
+  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+  const total = files.reduce((sum, f) => sum + f.bytes, 0);
+  await expect(row).toContainText(`${String(files.length)} files · ${byteSize(total)}`);
+  await row.click();
+  const table = page.getByRole("region", { name: "The crosswalk files of this graph" });
+  await expect(table.locator("tbody tr")).toHaveCount(files.length);
+  for (const f of files) {
+    await expect(table.getByRole("link", { name: f.file })).toHaveAttribute("href", folder + f.file);
+    await expect(table.getByText(f.sha256, { exact: true })).toBeVisible();
+  }
+  await expect(page.locator(".crosswalk-files q")).toHaveText(docs.crosswalks.text);
+  await expect(page.getByLabel("The commands that check the crosswalk files", { exact: true })).toContainText(
+    "sha256sum -c",
+  );
+  await expectAccessible(page);
+  await shot(page, info, "organism-crosswalks");
 });
 
 test("Organism: no heading breaks inside a word on a phone; the endpoint breaks only after a slash", async ({

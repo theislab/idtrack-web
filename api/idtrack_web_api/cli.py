@@ -84,6 +84,9 @@ def _check_data(settings: Settings) -> int:
                 "path": str(graph.path),
                 "lineages": graph.entry.lineages.model_dump(mode="json"),
                 "lineages_path": str(graph.lineages),
+                "crosswalks": None
+                if graph.entry.crosswalks is None or graph.crosswalks is None
+                else {**graph.entry.crosswalks.model_dump(mode="json"), "files": len(graph.crosswalks.files)},
                 "load_seconds": round(graph.load_seconds, 3),
                 "releases": [graph.graph.releases()[0], graph.graph.releases()[-1]],
             }
@@ -108,7 +111,8 @@ def _publish(arguments: argparse.Namespace) -> int:
         access = load_s3_access()
         client = s3_client(access.endpoint, access.region, access.access_key_id, access.secret_access_key)
         target = S3Target(client, access.bucket, access.endpoint)
-    manifest, done = publish([Path(p) for p in arguments.graph], target, arguments.manifest_key)
+    crosswalks = None if arguments.crosswalks is None else Path(arguments.crosswalks).resolve()
+    manifest, done = publish([Path(p) for p in arguments.graph], target, arguments.manifest_key, crosswalks)
     print(
         json.dumps({"target": target.describe(), "done": done, "manifest": manifest.model_dump(mode="json")}, indent=2)
     )
@@ -163,6 +167,13 @@ def main(argv: list[str] | None = None) -> int:
     where.add_argument("--s3", action="store_true", help="Publish to the bucket of IDTRACK_WEB_S3_*.")
     publish.add_argument("--link", action="store_true", help="With --directory: link the graph files (development).")
     publish.add_argument("--manifest-key", help="The current manifest's key (default idtrack/<format>/manifest.json).")
+    publish.add_argument(
+        "--crosswalks",
+        help=(
+            "The folder of the release's crosswalk files: each graph's crosswalk_<organism>_manifest.json there is "
+            "checked with every file it lists and stored beside the graph (default: none)."
+        ),
+    )
     openapi = commands.add_parser("openapi", help="Write the OpenAPI document.")
     openapi.add_argument("--output", help="The file (default: standard output).")
     docs = commands.add_parser("docs", help="Write README.md's generated tables of the API.")
