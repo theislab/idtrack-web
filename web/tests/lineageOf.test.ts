@@ -35,7 +35,8 @@ describe("the lineage of one id", () => {
   it("is one whole family, its id among its ids, its edges inside it", () => {
     expect(recorded.query).toEqual({ id: "ENSG00000263949" });
     expect(body.family_starts).toEqual([0]);
-    expect(body.focus_families).toBe(1);
+    // The showcase of the graph (searched on release 116) names no gene of this family.
+    expect(body.focus_families).toBe(0);
     expect(body.ids).toContain("ENSG00000263949");
     expect(body.active).toHaveLength(body.ids.length);
     expect(body.versions).toHaveLength(body.ids.length);
