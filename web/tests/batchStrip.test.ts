@@ -276,7 +276,7 @@ describe("the settings line of a list", () => {
     dates: datesOf(releasesResponse()),
     finalDatabase: null,
     fromDatabase: null,
-    allowBridges: true,
+    inference: true,
     many: true,
     paths: "every",
   };
@@ -288,7 +288,7 @@ describe("the settings line of a list", () => {
     expect(plainSetting({ ...base, to: 98 }, true)).toBe("to release 98 · Ensembl gene");
     expect(plainSetting({ ...base, finalDatabase: "HGNC Symbol" }, true)).toContain("HGNC Symbol");
     expect(plainSetting({ ...base, fromDatabase: "RefSeq_mRNA" }, true)).toContain("read in RefSeq");
-    expect(plainSetting({ ...base, allowBridges: false }, true)).toContain("no bridges");
+    expect(plainSetting({ ...base, inference: false }, true)).toContain("no inference");
     expect(plainSetting({ ...base, paths: "none" }, true)).toContain("without the paths");
     // A year (IDTrack's table dates it; the graph holds no such release) asks for a release, a piece of its own; any
     // other text that is no release of the graph is written as typed and said to be none. Neither is written as a
@@ -315,7 +315,7 @@ describe("the settings line of a list", () => {
     expect(namePieces("", false, base).map((p) => p.map((t) => t.text).join(""))).toEqual(["every release"]);
     // The whole line stays the whole setting.
     expect(plainSetting(base)).toBe(
-      "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed · with every path",
+      "each from its own release to 115 · Ensembl gene · read in any database · inference allowed · with every path",
     );
   });
 });

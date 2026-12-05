@@ -23,7 +23,7 @@ import { rangeText, readRelease } from "../src/lib/values";
 import { capitalized, readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { openTab, resetAddress } from "./disclose";
-import { description, fixture, recorded, vocabularyResponse, type Recorded } from "./fixtures";
+import { description, fixture, recorded, showcaseConversions, vocabularyResponse, type Recorded } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 
@@ -32,10 +32,10 @@ const human = recorded("homo_sapiens")
   .filter((e) => e.path.endsWith("/convert") && e.status === 200)
   .map((entry) => ({ entry, result: JSON.parse(entry.raw) as ConversionResult }));
 
-/** The first recorded conversion of the human graph that holds a property. */
+/** The first recorded conversion of the human graph that holds a property, else the first answer of its showcase. */
 function first(test: (result: ConversionResult) => boolean): Recorded {
-  const found = human.find(({ result }) => test(result));
-  if (!found) throw new Error("no recorded conversion of the human graph holds the property");
+  const found = [...human, ...showcaseConversions("homo_sapiens")].find(({ result }) => test(result));
+  if (!found) throw new Error("no recorded answer of the human graph holds the property");
   return found.entry;
 }
 

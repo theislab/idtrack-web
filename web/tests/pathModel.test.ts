@@ -97,9 +97,14 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
         if (previous) expect(step?.api.source).toBe(previous.api.target);
       });
       const first = steps[0];
-      // The path begins at the identifier as read; an LRG record's id read as its gene (`lrg:`) begins at that gene.
-      if (first && first.api.kind !== "identity")
-        expect(first.api.source).toBe(result.match?.startsWith("lrg:") ? candidate.api.entry_gene : result.graph_id);
+      // The path begins at the identifier as read: the graph's identifier it was read as, or another it was also read
+      // as (each candidate enters through one of them); an LRG record's id read as its gene (`lrg:`) begins at that
+      // gene.
+      const read = [result.graph_id, ...result.other_readings.map((r) => r.graph_id)];
+      if (first && first.api.kind !== "identity") {
+        if (result.match?.startsWith("lrg:")) expect(first.api.source).toBe(candidate.api.entry_gene);
+        else expect(read).toContain(first.api.source);
+      }
       const lastOfPath = model.steps[candidate.api.path[candidate.api.path.length - 1] ?? -1];
       if (lastOfPath) expect(lastOfPath.api.target).toBe(candidate.api.gene);
     }

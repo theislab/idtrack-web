@@ -82,9 +82,9 @@ describe("the dates", () => {
     const [first, last] = [Math.min(...pig), Math.max(...pig)];
     expect([sent(first), sent(last)]).toMatchObject([
       { year: 2009, month: 9 },
-      { year: 2025, month: 9 },
+      { year: 2026, month: 6 },
     ]);
-    expect(spanOf(dates, pig)).toBe("Sep 2009 – Sep 2025");
+    expect(spanOf(dates, pig)).toBe("Sep 2009 – Jun 2026");
     expect(spanOf(dates, [67])).toBe("May 2012");
     // An end without a date gives no span: it is never begun or ended at another release.
     const withoutFirst: ReleaseDates = new Map([...dates].filter(([release]) => release !== first));

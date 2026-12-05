@@ -18,7 +18,7 @@ import { Link } from "../src/components/ui";
 import { MARK_EDGES, MARK_NODES, MARK_STROKE } from "../src/components/logoPaths";
 import { light, litProps, useLit } from "../src/lib/lit";
 import { CODE_WAIT_MS, navigate, PAGE_TURN, setPageCode, useLocation } from "../src/lib/router";
-import { NO_VOCABULARY } from "../src/lib/vocabulary";
+import { capitalized, NO_VOCABULARY, readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { useWidth } from "../src/components/figure/useWidth";
 import { decodeFile, linesWithControls, normalizeLines, parseTable } from "../src/lib/batchList";
@@ -39,7 +39,7 @@ import { IN_ONE_GRAPH } from "../src/components/shell/graphPages";
 import { MastWait } from "../src/components/shell/Masthead";
 import { chipName } from "../src/lib/organismNames";
 import { EXIT_MS } from "../src/components/v2/useExit";
-import { description, fixture, ORGANISMS, recorded } from "./fixtures";
+import { description, fixture, ORGANISMS, recorded, showing, vocabularyResponse } from "./fixtures";
 
 afterEach(() => {
   cleanup();
@@ -82,13 +82,13 @@ describe("the shape of every answer", () => {
 
   it("names the first place where an answer departs from it", () => {
     const convert = RESPONSES["GET /organisms/{organism}/convert"] ?? "any";
-    const result = JSON.parse(recorded("sus_scrofa").find((e) => e.name === "convert_candidates_5")?.raw ?? "{}") as {
+    const result = JSON.parse(showing("candidates>5", ["sus_scrofa"]).raw) as {
       candidates: Record<string, unknown>[];
     };
     expect(shapeProblem({}, convert)).toBe("the answer has no field query_id");
     const broken = structuredClone(result);
-    broken.candidates[1] = { ...broken.candidates[1], score: "high" };
-    expect(shapeProblem(broken, convert)).toMatch(/^candidates\[1\]\.score is a string, not a number/);
+    broken.candidates[1] = { ...broken.candidates[1], display_rank: "high" };
+    expect(shapeProblem(broken, convert)).toMatch(/^candidates\[1\]\.display_rank is a string, not an integer/);
     expect(shapeProblem({ organisms: null }, RESPONSES["GET /organisms"] ?? "any")).toBe(
       "organisms is null, not a list",
     );
@@ -297,13 +297,15 @@ describe("an outcome in one sentence", () => {
   );
 
   it("is short, whatever the answer's size, and names the query and the status", () => {
+    const vocabulary = readVocabulary(vocabularyResponse());
     for (const result of results) {
-      const sentence = conversionSentence(result);
+      const sentence = conversionSentence(result, vocabulary);
       expect(sentence.length).toBeLessThan(400);
       expect(sentence).toContain(result.query_id);
-      expect(conversionTitle(result)).toContain(result.query_id);
+      expect(sentence).toContain(capitalized(titleOf(vocabulary, "statuses", result.status)));
+      expect(conversionTitle(result, vocabulary)).toContain(result.query_id);
     }
-    expect(batchSentence(results.slice(0, 3))).toMatch(/^The batch of 3 identifiers is answered: /);
+    expect(batchSentence(results.slice(0, 3), vocabulary)).toMatch(/^The batch of 3 identifiers is answered: /);
   });
 });
 
@@ -316,7 +318,7 @@ describe("the showcase", () => {
       checked_on: null,
       journeys: [
         {
-          query: { identifier: "X", from_release: 48, to_release: null, final_database: null, explain: true },
+          query: { identifier: "X", from_release: 48, to_release: null, to_database: null, explain: true },
           result,
           error: null,
         },

@@ -205,14 +205,14 @@ describe("the settings in one line", () => {
       dates: NO_DATES,
       finalDatabase: null,
       fromDatabase: null,
-      allowBridges: true,
+      inference: true,
       many: true,
     };
     expect(plainSetting(facts)).toBe(
-      "each from its own release to 115 · Ensembl gene · read in any database · bridges allowed",
+      "each from its own release to 115 · Ensembl gene · read in any database · inference allowed",
     );
-    expect(plainSetting({ ...facts, many: false, from: "67", allowBridges: false, paths: "none" })).toBe(
-      "from 67 to 115 · Ensembl gene · read in any database · no bridges · no path",
+    expect(plainSetting({ ...facts, many: false, from: "67", inference: false, paths: "none" })).toBe(
+      "from 67 to 115 · Ensembl gene · read in any database · no inference · no path",
     );
   });
 });

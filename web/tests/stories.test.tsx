@@ -1,22 +1,19 @@
 // @vitest-environment jsdom
 // Explore's stories: the gallery is a specimen sheet of the answers' threads in miniature (one sketch component), each
-// card with its answer's cautions in view and its sketch in a box of one height, a gene that answers nothing drawn to
-// its last release, the key exactly the marks the sketches draw; the replay's running product of Ensembl's scores
-// builds up to the candidate's score, and its sentences lead with their release.
+// card with its answer's warnings in view and its sketch in a box of one height, a gene that answers nothing drawn to
+// its last release, the key exactly the marks the sketches draw; the replay's sentences lead with their release.
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CaseGallery } from "../src/components/explore/CaseGallery";
 import { galleryKey } from "../src/components/explore/caseKey";
-import { figureModel } from "../src/lib/explore/figureModel";
 import { CASE_SKETCH, lastRelease } from "../src/lib/explore/sketch";
 import { storiesOf } from "../src/lib/explore/gallery";
 import { evidenceOf } from "../src/lib/evidence";
 import { answerWords, KIND_TEXT } from "../src/lib/home/cases";
-import { pythonFloat } from "../src/lib/numbers";
 import { lineageOf } from "../src/lib/path/lineage";
 import { pathKeyOf } from "../src/components/path/key";
 import { stepSentence } from "../src/lib/path/steps";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { capitalized, readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import type { PathStep } from "../src/api/types";
 import { conversions, description, showcaseOf, showcaseResponse, vocabularyResponse } from "./fixtures";
@@ -71,11 +68,11 @@ describe("the gallery of cases", () => {
       expect([...(sketch?.querySelectorAll(".pd-knot") ?? [])].map((k) => k.getAttribute("data-knot"))).toEqual(
         model?.knots.map((k) => k.key),
       );
-      // Every caution of its answer stands on the card, none folded, by its one sentence that says why.
-      const cautions = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
+      // Every warning of its answer stands on the card, none folded, by its title and IDTrack's sentence of it.
+      const warnings = evidenceOf(result, vocabulary).filter((m) => m.tone === "warning");
       const shown = [...card.querySelectorAll(".case__cautions li")].map((li) => li.textContent.trim());
-      expect(shown).toHaveLength(cautions.length);
-      for (const c of cautions) expect(shown.some((t) => t.includes(c.line.replace(/`/g, "")))).toBe(true);
+      expect(shown).toHaveLength(warnings.length);
+      for (const w of warnings) expect(shown.some((t) => t.startsWith(`${capitalized(w.label)}.`))).toBe(true);
     });
     // The sheet is one plate: one figure, one signature line, the request it was drawn from.
     expect(document.querySelectorAll("figure.plate")).toHaveLength(1);
@@ -111,11 +108,12 @@ describe("the gallery of cases", () => {
 });
 
 describe("the replay's sentences", () => {
+  const vocabulary = readVocabulary(vocabularyResponse());
   it("lead with the release and a colon, the sentence after it in lower case but for a name", () => {
     let checked = 0;
     for (const result of answers)
       for (const step of result.path?.steps ?? []) {
-        const sentence = stepSentence(step);
+        const sentence = stepSentence(step, vocabulary);
         const lead = /^At releases? [\d→]+: (.)/.exec(sentence);
         if (step.release === null && (step.old_release === null || step.new_release === null)) {
           expect(sentence.charAt(0)).toBe(sentence.charAt(0).toUpperCase());
@@ -131,11 +129,12 @@ describe("the replay's sentences", () => {
     // Every lead form of the sentences that begin with a common word.
     const step = (reason: string) =>
       ({ ...answers[0]?.path?.steps[0], reason, release: 48, old_release: null, new_release: null }) as PathStep;
-    expect(stepSentence(step("entry"))).toBe("At release 48: the identifier is read as the gene it names.");
-    expect(stepSentence(step("final"))).toBe("At release 48: the gene's id in the database asked.");
-    expect(stepSentence(step("identity"))).toBe("At release 48: the gene is its own answer.");
-    expect(stepSentence(step("bridge_far"))).toMatch(/^At release 48: the walk enters/);
-    expect(stepSentence({ ...step("entry"), release: null })).toBe("The identifier is read as the gene it names.");
+    // Each by the title of its step reason in IDTrack's vocabulary.
+    expect(stepSentence(step("entry"), vocabulary)).toBe("At release 48: reading of the identifier.");
+    expect(stepSentence(step("final"), vocabulary)).toBe("At release 48: id in the database asked.");
+    expect(stepSentence(step("identity"), vocabulary)).toBe("At release 48: gene at the target release.");
+    expect(stepSentence(step("shared_identifier_in"), vocabulary)).toBe("At release 48: entering through a shared id.");
+    expect(stepSentence({ ...step("entry"), release: null }, vocabulary)).toBe("Reading of the identifier.");
   });
 });
 
@@ -207,14 +206,18 @@ describe("a card of the gallery", () => {
     const version = asked?.result;
     if (!version) throw new Error("no new version case");
     expect(version.status).toBe("no_target");
-    expect(answerWords("new_version", version, asked.query.final_database ?? null)).toBe(
-      "No VGNC Symbol at 115; 2 genes tie.",
-    );
+    expect(answerWords("new_version", version, asked.query.to_database)).toBe("No VGNC Symbol at 116; 2 genes tie.");
+    // The handoff case of release 116 is converted to one gene: its card says nothing more.
     const handoff = macaque.find((c) => c.kind === "handoff")?.result;
     if (!handoff) throw new Error("no handoff case");
-    expect(answerWords("handoff", handoff, null)).toMatch(/^\d+ (genes|ids) tie\.$/);
-    // A tie's own card and a converted answer say nothing more.
-    expect(answerWords("tie", handoff, null)).toBeNull();
+    expect(handoff.status).toBe("converted");
+    expect(answerWords("handoff", handoff, null)).toBeNull();
+    // A tie on a card of another kind is said (no case of another kind is a tie with targets on release 116: the tie
+    // case's answer stands for one); a tie's own card says nothing more.
+    const tie = macaque.find((c) => c.kind === "tie")?.result;
+    if (!tie) throw new Error("no tie case");
+    expect(answerWords("handoff", tie, null)).toMatch(/^\d+ (genes|ids) tie\.$/);
+    expect(answerWords("tie", tie, null)).toBeNull();
     const converted = showcaseResponse().cases.find((c) => c.result?.status === "converted")?.result;
     if (!converted) throw new Error("no converted case");
     expect(answerWords("split", converted, null)).toBeNull();
@@ -223,7 +226,8 @@ describe("a card of the gallery", () => {
   it("names the kinds a graph's showcase holds no case of", () => {
     const told = storiesOf(showcaseOf("macaca_fascicularis"));
     for (const kind of told.lacking) expect(told.cases.some((c) => c.kind === kind)).toBe(false);
-    expect(told.lacking).toEqual(expect.arrayContaining(["replaced", "bridge", "other_release", "retired"]));
+    // The crab-eating macaque's showcase of release 116 holds a case of every kind but these.
+    expect(told.lacking).toEqual(["replaced", "bridge", "retired", "refused"]);
     render(
       <VocabularyContext.Provider value={readVocabulary(vocabularyResponse())}>
         <CaseGallery

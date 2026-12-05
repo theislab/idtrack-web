@@ -33,16 +33,28 @@ describe("each kind of statement of a recorded answer", () => {
       expect(decided.map((r) => r.kind)).toEqual([result.decided_by]);
       for (const gene of result.answer_genes) expect(decided[0]?.genes).toContain(gene);
     } else if (result.decided_by === "tie") {
-      // A tie: the first kind that names genes names every gene of the tie.
+      // A tie: the first kind that names genes names every gene of the tie (a tie of the record's genes), except where
+      // the id read is kept and another gene holds more of its transcripts: then the tie is of the id the record names
+      // and the gene the content names, and the note `id_kept_content_moved` names both.
       expect(decided).toHaveLength(1);
-      for (const gene of result.answer_genes) expect(decided[0]?.genes).toContain(gene);
+      const moved = result.notes.find((n) => n.code === "id_kept_content_moved");
+      const counting = rows.filter((r) => r.standing === "decided" || r.standing === "agrees").flatMap((r) => r.genes);
+      for (const gene of result.answer_genes) {
+        if (moved) {
+          expect(moved.genes).toContain(gene);
+          expect(counting).toContain(gene);
+        } else expect(decided[0]?.genes).toContain(gene);
+      }
     } else {
       // The release's own table, or no answer: no kind decided.
       expect(decided).toHaveLength(0);
     }
-    // Ensembl's record alone names what `record_answer` says.
+    // Every gene the record names is in `record_answer`, which takes every event: it also lists genes for which no row
+    // of the record votes (on the human graph: LRG records, genes of alternative sequences, a gene of the mitochondrial
+    // genome reached by a step that counts for nothing).
     const record = rows.find((r) => r.kind === "record");
-    if (result.record_answer !== null) expect(sorted(record?.genes ?? [])).toEqual(sorted(result.record_answer));
+    if (result.record_answer !== null)
+      for (const gene of record?.genes ?? []) expect(result.record_answer).toContain(gene);
     // A kind that names only other genes makes the answer contested, and only such a kind does.
     if (result.agreement !== null)
       expect(rows.some((r) => r.standing === "dissents")).toBe(result.agreement === "contested");

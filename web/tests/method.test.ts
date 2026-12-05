@@ -1,11 +1,12 @@
 // The rules of the Method page's play and figures: the answer played is chosen by one stated rule over each graph's
-// showcase (the human, pig and mouse graphs each hold one; the two macaques fall back to each act's own case); each
+// showcase (the pig, mouse and rhesus macaque graphs each hold one; the human and crab-eating macaque graphs fall back to
+// each act's own case); each
 // act of the plate draws what the api's answer holds and nothing else; the play's whole length stays within 14 s; the
 // window fitted to a path, the last steps of an answer laid out from the api's path, and IDTrack's meanings read for a
 // person.
 import { describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
-import { holdsStage, showcaseCase } from "../src/lib/method/cases";
+import { holdsStage, showcaseCase, travels } from "../src/lib/method/cases";
 import {
   ACT_GAP_MS,
   ACTS,
@@ -16,6 +17,7 @@ import {
   lackingLine,
   lineText,
   playOrder,
+  readAtText,
 } from "../src/lib/method/play";
 import { firstSentence, readerText } from "../src/lib/method/readerText";
 import { actPlaces } from "../src/lib/method/stageActs";
@@ -23,8 +25,9 @@ import { lineageOf } from "../src/lib/path/lineage";
 import { DRAW_MAX_MS, penTiming } from "../src/lib/motion";
 import { pythonFloat } from "../src/lib/numbers";
 import { convolution, journeySteps } from "../src/lib/path/steps";
-import { readVocabulary } from "../src/lib/vocabulary";
-import { description, SHOWCASE_ORGANISMS, showcaseOf, vocabularyResponse } from "./fixtures";
+import { readRelease } from "../src/lib/values";
+import { readVocabulary, titleOf } from "../src/lib/vocabulary";
+import { SHOWCASE_ORGANISMS, showcaseOf, vocabularyResponse } from "./fixtures";
 
 /** The answers of a showcase that pass every act: those a play plays first (`playOrder`). */
 const playable = (showcase: Parameters<typeof playOrder>[0]) => playOrder(showcase).filter((p) => !p.lacks.length);
@@ -45,14 +48,14 @@ function answersOf(organism: string): ConversionResult[] {
 
 describe("the answer played", () => {
   const CHOSEN: Record<string, string | null> = {
-    homo_sapiens: "ENSG00000212867",
-    sus_scrofa: "ENSSSCG00000053508",
-    mus_musculus: "ENSMUSG00000093913",
-    macaca_mulatta: null,
+    homo_sapiens: null,
+    sus_scrofa: "ENSSSCG00000001264",
+    mus_musculus: "ENSMUSG00000100157",
+    macaca_mulatta: "ENSMMUG00000056602",
     macaca_fascicularis: null,
   };
 
-  it("is, per graph, the most convoluted answer whose best path takes a bridge, passes a split or merge, among two or more candidates", () => {
+  it("is, per graph, the most convoluted answer whose best path passes a split or merge in its walk, then takes a link through a shared identifier, among two or more candidates", () => {
     for (const organism of SHOWCASE_ORGANISMS) {
       const all = answersOf(organism);
       const fits = playable(showcaseOf(organism));
@@ -60,9 +63,11 @@ describe("the answer played", () => {
       // The three conditions, read from the answer's own fields, and nothing else decides who fits.
       for (const r of all) {
         const steps = journeySteps(r);
+        // The walk: the best path's steps before its first link (`actsOf`).
+        const walk = actsOf(r).walk.map((i) => r.path?.steps[i]);
         const holds =
-          steps.some((s) => s.kind === "bridge_near") &&
-          steps.some((s) => s.kind === "history" && ["split", "merge", "split_and_merge"].includes(s.reason)) &&
+          steps.some((s) => s.kind === "shared_identifier") &&
+          walk.some((s) => s?.kind === "history" && ["split", "merge", "split_and_merge"].includes(s.reason)) &&
           r.candidates.length >= 2;
         expect(lacking(r).length === 0, `${organism} ${r.query_id}`).toBe(holds);
         expect(fits.some((p) => p.result.query_id === r.query_id)).toBe(holds);
@@ -75,37 +80,43 @@ describe("the answer played", () => {
   });
 });
 
-describe("the Bridge act's line", () => {
+describe("the Link act's line", () => {
   const line = (organism: string, id: string) => {
     const found = playable(showcaseOf(organism)).find((p) => p.result.query_id === id);
     if (!found) throw new Error(`${organism} ${id} is not played`);
-    return lineText(actLine("bridge", found.result, v));
+    return lineText(actLine("link", found.result, v));
   };
-  it("counts only the history steps after the far bridge, never the bridge's own two steps", () => {
-    // Human and mouse: nothing of Ensembl's history follows the bridge, so the line ends at its verdict.
-    expect(line("homo_sapiens", "ENSG00000212867")).toMatch(/: allowed, same place\.$/);
-    expect(line("mus_musculus", "ENSMUSG00000093913")).not.toContain("Ensembl's history");
-    // Pig: two history steps (89→90, 66→67) follow the far bridge.
-    expect(line("sus_scrofa", "ENSSSCG00000053508")).toMatch(/; then 2 steps of Ensembl's history\.$/);
+  it("counts only the history steps after the link's far gene, never the link's own two steps", () => {
+    // Mouse and rhesus macaque: nothing of Ensembl's history follows the link, so the line ends at IDTrack's verdict,
+    // by the title of the rule the shared id was allowed by.
+    const rule = (code: string) => titleOf(v, "sharedIdentifierRules", code);
+    expect(line("mus_musculus", "ENSMUSG00000100157")).toBe(
+      `At 103→75 the walk leaves ENSMUSG00000103927.2 through Gm9932 for ENSMUSG00000054032.1: allowed, ${rule("places_overlap")}.`,
+    );
+    expect(line("macaca_mulatta", "ENSMMUG00000056602")).toBe(
+      `At 96→81 the walk leaves ENSMMUG00000044871.1 through 715154 for ENSMMUG00000030320.1: allowed, ${rule("never_shared")}.`,
+    );
+    // Pig: one step of Ensembl's history (a re-mapping to itself at 106) follows the far gene.
+    expect(line("sus_scrofa", "ENSSSCG00000001264")).toMatch(/; then 1 step of Ensembl's history\.$/);
   });
-  it("is true of every answer a play draws: the count is the history steps after the far bridge", () => {
+  it("is true of every answer a play draws: the count is the history steps after the link's far gene", () => {
     for (const organism of SHOWCASE_ORGANISMS)
       for (const { result } of playOrder(showcaseOf(organism))) {
         const acts = actsOf(result);
         const bridge = bridgeOf(result, acts);
         if (!bridge) continue;
         const steps = result.path?.steps ?? [];
-        const after = acts.bridge
-          .slice(acts.bridge.findIndex((i) => steps[i] === bridge.far) + 1)
+        const after = acts.link
+          .slice(acts.link.findIndex((i) => steps[i] === bridge.far) + 1)
           .filter((i) => ["history", "self_loop"].includes(steps[i]?.kind ?? "")).length;
-        const said = /then (\d+) steps? of Ensembl's history/.exec(lineText(actLine("bridge", result, v)));
+        const said = /then (\d+) steps? of Ensembl's history/.exec(lineText(actLine("link", result, v)));
         expect(Number(said?.[1] ?? 0), `${organism} ${result.query_id}`).toBe(after);
       }
   });
 });
 
 describe("a play on a graph without one answer that passes every act", () => {
-  for (const organism of ["macaca_mulatta", "macaca_fascicularis"]) {
+  for (const organism of ["homo_sapiens", "macaca_fascicularis"]) {
     it(`${organism}: every act's case is an answer of its own showcase that travels`, () => {
       const showcase = showcaseOf(organism);
       expect(playable(showcase)).toHaveLength(0);
@@ -115,11 +126,13 @@ describe("a play on a graph without one answer that passes every act", () => {
         expect(own, act).not.toBeNull();
         if (!own) continue;
         expect(ids.has(own.result.query_id), act).toBe(true);
-        expect(own.result.from_release, act).not.toBe(own.result.to_release);
+        expect(travels(own.result), act).toBe(true);
         expect(holdsStage(act, own.result), act).toBe(own.holds);
         // An act whose case lacks it says so in its own line.
-        if (act === "bridge" && !own.holds)
-          expect(lineText(actLine("bridge", own.result, v))).toBe("No bridge on the best path.");
+        if (act === "link" && !own.holds)
+          expect(lineText(actLine("link", own.result, v))).toBe(
+            "No link through a shared identifier on the best path.",
+          );
       }
     });
   }
@@ -134,18 +147,18 @@ describe("a play on a graph without one answer that passes every act", () => {
 
 describe("Play another journey", () => {
   it("offers, after the answers that pass every act, those that lack the fewest, each saying what it lacks", () => {
-    const order = playOrder(showcaseOf("homo_sapiens"));
-    expect(order[0]?.result.query_id).toBe("ENSG00000212867");
+    const order = playOrder(showcaseOf("sus_scrofa"));
+    expect(order[0]?.result.query_id).toBe("ENSSSCG00000001264");
     expect(order.length).toBeGreaterThan(1);
     for (let i = 1; i < order.length; i += 1)
       expect(order[i]?.lacks.length ?? 0).toBeGreaterThanOrEqual(order[i - 1]?.lacks.length ?? 0);
     const second = order[1];
     expect(second?.lacks.length).toBeGreaterThan(0);
     expect(lackingLine(second?.lacks ?? [])).toMatch(
-      /^This journey (takes no bridge|passes no split or merge|has one candidate)/,
+      /^This journey (takes no link through a shared identifier|passes no split or merge in its walk|has one candidate)/,
     );
-    expect(lackingLine(["walk", "bridge", "rank"])).toBe(
-      "This journey passes no split or merge, takes no bridge and has one candidate.",
+    expect(lackingLine(["walk", "link", "decide"])).toBe(
+      "This journey passes no split or merge in its walk, takes no link through a shared identifier and has one candidate.",
     );
     expect(lackingLine([])).toBeNull();
     expect(lacking(order[0]?.result ?? (null as never))).toEqual([]);
@@ -153,12 +166,12 @@ describe("Play another journey", () => {
 });
 
 /** Every answer the play can draw on the recorded graphs, with its graph. */
-const played = (["homo_sapiens", "sus_scrofa", "mus_musculus"] as const).flatMap((organism) =>
-  playable(showcaseOf(organism)).map((p) => ({ organism, result: p.result, graph: description(organism) })),
+const played = SHOWCASE_ORGANISMS.flatMap((organism) =>
+  playable(showcaseOf(organism)).map((p) => ({ organism, result: p.result })),
 );
 
 describe("each act's place on the drawing of the answer", () => {
-  it("has answers to check in the three graphs", () => {
+  it("has answers to check in three graphs", () => {
     expect(played.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -175,11 +188,11 @@ describe("each act's place on the drawing of the answer", () => {
       it("Read: the pen holds at the release read, at the release the api read the string at", () => {
         const read = lineage.knots[index(places.read.until)];
         expect(["read", "read-external"]).toContain(read?.kind);
-        expect(read?.place.r).toBe(result.from_release);
-        expect(lineText(actLine("read", result, v))).toContain(`at release ${String(result.from_release)}`);
+        expect(read?.place.r).toBe(readRelease(result));
+        expect(lineText(actLine("read", result, v))).toMatch(new RegExp(`^Read at releases? ${readAtText(result)}, `));
       });
 
-      it("Walk: up to the first bridge, its step a split or merge of Ensembl's history, the scores as sent", () => {
+      it("Walk: up to the first link, its step a split or merge of Ensembl's history, the scores as sent", () => {
         const bridge = lineage.knots.findIndex((k) => k.kind === "bridge");
         expect(index(places.walk.until)).toBe(bridge - 1);
         expect(["split", "merge", "split_and_merge"]).toContain(steps[places.walk.step ?? -1]?.reason);
@@ -190,25 +203,29 @@ describe("each act's place on the drawing of the answer", () => {
         }
       });
 
-      it("Bridge: its step the bridge's first, through the id the two genes carry, with the api's verdict", () => {
-        expect(steps[places.bridge.step ?? -1]?.kind).toBe("bridge_near");
-        expect(index(places.bridge.until)).toBe(lineage.knots.length - 2);
+      it("Link: its step the link's first, through the id the two genes carry, with the api's verdict", () => {
+        expect(steps[places.link.step ?? -1]?.reason).toBe("shared_identifier_out");
+        expect(index(places.link.until)).toBe(lineage.knots.length - 2);
         const bridge = bridgeOf(result, acts);
-        if (!bridge) throw new Error("no bridge");
-        const checked = result.path?.bridges.find(
+        if (!bridge) throw new Error("no link through a shared identifier");
+        const checked = result.path?.shared_identifiers.find(
           (b) => b.source === bridge.near.source && b.target === bridge.far.target,
         );
-        const line = lineText(actLine("bridge", result, v));
+        expect(checked).toBeDefined();
+        const line = lineText(actLine("link", result, v));
         expect(line).toContain(bridge.near.target);
         expect(line).toContain(checked?.taken ? "allowed" : "refused");
       });
 
-      it("Rank: no further step; the runner-up drawn strong", () => {
-        expect(places.rank.until).toBe(places.bridge.until);
-        expect(result.candidates[places.rank.candidate ?? -1]?.best).toBe(false);
-        expect(lineText(actLine("rank", result, v))).toContain(
-          `${String(result.candidates.length)} candidates reach the target release`,
-        );
+      it("Decide: no further step; the runner-up drawn strong, none in a tie", () => {
+        expect(places.decide.until).toBe(places.link.until);
+        const runnerUp = result.candidates.findIndex((c) => !c.best);
+        expect(places.decide.candidate).toBe(runnerUp < 0 ? null : runnerUp);
+        if (runnerUp < 0) expect(result.tie).toBe(true);
+        const decided = lineText(actLine("decide", result, v));
+        expect(decided).toContain(`${String(result.candidates.length)} candidates reach the target release`);
+        const best = result.candidates.filter((c) => c.best).length;
+        expect(decided.endsWith(best > 1 ? `; ${String(best)} are the answer: a tie.` : ".")).toBe(true);
       });
 
       it("Answer: the walk's end, the best answer's id in the database asked", () => {

@@ -346,8 +346,9 @@ describe("the labels of a full drawing across the page", () => {
       });
     }
     expect(versions).toBeGreaterThan(0);
-    // 30 of the 33 bridges of the recorded answers are named at 1232 px; three have no free place yet.
-    expect(written).toBeGreaterThanOrEqual(bridges - 3);
+    // 17 of the 22 links through a shared identifier of the recorded answers are named at 1232 px; five have no free
+    // place yet.
+    expect(written).toBeGreaterThanOrEqual(bridges - 5);
   });
 });
 

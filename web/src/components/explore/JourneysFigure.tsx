@@ -91,7 +91,11 @@ function rowName(j: Journey, wording: string, vocabulary: Vocabulary): string {
   const r = m.result;
   return `${rowShown(j)}, read at release ${r.read_at ? rangeText(r.read_at) : "—"}, to ${answerText(m)} at release ${String(r.to_release)}: ${stepsInWords(journeySteps(r), vocabulary)}${journeyClauses(j, vocabulary)}${
     j.alike?.length ? `; and ${String(j.alike.length)} other journeys of this shape, listed in the figure's More` : ""
-  }${j.mirror ? `; read both ways: ${j.mirror.identifier} walks the same ids the other way` : ""}; of the set ${wording}`;
+  }${j.mirror ? `; read both ways: ${j.mirror.identifier} walks the same ids the other way` : ""}${
+    j.mirror?.alike?.length
+      ? `, with ${String(j.mirror.alike.length)} other journeys of its shape, listed in the figure's More`
+      : ""
+  }; of the set ${wording}`;
 }
 
 export function JourneysFigure({

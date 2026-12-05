@@ -23,7 +23,7 @@ interface Entry {
   identifier: string;
   from_release: number | null;
   to_release: number | null;
-  final_database: string | null;
+  to_database: string | null;
   measure: Measure;
 }
 interface Data {
@@ -57,7 +57,7 @@ const ordered = (entries: readonly Entry[]) =>
 /** The runs of consecutive journeys with the same settings (the sets the figures draw). */
 function setsOf(entries: readonly Entry[]): Entry[][] {
   const sets: Entry[][] = [];
-  const key = (e: Entry) => `${e.from_release ?? ""}|${e.to_release ?? ""}|${e.final_database ?? ""}`;
+  const key = (e: Entry) => `${e.from_release ?? ""}|${e.to_release ?? ""}|${e.to_database ?? ""}`;
   for (const e of entries) {
     const last = sets[sets.length - 1];
     if (last?.[0] && key(last[0]) === key(e)) last.push(e);
@@ -102,7 +102,7 @@ describe("the human showcase, measured again on the api's answers", () => {
         identifier: e.identifier,
         from_release: e.from_release,
         to_release: e.to_release,
-        final_database: e.final_database,
+        to_database: e.to_database,
         explain: true,
       });
     expect(body.cases.map((c) => c.kind)).toEqual(data.cases.map((c) => c.kind));

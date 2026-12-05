@@ -19,6 +19,8 @@ export interface Recorded {
   query: Record<string, string | number | boolean>;
   status: number;
   file: string;
+  /** For a conversion chosen from the scan, every feature its answer shows (`scan_features.py`'s `features_of`). */
+  features?: string[];
   raw: string;
 }
 
@@ -54,6 +56,20 @@ export function fixture(organism: string, name: string): Recorded {
   return entry;
 }
 
+/**
+ * The recorded conversion whose answer shows every feature given (the names of `index.json`'s `features`, e.g.
+ * `status:tie` or `step_reason:split`), from the graphs given in their order: for a test that needs a kind of answer
+ * rather than one named request. Fails with the features' names when no recorded conversion shows them all.
+ */
+export function showing(features: string | readonly string[], organisms: readonly string[] = ORGANISMS): Recorded {
+  const wanted = typeof features === "string" ? [features] : features;
+  for (const organism of organisms) {
+    const entry = recorded(organism).find((e) => e.status === 200 && wanted.every((f) => e.features?.includes(f)));
+    if (entry) return entry;
+  }
+  throw new Error(`no recorded conversion of ${organisms.join(", ")} shows ${wanted.join(" and ")}`);
+}
+
 /** The api's vocabulary as recorded (it is the same for every graph: idtrack's tables and the api's error codes). */
 export function vocabularyResponse(): VocabularyResponse {
   return JSON.parse(fixture("sus_scrofa", "vocabulary").raw) as VocabularyResponse;
@@ -81,6 +97,31 @@ export const SHOWCASE_ORGANISMS = [
 /** A graph's showcase as the api sent it. */
 export function showcaseOf(organism: string): ShowcaseResponse {
   return JSON.parse(fixture(organism, "showcase").raw) as ShowcaseResponse;
+}
+
+/** A graph's showcase's answers (its cases, then its journeys) as the api sent them inside the showcase, each as a
+ *  recorded conversion of its query: real answers of a kind the conversions chosen for the fixtures may not show. */
+export function showcaseConversions(organism: string): { entry: Recorded; result: ConversionResult }[] {
+  const body = showcaseOf(organism);
+  return [...body.cases, ...body.journeys].flatMap(({ query, result }) =>
+    result
+      ? [
+          {
+            entry: {
+              organism,
+              name: `showcase ${query.identifier}`,
+              method: "GET",
+              path: `/organisms/${organism}/convert`,
+              query: query.to_database ? { to_database: query.to_database } : {},
+              status: 200,
+              file: "showcase.json",
+              raw: JSON.stringify(result),
+            },
+            result,
+          },
+        ]
+      : [],
+  );
 }
 
 export function showcaseAnswers(): { name: string; result: ConversionResult }[] {

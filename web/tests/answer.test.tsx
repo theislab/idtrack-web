@@ -8,6 +8,7 @@ import type { ConversionResult } from "../src/api/types";
 import { ResultView } from "../src/components/ResultView";
 import { TARGETS_SHOWN } from "../src/components/ResultAnswer";
 import { ensemblHistoryHref, kindsText, pinnedLink, shortDigest } from "../src/lib/answerLinks";
+import { geneHref } from "../src/lib/genePage";
 import { atOneRelease, buildModel } from "../src/lib/pathModel";
 import { eventCounts, stableId } from "../src/lib/pathReading";
 import { authorityOf } from "../src/lib/symbols";
@@ -111,9 +112,14 @@ describe("panel a", () => {
     expect(screen.getByRole("link", { name: new RegExp(`Convert ${base ?? ""} without its version`) })).toBeTruthy();
   });
 
-  it("offers the ways on from the answer once, in the menu of its actions row; its identifier is plain text", () => {
-    show("homo_sapiens", "convert_tp53");
-    expect(document.querySelector(".answer__id")?.closest("button, a")).toBeNull();
+  it("offers the ways on from the answer once, in the menu of its actions row; its gene id opens the gene's page", () => {
+    const result = show("homo_sapiens", "convert_tp53");
+    const target = result.candidates.find((c) => c.best)?.target ?? "";
+    // The answer's gene id is a link to its gene's page and nothing else: no menu, no button on it.
+    const id = document.querySelector(".answer__id");
+    expect(id?.textContent).toBe(target);
+    expect(id?.closest("button")).toBeNull();
+    expect(id?.closest("a")?.getAttribute("href")).toBe(geneHref("homo_sapiens", target));
     // A menu: a box that ends in ▾, opened by a press.
     const term = screen.getByRole("button", { name: /^This answer: / });
     expect(term.textContent).toContain("▾");

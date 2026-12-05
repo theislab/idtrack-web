@@ -15,7 +15,7 @@ import { useFocusMove } from "../src/lib/focus";
 import { groupByGene, turnsOf } from "../src/lib/nameGroups";
 import { nextAskOf } from "../src/lib/useRequest";
 import { readVocabulary } from "../src/lib/vocabulary";
-import { conversions, fixture, vocabularyResponse } from "./fixtures";
+import { conversions, fixture, showing, vocabularyResponse } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 
@@ -452,22 +452,22 @@ describe("a view's move of focus", () => {
 
 describe("what the best paths crossed", () => {
   const all = conversions();
-  const byName = (name: string) => all.find((c) => c.entry.name === name)?.result;
+  const byFeature = (feature: string) => JSON.parse(showing(feature).raw) as ConversionResult;
   it("reads splits, merges, replacements and assembly changes from the steps, in Ensembl's direction", () => {
-    const both = byName("convert_step_reason_split_and_merge");
-    const replaced = byName("convert_step_reason_replaced");
-    const handoff = byName("convert_handoff");
-    expect(both && crossedOf(both)?.kinds.has("split")).toBe(true);
-    expect(both && crossedOf(both)?.kinds.has("merge")).toBe(true);
-    expect(replaced && crossedOf(replaced)?.kinds.has("replaced")).toBe(true);
-    expect(handoff && crossedOf(handoff)?.kinds.has("handoff")).toBe(true);
+    const both = byFeature("step_reason:split_and_merge");
+    const replaced = byFeature("step_reason:replaced");
+    const handoff = byFeature("handoff");
+    expect(crossedOf(both)?.kinds.has("split")).toBe(true);
+    expect(crossedOf(both)?.kinds.has("merge")).toBe(true);
+    expect(crossedOf(replaced)?.kinds.has("replaced")).toBe(true);
+    expect(crossedOf(handoff)?.kinds.has("handoff")).toBe(true);
     for (const { result } of all) {
       const crossed = crossedOf(result);
       if (!result.path) expect(crossed).toBeNull();
       for (const e of crossed?.events ?? []) expect(e.old).toBeLessThanOrEqual(e.new);
     }
     // Each step by IDTrack's step reason: a step that both split and merged is one reason, or a split and a merge.
-    expect(both ? eventsWords(crossedOf(both)) : "").toMatch(/split_and_merge \d+->\d+|split \d+->\d+; merge \d+->\d+/);
+    expect(eventsWords(crossedOf(both))).toMatch(/split_and_merge \d+->\d+|split \d+->\d+; merge \d+->\d+/);
   });
 
   it("counts every row once per kind, and filters by a kind", () => {
@@ -549,14 +549,14 @@ describe("the examples", () => {
       cases: [],
       journeys: [
         {
-          query: { identifier: "A", from_release: 50, to_release: null, final_database: "HGNC Symbol", explain: true },
+          query: { identifier: "A", from_release: 50, to_release: null, to_database: "HGNC Symbol", explain: true },
         },
         {
-          query: { identifier: "B", from_release: 50, to_release: null, final_database: "HGNC Symbol", explain: true },
+          query: { identifier: "B", from_release: 50, to_release: null, to_database: "HGNC Symbol", explain: true },
         },
-        { query: { identifier: "C", from_release: 60, to_release: null, final_database: null, explain: true } },
-        { query: { identifier: "D", from_release: null, to_release: 48, final_database: null, explain: true } },
-        { query: { identifier: "E", from_release: null, to_release: 48, final_database: null, explain: true } },
+        { query: { identifier: "C", from_release: 60, to_release: null, to_database: null, explain: true } },
+        { query: { identifier: "D", from_release: null, to_release: 48, to_database: null, explain: true } },
+        { query: { identifier: "E", from_release: null, to_release: 48, to_database: null, explain: true } },
       ],
     } as never;
     const sets = exampleSets(showcase);
