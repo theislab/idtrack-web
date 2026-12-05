@@ -676,6 +676,7 @@ function EndpointBody({
   organisms,
   releases,
   batchMax,
+  joinMax,
   raw,
   inView,
 }: {
@@ -689,6 +690,7 @@ function EndpointBody({
   organisms: string[];
   releases: ReleaseRange | null;
   batchMax: number | null;
+  joinMax: number | null;
   raw: string | null;
   inView: string | null;
 }) {
@@ -723,7 +725,14 @@ function EndpointBody({
                 </>
               }
             />
-            {batchMax !== null ? (
+            {endpoint.operationId === "join" ? (
+              joinMax !== null ? (
+                <p className="params__meta">
+                  This server joins at most <Mono>{joinMax}</Mono> identifiers per list (<Mono>join_max</Mono> of{" "}
+                  <Mono>GET /limits</Mono>).
+                </p>
+              ) : null
+            ) : batchMax !== null ? (
               <p className="params__meta">
                 This server takes at most <Mono>{batchMax}</Mono> identifiers per request (<Mono>batch_max</Mono> of{" "}
                 <Mono>GET /limits</Mono>).
@@ -801,6 +810,7 @@ export function EndpointSection({
   preset = null,
   releases = null,
   batchMax = null,
+  joinMax = null,
   raw = null,
   inView = null,
 }: {
@@ -821,6 +831,8 @@ export function EndpointSection({
   releases?: ReleaseRange | null;
   /** This server's `batch_max` (null: not known yet). */
   batchMax?: number | null;
+  /** This server's `join_max`, the bound of each list of a join (null: not known yet). */
+  joinMax?: number | null;
   /** The document's text as sent (its recorded answers are read from it exactly). */
   raw?: string | null;
   /** The organism in view (the masthead's), to say for which graph an example is where it asks another. */
@@ -872,6 +884,7 @@ export function EndpointSection({
             organisms={organisms}
             releases={releases}
             batchMax={batchMax}
+            joinMax={joinMax}
             raw={raw}
             inView={inView}
           />

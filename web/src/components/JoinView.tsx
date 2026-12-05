@@ -28,6 +28,7 @@ import {
   NO_JOIN_SETTINGS,
   notJoinFrom,
   outcomeCodes,
+  overJoinBound,
   readJoinList,
   reportClassMeaning,
   reportClassTitle,
@@ -108,7 +109,7 @@ const SETTING_ARGUMENTS = new Set(["from_release_a", "from_release_b", "to_relea
 export function JoinView({ description }: { description: GraphDescription }) {
   const organism = description.organism;
   const limits = useLimits();
-  const bound = limits?.batch_max ?? null;
+  const bound = limits?.join_max ?? null;
   const { dates } = useReleaseDates();
   const [texts, setTexts] = useState<Record<Side, string>>(() => ({
     a: readDraft(TEXT_DRAFT.a, isText) ?? "",
@@ -169,9 +170,16 @@ export function JoinView({ description }: { description: GraphDescription }) {
     for (const side of SIDES) {
       const n = now[side].identifiers.length;
       if (!n) refused[side] = `Paste or upload at least one identifier in list ${SIDE_LABEL[side]}.`;
-      else if (bound !== null && n > bound)
-        refused[side] =
-          `List ${SIDE_LABEL[side]} has ${groupedInteger(n)} identifiers; this server joins lists of at most ${groupedInteger(bound)} each. For longer lists, use IDTrack's join in Python.`;
+      else if (bound !== null && n > bound) {
+        const to = settings.toRelease.trim();
+        refused[side] = overJoinBound(
+          side,
+          n,
+          bound,
+          organism,
+          /^\d+$/.test(to) ? Number(to) : description.snapshot_release,
+        );
+      }
     }
     setProblems(refused);
     const firstRefused = SIDES.find((s) => refused[s]);

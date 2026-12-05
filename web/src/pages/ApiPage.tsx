@@ -1769,6 +1769,7 @@ export function ApiPage() {
                           preset={presets.get(e.anchor) ?? null}
                           releases={releases}
                           batchMax={limits?.batch_max ?? null}
+                          joinMax={limits?.join_max ?? null}
                           raw={raw}
                           inView={current?.organism ?? null}
                         />

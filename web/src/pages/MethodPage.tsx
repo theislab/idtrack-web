@@ -33,6 +33,7 @@ function limitRows(l: LimitsResponse): [string, string, string | undefined][] {
   const seconds = (n: number) => `${pythonFloat(n).replace(/\.0$/, "")} s`;
   return [
     ["Identifiers per batch", groupedInteger(l.batch_max), undefined],
+    ["Identifiers per list joined", groupedInteger(l.join_max), undefined],
     ["Characters per identifier or name", groupedInteger(l.identifier_max_length), undefined],
     ["Time per request", seconds(l.request_seconds), undefined],
     ["Time per identifier's search", seconds(l.search_seconds), `and ${groupedInteger(l.search_states)} search states`],

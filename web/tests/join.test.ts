@@ -22,6 +22,7 @@ import {
   NO_JOIN_SETTINGS,
   notJoinFrom,
   outcomeCodes,
+  overJoinBound,
   readJoinList,
   reportClassMeaning,
   reportClassTitle,
@@ -63,6 +64,13 @@ describe("each list read from its text", () => {
 });
 
 describe("the request", () => {
+  it("says a list over the server's bound of a join, with IDTrack's own command for larger lists", () => {
+    expect(overJoinBound("b", 1500, 100, "homo_sapiens", 116)).toBe(
+      `List B has ${groupedInteger(1500)} identifiers; this server joins at most 100 per list. Larger lists are joined ` +
+        "with IDTrack itself: idtrack join homo_sapiens a.txt b.txt --to-release 116",
+    );
+  });
+
   it("takes infer, a release, a range and an empty field, as the api takes them", () => {
     expect(joinFrom("infer")).toBe("infer");
     expect(joinFrom(" 67 ")).toBe(67);

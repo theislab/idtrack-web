@@ -118,6 +118,12 @@ export function joinPieces(
   return [...target, ...sides];
 }
 
+/** The line under a list longer than the server joins (`join_max` of `/limits`): its size, the bound, and IDTrack's own
+ *  command for larger lists, with the organism and the target release. */
+export function overJoinBound(side: Side, count: number, bound: number, organism: string, toRelease: number): string {
+  return `List ${SIDE_LABEL[side]} has ${groupedInteger(count)} identifiers; this server joins at most ${groupedInteger(bound)} per list. Larger lists are joined with IDTrack itself: idtrack join ${organism} a.txt b.txt --to-release ${String(toRelease)}`;
+}
+
 /** A count as the page writes it: a whole number grouped, any other as IDTrack writes a float. */
 export function countText(value: number): string {
   return Number.isInteger(value) ? groupedInteger(value) : pythonFloat(value);

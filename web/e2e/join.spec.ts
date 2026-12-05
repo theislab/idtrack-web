@@ -176,6 +176,56 @@ test.describe("two lists joined", () => {
     await expectAccessible(page);
   });
 
+  test("a list longer than the server joins is refused before it is sent, with IDTrack's command", async ({
+    page,
+  }, info) => {
+    // The server's bound (`join_max` of `/limits`) set to one less than list A holds, as a server so configured says
+    // it: in the answers the page is sent with (its preloaded `/limits`), and in `/limits` itself.
+    const join = joined();
+    const bound = join.a.length - 1;
+    await page.route(
+      (url) => url.pathname === "/batch",
+      async (route) => {
+        if (route.request().resourceType() !== "document") return route.continue();
+        const response = await route.fetch();
+        const headers = Object.fromEntries(
+          Object.entries(response.headers()).filter(
+            ([k]) => !["content-encoding", "content-length", "etag"].includes(k),
+          ),
+        );
+        const html = (await response.text()).replace(/\\"join_max\\":\d+/, `\\"join_max\\":${String(bound)}`);
+        return route.fulfill({ status: response.status(), headers, body: html });
+      },
+    );
+    await page.route("**/api/v1/limits", async (route) => {
+      const response = await route.fetch();
+      const limits = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({ response, json: { ...limits, join_max: bound } });
+    });
+    let asked = 0;
+    await page.route("**/join", (route) => {
+      asked += 1;
+      return route.continue();
+    });
+    const description = (await (await page.request.get(`/api/v1/organisms/${data.organism}`)).json()) as {
+      snapshot_release: number;
+    };
+    await page.goto(`/batch?organism=${data.organism}&lists=two`);
+    await page.getByLabel("List A", { exact: true }).fill(join.a.join("\n"));
+    await page.getByLabel("List B", { exact: true }).fill(join.b.join("\n"));
+    await page.getByRole("button", { name: "Join the lists" }).click();
+    const line = page.locator(".join-form__list").first().locator(".field__error");
+    await expect(line).toHaveText(
+      `List A has ${String(join.a.length)} identifiers; this server joins at most ${String(bound)} per list. ` +
+        `Larger lists are joined with IDTrack itself: idtrack join ${data.organism} a.txt b.txt --to-release ` +
+        String(description.snapshot_release),
+    );
+    await expect(page.getByLabel("List A", { exact: true })).toBeFocused();
+    expect(asked).toBe(0);
+    await expectAccessible(page);
+    await shot(page, info, "join-over-bound");
+  });
+
   test("the first screens: the one-list view gains the choice of the view alone", async ({ page }, info) => {
     await page.goto(`/batch?organism=${data.organism}`);
     await expect(page.getByRole("radio", { name: "One list" })).toBeChecked();
