@@ -16,20 +16,32 @@ import { eventCount, eventsPhrase, threadSentence } from "../src/lib/answerWords
 import { evidenceOf } from "../src/lib/evidence";
 import { pathSummary } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
+import { geneHref } from "../src/lib/genePage";
 import { rangeText } from "../src/lib/values";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { frameHtml, FRAMES } from "../src/prerender";
 import { openTab, resetAddress } from "./disclose";
-import { conversions, description, fixture, recorded, vocabularyResponse, type Recorded } from "./fixtures";
+import {
+  conversions,
+  description,
+  fixture,
+  recorded,
+  showcaseConversions,
+  vocabularyResponse,
+  type Recorded,
+} from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 const load = (organism: string, name: string) => JSON.parse(fixture(organism, name).raw) as ConversionResult;
 
-/** The first recorded conversion of the human graph that holds a property. */
+/** The first recorded conversion of the human graph that holds a property, else the first answer of its showcase. */
 function first(test: (result: ConversionResult) => boolean): Recorded {
-  const found = conversions().find(({ entry, result }) => entry.organism === "homo_sapiens" && test(result));
-  if (!found) throw new Error("no recorded conversion of the human graph holds the property");
+  const found = [
+    ...conversions().filter(({ entry }) => entry.organism === "homo_sapiens"),
+    ...showcaseConversions("homo_sapiens"),
+  ].find(({ result }) => test(result));
+  if (!found) throw new Error("no recorded answer of the human graph holds the property");
   return found.entry;
 }
 
@@ -98,10 +110,13 @@ describe("the verdict's actions", () => {
     const groups = [...document.querySelectorAll(".answer__more-group")];
     expect(groups.map((g) => g.querySelector(".answer__more-head")?.textContent)).toEqual(["Go on", "Copy", "Save"]);
     for (const group of groups) expect(group.getAttribute("role")).toBe("group");
-    // The answer's ways on stand here once (its identifier is plain text: no menu, no link on it).
+    // The answer's ways on stand here once (its gene id is a link to the gene's page alone: no menu, no other link).
     expect(screen.getByRole("link", { name: /^Its names at release/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Open it in Convert at release/ })).toBeTruthy();
-    expect(document.querySelector(".answer__target a, .answer__target button")).toBeNull();
+    expect(document.querySelector(".answer__target button")).toBeNull();
+    expect(document.querySelectorAll(".answer__target a").length).toBeGreaterThan(0);
+    for (const link of document.querySelectorAll(".answer__target a"))
+      expect(link.getAttribute("href")).toBe(geneHref("homo_sapiens", link.textContent));
     // Nothing in the menu opens again: no fold, menu, switch or drawer; every choice acts or navigates.
     expect(
       document.querySelectorAll(
