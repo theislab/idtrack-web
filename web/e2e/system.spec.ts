@@ -299,6 +299,8 @@ test("the load monitor holds no empty room, and neither a new value nor a state 
       await routeStatus(page, state, widest);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/convert?organism=${data.organism}`);
+      // The other tools are measured once they are drawn (the organism's chip follows the list of organisms).
+      await expect(page.locator(".org-chip__button")).toBeVisible();
       const trigger = page.locator(".load-monitor__trigger");
       const word = {
         waiting: /reading/,
