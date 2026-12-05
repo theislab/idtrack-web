@@ -67,12 +67,16 @@ export function StepGlyph({
     }
     case "read":
     case "bridge":
+    case "content":
+    case "place":
     case "final": {
       const s = size === "thick" ? 8 : 6;
       return (
         <g className={cls} {...role} data-glyph={glyph}>
           <rect className="fig-glyph__shape" x={x - s / 2} y={y - s / 2} width={s} height={s} />
-          {glyph === "bridge" ? <circle className="fig-glyph__inner" cx={x} cy={y} r={1.3} /> : null}
+          {glyph === "bridge" || glyph === "content" || glyph === "place" ? (
+            <circle className="fig-glyph__inner" cx={x} cy={y} r={1.3} />
+          ) : null}
         </g>
       );
     }

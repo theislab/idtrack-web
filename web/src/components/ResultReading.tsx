@@ -6,27 +6,20 @@ import { memo, useMemo, useState, useSyncExternalStore } from "react";
 import type { ConversionResult, GenePlace } from "../api/types";
 import { databaseLabel } from "../lib/databases";
 import type { Highlight } from "../lib/highlight";
-import { groupedInteger, pythonFloat } from "../lib/numbers";
+import { groupedInteger, pythonFloat, releaseRanges } from "../lib/numbers";
 import { ensemblPair, type ModelCandidate, type ModelStep, type PathModel } from "../lib/pathModel";
 import { api } from "../api/client";
 import { useRequest } from "../lib/useRequest";
-import {
-  readingOrder,
-  readingText,
-  stableId,
-  stepParts,
-  unscoredUncounted,
-  type AssemblyNames,
-  assemblyText,
-} from "../lib/pathReading";
+import { readingOrder, readingText, stableId, stepParts, type AssemblyNames, assemblyText } from "../lib/pathReading";
 import { scoreFloor } from "./figure/score";
 import { isEvent } from "./figure/glyph";
 import { Mark } from "./path/marks";
 import type { KnotKind } from "../lib/path/lineage";
-import { ABSENT } from "../lib/values";
+import { ABSENT, rangeText } from "../lib/values";
 import { useVocabulary } from "../lib/vocabularyContext";
+import { capitalized, meaningOf, titleOf } from "../lib/vocabulary";
 import { PlainId, type IdContext } from "./Identifier";
-import { FigurePanel, Match, Reasons, Term } from "./ResultParts";
+import { FigurePanel, Match, Term } from "./ResultParts";
 import { visibleCharacters } from "../lib/answerWords";
 import { CopyButton, Link, Mono, Readout, Select, TableFrame } from "./ui";
 import { convertHref, plainConversion } from "../lib/convertParameters";
@@ -47,24 +40,6 @@ function IdPair({ id, other, strong }: { id: string; other: string | null; stron
     );
   }
   return <span className={`mono reading__id ${strong ? "mono--strong" : ""}`}>{id}</span>;
-}
-
-/** The kind of a step in a few words, for its column (its sentence, copied, says it whole). */
-function kindWords(step: ModelStep, what: string): string {
-  switch (step.api.kind) {
-    case "entry":
-      return "read as";
-    case "bridge_near":
-      return "leaves through";
-    case "bridge_far":
-      return "enters";
-    case "final":
-      return step.api.release === null ? "id at another release" : "id in the database";
-    case "identity":
-      return "its own answer";
-    default:
-      return what;
-  }
 }
 
 /** How many of a candidate's first steps are those of another candidate (a tie and its alternatives share most). */
@@ -90,10 +65,12 @@ function ScoreMark({ weight, floor }: { weight: number; floor: number }) {
   );
 }
 
-/** The kinds of step a reader meets rarely (an event of Ensembl's history, a crossing between assemblies, a bridge):
- *  their words stand out; the routine ones (a new version, a re-mapping, a reading) are plain. */
+/** The kinds of step a reader meets rarely (an event of Ensembl's history, a crossing between assemblies, a link
+ *  between two genes through a shared identifier, the content or the place): their words stand out; the routine ones
+ *  (a new version, a re-mapping, a reading) are plain. */
 function whatClass(step: ModelStep): string {
-  const rare = isEvent(step.api) || step.handoff !== null || step.kind === "bridge_near" || step.kind === "bridge_far";
+  const rare =
+    isEvent(step.api) || step.handoff !== null || ["shared_out", "shared_in", "content", "place"].includes(step.kind);
   return `steps__what ${rare ? "steps__what--rare" : ""}`;
 }
 
@@ -106,10 +83,17 @@ function stepKind(step: ModelStep, model: PathModel): KnotKind {
       return "loop";
     case "history":
       return isEvent(a) ? "event" : a.reason === "new_version" ? "version" : "replacement";
-    case "bridge_near":
-    case "bridge_far":
+    case "shared_identifier":
       return "bridge";
+    case "kept_transcript":
+    case "transcript_history":
+    case "kept_translation":
+    case "translation_history":
+      return "content";
+    case "same_coordinates":
+      return "place";
     case "final":
+    case "final_other_release":
       return a.databases.some((d) => !d.startsWith("ensembl")) ? "answer-external" : "answer";
     case "identity":
       return "answer";
@@ -133,7 +117,7 @@ function StepMark({ step, model }: { step: ModelStep; model: PathModel }) {
       aria-hidden="true"
       focusable="false"
     >
-      {kind === "bridge" ? (
+      {kind === "bridge" || kind === "content" || kind === "place" ? (
         <path className="pd-bridge" d={`M2,${String(y)}H22`} />
       ) : (
         <path className="pd-thread" d={`M2,${String(y)}H22`} />
@@ -176,14 +160,14 @@ function StepRow({
   firstPlace: boolean;
 }) {
   const vocabulary = useVocabulary();
-  const parts = stepParts(step, model, names);
+  const parts = stepParts(step, model, names, vocabulary);
   const lit = useSyncExternalStore(highlight.subscribe, () => highlight.step() === step.index);
   const score = parts.facts.find((f) => f.kind === "score");
   // The id the walk arrives at is set strong (in a step walked backward, the earlier one).
   const targetName = model.nodeById.get(step.api.target)?.label ?? step.api.target;
   const others = parts.facts.filter((f) => f.kind !== "score");
   const history = step.api.kind === "history" || step.api.kind === "self_loop";
-  // A step that is not a history step but starts at an earlier release than the walk stood at (a bridge that leaves a
+  // A step that is not a history step but starts at an earlier release than the walk stood at (a link that leaves a
   // gene at a release before the one it was read at): the walk went back in time here, and the row says so.
   const back = !history && standing !== null && step.sourceRelease < standing ? step.sourceRelease : null;
   return (
@@ -216,11 +200,11 @@ function StepRow({
         {firstKind ? (
           <Term
             code={step.api.reason}
-            meaning={vocabulary.stepReasons.get(step.api.reason)}
-            words={<span className={whatClass(step)}>{kindWords(step, parts.what)}</span>}
+            meaning={meaningOf(vocabulary, "stepReasons", step.api.reason)}
+            words={<span className={whatClass(step)}>{parts.what}</span>}
           />
         ) : (
-          <span className={whatClass(step)}>{kindWords(step, parts.what)}</span>
+          <span className={whatClass(step)}>{parts.what}</span>
         )}
         {parts.backward ? (
           <span className="steps__walk">
@@ -237,11 +221,7 @@ function StepRow({
         {score ? (
           <>
             {typeof score.weight === "number" ? <ScoreMark weight={score.weight} floor={floor} /> : null}
-            {score.weight === null ? (
-              <span className={unscoredUncounted(step) ? "muted" : "steps__unscored"}>{score.text}</span>
-            ) : (
-              score.text.replace(/^score /, "")
-            )}
+            {score.weight === null ? <span className="muted">{score.text}</span> : score.text.replace(/^score /, "")}
           </>
         ) : (
           <span className="muted">{ABSENT}</span>
@@ -256,7 +236,8 @@ function StepRow({
                 firstPlace || step.api.places === "places_apart" ? (
                   <Term
                     code={step.api.places}
-                    meaning={vocabulary.placeRelations.get(step.api.places)}
+                    meaning={meaningOf(vocabulary, "placeRelations", step.api.places)}
+                    words={fact.text}
                     className={step.api.places === "places_apart" ? "steps__place--apart" : ""}
                   />
                 ) : (
@@ -283,7 +264,7 @@ const EVENTS_NAMED = 3;
 /** The other ids of a split or a merge, named on a press. The api counts them (`splits`, `merges`) without naming them;
  *  they are the answer of the same history transition asked of the api: the earlier id converted from the event's old
  *  release to its new one names every id it passed to (a split), the later id converted back names every id that
- *  passed to it (a merge), Ensembl's history alone (no bridges). Each with Ensembl's score of its step. */
+ *  passed to it (a merge), without inference. */
 function EventPeers({
   step,
   model,
@@ -345,7 +326,7 @@ function PeerList({ ask, model, context }: { ask: Ask; model: PathModel; context
   const answer = useRequest(`peers:${context.organism}:${ask.id}:${ask.from}:${ask.to}`, (signal, fresh) =>
     api.convert(
       context.organism,
-      { identifier: label(ask.id), from_release: ask.from, to_release: ask.to, explain: false, allow_bridges: false },
+      { identifier: label(ask.id), from_release: ask.from, to_release: ask.to, explain: false, inference: false },
       { signal, fresh },
     ),
   );
@@ -372,14 +353,13 @@ function PeerList({ ask, model, context }: { ask: Ask; model: PathModel; context
               >
                 <PlainId id={c.gene} />
                 <span className="visually-hidden"> converted to release {context.toRelease}</span>
-              </Link>{" "}
-              <span className="muted">score {pythonFloat(c.score)}</span>
+              </Link>
             </span>
           ))
         : "none named"}
       <span className="steps__peers-source muted">
         {" "}
-        (the API&apos;s conversion of {label(ask.id)} from release {ask.from} to {ask.to}, without bridges
+        (the API&apos;s conversion of {label(ask.id)} from release {ask.from} to {ask.to}, without inference
         {others.length === ask.count ? "" : `; the step counts ${String(ask.count)}`})
       </span>
     </span>
@@ -405,7 +385,8 @@ export const ReadingPanel = memo(function ReadingPanel({
   const [chosen, setChosen] = useState(firstBest?.index ?? 0);
   const candidate = model.candidates[chosen] ?? firstBest;
   // The whole reading, every step of every candidate, is written only when it is copied.
-  const text = useMemo(() => () => readingText(model, names), [model, names]);
+  const vocabulary = useVocabulary();
+  const text = useMemo(() => () => readingText(model, names, vocabulary), [model, names, vocabulary]);
   if (!candidate) return null;
   const shared = firstBest && candidate !== firstBest ? sharedPrefix(candidate, firstBest) : 0;
   const many = model.candidates.length > 1;
@@ -456,7 +437,7 @@ export const ReadingPanel = memo(function ReadingPanel({
           >
             {model.candidates.map((c) => (
               <option key={c.index} value={c.index}>
-                {`${c.index + 1}. ${c.best ? "best" : "alternative"}: ${c.api.target}${c.api.target !== c.api.gene ? ` (gene ${c.api.gene})` : ""}`}
+                {`${String(c.index + 1)}. ${c.best ? "best" : "alternative"}: ${c.api.target}${c.api.target !== c.api.gene ? ` (gene ${c.api.gene})` : ""}`}
               </option>
             ))}
           </Select>
@@ -532,9 +513,8 @@ export const ReadingPanel = memo(function ReadingPanel({
       <p className="reading__key muted">
         A step of Ensembl&apos;s history is written as Ensembl recorded it: the earlier id at its last release, then the
         later id at its first, whichever way the walk went; <span aria-hidden="true">←</span> walked backward marks a
-        step the walk took from the later id to the earlier one (a conversion to an earlier release). A step without
-        Ensembl&apos;s score between two versions of one stable id is not counted among a path&apos;s steps without a
-        score.
+        step the walk took from the later id to the earlier one (a conversion to an earlier release). Ensembl&apos;s
+        score is a value of its step: it orders the genes of a tie and chooses none.
         {scored ? (
           <>
             {" "}
@@ -582,7 +562,11 @@ export function OtherReadings({ result }: { result: ConversionResult }) {
                   <Match match={reading.match} />
                 </td>
                 <td data-label="Why reported" className="cell-wrap">
-                  <Term code={reading.reason} meaning={vocabulary.readingReasons.get(reading.reason)} />
+                  <Term
+                    code={reading.reason}
+                    meaning={meaningOf(vocabulary, "readingReasons", reading.reason)}
+                    words={titleOf(vocabulary, "readingReasons", reading.reason)}
+                  />
                 </td>
                 <td data-label="Its answer">
                   {reading.genes.length
@@ -595,7 +579,7 @@ export function OtherReadings({ result }: { result: ConversionResult }) {
                     : "no gene"}
                 </td>
                 <td data-label="At releases">
-                  {reading.releases.length ? <Mono>{reading.releases.join(", ")}</Mono> : ABSENT}
+                  {reading.releases.length ? <Mono>{releaseRanges(reading.releases)}</Mono> : ABSENT}
                 </td>
               </tr>
             ))}
@@ -612,6 +596,7 @@ function copyKind(id: string): string {
 }
 
 export function Details({ result }: { result: ConversionResult }) {
+  const vocabulary = useVocabulary();
   const answers = new Set(result.candidates.filter((c) => c.best).map((c) => c.gene));
   const typed = visibleCharacters(result.query_id);
   return (
@@ -625,18 +610,34 @@ export function Details({ result }: { result: ConversionResult }) {
         {result.graph_id === null ? "not in the graph" : <Mono>{result.graph_id}</Mono>}
       </Readout>
       <Readout label="Match">{result.match ? <Match match={result.match} /> : ABSENT}</Readout>
-      <Readout label="From release">
-        {result.from_release === null ? ABSENT : <Mono>{result.from_release}</Mono>}{" "}
-        <span className="muted">
-          {result.from_release === null
-            ? "not read"
-            : result.from_release_inferred
-              ? "inferred by IDTrack"
-              : "as given"}
-          {result.from_release_fallback
-            ? `; ${result.from_release_given ?? ""} was given, where the graph does not hold the identifier`
-            : ""}
-        </span>
+      <Readout label="Read at">
+        {result.read_at === null ? (
+          "not read at any release"
+        ) : (
+          <>
+            <Mono>{rangeText(result.read_at)}</Mono>{" "}
+            <span className="muted">
+              {result.read_at_given === null
+                ? "no release given"
+                : result.read_at_fallback
+                  ? null
+                  : result.read_at_given.first !== result.read_at.first ||
+                      result.read_at_given.last !== result.read_at.last
+                    ? `of ${rangeText(result.read_at_given)} given`
+                    : "as given"}
+            </span>
+          </>
+        )}
+        {result.read_at_fallback && result.read_at_given ? (
+          <span className="muted">
+            <Term
+              code="read_at_another_release"
+              meaning={meaningOf(vocabulary, "notes", "read_at_another_release")}
+              words={capitalized(titleOf(vocabulary, "notes", "read_at_another_release"))}
+            />
+            : <Mono>{rangeText(result.read_at_given)}</Mono> was given
+          </span>
+        ) : null}
       </Readout>
       <Readout label="To release">
         <Mono>{result.to_release}</Mono>
@@ -659,9 +660,7 @@ export function Details({ result }: { result: ConversionResult }) {
               <li key={id}>
                 <Mono>{id}</Mono>{" "}
                 {answers.has(id) ? (
-                  <span className="copies-list__answer">
-                    the answer itself, also listed here by IDTrack (a known limitation: the answer is right)
-                  </span>
+                  <span className="copies-list__answer">the answer itself, also listed here by IDTrack</span>
                 ) : (
                   <span className="muted">{copyKind(id)}</span>
                 )}
@@ -673,12 +672,6 @@ export function Details({ result }: { result: ConversionResult }) {
       {result.no_target_genes.length ? (
         <Readout label="Reached without an id in the database (not candidates)" wide>
           <Mono>{result.no_target_genes.join(", ")}</Mono>
-        </Readout>
-      ) : null}
-      {/* Without an answer the verdict's status says the reasons: they are not said twice. */}
-      {answers.size ? (
-        <Readout label="Reasons" wide>
-          {result.reasons.length ? <Reasons codes={result.reasons} /> : "none apply"}
         </Readout>
       ) : null}
     </dl>
@@ -930,23 +923,27 @@ const EACH_SHOWN = 4;
 export function EveryDatabase({
   result,
   organism,
-  bridges,
+  inference,
 }: {
   result: ConversionResult;
   organism: string;
-  bridges: boolean;
+  /** The conversion's argument `inference` (links through a shared identifier and places allowed). */
+  inference: boolean;
 }) {
+  // The release the conversion was given (a release, or a range as the api writes it: `100-106`), so each database
+  // reads the identifier as it did.
+  const range = result.read_at_given;
+  const given = range
+    ? range.first === range.last
+      ? range.first
+      : `${String(range.first)}-${String(range.last)}`
+    : null;
   const answer = useRequest(
-    `each-database:${organism}:${result.query_id}:${String(result.from_release)}:${String(result.to_release)}:${String(bridges)}`,
+    `each-database:${organism}:${result.query_id}:${given ?? ""}:${String(result.to_release)}:${String(inference)}`,
     (signal, fresh) =>
       api.eachDatabase(
         organism,
-        {
-          identifier: result.query_id,
-          from_release: result.from_release,
-          to_release: result.to_release,
-          allow_bridges: bridges,
-        },
+        { identifier: result.query_id, from_release: given, to_release: result.to_release, inference },
         { signal, fresh },
       ),
   );
@@ -966,10 +963,10 @@ export function EveryDatabase({
           <Link
             to={convertHref(organism, {
               ...plainConversion(result.query_id),
-              fromRelease: result.from_release_given ?? null,
+              fromRelease: given,
               toRelease: result.to_release,
               finalDatabase: line.database === "ensembl_gene" ? null : line.database,
-              allowBridges: bridges,
+              inference,
             })}
           >
             {databaseLabel(line.database)}

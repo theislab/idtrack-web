@@ -5,7 +5,7 @@
 // as its successor; a family is given whole, so every such edge is in the answer), and that runs through a fifth of the
 // graph's releases at least, so that it is seen to run before it ends. The page draws one of them by the
 // visit's draw (lib/hero/visit.ts), so each load shows another, and names it only once IDTrack's own answer from its
-// last release agrees that nothing continues it (`no_conversion`). It is drawn with the threads round it in the
+// last release agrees that nothing continues it (`unresolved`). It is drawn with the threads round it in the
 // layout (lib/explore/lineageLayout.ts), those nearest it in the answer's order.
 import type { LineagesResponse } from "../../api/types";
 import { visitIndex } from "../hero/visit";

@@ -702,7 +702,7 @@
   margin: 0;
 }
 
-/* A table answer's columns, grouped as the parts of a result they are of. */
+/* A table answer's columns, in order. */
 .api-columns th[scope="row"] {
   white-space: nowrap;
   font-weight: var(--weight-regular);
@@ -711,16 +711,6 @@
 .api-columns td {
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-.api-columns__group th {
-  padding-top: var(--space-3);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 .schema__fields {

@@ -158,7 +158,7 @@ export function caseLine(kind: CaseKind, result: ConversionResult, assemblyName:
       return `${plural(across.length, "step")} across assemblies: ${names.join(", ")}.`;
     }
     case "bridge": {
-      const near = steps.find((s) => s.kind === "bridge_near");
+      const near = steps.find((s) => s.reason === "shared_identifier_out");
       return near
         ? `History ends; a bridge through ${near.target} carries it on.`
         : "History ends; a bridge carries it on.";

@@ -35,7 +35,7 @@ describe("a change of organism", () => {
   const asked = new URLSearchParams({
     id: "TP53",
     ask: "names",
-    bridges: "false",
+    inference: "false",
     explain: "false",
     from: "50",
     to: "48",
@@ -46,9 +46,18 @@ describe("a change of organism", () => {
 
   it("keeps the question, the view and the switches, and a release where the new graph holds it", () => {
     const { kept } = carried(asked, mouse);
-    expect(kept).toMatchObject({ id: "TP53", ask: "names", bridges: "false", explain: "false", tab: "decision" });
+    expect(kept).toMatchObject({ id: "TP53", ask: "names", inference: "false", explain: "false", tab: "decision" });
     expect(kept["from"]).toBe("50");
     expect(kept["to"]).toBe("48");
+  });
+
+  it("carries where the identifier is read: infer on every graph, a range of releases where the new graph holds both ends", () => {
+    expect(carried(new URLSearchParams({ from: "infer" }), pig)).toEqual({ kept: { from: "infer" }, dropped: [] });
+    const [first, second] = pig.releases.slice(-2);
+    const range = `${String(first)}-${String(second)}`;
+    expect(carried(new URLSearchParams({ from: range }), pig)).toEqual({ kept: { from: range }, dropped: [] });
+    expect(Math.min(...pig.releases)).toBeGreaterThan(48);
+    expect(carried(new URLSearchParams({ from: "48-50" }), pig).kept["from"]).toBeUndefined();
   });
 
   it("says what it does not carry: a release the graph lacks, a database it lacks, a gene of the other graph", () => {

@@ -332,7 +332,7 @@ async function firstCase(page: Page): Promise<{ identifier: string; from_release
     identifier: data.backward.identifier,
     from_release: null,
     to_release: data.backward.to ?? null,
-    final_database: null,
+    to_database: null,
     explain: true,
   };
   await page.route(`**/api/v1/organisms/${data.organism}/showcase/queries`, async (route) => {
@@ -340,7 +340,7 @@ async function firstCase(page: Page): Promise<{ identifier: string; from_release
     const body = (await response.json()) as Record<string, unknown>;
     await route.fulfill({
       response,
-      body: JSON.stringify({ ...body, cases: [{ query, kind: "split", cautions: [] }] }),
+      body: JSON.stringify({ ...body, cases: [{ query, kind: "split", notes: [] }] }),
     });
   });
   return query;
@@ -908,12 +908,13 @@ test("the API page shows a table answer's columns and a recorded table", async (
   await page.goto("/developers");
   const endpoint = await openEndpoint(page, "post-organisms-organism-convert-batch");
   const columns = endpoint.getByRole("region", { name: "The table's columns" });
-  await expect(columns).toContainText("input_index");
-  await expect(columns).toContainText("candidate_count");
-  await expect(columns).toContainText("error_code");
+  // IDTrack's own table's columns (`x-columns` of the document), one row per identifier.
+  for (const column of ["query", "read_at", "record_answer", "candidates", "notes"])
+    await expect(columns).toContainText(column);
   await expect(endpoint).toContainText("provenance=true");
   const table = endpoint.getByRole("region", { name: /a recorded table: the table$/ });
-  await expect(table.locator("th").first()).toHaveText("input_index");
+  // IDTrack's own table: its first column is the query, as typed.
+  await expect(table.locator("th").first()).toHaveText("query");
 });
 
 test("the first request says why it has no example when the organisms cannot be read", async ({ page }) => {
@@ -1049,21 +1050,24 @@ test("the API page's console asks a batch for a table and shows it as one", asyn
   await expect(answer).toContainText("200");
   await expect(endpoint.getByRole("heading", { name: "The answer", exact: true })).toBeFocused();
   const table = answer.getByRole("region", { name: /the table$/ });
-  await expect(table.locator("th").first()).toHaveText("input_index");
+  // IDTrack's own table: its first column is the query, as typed.
+  await expect(table.locator("th").first()).toHaveText("query");
   await expectAccessible(page);
 });
 
 test("every endpoint shows a recorded answer of the API, its numbers as written", async ({ page }) => {
   await page.goto("/developers");
-  // The recorded answer's text as the document writes it: its query and its first score, digit for digit.
+  // The recorded answer's text as the document writes it: its query and its first float (a score of Ensembl's mapping
+  // in its rows of evidence), digit for digit (`1.0` stays `1.0`).
   const text = await (await page.request.get("/api/v1/openapi.json")).text();
   const recorded = (JSON.parse(text) as OpenApi).paths["/api/v1/organisms/{organism}/convert"]?.["get"]?.responses[
     "200"
   ]?.content?.["application/json"]?.example as { query_id: string } | undefined;
   const query = JSON.stringify(recorded?.query_id ?? "");
-  // The first score after the recorded answer's query, as the document's text writes it.
+  // The first float after the recorded answer's query, as the document's text writes it (a value of its own, never
+  // the digits inside a string).
   const after = text.slice(text.indexOf(`"query_id": ${query}`) + 1 || text.indexOf(`"query_id":${query}`) + 1);
-  const score = /"score":\s*(-?\d+\.\d+(?:[eE][-+]?\d+)?)/.exec(after)?.[1] ?? "";
+  const score = /[[,:]\s*(-?\d+\.\d+(?:[eE][-+]?\d+)?)\s*[,\]}]/.exec(after)?.[1] ?? "";
   expect(query).not.toBe("");
   expect(score).not.toBe("");
   const endpoint = await openEndpoint(page, "get-organisms-organism-convert");

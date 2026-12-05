@@ -7,8 +7,8 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CaseGallery } from "../src/components/explore/CaseGallery";
 import { galleryKey } from "../src/components/explore/caseKey";
-import { figureModel, runningProduct } from "../src/lib/explore/figureModel";
-import { CASE_SKETCH, lastRelease, shortProduct } from "../src/lib/explore/sketch";
+import { figureModel } from "../src/lib/explore/figureModel";
+import { CASE_SKETCH, lastRelease } from "../src/lib/explore/sketch";
 import { storiesOf } from "../src/lib/explore/gallery";
 import { evidenceOf } from "../src/lib/evidence";
 import { answerWords, KIND_TEXT } from "../src/lib/home/cases";
@@ -107,34 +107,6 @@ describe("the gallery of cases", () => {
 
   it("refers to no other figure: the key draws its own marks", () => {
     for (const text of Object.values(KIND_TEXT)) expect(text.concept).not.toMatch(/figure [a-z]\b/);
-  });
-});
-
-describe("the replay's running product", () => {
-  it("builds up step by step to the candidate's score, shortened, never more exact than the page's arithmetic", () => {
-    let checked = 0;
-    for (const result of answers) {
-      const model = figureModel(result);
-      if (!model) continue;
-      const products = runningProduct(model.steps);
-      const values = [...products.values()];
-      if (!values.length) continue;
-      // It never rises: every score is at most 1.
-      for (let i = 1; i < values.length; i++) expect(values[i]).toBeLessThanOrEqual(values[i - 1] ?? 1);
-      const last = values[values.length - 1] ?? 1;
-      expect(Math.abs(last - model.answer.score)).toBeLessThanOrEqual(1e-12 * Math.max(1, model.answer.score));
-      // The shortened product agrees with the engine's score as far as it is written.
-      expect(shortProduct(pythonFloat(last))).toBe(shortProduct(pythonFloat(model.answer.score)));
-      checked += 1;
-    }
-    expect(checked).toBeGreaterThan(30);
-  });
-
-  it("is cut, never rounded, and marked where it is cut", () => {
-    expect(shortProduct("0.7909885957885995")).toBe("0.790988…");
-    expect(shortProduct("0.99")).toBe("0.99");
-    expect(shortProduct("1.0")).toBe("1.0");
-    expect(shortProduct("0.1999999")).toBe("0.199999…");
   });
 });
 

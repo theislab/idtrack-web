@@ -1,6 +1,6 @@
 // The list's strip (DESIGN.md, "The batch and the names"; lib/batchStrip.ts): one cell for each identifier, in the
 // order of the list, the table's map, drawn as one thread: a 1 px line of ink through the answered cells, a tick
-// rising from it in the warning ink for an answer with a caution (open for a tie), and where there is no answer the
+// rising from it in the warning ink for an answer with a warning (open for a tie), and where there is no answer the
 // thread breaks at a stem in the danger ink under an open ring: the eye goes only to what needs care.
 // Pointing at a cell names its identifier, status and answer in a note (a hint: a press does nothing more; a row is
 // opened from the table; a touch shows the note). One tab stop: the arrow keys move along the cells, Escape hides the
@@ -24,7 +24,8 @@ import type { BatchRow } from "../lib/batchTable";
 import { useDrawAlong } from "../lib/drawAlong";
 import { usePhone } from "../lib/usePhone";
 import { light, litKey, unlight, useLitKey } from "../lib/lit";
-import { statusTitle } from "../lib/vocabulary";
+import { capitalized, titleOf } from "../lib/vocabulary";
+import { useVocabulary } from "../lib/vocabularyContext";
 import { FigureNote } from "./figure/FigureNote";
 import { useDismiss, useHover } from "./figure/roving";
 import { useWidth } from "./figure/useWidth";
@@ -52,7 +53,7 @@ function answerKey(first: object | undefined): string | null {
 /** The ring of no answer: 9 px across (its stroke included), over its stem. */
 const RING_R = (TICK_RISE - 1) / 2;
 
-/** A tick of the strip at `x` (`width` wide) on the row whose top is `y`: a caution's rising tick, a tie's open tick,
+/** A tick of the strip at `x` (`width` wide) on the row whose top is `y`: a warning's rising tick, a tie's open tick,
  *  or no answer's stem under its ring (`ring`: the ring's centre, over a run of such cells). */
 function Tick({
   kind,
@@ -155,6 +156,7 @@ export function BatchStrip({
   label: string;
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(960);
+  const vocabulary = useVocabulary();
   const phone = usePhone();
   const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
   const layout = useMemo(() => stripLayout(rows.length, width, dpr), [rows.length, width, dpr]);
@@ -238,7 +240,7 @@ export function BatchStrip({
         aria-valuemin={1}
         aria-valuemax={rows.length}
         aria-valuenow={active + 1}
-        aria-valuetext={rows[active] ? cellText(rows[active], symbolOf) : undefined}
+        aria-valuetext={rows[active] ? cellText(rows[active], symbolOf, vocabulary) : undefined}
         tabIndex={0}
         onFocus={() => {
           setFocused(true);
@@ -294,15 +296,16 @@ export function BatchStrip({
 }
 
 function CellNote({ row, symbolOf }: { row: BatchRow; symbolOf: (gene: string) => string | undefined }) {
+  const vocabulary = useVocabulary();
   const answer = answerWords(row, symbolOf);
-  const cautions = row.evidence.filter((m) => m.tone === "caution");
+  const warnings = row.notes.filter((n) => n.tone === "warning");
   return (
     <>
       <span className="fig-note__title">
         <span className="fig-note__quiet">#{row.index + 1}</span> <Mono>{row.result.query_id}</Mono>
       </span>
       <span>
-        {statusTitle(row.result.status)}
+        {capitalized(titleOf(vocabulary, "statuses", row.result.status))}
         {answer ? (
           <>
             {" · "}
@@ -310,9 +313,9 @@ function CellNote({ row, symbolOf }: { row: BatchRow; symbolOf: (gene: string) =
           </>
         ) : null}
       </span>
-      {cautions.map((m) => (
-        <span key={m.label} className="strip__note-caution">
-          <EvidenceGlyph tone="caution" /> {m.label}
+      {warnings.map((n) => (
+        <span key={n.code} className="strip__note-caution">
+          <EvidenceGlyph tone="warning" /> {titleOf(vocabulary, "notes", n.code)}
         </span>
       ))}
     </>

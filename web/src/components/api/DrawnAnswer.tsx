@@ -17,6 +17,8 @@ import { lineageOf } from "../../lib/path/lineage";
 import { reducedMotion } from "../../lib/motion";
 import { plural } from "../../lib/numbers";
 import { pathKeyOf } from "../path/key";
+import { rangeText } from "../../lib/values";
+import { useVocabulary } from "../../lib/vocabularyContext";
 import { PathDrawing, type PathStepEvent } from "../path/PathDrawing";
 import { Plate } from "../figure/Plate";
 import { useWidth } from "../figure/useWidth";
@@ -112,7 +114,8 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
   const text = useMemo(() => (raw === null ? null : answerText(raw, result)), [raw, result]);
   const steps = useMemo(() => journeySteps(result), [result]);
   const order = useMemo(() => orderOf(result), [result]);
-  const legend = useMemo(() => pathKeyOf([result], "row"), [result]);
+  const vocabulary = useVocabulary();
+  const legend = useMemo(() => pathKeyOf([result], "row", undefined, vocabulary), [result, vocabulary]);
   const highlight = useMemo(() => createHighlight(), []);
   const [marked, setMarked] = useState<number | null>(null);
   const pane = useRef<HTMLPreElement>(null);
@@ -215,7 +218,7 @@ export function DrawnAnswer({ raw, result, request, penKey, what }: DrawnAnswerP
   };
 
   const step = marked === null ? null : steps[marked];
-  const summary = `The answer's best path drawn: ${plural(steps.length, "step")}, read at release ${String(result.from_release ?? "")} and answered at release ${String(result.to_release)}${sent ? ", beside the answer's JSON" : ""}.`;
+  const summary = `The answer's best path drawn: ${plural(steps.length, "step")}, read at release ${result.read_at ? rangeText(result.read_at) : "none"} and answered at release ${String(result.to_release)}${sent ? ", beside the answer's JSON" : ""}.`;
   const json =
     text && raw !== null ? (
       <pre

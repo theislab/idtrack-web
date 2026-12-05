@@ -160,7 +160,7 @@ export function placeYears(
   return placeLabels(ordered, { bounds, gap: YEAR_GAP });
 }
 
-/** A parameter that is a switch of how the answer was read (`explain=true`, `allow_bridges=false`), never what names
+/** A parameter that is a switch of how the answer was read (`explain=true`, `inference=false`), never what names
  *  the picture's source. */
 const SWITCH = /=(true|false)$/;
 

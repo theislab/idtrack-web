@@ -56,6 +56,7 @@ import {
   type Picture,
   type Rgb,
 } from "../figure/canvas";
+import { readRelease } from "../../lib/values";
 
 export interface RingsModel {
   releases: number[];
@@ -205,7 +206,8 @@ export function threadOf(result: ConversionResult, model: Pick<RingsModel, "rele
     if ((MARK_RANK[kind] ?? 9) < (MARK_RANK[mark[k] ?? 0] ?? 9)) mark[k] = kind;
   };
   // The journey begins at the ring of the release its identifier is read at.
-  const read = result.from_release === null ? undefined : at.get(result.from_release);
+  const readAt = readRelease(result);
+  const read = readAt === null ? undefined : at.get(readAt);
   if (read !== undefined) reach(read);
   for (const step of journeySteps(result)) {
     const older = step.old_release === null ? undefined : at.get(step.old_release);
@@ -214,7 +216,7 @@ export function threadOf(result: ConversionResult, model: Pick<RingsModel, "rele
       // The walk takes the step from the ring nearer to where it stands.
       const forward =
         walker.ring < 0
-          ? result.to_release >= (result.from_release ?? 0)
+          ? result.to_release >= (readAt ?? 0)
           : Math.abs(walker.ring - older) <= Math.abs(walker.ring - newer);
       const from = forward ? older : newer;
       const to = forward ? newer : older;

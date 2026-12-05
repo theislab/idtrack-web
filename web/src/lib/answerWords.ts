@@ -2,24 +2,25 @@
 // and an identifier as typed with what a Unicode normalisation removed made visible (components/ResultAnswer.tsx,
 // components/ResultReading.tsx).
 import type { PathModel } from "./pathModel";
+import { rangeText } from "./values";
+import { titleOf, type Vocabulary } from "./vocabulary";
 
-/** Ensembl's events of a reason on the best path, in the page's words ("split" -> "splits"). */
-const EVENT_WORDS: Record<string, [string, string]> = {
-  split: ["split", "splits"],
-  merge: ["merge", "merges"],
-  split_and_merge: ["split and merge", "splits and merges"],
-  replaced: ["replacement", "replacements"],
-};
+/** The reasons of a history step that are Ensembl's events of a gene's life (a new version is none: the gene stays). */
+const EVENTS = new Set(["split", "merge", "split_and_merge", "replaced"]);
 
 /** The events of Ensembl's history on the path of the first best answer, by reason in the order of their first release,
- *  each with the releases it joins in Ensembl's direction (earlier to later), from the path's own steps. */
-export function pathEvents(model: PathModel): { reason: string; words: string; releases: string[] }[] {
+ *  each with its title in the vocabulary and the releases it joins in Ensembl's direction (earlier to later), from the
+ *  path's own steps. */
+export function pathEvents(
+  model: PathModel,
+  vocabulary: Vocabulary,
+): { reason: string; words: string; releases: string[] }[] {
   const best = model.candidates.find((c) => c.best);
   if (!best) return [];
   const byReason = new Map<string, { first: number; releases: string[] }>();
   for (const index of best.steps) {
     const step = model.steps[index];
-    if (step?.api.kind !== "history" || !(step.api.reason in EVENT_WORDS)) continue;
+    if (step?.api.kind !== "history" || !EVENTS.has(step.api.reason)) continue;
     const old = step.api.old_release;
     const next = step.api.new_release;
     if (old === null || next === null) continue;
@@ -31,35 +32,40 @@ export function pathEvents(model: PathModel): { reason: string; words: string; r
   }
   return [...byReason]
     .sort((a, b) => a[1].first - b[1].first)
-    .map(([reason, entry]) => {
-      const releases = [...entry.releases].sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10));
-      const [one, many] = EVENT_WORDS[reason] ?? [reason, reason];
-      return { reason, words: releases.length === 1 ? one : many, releases };
-    });
+    .map(([reason, entry]) => ({
+      reason,
+      words: titleOf(vocabulary, "stepReasons", reason),
+      releases: [...entry.releases].sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10)),
+    }));
 }
 
-/** Ensembl's events on the best path counted as the verdict counts them (each release pair once) and their kinds in
- *  words ("splits, merges and replacements"); null where it holds none. The Record says the same count. */
-export function eventCount(model: PathModel): { count: number; kinds: string } | null {
-  const events = pathEvents(model);
+/** Words joined as a list is said ("a", "a and b", "a, b and c"). */
+function joined(words: readonly string[]): string {
+  return words.length > 2
+    ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1] ?? ""}`
+    : words.join(" and ");
+}
+
+/** Ensembl's events on the best path counted as the verdict counts them (each release pair once) and their kinds by
+ *  their titles ("split and merge"); null where it holds none. The Record says the same count. */
+export function eventCount(model: PathModel, vocabulary: Vocabulary): { count: number; kinds: string } | null {
+  const events = pathEvents(model, vocabulary);
   if (!events.length) return null;
-  const count = events.reduce((n, e) => n + e.releases.length, 0);
-  const reasons = new Set(events.map((e) => e.reason));
-  const kinds = [
-    reasons.has("split") || reasons.has("split_and_merge") ? (count === 1 ? "split" : "splits") : null,
-    reasons.has("merge") || reasons.has("split_and_merge") ? (count === 1 ? "merge" : "merges") : null,
-    reasons.has("replaced") ? (count === 1 ? "replacement" : "replacements") : null,
-  ].filter((k): k is string => k !== null);
-  const words =
-    kinds.length > 2 ? `${kinds.slice(0, -1).join(", ")} and ${kinds[kinds.length - 1] ?? ""}` : kinds.join(" and ");
-  return { count, kinds: `Ensembl's ${words}` };
+  return { count: events.reduce((n, e) => n + e.releases.length, 0), kinds: joined(events.map((e) => e.words)) };
+}
+
+/** The events counted in words: "Ensembl's split" (one), "3 of Ensembl's events: split and merge" (several). */
+export function eventsPhrase(counted: { count: number; kinds: string }): string {
+  return counted.count === 1
+    ? `Ensembl's ${counted.kinds}`
+    : `${String(counted.count)} of Ensembl's events: ${counted.kinds}`;
 }
 
 /** The verdict's thread in miniature in one sentence for a screen reader: the releases it runs between, the events of
  *  Ensembl's history on the best path with the releases each joins, its changes of assembly, and the answer. */
-export function threadSentence(model: PathModel): string {
+export function threadSentence(model: PathModel, vocabulary: Vocabulary): string {
   const r = model.result;
-  const events = pathEvents(model).map((e) => `${e.words} at ${e.releases.join(" and ")}`);
+  const events = pathEvents(model, vocabulary).map((e) => `${e.words} at ${e.releases.join(" and ")}`);
   const best = model.candidates.find((c) => c.best);
   const handoffs = (best?.steps ?? [])
     .map((i) => model.steps[i])
@@ -72,9 +78,10 @@ export function threadSentence(model: PathModel): string {
       : null,
   ].filter((p): p is string => p !== null);
   const answer = best?.api.target;
-  return `The answer's path in miniature, from release ${String(r.from_release ?? "")} to ${String(r.to_release)}${
-    parts.length ? `: ${parts.join("; ")}` : ""
-  }${answer ? `, to ${answer}` : ""}.`;
+  const from = r.read_at ? ` from release ${rangeText(r.read_at)}` : "";
+  return `The answer's path in miniature${from} to ${String(r.to_release)}${parts.length ? `: ${parts.join("; ")}` : ""}${
+    answer ? `, to ${answer}` : ""
+  }.`;
 }
 
 /** An identifier as typed with every character a Unicode normalisation removes or changes made visible: a format or
@@ -93,9 +100,11 @@ export function answerDatabaseLabel(raw: string, label: (raw: string) => string)
   return raw === "ensembl_gene" ? "Ensembl gene" : label(raw);
 }
 
-/** The verdict's count of cautions, in digits as every count of the answer: "1 caution", "2 cautions". */
-export function cautionsWords(n: number): string {
-  return `${String(n)} caution${n === 1 ? "" : "s"}`;
+/** The verdict's count of warnings, in digits as every count of the answer, by the tone's title: "1 warning",
+ *  "2 warnings". */
+export function warningsWords(n: number, vocabulary: Vocabulary): string {
+  const title = titleOf(vocabulary, "noteTones", "warning");
+  return `${String(n)} ${title}${n === 1 ? "" : "s"}`;
 }
 
 /** The glyph of a status: filled where it converted, half where it is a tie of genes, open where nothing (or no id in
@@ -105,12 +114,4 @@ export function statusGlyph(status: string, oneGene: boolean): "filled" | "half"
   if (status === "tie") return "half";
   if (status === "error") return "cross";
   return "open";
-}
-
-/** The headline of an identifier that converts to nothing: no gene at the release asked, and what could have led
- *  there (the history, and the bridges where they are allowed). True for a walk back in time as for one forward. */
-export function noConversionHeadline(release: number, bridges: boolean): string {
-  return bridges
-    ? `No gene at release ${String(release)}: neither Ensembl's history nor an allowed bridge leads there.`
-    : `No gene at release ${String(release)}: Ensembl's history leads to none, and bridges are off.`;
 }

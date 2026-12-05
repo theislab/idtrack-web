@@ -1,7 +1,7 @@
 // The path view: an identifier's journey through Ensembl's releases, the answer's one drawing (the path drawing,
 // components/path/PathDrawing.tsx, at its full scale; down the page on a phone), set in a plate signed by its claim,
 // its Key and the request. The best path is drawn strong, the other candidates as threads of the context with their
-// ranks; pointing at a knot or focusing it (one tab stop, then the arrow keys) shows its reading and marks its step in
+// places in IDTrack's list; pointing at a knot or focusing it (one tab stop, then the arrow keys) shows its reading and marks its step in
 // the answer's other views (the shared highlight). A candidate chosen in the decision is drawn strong; every
 // candidate can be drawn ("Draw all").
 import { startTransition, useCallback, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -17,6 +17,8 @@ import { PathFrame } from "./PathFrame";
 import { answerKeyOf } from "./path/key";
 import { CANDIDATE_CAP } from "../lib/path/layout";
 import { Button } from "./ui";
+import { rangeText } from "../lib/values";
+import { useVocabulary } from "../lib/vocabularyContext";
 
 export interface PathViewProps {
   model: PathModel;
@@ -39,7 +41,8 @@ export function PathView({ model, description, highlight: store, lead = null, re
   const summaryId = `${useId().replace(/:/g, "")}-summary`;
   // The figure's Key also serves the verdict's miniature of the same path (which has none of its own): the marks the
   // miniature draws that this figure does not (a new version in a folded quiet run) are named after its own.
-  const legend = useMemo(() => answerKeyOf(r, bands), [r, bands]);
+  const vocabulary = useVocabulary();
+  const legend = useMemo(() => answerKeyOf(r, bands, vocabulary), [r, bands, vocabulary]);
   const onStep = useCallback(
     (event: PathStepEvent | null) => {
       store.setStep(event?.step ?? null);
@@ -57,7 +60,7 @@ export function PathView({ model, description, highlight: store, lead = null, re
             <span className="mono">
               <bdi>{r.query_id}</bdi>
             </span>{" "}
-            from release <span className="mono">{r.from_release ?? "—"}</span> to{" "}
+            from release <span className="mono">{r.read_at ? rangeText(r.read_at) : "—"}</span> to{" "}
             <span className="mono">{r.to_release}</span>
           </>
         }
@@ -66,7 +69,7 @@ export function PathView({ model, description, highlight: store, lead = null, re
       >
         {lead ? <div className="pv-toolbar">{lead}</div> : null}
         <p id={summaryId} className="visually-hidden">
-          {pathSummary(model)}
+          {pathSummary(model, vocabulary)}
         </p>
         <PathFrame className="pv-frame">
           {width > 0 ? (
@@ -81,8 +84,8 @@ export function PathView({ model, description, highlight: store, lead = null, re
               othersNamed="Each is named in “In words”."
               onStep={onStep}
               pen="now"
-              penKey={`answer|${description.organism}|${r.query_id}|${String(r.from_release)}|${String(r.to_release)}|${r.final_database ?? ""}`}
-              label={`The path of ${r.query_id}; the arrow keys go along its knots (the other candidates are listed in the decision). ${pathSummary(model)}`}
+              penKey={`answer|${description.organism}|${r.query_id}|${r.read_at ? rangeText(r.read_at) : "none"}|${String(r.to_release)}|${r.final_database ?? ""}`}
+              label={`The path of ${r.query_id}; the arrow keys go along its knots (the other candidates are listed in the decision). ${pathSummary(model, vocabulary)}`}
             />
           ) : (
             <div className="pv-frame--waiting" aria-hidden="true" />
@@ -105,7 +108,7 @@ export function PathView({ model, description, highlight: store, lead = null, re
           <p className="pv__more">
             {all
               ? `All ${String(others)} other candidates are drawn.`
-              : `The best ${String(CANDIDATE_CAP)} of ${String(others)} other candidates are drawn; the decision lists all.`}{" "}
+              : `The first ${String(CANDIDATE_CAP)} of ${String(others)} other candidates, as IDTrack lists them, are drawn; the decision lists all.`}{" "}
             <Button
               onClick={() => {
                 startTransition(() => {
@@ -113,7 +116,7 @@ export function PathView({ model, description, highlight: store, lead = null, re
                 });
               }}
             >
-              {all ? "Draw the best six" : `Draw all ${String(others)}`}
+              {all ? "Draw the first six" : `Draw all ${String(others)}`}
             </Button>
           </p>
         ) : null}

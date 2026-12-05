@@ -36,7 +36,7 @@ function intoHref(organism: string, name: string, release: number): string {
     toRelease: release,
     finalDatabase: name,
     fromDatabase: null,
-    allowBridges: true,
+    inference: true,
     explain: true,
   });
 }

@@ -55,10 +55,10 @@ function symbolsOf(
       identifiers: unique,
       from_release: release,
       to_release: release,
-      final_database: database,
+      to_database: database,
       from_database: null,
       explain: false,
-      allow_bridges: false,
+      inference: false,
       // Each gene on its own: no item is read as a copy of another.
       read_copies: false,
     });

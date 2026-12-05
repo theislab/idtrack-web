@@ -20,10 +20,10 @@ import {
 } from "react";
 import { api, type AnyRequestError } from "../api/client";
 import docs from "../generated/idtrack_docs.json";
-import type { BatchRequest, Candidate, ConversionResult, GraphDescription } from "../api/types";
+import type { BatchRequest, ConversionResult, GraphDescription, Note } from "../api/types";
 import { databaseLabel, sortDatabases } from "../lib/databases";
 import { bestWords, noTargetOf } from "../lib/noTarget";
-import { groupedInteger, pythonFloat } from "../lib/numbers";
+import { groupedInteger } from "../lib/numbers";
 import { convertHref } from "../lib/convertParameters";
 import { parseServerTiming } from "../lib/serverTiming";
 import {
@@ -41,18 +41,16 @@ import {
   batchRow,
   batchRows,
   countBy,
-  DECIDED_ALONE,
   DECIDED_NO_ANSWER,
-  DECIDED_TIE,
+  DECIDED_UNSTATED,
   decidedKey,
   linkShared,
   CROSSINGS,
+  crossingWords,
   eventCount,
-  EVENT_WORDS,
   filterRows,
   leadsToOthers,
-  matchLabel,
-  READ_WORDS,
+  readWords,
   isCopy,
   readAt,
   readAtCounts,
@@ -60,7 +58,7 @@ import {
   readingDiffers,
   readingOf,
   listReading,
-  cautionSaysReading,
+  noteSaysReading,
   type Reading,
   renamedRows,
   type RenamedRow,
@@ -82,8 +80,8 @@ import { saveText } from "../lib/save";
 import { navigate, useLocation } from "../lib/router";
 import { light, unlight, useLit } from "../lib/lit";
 import { useAction, useRequest } from "../lib/useRequest";
-import { ABSENT, criterionValue, firstWords, yesNo } from "../lib/values";
-import { criterionOf, matchParts, spaced, statusTitle, type Vocabulary } from "../lib/vocabulary";
+import { ABSENT, rangeText, type ReleaseRange, yesNo } from "../lib/values";
+import { capitalized, matchParts, meaningOf, titleOf, type Vocabulary } from "../lib/vocabulary";
 import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { readDraft, writeDraft, isText } from "../lib/drafts";
 import { authorityOf } from "../lib/symbols";
@@ -96,6 +94,7 @@ import {
   DENSE,
   kindsOf,
   markedThreads,
+  markWords,
   stemFamilies,
   stillAt,
   threadBlocks,
@@ -114,13 +113,18 @@ import { CiteReference } from "./CiteReference";
 import { ListLine, PartsNote } from "./BatchListLine";
 import { tsvInParts } from "../lib/batchParts";
 import { useRowPath } from "../lib/batchRowPath";
-import { fromListWords, ListReleaseContext, useListRelease, type ListLineActions } from "../lib/batchInference";
+import {
+  fromListWords,
+  ListRangeContext,
+  rangeOfArgument,
+  useListRange,
+  type ListLineActions,
+} from "../lib/batchDating";
 import { SettingWords } from "./SettingsLine";
 import { EvidenceGlyph } from "./Evidence";
 import { settingPieces } from "../lib/settingWords";
 import { NO_DATES } from "../lib/releaseDates";
 import { ErrorPanel } from "./ErrorPanel";
-import { ScoreValue } from "./ResultParts";
 import { Button, Link, Mono, Prose, Select, StatusBadge, TableFrame, TextInput } from "./ui";
 import { Drawer } from "./v2/Drawer";
 import { ForeignAuthorityNote } from "./ForeignAuthorityNote";
@@ -170,7 +174,7 @@ export const BatchResults = memo(function BatchResults({
 }: {
   description: GraphDescription;
   answer: BatchAnswer;
-  /** The list read again at the release IDTrack's source inference gives it, or each identifier at its own. */
+  /** The list read again at the range IDTrack's dating gives it, or each identifier by the default reading. */
   list?: ListLineActions;
   /** Open the form with the setting unfolded. */
   onChangeSetting?: () => void;
@@ -259,9 +263,9 @@ export const BatchResults = memo(function BatchResults({
                   releases: description.releases,
                   // A request sent holds releases of the graph only (a year is never sent): no date is needed to tell one.
                   dates: NO_DATES,
-                  finalDatabase: request.final_database,
+                  finalDatabase: request.to_database,
                   fromDatabase: request.from_database,
-                  allowBridges: request.allow_bridges,
+                  inference: request.inference,
                   many: true,
                   paths: request.explain ? "every" : "none",
                 },
@@ -295,7 +299,7 @@ export const BatchResults = memo(function BatchResults({
         />
       </header>
       {ready ? (
-        <ListReleaseContext value={answer.source?.inferred ?? null}>
+        <ListRangeContext value={answer.source?.dated ?? null}>
           <BatchPanels
             description={description}
             answer={answer}
@@ -304,7 +308,7 @@ export const BatchResults = memo(function BatchResults({
               setDownloads(false);
             }}
           />
-        </ListReleaseContext>
+        </ListRangeContext>
       ) : (
         <p className="batch-loading">Reading the answer…</p>
       )}
@@ -407,8 +411,8 @@ function BatchPanels({
       text: find,
       only: filter.renamed ? (renamedIndices ?? new Set()) : null,
     });
-    return { rows: visible, of: all.length, words: filterWords(filter, find, counted) };
-  }, [rows, filter, find, renamedIndices, counted]);
+    return { rows: visible, of: all.length, words: filterWords(filter, find, counted, vocabulary) };
+  }, [rows, filter, find, renamedIndices, counted, vocabulary]);
   if (!rows) return <p className="batch-loading">Reading the answer…</p>;
   // A count's rows, shown in the table: the filter set, the table's tab chosen and brought into view; from the key
   // beside the strip (`stay`) the page stays where it is, the head and its Download in view, the table under them.
@@ -593,7 +597,7 @@ function BesideSelect({
   names: NamesState;
 }) {
   const target = request.to_release ?? description.snapshot_release;
-  const database = request.final_database ?? "ensembl_gene";
+  const database = request.to_database ?? "ensembl_gene";
   const finalOptions = useMemo(() => {
     const listed = sortDatabases(description.final_databases).filter((d) => d !== "ensembl_gene" && d !== database);
     const first = names.authority && listed.includes(names.authority) ? [names.authority] : [];
@@ -614,8 +618,8 @@ function BesideSelect({
             ? "Asking the server…"
             : names.state === "failed"
               ? `Some not asked: ${refusalWords(names.error)}.`
-              : request.final_database !== null && request.final_database === (names.authority ?? "")
-                ? `The answers are in ${databaseLabel(request.final_database)}, the organism's symbols: nothing more is asked.`
+              : request.to_database !== null && request.to_database === (names.authority ?? "")
+                ? `The answers are in ${databaseLabel(request.to_database)}, the organism's symbols: nothing more is asked.`
                 : `Its id in this database, for every gene a row reaches. ${names.authority ? `${databaseLabel(names.authority)} gives the organism's symbols. ` : ""}One more request of the same endpoint, with the genes as identifiers, read and answered at release ${String(target)}.`}
         </Hint>
       </span>
@@ -664,7 +668,7 @@ function renamedOf(
   names: NamesState,
 ): Renamed | null {
   const namesDatabases = new Set(description.synonym_databases);
-  const asked = request.final_database;
+  const asked = request.to_database;
   if (asked !== null && namesDatabases.has(asked))
     return { state: "done", database: asked, fromAnswers: true, rows: renamedRows(rows, asked, null) };
   const beside = names.database;
@@ -684,7 +688,6 @@ interface Filter {
   several: boolean;
   elsewhere: boolean;
   dates: boolean;
-  byScore: boolean;
   renamed: boolean;
   copies: boolean;
 }
@@ -698,7 +701,6 @@ const NO_FILTER: Filter = {
   several: false,
   elsewhere: false,
   dates: false,
-  byScore: false,
   renamed: false,
   copies: false,
 };
@@ -709,7 +711,6 @@ const isFiltered = (f: Filter) =>
   f.several ||
   f.elsewhere ||
   f.dates ||
-  f.byScore ||
   f.renamed ||
   f.copies;
 /** A count's Show: only its rows, or every row when they are already all the filter shows (a second press). */
@@ -720,23 +721,34 @@ const onlyCrossing = (current: Filter, kind: Crossing): Filter =>
     ? NO_FILTER
     : { ...NO_FILTER, crossings: new Set([kind]) };
 
+/** What decided a row's answer, for a chip and the filter's words: the title of IDTrack's `decided_by`; a row with no
+ *  answer, or whose answer IDTrack states no kind for (the releases of a range answer otherwise), says so. */
+function decidedWords(vocabulary: Vocabulary, key: string): string {
+  if (key === DECIDED_NO_ANSWER) return "no answer";
+  if (key === DECIDED_UNSTATED) return "not stated";
+  return titleOf(vocabulary, "decidedBy", key);
+}
+
 /** The filter in words, for the files and the sentence that hold only the rows it shows: each part of it, the counts'
- *  by their names ("answers with a caution; status converted"). */
-function filterWords(filter: Filter, find: string, counted: readonly Count[]): string {
+ *  by their names ("answers with a warning; status converted"). */
+function filterWords(filter: Filter, find: string, counted: readonly Count[], vocabulary: Vocabulary): string {
   const parts: string[] = [];
   const byCount = counted.filter((c) => c.on(filter));
   for (const c of byCount) parts.push(lowerFirst(c.label));
-  // A crossing a count already names (a split or merge, a bridge) is not said again.
-  const named = new Set(
-    byCount.flatMap((c) => (c.key === "events" ? ["split", "merge"] : c.key === "bridge" ? ["bridge"] : [])),
+  // A crossing a count already names (a split or merge, a shared identifier) is not said again.
+  const named = new Set<string>(
+    byCount.flatMap((c) =>
+      c.key === "events" ? ["split", "merge"] : c.key === "shared_identifier" ? ["shared_identifier"] : [],
+    ),
   );
   if (filter.statuses.size)
-    parts.push(`status ${[...filter.statuses].map((s) => statusTitle(s).toLowerCase()).join(" or ")}`);
-  if (filter.reads.size) parts.push(`read ${[...filter.reads].map((k) => READ_WORDS[k]).join(" or ")}`);
+    parts.push(`status ${[...filter.statuses].map((s) => titleOf(vocabulary, "statuses", s)).join(" or ")}`);
+  if (filter.reads.size) parts.push(`read ${[...filter.reads].map((k) => readWords(vocabulary, k)).join(" or ")}`);
   if (filter.decided.size)
-    parts.push(`decided by ${[...filter.decided].map((code) => DECIDED_WORDS[code] ?? spaced(code)).join(" or ")}`);
+    parts.push(`decided by ${[...filter.decided].map((code) => decidedWords(vocabulary, code)).join(" or ")}`);
   const crossings = [...filter.crossings].filter((k) => !named.has(k));
-  if (crossings.length) parts.push(`whose path crosses ${crossings.map((k) => CROSSING_WORDS[k]).join(" or ")}`);
+  if (crossings.length)
+    parts.push(`whose path crosses ${crossings.map((k) => crossingWords(vocabulary, k)).join(" or ")}`);
   if (find.trim()) parts.push(`holding "${find.trim()}"`);
   return parts.join("; ") || "every row";
 }
@@ -785,7 +797,7 @@ function useGeneNames(description: GraphDescription, rows: readonly BatchRow[], 
   const database = chosen === NONE ? null : (chosen ?? authority);
   const genes = useMemo(() => reachedGenes(rows), [rows]);
   const bound = limits?.batch_max ?? 1000;
-  const fromAnswers = database !== null && database === request.final_database;
+  const fromAnswers = database !== null && database === request.to_database;
   const parts = useMemo(() => {
     if (!database || fromAnswers) return [];
     const out: string[][] = [];
@@ -799,10 +811,10 @@ function useGeneNames(description: GraphDescription, rows: readonly BatchRow[], 
           identifiers: part,
           from_release: target,
           to_release: target,
-          final_database: database,
+          to_database: database,
           from_database: null,
           explain: false,
-          allow_bridges: false,
+          inference: false,
           read_copies: false,
         };
         return {
@@ -885,7 +897,7 @@ interface Count {
 }
 
 /** A count whose rows are one flag of the filter. */
-const flagged = (flag: "care" | "shared" | "several" | "elsewhere" | "dates" | "byScore" | "renamed" | "copies") => ({
+const flagged = (flag: "care" | "shared" | "several" | "elsewhere" | "dates" | "renamed" | "copies") => ({
   on: (f: Filter) => f[flag],
   set: (f: Filter, on: boolean): Filter => ({ ...f, [flag]: on }),
 });
@@ -903,9 +915,14 @@ const crossing = (kinds: readonly Crossing[]) => ({
   },
 });
 
-/** Every count of the batch, in the summary's order: the rows with a caution, reach other genes, were ranked by score
- *  alone, crossed a split or merge or a bridge, are named otherwise at the target, share an answer, were read elsewhere,
- *  look like a spreadsheet's date, were read as a copy. */
+/** A note's meaning as IDTrack gives it, or what the count reads where the vocabulary is not read. */
+const noteMeaning = (vocabulary: Vocabulary, code: string) =>
+  meaningOf(vocabulary, "notes", code) ?? `Results with IDTrack's note ${code}.`;
+
+/** Every count of the batch, in the summary's order: the rows with a warning, reach other genes, crossed a split or
+ *  merge, rest on a shared identifier, are named otherwise at the target, share an answer, were read elsewhere, are a
+ *  date a spreadsheet made of a symbol, were read as a copy. A count that is one of IDTrack's notes is named by the
+ *  note's title and told by its meaning. */
 function useCounts(
   summary: BatchSummary,
   request: Required<BatchRequest>,
@@ -916,19 +933,19 @@ function useCounts(
   return useMemo(() => {
     const noPaths = "The batch was answered without its paths, so this is not counted.";
     const of = (c: Omit<Count, "rows">): Count => ({ ...c, rows: c.value });
+    const warning = titleOf(vocabulary, "noteTones", "warning");
+    const note = (code: string) => capitalized(titleOf(vocabulary, "notes", code));
     return [
       of({
         key: "care",
-        label: "Answers with a caution",
-        chip: "With a caution",
+        label: `Answers with a ${warning}`,
+        chip: `With a ${warning}`,
         value: summary.care,
-        sub: "a caution in their evidence (the column Cautions)",
+        sub: `a ${warning} among IDTrack's notes (the column ${capitalized(warning)}s)`,
         how: (
           <>
-            Answers whose evidence holds a caution: a bridge, a step that puts the gene elsewhere, places not compared
-            across assemblies, a step without Ensembl&rsquo;s score, a target attached at another release, a reading at
-            another release than the one given, a synonym, letter case or separators ignored, a version newer than the
-            graph, another item&rsquo;s copy, another meaning at other releases, another reading.
+            Answers whose notes hold one of tone <Mono>warning</Mono> (<Mono>notes[].tone</Mono>):{" "}
+            <Prose text={meaningOf(vocabulary, "noteTones", "warning") ?? ""} />
           </>
         ),
         ...flagged("care"),
@@ -938,32 +955,15 @@ function useCounts(
         label: "Other genes reached",
         chip: "Other genes reached",
         value: summary.several,
-        sub: "one gene ranked best; the others are named in the row",
+        sub: "one gene is the answer; the others are named in the row",
         how: (
           <>
             Converted answers whose candidates below the best are other genes (<Mono>candidates[].gene</Mono> where{" "}
-            <Mono>best</Mono> is no): the identifier leads to them too, through a split, another reading or a bridge.
-            The row names them, and the opened row says what put the best first.
+            <Mono>best</Mono> is no): the identifier leads to them too. The row names them, and the opened row says what
+            decided the answer.
           </>
         ),
         ...flagged("several"),
-      }),
-      of({
-        key: "score",
-        label: "Another gene ranked by score alone",
-        chip: "Ranked by score alone",
-        value: summary.byScore,
-        sub: "the runner-up is another gene, equal to the best in every criterion before Ensembl's score",
-        how: (
-          <>
-            Converted answers decided by the criterion <em>score</em> (<Mono>decided_by</Mono>) whose runner-up is
-            another gene: the two are equal in every criterion before it, and the gene with the higher product of
-            Ensembl&rsquo;s mapping scores along its path is the answer. The column <em>Decided by</em> gives both
-            scores, exactly as the API sends them; for a count matrix, keeping both genes may be wiser where they are
-            close.
-          </>
-        ),
-        ...flagged("byScore"),
       }),
       of({
         key: "events",
@@ -974,7 +974,8 @@ function useCounts(
         how: summary.paths ? (
           <>
             Answers whose best path holds a split or a merge of Ensembl&rsquo;s history (
-            <Mono>path.steps[].reason</Mono> split, merge, or both).
+            <Mono>path.steps[].reason</Mono> {titleOf(vocabulary, "stepReasons", "split")},{" "}
+            {titleOf(vocabulary, "stepReasons", "merge")} or {titleOf(vocabulary, "stepReasons", "split_and_merge")}).
           </>
         ) : (
           noPaths
@@ -982,18 +983,18 @@ function useCounts(
         ...crossing(["split", "merge"]),
       }),
       of({
-        key: "bridge",
-        label: "Through a bridge",
-        chip: "Through a bridge",
-        value: summary.bridged,
-        sub: "IDTrack's inference where Ensembl's history ends",
+        key: "shared_identifier",
+        label: note("shared_identifier"),
+        chip: note("shared_identifier"),
+        value: summary.sharedIdentifier,
+        sub: firstSentence(noteMeaning(vocabulary, "shared_identifier")),
         how: (
           <>
-            Answers whose best candidate crosses a bridge (<Mono>candidates[].bridges</Mono> above 0): an id two genes
-            carry, where Ensembl&rsquo;s history gives the first no successor. No record of Ensembl states it.
+            Answers with IDTrack&rsquo;s note <Mono>shared_identifier</Mono>:{" "}
+            <Prose text={noteMeaning(vocabulary, "shared_identifier")} />
           </>
         ),
-        ...crossing(["bridge"]),
+        ...crossing(["shared_identifier"]),
       }),
       ...(renamed ? [renamedCount(renamed, target)] : []),
       {
@@ -1016,16 +1017,16 @@ function useCounts(
         request.from_release === null
           ? {
               key: "elsewhere",
-              label: "Read at a release inferred",
-              chip: "Read at an inferred release",
-              value: summary.inferred,
-              sub: "no release given: each read where IDTrack infers",
+              label: `Read before ${String(target)}`,
+              chip: `Read before ${String(target)}`,
+              value: summary.readBefore,
+              sub: "no release given: each read where it holds at the target, else at its latest release",
               how: (
                 <>
-                  No release was given, so IDTrack chose the release each identifier is read at (
-                  <Mono>from_release_inferred</Mono>): a symbol is read with its meaning at that release.{" "}
+                  No release was given, so an identifier that does not hold at the target release is read at the latest
+                  release at which it holds (<Mono>read_at</Mono>): a symbol is read with its meaning there.{" "}
                   {limitationAt(LIMITATION_OF.other_release)?.lead ?? ""} For a dataset, give the Ensembl release of its
-                  annotation.
+                  annotation, or date the list.
                 </>
               ),
               ...flagged("elsewhere"),
@@ -1038,13 +1039,7 @@ function useCounts(
               sub: "the graph does not hold them at the release given",
               how: (
                 <>
-                  <Prose
-                    text={
-                      vocabulary.reasons.get("read_at_another_release") ??
-                      "The graph does not hold the identifier at the release given."
-                    }
-                  />{" "}
-                  (<Mono>from_release_fallback</Mono>)
+                  <Prose text={noteMeaning(vocabulary, "read_at_another_release")} /> (<Mono>read_at_fallback</Mono>)
                 </>
               ),
               ...flagged("elsewhere"),
@@ -1052,29 +1047,34 @@ function useCounts(
       ),
       of({
         key: "dates",
-        label: "In the form of a date",
-        chip: "Like a spreadsheet date",
+        label: note("spreadsheet_date"),
+        chip: note("spreadsheet_date"),
         value: summary.dates,
-        sub: "a spreadsheet's date made of a symbol: not found",
-        how: <>{DATE_HOW}</>,
+        sub: firstSentence(noteMeaning(vocabulary, "spreadsheet_date")),
+        how: (
+          <>
+            Results with IDTrack&rsquo;s note <Mono>spreadsheet_date</Mono>:{" "}
+            <Prose text={noteMeaning(vocabulary, "spreadsheet_date")} />
+          </>
+        ),
         ...flagged("dates"),
       }),
       of({
         key: "copies",
-        label: "Read as another item's copy",
-        chip: "Another item's copy",
+        label: note("match_copy"),
+        chip: note("match_copy"),
         value: summary.copies,
         sub: "a name with a separator and a number after another item of the list (-1, .2, _3)",
-        how: <Prose text={vocabulary.matchPrefixes.get("copy") ?? "Results whose match carries the prefix copy."} />,
+        how: (
+          <Prose
+            text={meaningOf(vocabulary, "matchPrefixes", "copy") ?? "Results whose match carries the prefix copy."}
+          />
+        ),
         ...flagged("copies"),
       }),
     ];
   }, [summary, request, target, renamed, vocabulary]);
 }
-
-/** How the rows in the form of a date are counted, and what a person does about them. */
-const DATE_HOW =
-  "Identifiers not found whose text has the form of a date a spreadsheet makes of a cell (1-Mar, Sep-2, 2023-09-02): a symbol such as MARCH1 or SEPT2 opened in a spreadsheet becomes one. The form alone is judged; no symbol is guessed back. Convert the column as its source wrote it, before a spreadsheet opened it.";
 
 /** The count of the rows named otherwise at the target, as far as it is known. */
 function renamedCount(renamed: Renamed, target: number): Count {
@@ -1129,8 +1129,10 @@ function Summary({
   show: (f: Filter, stay?: boolean) => void;
   names: NamesState;
 }) {
+  const vocabulary = useVocabulary();
   const total = rows.length;
   const endpoint = `POST /api/v1/organisms/${organism}/convert/batch`;
+  const warning = titleOf(vocabulary, "noteTones", "warning");
   const careCount = counted.find((c) => c.key === "care");
   const care = careCount?.value ?? 0;
   const symbolOf = (gene: string) => namesOfGene(names, gene)[0];
@@ -1138,11 +1140,11 @@ function Summary({
   const held = new Set(rows.map(stripKind));
   const legend = (["answer", "care", "tie", "none"] as const)
     .filter((kind) => held.has(kind))
-    .map((kind) => ({ key: kind, swatch: <CellSwatch kind={kind} />, text: CELL_KEY[kind] }));
+    .map((kind) => ({ key: kind, swatch: <CellSwatch kind={kind} />, text: cellKey(kind, warning) }));
   return (
     <section className="batch-summary" aria-label="What came back">
       {/* The strip: one cell per identifier in the order of the list; its Key first on its line, the statuses counted
-          (each after its mark), and the answers with a caution (a press shows only them). */}
+          (each after its mark), and the answers with a warning (a press shows only them). */}
       <Plate
         className="batch-strip-line"
         legend={legend}
@@ -1154,13 +1156,13 @@ function Summary({
               <Button
                 className="batch-care"
                 aria-pressed={careCount.on(filter)}
-                aria-label={`${groupedInteger(care)} with a caution: show only these rows`}
+                aria-label={`${groupedInteger(care)} with a ${warning}: show only these rows`}
                 onClick={() => {
                   show(showOnly(filter, careCount), true);
                 }}
               >
                 <CellSwatch kind="care" />
-                <Mono>{groupedInteger(care)}</Mono> with a caution
+                <Mono>{groupedInteger(care)}</Mono> with a {warning}
               </Button>
             ) : null}
           </span>
@@ -1170,7 +1172,7 @@ function Summary({
           rows={rows}
           symbolOf={symbolOf}
           label={`The list's ${groupedInteger(total)} identifiers in the order given: ${counts
-            .map(([s, n]) => `${groupedInteger(n)} ${statusTitle(s).toLowerCase()}`)
+            .map(([s, n]) => `${groupedInteger(n)} ${titleOf(vocabulary, "statuses", s)}`)
             .join(", ")}; the arrow keys move along them`}
         />
       </Plate>
@@ -1178,13 +1180,19 @@ function Summary({
   );
 }
 
-/** What each cell of the strip is, in its Key. */
-const CELL_KEY: Record<CellKind, string> = {
-  answer: "An answer: the thread runs through its cell",
-  care: "An answer with a caution: a tick rises from the thread",
-  tie: "A tie: the tick open",
-  none: "No answer at the target: the thread breaks under a ring",
-};
+/** What each cell of the strip is, in its Key (`warning`: the title of the tone). */
+function cellKey(kind: CellKind, warning: string): string {
+  switch (kind) {
+    case "answer":
+      return "An answer: the thread runs through its cell";
+    case "care":
+      return `An answer with a ${warning}: a tick rises from the thread`;
+    case "tie":
+      return "A tie: the tick open";
+    case "none":
+      return "No answer at the target: the thread breaks under a ring";
+  }
+}
 
 /** How the list was answered, a fold under the table: each count with its rows (a press shows only them), the
  *  counts of none on one quiet line, and those that cannot be counted. */
@@ -1217,9 +1225,11 @@ function ListCounts({
     <Expandable className="batch-counts" summary="How the list was answered">
       <p className="batch-key__lead">
         One row per identifier, in the order given; a row opens to its candidates and a link to its whole answer.{" "}
-        <em>Decided by</em> is IDTrack&rsquo;s criterion that put the best answer before the runner-up;{" "}
-        <em>Cautions</em> are what the answer rests on beyond Ensembl&rsquo;s history that changes how far it can be
-        trusted.
+        <em>Decided by</em> is the kind of statement that produced the answer, as IDTrack says it (
+        <Mono>decided_by</Mono>); <em>{capitalized(titleOf(vocabulary, "noteTones", "warning"))}s</em> are
+        IDTrack&rsquo;s notes of tone <Mono>warning</Mono>:{" "}
+        <Prose text={meaningOf(vocabulary, "noteTones", "warning") ?? ""} /> The notes of tone <Mono>fact</Mono> stand
+        in the opened row.
         {dated.length > 1 ? (
           <>
             {" "}
@@ -1230,9 +1240,9 @@ function ListCounts({
       <dl className="batch-key__terms">
         {counts.map(([status]) => (
           <div key={status} className="batch-key__term">
-            <dt>{statusTitle(status)}</dt>
+            <dt>{capitalized(titleOf(vocabulary, "statuses", status))}</dt>
             <dd>
-              <Prose text={vocabulary.statuses.get(status) ?? "The API gives no text for this status."} />
+              <Prose text={meaningOf(vocabulary, "statuses", status) ?? "The API gives no text for this status."} />
             </dd>
           </div>
         ))}
@@ -1274,7 +1284,7 @@ function ListCounts({
 }
 
 /** The mark the strip draws for a status's rows: no answer where none of them has one, a tie's open tick, else the
- *  thread (an answer; a caution is counted apart). */
+ *  thread (an answer; a warning is counted apart). */
 function statusKind(rows: readonly BatchRow[], status: string): CellKind {
   if (status === "tie") return "tie";
   return rows.some((r) => r.result.status === status && r.answers.length) ? "answer" : "none";
@@ -1283,13 +1293,14 @@ function statusKind(rows: readonly BatchRow[], status: string): CellKind {
 /** The statuses counted in words, each after the strip's mark of its rows: the strip's key ("7 converted · 1 not
  *  found"). */
 function StatusCounts({ counts, rows }: { counts: readonly [string, number][]; rows: readonly BatchRow[] }) {
+  const vocabulary = useVocabulary();
   return (
     <span className="batch-strip-line__counts">
       {counts.map(([status, n], i) => (
         <span key={status} className="batch-strip-line__count nowrap">
           {i ? <span className="batch-strip-line__dot">· </span> : null}
           <CellSwatch kind={statusKind(rows, status)} />
-          <Mono>{groupedInteger(n)}</Mono> {statusTitle(status).toLowerCase()}
+          <Mono>{groupedInteger(n)}</Mono> {titleOf(vocabulary, "statuses", status)}
         </span>
       ))}
     </span>
@@ -1359,9 +1370,8 @@ interface Column {
   width: number;
 }
 
-/** The room of the name beside a gene, in characters, and of the words "ahead of " before a runner-up, in px. */
+/** The room of the name beside a gene, in characters. */
 const NAME_CHARS = 10;
-const RUNNER_PREFIX = 56;
 
 /** The width of a monospaced cell of `chars` characters (13.5 px JetBrains Mono advances 0.6 em), with padding. */
 const monoWidth = (chars: number) => Math.round(chars * 8.1 + 26);
@@ -1380,7 +1390,7 @@ function columnsHeld(rows: readonly BatchRow[], database: string) {
         r.genes.length > 0 ||
         r.shared.length > 0 ||
         noTargetOf(r.result) !== null ||
-        (r.result.status === "no_conversion" && r.result.graph_id !== null),
+        (r.result.status === "unresolved" && r.result.graph_id !== null),
     ),
     answer: database !== "ensembl_gene" && rows.some((r) => r.answers.length > 0),
     decided: rows.some((r) => r.result.decided_by !== null || r.result.tie),
@@ -1432,7 +1442,7 @@ function ResultsTable({
   const vocabulary = useVocabulary();
   const organism = description.organism;
   const target = request.to_release ?? description.snapshot_release;
-  const database = request.final_database ?? "ensembl_gene";
+  const database = request.to_database ?? "ensembl_gene";
   const [sort, setSort] = useState<Sort>({ key: "order", descending: false });
   const [ownText, setOwnText] = useState("");
   const text = shownFind ?? ownText;
@@ -1459,22 +1469,16 @@ function ResultsTable({
     [rows],
   );
   const criteria = useMemo(
-    () =>
-      countBy(rows, decidedKey, [
-        ...vocabulary.criteria.map((c) => c.code),
-        DECIDED_TIE,
-        DECIDED_ALONE,
-        DECIDED_NO_ANSWER,
-      ]),
+    () => countBy(rows, decidedKey, [...vocabulary.decidedBy.keys(), DECIDED_UNSTATED, DECIDED_NO_ANSWER]),
     [rows, vocabulary],
   );
-  const fromList = useListRelease(request.from_release)?.release ?? null;
-  // The list's reading is said once over the table; a row says only how its own differs (and where a caution of the
-  // row already says it, the caution does).
+  const fromList = useListRange(rangeOfArgument(request.from_release))?.range ?? null;
+  // The list's reading is said once over the table; a row says only how its own differs (and where a warning of the
+  // row already says it, the warning does).
   const reading = useMemo(() => listReading(rows, fromList), [rows, fromList]);
   const differs = useMemo(
-    () => new Map(rows.map((r) => [r.index, readingDiffers(r, reading, fromList)])),
-    [rows, reading, fromList],
+    () => new Map(rows.map((r) => [r.index, readingDiffers(r, reading, fromList, vocabulary)])),
+    [rows, reading, fromList, vocabulary],
   );
   const showRead = useMemo(() => [...differs.values()].some((d) => d !== null), [differs]);
   const held = useMemo(() => columnsHeld(rows, database), [rows, database]);
@@ -1604,41 +1608,24 @@ function ResultsTable({
         sort: "release",
         width: 148,
       });
-    // The runner-up a decided row names stands whole on its line (an id where no name is beside it).
+    // What decided the answer, by its title, with the agreement of the origins under it (titles of up to 28
+    // characters, on one line or two).
     if (held.decided)
       list.push({
         key: "decided",
         title: "Decided by",
         sort: "decided",
-        width: Math.max(
-          132,
-          // "ahead of" and the runner-up's id on one line (its name, shorter, takes its place when it comes).
-          RUNNER_PREFIX +
-            monoWidth(
-              longest(
-                rows.flatMap((r) =>
-                  r.result.decided_by
-                    ? r.result.candidates
-                        .filter((c) => !c.best)
-                        .slice(0, 1)
-                        .map((c) => c.gene)
-                    : [],
-                ),
-                0,
-                26,
-              ),
-            ),
-        ),
+        width: 168,
       });
     if (anyEvidence)
       list.push({
         key: "evidence",
-        title: "Cautions",
+        title: `${capitalized(titleOf(vocabulary, "noteTones", "warning"))}s`,
         sort: "evidence",
         width: 196,
       });
     return list;
-  }, [rows, target, database, names, showRead, held, anyEvidence]);
+  }, [rows, target, database, names, showRead, held, anyEvidence, vocabulary]);
   const tableWidth = columns.reduce((sum, c) => sum + c.width, 0);
   // The table scrolls with the page, its head held under the masthead, wherever it fits its frame (and as cards on a
   // phone): no scrolling box inside the page. Only a table wider than its frame scrolls in a frame of its own, both
@@ -1686,9 +1673,16 @@ function ResultsTable({
       ) : reading || !anyEvidence ? (
         <p className="batch-lead">
           {reading ? (
-            <ReadingLead reading={reading} rows={rows} differs={showRead} fromList={fromList} target={target} />
+            <ReadingLead
+              reading={reading}
+              rows={rows}
+              differs={showRead}
+              fromList={fromList}
+              target={target}
+              given={request.from_release !== null}
+            />
           ) : null}
-          {anyEvidence ? null : <> No row here has a caution.</>}
+          {anyEvidence ? null : <> No row here has a {titleOf(vocabulary, "noteTones", "warning")}.</>}
         </p>
       ) : null}
       <TableTools
@@ -1798,33 +1792,37 @@ function ResultsTable({
   );
 }
 
-/** The list's reading, said once over the table ("Each identifier read as written at 115, inferred."), with "unless
- *  its row says otherwise" where some row reads otherwise (in its Read, a caution, or its status: not read). */
+/** The list's reading, said once over the table ("Read as written at 74–75, as given."), with "unless a row says
+ *  otherwise" where some row reads otherwise (in its Read, a warning, or its status: not read). */
 function ReadingLead({
   reading,
   rows,
   differs,
   fromList,
   target,
+  given,
 }: {
   reading: Reading;
   rows: readonly BatchRow[];
   differs: boolean;
-  fromList: number | null;
-  target: number | null;
+  fromList: ReleaseRange | null;
+  target: number;
+  /** A release was given (else the list was read by IDTrack's default reading). */
+  given: boolean;
 }) {
-  const way = READ_WORDS[reading.kind];
+  const vocabulary = useVocabulary();
+  const way = readWords(vocabulary, reading.kind);
   const read = rows.filter((r) => r.result.graph_id !== null);
-  // A list read without a release: each identifier by IDTrack's documented rule (at the target where it exists
-  // there, else at its latest release), which the rows' own releases follow.
-  if (target !== null && reading.release?.endsWith(", inferred")) {
+  // A list read without a release: each identifier by IDTrack's default reading (where it holds at the target, else
+  // at its latest release), which the rows' own releases follow.
+  if (!given) {
     const kinds = read.some((r) => r.read !== reading.kind);
-    const elsewhere = read.some((r) => r.result.from_release !== target);
+    const elsewhere = read.some((r) => readAt(r.result)?.last !== target);
     return (
       <>
         Each read {way}
         {elsewhere
-          ? ": at the target where it exists, else at its latest release; a row says which"
+          ? ": where it holds at the target, else at its latest release; a row says which"
           : ` at ${String(target)}`}
         {kinds && !elsewhere ? ", unless a row says otherwise" : ""}.
       </>
@@ -1842,7 +1840,7 @@ function ReadingLead({
 }
 
 /** The tables' tools, folded behind Filter and sort: the counts' flags as chips (the summary's Show sets the same), the
- *  statuses, readings, deciding criteria and kinds of step, the database beside each gene, the sort and the search. */
+ *  statuses, readings, what decided and kinds of step, the database beside each gene, the sort and the search. */
 function TableTools({
   id,
   open,
@@ -1883,6 +1881,7 @@ function TableTools({
   text: string;
   setText: (text: string) => void;
 }) {
+  const vocabulary = useVocabulary();
   const toggle = <T,>(set: Set<T>, value: T) => {
     const next = new Set(set);
     if (next.has(value)) next.delete(value);
@@ -1930,7 +1929,8 @@ function TableTools({
                 setFilter({ ...filter, statuses: toggle(filter.statuses, status) });
               }}
             >
-              {statusTitle(status)} <span className="chip__count mono">{groupedInteger(n)}</span>
+              {capitalized(titleOf(vocabulary, "statuses", status))}{" "}
+              <span className="chip__count mono">{groupedInteger(n)}</span>
             </button>
           ))}
         </ChipGroup>
@@ -1946,12 +1946,12 @@ function TableTools({
                   setFilter({ ...filter, reads: toggle(filter.reads, kind) });
                 }}
               >
-                {READ_WORDS[kind]} <span className="chip__count mono">{groupedInteger(n)}</span>
+                {readWords(vocabulary, kind)} <span className="chip__count mono">{groupedInteger(n)}</span>
               </button>
             ))}
           </ChipGroup>
         ) : null}
-        {criteria.some(([code]) => code !== DECIDED_ALONE) ? (
+        {criteria.some(([code]) => code !== DECIDED_NO_ANSWER) ? (
           <ChipGroup label="Decided by">
             {criteria.map(([code, n]) => (
               <button
@@ -1963,7 +1963,7 @@ function TableTools({
                   setFilter({ ...filter, decided: toggle(filter.decided, code) });
                 }}
               >
-                {DECIDED_WORDS[code] ?? spaced(code)} <span className="chip__count mono">{groupedInteger(n)}</span>
+                {decidedWords(vocabulary, code)} <span className="chip__count mono">{groupedInteger(n)}</span>
               </button>
             ))}
           </ChipGroup>
@@ -1980,7 +1980,7 @@ function TableTools({
                   setFilter({ ...filter, crossings: toggle(filter.crossings, kind) });
                 }}
               >
-                {CROSSING_WORDS[kind]} <span className="chip__count mono">{groupedInteger(n)}</span>
+                {crossingWords(vocabulary, kind)} <span className="chip__count mono">{groupedInteger(n)}</span>
               </button>
             ))}
           </ChipGroup>
@@ -2031,24 +2031,14 @@ function TableTools({
   );
 }
 
-const CROSSING_WORDS: Record<Crossing, string> = {
-  version: "a new version",
-  replaced: "another id",
-  split: "a split",
-  merge: "a merge",
-  handoff: "an assembly change",
-  remap: "a re-mapping",
-  bridge: "a bridge",
-  external: "an external database",
-};
-
-/** The rows in the form of a spreadsheet's date, said once above the table with their items (each row says it in one
- *  line, its sentence in a hover card). */
+/** The rows with IDTrack's note `spreadsheet_date`, said once above the table with their items (each row says it in
+ *  its notes). */
 function DatedRows({ dated }: { dated: readonly BatchRow[] }) {
+  const vocabulary = useVocabulary();
   const items = dated.slice(0, 6).map((r) => r.result.query_id);
   return (
     <>
-      {groupedInteger(dated.length)} rows look like spreadsheet dates (
+      {groupedInteger(dated.length)} rows hold the note <em>{titleOf(vocabulary, "notes", "spreadsheet_date")}</em> (
       {items.map((item, i) => (
         <Fragment key={item}>
           {i ? ", " : ""}
@@ -2067,11 +2057,11 @@ function NoAnswerWhy({ counts, dated }: { counts: readonly [string, number][]; d
   return (
     <>
       {counts.map(([status, n], i) => {
-        const meaning = vocabulary.statuses.get(status);
+        const meaning = meaningOf(vocabulary, "statuses", status);
         return (
           <Fragment key={status}>
             {i ? "; " : ""}
-            <Mono>{groupedInteger(n)}</Mono> {statusTitle(status).toLowerCase()}
+            <Mono>{groupedInteger(n)}</Mono> {titleOf(vocabulary, "statuses", status)}
             {meaning ? (
               <>
                 : <Prose text={lowerFirst(firstSentence(meaning).replace(/\.$/, ""))} />
@@ -2086,7 +2076,8 @@ function NoAnswerWhy({ counts, dated }: { counts: readonly [string, number][]; d
           {" "}
           {dated.length === 1 ? (
             <>
-              <Mono>{dated[0]?.result.query_id}</Mono> looks like a spreadsheet date.
+              <Mono>{dated[0]?.result.query_id}</Mono> holds the note{" "}
+              <em>{titleOf(vocabulary, "notes", "spreadsheet_date")}</em>.
             </>
           ) : (
             <DatedRows dated={dated} />
@@ -2130,33 +2121,6 @@ function GeneWithNames({ gene, names, strong }: { gene: string; names: NamesStat
       ) : null}
     </span>
   );
-}
-
-/** A decimal of a criterion's text that is the api's float as IDTrack writes it (a score, a product of scores). */
-const isScoreText = (text: string) => {
-  const value = Number(text);
-  return /^-?\d+\.\d+$/.test(text) && Number.isFinite(value) && pythonFloat(value) === text;
-};
-
-/** A value a criterion compared, as the row shows it: each decimal by the score component (IDTrack's text cut after
- *  its sixth significant digit with "…", never rounded; the whole on focus and to a screen reader), the rest as
- *  written ("steps without score 0, score 0.663413…"). */
-function CriterionText({ text }: { text: string }) {
-  const parts = text.split(/(-?\d+\.\d+)/);
-  if (parts.length === 3 && parts[0] === "" && parts[2] === "" && isScoreText(parts[1] ?? ""))
-    return <ScoreValue score={Number(parts[1])} />;
-  return (
-    <Mono>
-      {parts.map((part, i) =>
-        i % 2 && isScoreText(part) ? <ScoreValue key={i} score={Number(part)} /> : <Fragment key={i}>{part}</Fragment>,
-      )}
-    </Mono>
-  );
-}
-
-/** The runner-up of a decision by its name beside the genes where it has one, else its id (both in the opened row). */
-function RunnerUp({ gene, names }: { gene: string; names: NamesState }) {
-  return <Mono>{namesOfGene(names, gene)[0] ?? gene}</Mono>;
 }
 
 /** A few genes with their names, then "and N more" (every one is in the opened row). */
@@ -2221,7 +2185,7 @@ function Row({
   lifeAsk: LifeAsk;
   columns: number;
   showRead: boolean;
-  /** How the row's reading differs from the list's, in words (null: it does not, or a caution says it). */
+  /** How the row's reading differs from the list's, in words (null: it does not, or a warning says it). */
   reading: string | null;
   /** The columns drawn because some row holds a value there. */
   held: ReturnType<typeof columnsHeld>;
@@ -2248,9 +2212,10 @@ function Row({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the row opens or closes
     [onSize, row.index, open],
   );
-  const answered = r.candidates.length > 0;
-  const cautions = row.evidence.filter((m) => m.tone === "caution");
-  const notes = row.evidence.length - cautions.length;
+  const vocabulary = useVocabulary();
+  const warnings = row.notes.filter((n) => n.tone === "warning");
+  const facts = row.notes.length - warnings.length;
+  const warning = titleOf(vocabulary, "noteTones", "warning");
   return (
     <tbody
       ref={measure}
@@ -2281,18 +2246,9 @@ function Row({
         </td>
         <td className="b-id" data-label="Identifier">
           <Mono>{r.query_id}</Mono>
-          {r.graph_id !== null && r.graph_id !== r.query_id && !cautionSaysReading(row) ? (
+          {r.graph_id !== null && r.graph_id !== r.query_id && !noteSaysReading(row) ? (
             <span className="sub">
               read as <Mono>{r.graph_id}</Mono>
-            </span>
-          ) : null}
-          {spreadsheetDate(row) ? (
-            <span className="sub batch-date">
-              looks like a spreadsheet date{" "}
-              <Hint descriptionId={`batch-date-${String(row.index)}`} label="a spreadsheet date">
-                <Mono>{r.query_id}</Mono> has the form of a date a spreadsheet makes of a symbol it opens; the symbol
-                cannot be read back from it. Convert the column as its source wrote it, before a spreadsheet opened it.
-              </Hint>
             </span>
           ) : null}
         </td>
@@ -2326,31 +2282,31 @@ function Row({
           </td>
         ) : null}
         {held.decided ? (
-          <td className={`b-decided ${r.decided_by || r.tie ? "" : "is-absent"}`} data-label="Decided by">
-            <DecidedCell result={r} names={names} />
+          <td className={`b-decided ${r.decided_by ? "" : "is-absent"}`} data-label="Decided by">
+            <DecidedCell result={r} />
           </td>
         ) : null}
         {showEvidence ? (
-          <td className={`b-evidence ${cautions.length ? "" : "is-absent"}`} data-label="Cautions">
-            {cautions.length ? (
-              <ul className="batch-cautions" aria-label={`Cautions of ${r.query_id}`}>
-                {cautions.slice(0, 3).map((m) => (
-                  <li key={`${m.kind}|${m.label}`} className="batch-cautions__item">
-                    {/* The one glyph of a caution, as the verdict and the Evidence tab draw it. */}
-                    <EvidenceGlyph tone="caution" /> {m.label}
+          <td className={`b-evidence ${warnings.length ? "" : "is-absent"}`} data-label={`${capitalized(warning)}s`}>
+            {warnings.length ? (
+              <ul className="batch-cautions" aria-label={`${capitalized(warning)}s of ${r.query_id}`}>
+                {warnings.slice(0, 3).map((n) => (
+                  <li key={n.code} className="batch-cautions__item" data-note={n.code}>
+                    {/* The one glyph of a warning, as the verdict and the Evidence tab draw it. */}
+                    <EvidenceGlyph tone="warning" /> {titleOf(vocabulary, "notes", n.code)}
                   </li>
                 ))}
-                {cautions.length > 3 ? (
-                  <li className="batch-cautions__more">and {cautions.length - 3} more in the opened row</li>
+                {warnings.length > 3 ? (
+                  <li className="batch-cautions__more">and {warnings.length - 3} more in the opened row</li>
                 ) : null}
               </ul>
             ) : null}
-            {cautions.length ? null : (
+            {warnings.length ? null : (
               <span className="muted">
                 <span aria-hidden="true">{ABSENT}</span>
                 <span className="visually-hidden">
-                  {answered ? "no caution" : "no answer, so no evidence"}
-                  {notes ? `; ${notes === 1 ? "a note" : `${String(notes)} notes`} in the opened row` : ""}
+                  no {warning}
+                  {facts ? `; ${facts === 1 ? "a note" : `${String(facts)} notes`} in the opened row` : ""}
                 </span>
               </span>
             )}
@@ -2409,7 +2365,7 @@ function GeneCell({
         </span>
       ) : row.genes.length ? (
         <GeneList genes={row.genes} names={names} strong={database === "ensembl_gene"} />
-      ) : r.status === "no_conversion" && r.graph_id !== null ? (
+      ) : r.status === "unresolved" && r.graph_id !== null ? (
         <LifeLine life={life} ask={lifeAsk} />
       ) : (
         <span className="muted" aria-label="No answer">
@@ -2466,61 +2422,33 @@ function GeneCell({
   );
 }
 
-/** The decision of a row: the criterion that put the best answer before the runner-up, with the two values it
- *  compared and the runner-up; a tie; or nothing to decide. */
-function DecidedCell({ result: r, names }: { result: ConversionResult; names: NamesState }) {
+/** What decided a row's answer: the title of IDTrack's `decided_by`, with the agreement of the origins under it
+ *  (`agreement`); nothing where IDTrack states no kind. */
+function DecidedCell({ result: r }: { result: ConversionResult }) {
   const vocabulary = useVocabulary();
-  const criterion = criterionOf(vocabulary, r.decided_by);
-  const decision = decisionOf(r, vocabulary);
-  if (criterion)
+  if (r.decided_by)
     return (
       <span>
-        <span className="b-decided__term">{spaced(criterion.code)}</span>
-        {decision ? (
-          <>
-            {/* The criterion and, on a line of its own (its height the same whether the runner-up's name has come or
-                not), the runner-up ("annotation", "ahead of Mir466e"); the values compared stand in the opened row,
-                but a score's, two numbers, here. */}
-            <span className="sub b-decided__runner">
-              ahead of <RunnerUp gene={decision.runnerUp.gene} names={names} />
-            </span>
-            {criterion.code === "score" ? (
-              <span className="sub b-decided__values">
-                <CriterionText text={decision.short?.a ?? decision.a} /> <span className="muted">vs</span>{" "}
-                <CriterionText text={decision.short?.b ?? decision.b} />
-              </span>
-            ) : null}
-          </>
+        <span className="b-decided__term">{titleOf(vocabulary, "decidedBy", r.decided_by)}</span>
+        {r.agreement ? (
+          <span className="sub b-decided__agreement">{titleOf(vocabulary, "agreements", r.agreement)}</span>
         ) : null}
       </span>
     );
-  if (r.decided_by) return <span>{spaced(r.decided_by)}</span>;
-  if (r.tie) return <span>a tie</span>;
   return (
     <span className="muted">
       <span aria-hidden="true">{ABSENT}</span>
       <span className="visually-hidden">
-        {r.candidates.length ? "no runner-up: one answer, nothing to decide" : "no answer: nothing was decided"}
+        {r.candidates.length ? "IDTrack states no kind of statement for this answer" : "no answer: nothing was decided"}
       </span>
     </span>
   );
 }
 
-/** The decision between the best answer and the runner-up: the deciding criterion, the two candidates compared and
- *  each one's value of the fields it compares. IDTrack compares the lineage criteria with the first best answer, and
- *  the criteria within a lineage (score, being the query, annotation) with the best successor of the runner-up's own
- *  entry gene (as lib/pathModel.ts decisionOf). Null without a runner-up. */
-/** The chips of the rows no criterion decided (`decidedKey`). */
-const DECIDED_WORDS: Record<string, string> = {
-  [DECIDED_TIE]: "a tie",
-  [DECIDED_ALONE]: "no runner-up",
-  [DECIDED_NO_ANSWER]: "no answer",
-};
-
-/** Why a row is a tie, in one sentence about the answer (the criteria stand on the answer's Decision tab). */
+/** Why a row is a tie, in one sentence about the answer (what decided it stands on the answer's page). */
 function TieLong({ result }: { result: ConversionResult }) {
-  const bests = result.candidates.filter((c) => c.best);
-  const genes = new Set(bests.map((c) => c.gene)).size;
+  const genes = result.answer_genes.length || new Set(result.candidates.filter((c) => c.best).map((c) => c.gene)).size;
+  const bests = result.candidates.filter((c) => c.best).length;
   const all = (n: number) => (n === 2 ? "both" : "all");
   return genes > 1 ? (
     <>
@@ -2528,63 +2456,68 @@ function TieLong({ result }: { result: ConversionResult }) {
     </>
   ) : (
     <>
-      {groupedInteger(bests.length)} ids of one gene tie; {all(bests.length)} are the best answer.
+      {groupedInteger(bests)} ids of one gene tie; {all(bests)} are the best answer.
     </>
   );
 }
 
-function decisionOf(result: ConversionResult, vocabulary: Vocabulary) {
-  const criterion = criterionOf(vocabulary, result.decided_by);
-  if (!criterion || !result.decided_by) return null;
-  const runnerUp = result.candidates.find((c) => !c.best);
-  const bests = result.candidates.filter((c) => c.best);
-  if (!runnerUp) return null;
-  const within = ["score", "same_as_query", "annotation"].includes(result.decided_by);
-  const best: Candidate | undefined =
-    (within ? bests.find((c) => c.entry_gene === runnerUp.entry_gene) : undefined) ?? bests[0];
-  if (!best) return null;
-  // The cell gives the values of the first field the criterion compares in which the two differ (the score itself,
-  // where the steps without a score are equal); the opened row gives every field.
-  const one = (field: (typeof criterion.fields)[number]) => ({
-    a: criterionValue({ ...criterion, fields: [field] }, best).text,
-    b: criterionValue({ ...criterion, fields: [field] }, runnerUp).text,
-  });
-  const differing = criterion.fields.map(one).find((v) => v.a !== v.b);
-  return {
-    criterion,
-    best,
-    runnerUp,
-    a: criterionValue(criterion, best).text,
-    b: criterionValue(criterion, runnerUp).text,
-    short: differing ?? null,
-  };
-}
-
-/** The decision between the best answer and the runner-up in words: which criterion decided and what it means, each
- *  one's values of the fields it compares, which ranks first, and that the criteria after it are not compared. */
-function DecisionWords({ result }: { result: ConversionResult }) {
+/** What decided the answer, in words, in the opened row: the kind of statement with IDTrack's meaning of it, the
+ *  agreement of the origins with the origins for and against, and what Ensembl's gene record alone gives. */
+function DecisionWords({ result: r }: { result: ConversionResult }) {
   const vocabulary = useVocabulary();
-  const decision = decisionOf(result, vocabulary);
-  if (!decision) return null;
-  const { criterion, best, runnerUp, a, b } = decision;
-  const order = criterion.fields.map(firstWords);
+  if (!r.decided_by && !r.agreement && r.record_answer === null) return null;
+  const origins = (codes: readonly string[]) => codes.map((c) => titleOf(vocabulary, "origins", c)).join(", ");
   return (
     <p className="batch-detail__decision">
-      <span className="batch-detail__decision-label">Why the best is first</span> Decided by{" "}
-      <strong>{spaced(criterion.code)}</strong> (criterion {criterion.index + 1} of {vocabulary.criteria.length}):{" "}
-      <Mono>{best.gene}</Mono> has <CriterionText text={a} />, the runner-up <Mono>{runnerUp.gene}</Mono>{" "}
-      <CriterionText text={b} />
-      {order.length ? <> ({order.join("; ")})</> : null}.{" "}
-      {criterion.meaning ? (
-        <span className="batch-detail__meaning">
-          {spaced(criterion.code)[0]?.toUpperCase()}
-          {spaced(criterion.code).slice(1)}: <Prose text={criterion.meaning} />{" "}
-        </span>
+      <span className="batch-detail__decision-label">Decided by</span>{" "}
+      {r.decided_by ? (
+        <>
+          <strong>{titleOf(vocabulary, "decidedBy", r.decided_by)}</strong>
+          {meaningOf(vocabulary, "decidedBy", r.decided_by) ? (
+            <>
+              : <Prose text={meaningOf(vocabulary, "decidedBy", r.decided_by) ?? ""} />
+            </>
+          ) : (
+            "."
+          )}
+        </>
+      ) : (
+        <>IDTrack states no kind of statement for this answer.</>
+      )}
+      {r.agreement ? (
+        <>
+          {" "}
+          <span className="batch-detail__meaning">
+            {capitalized(titleOf(vocabulary, "agreements", r.agreement))}
+            {r.origins_for.length ? <>, for: {origins(r.origins_for)}</> : null}
+            {r.origins_against.length ? <>, against: {origins(r.origins_against)}</> : null}
+            {meaningOf(vocabulary, "agreements", r.agreement) ? (
+              <>
+                : <Prose text={meaningOf(vocabulary, "agreements", r.agreement) ?? ""} />
+              </>
+            ) : (
+              "."
+            )}
+          </span>
+        </>
       ) : null}
-      {criterion.index > 0
-        ? `The ${String(criterion.index)} ${criterion.index === 1 ? "criterion" : "criteria"} before it are equal for the two; `
-        : ""}
-      the criteria after it are not compared.
+      {r.record_answer !== null ? (
+        <>
+          {" "}
+          Ensembl&rsquo;s record alone gives{" "}
+          {r.record_answer.length ? (
+            r.record_answer.map((g, i) => (
+              <Fragment key={g}>
+                {i ? ", " : ""}
+                <Mono>{g}</Mono>
+              </Fragment>
+            ))
+          ) : (
+            <>no gene</>
+          )}{" "}
+          (<Mono>record_answer</Mono>).
+        </>
+      ) : null}
     </p>
   );
 }
@@ -2664,9 +2597,9 @@ function PathLink({ row, organism, request }: { row: BatchRow; organism: string;
           identifier: copy ? r.graph_id : r.query_id,
           fromRelease: request.from_release,
           toRelease: request.to_release,
-          finalDatabase: request.final_database,
+          finalDatabase: request.to_database,
           fromDatabase: request.from_database,
-          allowBridges: request.allow_bridges,
+          inference: request.inference,
           explain: true,
         })}
       >
@@ -2688,9 +2621,9 @@ function PathLink({ row, organism, request }: { row: BatchRow; organism: string;
   );
 }
 
-/** Everything the result holds beyond its row: the way to its path, its evidence in words, how it was read, the
- *  decision, the other rows it shares an answer with, every candidate in rank order with its names and its score (the
- *  score component: six significant digits, the exact value on focus), every reason. */
+/** Everything the result holds beyond its row: the way to its path, IDTrack's notes, what decided the answer, how
+ *  it was read, its route and change, the other rows it shares an answer with, every candidate in rank order with its
+ *  names and its route. */
 function Detail({
   row,
   names,
@@ -2704,36 +2637,20 @@ function Detail({
 }) {
   const r = row.result;
   const vocabulary = useVocabulary();
-  const fromList = useListRelease(r.from_release_given);
-  const criterion = criterionOf(vocabulary, r.decided_by);
+  const fromList = useListRange(r.read_at_given);
   const geneIsTarget = r.candidates.every((c) => c.gene === c.target);
+  // The note that says why a result has no answer stands on the line above the notes (`WhyLine`), not again.
+  const why = whyNote(r, vocabulary);
+  const notes = row.notes.filter((n) => n !== why);
+  const range = readAt(r);
   return (
     <div className="batch-detail__body">
       {path}
-      <WhyLine result={r} />
-      {row.evidence.length ? (
+      <WhyLine result={r} note={why} />
+      {notes.length ? (
         <ul className="batch-detail__evidence">
-          {row.evidence.map((m) => (
-            <li key={`${m.kind}|${m.label}`} className={`emark-line emark-line--${m.tone}`}>
-              {/* A caution's sentence once and whole; a note its first sentence. Its code and the vocabulary's words
-                  are on the identifier's own answer (the link above); its known limitation one link away. */}
-              <span className="emark-line__label">
-                {m.tone === "caution" ? "Caution" : "Note"}: <Prose text={m.label} />
-              </span>{" "}
-              <Prose text={m.tone === "caution" ? m.detail : firstSentence(m.detail)} />
-              {m.limitation ? (
-                <>
-                  {" "}
-                  <a className="emark-line__limitation" href={m.limitation.href} target="_blank" rel="noreferrer">
-                    Its known limitation
-                    <span className="visually-hidden">
-                      : {m.limitation.title} (IDTrack&apos;s documentation, opens in a new tab)
-                    </span>
-                    <span aria-hidden="true"> ↗</span>
-                  </a>
-                </>
-              ) : null}
-            </li>
+          {notes.map((n) => (
+            <NoteLine key={n.code} note={n} />
           ))}
         </ul>
       ) : null}
@@ -2745,23 +2662,23 @@ function Detail({
             <span className="batch-detail__match">
               {matchParts(vocabulary, r.match).map((part) => (
                 <span key={`${part.role}-${part.code}`} className="tag">
-                  {matchLabel(part.code, part.role)}
+                  {titleOf(vocabulary, part.role === "prefix" ? "matchPrefixes" : "matchSteps", part.code)}
                 </span>
               ))}
             </span>
           ) : null}
         </Fact>
         <Fact label="Read at">
-          {readAt(r) === null ? (
+          {range === null ? (
             <span className="muted">no release</span>
           ) : (
             <>
-              <Mono>{r.from_release}</Mono>{" "}
+              <Mono>{rangeText(range)}</Mono>{" "}
               <span className="muted">
-                {r.from_release_fallback
-                  ? `(release ${String(r.from_release_given)} was ${fromList ? "the list's" : "given"}; the graph does not hold the identifier there)`
-                  : r.from_release_inferred
-                    ? "(inferred)"
+                {r.read_at_fallback && r.read_at_given
+                  ? `(${rangeText(r.read_at_given)} was ${fromList ? "the list's" : "given"}; the graph does not hold the identifier there)`
+                  : r.read_at_given === null
+                    ? "(where it holds at the target, else at its latest release)"
                     : fromList
                       ? `(${fromListWords(fromList)})`
                       : "(given)"}
@@ -2774,18 +2691,14 @@ function Detail({
           release <Mono>{r.to_release}</Mono>
           {r.final_database ? <>, {databaseLabel(r.final_database)}</> : null}
         </Fact>
-        {r.decided_by ? (
-          <Fact label="Decided by">
-            {spaced(r.decided_by)}
-            {criterion ? ` (criterion ${String(criterion.index + 1)} of ${String(vocabulary.criteria.length)})` : ""}
-          </Fact>
-        ) : null}
+        {r.route ? <Fact label="Route">{titleOf(vocabulary, "routes", r.route)}</Fact> : null}
+        {r.change ? <Fact label="Change">{titleOf(vocabulary, "changes", r.change)}</Fact> : null}
         {r.tie ? (
           <Fact label="Tie">
             <TieLong result={r} />
           </Fact>
         ) : null}
-        {row.crossed?.events.length ? <Fact label="History on the path">{eventsText(row)}</Fact> : null}
+        {row.crossed?.events.length ? <Fact label="History on the path">{eventsText(row, vocabulary)}</Fact> : null}
         {row.shared.length ? (
           <Fact label="Also the answer of">
             {row.shared.map((j, i) => (
@@ -2827,17 +2740,6 @@ function Detail({
           </Fact>
         ) : null}
       </dl>
-      {r.reasons.some((reason) => reason !== r.reason || r.candidates.length > 0) ? (
-        <ul className="batch-detail__reasons">
-          {/* The reason the line above already says (a result with no answer) is not said again. */}
-          {r.reasons
-            .filter((reason) => reason !== r.reason || r.candidates.length > 0)
-            .map((reason) => {
-              const meaning = vocabulary.reasons.get(reason);
-              return <li key={reason}>{meaning ? <Prose text={meaning} /> : spaced(reason)}</li>;
-            })}
-        </ul>
-      ) : null}
       {r.candidates.length ? (
         <TableFrame label={`The candidates of ${r.query_id}`} className="batch-detail__candidates">
           <table className="table table--compact table--batch-candidates">
@@ -2861,19 +2763,9 @@ function Detail({
                     Entry gene
                   </FieldTerm>
                 </th>
-                <th scope="col" className="num">
-                  <FieldTerm vocabulary={vocabulary} field="score">
-                    Score
-                  </FieldTerm>
-                </th>
-                <th scope="col" className="num">
-                  <FieldTerm vocabulary={vocabulary} field="history_steps">
-                    History steps
-                  </FieldTerm>
-                </th>
-                <th scope="col" className="num">
-                  <FieldTerm vocabulary={vocabulary} field="bridges">
-                    Bridges
+                <th scope="col">
+                  <FieldTerm vocabulary={vocabulary} field="route">
+                    Route
                   </FieldTerm>
                 </th>
                 <th scope="col">Best</th>
@@ -2901,15 +2793,7 @@ function Detail({
                   <td>
                     <Mono>{c.entry_gene}</Mono>
                   </td>
-                  <td className="num">
-                    <ScoreValue score={c.score} />
-                  </td>
-                  <td className="num">
-                    <Mono>{c.history_steps}</Mono>
-                  </td>
-                  <td className="num">
-                    <Mono>{c.bridges}</Mono>
-                  </td>
+                  <td>{c.route ? titleOf(vocabulary, "routes", c.route) : ABSENT}</td>
                   <td>{yesNo(c.best)}</td>
                 </tr>
               ))}
@@ -2926,14 +2810,58 @@ function Detail({
   );
 }
 
-/** Why a result has no answer, in the api's words (its status and the meaning of its reason). */
-function WhyLine({ result: r }: { result: ConversionResult }) {
+/** The note of a result without an answer that says why it has none (the first whose code explains a status, as
+ *  IDTrack orders them), or none. */
+function whyNote(r: ConversionResult, vocabulary: Vocabulary): Note | null {
+  if (r.candidates.length) return null;
+  return r.notes.find((n) => vocabulary.noteFacts.get(n.code)?.explainsStatus) ?? null;
+}
+
+/** Why a result has no answer, in IDTrack's words: its status, and the text of the note that says why. */
+function WhyLine({ result: r, note }: { result: ConversionResult; note: Note | null }) {
   const vocabulary = useVocabulary();
-  if (!r.reason || r.candidates.length) return null;
+  if (r.candidates.length) return null;
+  const text = note?.text ?? meaningOf(vocabulary, "statuses", r.status);
   return (
     <p className="batch-detail__why">
-      {statusTitle(r.status)}: <Prose text={vocabulary.reasons.get(r.reason) ?? spaced(r.reason)} />
+      {capitalized(titleOf(vocabulary, "statuses", r.status))}
+      {text ? (
+        <>
+          : <Prose text={text} />
+        </>
+      ) : (
+        "."
+      )}
     </p>
+  );
+}
+
+/** One of IDTrack's notes in the opened row: its tone and title, its text (a warning's whole, a fact's first
+ *  sentence: the whole is on the identifier's own answer), and the section of IDTrack's limitations it falls under. */
+function NoteLine({ note: n }: { note: Note }) {
+  const vocabulary = useVocabulary();
+  const warning = n.tone === "warning";
+  const href = vocabulary.noteFacts.get(n.code)?.limitations[0] ?? null;
+  const section = href ? limitationAt(href.slice(href.indexOf("#") + 1)) : null;
+  return (
+    <li className={`emark-line emark-line--${warning ? "caution" : "note"}`} data-note={n.code}>
+      <span className="emark-line__label">
+        {capitalized(titleOf(vocabulary, "noteTones", n.tone))}: {titleOf(vocabulary, "notes", n.code)}
+      </span>{" "}
+      <Prose text={warning ? n.text : firstSentence(n.text)} />
+      {href ? (
+        <>
+          {" "}
+          <a className="emark-line__limitation" href={href} target="_blank" rel="noreferrer">
+            Its known limitation
+            <span className="visually-hidden">
+              {section ? `: ${section.title}` : ""} (IDTrack&apos;s documentation, opens in a new tab)
+            </span>
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        </>
+      ) : null}
+    </li>
   );
 }
 
@@ -2950,13 +2878,15 @@ function splitsAndMerges(row: BatchRow): string[] {
   );
 }
 
-/** The history steps of a row's best path in words, the kinds of one step together ("split and merge at 69 → 70"). */
-function eventsText(row: BatchRow): string {
+/** The history steps of a row's best path in words, the kinds of one step together ("split and merge at 69 → 70"),
+ *  each by the title of its step's reason. */
+function eventsText(row: BatchRow, vocabulary: Vocabulary): string {
   const at = new Map<string, string[]>();
   for (const e of row.crossed?.events ?? []) {
     const key = `${String(e.old)} → ${String(e.new)}`;
     const kinds = at.get(key) ?? [];
-    if (!kinds.includes(EVENT_WORDS[e.kind])) kinds.push(EVENT_WORDS[e.kind]);
+    const words = titleOf(vocabulary, "stepReasons", e.reason);
+    if (!kinds.includes(words)) kinds.push(words);
     at.set(key, kinds);
   }
   return [...at.entries()].map(([releases, kinds]) => `${kinds.join(" and ")} at ${releases}`).join("; ");
@@ -2964,7 +2894,7 @@ function eventsText(row: BatchRow): string {
 
 /** A column head whose meaning is IDTrack's text of the Candidate field, on a press. */
 function FieldTerm({ vocabulary, field, children }: { vocabulary: Vocabulary; field: string; children: string }) {
-  const meaning = vocabulary.candidateFields.get(field);
+  const meaning = meaningOf(vocabulary, "candidateFields", field);
   if (!meaning) return <>{children}</>;
   return (
     <HoverCard label={`${children}: what it means`} trigger={<>{children}</>}>
@@ -2999,30 +2929,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 // ---- Panel c ----------------------------------------------------------------------------------------------------
 
-const CROSSING_LONG: Record<Crossing, string> = {
-  version: "a new version of the same id",
-  replaced: "another id (a replacement)",
-  split: "a split",
-  merge: "a merge",
-  handoff: "a change of assembly",
-  remap: "a re-mapping of a gene to itself",
-  bridge: "a bridge (IDTrack's inference)",
-  external: "a reading through an external database",
-};
-
-/** What each mark of the threads is, in the Key (the documentation's words). */
-const THREAD_KEY: Record<KnotKind, string> = {
-  read: "The release the identifier is read at",
-  "read-external": "Read through an external database",
-  version: "A new version in Ensembl's history",
-  replacement: "A replacement by another id",
-  event: "A split or a merge",
-  loop: "A re-mapping of a gene to itself",
-  bridge: "A bridge (IDTrack's inference)",
-  answer: "The answer at the target",
-  "answer-external": "The answer in the database asked",
-  "no-answer": "No id in the database asked",
-};
+/** What each mark of the threads is, in the Key: the titles of the step reasons and kinds it stands for, or the
+ *  drawing's own words for the release read and the answer (`markWords`). */
+const threadKey = (vocabulary: Vocabulary, kind: KnotKind) => capitalized(markWords(vocabulary, kind));
 
 /** A Key's swatch: the threads' own mark on a stretch of thread, at the miniature's size. */
 function ThreadSwatch({ kind, line = "pd-thread" }: { kind: KnotKind | null; line?: string }) {
@@ -3061,11 +2970,12 @@ function Releases({
   filter: Filter;
   show: (f: Filter) => void;
 }) {
+  const vocabulary = useVocabulary();
   const readAt = useMemo(() => readAtCounts(results), [results]);
   const threads = useMemo(() => threadsOf(rows), [rows]);
   const target = request.to_release ?? description.snapshot_release;
   const endpoint = `POST /api/v1/organisms/${description.organism}/convert/batch`;
-  const byRelease = [...readAt.byRelease.entries()].sort((a, b) => b[0] - a[0]);
+  const byRelease = readAt.byRelease;
   const still = stillAt(threads);
   const n = threads.length;
   const [roomy, setRoomy] = useState(true);
@@ -3098,7 +3008,7 @@ function Releases({
           claim={claim}
           request={endpoint}
           summary={`${groupedInteger(n)} identifiers with an answer, each a thread from the release it is read at (${byRelease
-            .map(([release, count]) => `${String(release)}: ${groupedInteger(count)}`)
+            .map(([release, count]) => `${release}: ${groupedInteger(count)}`)
             .join(
               ", ",
             )}) to release ${String(target)}${readAt.none ? `; ${groupedInteger(readAt.none)} read at no release` : ""}.`}
@@ -3121,7 +3031,7 @@ function Releases({
               key: kind,
               swatch: <ThreadSwatch kind={kind} />,
               lights: markGlyph(kind),
-              text: THREAD_KEY[kind],
+              text: threadKey(vocabulary, kind),
             })),
             ...(crossesAssembly
               ? [
@@ -3146,7 +3056,7 @@ function Releases({
                       key: `stem-${mark}`,
                       swatch: <ThreadSwatch kind={mark} />,
                       lights: markGlyph(mark),
-                      text: THREAD_KEY[mark],
+                      text: threadKey(vocabulary, mark),
                     })),
                 ]
               : []),
@@ -3179,18 +3089,18 @@ function Releases({
                   </span>
                 ) : null}
               </p>
-              {stems ? <EventData events={summary.events} /> : null}
+              {stems ? <EventData events={summary.events} vocabulary={vocabulary} /> : null}
               {summary.paths ? (
                 crossed.length ? (
                   <ul className="crossed" aria-label="Identifiers whose best path crosses each kind of step">
                     {crossed.map(([kind, count]) => (
                       <li key={kind} className="crossed__item">
                         <span className="crossed__count mono">{groupedInteger(count)}</span>
-                        <span className="crossed__name">{CROSSING_LONG[kind]}</span>
+                        <span className="crossed__name">{crossingWords(vocabulary, kind)}</span>
                         <Button
                           className="crossed__show"
                           aria-pressed={filter.crossings.has(kind) && filter.crossings.size === 1}
-                          aria-label={`Show only these rows: ${CROSSING_LONG[kind]}, ${groupedInteger(count)}`}
+                          aria-label={`Show only these rows: ${crossingWords(vocabulary, kind)}, ${groupedInteger(count)}`}
                           onClick={() => {
                             show(onlyCrossing(filter, kind));
                           }}
@@ -3229,7 +3139,7 @@ function Releases({
 }
 
 /** The columns of the event strip as text (the figure's text alternative and the exact counts). */
-function EventData({ events }: { events: BatchSummary["events"] }) {
+function EventData({ events, vocabulary }: { events: BatchSummary["events"]; vocabulary: Vocabulary }) {
   const releases = [...events.keys()].sort((a, b) => a - b);
   return (
     <p className="batch-readat__data batch-readat__events">
@@ -3237,7 +3147,7 @@ function EventData({ events }: { events: BatchSummary["events"] }) {
       {releases.map((release, i) => {
         const at = events.get(release);
         const parts = [...(at?.entries() ?? [])].map(([kind, n]) =>
-          eventCount(kind, n).replace(/^\d+/, groupedInteger(n)),
+          eventCount(vocabulary, kind, n).replace(/\d+$/, groupedInteger(n)),
         );
         return (
           <Fragment key={release}>
@@ -3505,10 +3415,10 @@ function otherRequests(names: NamesState, lives: Lives): OtherRequest[] {
         identifiers: names.asked.genes,
         from_release: names.asked.release,
         to_release: names.asked.release,
-        final_database: names.names.database,
+        to_database: names.names.database,
         from_database: null,
         explain: false,
-        allow_bridges: false,
+        inference: false,
         read_copies: false,
       },
       request_ids: names.names.requestIds,
@@ -3520,10 +3430,10 @@ function otherRequests(names: NamesState, lives: Lives): OtherRequest[] {
         identifiers: lives.asked.reduce((sum, [, n]) => sum + n, 0),
         from_release: null,
         to_release: null,
-        final_database: names.authority,
+        to_database: names.authority,
         from_database: null,
         explain: true,
-        allow_bridges: false,
+        inference: false,
         read_copies: false,
       },
       request_ids: lives.requestIds,
@@ -3562,11 +3472,12 @@ function Downloads({
   const version = useRequest("version", (signal, fresh) => api.version({ signal, fresh }));
   const { dates } = useReleaseDates();
   const limits = useLimits();
-  // A list asked in parts has its TSV asked in the same parts and made one table (lib/batchParts.ts, `tsvInParts`).
+  const vocabulary = useVocabulary();
+  // IDTrack's table with its provenance lines; a list asked in parts, asked in its parts and made one (`tsvInParts`).
   const tsv = useAction(async (signal, body: BatchRequest) => {
-    if (!answer.parts || !limits) return api.batchTsv(organism, body, signal);
+    if (!answer.parts || !limits) return api.batchTsv(organism, body, signal, true);
     const made = await tsvInParts(body.identifiers, limits.batch_max, (part) =>
-      api.batchTsv(organism, { ...body, identifiers: part }, signal),
+      api.batchTsv(organism, { ...body, identifiers: part }, signal, true),
     );
     return {
       data: made.raw,
@@ -3607,7 +3518,7 @@ function Downloads({
   const saveTable = (format: TableFormat) => {
     const { made, stamp } = provenance();
     saveText(
-      rowTable(saved, made, source, names.names, lives.byRow, { format, subset }),
+      rowTable(saved, made, source, names.names, lives.byRow, { format, subset, vocabulary }),
       `${tableName(stamp)}.${format}`,
       format === "tsv" ? "text/tab-separated-values" : "text/csv",
     );
@@ -3616,7 +3527,7 @@ function Downloads({
   const saveSheet = () => {
     const { made, stamp } = provenance();
     saveText(
-      rowTable(saved, made, source, names.names, lives.byRow, { format: "csv", notes: false, subset }),
+      rowTable(saved, made, source, names.names, lives.byRow, { format: "csv", notes: false, subset, vocabulary }),
       `${tableName(stamp)}_spreadsheet.csv`,
       "text/csv",
     );
@@ -3624,7 +3535,7 @@ function Downloads({
   const saveNotes = () => {
     const { made, stamp } = provenance();
     saveText(
-      `${tableNotes(saved, made, source, names.names, subset).join("\n")}\n`,
+      `${tableNotes(saved, made, source, names.names, subset, vocabulary).join("\n")}\n`,
       `${tableName(stamp)}_notes.txt`,
       "text/plain",
     );
@@ -3642,7 +3553,7 @@ function Downloads({
     saveText(raw, `idtrack_${organism}_batch_${stamp}${request.explain ? "_paths" : ""}.json`, "application/json");
   };
   const saveTsv = () => {
-    // The api's table of one row per candidate holds no path: it is asked without one.
+    // IDTrack's table of one row per identifier holds no path: it is asked without one.
     void tsv.start({ ...request, explain: false }).then((reply) => {
       if (!reply) return;
       setTsvAsked({
@@ -3660,14 +3571,13 @@ function Downloads({
   // The previews are the files' own first lines, made from the first rows (the files hold every row).
   const preview = useMemo(() => {
     const { made } = provenance();
-    const table = rowTable(saved.slice(0, 3), made, source, names.names, lives.byRow, { notes: false });
-    // The lines of notes the files begin with: the notes of the whole table (they define every code its rows write,
-    // so the first rows alone may hold fewer).
-    const head = tableNotes(saved, made, source, names.names, subset).length;
+    const table = rowTable(saved.slice(0, 3), made, source, names.names, lives.byRow, { notes: false, vocabulary });
+    // The files' lines of notes are the whole table's (they define every code its rows write; the first rows less).
+    const head = tableNotes(saved, made, source, names.names, subset, vocabulary).length;
     const columns = (table.split("\n")[0] ?? "").split("\t").length;
     return { table, head, columns, provenance: JSON.stringify(made, null, 2) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the provenance is read again on each save
-  }, [saved, subset?.words, source, names.names, lives, version.state]);
+  }, [saved, subset?.words, source, names.names, lives, version.state, vocabulary]);
   const jsonBytes = useMemo(() => new TextEncoder().encode(raw).length, [raw]);
   const sentence = (() => {
     const { made } = provenance();
@@ -3675,11 +3585,11 @@ function Downloads({
       provenance: made,
       organismName: organismName(organism),
       counts,
-      statusWords: (status, n) => `${statusTitle(status).toLowerCase()} ${groupedInteger(n)}`,
+      statusWords: (status, n) => `${titleOf(vocabulary, "statuses", status)} ${groupedInteger(n)}`,
       databaseWords:
-        request.final_database === null
+        request.to_database === null
           ? "as Ensembl genes"
-          : `in ${databaseLabel(request.final_database)}, beside the Ensembl genes`,
+          : `in ${databaseLabel(request.to_database)}, beside the Ensembl genes`,
       subset: part ? { rows: part.rows.length, of: part.of, words: part.words } : null,
       dates,
     });
@@ -3785,23 +3695,10 @@ function Downloads({
           </li>
           <li className="file">
             <div className="file__head">
-              <span className="file__name">The API&rsquo;s TSV</span>
-              <span className="file__kind">one row per candidate</span>
+              <span className="file__name">IDTrack&rsquo;s TSV</span>
+              <span className="file__kind">one row per identifier</span>
             </div>
-            <p className="file__about">
-              Every field of each result, one row per candidate (<Mono>input_index</Mono> counts from 0), as the API
-              writes its table:{" "}
-              {answer.parts ? (
-                <>
-                  asked again in the list&rsquo;s parts without the paths, one table in the order of the list (
-                  <Mono>input_index</Mono> counts its different identifiers)
-                </>
-              ) : (
-                "a second request of the same body without the paths"
-              )}
-              , answered by the same graph. Its cells are as given: a spreadsheet may read a cell that begins with{" "}
-              <Mono>=</Mono> as a formula.
-            </p>
+            <TsvAbout parts={Boolean(answer.parts)} />
             <p className="file__facts">
               {tsvAsked ? (
                 <>
@@ -3816,7 +3713,7 @@ function Downloads({
               <Button
                 onClick={saveTsv}
                 disabled={tsv.state === "loading"}
-                aria-label={tsv.state === "loading" ? undefined : "Ask and save the API's TSV"}
+                aria-label={tsv.state === "loading" ? undefined : "Ask and save IDTrack's TSV"}
               >
                 {tsv.state === "loading" ? "Asking for the TSV…" : "Ask and save"}
               </Button>
@@ -3845,4 +3742,31 @@ function Downloads({
     </div>
   );
 }
-const isRetired = (row: BatchRow) => row.result.status === "no_conversion" && row.result.graph_id !== null;
+const isRetired = (row: BatchRow) => row.result.status === "unresolved" && row.result.graph_id !== null;
+
+/** What IDTrack's TSV is, where the drawer offers it: one row per identifier with its best answer, the candidates in
+ *  the JSON download; IDTrack's columns under lines of provenance; asked again, in the list's parts where it was. */
+function TsvAbout({ parts }: { parts: boolean }) {
+  const vocabulary = useVocabulary();
+  return (
+    <p className="file__about">
+      IDTrack&rsquo;s own table: one row per identifier with its best answer, in the order of the list; the candidates
+      are in the JSON download. Its columns are IDTrack&rsquo;s ({standardColumns(vocabulary)}), under lines of
+      provenance that begin with <Mono>#</Mono>:{" "}
+      {parts ? (
+        <>
+          asked again in the list&rsquo;s parts without the paths, one table in the order of the list (the first
+          part&rsquo;s provenance and header, then each identifier&rsquo;s row)
+        </>
+      ) : (
+        "a second request of the same body without the paths"
+      )}
+      , answered by the same graph. Its cells are as given: a spreadsheet may read a cell that begins with{" "}
+      <Mono>=</Mono> as a formula.
+    </p>
+  );
+}
+
+/** The columns of IDTrack's table by their titles, in IDTrack's order (`standard_columns` of the vocabulary). */
+const standardColumns = (vocabulary: Vocabulary) =>
+  [...vocabulary.standardColumns.keys()].map((code) => titleOf(vocabulary, "standardColumns", code)).join(", ");

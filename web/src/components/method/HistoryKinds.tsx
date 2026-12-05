@@ -32,7 +32,7 @@ function Kind({
             {figure}
             {codes[i] && figures.length > 1 ? (
               <figcaption>
-                <Term code={codes[i] ?? ""} meaning={v.stepReasons.get(codes[i] ?? "")} />
+                <Term code={codes[i] ?? ""} meaning={v.stepReasons.get(codes[i] ?? "")?.meaning} />
               </figcaption>
             ) : null}
           </figure>
@@ -42,7 +42,7 @@ function Kind({
         {figures.length === 1 && codes.length ? (
           <p className="method-kind__codes">
             {codes.map((code) => (
-              <Term key={code} code={code} meaning={v.stepReasons.get(code)} />
+              <Term key={code} code={code} meaning={v.stepReasons.get(code)?.meaning} />
             ))}
           </p>
         ) : null}
@@ -89,7 +89,7 @@ export function HistoryKinds({ v }: { v: Vocabulary }) {
         v={v}
         words={
           <>
-            <strong>Not followed.</strong> <Prose text={v.stepReasons.get("mitochondrial_genome") ?? ""} />
+            <strong>Not followed.</strong> <Prose text={v.stepReasons.get("mitochondrial_genome")?.meaning ?? ""} />
           </>
         }
       />

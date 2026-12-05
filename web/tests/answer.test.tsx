@@ -11,10 +11,10 @@ import { ensemblHistoryHref, kindsText, pinnedLink, shortDigest } from "../src/l
 import { atOneRelease, buildModel } from "../src/lib/pathModel";
 import { eventCounts, stableId } from "../src/lib/pathReading";
 import { authorityOf } from "../src/lib/symbols";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { capitalized, readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { openTab, resetAddress } from "./disclose";
-import { conversions, description, fixture, vocabularyResponse } from "./fixtures";
+import { conversions, description, fixture, vocabularyResponse, type Recorded } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 afterEach(() => {
@@ -22,10 +22,17 @@ afterEach(() => {
   resetAddress();
 });
 
+/** The first recorded conversion that holds a property. */
+function first(test: (result: ConversionResult) => boolean): Recorded {
+  const found = conversions().find(({ result }) => test(result));
+  if (!found) throw new Error("no recorded conversion holds the property");
+  return found.entry;
+}
+
 function show(organism: string, name: string) {
   const recorded = fixture(organism, name);
   const result = JSON.parse(recorded.raw) as ConversionResult;
-  const database = (recorded.query["final_database"] as string | undefined) ?? null;
+  const database = (recorded.query["to_database"] as string | undefined) ?? null;
   render(
     <VocabularyContext.Provider value={vocabulary}>
       <ResultView result={result} raw={recorded.raw} description={description(organism)} requestedDatabase={database} />
@@ -39,7 +46,10 @@ describe("panel a", () => {
   vi.stubGlobal("fetch", () => Promise.reject(new Error("no api in a unit test")));
 
   it("reads an answer of many targets as the genes they are ids of, the first targets shown", () => {
-    const result = show("homo_sapiens", "convert_kind_entry_long");
+    const entry = first(
+      (r) => new Set(r.candidates.filter((c) => c.best).map((c) => c.target)).size > TARGETS_SHOWN && !r.no_target,
+    );
+    const result = show(entry.organism, entry.name);
     const bests = result.candidates.filter((c) => c.best);
     const genes = new Set(bests.map((c) => c.gene));
     expect(document.querySelectorAll(".answer__group")).toHaveLength(Math.min(3, genes.size));
@@ -59,19 +69,23 @@ describe("panel a", () => {
     }
   });
 
-  it("names the state of the deciding criterion, and says a decision once", () => {
-    show("homo_sapiens", "convert_tp53");
+  it("names what decided and how the evidence agreed in the stages, by their titles", () => {
+    const entry = first((r) => r.status === "converted" && r.decided_by !== null && r.agreement !== null);
+    const result = show(entry.organism, entry.name);
     openTab("Record");
     const anatomy = document.querySelector(".anatomy")?.textContent ?? "";
-    expect(anatomy).toContain("nothing to decide");
-    expect(anatomy).not.toContain("one candidate:");
-    expect(document.querySelector(".answer")?.textContent).not.toContain("no criterion had to decide");
+    expect(anatomy).toContain(`decided by ${titleOf(vocabulary, "decidedBy", result.decided_by ?? "-")}`);
+    expect(anatomy).toContain(capitalized(titleOf(vocabulary, "agreements", result.agreement ?? "-")));
   });
 
-  it("states a tie as a tie in the stages", () => {
-    show("homo_sapiens", "convert_status_tie");
+  it("states a tie of genes as a tie in the stages, with its count of genes", () => {
+    const entry = first((r) => r.tie && new Set(r.answer_genes).size > 1);
+    const result = show(entry.organism, entry.name);
     openTab("Record");
-    expect(document.querySelector(".anatomy")?.textContent).toMatch(/equal best/);
+    const genes = new Set(result.candidates.filter((c) => c.best).map((c) => c.gene)).size;
+    expect(document.querySelector(".anatomy")?.textContent).toContain(
+      `a ${titleOf(vocabulary, "decidedBy", "tie")} of ${String(genes)} genes`,
+    );
   });
 
   it("keeps in the record's facts only what the verdict and the four stages do not state", () => {
@@ -84,12 +98,14 @@ describe("panel a", () => {
   });
 
   it("labels an answer without a target by what was asked for", () => {
-    show("sus_scrofa", "convert_not_found");
+    const entry = first((r) => r.status === "not_found");
+    show(entry.organism, entry.name);
     expect(document.querySelectorAll(".answer__label")[1]?.textContent).toMatch(/^Asked for/);
   });
 
   it("offers an unknown version converted without its version, at the release given", () => {
-    const result = show("sus_scrofa", "convert_unknown_version");
+    const entry = first((r) => r.status === "unknown_version");
+    const result = show(entry.organism, entry.name);
     const base = stableId(result.query_id);
     expect(base).not.toBe(result.query_id);
     expect(screen.getByRole("link", { name: new RegExp(`Convert ${base ?? ""} without its version`) })).toBeTruthy();
@@ -144,15 +160,20 @@ describe("the answer's helpers", () => {
   });
 
   it("writes kinds of step, the other ids of a split or merge, and Ensembl's page in words", () => {
-    expect(kindsText([{ reason: "new_version", count: 1 }])).toBe("1 new version");
+    expect(kindsText([{ reason: "new_version", count: 1 }], vocabulary)).toBe(
+      `1 ${titleOf(vocabulary, "stepReasons", "new_version")}`,
+    );
     expect(
-      kindsText([
-        { reason: "a", count: 1 },
-        { reason: "b", count: 1 },
-        { reason: "c", count: 1 },
-        { reason: "d", count: 1 },
-        { reason: "e", count: 1 },
-      ]),
+      kindsText(
+        [
+          { reason: "a", count: 1 },
+          { reason: "b", count: 1 },
+          { reason: "c", count: 1 },
+          { reason: "d", count: 1 },
+          { reason: "e", count: 1 },
+        ],
+        vocabulary,
+      ),
     ).toBe("1 a · 1 b · 1 c · 2 more kinds");
     expect(eventCounts(1, 0)).toBe("the earlier id also passed to 1 other id");
     expect(eventCounts(0, 2)).toBe("2 other ids also passed to the later id");

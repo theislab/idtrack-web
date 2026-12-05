@@ -766,6 +766,10 @@ const segment = (a: Point, b: Point, dashed: boolean, walk: number): Seg => ({
   walk,
 });
 
+/** The knots of a link between two genes, whose two ends a dashed curve joins: a bridge (a shared identifier), a
+ *  content's link and a place's. */
+const LINK_KINDS: ReadonlySet<string> = new Set(["bridge", "content", "place"]);
+
 /** The walk's segments in the order of time (a walk back is the same drawing): each parting curve, each level stretch
  *  between two knots, each bridge. */
 function segmentsOf(ctx: Ctx): Seg[] {
@@ -783,7 +787,7 @@ function segmentsOf(ctx: Ctx): Seg[] {
     const a = e.late;
     const b = at(ends, j).early;
     const walk = lineage.back ? j : i;
-    const bridge = k.kind === "bridge" && next.kind === "bridge" && k.bridge !== null && k.bridge === next.bridge;
+    const bridge = LINK_KINDS.has(k.kind) && next.kind === k.kind && k.bridge !== null && k.bridge === next.bridge;
     if (bridge || a[1] !== b[1]) segs.push(segment(a, b, bridge, walk));
     // A level stretch in either direction: a walk that steps back in time (to a bridge's earlier end, round a loop)
     // runs along its lane leftwards, and the pen follows it there.
@@ -1976,6 +1980,7 @@ function lifeKnot(kind: KnotKind, key: string, place: Place, x: number, y: numbe
     key,
     kind,
     steps: [],
+    reasons: [],
     place,
     lane: 0,
     to: 0,

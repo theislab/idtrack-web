@@ -16,6 +16,7 @@ import {
   blocksHeight,
   inkOf,
   KNOTS_FROM,
+  markWords,
   marksDrawn,
   pitchOf,
   STEM_FAMILIES,
@@ -28,7 +29,8 @@ import { useDrawAlong } from "../lib/drawAlong";
 import { light, unlight } from "../lib/lit";
 import { groupedInteger } from "../lib/numbers";
 import { snap } from "../lib/path/geometry";
-import type { KnotKind } from "../lib/path/lineage";
+import type { Vocabulary } from "../lib/vocabulary";
+import { useVocabulary } from "../lib/vocabularyContext";
 import { useYearRow, YEAR_ROW } from "../lib/useYearRow";
 import { Mark } from "./path/marks";
 import { Bands, ReleaseTicks } from "./figure/axis";
@@ -39,20 +41,6 @@ import { assemblyBands, releaseScale, type ReleaseScale } from "./figure/release
 import { useDismiss, useHover } from "./figure/roving";
 import { useWidth } from "./figure/useWidth";
 import { Mono } from "./ui";
-
-/** The words of a mark, for a thread's note and its words for a screen reader. */
-const MARK_WORDS: Record<KnotKind, string> = {
-  read: "the release read",
-  "read-external": "read through another database",
-  version: "a new version",
-  replacement: "a replacement by another id",
-  event: "a split or a merge",
-  loop: "a re-mapping",
-  bridge: "a bridge (IDTrack's inference)",
-  answer: "the answer",
-  "answer-external": "the answer in another database",
-  "no-answer": "no answer in the database asked",
-};
 
 /** The steps' stems under the threads: their height at most, and the gap above them. */
 const STEMS = { height: 36, top: 22, gap: 8 } as const;
@@ -276,6 +264,7 @@ export function BatchThreads({
   drawKey: string;
 }) {
   const { ref, width } = useWidth<HTMLDivElement>(960);
+  const vocabulary = useVocabulary();
   const scale = useScale(description, width);
   const bands = useMemo(() => assemblyBands(description), [description]);
   const blocks = useMemo(() => threadBlocks(threads), [threads]);
@@ -386,7 +375,7 @@ export function BatchThreads({
         aria-valuemin={1}
         aria-valuemax={Math.max(1, n)}
         aria-valuenow={active + 1}
-        aria-valuetext={activeThread && activeRow ? threadWords(activeThread, activeRow) : undefined}
+        aria-valuetext={activeThread && activeRow ? threadWords(activeThread, activeRow, vocabulary) : undefined}
         tabIndex={n ? 0 : -1}
         onFocus={() => {
           setFocused(true);
@@ -487,15 +476,15 @@ export function ThreadsRule({ description }: { description: GraphDescription }) 
 }
 
 /** The kinds of a thread's marks between its two ends (its steps), in words. */
-function stepWords(t: Thread): string[] {
-  const inner = t.marks.slice(1, -1).map((m) => MARK_WORDS[m.kind]);
+function stepWords(t: Thread, vocabulary: Vocabulary): string[] {
+  const inner = t.marks.slice(1, -1).map((m) => markWords(vocabulary, m.kind));
   return [...new Set(inner)];
 }
 
 /** A thread in words: its row, its identifier, where it was read and answered, the kinds of step on its path. */
-function threadWords(t: Thread, row: BatchRow): string {
+function threadWords(t: Thread, row: BatchRow, vocabulary: Vocabulary): string {
   const answer = row.answers[0] ?? row.genes[0] ?? "";
-  const kinds = stepWords(t);
+  const kinds = stepWords(t, vocabulary);
   return [
     `#${String(t.index + 1)} ${row.result.query_id}`,
     t.from === t.to
@@ -509,8 +498,9 @@ function threadWords(t: Thread, row: BatchRow): string {
 }
 
 function ThreadNote({ thread: t, row }: { thread: Thread; row: BatchRow }) {
+  const vocabulary = useVocabulary();
   const answer = row.answers[0] ?? row.genes[0] ?? "";
-  const kinds = stepWords(t);
+  const kinds = stepWords(t, vocabulary);
   return (
     <>
       <span className="fig-note__title">

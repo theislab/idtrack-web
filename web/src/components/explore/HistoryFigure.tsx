@@ -1,26 +1,26 @@
 // One journey up close: one real answer of this server drawn by the site's one path drawing at its full scale
 // (`PathDrawing`, components/path/), over the graph's assemblies; pointing at a knot or focusing it reads it (a hint);
 // the pen draws the walk once when the figure comes into view. Under it the one replay control: the same pen, stopping
-// at each step, and a readout of the step in hand (what Ensembl recorded, in its own terms, then its ids, Ensembl's
-// score and the product of the scores so far, the page's own arithmetic; at the end the candidate's score, cut for
-// reading, its exact value the api's in a hint). Under reduced motion the replay does not run by itself: each press of
-// Next moves it.
+// at each step, and a readout of the step in hand (what Ensembl recorded, in its own terms, then its ids and Ensembl's
+// score, a value of the step; at the end the answer and what decided it). Under reduced motion the replay does not run
+// by itself: each press of Next moves it.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GraphDescription } from "../../api/types";
-import { runningProduct, type FigureModel, type FigureStep } from "../../lib/explore/figureModel";
+import type { FigureModel, FigureStep } from "../../lib/explore/figureModel";
 import { databaseLabel } from "../../lib/databases";
-import { shortProduct } from "../../lib/explore/sketch";
 import { pythonFloat } from "../../lib/numbers";
 import { ensemblSteps, stepSentence } from "../../lib/path/steps";
+import { titleOf } from "../../lib/vocabulary";
+import { useVocabulary } from "../../lib/vocabularyContext";
 import { assemblyBands } from "../figure/releases";
 import { ReplayControls } from "../figure/Replay";
 import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
 import { PathDrawing } from "../path/PathDrawing";
-import { HoverCard } from "../v2/HoverCard";
+import { rangeText } from "../../lib/values";
 
 /** A step of the two sides of a bridge (IDTrack's inference: no Ensembl score). */
-const isBridge = (s: FigureStep) => s.step.kind === "bridge_near" || s.step.kind === "bridge_far";
+const isBridge = (s: FigureStep) => s.step.kind === "shared_identifier";
 
 /** How long the replay stands at a step before the next (ms). */
 const REPLAY_STEP = 900;
@@ -31,6 +31,7 @@ function prefersLessMotion(): boolean {
 }
 
 export function HistoryFigure({ model, description }: { model: FigureModel; description: GraphDescription }) {
+  const vocabulary = useVocabulary();
   const { ref, width } = useWidth<HTMLDivElement>();
   const bands = useMemo(() => assemblyBands(description), [description]);
   const assemblyName = useMemo(() => {
@@ -38,7 +39,6 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
     // An assembly by its name, as the graph names it (its key only where it has none).
     return (key: number | null) => (key === null ? "—" : (names.get(key) ?? String(key)));
   }, [description]);
-  const products = useMemo(() => runningProduct(model.steps), [model]);
   const [pen, setPen] = useState<PenControl | null>(null);
 
   // The replay: a cursor walks the path step by step; the pen stands at the step in hand.
@@ -89,32 +89,15 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
   };
 
   // Each step in words first (what Ensembl recorded, or what the walk did, in Ensembl's terms), then its ids and values
-  // on a quieter line; at the end, the answer and the candidate's score, cut for reading with its exact value a hint.
+  // on a quieter line; at the end, the answer and what decided it, by its title.
   const directions = useMemo(() => new Map(ensemblSteps(model.result).map((e) => [e.step, e.backward])), [model]);
   const readoutAt = (at: number) => {
     const cursorStep = at < total ? model.steps[at] : null;
     if (!cursorStep) {
-      const score = pythonFloat(model.answer.score);
-      const short = shortProduct(score);
+      const decided = model.result.decided_by;
       return {
-        words: `The answer at release ${String(model.result.to_release)}: ${model.answer.target}. Its score is the product of Ensembl's scores along the path.`,
-        values: (
-          <>
-            {model.answer.target} · score{" "}
-            {short === score ? (
-              short
-            ) : (
-              <HoverCard
-                className="replay__exact"
-                triggerClassName="replay__exact-button mono"
-                label={`Score ${short}: the exact value`}
-                trigger={short}
-              >
-                {score}, the candidate&apos;s score as the API gives it.
-              </HoverCard>
-            )}
-          </>
-        ),
+        words: `The answer at release ${String(model.result.to_release)}: ${model.answer.target}.`,
+        values: `${model.answer.target}${decided ? ` · decided by ${titleOf(vocabulary, "decidedBy", decided)}` : ""}`,
       };
     }
     const st = cursorStep.step;
@@ -122,7 +105,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
       ? [assemblyName(st.old_assembly), assemblyName(st.assembly)]
       : null;
     return {
-      words: `Step ${String(cursorStep.number)} of ${String(total)}. ${stepSentence(st, { backward: directions.get(st) ?? false, assembly: handoff })}`,
+      words: `Step ${String(cursorStep.number)} of ${String(total)}. ${stepSentence(st, vocabulary, { backward: directions.get(st) ?? false, assembly: handoff })}`,
       values: `${st.source ?? "—"} → ${st.target}${
         cursorStep.family === "cross" || isBridge(cursorStep)
           ? st.databases.length
@@ -131,10 +114,6 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
           : st.weight === null
             ? " · no score"
             : ` · Ensembl's score ${pythonFloat(st.weight)}`
-      }${
-        products.has(cursorStep.number)
-          ? ` · product so far ${shortProduct(pythonFloat(products.get(cursorStep.number) ?? 1))}`
-          : ""
       }`,
     };
   };
@@ -152,7 +131,7 @@ export function HistoryFigure({ model, description }: { model: FigureModel; desc
           bands={bands}
           interactive
           pen="view"
-          penKey={`upclose|${model.result.query_id}|${String(model.result.from_release)}|${String(model.result.to_release)}`}
+          penKey={`upclose|${model.result.query_id}|${model.result.read_at ? rangeText(model.result.read_at) : ""}|${String(model.result.to_release)}`}
           onPen={setPen}
         />
       </div>

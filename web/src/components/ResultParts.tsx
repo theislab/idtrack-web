@@ -1,11 +1,8 @@
-// Small parts the panels of a result share: the panel of the figure, codes with their meaning on focus, a match read
-// into its parts, a value cut after six digits, a criterion's value.
+// Small parts the panels of a result share: the panel of the figure, codes by their titles with their meaning on
+// focus, a match read into its parts, a score cut after six digits.
 import type { ReactNode } from "react";
-import type { Candidate } from "../api/types";
-import { MATCH_WORDS } from "../lib/answerLinks";
 import { shortScore } from "../lib/resultWords";
-import { criterionValue, firstWords } from "../lib/values";
-import { matchParts, reasonWords, spaced, type Criterion } from "../lib/vocabulary";
+import { capitalized, matchParts, spaced, titleOf, type TermTable } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { Mono, Prose } from "./ui";
 import { HoverCard } from "./v2/HoverCard";
@@ -74,27 +71,18 @@ export function Term({
   );
 }
 
-/** The code of a status or reason, in words, with its meaning and the code on a press. */
-function Code({ code, meaning }: { code: string; meaning: string | null | undefined }) {
-  return <Term code={code} meaning={meaning} words={reasonWords(code)} />;
-}
-
-/** Every reason of a result, the first (`reason`) first, each with its meaning on focus. */
-export function Reasons({ codes }: { codes: readonly string[] }) {
+/** A code of one of the api's tables by its title (`titleOf`; `capital` where it opens a sentence), its meaning and
+ *  the code itself on pointing at it. */
+export function Code({ table, code, capital = false }: { table: TermTable; code: string; capital?: boolean }) {
   const vocabulary = useVocabulary();
+  const title = titleOf(vocabulary, table, code);
   return (
-    <>
-      {codes.map((code) => (
-        <span key={code}>
-          {" "}
-          <Code code={code} meaning={vocabulary.reasons.get(code)} />
-        </span>
-      ))}
-    </>
+    <Term code={code} meaning={vocabulary[table].get(code)?.meaning} words={capital ? capitalized(title) : title} />
   );
 }
 
-/** A match as idtrack writes it, in words: its prefixes, then its step, each with its meaning and code on a press. */
+/** A match as idtrack writes it, by its parts' titles: its prefixes, then its step, each with its meaning and code on a
+ *  press. */
 export function Match({ match }: { match: string }) {
   const vocabulary = useVocabulary();
   const parts = matchParts(vocabulary, match);
@@ -102,81 +90,15 @@ export function Match({ match }: { match: string }) {
     <span className="match">
       {parts.map((part, i) => (
         <span key={`${part.code}|${i}`}>
-          <Term code={part.code} meaning={part.meaning} words={MATCH_WORDS[part.code] ?? spaced(part.code)} />
+          <Term
+            code={part.code}
+            meaning={part.meaning}
+            words={titleOf(vocabulary, part.role === "prefix" ? "matchPrefixes" : "matchSteps", part.code)}
+          />
           {i < parts.length - 1 ? ", " : ""}
         </span>
       ))}
     </span>
-  );
-}
-
-/** A value as a text of IDTrack: every decimal of more than six significant digits cut after its sixth with "…" (never
- *  rounded), and, where it is cut or something is said of it, the whole value as IDTrack gave it and what is said a
- *  press or a pointing away (read out in place of the cut text). */
-function CutValue({ text, note }: { text: string; note?: string | undefined }) {
-  const cut = text.replace(/\d+\.\d+/g, (m) => shortScore(Number(m)).text);
-  if (cut === text && !note) return <Mono>{text}</Mono>;
-  if (cut === text)
-    return (
-      <HoverCard triggerClassName="value-tip" trigger={<span className="mono">{text}</span>}>
-        {<span className="term__card">{note}</span>}
-      </HoverCard>
-    );
-  return (
-    <HoverCard
-      triggerClassName="value-tip"
-      trigger={
-        <>
-          <span className="mono" aria-hidden="true">
-            {cut}
-          </span>
-          <span className="visually-hidden">{text}</span>
-        </>
-      }
-    >
-      {
-        <span className="term__card">
-          As IDTrack gave it: <span className="mono">{text}</span>
-          {note ? (
-            <>
-              . <span className="term__meaning">{note}</span>
-            </>
-          ) : null}
-        </span>
-      }
-    </HoverCard>
-  );
-}
-
-/** The criterion's value of a candidate, typed, with the sort-key mark where the api gives no reading of its parts;
- *  cut after six digits as `CutValue` cuts it, and what is said of the value itself (absent, a tuple as IDTrack gives
- *  it) a press or a pointing away, never a native title. How the criterion ranks is said once, by the criterion's name
- *  (`CriterionTerm`). */
-export function CriterionValue({ criterion, candidate }: { criterion: Criterion; candidate: Candidate }) {
-  const shown = criterionValue(criterion, candidate);
-  return <CutValue text={shown.text} note={shown.note} />;
-}
-
-/** A criterion by its name, opening on a press to IDTrack's meaning, how it ranks (which value of each field it compares
- *  ranks first) and its code. */
-export function CriterionTerm({ criterion }: { criterion: Criterion }) {
-  if (!criterion.meaning && !criterion.fields.length) return <span className="term">{spaced(criterion.code)}</span>;
-  return (
-    <HoverCard triggerClassName="term" trigger={<>{spaced(criterion.code)}</>}>
-      {
-        <span className="term__card">
-          {criterion.meaning ? (
-            <span className="term__meaning">
-              <Prose text={criterion.meaning} />
-            </span>
-          ) : null}
-          {criterion.fields.length ? (
-            <span className="term__rule"> {criterion.fields.map(firstWords).join("; ")}.</span>
-          ) : null}{" "}
-          <code className="term__code mono">{criterion.code}</code>
-        </span>
-      }
-    </HoverCard>
   );
 }
 

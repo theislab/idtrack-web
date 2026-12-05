@@ -1,5 +1,5 @@
 // One conversion's answer: the verdict first (the query, the answer, its status, the
-// cautions, and the actions), then the rest behind tabs kept in the address (`?tab=`): the path (drawn, or in words),
+// warnings, and the actions), then the rest behind tabs kept in the address (`?tab=`): the path (drawn, or in words),
 // the decision and every candidate, how the identifier was read, the evidence to weigh, and the record (the facts, how
 // the answer was reached, the api's answer as sent). Only the tab shown is drawn, so that the largest answer opens
 // with its verdict and its path alone.
@@ -7,7 +7,7 @@ import { memo, useEffect, useId, useMemo, useState, type ReactNode } from "react
 import { API_BASE, queryString } from "../api/client";
 import type { ConversionResult, GraphDescription } from "../api/types";
 import { anatomyOf } from "../lib/anatomy";
-import { evidenceHrefs, evidenceOf, type EvidenceAsk, type EvidenceMark } from "../lib/evidence";
+import { evidenceOf, readAtHrefOf, type EvidenceMark } from "../lib/evidence";
 import { createHighlight } from "../lib/highlight";
 import { indentJson } from "../lib/jsonView";
 import { groupedInteger } from "../lib/numbers";
@@ -16,7 +16,7 @@ import { CrossingView } from "./CrossingView";
 import { useSymbols } from "../lib/symbols";
 import { assemblyNames } from "../lib/pathReading";
 import { useVocabulary } from "../lib/vocabularyContext";
-import { BridgesConsidered, RefusedSteps } from "./PathChecks";
+import { RefusedSteps, SharedIdentifiersConsidered } from "./PathChecks";
 import { PathView } from "./PathView";
 import { GeneThread } from "./ResultLife";
 import { usePhone } from "../lib/usePhone";
@@ -33,6 +33,8 @@ import { EvidenceCard, EvidenceGlyph, MarkTitle } from "./Evidence";
 import { evidenceCount, verdictOrder } from "../lib/evidenceWords";
 import { Expandable } from "./v2/Expandable";
 import { Tabs, type TabItem } from "./v2/Tabs";
+import { rangeText, readRelease } from "../lib/values";
+import { titleOf } from "../lib/vocabulary";
 import "../styles/result.css";
 import "../styles/answer.css";
 
@@ -41,9 +43,9 @@ import "../styles/answer.css";
 function convertAddress(result: ConversionResult, organism: string, database: string | null): string {
   return `${API_BASE}/organisms/${encodeURIComponent(organism)}/convert${queryString({
     identifier: result.query_id,
-    from_release: result.from_release,
+    from_release: result.read_at_given ? rangeText(result.read_at_given).replace("–", "-") : null,
     to_release: result.to_release,
-    final_database: database,
+    to_database: database,
   })}`;
 }
 
@@ -54,8 +56,8 @@ function SameReleaseLead({ model, description }: { model: PathModel; description
   const r = model.result;
   const first = description.releases[0];
   const gene = r.candidates.find((c) => c.best)?.gene;
-  if (r.from_release === null || r.from_release !== r.to_release || first === undefined || first >= r.to_release)
-    return null;
+  const read = readRelease(r);
+  if (read === null || read !== r.to_release || first === undefined || first >= r.to_release) return null;
   if (!gene || !ENSEMBL_GENE.test(gene)) return null;
   return (
     <p className="result__same-release">
@@ -65,57 +67,45 @@ function SameReleaseLead({ model, description }: { model: PathModel; description
   );
 }
 
-/** Whether the verdict's lines of the cautions are on screen as the Evidence tab is drawn: measured once, as the tab is
- *  first drawn, so that nothing moves while it is read (before the verdict is laid out, as on arriving at the tab by
- *  its address, the verdict stands at the top of the page: in view). */
-function verdictInView(): boolean {
-  const box = document.querySelector(".answer__cautions")?.getBoundingClientRect();
-  return !box || (box.bottom > 0 && box.top < window.innerHeight);
-}
-
-/** Every mark of the answer's evidence in the verdict's order and with the verdict's titles (another gene first, then
- *  the other cautions, then the notes), each opening with what it adds to the verdict: a caution's standing claim,
- *  which the verdict's line states, is written out here only where that line is out of view as the tab opens. A
- *  caution is written out (it never folds); a note is its title on a row that opens what it rests on. */
+/** Every mark of the answer's evidence, one per code of IDTrack's notes, in the verdict's order (the warnings, then the
+ *  facts, each in IDTrack's order), each with its title and its tone's title: a warning is written out (it never folds);
+ *  a fact is its title on a row that opens what it rests on. */
 function EvidenceList({
   marks,
   readAtHref,
-  askHref,
 }: {
   marks: readonly EvidenceMark[];
   readAtHref: (release: number) => string;
-  askHref: (ask: EvidenceAsk) => string;
 }) {
-  const [claimSaid] = useState(verdictInView);
+  const vocabulary = useVocabulary();
   return (
     <ul className="evidence-list" aria-label="Evidence to weigh">
       {verdictOrder(marks).map((mark) => {
-        const card = (
-          <EvidenceCard mark={mark} links={{ readAtHref, askHref }} claimSaid={claimSaid && mark.tone === "caution"} />
-        );
+        const card = <EvidenceCard mark={mark} readAtHref={readAtHref} />;
+        const tone = titleOf(vocabulary, "noteTones", mark.tone);
         const title = (
           <>
             <EvidenceGlyph tone={mark.tone} />{" "}
             <span>
-              {mark.tone === "caution" ? (
-                <span className="visually-hidden">Caution: </span>
+              {mark.tone === "warning" ? (
+                <span className="visually-hidden">{tone}: </span>
               ) : (
-                <span className="evidence-list__kind">Note </span>
+                <span className="evidence-list__kind">{tone.charAt(0).toUpperCase() + tone.slice(1)} </span>
               )}
               <MarkTitle mark={mark} />
             </span>
           </>
         );
         return (
-          <li key={`${mark.kind}|${mark.label}`} className={`evidence-list__item evidence-list__item--${mark.tone}`}>
-            {mark.tone === "caution" ? (
+          <li key={mark.kind} className={`evidence-list__item evidence-list__item--${mark.tone}`}>
+            {mark.tone === "warning" ? (
               <>
                 <p className="evidence-list__head">{title}</p>
                 {card}
               </>
             ) : (
               <Expandable
-                className="evidence-list__note"
+                className="evidence-list__fact"
                 summary={<span className="evidence-list__head">{title}</span>}
               >
                 {card}
@@ -204,15 +194,7 @@ export const ResultView = memo(function ResultView({
   const vocabulary = useVocabulary();
   const model = useMemo(() => buildModel(result), [result]);
   const names = useMemo(() => assemblyNames(description.assemblies), [description]);
-  const anatomy = useMemo(
-    () =>
-      anatomyOf(
-        result,
-        model,
-        vocabulary.criteria.map((c) => c.code),
-      ),
-    [result, model, vocabulary],
-  );
+  const anatomy = useMemo(() => anatomyOf(result, model), [result, model]);
   // What the reader points at (a candidate, a step), shared by the views without re-rendering the others.
   const [highlight] = useState(createHighlight);
   useEffect(() => {
@@ -242,7 +224,7 @@ export const ResultView = memo(function ResultView({
       of.set(c.gene, [...new Set([...(of.get(c.gene) ?? []), ...(c.target === c.gene ? [] : [c.target])])]);
     return { database: requestedDatabase, release: result.to_release, of };
   }, [fetched, requestedDatabase, result]);
-  // The evidence to weigh, as the api states it on the result (`cautions`).
+  // The evidence to weigh, as IDTrack states it on the result (`notes`).
   const marks = useMemo(() => evidenceOf(result, vocabulary), [result, vocabulary]);
   const context: IdContext = useMemo(
     () => ({
@@ -262,7 +244,10 @@ export const ResultView = memo(function ResultView({
   const [view, setView] = useState<"drawing" | "words">("drawing");
   const id = (panel: string) => `${base}-${panel}`;
   const readingId = id("words");
-  const { askHref, readAtHref } = evidenceHrefs(description.organism, result, requestedDatabase);
+  const readAtHref = readAtHrefOf(description.organism, result, requestedDatabase);
+  const inference = new URL(apiUrl ?? "/", "http://page.invalid").searchParams.get("inference") !== "false";
+  const shared = result.path?.shared_identifiers ?? [];
+  const sharedTitle = titleOf(vocabulary, "stepKinds", "shared_identifier");
 
   // Two views of one path: the drawing and the path in words (the tabs kind, in its segmented look).
   const viewChoice = (
@@ -341,9 +326,7 @@ export const ResultView = memo(function ResultView({
         <FigurePanel title="The decision" id={id("decision")} className="result__candidates">
           <DecisionPanelBody
             result={result}
-            decision={model.decision}
             highlight={highlight}
-            requestedDatabase={requestedDatabase}
             listId={`${id("decision")}-list`}
             context={context}
           />
@@ -362,11 +345,7 @@ export const ResultView = memo(function ResultView({
             summary={`In every database at ${String(result.to_release)}`}
             meta="the answer's ids, a database a line"
           >
-            <EveryDatabase
-              result={result}
-              organism={description.organism}
-              bridges={new URL(apiUrl ?? "/", "http://page.invalid").searchParams.get("allow_bridges") !== "false"}
-            />
+            <EveryDatabase result={result} organism={description.organism} inference={inference} />
           </Expandable>
         ) : null}
         {hasPath ? (
@@ -374,14 +353,20 @@ export const ResultView = memo(function ResultView({
             <GenePlaces model={model} names={names} />
           </Expandable>
         ) : null}
-        {result.path?.bridges.some((b) => b.taken) ? (
-          <Expandable summary="Bridges allowed" meta={String(result.path.bridges.filter((b) => b.taken).length)}>
-            <BridgesConsidered path={result.path} model={model} id={base} verdict="allowed" />
+        {result.path && shared.some((b) => b.taken) ? (
+          <Expandable
+            summary={`Links through a ${sharedTitle} taken`}
+            meta={String(shared.filter((b) => b.taken).length)}
+          >
+            <SharedIdentifiersConsidered path={result.path} model={model} id={base} verdict="allowed" />
           </Expandable>
         ) : null}
-        {result.path?.bridges.some((b) => !b.taken) ? (
-          <Expandable summary="Bridges refused" meta={String(result.path.bridges.filter((b) => !b.taken).length)}>
-            <BridgesConsidered path={result.path} model={model} id={base} verdict="refused" />
+        {result.path && shared.some((b) => !b.taken) ? (
+          <Expandable
+            summary={`Links through a ${sharedTitle} refused`}
+            meta={String(shared.filter((b) => !b.taken).length)}
+          >
+            <SharedIdentifiersConsidered path={result.path} model={model} id={base} verdict="refused" />
           </Expandable>
         ) : null}
         {result.path?.refused.length ? (
@@ -397,11 +382,11 @@ export const ResultView = memo(function ResultView({
       id: "evidence",
       label: "Evidence",
       // A count says what it counts: on a phone, where its words would be hidden, the tab shows none (the panel's list
-      // names each caution and note).
-      count: phone ? undefined : evidenceCount(marks),
+      // names each warning and fact).
+      count: phone ? undefined : evidenceCount(marks, vocabulary),
       panel: () => (
         <FigurePanel title="The evidence to weigh" id={id("evidence")} className="result__evidence">
-          <EvidenceList marks={marks} readAtHref={readAtHref} askHref={askHref} />
+          <EvidenceList marks={marks} readAtHref={readAtHref} />
         </FigurePanel>
       ),
     });

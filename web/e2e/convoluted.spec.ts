@@ -1,6 +1,6 @@
-// The answer end to end on the convoluted cases of the graph's showcase (splits, merges, ties, bridges, steps across
-// assemblies, read from the server: nothing is named here): the verdict stands on the first screen with each caution on
-// its line; each caution's triangle opens what it rests on; every tab opens its panel within the window's width; the
+// The answer end to end on the convoluted cases of the graph's showcase (splits, merges, ties, links through a shared
+// identifier, steps across assemblies, read from the server: nothing is named here): the verdict stands on the first
+// screen with each warning on its line, nothing on it that opens; every tab opens its panel within the window's width; the
 // path's toolbar is one row (the switch to the words, "View"); More, and Cite's drawer, open and give the focus back.
 import { expect, test, type Page } from "@playwright/test";
 import type { ShowcaseResponse } from "../src/api/types";
@@ -29,7 +29,7 @@ async function fitsTheWindow(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 }
 
-test("every convoluted case: the verdict, its cautions, the tabs, the toolbar and the actions", async ({
+test("every convoluted case: the verdict, its warnings, the tabs, the toolbar and the actions", async ({
   page,
 }, info) => {
   test.setTimeout(600_000);
@@ -46,8 +46,8 @@ test("every convoluted case: the verdict, its cautions, the tabs, the toolbar an
     const box = await answer.boundingBox();
     expect(box && box.y < (page.viewportSize()?.height ?? 0), where).toBe(true);
     expect(await fitsTheWindow(page), where).toBe(true);
-    // Each caution on its line, a sentence and its way on: nothing on the line opens a card.
-    await expect(page.getByRole("list", { name: "Cautions to weigh" }).locator("[aria-expanded]")).toHaveCount(0);
+    // Each warning on its line, its title, IDTrack's sentence and its way on: nothing on the line opens a card.
+    await expect(page.getByRole("list", { name: "Warnings to weigh" }).locator("[aria-expanded]")).toHaveCount(0);
     // The path's toolbar is one row: the switch to the words and View.
     const view = page.getByRole("button", { name: /^View/ });
     if (!isPhone(info) && (await view.count())) {

@@ -7,7 +7,7 @@
 // a narrower screen) hold the texts for programs and agents (llms.txt, llms-full.txt, the OpenAPI document, the API's
 // index). Every row opened is written into the address (`#get-organisms-organism-convert`), which opens it again.
 import { docsPage } from "../lib/links";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { API_BASE, TimeoutError, api, isAbort, send, type Exchange } from "../api/client";
 import type { ConversionResult, LimitsResponse } from "../api/types";
 import { ErrorPanel } from "../components/ErrorPanel";
@@ -632,7 +632,7 @@ function FirstSentence({ spec }: { spec: RequestSpec }) {
           , read at release <Mono>{value("from_release")}</Mono>,
         </>
       ) : null}{" "}
-      to {value("final_database") ? <Mono>{value("final_database")}</Mono> : "its gene"}
+      to {value("to_database") ? <Mono>{value("to_database")}</Mono> : "its gene"}
       {value("to_release") ? (
         <>
           {" "}
@@ -769,17 +769,17 @@ function isJson(raw: string): boolean {
 const READ_FIELDS: { path: string[]; schema: string }[] = [
   { path: ["status"], schema: "ConversionResult" },
   { path: ["match"], schema: "ConversionResult" },
-  { path: ["from_release"], schema: "ConversionResult" },
-  { path: ["from_release_inferred"], schema: "ConversionResult" },
+  { path: ["read_at"], schema: "ConversionResult" },
+  { path: ["read_at_given"], schema: "ConversionResult" },
   { path: ["final_database"], schema: "ConversionResult" },
   { path: ["candidates", "0", "target"], schema: "Candidate" },
   { path: ["candidates", "0", "best"], schema: "Candidate" },
-  { path: ["candidates", "0", "bridges"], schema: "Candidate" },
-  { path: ["candidates", "0", "score"], schema: "Candidate" },
-  { path: ["candidates", "0", "history_steps"], schema: "Candidate" },
+  { path: ["route"], schema: "ConversionResult" },
+  { path: ["change"], schema: "ConversionResult" },
   { path: ["decided_by"], schema: "ConversionResult" },
+  { path: ["record_answer"], schema: "ConversionResult" },
   { path: ["other_readings"], schema: "ConversionResult" },
-  { path: ["cautions"], schema: "ConversionResult" },
+  { path: ["notes"], schema: "ConversionResult" },
 ];
 
 /** The characters of a recorded value written in the annotated answer (a longer one is cut there, its length said). */
@@ -851,10 +851,13 @@ function ruleParts(rule: string): { lead: string; rest: string } {
 function ReadingAnAnswer({
   doc,
   raw,
+  request,
   docFailed,
 }: {
   doc: OpenApiDocument | null;
   raw: string | null;
+  /** The request the document recorded the answer of (its parameters' examples), where it states it whole. */
+  request: RequestSpec | null;
   /** The document could not be read: its place says so (a place held for it would wait for nothing). */
   docFailed: boolean;
 }) {
@@ -872,12 +875,8 @@ function ReadingAnAnswer({
           "example",
         ])
       : null;
-  // A string of the caption without its JSON quotes (a number or a literal as written).
-  const plain = (path: string[]) => {
-    const text = recorded !== null ? rawValueAt(recorded, path) : null;
-    if (text === null) return "";
-    return text.startsWith('"') ? (JSON.parse(text) as string) : text;
-  };
+  // The recorded request's query parameters as sent (a parameter without an example was not sent).
+  const asked = request ? request.order.filter((name) => request.values[name]) : [];
   const describe = (schema: string, field: string) =>
     doc ? (fieldsOf(doc, schema).find((f) => f.name === field)?.description ?? "") : "";
   return (
@@ -951,10 +950,22 @@ function ReadingAnAnswer({
           <Skeleton height={320} />
         )}
         <p className="api-card__source">
-          The convert endpoint&apos;s recorded answer in <Mono>/api/v1/openapi.json</Mono>, of the request{" "}
-          <Mono>{plain(["query_id"])}</Mono> at release <Mono>{plain(["from_release"])}</Mono> to{" "}
-          <Mono>{plain(["final_database"])}</Mono> at release <Mono>{plain(["to_release"])}</Mono> (strings in their
-          JSON quotes), each value as written there, each meaning the document&apos;s description of its field.
+          The convert endpoint&apos;s recorded answer in <Mono>/api/v1/openapi.json</Mono>
+          {asked.length ? (
+            <>
+              , of the request{" "}
+              {asked.map((name, i) => (
+                <Fragment key={name}>
+                  {i ? ", " : ""}
+                  <Mono>
+                    {name}={request?.values[name]}
+                  </Mono>
+                </Fragment>
+              ))}
+            </>
+          ) : null}
+          : each value as written there (strings in their JSON quotes), each meaning the document&apos;s description of
+          its field.
         </p>
       </div>
     </div>
@@ -1119,12 +1130,10 @@ function Conventions({
             <Mono>human</Mono>); <Mono>GET /organisms</Mono> lists those this server holds.
           </li>
           <li>
-            A result is IDTrack&apos;s <Mono>to_dict()</Mono>: a float is written as the shortest text that reads back
-            as the same double, which JSON parsers read exactly. The API adds three things of its own, each said to be
-            the API&apos;s: <Mono>cautions</Mono> on every result (its reading of the result&apos;s evidence, each with
-            its code and the limitation of IDTrack it falls under), the stable <Mono>error.code</Mono> of a batch item
-            that failed, and around a list&apos;s answers the <Mono>organism</Mono> and the <Mono>arguments</Mono> as
-            read.
+            A result is IDTrack&apos;s <Mono>to_dict()</Mono>, unchanged: a float is written as the shortest text that
+            reads back as the same double, which JSON parsers read exactly. The API adds two things of its own, each
+            said to be the API&apos;s: the stable <Mono>error.code</Mono> of a batch item that failed, and around a
+            list&apos;s answers and its dating the <Mono>organism</Mono> and the <Mono>arguments</Mono> as read.
           </li>
           <li>
             No key and no cookie: any page may call the API from a browser (CORS{" "}
@@ -1369,10 +1378,10 @@ function ForPrograms({
       </li>
       <li>
         <p className="api-rule__plain">
-          <strong>Read meanings from the server.</strong> <Mono>/vocabulary</Mono> gives the meaning of every status,
-          reason, criterion and error code; it, <Mono>/organisms</Mono> and <Mono>/version</Mono> change only when the
-          server&apos;s graphs or versions do (<Mono>/version</Mono> names each graph&apos;s content digest), so they
-          can be kept between runs.
+          <strong>Read meanings from the server.</strong> <Mono>/vocabulary</Mono> gives the meaning of every code of an
+          answer (status, route, change, note, step reason, …) and every error code; it, <Mono>/organisms</Mono> and{" "}
+          <Mono>/version</Mono> change only when the server&apos;s graphs or versions do (<Mono>/version</Mono> names
+          each graph&apos;s content digest), so they can be kept between runs.
         </p>
       </li>
       <li>
@@ -1442,25 +1451,21 @@ const HARMONIZE_EXAMPLE = `from idtrack.harmonize import HarmonizeFeatures
 harmonizer = HarmonizeFeatures(
     project_name="my_project",
     data_h5ad_dict={"study_a": "study_a.h5ad", "study_b": "study_b.h5ad"},
-    project_local_repository="./harmonization",   # the result cache, one JSON file per dataset
-    idtrack_local_repository="./idtrack_cache",   # the local repository that holds the graph
-    to_release=115,
+    project_local_repository="./harmonization",  # the result cache, one JSON file per dataset
+    idtrack_local_repository="./idtrack_cache",  # the local repository that holds the graph
+    to_release=116,
     organism="homo_sapiens",
-    snapshot_release=115,
-    final_database="HGNC Symbol",
+    to_database="HGNC Symbol",
     verbosity=0,
 )
 report = harmonizer.conversion_report()        # one row per input feature
 adata = harmonizer.unify_multiple_anndatas(features="union")   # or features="intersect"`;
 
-const PYTHON_EXAMPLE = `import os
+const PYTHON_EXAMPLE = `from idtrack import API
 
-from idtrack import API
-
-os.makedirs("./idtrack_cache", exist_ok=True)              # the local repository: tables and graph files
-api = API.build("homo_sapiens", 115, "./idtrack_cache")    # built once (hours for human), then loaded in seconds
-print(api.convert("TP53").targets())                                                    # ('ENSG00000141510.20',)
-print(api.convert("ENSG00000141510", from_release=100, final_database="HGNC Symbol").targets())   # ('TP53',)`;
+api = API.fetch("human")  # downloaded once into the repository (./idtrack_cache), then loaded from there
+print(api.convert("TP53").targets())
+print(api.convert("ENSG00000141510", from_release=100, to_database="HGNC Symbol").targets())`;
 
 /** The page's head: the same in every state, and drawn into the page the server sends before the code runs
  *  (scripts/prerender.ts). */
@@ -1654,7 +1659,12 @@ export function ApiPage() {
         docFailed={document.state === "failed"}
       />
     ) : id === "reading" ? (
-      <ReadingAnAnswer doc={doc} raw={raw} docFailed={document.state === "failed"} />
+      <ReadingAnAnswer
+        doc={doc}
+        raw={raw}
+        request={convert ? (examples.get(convert.anchor)?.recorded ?? null) : null}
+        docFailed={document.state === "failed"}
+      />
     ) : id === "programs" ? (
       <ForPrograms limits={limits} waitCodes={waitCodes} />
     ) : (
@@ -1796,10 +1806,11 @@ export function ApiPage() {
                 <Expandable summary="Locally, in Python" meta="IDTrack itself: the same answers without a server">
                   <div className="api-local">
                     <p className="api-card__text">
-                      The API answers with IDTrack, the Python package (Python 3.12 to 3.15). Installed, it builds an
-                      organism&apos;s graph once from Ensembl and answers offline, with the same results as this server
-                      for the same graph. Its <a href={docsPage()}>documentation&nbsp;↗</a> has the quickstart, how it
-                      answers and its limitations.
+                      The API answers with IDTrack, the Python package (Python 3.12 to 3.15). Installed, it fetches an
+                      organism&apos;s released graph once (or builds it from Ensembl&apos;s tables) and answers offline,
+                      with the same results as this server for the same graph. Its{" "}
+                      <a href={docsPage()}>documentation&nbsp;↗</a> has the quickstart, how it answers and its
+                      limitations.
                     </p>
                     <p className="api-card__text" id="harmonizing">
                       For single-cell and other count matrices, IDTrack&apos;s <Mono>HarmonizeFeatures</Mono> converts
@@ -1835,12 +1846,14 @@ export function ApiPage() {
                     <h3 className="api-part__title">What it does, step by step</h3>
                     <ul className="api-list">
                       <li>
-                        <strong>Dates the list</strong> by the release you give (<Mono>FROM_RELEASE</Mono>), or by one{" "}
-                        <Mono>POST …/source-inference</Mono> of at most <Mono>batch_max</Mono> of its distinct
-                        identifiers, evenly spaced through the list (never only its first ones). Where the{" "}
-                        <Mono>margin</Mono> is a number, every batch is read at the inferred <Mono>from_release</Mono>
-                        {"; "}where it is <Mono>null</Mono> the list does not date itself, no <Mono>from_release</Mono>{" "}
-                        is sent, and each identifier is read at its own release (with a warning).
+                        <strong>Dates the list</strong> by the release or range you give (<Mono>FROM_RELEASE</Mono>), or
+                        once, whole, by one <Mono>POST …/dating</Mono> of at most <Mono>batch_max</Mono> of its distinct
+                        identifiers, evenly spaced through the list (never only its first ones). Where{" "}
+                        <Mono>dating.datable</Mono> is <Mono>true</Mono>, every batch is read at the range, sent as{" "}
+                        <Mono>from_release</Mono> (<Mono>&quot;74-75&quot;</Mono>); where it is <Mono>false</Mono>, no{" "}
+                        <Mono>from_release</Mono> is sent, and each identifier is read by the default reading (with a
+                        warning that quotes <Mono>dating.sentence</Mono>). The list is not sent with{" "}
+                        <Mono>&quot;infer&quot;</Mono>: in several requests it would be dated request by request.
                       </li>
                       <li>
                         <strong>Waits as the vocabulary says</strong> (<Mono>retryable</Mono> of{" "}
@@ -1851,16 +1864,16 @@ export function ApiPage() {
                       <li>
                         <strong>Keeps a name with its copies</strong> (<Mono>-</Mono>, <Mono>.</Mono> or <Mono>_</Mono>{" "}
                         and a number appended, IDTrack&apos;s rule) in one request, and only the answers in the database
-                        asked (<Mono>converted</Mono>, <Mono>tie</Mono>) with <Mono>match</Mono>, <Mono>bridges</Mono>,{" "}
-                        <Mono>decided_by</Mono> and the <Mono>cautions</Mono> of tone <Mono>caution</Mono> (the notes
-                        are left out).
+                        asked (<Mono>converted</Mono>, <Mono>tie</Mono>) with <Mono>match</Mono>, <Mono>route</Mono>,{" "}
+                        <Mono>change</Mono>, <Mono>decided_by</Mono> and the codes of the <Mono>notes</Mono> of tone{" "}
+                        <Mono>warning</Mono> (the facts are left out).
                       </li>
                       <li>
                         <strong>Writes the first line:</strong> the versions of the API and of IDTrack (
                         <Mono>GET /version</Mono>), the graph (<Mono>Idtrack-Graph-Digest</Mono>, checked to be one),
                         both releases with the month Ensembl published each (<Mono>GET /releases</Mono>), and how many
-                        identifiers dated the list with its band and margin. A batch&apos;s own table names the same
-                        with <Mono>provenance=true</Mono>.
+                        identifiers dated the list with the dating&apos;s sentence. A batch&apos;s own table names the
+                        same with <Mono>provenance=true</Mono>.
                       </li>
                     </ul>
                     <CodeBlock
@@ -1918,7 +1931,7 @@ function useFirstRequest({
           identifier: firstCase.identifier,
           from: firstCase.from_release,
           to: firstCase.to_release,
-          db: firstCase.final_database,
+          db: firstCase.to_database,
         })
       : null;
   const settled = organism === null || queries.state === "done" || queries.state === "failed";
@@ -1940,10 +1953,10 @@ function fallbackFirst(organism: string, example: OrganismExample): RequestSpec 
       identifier: "string",
       from_release: "integer",
       to_release: "integer",
-      final_database: "string",
+      to_database: "string",
       explain: "boolean",
     },
-    order: ["identifier", "from_release", "to_release", "final_database", "explain"],
+    order: ["identifier", "from_release", "to_release", "to_database", "explain"],
     pathNames: ["organism"],
     body: null,
   };

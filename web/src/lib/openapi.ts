@@ -44,7 +44,7 @@ interface MediaObject {
   schema?: Schema;
   example?: unknown;
   /** The columns of a table (`text/tab-separated-values`), in order. */
-  "x-columns"?: { name?: unknown; group?: unknown; description?: unknown }[];
+  "x-columns"?: { name?: unknown; description?: unknown }[];
   /** Where a recorded example comes from, and how it was trimmed. */
   "x-recorded"?: unknown;
 }
@@ -107,8 +107,6 @@ export interface Parameter {
 /** A column of a table answer (`x-columns` of its media type). */
 interface TableColumn {
   name: string;
-  /** Which part of a result it is of: `result`, `error` or `candidate`. */
-  group: string;
   description: string;
 }
 
@@ -272,7 +270,7 @@ function mediaOf(type: string, m: MediaObject): Media {
     schema: m.schema?.$ref ? refName(m.schema.$ref) : null,
     description: m.schema?.$ref ? "" : (m.schema?.description ?? ""),
     columns: (m["x-columns"] ?? [])
-      .map((c) => ({ name: text(c.name), group: text(c.group), description: text(c.description) }))
+      .map((c) => ({ name: text(c.name), description: text(c.description) }))
       .filter((c) => c.name !== ""),
     recorded: m.example !== undefined,
     recordedFrom: text(m["x-recorded"]),

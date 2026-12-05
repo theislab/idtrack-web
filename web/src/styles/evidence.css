@@ -1,5 +1,5 @@
-/* The evidence marks of an answer (components/Evidence.tsx): a caution, a small triangle in the state's warning ink;
-   a note, a dot in the third ink. Words always beside. */
+/* The evidence marks of an answer (components/Evidence.tsx): a warning, a small triangle in the state's warning ink;
+   a fact, a dot in the third ink. Words always beside. */
 
 /* A mark's glyph */
 .evidence__glyph {
@@ -7,11 +7,11 @@
   align-self: center;
 }
 
-.evidence__glyph--caution path {
+.evidence__glyph--warning path {
   fill: var(--state-warn);
 }
 
-.evidence__glyph--note circle {
+.evidence__glyph--fact circle {
   fill: var(--ink-3);
 }
 
@@ -54,32 +54,32 @@
 }
 
 @media (forced-colors: active) {
-  .evidence__glyph--caution path,
-  .evidence__glyph--note circle {
+  .evidence__glyph--warning path,
+  .evidence__glyph--fact circle {
     fill: CanvasText;
   }
 }
 
-/* A note on the Evidence tab: its title on a row that opens what it rests on (a caution is always written out). */
-.result__tabs .evidence-list .evidence-list__note.expandable {
+/* A fact on the Evidence tab: its title on a row that opens what it rests on (a warning is always written out). */
+.result__tabs .evidence-list .evidence-list__fact.expandable {
   margin-top: 0;
   border-top: 0;
   border-bottom: 0;
 }
 
-.evidence-list .evidence-list__item--note {
+.evidence-list .evidence-list__item--fact {
   padding-block: var(--space-2);
 }
 
-.evidence-list__note > .expandable__summary {
+.evidence-list__fact > .expandable__summary {
   min-height: 32px;
   padding: 0;
 }
 
-.evidence-list__note .expandable__title {
+.evidence-list__fact .expandable__title {
   font-weight: var(--weight-medium);
 }
 
-.evidence-list__note .evidence__card {
+.evidence-list__fact .evidence__card {
   padding-top: var(--space-2);
 }

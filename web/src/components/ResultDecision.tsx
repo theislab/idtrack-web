@@ -1,27 +1,27 @@
-// Panel d of a result: the decision (the best answer and the runner-up, decided by one criterion, its two values in the
-// sentence; the comparison criterion by criterion in IDTrack's order one flat fold away) and every candidate, ranked,
-// one flat fold away: each row its values, the deciding criterion's column marked, and for the first ranks a button
-// that draws it strong on the path. Nothing in a fold opens again.
-import { startTransition, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+// The Decision tab of a result: what IDTrack says decided the answer, in one sentence (the kind of statement that
+// decided and the answer's genes, how many independent origins agree, and what Ensembl's record alone gives where it
+// differs), each kind of statement in IDTrack's order one flat fold away (`statementRows`), and every candidate one
+// flat fold away, as IDTrack lists them (the best first), each row its values in their columns and, for the first
+// four, a button that draws it strong on the path. Every code is shown by its title in the api's vocabulary, its
+// meaning on pointing at it. Nothing in a fold opens again.
+import { startTransition, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Candidate, ConversionResult } from "../api/types";
 import { databaseLabel } from "../lib/databases";
 import type { Highlight } from "../lib/highlight";
-import { groupedInteger } from "../lib/numbers";
-import type { Decision } from "../lib/pathModel";
-import { ABSENT, criterionValue } from "../lib/values";
-import { criterionOf, spaced, type Criterion } from "../lib/vocabulary";
+import { groupedInteger, plural } from "../lib/numbers";
+import { placeClassOf, statementRows, type Standing, type StatementRow } from "../lib/statements";
+import { ABSENT, contentText } from "../lib/values";
+import type { Vocabulary } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
-import { RECORD, SUCCESSOR_CRITERIA } from "../lib/resultWords";
 import { PlainId, SymbolOf, type IdContext } from "./Identifier";
-import { CriterionTerm, CriterionValue, ScoreValue, Term } from "./ResultParts";
+import { Code, Term } from "./ResultParts";
 import { usePhone } from "../lib/usePhone";
 import { navigate } from "../lib/router";
-import { Button, Mono, TableFrame } from "./ui";
+import { Button, TableFrame } from "./ui";
 import { Expandable } from "./v2/Expandable";
-import { HoverCard } from "./v2/HoverCard";
 
-/** The candidates of the first ranks that every drawing of the path holds (a phone's drawing holds four): each of them
- *  can be drawn strong on the Path tab from its row. */
+/** The candidates of the first places that every drawing of the path holds (a phone's drawing holds four): each of
+ *  them can be drawn strong on the Path tab from its row. */
 const ON_PATH = 4;
 
 /** Open the answer's Path tab (the first: the address without `tab`). */
@@ -32,139 +32,170 @@ function showPath() {
   navigate(`${window.location.pathname}${text ? `?${text}` : ""}`, { replace: true });
 }
 
-/** Where a criterion stands against the deciding one: before it (equal), the one that decides, after it (not compared),
- *  or unknown (the api's vocabulary lacks the deciding criterion). */
-type CompareState = "equal" | "decides" | "after" | "unknown";
+/** Items in a sentence: "a", "a and b", "a, b and c". */
+function listed(items: readonly ReactNode[]): ReactNode {
+  return items.map((item, i) => (
+    <span key={i}>
+      {i === 0 ? "" : i === items.length - 1 ? " and " : ", "}
+      {item}
+    </span>
+  ));
+}
 
-/** One criterion's row of the comparison: its number, its name (its meaning on pointing at it), the two values, and
- *  how it stood. */
-function CompareRow({
-  c,
-  i,
-  state,
-  best,
-  runner,
+/** Genes of the target release as the answer names them: each id with the symbol IDTrack gives it there. */
+function Genes({
+  genes,
+  context,
+  strong = false,
 }: {
-  c: Criterion;
-  i: number;
-  state: CompareState;
-  best: Candidate;
-  runner: Candidate;
+  genes: readonly string[];
+  /** The answer's context, for each gene's symbol (none: the ids alone). */
+  context: IdContext | null;
+  strong?: boolean;
 }) {
+  if (!genes.length) return <>no gene</>;
   return (
-    <tr className={`compare__row compare__row--${state}`}>
-      <td className="compare__n mono">{i + 1}</td>
-      <th scope="row" className="compare__criterion">
-        <CriterionTerm criterion={c} />
-      </th>
-      <td data-label="Best answer">
-        <CriterionValue criterion={c} candidate={best} />
-      </td>
-      <td data-label="Runner-up">
-        <CriterionValue criterion={c} candidate={runner} />
-      </td>
-      <td className="compare__state" data-label="Compared">
-        {state === "equal" ? (
-          "equal"
-        ) : state === "decides" ? (
-          <span className="tag tag--decides">decides</span>
-        ) : state === "after" ? (
-          <span className="muted">not compared</span>
-        ) : (
-          ABSENT
-        )}
-      </td>
-    </tr>
+    <>
+      {listed(
+        genes.map((gene) => (
+          <span key={gene}>
+            <PlainId id={gene} strong={strong} />
+            {context ? <SymbolOf gene={gene} context={context} lead=" " /> : null}
+          </span>
+        )),
+      )}
+    </>
   );
 }
 
-/** What the comparison is and what the runner-up is, said once over the comparison. */
-function CompareMeanings({ successor }: { successor: boolean }) {
+const sameGenes = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && [...a].sort().every((g, i) => g === [...b].sort()[i]);
+
+/** The decision in one sentence: what decided (its title, its meaning on pointing at it) and the answer's genes; how
+ *  many independent origins agree, with the origins for and against; and what Ensembl's record alone gives where it
+ *  differs from the answer (IDTrack keeps it beside every answer, so that an answer that departs from the record never
+ *  does so silently). */
+function DecisionSentence({ result, context }: { result: ConversionResult; context: IdContext }) {
+  const decided = result.decided_by;
+  if (decided === null) return null;
+  const genes = result.answer_genes;
+  const answer = <Genes genes={genes} context={context} strong />;
+  const head =
+    decided === "tie" ? (
+      <>
+        A <Code table="decidedBy" code={decided} /> of {plural(genes.length, "gene")}: {answer}.
+      </>
+    ) : decided === "same_release" ? (
+      <>
+        <Code table="decidedBy" code={decided} capital />: release {String(result.to_release)}&apos;s own table gives{" "}
+        {answer}.
+      </>
+    ) : (
+      <>
+        Decided by <Code table="decidedBy" code={decided} />: {answer}.
+      </>
+    );
+  const origins = (codes: readonly string[]) =>
+    codes.length ? listed(codes.map((o) => <Code key={o} table="origins" code={o} />)) : "none";
+  const record = result.record_answer;
   return (
-    <div className="decision__meanings">
-      <p>
-        The best answer and the runner-up, criterion by criterion in the order in which IDTrack compares them; the first
-        criterion in which they differ decides, and no criterion after it is compared. Pointing at a criterion&apos;s
-        name says what it means.
-      </p>
-      <p>
-        The runner-up is the first candidate after the best answer: the pair IDTrack&apos;s ranking compares (its result
-        names no runner-up)
-        {successor
-          ? "; within one lineage the best answer compared is the one that descends from the runner-up's own entry gene"
-          : ""}
-        .
-      </p>
-    </div>
+    <p className="decision__sentence">
+      {head}
+      {result.agreement !== null ? (
+        <>
+          {" "}
+          <Code table="agreements" code={result.agreement} capital />: for {origins(result.origins_for)}
+          {result.origins_against.length ? <>; against {origins(result.origins_against)}</> : null}.
+        </>
+      ) : null}
+      {record !== null && !sameGenes(record, genes) ? (
+        <>
+          {" "}
+          Ensembl&apos;s record alone gives <Genes genes={record} context={context} />.
+        </>
+      ) : null}
+    </p>
   );
 }
 
-/** The decision: one sentence on the surface (the pair compared, the criterion that decided and the two values it
- *  compared; its place in IDTrack's order is its row in the comparison), and one fold, "Criterion by criterion", that opens the whole comparison flat: every criterion a row in
- *  IDTrack's order, how it stood (equal, decides, not compared), the two values; each criterion's meaning on pointing at
- *  its name. */
-function DecisionText({ decision, context }: { decision: Decision; context: IdContext }) {
+/** How a kind of statement stood, in the page's words around the values (each code in them is by its title). */
+function standingWords(standing: Standing): string {
+  switch (standing) {
+    case "decided":
+      return "spoke first and decided";
+    case "agrees":
+      return "agrees";
+    case "dissents":
+      return "names only other genes";
+    case "nothing":
+      return "decides nothing";
+    case "silent":
+      return "silent";
+  }
+}
+
+/** The kinds of the rows a kind of statement rests on, each by its title with its count ("kept transcript × 2"). */
+function RowKinds({ row, vocabulary }: { row: StatementRow; vocabulary: Vocabulary }) {
+  if (!row.rows.length) return <>{ABSENT}</>;
+  const counts = new Map<string, number>();
+  for (const r of row.rows) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
+  // In the vocabulary's order of the kinds of evidence (the strongest first).
+  const order = [...vocabulary.evidenceKinds.keys()];
+  const kinds = [...counts.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return (
+    <>
+      {kinds.map((kind, i) => (
+        <span key={kind}>
+          {i ? ", " : ""}
+          <Code table="evidenceKinds" code={kind} />
+          {(counts.get(kind) ?? 0) > 1 ? ` × ${String(counts.get(kind))}` : ""}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Every kind of statement, a row in IDTrack's order: the genes its rows of evidence name at the target release, how it
+ *  stood, and the kinds of row it rests on (each row in full on the Evidence tab and in the API's answer). The table
+ *  alone: the Decision tab folds it under its sentence, and Method's act of the decision shows it on its answer. */
+export function StatementTable({ result, context = null }: { result: ConversionResult; context?: IdContext | null }) {
   const vocabulary = useVocabulary();
-  const criterion: Criterion = criterionOf(vocabulary, decision.key) ?? {
-    code: decision.key,
-    meaning: null,
-    fields: [],
-  };
-  const criteria = vocabulary.criteria.length ? vocabulary.criteria : RECORD;
-  const at = criteria.findIndex((c) => c.code === decision.key);
-  const best = decision.best.api;
-  const runner = decision.runnerUp.api;
-  const sortKey = criterionValue(criterion, best).sortKey === true;
+  const rows = statementRows(result, vocabulary);
+  if (!rows.length) return <p className="decision-none">The API&apos;s vocabulary is not read: no kind is named.</p>;
   return (
-    <div className="decision">
-      <p className="decision__sentence">
-        <Mono strong>{best.target}</Mono> ranks before the runner-up <PlainId id={runner.target} />
-        <SymbolOf gene={runner.gene} context={context} except={runner.target} lead=" " /> (rank{" "}
-        {decision.runnerUp.index + 1}), decided by <CriterionTerm criterion={criterion} />:{" "}
-        <CriterionValue criterion={criterion} candidate={best} /> against{" "}
-        <CriterionValue criterion={criterion} candidate={runner} />.
-      </p>
-      {/* Its place in IDTrack's order is its row in the comparison: the fold is named by what it holds, uncounted. */}
-      <Expandable className="decision__compare-fold" summary="Criterion by criterion">
-        <CompareMeanings successor={SUCCESSOR_CRITERIA.includes(decision.key)} />
-        <div className="decision__compare">
-          <table className="compare">
-            <caption className="visually-hidden">
-              The best answer and the runner-up, criterion by criterion in IDTrack&apos;s order: the criteria that
-              compared equal before the deciding one, the deciding one, and those not compared after it.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" className="compare__n">
-                  #
-                </th>
-                <th scope="col">Criterion</th>
-                <th scope="col">Best answer</th>
-                <th scope="col">Runner-up</th>
-                <th scope="col">Compared</th>
-              </tr>
-            </thead>
-            <tbody>
-              {criteria.map((c, i) => (
-                <CompareRow
-                  key={c.code}
-                  c={c}
-                  i={i}
-                  state={at < 0 ? "unknown" : i < at ? "equal" : i === at ? "decides" : "after"}
-                  best={best}
-                  runner={runner}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {sortKey ? (
-          <p className="decision__fallback">
-            <span className="tag">as given</span> IDTrack gives this value as its sort key; the comparison names its
-            parts, and the API gives no reading of each part. The values are shown as IDTrack wrote them.
-          </p>
-        ) : null}
-      </Expandable>
+    <div className="decision__compare">
+      <table className="compare">
+        <caption className="visually-hidden">
+          Each kind of statement in IDTrack&apos;s order: the genes its rows of evidence name at the target release, how
+          it stood, and the kinds of row it rests on.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Kind of statement</th>
+            <th scope="col">Genes it names</th>
+            <th scope="col">How it stood</th>
+            <th scope="col">Rows</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.kind} className={`compare__row compare__row--${row.standing}`}>
+              <th scope="row" className="compare__kind">
+                <Code table="statements" code={row.kind} />
+              </th>
+              <td data-label="Genes it names">
+                {row.genes.length ? <Genes genes={row.genes} context={context} /> : ABSENT}
+              </td>
+              <td className="compare__state" data-label="How it stood">
+                {standingWords(row.standing)}
+              </td>
+              <td data-label="Rows">
+                <RowKinds row={row} vocabulary={vocabulary} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -179,9 +210,7 @@ const PAGE_SIZE_PHONE = 10;
 function CandidateRow({
   c,
   i,
-  rival,
-  decided,
-  decider,
+  place,
   geneColumn,
   highlight,
   context,
@@ -189,10 +218,8 @@ function CandidateRow({
 }: {
   c: Candidate;
   i: number;
-  /** The candidate a bridge from the same gene reaches, ranked below the best answer by the bridge's gap alone. */
-  rival: boolean;
-  decided: string | null;
-  decider: Criterion | undefined;
+  /** The class of the candidate's place against the gene read (null: no row gives one). */
+  place: string | null;
   geneColumn: boolean;
   highlight: Highlight;
   context: IdContext;
@@ -201,7 +228,6 @@ function CandidateRow({
 }) {
   const vocabulary = useVocabulary();
   const lit = useSyncExternalStore(highlight.subscribe, () => highlight.candidate() === i);
-  const fieldText = (field: string) => vocabulary.candidateFields.get(field) ?? null;
   return (
     <tbody className={`cand ${c.best ? "is-best" : ""} ${lit ? "is-highlighted" : ""}`}>
       <tr
@@ -209,22 +235,12 @@ function CandidateRow({
         onPointerEnter={() => highlight.setCandidate(i)}
         onPointerLeave={() => highlight.setCandidate(null)}
       >
-        <td className="num cand__rank" data-label="Rank">
+        <td className="num cand__rank" data-label="#">
           <span className="mono">{i + 1}</span>
           {c.best ? <span className="tag tag--best">best</span> : null}
         </td>
         <td data-label="Target">
           <PlainId id={c.target} strong={c.best} />
-          {rival ? (
-            <HoverCard triggerClassName="tag cand__rival" trigger={<>bridged too, through other ids</>}>
-              {
-                <span className="term__card">
-                  It is reached by a bridge from the same gene through ids the bridge taken does not pass; it ranks
-                  below only by the bridge&apos;s gap in releases (the verdict&apos;s caution says so).
-                </span>
-              }
-            </HoverCard>
-          ) : null}
           {c.target === c.gene ? (
             <>
               {" "}
@@ -245,27 +261,29 @@ function CandidateRow({
           {c.authority ? (
             <>
               {" "}
-              <Term code="authority" meaning={fieldText("authority")} words={<span className="tag">authority</span>} />
+              <Term
+                code="authority"
+                meaning={vocabulary.candidateFields.get("authority")?.meaning}
+                words={<span className="tag">authority</span>}
+              />
             </>
           ) : null}
         </td>
-        <td className="num" data-label="History steps">
-          <Mono>{c.history_steps}</Mono>
+        <td data-label="Route">{c.route !== null ? <Code table="routes" code={c.route} /> : ABSENT}</td>
+        <td data-label="Links" className="cand__links">
+          {c.links.length
+            ? c.links.map((link, j) => (
+                <span key={link}>
+                  {j ? ", " : ""}
+                  <Code table="evidenceKinds" code={link} />
+                </span>
+              ))
+            : ABSENT}
         </td>
-        <td className="num" data-label="Cross-reference steps">
-          <Mono>{c.external_steps}</Mono>
+        <td className="num" data-label="Content">
+          <span className="mono">{contentText(c.content)}</span>
         </td>
-        <td className={`num ${decided === "score" ? "is-decided" : ""}`} data-label="Unscored steps">
-          <Mono>{c.unscored_steps}</Mono>
-        </td>
-        <td className={`cand__score ${decided === "score" ? "is-decided" : ""}`} data-label="Score">
-          <ScoreValue score={c.score} />
-        </td>
-        {decider ? (
-          <td className="is-decided" data-label={spaced(decider.code)}>
-            <CriterionValue criterion={decider} candidate={c} />
-          </td>
-        ) : null}
+        <td data-label="Place at the target">{place !== null ? <Code table="placeClasses" code={place} /> : ABSENT}</td>
         <td className="cand__path" data-label="On the path">
           {onPath ? (
             <Button
@@ -284,10 +302,6 @@ function CandidateRow({
   );
 }
 
-/** How unscored steps rank, said in the head of their column with the api's meaning of the field. */
-const UNSCORED_NOTE =
-  "Unscored steps count the history steps between two different stable ids to which Ensembl gave no score; a step without a score between two versions of one stable id is not counted (its score is taken as 1). A path with such a step ranks below every path whose scores are measured, before the score compares them.";
-
 function Candidates({
   result,
   highlight,
@@ -298,24 +312,18 @@ function Candidates({
   context: IdContext;
 }) {
   const vocabulary = useVocabulary();
-  const decided = result.decided_by;
-  // The path is drawn (its tab exists): a candidate of the first ranks, which every drawing holds, can be shown on it.
+  // The path is drawn (its tab exists): a candidate of the first places, which every drawing holds, can be shown on it.
   const drawn = (result.path?.steps.length ?? 0) > 0;
-  // The criteria in the order in which they decide, as the api gives them (the record of every candidate).
-  const criteria = vocabulary.criteria.length ? vocabulary.criteria : RECORD;
-  const score = criteria.find((c) => c.code === "score") ?? { code: "score", meaning: null, fields: [] };
-  const decider = decided && decided !== "score" ? criteria.find((c) => c.code === decided) : undefined;
-  // Decided by the bridge's gap: the first candidate below the best that a bridge reaches too (lib/evidence.ts).
-  const rivalIndex =
-    decided === "bridge_gap" && result.candidates.some((c) => c.best && c.bridges > 0)
-      ? result.candidates.findIndex((c) => !c.best && c.bridges > 0)
-      : -1;
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState("");
   const size = usePhone() ? PAGE_SIZE_PHONE : PAGE_SIZE;
-  const fieldText = (field: string) => vocabulary.candidateFields.get(field) ?? null;
+  const fieldText = (field: string) => vocabulary.candidateFields.get(field)?.meaning ?? null;
   // The gene column only where a target is not the gene itself (a database other than Ensembl's).
   const geneColumn = result.candidates.some((c) => c.target !== c.gene);
+  const places = useMemo(
+    () => new Map(result.candidates.map((c) => [c.gene, placeClassOf(result, c.gene, vocabulary)])),
+    [result, vocabulary],
+  );
   const rows = useMemo(() => {
     const needle = filter.trim().toLowerCase();
     const all = result.candidates.map((c, i) => ({ c, i }));
@@ -381,11 +389,12 @@ function Candidates({
           />
         </div>
       ) : null}
-      <TableFrame label="Candidates, ranked" className="table-frame--cards">
+      <TableFrame label="Every candidate" className="table-frame--cards">
         <table className="table table--candidates table--cards">
           <caption className="visually-hidden">
-            Every target the search reached, ranked, with the evidence IDTrack compared; the column of the deciding
-            criterion is marked; each row opens its whole ranking record.
+            Every target the search reached, the best first as IDTrack lists them: the gene, the gene read, the
+            databases read through, the route and the kinds of evidence that name the gene, its share of the transcripts
+            and where it lies against the gene read.
           </caption>
           <thead>
             <tr>
@@ -396,24 +405,10 @@ function Candidates({
               {geneColumn ? <th scope="col">Gene</th> : null}
               {head("Entry gene", "entry_gene")}
               {head("Read through", "entry_databases")}
-              {head("History steps", "history_steps", "num")}
-              {head("Cross-ref. steps", "external_steps", "num")}
-              <th scope="col" className={`num ${decided === "score" ? "is-decided" : ""}`}>
-                <Term
-                  code="unscored_steps"
-                  meaning={[fieldText("unscored_steps"), UNSCORED_NOTE].filter(Boolean).join(" ")}
-                  words="Unscored steps"
-                />
-              </th>
-              <th scope="col" className={decided === "score" ? "is-decided" : undefined}>
-                <Term code="score" meaning={score.meaning} words="Score" />
-                {decided === "score" ? <span className="cand__decides"> decides</span> : null}
-              </th>
-              {decider ? (
-                <th scope="col" className="is-decided">
-                  <Term code={decider.code} meaning={decider.meaning} /> <span className="cand__decides">decides</span>
-                </th>
-              ) : null}
+              {head("Route", "route")}
+              {head("Links", "links")}
+              {head("Content", "content", "num")}
+              {head("Place at the target", "place_at_target")}
               <th scope="col" className="cand__path">
                 Path
               </th>
@@ -424,9 +419,7 @@ function Candidates({
               key={`${c.gene}|${c.target}|${i}`}
               c={c}
               i={i}
-              rival={rivalIndex === i}
-              decided={decided}
-              decider={decider}
+              place={places.get(c.gene) ?? null}
               geneColumn={geneColumn}
               highlight={highlight}
               context={context}
@@ -495,78 +488,53 @@ function Pager({
   );
 }
 
-/** Why no criterion decided: one candidate, or a tie. A tie of candidates of different entry genes is equal in the
- *  criteria of lineage, and the criteria that compare successors of one entry gene (the score among them) never rank
- *  them: their scores may differ, and the page says so beside them. */
-function NoDecision({ result }: { result: ConversionResult }) {
-  const vocabulary = useVocabulary();
-  const bests = result.candidates.filter((c) => c.best);
-  if (result.candidates.length === 1)
-    return <p className="decision-none">One candidate was reached: nothing was compared.</p>;
-  if (bests.length !== result.candidates.length)
-    return <p className="decision-none">The API names no deciding criterion for this answer.</p>;
-  const entries = new Set(bests.map((c) => c.entry_gene));
-  const criteria = (vocabulary.criteria.length ? vocabulary.criteria : RECORD).map((c) => c.code);
-  const successor = criteria.filter((c) => SUCCESSOR_CRITERIA.includes(c));
-  const lineage = criteria.filter((c) => !SUCCESSOR_CRITERIA.includes(c));
-  const scores = [...new Set(bests.map((c) => c.score))];
-  if (entries.size < 2)
-    return (
-      <p className="decision-none">
-        The {groupedInteger(bests.length)} candidates are equal in every criterion: each is part of the best answer, in
-        ascending order of gene id and target id.
-      </p>
-    );
+/** An answer IDTrack names nothing as decided for (`decided_by` empty: the releases of a range read give different
+ *  answers, or the conversion does not state it): said once, with the answer's genes. */
+function NoDecision({ result, context }: { result: ConversionResult; context: IdContext }) {
   return (
     <p className="decision-none">
-      The {groupedInteger(bests.length)} candidates are equal in the {lineage.length} criteria of lineage (
-      {lineage.map(spaced).join(", ")}). They descend from {groupedInteger(entries.size)} different entry genes, and{" "}
-      {listWords(successor.map(spaced))}, which compare only successors of one entry gene, do not rank them
-      {scores.length > 1 ? (
+      IDTrack names no kind of statement that decided this answer
+      {result.answer_genes.length ? (
         <>
-          {" "}
-          (their scores differ:{" "}
-          {scores.map((score, i) => (
-            <span key={score}>
-              {i ? ", " : ""}
-              <ScoreValue score={score} />
-            </span>
-          ))}
-          )
+          ; its {result.answer_genes.length === 1 ? "gene" : "genes"}:{" "}
+          <Genes genes={result.answer_genes} context={context} />
         </>
       ) : null}
-      : each is part of the best answer, in ascending order of gene id and target id.
+      .
     </p>
   );
 }
 
-const listWords = (items: readonly string[]) =>
-  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1] ?? ""}`;
-
 export function DecisionPanelBody({
   result,
-  decision,
   highlight,
-  requestedDatabase,
   listId,
   context,
 }: {
   listId: string;
   result: ConversionResult;
-  decision: Decision | null;
   highlight: Highlight;
-  requestedDatabase: string | null;
   context: IdContext;
 }) {
-  const title = result.no_target
-    ? `Genes reached, ranked (no ${databaseLabel(requestedDatabase ?? "ensembl_gene")} for the best answer; the others not looked up)`
-    : "Every candidate, ranked";
-  const list = <Candidates result={result} highlight={highlight} context={context} />;
-  // What decided (the comparison, or why nothing was compared) is the panel's claim; every candidate folds into one
-  // row under it, its count at the row's end.
+  const title = "Every candidate";
+  // What decided is the panel's claim; the kinds of statement fold under it, and every candidate into one row under
+  // them, its count at the row's end.
   return (
     <>
-      {decision ? <DecisionText decision={decision} context={context} /> : <NoDecision result={result} />}
+      {result.decided_by !== null ? (
+        <div className="decision">
+          <DecisionSentence result={result} context={context} />
+          <Expandable className="decision__compare-fold" summary="Statement by statement">
+            <p className="decision__meanings">
+              Each kind of statement IDTrack reads at release {String(result.to_release)}, in its order, with the genes
+              its rows of evidence name there and how it stood. Pointing at a kind says what it is.
+            </p>
+            <StatementTable result={result} context={context} />
+          </Expandable>
+        </div>
+      ) : (
+        <NoDecision result={result} context={context} />
+      )}
       <Expandable
         className="decision__candidates"
         summary={title}
@@ -575,7 +543,7 @@ export function DecisionPanelBody({
         <h3 className="visually-hidden" id={listId}>
           {title}
         </h3>
-        {list}
+        <Candidates result={result} highlight={highlight} context={context} />
       </Expandable>
     </>
   );

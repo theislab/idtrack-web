@@ -1,36 +1,37 @@
 // One quiet line under the head of a list's answer, in a place held from the answer's first frame (so nothing moves
 // when what it says arrives). It says the one thing about the list as a whole that a reader most needs next:
 //
-// - read at the release IDTrack's source inference gave the list: that it was, what changed, and the press back to
-//   each identifier at its own release;
+// - read at the range IDTrack's dating gave the list: that it was, what changed, and the press back to each
+//   identifier by the default reading;
 // - at least half of it not found here: whether another graph this server holds finds most of what was not found
-//   (one source inference a graph, as a single answer asks the other graphs), with a link that converts the list
-//   there; IDTrack converts within one organism, never across species;
-// - ten or more different identifiers converted without a release: what the source inference of the list gives, in
-//   plain words, its press (where the list dates itself) explained in its hover card.
+//   (one dating a graph), with a link that converts the list there; IDTrack converts within one organism, never
+//   across species;
+// - ten or more different identifiers converted without a release: what IDTrack's dating of the list gives, in plain
+//   words, its press (where the range dates the list) and IDTrack's sentence in its hover card.
 import { useEffect, useMemo, useState } from "react";
-import { api, ApiError } from "../api/client";
+import { api } from "../api/client";
 import type { BatchRequest, ConversionResult, GraphDescription } from "../api/types";
 import {
-  bandWords,
-  inferredOf,
+  foundAnywhere,
+  listDatingOf,
   listLineMode,
-  readInference,
-  readingOf,
-  maximaOf,
+  sentenceLine,
+  type ListDate,
+  type ListDating,
   type ListLineActions,
-  type ReleaseInference,
-} from "../lib/batchInference";
-import type { BatchSource, InferredRelease } from "../lib/batchExport";
+} from "../lib/batchDating";
+import type { BatchSource } from "../lib/batchExport";
 import { BATCH_CONVERT_DRAFT } from "../lib/batchList";
 import type { PartAnswer } from "../lib/batchRun";
 import { batchRows, summaryOf } from "../lib/batchTable";
+import { rangeText } from "../lib/values";
 import { writeDraft } from "../lib/drafts";
 import { groupedInteger } from "../lib/numbers";
 import { commonName, organismName } from "../lib/organismNames";
 import { useOrganisms } from "../lib/organisms";
 import { href, navigate } from "../lib/router";
 import { heldSummary, refusalWords, useHeldReads } from "../lib/heldReads";
+import { titleOf } from "../lib/vocabulary";
 import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { Button, Mono } from "./ui";
 import { ReleaseDate } from "./ReleaseDate";
@@ -51,14 +52,13 @@ export function ListLine({
 }) {
   const mode = actions ? listLineMode(request, results, source) : null;
   if (!actions || mode === null) return null;
-  if (mode === "trace" && source?.inferred)
-    return <TraceLine inferred={source.inferred} results={results} actions={actions} />;
+  if (mode === "trace" && source?.dated) return <TraceLine dated={source.dated} results={results} actions={actions} />;
   if (mode === "elsewhere") return <ElsewhereLine description={description} request={request} results={results} />;
-  return <InferenceLine description={description} request={request} actions={actions} />;
+  return <DatingLine description={description} request={request} actions={actions} />;
 }
 
-/** A list converted without a release: what the source inference of the list gives. */
-function InferenceLine({
+/** A list converted without a release: what IDTrack's dating of the list gives. */
+function DatingLine({
   description,
   request,
   actions,
@@ -75,8 +75,8 @@ function InferenceLine({
   const reads = useMemo(
     () => [
       {
-        key: `${organism}|source-inference|${sent.join("\n")}`,
-        ask: (signal: AbortSignal) => api.sourceInference(organism, { identifiers: sent, mode: "release" }, signal),
+        key: `${organism}|dating|${sent.join("\n")}`,
+        ask: (signal: AbortSignal) => api.dating(organism, { identifiers: sent }, signal),
       },
     ],
     [organism, sent],
@@ -86,7 +86,7 @@ function InferenceLine({
   if (answer.state === "refused" || answer.state === "stopped")
     return (
       <p className="list-release list-release--inference">
-        IDTrack&rsquo;s source inference of the list was not asked
+        IDTrack&rsquo;s dating of the list was not asked
         {answer.state === "refused" ? `: ${refusalWords(answer.error)}` : ""}.{" "}
         <Button className="list-release__button" onClick={held.retry}>
           Ask again
@@ -96,111 +96,88 @@ function InferenceLine({
   if (answer.state !== "done")
     return (
       <p className="list-release list-release--inference list-release--waiting" aria-busy="true">
-        Asking IDTrack where the list comes from…
+        Asking IDTrack when the list was written…
       </p>
     );
-  const inference = readInference(answer.answer.data);
-  if (!inference?.band.length) return <p className="list-release list-release--inference" />;
-  const reading = readingOf(inference);
+  const dating = answer.answer.data.dating;
+  const dated = dating.datable ? listDatingOf(dating, answer.answer.requestId) : null;
   const explanation = (
-    <InferenceCard
-      inference={inference}
-      reading={reading}
+    <DatingCard
+      dating={dating}
       requestId={answer.answer.requestId}
       partial={sent.length < new Set(request.identifiers).size ? sent.length : null}
     />
   );
-  if (!reading)
+  if (!dated)
     return (
       <p className="list-release list-release--inference">
         Your list{" "}
-        <HoverCard trigger="does not date itself" triggerClassName="list-release__term" className="list-release__card">
+        <HoverCard trigger="cannot be dated" triggerClassName="list-release__term" className="list-release__card">
           {explanation}
-        </HoverCard>
-        .
+        </HoverCard>{" "}
+        by its identifiers.
       </p>
     );
-  const maxima = maximaOf(inference);
+  const one = dated.range.first === dated.range.last;
   return (
     <p className="list-release list-release--inference">
-      {/* The words that say what the inference found are its hint (pointing and focus); the press is a button of
-          its own beside them: nothing both explains on pointing and acts on a press. How each row was read is the
-          lead over the table, by IDTrack's rule, once. */}
+      {/* The words that say what the dating found are its hint (pointing and focus); the press is a button of its own
+          beside them: nothing both explains on pointing and acts on a press. How each row was read is the lead over
+          the table, once. */}
       Your list{" "}
-      <HoverCard
-        trigger={reading.tied ? "fits" : "looks like"}
-        triggerClassName="list-release__term"
-        className="list-release__card"
-      >
+      <HoverCard trigger="was written at" triggerClassName="list-release__term" className="list-release__card">
         {explanation}
       </HoverCard>{" "}
-      {reading.tied ? (
-        <>
-          <Mono>{bandWords(maxima)}</Mono> alike.{" "}
-        </>
-      ) : (
+      {one ? (
         <>
           release{" "}
           <Mono>
-            <ReleaseDate release={reading.release} variant="quiet" />
+            <ReleaseDate release={dated.range.first} variant="quiet" />
           </Mono>
           .{" "}
+        </>
+      ) : (
+        <>
+          <Mono>{rangeText(dated.range)}</Mono>.{" "}
         </>
       )}
       <Button
         className="list-release__button"
         onClick={() => {
-          actions.onReadAt(inferredOf(inference, reading.release, answer.answer.requestId));
+          actions.onReadAt(dated);
         }}
       >
-        Read all at {reading.release}
+        Read all at {rangeText(dated.range)}
       </Button>
     </p>
   );
 }
 
-/** What IDTrack's source inference found (the releases that find the most, the band, the margin) and what the press
- *  changes, in at most 30 words: the rule each row was read by stands over the table, and its limitation in the
- *  hint of From release. */
-function InferenceCard({
-  inference,
-  reading,
+/** What IDTrack's dating found, in its own sentence, and what the press changes: the rule each row was read by stands
+ *  over the table, and its limitation in the hint of From release. */
+function DatingCard({
+  dating,
   requestId,
   partial,
 }: {
-  inference: ReleaseInference;
-  reading: { release: number; tied: boolean } | null;
+  dating: ListDate;
   requestId: string | null;
   partial: number | null;
 }) {
-  const maxima = maximaOf(inference);
-  const most = inference.counts.get(maxima[0] ?? -1) ?? 0;
   return (
     <span className="list-release__card-text">
-      <span>
-        IDTrack&rsquo;s source inference finds <Mono>{groupedInteger(most)}</Mono> of{" "}
-        {partial !== null ? (
-          <>
-            the first <Mono>{groupedInteger(partial)}</Mono> ids at{" "}
-          </>
-        ) : (
-          <>
-            <Mono>{groupedInteger(inference.identifiers)}</Mono> known ids at{" "}
-          </>
-        )}
-        <Mono>{maxima.length > 1 ? bandWords(maxima) : maxima[0]}</Mono>; band <Mono>{bandWords(inference.band)}</Mono>,
-        margin <Mono>{inference.margin === null ? "none" : groupedInteger(inference.margin)}</Mono>.
-      </span>{" "}
-      {reading ? (
+      <span>{sentenceLine(dating.sentence)}</span>{" "}
+      {partial !== null ? (
         <span>
-          Read all at{" "}
-          <Mono>
-            <ReleaseDate release={reading.release} variant="quiet" />
-          </Mono>{" "}
-          reads old symbols as named then.
+          Dated from the first <Mono>{groupedInteger(partial)}</Mono> distinct identifiers.
+        </span>
+      ) : null}{" "}
+      {dating.datable && dating.range ? (
+        <span>
+          Read all at <Mono>{rangeText(dating.range)}</Mono> reads each identifier as those releases wrote it.
         </span>
       ) : (
-        <span>No release is likelier than another, so none is offered.</span>
+        <span>Each identifier is read where it holds at the target, so no range is offered.</span>
       )}{" "}
       {requestId ? (
         <span className="muted">
@@ -211,20 +188,20 @@ function InferenceCard({
   );
 }
 
-/** A list read at the release its source inference gave it: that it was, what changed, and the way back. */
+/** A list read at the range its dating gave it: that it was, what changed, and the way back. */
 function TraceLine({
-  inferred,
+  dated,
   results,
   actions,
 }: {
-  inferred: InferredRelease;
+  dated: ListDating;
   results: readonly ConversionResult[];
   actions: ListLineActions;
 }) {
   const vocabulary = useVocabulary();
   const [change, setChange] = useState<{ before: number; after: number } | null>(null);
   const before = actions.before;
-  // Counted after the answer's first frame (it reads every row's evidence), in the place the line holds.
+  // Counted after the answer's first frame (it reads every row's notes), in the place the line holds.
   useEffect(() => {
     if (!before) return;
     const timer = window.setTimeout(() => {
@@ -237,48 +214,39 @@ function TraceLine({
       window.clearTimeout(timer);
     };
   }, [before, results, vocabulary]);
-  const elsewhere = results.filter((r) => r.from_release_fallback).map((r) => r.query_id);
+  const elsewhere = results.filter((r) => r.read_at_fallback).map((r) => r.query_id);
+  const warning = titleOf(vocabulary, "noteTones", "warning");
   const changeWords =
     change === null
       ? null
       : change.after === change.before
-        ? "as many answers with a caution as before"
-        : `${groupedInteger(Math.abs(change.before - change.after))} ${change.after < change.before ? "fewer" : "more"} answer${Math.abs(change.before - change.after) === 1 ? "" : "s"} with a caution`;
+        ? `as many answers with a ${warning} as before`
+        : `${groupedInteger(Math.abs(change.before - change.after))} ${change.after < change.before ? "fewer" : "more"} answer${Math.abs(change.before - change.after) === 1 ? "" : "s"} with a ${warning}`;
   return (
     <p className="list-release list-release--trace">
       Read at{" "}
-      <HoverCard
-        trigger={String(inferred.release)}
-        triggerClassName="list-release__term"
-        className="list-release__card"
-      >
+      <HoverCard trigger={rangeText(dated.range)} triggerClassName="list-release__term" className="list-release__card">
         <span className="list-release__card-text">
           <span>
-            Every row is read at <Mono>{inferred.release}</Mono>, the release IDTrack&rsquo;s source inference gave the
-            list
-            {inferred.band.length > 1 ? (
-              <>
-                {" "}
-                (it cannot tell <Mono>{bandWords(inferred.band)}</Mono> apart)
-              </>
-            ) : null}
+            Every row is read at <Mono>{rangeText(dated.range)}</Mono>, the range IDTrack&rsquo;s dating gave the list
             {elsewhere.length ? (
               <>
                 , but for {groupedInteger(elsewhere.length)} identifier{elsewhere.length === 1 ? "" : "s"} the graph
-                does not hold there, each read at its own release ({elsewhere.slice(0, 5).join(", ")}
+                does not hold there, each read where it holds ({elsewhere.slice(0, 5).join(", ")}
                 {elsewhere.length > 5 ? ", …" : ""})
               </>
             ) : null}
             .
-          </span>
-          {inferred.request_id ? (
+          </span>{" "}
+          <span>{sentenceLine(dated.sentence)}</span>
+          {dated.request_id ? (
             <span className="muted">
-              Request <Mono>{inferred.request_id}</Mono>
+              Request <Mono>{dated.request_id}</Mono>
             </span>
           ) : null}
         </span>
       </HoverCard>
-      , the release the list looks like
+      , the list&rsquo;s range
       {changeWords ? <>: {changeWords}</> : null}.{" "}
       <Button className="list-release__button" onClick={actions.onReadEach}>
         Read each at its own release
@@ -316,20 +284,11 @@ function ElsewhereLine({
       key === null
         ? []
         : others.map((other) => ({
-            key: `${other.organism}|source-inference|${missing.join("\n")}`,
+            key: `${other.organism}|dating|${missing.join("\n")}`,
+            // The identifiers the graph's dating finds at one release at least, of every kind.
             ask: async (signal: AbortSignal) => {
-              try {
-                const reply = await api.sourceInference(
-                  other.organism,
-                  { identifiers: missing, mode: "release" },
-                  signal,
-                );
-                return { ...reply, data: reply.data.inference.identifiers };
-              } catch (error) {
-                // A graph that holds none of them refuses the inference: it finds none.
-                if (!(error instanceof ApiError && error.body.code === "unknown_identifier")) throw error;
-                return { data: 0, raw: "", requestId: null, serverTiming: null };
-              }
+              const reply = await api.dating(other.organism, { identifiers: missing }, signal);
+              return { ...reply, data: foundAnywhere(reply.data.dating) };
             },
           })),
     [key, others, missing],
@@ -380,9 +339,9 @@ function ElsewhereLine({
     organism: best.organism,
     from: request.from_release,
     to: request.to_release,
-    db: keeps(request.final_database, other?.final_databases),
+    db: keeps(request.to_database, other?.final_databases),
     from_db: keeps(request.from_database, other?.external_databases),
-    bridges: request.allow_bridges ? null : "false",
+    inference: request.inference ? null : "false",
   });
   return (
     <p className="list-release list-release--elsewhere">

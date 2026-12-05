@@ -1,13 +1,12 @@
-// The batch's list and table read from what was pasted, the evidence marks, the rows' shared answers, the table of
-// one row per identifier with its provenance, and the drawing window of a long table: every rule on the form of the
-// data only.
+// The batch's list and table read from what was pasted, the rows' notes, their shared answers, the table of one row
+// per identifier with its provenance, the list's dating as the page keeps it, and the drawing window of a long table:
+// every rule on the form of the data only.
 import { describe, expect, it } from "vitest";
 import type { BatchResponse, ConversionResult } from "../src/api/types";
 import { cellKind, detectHeader, looksLikeSpreadsheetDate, parseTable, splitCells } from "../src/lib/batchList";
 import { batchProvenance, rowTable, spreadsheetSafe } from "../src/lib/batchExport";
-import { verdictOf } from "../src/lib/batchInference";
+import { listDatingOf, rangeArgument, rangeOfArgument } from "../src/lib/batchDating";
 import { batchRows, filterRows, readKind, sharedAnswers } from "../src/lib/batchTable";
-import { cautionCount, evidenceOf } from "../src/lib/evidence";
 import { windowOf } from "../src/lib/useRowWindow";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { description, fixture, vocabularyResponse } from "./fixtures";
@@ -90,15 +89,23 @@ if (!first) throw new Error("no result in the fixture");
 const base: ConversionResult = first;
 const make = (over: Partial<ConversionResult>): ConversionResult => ({ ...base, ...over });
 
-describe("the evidence of an answer", () => {
-  it("is the api's cautions of each row, in the api's order, the cautions counted", () => {
-    for (const organism of ["homo_sapiens", "sus_scrofa"])
-      for (const result of results(organism)) {
-        const marks = evidenceOf(result, vocabulary);
-        expect(marks.map((m) => m.kind)).toEqual(result.cautions.map((c) => c.code));
-        expect(cautionCount(marks)).toBe(result.cautions.filter((c) => c.tone === "caution").length);
-      }
-    expect(evidenceOf(make({ cautions: [] }), vocabulary)).toEqual([]);
+describe("the notes of an answer", () => {
+  it("are IDTrack's notes of each row, in IDTrack's order; a row needs care where one is a warning", () => {
+    for (const organism of ["homo_sapiens", "sus_scrofa"]) {
+      const list = results(organism);
+      const rows = batchRows(list, vocabulary);
+      rows.forEach((row, i) => {
+        const result = list[i];
+        if (!result) throw new Error("a row without its result");
+        expect(row.notes.map((n) => n.code)).toEqual(result.notes.map((n) => n.code));
+        expect(row.care).toBe(result.notes.some((n) => n.tone === "warning"));
+      });
+    }
+    const quiet = batchRows([make({ notes: [] })], vocabulary)[0];
+    expect(quiet?.notes).toEqual([]);
+    expect(quiet?.care).toBe(false);
+    const fact = { code: "renamed" as const, tone: "fact" as const, text: "", genes: [], releases: [] };
+    expect(batchRows([make({ notes: [fact] })], vocabulary)[0]?.care).toBe(false);
   });
 
   it("reads the kind of a reading from its match", () => {
@@ -131,10 +138,10 @@ describe("the rows of a batch", () => {
       identifiers: list.map((r) => r.query_id),
       from_release: null,
       to_release: null,
-      final_database: null,
+      to_database: null,
       from_database: null,
       explain: false,
-      allow_bridges: true,
+      inference: true,
       read_copies: true,
     };
     const source = {
@@ -155,19 +162,30 @@ describe("the rows of a batch", () => {
       resolvedTo: 115,
       now: new Date("2026-11-27T01:00:00Z"),
     });
-    expect(provenance.request.resolved).toEqual({ to_release: 115, from_release: "inferred for each identifier" });
-    // Every key of the provenance is in the api's style (snake case), the source inference's too.
-    const inferred = batchProvenance({
+    expect(provenance.request.resolved).toEqual({
+      to_release: 115,
+      from_release:
+        "each identifier by IDTrack's default reading: at the target release where it holds there, else at its latest release",
+    });
+    // Every key of the provenance is in the api's style (snake case), the dating's too.
+    const dated = batchProvenance({
       description: graph,
       version: null,
-      request: { ...request, from_release: 67 },
+      request: { ...request, from_release: "66-67" },
       requestId: "r1",
       serverTiming: null,
       answeredAt: null,
       count: list.length,
       source: {
         ...source,
-        inferred: { release: 67, band: [67, 66], margin: 13, identifiers: 38, not_found: 2, request_id: "r2" },
+        dated: {
+          range: { first: 66, last: 67 },
+          sentence: "written at Ensembl 66 to 67",
+          datable: true,
+          found: 36,
+          distinct: 38,
+          request_id: "r2",
+        },
       },
       resolvedTo: 115,
       now: new Date("2026-11-27T01:00:00Z"),
@@ -176,8 +194,17 @@ describe("the rows of a batch", () => {
       value && typeof value === "object"
         ? Object.entries(value).flatMap(([k, v]) => (Array.isArray(value) ? keys(v) : [k, ...keys(v)]))
         : [];
-    expect(keys(inferred).filter((k) => /[A-Z]/.test(k))).toEqual([]);
-    expect(inferred.source_inference).toMatchObject({ not_found: 2, request_id: "r2" });
+    expect(keys(dated).filter((k) => /[A-Z]/.test(k))).toEqual([]);
+    expect(dated.dating).toMatchObject({ range: { first: 66, last: 67 }, found: 36, request_id: "r2" });
+    expect(dated.request.resolved.from_release).toBe("66-67");
+    // The line of the dating in the table's notes: the range sent, the endpoint, the request id and IDTrack's sentence.
+    const datedNotes = rowTable(rows, dated, { ...source, dated: dated.dating }, null)
+      .split("\n")
+      .filter((l) => l.startsWith("# from_release "));
+    expect(datedNotes).toHaveLength(1);
+    expect(datedNotes[0]).toContain("66-67");
+    expect(datedNotes[0]).toContain("/dating, request id r2");
+    expect(datedNotes[0]).toContain("written at Ensembl 66 to 67");
     const text = rowTable(rows, provenance, source, null);
     const lines = text.trimEnd().split("\n");
     const comments = lines.filter((l) => l.startsWith("#"));
@@ -185,8 +212,20 @@ describe("the rows of a batch", () => {
     expect(comments.join("\n")).toContain("homo_sapiens");
     const table = lines.filter((l) => !l.startsWith("#"));
     const head = table[0]?.split("\t") ?? [];
-    expect(head.slice(0, 6)).toEqual(["index", "line", "id", "log2FC", "identifier", "status"]);
-    expect(head).toContain("gene_at_115");
+    // The page's columns around IDTrack's, IDTrack's by IDTrack's names.
+    expect(head.slice(0, 9)).toEqual([
+      "index",
+      "line",
+      "id",
+      "log2FC",
+      "query",
+      "read_as",
+      "match",
+      "read_at",
+      "status",
+    ]);
+    for (const column of ["gene", "target", "route", "change", "record_answer", "candidates", "notes", "note"])
+      expect(head).toContain(column);
     expect(table).toHaveLength(list.length + 1);
     const cell = (row: number, column: string) => table[row]?.split("\t")[head.indexOf(column)];
     // One numbering with the page (#, from 1) beside the line of what was given.
@@ -195,9 +234,9 @@ describe("the rows of a batch", () => {
     expect(cell(1, "log2FC")).toBe("-0.5");
     expect(cell(2, "log2FC")).toBe("'=1+1");
     expect(cell(2, "shared_with")).toBe("1;3");
-    // Every code of the evidence written is defined in the head.
-    for (const kind of new Set(rows.flatMap((r) => r.evidence.map((m) => m.kind))))
-      expect(comments.some((c) => c.startsWith(`#   ${kind}: `))).toBe(true);
+    // Every code of a note written is defined in the head, with its tone.
+    for (const note of rows.flatMap((r) => r.notes))
+      expect(comments.some((c) => c.startsWith(`#   ${note.code} (${note.tone}): `))).toBe(true);
     // The same table as CSV: a cell with a comma is quoted.
     const csv = rowTable(
       rows,
@@ -237,20 +276,42 @@ describe("the drawing window of a long table", () => {
   });
 });
 
-describe("where a list comes from: the margin decides, as IDTrack's documentation and the api's texts say", () => {
-  const of = (band: number[], margin: number | null) => ({
-    band,
-    margin,
-    counts: new Map(band.map((r) => [r, 3])),
-    identifiers: 3,
-    notFound: 0,
-    notCounted: [],
+describe("the list's dating as the page keeps it, and the range it sends", () => {
+  const date = (range: { first: number; last: number } | null, datable: boolean) => ({
+    range,
+    assembly: null,
+    datable,
+    years: null,
+    rests_on: "gene ids",
+    found: 9,
+    distinct: 10,
+    margin: null,
+    next_best: null,
+    by_kind: {},
+    changes_if_read_today: null,
+    differ_within_range: null,
+    sentence: "written at Ensembl 74 to 75",
   });
-  it("a margin dates the list: its best release is the reading to send", () => {
-    expect(verdictOf(of([57, 56, 58], 2))).toBe("dated");
+  it("keeps the range, the sentence, whether it dates the list and what it rests on", () => {
+    expect(listDatingOf(date({ first: 74, last: 75 }, true), "r1")).toEqual({
+      range: { first: 74, last: 75 },
+      sentence: "written at Ensembl 74 to 75",
+      datable: true,
+      found: 9,
+      distinct: 10,
+      request_id: "r1",
+    });
   });
-  it("no margin: the list does not date itself, whether its band holds every release or fewer", () => {
-    expect(verdictOf(of([56, 57, 58, 59, 60], null))).toBe("undated");
-    expect(verdictOf(of([56, 57, 58], null))).toBe("undated");
+  it("keeps nothing where IDTrack gives no range", () => {
+    expect(listDatingOf(date(null, false), "r1")).toBeNull();
+  });
+  it("sends a release as a number and a range as first-last, and reads them back", () => {
+    expect(rangeArgument({ first: 74, last: 74 })).toBe(74);
+    expect(rangeArgument({ first: 74, last: 75 })).toBe("74-75");
+    expect(rangeOfArgument(74)).toEqual({ first: 74, last: 74 });
+    expect(rangeOfArgument("74-75")).toEqual({ first: 74, last: 75 });
+    expect(rangeOfArgument("74–75")).toEqual({ first: 74, last: 75 });
+    expect(rangeOfArgument("infer")).toBeNull();
+    expect(rangeOfArgument(null)).toBeNull();
   });
 });

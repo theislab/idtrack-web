@@ -1,9 +1,9 @@
 // What stays one press away under an act of Method's play, as three rows: "This act up close" (the act's own figure
 // on the answer drawn: the steps of a match as a ladder, the walk's steps with Ensembl's scores, every bridge the
-// search considered, the criteria between the best answer and the runner-up, the fan into the database asked), "How it
-// works" (the act in a paragraph, linked to its section of IDTrack's documentation) and "Its terms" (its codes with
-// their meanings, every word of meaning IDTrack's: the api's vocabulary, `GET /api/v1/vocabulary`, or IDTrack's
-// documentation at the pinned commit, src/generated/idtrack_docs.json).
+// search considered, the kinds of statement and what each says of the answer, the fan into the database asked), "How
+// it works" (the act in a paragraph, linked to its section of IDTrack's documentation) and "Its terms" (its codes with
+// their titles and meanings, every word of them IDTrack's: the api's vocabulary, `GET /api/v1/vocabulary`, or
+// IDTrack's documentation at the pinned commit, src/generated/idtrack_docs.json).
 import type { ReactNode } from "react";
 import docs from "../../generated/idtrack_docs.json";
 import type { ConversionResult } from "../../api/types";
@@ -12,8 +12,7 @@ import type { Stage } from "../../lib/method/cases";
 import { actsOf, bridgeOf } from "../../lib/method/play";
 import { pythonFloat } from "../../lib/numbers";
 import { ensemblSteps } from "../../lib/path/steps";
-import { firstWords } from "../../lib/values";
-import { spaced, type Vocabulary } from "../../lib/vocabulary";
+import { titleOf, type Term, type TermTable, type Vocabulary } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
 import { ReleaseDefinition } from "../ReleaseDate";
 import { Mono, Prose, StatusBadge, TableFrame } from "../ui";
@@ -21,7 +20,7 @@ import { Expandable } from "../v2/Expandable";
 import { AnswerFigure } from "./AnswerFigure";
 import { BridgeChecks } from "./BridgeChecks";
 import { HistoryKinds } from "./HistoryKinds";
-import { RankFigure } from "./RankFigure";
+import { DecideFigure } from "./DecideFigure";
 import { ReadFigure } from "./ReadFigure";
 
 function Meaning({ text }: { text: string | null | undefined }) {
@@ -29,28 +28,37 @@ function Meaning({ text }: { text: string | null | undefined }) {
   return <Prose text={text} />;
 }
 
-/** A list of terms, flat: each a code in words with the code as IDTrack writes it, and its meaning in IDTrack's full
- *  words; the list flows in balanced columns. Nothing opens further inside an act's row. */
+/** A list of terms, flat: each a code by its title with the code as IDTrack writes it, and its meaning in IDTrack's
+ *  full words; the list flows in balanced columns. Nothing opens further inside an act's row. */
 function TermList({
   title,
-  entries,
+  v,
+  table,
+  codes,
   status = false,
 }: {
   title: string;
-  entries: [string, string | null | undefined][];
+  v: Vocabulary;
+  table: TermTable;
+  /** The codes listed, in order (all of the table's, in IDTrack's order, where not given). */
+  codes?: readonly string[];
   status?: boolean;
 }) {
+  const entries: [string, Term | undefined][] = (codes ?? [...v[table].keys()]).map((code) => [
+    code,
+    v[table].get(code),
+  ]);
   return (
     <div className="method-termlist">
       <h4 className="method-sub">{title}</h4>
       <dl className="method-terms">
-        {entries.map(([code, meaning]) => (
+        {entries.map(([code, term]) => (
           <div key={code}>
             <dt>
-              {status ? <StatusBadge status={code} /> : spaced(code)} <code className="mono">{code}</code>
+              {status ? <StatusBadge status={code} /> : titleOf(v, table, code)} <code className="mono">{code}</code>
             </dt>
             <dd>
-              <Meaning text={meaning} />
+              <Meaning text={term?.meaning} />
             </dd>
           </div>
         ))}
@@ -65,8 +73,8 @@ function Glossary({ children }: { children: ReactNode }) {
     <div className="method-glossary">
       {children}
       <p className="method-source">
-        Meanings: <span className="mono">GET /api/v1/vocabulary</span> (IDTrack&apos;s own tables; the statuses in the
-        API&apos;s words, marked by it as such), and IDTrack&apos;s documentation,{" "}
+        Titles and meanings: <span className="mono">GET /api/v1/vocabulary</span> (IDTrack&apos;s own tables), and
+        IDTrack&apos;s documentation,{" "}
         <a href={docsPage("concepts.html")}>
           How IDTrack Answers<span aria-hidden="true">&nbsp;↗</span>
         </a>{" "}
@@ -89,11 +97,12 @@ const PLACES_LIMITATION = "places-across-an-assembly-change";
 function BridgePlaces({ result }: { result: ConversionResult }) {
   const bridge = bridgeOf(result, actsOf(result));
   const limitation = docs.limitations.items.find((l) => l.anchor === PLACES_LIMITATION);
-  if (!bridge?.places || bridge.places === "same_place" || !limitation) return null;
+  const v = useVocabulary();
+  if (bridge?.places !== "other_assemblies" || !limitation) return null;
   return (
     <p className="method-caveat" role="note">
-      <strong>Places not compared.</strong> This bridge joins genes on two assemblies ({spaced(bridge.places)}), so
-      their places are not compared; in IDTrack&apos;s words:{" "}
+      <strong>Places not compared.</strong> This link joins genes on two assemblies (
+      {titleOf(v, "placeRelations", bridge.places)}), so their places are not compared; in IDTrack&apos;s words:{" "}
       <Prose text={limitation.paragraphs[0] ?? limitation.lead} />{" "}
       <a href={`${docs.limitations.source.replace(/#.*$/, "")}#${limitation.anchor}`}>
         {limitation.title}
@@ -104,57 +113,50 @@ function BridgePlaces({ result }: { result: ConversionResult }) {
 }
 
 /** The walk's steps of Ensembl's history on the answer drawn, each in Ensembl's direction, with its score as the api
- *  sent it, and the best answer's score (their product). */
+ *  sent it (a score orders the genes of a tie and chooses nothing). */
 function WalkSteps({ result }: { result: ConversionResult }) {
+  const v = useVocabulary();
   const acts = actsOf(result);
   const indexOf = (s: unknown) => result.path?.steps.indexOf(s as never) ?? -1;
   const steps = ensemblSteps(result).filter((e) => e.step.kind === "history" || e.step.kind === "self_loop");
-  const best = result.candidates.find((c) => c.best);
   if (!steps.length) return <p className="muted">The best path takes no step of Ensembl&apos;s history.</p>;
   return (
-    <>
-      <TableFrame label="The steps of Ensembl's history on the best path">
-        <table className="table walk-steps">
-          <thead>
-            <tr>
-              <th scope="col">Releases</th>
-              <th scope="col">Earlier id</th>
-              <th scope="col">Later id</th>
-              <th scope="col">Kind</th>
-              <th scope="col" className="num">
-                Ensembl&apos;s score
-              </th>
+    <TableFrame label="The steps of Ensembl's history on the best path">
+      <table className="table walk-steps">
+        <thead>
+          <tr>
+            <th scope="col">Releases</th>
+            <th scope="col">Earlier id</th>
+            <th scope="col">Later id</th>
+            <th scope="col">Kind</th>
+            <th scope="col" className="num">
+              Ensembl&apos;s score
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {steps.map((e, i) => (
+            <tr key={i}>
+              <td className="mono">
+                {e.old ?? "—"}→{e.new ?? "—"}
+              </td>
+              <td>
+                <Mono>{e.earlier ?? "—"}</Mono>
+              </td>
+              <td>
+                <Mono>{e.later}</Mono>
+              </td>
+              <td>
+                {titleOf(v, "stepReasons", e.step.reason)}
+                {e.backward ? ", walked backward" : ""}
+                {acts.link.includes(indexOf(e.step)) ? ", after the link" : ""}
+              </td>
+              <td className="num mono">{e.step.weight === null ? "none" : pythonFloat(e.step.weight)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {steps.map((e, i) => (
-              <tr key={i}>
-                <td className="mono">
-                  {e.old ?? "—"}→{e.new ?? "—"}
-                </td>
-                <td>
-                  <Mono>{e.earlier ?? "—"}</Mono>
-                </td>
-                <td>
-                  <Mono>{e.later}</Mono>
-                </td>
-                <td>
-                  {spaced(e.step.reason)}
-                  {e.backward ? ", walked backward" : ""}
-                  {acts.bridge.includes(indexOf(e.step)) ? ", after the bridge" : ""}
-                </td>
-                <td className="num mono">{e.step.weight === null ? "none" : pythonFloat(e.step.weight)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableFrame>
-      {best ? (
-        <p className="small">
-          The best answer&apos;s score, the product of the scores on its path: <Mono>{pythonFloat(best.score)}</Mono>.
-        </p>
-      ) : null}
-    </>
+          ))}
+        </tbody>
+      </table>
+    </TableFrame>
   );
 }
 
@@ -165,15 +167,15 @@ function UpClose({ act, result, href }: { act: Stage; result: ConversionResult; 
       return <ReadFigure result={result} />;
     case "walk":
       return <WalkSteps result={result} />;
-    case "bridge":
+    case "link":
       return (
         <>
           <BridgePlaces result={result} />
           <BridgeChecks result={result} href={href} />
         </>
       );
-    case "rank":
-      return <RankFigure result={result} />;
+    case "decide":
+      return <DecideFigure result={result} />;
     case "answer":
       return <AnswerFigure result={result} href={href} />;
   }
@@ -202,24 +204,29 @@ const HOW: Record<Stage, { docs: string; text: ReactNode }> = {
       </>
     ),
   },
-  bridge: {
+  link: {
     docs: docsPage("concepts.html#concept-bridges"),
     text: (
       <>
-        No record of Ensembl states a bridge: it is IDTrack&apos;s inference that one gene became the other, so it is
-        taken only where the identifier is evidence of that. With the path, a result lists every bridge the search
-        considered, allowed or refused, with its rule.
+        Where no kind of statement names a gene at the target release, the search may pass from that gene to another
+        through an identifier the two genes carried one after the other: a link through a shared identifier, which
+        IDTrack&apos;s pages call a bridge. No record of Ensembl states it: it is IDTrack&apos;s inference that one gene
+        became the other, so it is taken only where the identifier is evidence of that. With the path, a result lists
+        every link the search considered, allowed or refused, with its rule.
       </>
     ),
   },
-  rank: {
+  decide: {
     docs: docsPage("concepts.html#concept-ranking"),
     text: (
       <>
-        The search returns every candidate it reached: a gene at the target release and its target. The candidates are
-        ranked by the criteria in this order; the first criterion in which two candidates differ decides between them,
-        and a result names the one that put the best answer before the runner-up. Nothing is chosen by position or by
-        hash order.
+        At the target release, kinds of statement are read as rows of evidence: Ensembl&apos;s record of the gene, the
+        content (the genes that hold the most of its transcripts), the place (the gene at the identical place), and the
+        records of other databases, which travel with the answer and decide nothing. The answer comes from the first
+        kind that names a gene, in that order; where it names several, the answer is a tie of them, and Ensembl&apos;s
+        scores only order the listing. A kind below it that names only other genes changes nothing and marks the answer
+        contested. Where every kind is silent, a link through a shared identifier is the last kind. A result names what
+        decided it, what Ensembl&apos;s record alone gives, and how many independent origins agree.
       </>
     ),
   },
@@ -227,56 +234,26 @@ const HOW: Record<Stage, { docs: string; text: ReactNode }> = {
     docs: docsPage("concepts.html#concept-statuses"),
     text: (
       <>
-        With a target database the answer is first a gene: the genes are ranked as Ensembl genes, and a target is an id
-        that the database attaches at the target release to a gene of that best answer, through the gene itself or its
-        transcripts and translations. Where no gene of the best answer has one, the result is the genes themselves,
-        never an id of a lower-ranked gene.
+        With a target database the answer is first a gene, decided as an Ensembl gene, and a target is an id that the
+        database attaches at the target release to a gene of that answer, through the gene itself or its transcripts and
+        translations. The database asked for does not change the decision. Where no gene of the answer has one, the
+        result is the genes themselves, never an id of another gene.
       </>
     ),
   },
 };
 
-/** The criteria in the order they decide, each in IDTrack's full words with the fields it compares. */
-function Criteria({ v }: { v: Vocabulary }) {
-  return (
-    <div className="method-termlist">
-      <h4 className="method-sub">The criteria, in the order they decide</h4>
-      <ol
-        className="method-terms method-terms--full method-criteria"
-        aria-label="The criteria, in the order they decide"
-      >
-        {v.criteria.map((c) => (
-          <li key={c.code}>
-            <code className="mono method-criteria__code">{c.code}</code>
-            <span className="method-criteria__meaning">
-              <Meaning text={c.meaning} />
-            </span>
-            {c.fields.length ? (
-              <span className="method-criteria__fields">
-                Compares {c.fields.map((f) => firstWords(f)).join("; then ")}
-              </span>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 /** Each act's terms. */
 function Terms({ act, v }: { act: Stage; v: Vocabulary }) {
-  const rules = [...v.bridgeRules.entries()];
+  const rules = [...v.sharedIdentifierRules.keys()];
   switch (act) {
     case "read":
       return (
         <Glossary>
-          <TermList
-            title="The steps of a match, in the order IDTrack tries them"
-            entries={[...v.matchSteps.entries()]}
-          />
+          <TermList title="The steps of a match, in the order IDTrack tries them" v={v} table="matchSteps" />
           <div className="method-columns">
-            <TermList title="Prefixes of a match" entries={[...v.matchPrefixes.entries()]} />
-            <TermList title="Other readings, reported beside the answer" entries={[...v.readingReasons.entries()]} />
+            <TermList title="Prefixes of a match" v={v} table="matchPrefixes" />
+            <TermList title="Other readings, reported beside the answer" v={v} table="readingReasons" />
           </div>
         </Glossary>
       );
@@ -286,7 +263,9 @@ function Terms({ act, v }: { act: Stage; v: Vocabulary }) {
           <HistoryKinds v={v} />
           <TermList
             title="Each kind of step, in IDTrack's words"
-            entries={[
+            v={v}
+            table="stepReasons"
+            codes={[
               "new_version",
               "replaced",
               "split",
@@ -294,37 +273,44 @@ function Terms({ act, v }: { act: Stage; v: Vocabulary }) {
               "split_and_merge",
               "self_loop",
               "mitochondrial_genome",
-            ].map((code) => [code, v.stepReasons.get(code)])}
+            ]}
           />
-          <TermList
-            title="Where the later gene lies, for a step between two genes"
-            entries={[...v.placeRelations.entries()]}
-          />
+          <TermList title="Where the later gene lies, for a step between two genes" v={v} table="placeRelations" />
         </Glossary>
       );
-    case "bridge":
+    case "link":
       return (
         <Glossary>
           <div className="method-columns">
             <TermList
-              title="The two steps of a bridge"
-              entries={["bridge_near", "bridge_far"].map((code) => [code, v.stepReasons.get(code)])}
+              title="The two steps of a link through a shared identifier"
+              v={v}
+              table="stepReasons"
+              codes={["shared_identifier_out", "shared_identifier_in"]}
             />
             <TermList
               title="Allowed when"
-              entries={rules.filter(([, r]) => r.taken).map(([code, r]) => [code, r.meaning])}
+              v={v}
+              table="sharedIdentifierRules"
+              codes={rules.filter((code) => v.takenRules.has(code))}
             />
             <TermList
               title="Refused when"
-              entries={rules.filter(([, r]) => !r.taken).map(([code, r]) => [code, r.meaning])}
+              v={v}
+              table="sharedIdentifierRules"
+              codes={rules.filter((code) => !v.takenRules.has(code))}
             />
           </div>
         </Glossary>
       );
-    case "rank":
+    case "decide":
       return (
         <Glossary>
-          <Criteria v={v} />
+          <TermList title="The kinds of statement, in the order they speak" v={v} table="statements" />
+          <div className="method-columns">
+            <TermList title="What decided an answer" v={v} table="decidedBy" />
+            <TermList title="How many independent origins agree" v={v} table="agreements" />
+          </div>
         </Glossary>
       );
     case "answer":
@@ -333,9 +319,11 @@ function Terms({ act, v }: { act: Stage; v: Vocabulary }) {
           <div className="method-columns">
             <TermList
               title="The last step of a path"
-              entries={["identity", "final", "final_other_release"].map((code) => [code, v.stepReasons.get(code)])}
+              v={v}
+              table="stepReasons"
+              codes={["identity", "final", "final_other_release"]}
             />
-            <TermList title="Every result has one status" entries={[...v.statuses.entries()]} status />
+            <TermList title="Every result has one status" v={v} table="statuses" status />
           </div>
         </Glossary>
       );

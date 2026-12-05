@@ -1,15 +1,16 @@
 // Which graph a name in an address means, and what a change of organism carries of the address (lib/organisms.tsx):
 // one rule for every page, as the api reads an organism's name.
 import type { GraphDescription, OrganismsResponse } from "../api/types";
+import { fromReleaseOf, INFER, rangeOf } from "./convertParameters";
 import { databaseLabel } from "./databases";
 
 /** Parameters of the address kept when the organism changes: what was typed (an identifier, a name), the question
  *  and the view of the page in hand (Names' question, its tab, Method's stage and sections, a list's view) and the
  *  switches, which mean the same on every graph. A release is Ensembl's number, the same for every graph, and is
- *  carried where the new graph holds it; a database where the new graph holds it at the release the carried question
+ *  carried where the new graph holds it (a range read from, where it holds both ends; `infer` always); a database where the new graph holds it at the release the carried question
  *  reads (its `to`, else the graph's last), as the api judges it; a gene belongs to one graph and is not carried
  *  (`carried`). */
-const KEPT = ["id", "name", "fold_case", "ask", "tab", "stage", "about", "accuracy", "view", "bridges", "explain"];
+const KEPT = ["id", "name", "fold_case", "ask", "tab", "stage", "about", "accuracy", "view", "inference", "explain"];
 const RELEASES = ["from", "to", "release"];
 
 /** The release a carried question reads on the graph `to`: its `to` where the new graph holds it, else `null` (the
@@ -33,7 +34,11 @@ export function carried(
   const dropped: string[] = [];
   for (const [key, value] of search.entries()) {
     if (KEPT.includes(key)) kept[key] = value;
-    else if (RELEASES.includes(key)) {
+    else if (key === "from" && (fromReleaseOf(value) === INFER || rangeOf(fromReleaseOf(value)) !== null)) {
+      const range = rangeOf(fromReleaseOf(value));
+      if (range === null || (to.releases.includes(range.first) && to.releases.includes(range.last))) kept[key] = value;
+      else dropped.push(`releases ${String(range.first)}–${String(range.last)}`);
+    } else if (RELEASES.includes(key)) {
       if (to.releases.includes(Number(value)) && /^\d+$/.test(value.trim())) kept[key] = value;
       else if (value.trim()) dropped.push(`release ${value}`);
     } else if (key === "db" || key === "from_db") {

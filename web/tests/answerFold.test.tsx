@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // An answer folded to its few controls and its plain words: one menu for Copy, Save and Cite (on a phone Edit in it
-// too); a caution's way on made by one function wherever it stands; the Evidence tab's count saying what it counts;
-// a tie, no target and no conversion each said once in a sentence about this answer; the Record without the verdict's
+// too); a warning's way on made by one function wherever it stands; the Evidence tab's count saying what it counts;
+// a tie, no target and no answer each said once in a sentence about this answer; the Record without the verdict's
 // facts again; the answer in every database one fold away; the waiting line that holds its room and counts nothing;
 // and the answer's frame, drawn without script, holding the verdict's place.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -12,18 +12,26 @@ import { ResultSkeleton } from "../src/components/ResultSkeleton";
 import { ResultView } from "../src/components/ResultView";
 import { evidenceCount } from "../src/lib/evidenceWords";
 import { WaitingLine } from "../src/pages/ConvertPage";
-import { eventCount, noConversionHeadline, threadSentence } from "../src/lib/answerWords";
+import { eventCount, eventsPhrase, threadSentence } from "../src/lib/answerWords";
 import { evidenceOf } from "../src/lib/evidence";
 import { pathSummary } from "../src/lib/pathLayout";
 import { buildModel } from "../src/lib/pathModel";
+import { rangeText } from "../src/lib/values";
 import { readVocabulary } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { frameHtml, FRAMES } from "../src/prerender";
 import { openTab, resetAddress } from "./disclose";
-import { description, fixture, recorded, vocabularyResponse } from "./fixtures";
+import { conversions, description, fixture, recorded, vocabularyResponse, type Recorded } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 const load = (organism: string, name: string) => JSON.parse(fixture(organism, name).raw) as ConversionResult;
+
+/** The first recorded conversion of the human graph that holds a property. */
+function first(test: (result: ConversionResult) => boolean): Recorded {
+  const found = conversions().find(({ entry, result }) => entry.organism === "homo_sapiens" && test(result));
+  if (!found) throw new Error("no recorded conversion of the human graph holds the property");
+  return found.entry;
+}
 
 /** The recorded answers of a graph served by their address, as the api sent them. */
 function serveRecorded(organism: string) {
@@ -44,7 +52,11 @@ function serveRecorded(organism: string) {
 }
 
 function show(organism: string, name: string, apiUrl: string | null = null) {
-  const entry = fixture(organism, name);
+  return showEntry(fixture(organism, name), apiUrl);
+}
+
+function showEntry(entry: Recorded, apiUrl: string | null = null) {
+  const organism = entry.organism;
   const result = JSON.parse(entry.raw) as ConversionResult;
   render(
     <VocabularyContext.Provider value={vocabulary}>
@@ -52,7 +64,7 @@ function show(organism: string, name: string, apiUrl: string | null = null) {
         result={result}
         raw={entry.raw}
         description={description(organism)}
-        requestedDatabase={(entry.query["final_database"] as string | undefined) ?? null}
+        requestedDatabase={(entry.query["to_database"] as string | undefined) ?? null}
         apiUrl={apiUrl}
       />
     </VocabularyContext.Provider>,
@@ -75,7 +87,7 @@ afterEach(() => {
 
 describe("the verdict's actions", () => {
   it("are Edit and one menu, 'This answer', its choices in groups: where to go on, copy, save", () => {
-    show("homo_sapiens", "convert_showcase_merge");
+    show("homo_sapiens", "convert_replaced_back");
     const actions = document.querySelector(".answer__actions");
     // Copy and Cite are no longer two controls: one menu.
     expect(actions?.querySelectorAll("button")).toHaveLength(1);
@@ -110,11 +122,13 @@ describe("the verdict's actions", () => {
   });
 });
 
-describe("a caution's way on", () => {
+describe("a warning's way on", () => {
   it("stands once on the verdict's line and once on Evidence, by one function", () => {
-    const result = show("homo_sapiens", "convert_other_release_rnr1");
-    const marks = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
-    const ways = marks.reduce((n, m) => n + (m.readAt !== undefined ? 1 : 0) + (m.ask ? 1 : 0), 0);
+    const result = showEntry(
+      first((r) => evidenceOf(r, vocabulary).some((m) => m.tone === "warning" && m.readAt !== undefined)),
+    );
+    const marks = evidenceOf(result, vocabulary).filter((m) => m.tone === "warning");
+    const ways = marks.filter((m) => m.readAt !== undefined).length;
     expect(ways).toBeGreaterThan(0);
     const verdictLinks = [...document.querySelectorAll(".answer__cautions a")].map((a) => a.textContent);
     expect(verdictLinks).toHaveLength(ways);
@@ -126,64 +140,70 @@ describe("a caution's way on", () => {
 });
 
 describe("the Evidence tab's count", () => {
-  it("says what it counts: cautions, then notes, each named", () => {
-    const mark = (tone: "caution" | "note") => ({ tone }) as ReturnType<typeof evidenceOf>[number];
-    expect(evidenceCount([mark("caution"), mark("note"), mark("note"), mark("note")])).toEqual({
+  it("says what it counts: warnings, then facts, each named by its tone's title", () => {
+    const mark = (tone: "warning" | "fact") => ({ tone }) as ReturnType<typeof evidenceOf>[number];
+    expect(evidenceCount([mark("warning"), mark("fact"), mark("fact"), mark("fact")], vocabulary)).toEqual({
       n: 1,
-      words: "caution · 3 notes",
+      words: "warning · 3 facts",
     });
-    expect(evidenceCount([mark("note")])).toEqual({ n: 1, words: "note" });
-    expect(evidenceCount([mark("caution"), mark("caution")])).toEqual({ n: 2, words: "cautions" });
+    expect(evidenceCount([mark("fact")], vocabulary)).toEqual({ n: 1, words: "fact" });
+    expect(evidenceCount([mark("warning"), mark("warning")], vocabulary)).toEqual({ n: 2, words: "warnings" });
   });
 });
 
 describe("the verdict's sentences", () => {
-  it("say a tie of genes in one sentence about this answer, the criteria left to the Decision tab", () => {
-    const result = show("homo_sapiens", "convert_showcase_tie");
+  it("say a tie of genes in one sentence about this answer, what decided left to the Decision tab", () => {
+    const result = showEntry(first((r) => r.tie && new Set(r.answer_genes).size > 1 && !r.no_target));
     const genes = new Set(result.candidates.filter((c) => c.best).map((c) => c.gene)).size;
     expect(text(".answer__sentence")).toBe(
-      `These ${String(genes)} genes are equal on every criterion IDTrack applies; ${genes === 2 ? "both" : "all"} are the best answer.`,
+      `The evidence cannot rank these ${String(genes)} genes: IDTrack returns ${genes === 2 ? "both" : "all"} together and chooses none.`,
     );
-    // The tie is said by the status and this sentence: not again over the answer, not by the vocabulary's definition.
+    // The tie is said by the status and this sentence: not again over the answer, not by the vocabulary's meaning.
     expect(text(".answer__count")).not.toMatch(/tie/);
     expect(document.body.textContent).not.toContain(vocabulary.statuses.get("tie") ?? "-");
   });
 
-  it("say no conversion by a headline true of either direction, and of bridges off", () => {
-    expect(noConversionHeadline(48, true)).toBe(
-      "No gene at release 48: neither Ensembl's history nor an allowed bridge leads there.",
+  it("say no answer by IDTrack's own sentence of why, once: not again among the warnings", () => {
+    const result = showEntry(
+      first(
+        (r) =>
+          r.status === "unresolved" &&
+          r.notes.filter((n) => vocabulary.noteFacts.get(n.code)?.explainsStatus).length === 1,
+      ),
     );
-    expect(noConversionHeadline(48, false)).toBe(
-      "No gene at release 48: Ensembl's history leads to none, and bridges are off.",
-    );
-  });
-
-  it("follow the bridges asked on the page", () => {
-    show(
-      "homo_sapiens",
-      "convert_backward_no_conversion",
-      "/api/v1/organisms/homo_sapiens/convert?identifier=ENSG00000237495.3&to_release=48&allow_bridges=false",
-    );
-    expect(text(".answer__headline")).toContain("bridges are off");
+    const note = result.notes.find((n) => vocabulary.noteFacts.get(n.code)?.explainsStatus);
+    const said = (note?.text ?? "-").replace(/`/g, "");
+    expect(text(".answer__headline")).toBe(`No answer: ${said}`);
+    expect(document.querySelector(".answer")?.textContent.split(said.slice(0, 40)).length).toBe(2);
   });
 
   it("count Ensembl's events one way: the verdict, the Record and the drawing's sentence", () => {
-    const result = show("homo_sapiens", "convert_showcase_merge");
+    const result = showEntry(
+      first((r) => {
+        if (r.candidates.length !== 1 || r.tie || r.no_target) return false;
+        return (eventCount(buildModel(r), vocabulary)?.count ?? 0) > 1;
+      }),
+    );
     const model = buildModel(result);
-    const counted = eventCount(model);
+    const counted = eventCount(model, vocabulary);
     expect(counted).not.toBeNull();
-    expect(text(".answer__sentence")).toContain(`${String(counted?.count)} of ${counted?.kinds ?? "-"}`);
-    expect(pathSummary(model)).toContain(`${String(counted?.count)} of ${counted?.kinds ?? "-"}`);
+    if (!counted) return;
+    expect(text(".answer__sentence")).toContain(eventsPhrase(counted));
+    expect(pathSummary(model, vocabulary)).toContain(eventsPhrase(counted));
     openTab("Record");
-    expect(text(".anatomy")).toContain(`, ${String(counted?.count)} of them ${counted?.kinds ?? "-"}`);
-    // The thread in miniature names its events too.
-    expect(threadSentence(model)).toMatch(/^The answer's path in miniature, from release 64 to 48: Ensembl's /);
+    expect(text(".anatomy")).toContain(`, ${String(counted.count)} of them Ensembl's events: ${counted.kinds}`);
+    // The thread in miniature names its events too, from the release read.
+    expect(threadSentence(model, vocabulary)).toMatch(
+      new RegExp(
+        `^The answer's path in miniature from release ${rangeText(result.read_at ?? { first: 0, last: 0 })} to ${String(result.to_release)}: Ensembl's `,
+      ),
+    );
   });
 });
 
 describe("the Record", () => {
   it("says where the answer was answered without its id or status again, its dates without parentheses", () => {
-    const result = show("homo_sapiens", "convert_showcase_merge");
+    const result = showEntry(first((r) => r.status === "converted" && !r.no_target));
     openTab("Record");
     const answered = [...document.querySelectorAll(".anatomy__stage")].find((s) =>
       s.textContent.startsWith("Answered"),
@@ -207,11 +227,11 @@ describe("the Reading tab", () => {
         arguments: {
           identifier: "TP53",
           from_release: null,
-          to_release: 115,
+          to_release: tp53.to_release,
           from_database: null,
-          allow_bridges: true,
+          inference: true,
         },
-        to_release: 115,
+        to_release: tp53.to_release,
         conversions: [
           {
             database: "HGNC Symbol",
@@ -227,10 +247,12 @@ describe("the Reading tab", () => {
         new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }),
       );
     });
-    show("homo_sapiens", "convert_tp53");
+    const tp53 = show("homo_sapiens", "convert_tp53");
     openTab("Reading");
     expect(document.querySelector(".every-db")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^In every database at 115/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: new RegExp(`^In every database at ${String(tp53.to_release)}`) }),
+    );
     await screen.findByText(/CCDS11118/);
     const links = [...document.querySelectorAll<HTMLAnchorElement>(".every-db__line a")];
     expect(links.map((a) => a.textContent)).toEqual(["HGNC Symbol", "CCDS"]);

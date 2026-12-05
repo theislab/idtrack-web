@@ -7,6 +7,7 @@ import type { Candidate, ConversionResult, PathStep } from "../../api/types";
 import { glyphOf } from "../../components/figure/glyph";
 import { isEnsembl } from "../databases";
 import { journeySteps, stableId } from "../path/steps";
+import { readRelease } from "../values";
 
 type MarkKind = "version" | "event" | "loop" | "handoff" | "entry" | "bridge" | "final" | "identity";
 
@@ -43,7 +44,7 @@ function kindOf(step: PathStep): MarkKind {
     const glyph = glyphOf(step);
     return glyph === "handoff" || glyph === "event" || glyph === "loop" ? glyph : "version";
   }
-  if (step.kind === "bridge_near" || step.kind === "bridge_far") return "bridge";
+  if (step.kind === "shared_identifier") return "bridge";
   if (step.kind === "final") return "final";
   if (step.kind === "identity") return "identity";
   return "entry";
@@ -62,15 +63,15 @@ function marksOf(steps: readonly PathStep[], to: number): JourneyMark[] {
 
 export function journeyModel(result: ConversionResult): JourneyModel | null {
   const best = result.candidates.filter((c) => c.best);
-  if (!best.length || result.from_release === null || !result.path) return null;
-  const from = result.from_release;
+  const from = readRelease(result);
+  if (!best.length || from === null || !result.path) return null;
   const to = result.to_release;
   const marks = marksOf(journeySteps(result), to);
   const crossings: Crossing[] = [];
   const read = result.from_databases.filter((d) => !isEnsembl(d));
   if (read.length) crossings.push({ at: from, databases: read, role: "read" });
   for (const m of marks) {
-    if (m.step.kind === "bridge_near") {
+    if (m.step.reason === "shared_identifier_out") {
       const databases = m.step.databases.filter((d) => !isEnsembl(d));
       if (databases.length) crossings.push({ at: m.at, databases, role: "bridge" });
     }

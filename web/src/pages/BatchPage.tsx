@@ -17,7 +17,7 @@ import {
 } from "react";
 import { api, ApiError } from "../api/client";
 import type { BatchRequest, ConversionResult, GraphDescription } from "../api/types";
-import { BatchInference } from "../components/BatchInference";
+import { BatchDating } from "../components/BatchDating";
 import { ReleaseHint, ReleaseInput } from "../components/ReleaseField";
 import { stopAtYear } from "../lib/stopAtYear";
 import type { ReleaseDates } from "../lib/releaseDates";
@@ -38,7 +38,9 @@ import {
   type TableChoice,
 } from "../lib/batchList";
 import { exampleKind, exampleSets, exampleWords, listPlaceholder, type ExampleSet } from "../lib/batchExamples";
-import type { InferredRelease } from "../lib/batchExport";
+import { rangeArgument, rangeOfArgument, type ListDating } from "../lib/batchDating";
+import { rangeArgumentText, sameRange } from "../lib/batchTable";
+import { rangeText } from "../lib/values";
 import { planParts } from "../lib/batchParts";
 import {
   cancelBatch,
@@ -61,7 +63,7 @@ import { useOrganisms } from "../lib/organisms";
 import { settingPieces, type SettingFacts } from "../lib/settingWords";
 import { refusedArguments } from "../lib/refusals";
 import { useRequest } from "../lib/useRequest";
-import { useLimits } from "../lib/vocabularyContext";
+import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { href, navigate, useLocation } from "../lib/router";
 import "../styles/tables.css";
 import { Menu } from "../components/v2/Menu";
@@ -97,47 +99,47 @@ export function BatchPage() {
 interface Settings {
   fromRelease: string;
   toRelease: string;
-  finalDatabase: string;
+  toDatabase: string;
   fromDatabase: string;
-  allowBridges: boolean;
+  inference: boolean;
 }
 const NO_SETTINGS: Settings = {
   fromRelease: "",
   toRelease: "",
-  finalDatabase: "",
+  toDatabase: "",
   fromDatabase: "",
-  allowBridges: true,
+  inference: true,
 };
 
 /** The setting's parameters in the address, by the Convert page's names: `from`, `to`, `db`, `from_db`, and
- *  `bridges=false` where bridges are not allowed; a value left empty is left out. */
+ *  `inference=false` where IDTrack's inferences are not read; a value left empty is left out. */
 function addressOf(settings: Settings): Record<string, string | null> {
   return {
     from: settings.fromRelease.trim() || null,
     to: settings.toRelease.trim() || null,
-    db: settings.finalDatabase || null,
+    db: settings.toDatabase || null,
     from_db: settings.fromDatabase || null,
-    bridges: settings.allowBridges ? null : "false",
+    inference: settings.inference ? null : "false",
   };
 }
 
 /** The setting the address names, or null where it names none of it. */
 function settingsOf(search: URLSearchParams): Settings | null {
-  const names = ["from", "to", "db", "from_db", "bridges"];
+  const names = ["from", "to", "db", "from_db", "inference"];
   if (!names.some((n) => search.has(n))) return null;
   return {
     fromRelease: search.get("from") ?? "",
     toRelease: search.get("to") ?? "",
-    finalDatabase: search.get("db") ?? "",
+    toDatabase: search.get("db") ?? "",
     fromDatabase: search.get("from_db") ?? "",
-    allowBridges: search.get("bridges") !== "false",
+    inference: search.get("inference") !== "false",
   };
 }
 
 const isSettings = (value: unknown): value is Settings =>
   isRecord(value) &&
-  ["fromRelease", "toRelease", "finalDatabase", "fromDatabase"].every((k) => typeof value[k] === "string") &&
-  typeof value["allowBridges"] === "boolean";
+  ["fromRelease", "toRelease", "toDatabase", "fromDatabase"].every((k) => typeof value[k] === "string") &&
+  typeof value["inference"] === "boolean";
 
 /** The text as typed, and the text read: the same text a render later (typing never waits on reading), or for a
  *  very long text once typing pauses. */
@@ -289,15 +291,15 @@ const factsOf = (settings: Settings, description: GraphDescription, dates: Relea
   snapshot: description.snapshot_release,
   releases: description.releases,
   dates,
-  finalDatabase: settings.finalDatabase || null,
+  finalDatabase: settings.toDatabase || null,
   fromDatabase: settings.fromDatabase || null,
-  allowBridges: settings.allowBridges,
+  inference: settings.inference,
   many: true,
 });
 
 /** A value of the setting the api refused, and its words: a way on is the conversion without it. */
 interface Way {
-  field: keyof Omit<Settings, "allowBridges">;
+  field: keyof Omit<Settings, "inference">;
   label: string;
 }
 
@@ -305,13 +307,27 @@ interface Way {
 const SETTING_OF_ARGUMENT: Record<string, Way> = {
   from_release: { field: "fromRelease", label: "the from release" },
   to_release: { field: "toRelease", label: "the to release" },
-  final_database: { field: "finalDatabase", label: "the target database" },
+  to_database: { field: "toDatabase", label: "the target database" },
   from_database: { field: "fromDatabase", label: "the source database" },
 };
 
-/** A release field's text that is no whole number (an empty one is none asked), and what the form says of it. */
+/** A release field's text that is no whole number (an empty one is none asked), and what the form says of it. The
+ *  release read at may also be a range of releases (`74-75`) or `infer` (the list dated by IDTrack and read at its
+ *  range). */
 const notWhole = (value: string) => value.trim() !== "" && !/^\d+$/.test(value.trim());
 const NOT_WHOLE = "A release is a whole number.";
+const notFrom = (value: string) => value.trim() !== "" && value.trim() !== "infer" && rangeOfArgument(value) === null;
+const NOT_FROM = "From release is a release (67), a range of releases (74-75) or infer.";
+
+/** The release read at as `from_release` takes it: a release as a number, a range as `first-last`, `infer` as it is,
+ *  none where the field is empty. */
+function fromArgument(value: string): number | string | null {
+  const text = value.trim();
+  if (!text) return null;
+  if (text === "infer") return text;
+  const range = rangeOfArgument(text);
+  return range ? rangeArgument(range) : text;
+}
 
 /** The ways on from a failed batch: each value of the setting its refusal names that the setting holds. */
 function waysOf(run: ReturnType<typeof useBatchRun>["run"], settings: Settings): Way[] {
@@ -328,8 +344,12 @@ function waysOf(run: ReturnType<typeof useBatchRun>["run"], settings: Settings):
  *  refused. */
 function useArrivalSetting(settings: Settings) {
   const releases = [settings.fromRelease, settings.toRelease];
-  const [problem, setProblem] = useState<string | null>(() => (releases.some(notWhole) ? NOT_WHOLE : null));
-  const [settingOpen, setSettingOpen] = useState(() => releases.some((v) => notWhole(v) || /^\d{4}$/.test(v.trim())));
+  const [problem, setProblem] = useState<string | null>(() => refusedRelease(settings.fromRelease, settings.toRelease));
+  const [settingOpen, setSettingOpen] = useState(
+    () =>
+      refusedRelease(settings.fromRelease, settings.toRelease) !== null ||
+      releases.some((v) => /^\d{4}$/.test(v.trim())),
+  );
   const openSetting = () => {
     setSettingOpen(true);
   };
@@ -375,7 +395,17 @@ function refusalOf(
       if (planned.tooLarge) return { problem: groupWords(planned.tooLarge, limits.batch_max), setting: false };
     }
   }
-  if (releases.some(notWhole)) return { problem: NOT_WHOLE, setting: true };
+  const [from = "", to = ""] = releases;
+  const release = refusedRelease(from, to);
+  if (release) return { problem: release, setting: true };
+  return null;
+}
+
+/** What the form says of the releases of the setting, where it refuses one: the release read at that is no release,
+ *  range or `infer`; the target that is no whole number. */
+function refusedRelease(from: string, to: string): string | null {
+  if (notFrom(from)) return NOT_FROM;
+  if (notWhole(to)) return NOT_WHOLE;
   return null;
 }
 
@@ -445,9 +475,9 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
   const [fileText, setFileText] = useState<string | null>(null);
   const { settings, change, setting } = useSettings(organism);
   const { problem, setProblem, clearProblem, settingOpen, setSettingOpen, openSetting } = useArrivalSetting(settings);
-  // The release read at as IDTrack's source inference of the list gave it, while the form holds that release.
-  const [inferred, setInferred] = useState<InferredRelease | null>(null);
-  // The answers before the list was read at its inferred release (the line under the answer says what changed).
+  // The range read at as IDTrack's dating of the list gave it, while the form holds that range.
+  const [dated, setDated] = useState<ListDating | null>(null);
+  // The answers before the list was read at its dated range (the line under the answer says what changed).
   const [before, setBefore] = useState<ConversionResult[] | null>(null);
   // Once a list is converted, the form folds to one line (its answer is the screen's subject); a press opens it.
   const [formOpen, setFormOpen] = useState(false);
@@ -500,15 +530,15 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
     const different = [...new Set(now.identifiers)];
     const sendOnce = bound !== null && now.identifiers.length > bound;
     const place = new Map(different.map((id, i) => [id, i]));
-    const { fromRelease, toRelease: to, finalDatabase, fromDatabase, allowBridges } = given;
+    const { fromRelease, toRelease: to, toDatabase, fromDatabase, inference } = given;
     const body: Required<BatchRequest> = {
       identifiers: sendOnce ? different : now.identifiers,
-      from_release: fromRelease.trim() ? Number(fromRelease.trim()) : null,
+      from_release: fromArgument(fromRelease),
       to_release: to.trim() ? Number(to.trim()) : null,
-      final_database: finalDatabase || null,
+      to_database: toDatabase || null,
       from_database: fromDatabase || null,
       explain: true,
-      allow_bridges: allowBridges,
+      inference,
       read_copies: true,
     };
     announce(`Converting ${groupedInteger(now.identifiers.length)} identifiers…`);
@@ -522,7 +552,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
         header: now.header,
         column: now.column,
         rows: now.rows,
-        inferred: inferred && fromRelease.trim() === String(inferred.release) ? inferred : null,
+        dated: dated && sameRange(rangeOfArgument(fromRelease), dated.range) ? dated : null,
         places: sendOnce ? now.identifiers.map((id) => place.get(id) ?? 0) : null,
       },
       runOptions,
@@ -538,7 +568,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
       ...settings,
       fromRelease: set.from === null ? "" : String(set.from),
       toRelease: set.to === null ? "" : String(set.to),
-      finalDatabase: set.database ?? "",
+      toDatabase: set.database ?? "",
     });
     setFileNote(
       `An example: ${groupedInteger(set.identifiers.length)} identifiers of the Convert page's first figure, with its settings (${exampleWords(set, description.snapshot_release)}).`,
@@ -572,26 +602,26 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
     writeDraft(BATCH_CONVERT_DRAFT, undefined);
     convert();
   });
-  // The list read again from the line under its answer: at the release IDTrack's source inference gives it (the form
-  // then holds it), or each identifier at its own release again.
+  // The list read again from the line under its answer: at the range IDTrack's dating gives it (the form then holds
+  // it), or each identifier at its own release again.
   const latest = useRef({ run, source: batch.source, answer, setFromRelease, runOptions });
   useEffect(() => {
     latest.current = { run, source: batch.source, answer, setFromRelease, runOptions };
   });
   const again = useCallback(
-    (release: InferredRelease | null) => {
+    (range: ListDating | null) => {
       const { run: last, source, answer: shownAnswer, setFromRelease: setFrom, runOptions: options } = latest.current;
       if (last.state !== "done") return;
-      setFrom(release === null ? "" : String(release.release));
-      setInferred(release);
-      setBefore(release === null ? null : (shownAnswer?.results ?? null));
+      setFrom(range === null ? "" : rangeArgumentText(range.range));
+      setDated(range);
+      setBefore(range === null ? null : (shownAnswer?.results ?? null));
       announce(
-        `Converting ${groupedInteger(last.request.identifiers.length)} identifiers ${release === null ? "each at its own release" : `at release ${String(release.release)}`}…`,
+        `Converting ${groupedInteger(last.request.identifiers.length)} identifiers ${range === null ? "each at its own release" : `at ${rangeText(range.range)}`}…`,
       );
       followedRef.current = startBatch(
         organism,
-        { ...last.request, from_release: release?.release ?? null, explain: true },
-        source ? { ...source, inferred: release } : null,
+        { ...last.request, from_release: range === null ? null : rangeArgument(range.range), explain: true },
+        source ? { ...source, dated: range } : null,
         options,
       );
       window.requestAnimationFrame(() => {
@@ -601,7 +631,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
     [organism, followedRef],
   );
   const listActions = useMemo(
-    () => ({ onReadAt: (r: InferredRelease) => again(r), onReadEach: () => again(null), before }),
+    () => ({ onReadAt: (r: ListDating) => again(r), onReadEach: () => again(null), before }),
     [again, before],
   );
   // The form opened again, the focus in the list.
@@ -675,9 +705,9 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
               settings={settings}
               setting={setting}
               identifiers={identifiers}
-              onInferred={(next) => {
-                setFromRelease(String(next.release));
-                setInferred(next);
+              onDated={(next) => {
+                setFromRelease(rangeArgumentText(next.range));
+                setDated(next);
               }}
             />
           </div>
@@ -767,12 +797,13 @@ function useFollowedRun(
 ) {
   const followedRef = useRef<number | null>(null);
   const moveFocus = useFocusMove();
+  const vocabulary = useVocabulary();
   const run = batch.run;
   useEffect(() => {
     if (run.state === "done") markSeen(organism);
     if (followedRef.current !== batch.id || (run.state !== "done" && run.state !== "failed")) return;
     followedRef.current = null;
-    if (run.state === "done") announce(batchSentence(run.answer.data.results));
+    if (run.state === "done") announce(batchSentence(run.answer.data.results, vocabulary));
     moveFocus(() => area.current, '#batch-summary, [role="alert"] .notice__title');
     window.requestAnimationFrame(() => {
       const line = folded.current ?? area.current;
@@ -785,7 +816,7 @@ function useFollowedRun(
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         });
     });
-  }, [batch.id, run, organism, moveFocus, area, folded]);
+  }, [batch.id, run, organism, moveFocus, area, folded, vocabulary]);
   return followedRef;
 }
 
@@ -1198,23 +1229,23 @@ function ExampleSets({
   );
 }
 
-/** The setting's fields: the releases, where the list comes from, the databases, the bridges. */
+/** The setting's fields: the releases, when the list was written, the databases, IDTrack's inferences. */
 function SettingFields({
   description,
   settings,
   setting,
   identifiers,
-  onInferred,
+  onDated,
 }: {
   description: GraphDescription;
   settings: Settings;
   setting: <K extends keyof Settings>(name: K) => (value: Settings[K]) => void;
   identifiers: readonly string[];
-  onInferred: (next: InferredRelease) => void;
+  onDated: (next: ListDating) => void;
 }) {
   const organism = description.organism;
   const limits = useLimits();
-  const { fromRelease, toRelease: to, finalDatabase, fromDatabase, allowBridges } = settings;
+  const { fromRelease, toRelease: to, toDatabase, fromDatabase, inference } = settings;
   const toNumber = /^\d+$/.test(to.trim()) ? Number(to.trim()) : null;
   const finals = useRequest(`${organism}:${toNumber ?? "snapshot"}`, (signal, fresh) =>
     api.finalDatabases(organism, toNumber, { signal, fresh }),
@@ -1232,8 +1263,9 @@ function SettingFields({
           label="From release"
           hint={
             <ReleaseHint value={fromRelease} releases={description.releases}>
-              For a dataset, the Ensembl release of its annotation (of its GTF, for instance). Empty: each identifier is
-              read at the release IDTrack infers for it, a symbol with its meaning there.
+              For a dataset, the Ensembl release of its annotation (of its GTF, for instance), or the range of releases
+              it fits alike (<Mono>74-75</Mono>, as <em>Date the list</em> gives it). Empty: each identifier is read
+              where it holds at the target release, else at its latest release, a symbol with its meaning there.
             </ReleaseHint>
           }
         >
@@ -1244,7 +1276,7 @@ function SettingFields({
                 className="input--mono"
                 value={fromRelease}
                 releases={description.releases}
-                placeholder="each at its own release"
+                placeholder="where each holds"
                 describedBy={describedBy}
                 onChange={setting("fromRelease")}
               />
@@ -1280,12 +1312,12 @@ function SettingFields({
           )}
         </Field>
       </div>
-      <BatchInference
+      <BatchDating
         description={description}
         identifiers={identifiers}
         bound={limits?.batch_max ?? 1000}
         current={fromRelease}
-        onUse={onInferred}
+        onUse={onDated}
       />
       <div className="batch-form__pair">
         <Field
@@ -1296,16 +1328,16 @@ function SettingFields({
             <>
               <Select
                 id={id}
-                value={finalDatabase}
+                value={toDatabase}
                 aria-describedby={describedBy}
                 onChange={(e) => {
-                  setting("finalDatabase")(e.target.value);
+                  setting("toDatabase")(e.target.value);
                 }}
               >
                 <option value="">Ensembl gene (with version)</option>
                 <DatabaseGroups databases={finalOptions.filter((d) => d !== "ensembl_gene")} synonyms={synonyms} />
               </Select>
-              <ForeignAuthorityNote organism={organism} database={finalDatabase || null} />
+              <ForeignAuthorityNote organism={organism} database={toDatabase || null} />
             </>
           )}
         </Field>
@@ -1329,10 +1361,10 @@ function SettingFields({
         </Field>
       </div>
       <Switch
-        checked={allowBridges}
-        onChange={setting("allowBridges")}
-        label="Allow bridges"
-        hint="Where Ensembl's history of a gene ends, continue to another gene through an id both carried: IDTrack's inference, not a record of Ensembl, marked in the results."
+        checked={inference}
+        onChange={setting("inference")}
+        label="IDTrack's inferences"
+        hint="Beside Ensembl's record: the identical place (which can decide), the records of other databases, the nearest place and the genes that only overlap (which decide nothing), and, where every kind of statement is silent, a link through an identifier two genes carried. Off: Ensembl's record alone."
       />
     </>
   );

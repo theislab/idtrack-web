@@ -498,7 +498,7 @@ function visitCommand(organism: string | null, showcase: ShowcaseResponse | null
           ...plainConversion(query.identifier),
           fromRelease: query.from_release ?? null,
           toRelease: query.to_release ?? null,
-          finalDatabase: query.final_database ?? null,
+          finalDatabase: query.to_database ?? null,
         }),
       ),
     },

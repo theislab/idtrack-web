@@ -31,7 +31,10 @@ import {
   conversionQuery,
   badSwitch,
   convertHref,
+  fromReleaseOf,
+  INFER,
   plainConversion,
+  rangeOf,
   readParameters,
   releaseOf,
   type ConvertParameters,
@@ -51,7 +54,7 @@ import { conversionSentence, conversionTitle } from "../lib/outcomes";
 import { href, navigate, reachedInApp, useLocation } from "../lib/router";
 import { setTitleDetail } from "../lib/title";
 import { useRequest, type RequestState } from "../lib/useRequest";
-import { useLimits } from "../lib/vocabularyContext";
+import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { examplesOf, placeholderOf, type Example } from "../lib/home/examples";
 import { useShowcase } from "../lib/showcase";
 import { ReleaseHint, ReleaseInput } from "../components/ReleaseField";
@@ -62,6 +65,12 @@ import "../styles/convert.css";
 
 const isRelease = (text: string) => text.trim() === "" || /^\d+$/.test(text.trim());
 
+/** Whether a "from" field's text can be asked: empty, a release, a range of releases (`74-75`) or `infer`. */
+const isFrom = (text: string) => {
+  const compact = text.replace(/\s+/g, "");
+  return isRelease(text) || compact === INFER || rangeOf(compact) !== null;
+};
+
 function ReleaseField({
   label,
   hint,
@@ -69,6 +78,7 @@ function ReleaseField({
   onChange,
   description,
   placeholder,
+  from = false,
 }: {
   label: string;
   hint: string;
@@ -76,8 +86,10 @@ function ReleaseField({
   onChange: (value: string) => void;
   description: GraphDescription;
   placeholder: string;
+  /** The field where the identifier is read: a range of releases and `infer` are answers too. */
+  from?: boolean;
 }) {
-  const invalid = !isRelease(value);
+  const invalid = !(from ? isFrom(value) : isRelease(value));
   return (
     <Field
       label={label}
@@ -86,7 +98,13 @@ function ReleaseField({
           {hint}
         </ReleaseHint>
       }
-      error={invalid ? "A release is a whole number." : null}
+      error={
+        invalid
+          ? from
+            ? "A release is a whole number; a range is two of them (74-75); or infer."
+            : "A release is a whole number."
+          : null
+      }
     >
       {({ id, describedBy }) => (
         <ReleaseInput
@@ -156,7 +174,7 @@ function ConvertTitle() {
 const FIELD_OF_ARGUMENT: Record<string, { field: keyof ConvertParameters; label: string }> = {
   from_release: { field: "fromRelease", label: "the from release" },
   to_release: { field: "toRelease", label: "the to release" },
-  final_database: { field: "finalDatabase", label: "the target database" },
+  to_database: { field: "finalDatabase", label: "the target database" },
   from_database: { field: "fromDatabase", label: "the source database" },
 };
 
@@ -177,10 +195,14 @@ function ConvertForOrganism({
   // A release in the address that is a year (IDTrack's table dates it, the graph holds no such release) is never sent:
   // the form stands open with the year's releases under its field (components/ReleaseField.tsx), and while the table
   // is read, a four-digit number that is no release of the graph waits for it.
+  const vocabulary = useVocabulary();
   const yearAsked = useYearInAddress(description, [parameters.fromRelease, parameters.toRelease]);
-  // A release in the address that is no whole number is said at once, in the graph's terms, and nothing is asked.
+  // A release in the address that is no whole number (for the release read: nor a range of releases nor `infer`) is
+  // said at once, in the graph's terms, and nothing is asked.
   const notRelease =
-    typeof parameters.fromRelease === "string"
+    typeof parameters.fromRelease === "string" &&
+    parameters.fromRelease !== INFER &&
+    rangeOf(parameters.fromRelease) === null
       ? ({ field: "fromRelease", value: parameters.fromRelease, label: "the from release" } as const)
       : typeof parameters.toRelease === "string"
         ? ({ field: "toRelease", value: parameters.toRelease, label: "the to release" } as const)
@@ -216,18 +238,18 @@ function ConvertForOrganism({
   useEffect(() => {
     if (!settled || !follow.current) return;
     follow.current = false;
-    if (result.state === "done") announce(conversionSentence(result.answer.data));
+    if (result.state === "done") announce(conversionSentence(result.answer.data, vocabulary));
     moveFocus(() => area.current, '[data-result] h2, [role="alert"] .notice__title');
-  }, [settled, result, moveFocus]);
+  }, [settled, result, moveFocus, vocabulary]);
   useEffect(() => {
     if (result.state !== "done") return;
     // The title is plain text: an identifier's format characters (a mark of direction, a zero-width space) are left out
     // of it, so that they reorder nothing of the window's title.
-    setTitleDetail(conversionTitle(result.answer.data).replace(/\p{Cf}/gu, ""));
+    setTitleDetail(conversionTitle(result.answer.data, vocabulary).replace(/\p{Cf}/gu, ""));
     return () => {
       setTitleDetail(null);
     };
-  }, [result]);
+  }, [result, vocabulary]);
 
   const go = (next: ConvertParameters, options: { transition?: boolean } = {}) => {
     setCancelled(null);
@@ -696,16 +718,21 @@ function AskedLine({ parameters }: { parameters: ConvertParameters }) {
   const to = release(parameters.toRelease);
   const changed = [
     parameters.fromDatabase !== null ? `read in ${databaseLabel(parameters.fromDatabase)}` : null,
-    parameters.allowBridges ? null : "no bridges",
+    parameters.inference ? null : "no inference",
     parameters.explain ? null : "no path asked",
   ].filter((w): w is string => w !== null);
   return (
     <p className="answer__asked">
       <span className="visually-hidden">
-        Asked: read at {from ?? "the release IDTrack infers"}, to {to ?? "the graph's last release"}, in{" "}
-        {databaseLabel(parameters.finalDatabase ?? "ensembl_gene")}, read in{" "}
+        Asked: read at{" "}
+        {from === null
+          ? "the release asked where the identifier is there, else its latest"
+          : from === INFER
+            ? "the releases IDTrack infers"
+            : from}
+        , to {to ?? "the graph's last release"}, in {databaseLabel(parameters.finalDatabase ?? "ensembl_gene")}, read in{" "}
         {parameters.fromDatabase === null ? "any database" : databaseLabel(parameters.fromDatabase)},{" "}
-        {parameters.allowBridges ? "bridges allowed" : "no bridges"}
+        {parameters.inference ? "inference allowed" : "no inference"}
         {parameters.explain ? "" : ", no path asked"}
         {changed.length ? ". " : "."}
       </span>
@@ -828,7 +855,7 @@ function fieldsOf(parameters: ConvertParameters) {
     toRelease: parameters.toRelease === null ? "" : String(parameters.toRelease),
     finalDatabase: parameters.finalDatabase ?? "",
     fromDatabase: parameters.fromDatabase ?? "",
-    allowBridges: parameters.allowBridges,
+    inference: parameters.inference,
     explain: parameters.explain,
   };
 }
@@ -839,7 +866,7 @@ const isFieldsDraft = (value: unknown): value is { over: string; fields: Fields 
   const f = value["fields"];
   return (
     ["fromRelease", "toRelease", "finalDatabase", "fromDatabase"].every((k) => typeof f[k] === "string") &&
-    typeof f["allowBridges"] === "boolean" &&
+    typeof f["inference"] === "boolean" &&
     typeof f["explain"] === "boolean"
   );
 };
@@ -912,7 +939,7 @@ function ConvertForm({
     const same = JSON.stringify(next) === JSON.stringify(fieldsOf(parameters));
     writeDraft(fieldsKey, same ? undefined : { over: addressKey, fields: next });
   };
-  const { fromRelease, toRelease, finalDatabase, fromDatabase, allowBridges, explain } = fields;
+  const { fromRelease, toRelease, finalDatabase, fromDatabase, inference, explain } = fields;
   const setFromRelease = (v: string) => {
     setField("fromRelease", v);
   };
@@ -925,14 +952,14 @@ function ConvertForm({
   const setFromDatabase = (v: string) => {
     setField("fromDatabase", v);
   };
-  const setAllowBridges = (v: boolean) => {
-    setField("allowBridges", v);
+  const setInference = (v: boolean) => {
+    setField("inference", v);
   };
   const setExplain = (v: boolean) => {
     setField("explain", v);
   };
   // In the hero every setting folds under one line that says them all, one press away from their fields (the releases,
-  // the databases, bridges and the path); they open by themselves where a value of them is refused. Over an answer the
+  // the databases, the inference and the path); they open by themselves where a value of them is refused. Over an answer the
   // form is what Edit's press revealed: its settings stand open, flat (nothing in it opens again).
   const settingsId = useId();
   const [settingsOpen, setSettingsOpen] = useState(() => reveal || !hero);
@@ -969,7 +996,7 @@ function ConvertForm({
     }
     setMissing(false);
     setPasted(null);
-    if (!isRelease(fromRelease) || !isRelease(toRelease)) return;
+    if (!isFrom(fromRelease) || !isRelease(toRelease)) return;
     if (
       stopAtYear(formRef.current, () => {
         setSettingsOpen(true);
@@ -980,11 +1007,11 @@ function ConvertForm({
     writeDraft(fieldsKey, undefined);
     onSubmit({
       identifier: identifier.trim(),
-      fromRelease: releaseOf(fromRelease),
+      fromRelease: fromReleaseOf(fromRelease),
       toRelease: releaseOf(toRelease),
       finalDatabase: finalDatabase === "" ? null : finalDatabase,
       fromDatabase: fromDatabase === "" ? null : fromDatabase,
-      allowBridges,
+      inference,
       explain,
     });
   };
@@ -1070,11 +1097,12 @@ function ConvertForm({
           ) : null}
           <ReleaseField
             label="From release"
-            hint="Where the identifier is read. Empty: IDTrack infers it."
+            hint="Where the identifier is read: a release, a range (74-75) or infer, which dates it. Empty: the release asked where the identifier is there, else its latest."
             value={fromRelease}
             onChange={setFromRelease}
             description={description}
             placeholder="its own release"
+            from
           />
           <ReleaseField
             label="To release"
@@ -1137,16 +1165,16 @@ function ConvertForm({
           </Field>
           <div className="convert-form__switches">
             <Switch
-              checked={allowBridges}
-              onChange={setAllowBridges}
-              label="Allow bridges"
-              hint="When Ensembl's history ends before the target release, continue through an id that two genes share (a symbol, an accession). Off: history alone."
+              checked={inference}
+              onChange={setInference}
+              label="Allow inference"
+              hint="Where Ensembl's record ends before the target release, IDTrack's inferences: the gene at the identical place, or a gene that carried the same identifier. Off: Ensembl's record alone."
             />
             <Switch
               checked={explain}
               onChange={setExplain}
               label="Show the path"
-              hint="Ask for every candidate's path (explain). Off: the answer and the ranking only, a smaller answer."
+              hint="Ask for every candidate's path (explain). Off: the answer and its evidence only, a smaller answer."
             />
           </div>
           <div className="convert-form__foot">
@@ -1165,7 +1193,7 @@ function ConvertForm({
                 dates,
                 finalDatabase: finalDatabase || null,
                 fromDatabase: fromDatabase || null,
-                allowBridges,
+                inference,
                 many: false,
                 paths: explain ? null : "none",
               },
@@ -1255,7 +1283,10 @@ function RangeNote({
 }) {
   const bands = assemblyBands(description);
   const release = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : null);
-  const from = release(fromRelease);
+  // A range is read at its releases: its first stands for it on the assemblies (a range lies within the releases).
+  const range = rangeOf(fromRelease.replace(/\s+/g, ""));
+  const inferred = fromRelease.replace(/\s+/g, "") === INFER;
+  const from = range ? range.first : release(fromRelease);
   const to = release(toRelease) ?? description.snapshot_release;
   const bandOf = (r: number) => bands.find((b) => r >= b.first && r <= b.last) ?? null;
   const toBand = bandOf(to);
@@ -1267,16 +1298,19 @@ function RangeNote({
     <p className="convert-form__range">
       {fromBand && from !== null ? (
         <>
-          From release <span className="mono">{from}</span> ({fromBand.name}) to <span className="mono">{to}</span> (
-          {toBand.name})
+          From {range ? "releases" : "release"}{" "}
+          <span className="mono">{range ? `${String(range.first)}–${String(range.last)}` : from}</span> ({fromBand.name}
+          ) to <span className="mono">{to}</span> ({toBand.name})
           {crossed.length > 1
             ? `: the releases between are served by ${crossed.length} assemblies, ${crossed.map((b) => b.name).join(", ")}.`
             : `: one assembly serves the releases between.`}
         </>
       ) : (
         <>
-          To release <span className="mono">{to}</span> ({toBand.name}); the release the identifier is read at is
-          inferred: the release asked where the identifier exists there, else its latest.
+          To release <span className="mono">{to}</span> ({toBand.name});{" "}
+          {inferred
+            ? "IDTrack dates the identifier and reads it at the releases it fits."
+            : "the identifier is read at the release asked where it is there, else at its latest."}
         </>
       )}
     </p>

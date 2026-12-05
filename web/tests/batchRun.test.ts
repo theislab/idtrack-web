@@ -23,10 +23,10 @@ const body = (identifiers: string[]): Required<BatchRequest> => ({
   identifiers,
   from_release: null,
   to_release: null,
-  final_database: null,
+  to_database: null,
   from_database: null,
   explain: true,
-  allow_bridges: true,
+  inference: true,
   read_copies: true,
 });
 
@@ -34,10 +34,10 @@ function answerOf(results: ConversionResult[]): Answer<BatchResponse> {
   const args = {
     from_release: null,
     to_release: null,
-    final_database: null,
+    to_database: null,
     from_database: null,
     explain: true,
-    allow_bridges: true,
+    inference: true,
     read_copies: true,
   };
   const data = { organism: "sus_scrofa", arguments: args, count: results.length, results };
@@ -466,7 +466,8 @@ describe("what the best paths crossed", () => {
       if (!result.path) expect(crossed).toBeNull();
       for (const e of crossed?.events ?? []) expect(e.old).toBeLessThanOrEqual(e.new);
     }
-    expect(both ? eventsWords(crossedOf(both)) : "").toMatch(/split \d+->\d+; merge \d+->\d+/);
+    // Each step by IDTrack's step reason: a step that both split and merged is one reason, or a split and a merge.
+    expect(both ? eventsWords(crossedOf(both)) : "").toMatch(/split_and_merge \d+->\d+|split \d+->\d+; merge \d+->\d+/);
   });
 
   it("counts every row once per kind, and filters by a kind", () => {
@@ -564,7 +565,9 @@ describe("the examples", () => {
       ["D", "E"],
     ]);
     expect(sets[0] ? exampleWords(sets[0], 115) : "").toBe("read at 50 · to 115 · in HGNC Symbol");
-    expect(sets[1] ? exampleWords(sets[1], 115) : "").toBe("read where IDTrack infers · to 48 · as Ensembl genes");
+    expect(sets[1] ? exampleWords(sets[1], 115) : "").toBe(
+      "read where it holds at the target · to 48 · as Ensembl genes",
+    );
   });
 
   it("names a set by the scheme of its identifiers, and a set of several schemes as identifiers", () => {

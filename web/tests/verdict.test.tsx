@@ -1,32 +1,43 @@
 // @vitest-environment jsdom
-// The verdict as a reader meets it on real answers of the human graph: a reading of the string at other releases that
-// leads to the answer's own gene is no other meaning; the sentence states Ensembl's events on the path of every answer,
-// one candidate or many; each caution is a sentence that says why, with its way on, and what it rests on written on the
-// Evidence tab; the notes are left to the Evidence tab, whose count says what it counts, and "no caution" is plain
-// text; the Evidence tab says each fact once, labelled by whose reading it is; a walk back in time to no gene states the gene's first release and its place. The examples of Convert, their
-// facts and sketches, the citation's forms and the identifiers made visible are checked here too.
+// The verdict as a reader meets it on real answers of the human graph: IDTrack's warnings each on a line of the verdict
+// by their titles with IDTrack's sentence and their way on, the facts left to the Evidence tab, whose count says what
+// it counts, and "no warning" in plain text; the sentence states Ensembl's events on the path of every answer, one
+// candidate or many; the Evidence tab says each note once, in the verdict's order; an answer without a gene says why
+// in IDTrack's words. The examples of Convert, their facts and sketches, the citation's forms and the identifiers made
+// visible are checked here too.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConversionResult, ShowcaseResponse } from "../src/api/types";
 import { forgetAnswers } from "../src/api/client";
 import { ResultSkeleton } from "../src/components/ResultSkeleton";
 import { ResultView } from "../src/components/ResultView";
-import { pathEvents, visibleCharacters } from "../src/lib/answerWords";
-import { meaningAdds, standingClaim, verdictOrder } from "../src/lib/evidenceWords";
+import { eventCount, eventsPhrase, pathEvents, visibleCharacters } from "../src/lib/answerWords";
+import { evidenceCount, meaningAdds, verdictOrder } from "../src/lib/evidenceWords";
 import docs from "../src/generated/idtrack_docs.json";
 import { outcomeWords, referenceRis, referenceText } from "../src/lib/answerProvenance";
 import { evidenceOf } from "../src/lib/evidence";
 import { entryOffReference, exampleClaim, examplesOf, placeholderOf } from "../src/lib/home/examples";
 import { convolution, journeySteps } from "../src/lib/path/steps";
 import { buildModel } from "../src/lib/pathModel";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { rangeText, readRelease } from "../src/lib/values";
+import { capitalized, readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { openTab, resetAddress } from "./disclose";
-import { description, fixture, recorded, vocabularyResponse } from "./fixtures";
+import { description, fixture, recorded, vocabularyResponse, type Recorded } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 
-const load = (name: string) => JSON.parse(fixture("homo_sapiens", name).raw) as ConversionResult;
+/** The recorded conversions of the human graph. */
+const human = recorded("homo_sapiens")
+  .filter((e) => e.path.endsWith("/convert") && e.status === 200)
+  .map((entry) => ({ entry, result: JSON.parse(entry.raw) as ConversionResult }));
+
+/** The first recorded conversion of the human graph that holds a property. */
+function first(test: (result: ConversionResult) => boolean): Recorded {
+  const found = human.find(({ result }) => test(result));
+  if (!found) throw new Error("no recorded conversion of the human graph holds the property");
+  return found.entry;
+}
 
 /** The recorded answers of the human graph served by their address, as the api sent them. */
 function serveRecorded() {
@@ -46,8 +57,7 @@ function serveRecorded() {
   });
 }
 
-function show(name: string) {
-  const entry = fixture("homo_sapiens", name);
+function show(entry: Recorded) {
   const result = JSON.parse(entry.raw) as ConversionResult;
   render(
     <VocabularyContext.Provider value={vocabulary}>
@@ -55,7 +65,7 @@ function show(name: string) {
         result={result}
         raw={entry.raw}
         description={description("homo_sapiens")}
-        requestedDatabase={(entry.query["final_database"] as string | undefined) ?? null}
+        requestedDatabase={(entry.query["to_database"] as string | undefined) ?? null}
       />
     </VocabularyContext.Provider>,
   );
@@ -63,6 +73,11 @@ function show(name: string) {
 }
 
 const text = (selector: string) => document.querySelector(selector)?.textContent ?? "";
+/** A text as Prose shows it: an identifier in backticks shows without them. */
+const plain = (words: string) => words.replace(/`/g, "");
+const codes = (result: ConversionResult) => result.notes.map((n) => n.code);
+const warnings = (result: ConversionResult) => evidenceOf(result, vocabulary).filter((m) => m.tone === "warning");
+const hasAnswer = (result: ConversionResult) => result.candidates.some((c) => c.best) && !result.no_target;
 
 beforeEach(() => {
   forgetAnswers();
@@ -75,168 +90,165 @@ afterEach(() => {
 });
 
 describe("a reading at other releases", () => {
-  it("that leads to the answer's own gene is the api's note, not a caution: no other meaning on the verdict", () => {
-    const result = show("convert_other_release_same_gene");
-    const codes = result.cautions.map((c) => c.code);
-    // The recorded answer: C17orf44 read at 67; at its other releases it is read as the same gene.
-    expect(codes).toContain("other_release_same_gene");
-    expect(codes).not.toContain("other_release");
-    const verdict = text(".answer");
-    expect(verdict).not.toContain("named another gene");
+  it("that leads to the answer's own gene is a fact: nothing of it on the verdict, its sentence on the Evidence tab", () => {
+    const result = show(
+      first((r) => codes(r).includes("other_release_same_gene") && !codes(r).includes("other_release")),
+    );
+    const note = result.notes.find((n) => n.code === "other_release_same_gene");
+    expect(note?.tone).toBe("fact");
     expect(screen.queryAllByRole("link", { name: /^Read it at release/ })).toHaveLength(0);
+    expect(text(".answer")).not.toContain(plain(note?.text ?? "-").slice(0, 40));
     openTab(/^Evidence/);
-    expect(screen.getByRole("tabpanel").textContent).toMatch(/the same gene at releases/i);
+    for (const row of document.querySelectorAll(".evidence-list__fact .expandable__summary")) fireEvent.click(row);
+    expect(screen.getByRole("tabpanel").textContent).toContain(plain(note?.text ?? "-").slice(0, 40));
   });
 
-  it("that leads to another gene is the api's caution on the verdict, with the way to read it there", () => {
-    const result = show("convert_other_release_rnr1");
-    const caution = result.cautions.find((c) => c.code === "other_release");
-    expect(caution?.read_at).not.toBeNull();
-    // Its line: another gene may be meant (an alert), then the api's one sentence of what and why.
-    expect(caution?.alert).toBe(true);
+  it("that leads to another gene is a warning on the verdict: its title, IDTrack's sentence, the way to read it there", () => {
+    const result = show(first((r) => codes(r).includes("other_release") && hasAnswer(r)));
+    const mark = evidenceOf(result, vocabulary).find((m) => m.kind === "other_release");
+    expect(mark?.tone).toBe("warning");
     const line = [...document.querySelectorAll(".answer__caution")].find((l) =>
-      l.textContent.toLowerCase().includes((caution?.line ?? "-").replace(/`/g, "").toLowerCase().slice(1)),
+      l.textContent.startsWith(capitalized(mark?.label ?? "-")),
     );
-    expect(line?.textContent).toMatch(/^Another gene may be the one meant: at releases/);
-    expect(line?.querySelector("a")?.textContent).toBe(`Read it at release ${caution?.read_at ?? ""} →`);
-    // One way on to that reading: the link stands once on the caution's line.
-    expect(line?.querySelectorAll("a")).toHaveLength(1);
+    expect(line).toBeDefined();
+    if (mark?.texts.length === 1) expect(line?.textContent).toContain(plain(mark.texts[0] ?? "-").slice(0, 40));
+    // One way on to that reading, where every release the note names is one at which the string reads otherwise.
+    const links = line?.querySelectorAll("a") ?? [];
+    if (mark?.readAt === undefined) expect(links).toHaveLength(0);
+    else {
+      expect(links).toHaveLength(1);
+      expect(links[0]?.textContent).toBe(`Read it at release ${String(mark.readAt)} →`);
+    }
   });
 });
 
 describe("the verdict's sentence", () => {
-  it("states Ensembl's events on the path of an answer of one candidate: several by kind and count (the drawing spans them)", () => {
-    const result = show("convert_showcase_merge");
-    expect(result.candidates).toHaveLength(1);
-    const events = pathEvents(buildModel(result));
-    expect(events.map((e) => e.reason)).toEqual(expect.arrayContaining(["split", "merge", "split_and_merge"]));
-    // Every event in Ensembl's direction, the earlier release first.
-    const releases = events.flatMap((e) => e.releases.map((r) => r.split(" → ").map(Number)));
-    for (const [a, b] of releases) expect(a).toBeLessThan(b ?? 0);
-    const count = releases.length;
-    expect(text(".answer__sentence")).toBe(
-      `The only candidate; its path holds ${count} of Ensembl's splits and merges.`,
+  it("states Ensembl's events on the path of an answer of one candidate: several by their count and titles", () => {
+    const result = show(
+      first((r) => {
+        if (r.candidates.length !== 1 || !hasAnswer(r) || r.tie) return false;
+        return (eventCount(buildModel(r), vocabulary)?.count ?? 0) > 1;
+      }),
     );
+    const model = buildModel(result);
+    const events = pathEvents(model, vocabulary);
+    // Every event in Ensembl's direction, the earlier release first, and named by its reason's title.
+    for (const event of events) {
+      expect(event.words).toBe(titleOf(vocabulary, "stepReasons", event.reason));
+      for (const pair of event.releases) {
+        const [a, b] = pair.split(" → ").map(Number);
+        expect(a).toBeLessThan(b ?? 0);
+      }
+    }
+    const counted = eventCount(model, vocabulary);
+    expect(counted).not.toBeNull();
+    if (counted) expect(text(".answer__sentence")).toBe(`The only candidate; its path holds ${eventsPhrase(counted)}.`);
   });
 
-  it("states the events of the best of several candidates too", () => {
-    const result = show("convert_showcase_split");
-    expect(result.candidates.length).toBeGreaterThan(1);
-    expect(text(".answer__sentence")).toMatch(/^Best of 16 candidates; its path holds Ensembl's/);
+  it("states the best of several candidates", () => {
+    const result = show(
+      first(
+        (r) => r.status === "converted" && r.candidates.filter((c) => c.best).length === 1 && r.candidates.length > 1,
+      ),
+    );
+    expect(text(".answer__sentence")).toMatch(new RegExp(`^Best of ${String(result.candidates.length)} candidates`));
+  });
+
+  it("says a tie of genes as IDTrack returns it: together, none chosen", () => {
+    const result = show(first((r) => r.tie && new Set(r.answer_genes).size > 1 && !r.no_target));
+    const genes = new Set(result.candidates.filter((c) => c.best).map((c) => c.gene)).size;
+    expect(text(".answer__sentence")).toBe(
+      `The evidence cannot rank these ${String(genes)} genes: IDTrack returns ${genes === 2 ? "both" : "all"} together and chooses none.`,
+    );
   });
 });
 
-describe("the cautions and notes of the verdict", () => {
-  it("writes each caution as a sentence, the bridge as IDTrack's inference, with what it rests on a press away", () => {
-    const result = show("convert_showcase_bridge");
-    const marks = evidenceOf(result, vocabulary).filter((m) => m.tone === "caution");
+describe("the warnings and facts of the verdict", () => {
+  it("writes each warning code on its line, by its title and IDTrack's sentence, with nothing on the line that opens", () => {
+    const result = show(first((r) => warnings(r).length > 1 && hasAnswer(r)));
+    const marks = verdictOrder(warnings(result));
     const lines = [...document.querySelectorAll(".answer__caution")];
-    expect(lines).toHaveLength(marks.length);
-    // Another gene first, then the other cautions.
-    expect(lines[0]?.textContent).toMatch(/^Another gene may be the one meant: /);
-    const bridge = lines.find((l) => l.textContent.startsWith("Through 1 bridge"));
-    expect(bridge?.textContent).toMatch(/^Through 1 bridge: that is IDTrack's inference, not Ensembl's record\./);
-    // Each line is its sentence and its way on: no (i), no card, nothing that opens on the line; what it rests on is
-    // written out on the Evidence tab.
-    for (const line of lines) {
-      expect(line.querySelector(".answer__caution-why, .hovercard__trigger, [aria-expanded]")).toBeNull();
-      for (const control of line.querySelectorAll("a, button")) expect(control.tagName).toBe("A");
+    expect(lines.map((l) => l.querySelector(".answer__caution-title")?.textContent)).toEqual(
+      marks.map((m) => capitalized(m.label)),
+    );
+    for (const [i, mark] of marks.entries()) {
+      const line = lines[i];
+      if (mark.texts.length === 1) expect(line?.textContent).toContain(plain(mark.texts[0] ?? "-").slice(0, 40));
+      else expect(line?.textContent).toContain("written out on the Evidence tab");
+      expect(line?.querySelector(".hovercard__trigger, [aria-expanded]")).toBeNull();
+      for (const control of line?.querySelectorAll("a, button") ?? []) expect(control.tagName).toBe("A");
     }
-    openTab(/^Evidence/);
-    expect(text(".evidence-list")).toContain("Answers that only a bridge reaches");
+    // The status line counts them by the tone's title.
+    expect(text(".answer__caution-count")).toContain(
+      `${String(marks.length)} ${titleOf(vocabulary, "noteTones", "warning")}s`,
+    );
   });
 
-  it("says 'no caution' as plain text, and leaves the notes to the Evidence tab, whose count says what it counts", () => {
-    const result = show("convert_showcase_split");
+  it("says 'no warning' as plain text, and leaves the facts to the Evidence tab, whose count says what it counts", () => {
+    const result = show(
+      first((r) => r.status === "converted" && warnings(r).length === 0 && r.notes.length > 0 && !r.no_target),
+    );
     const marks = evidenceOf(result, vocabulary);
-    expect(marks.filter((m) => m.tone === "caution")).toHaveLength(0);
     const count = document.querySelector(".answer__caution-count");
-    expect(count?.textContent).toMatch(/no caution$/);
+    expect(count?.textContent).toMatch(/no warning$/);
     expect(count?.querySelector("a, button")).toBeNull();
-    // The notes are not on the verdict: the Evidence tab counts them, and says each one.
-    const notes = marks.filter((m) => m.tone === "note");
-    expect(notes.length).toBeGreaterThan(0);
-    for (const note of notes) expect(text(".answer")).not.toContain(note.label.replace(/`/g, ""));
+    expect(document.querySelectorAll(".answer__caution")).toHaveLength(0);
     const evidence = screen.getByRole("tab", { name: /^Evidence/ });
-    expect(evidence.textContent).toBe(`Evidence${String(notes.length)} note${notes.length === 1 ? "" : "s"}`);
+    const counted = evidenceCount(marks, vocabulary);
+    expect(evidence.textContent).toBe(`Evidence${String(counted.n)} ${counted.words}`);
     fireEvent.click(evidence);
     expect(document.querySelectorAll(".evidence-list__item")).toHaveLength(marks.length);
-    // Each folded note is labelled as a note, in view.
-    for (const head of document.querySelectorAll(".evidence-list__note .evidence-list__head"))
-      expect(head.querySelector(".evidence-list__kind")?.textContent).toBe("Note ");
+    // Each folded fact is labelled by its tone's title, in view.
+    for (const head of document.querySelectorAll(".evidence-list__fact .evidence-list__head"))
+      expect(head.querySelector(".evidence-list__kind")?.textContent).toBe(
+        `${capitalized(titleOf(vocabulary, "noteTones", "fact"))} `,
+      );
   });
 
-  it("orders and titles the Evidence tab as the verdict does, each fact said once, labelled by whose reading", () => {
-    const result = show("convert_showcase_bridge");
+  it("orders the Evidence tab as the verdict does: warnings written out, facts a press away, each note once", () => {
+    const result = show(first((r) => warnings(r).length > 0 && r.notes.some((n) => n.tone === "fact")));
     openTab(/^Evidence/);
-    // A caution is written out; a note opens on a press.
-    for (const note of [
-      ...document.querySelectorAll<HTMLButtonElement>(".evidence-list__note > .expandable__summary"),
+    // A warning is written out; a fact opens on a press.
+    for (const fact of [
+      ...document.querySelectorAll<HTMLButtonElement>(".evidence-list__fact > .expandable__summary"),
     ]) {
-      expect(note.getAttribute("aria-expanded")).toBe("false");
-      fireEvent.click(note);
+      expect(fact.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(fact);
     }
     const marks = verdictOrder(evidenceOf(result, vocabulary));
-    const heads = [...document.querySelectorAll(".evidence-list__head")].map((h) => h.textContent);
-    expect(heads[0]).toMatch(/Another gene may be the one meant: /);
-    expect(heads).toHaveLength(marks.length);
+    const items = [...document.querySelectorAll(".evidence-list__item")];
+    expect(items).toHaveLength(marks.length);
     for (const [i, mark] of marks.entries()) {
-      const item = document.querySelectorAll(".evidence-list__item")[i];
-      // The class's meaning is shown only where it adds to the answer's own sentence, folded, as this site's reading.
+      const item = items[i];
+      expect(item?.querySelector(".evidence-list__head")?.textContent).toContain(capitalized(mark.label));
+      // Each of IDTrack's sentences of the code, once.
+      for (const note of mark.texts) {
+        const start = plain(note).slice(0, 40);
+        expect(item?.textContent.split(start).length).toBe(2);
+      }
+      // The code's meaning is shown only where it adds to IDTrack's sentences, as IDTrack's.
       const meaning = item?.querySelector(".evidence__card-meaning")?.textContent ?? null;
-      if (meaningAdds(mark)) expect(meaning).toMatch(/^This site's reading: /);
+      if (meaningAdds(mark)) expect(meaning).toMatch(/^IDTrack: /);
       else expect(meaning).toBeNull();
-      // The limitation is one linked line, its title alone.
+      // The limitation is one linked line, its title then its lead.
       if (mark.limitation)
-        expect(item?.querySelector(".evidence__card-limitation")?.textContent).toBe(
+        expect(item?.querySelector(".evidence__card-limitation")?.textContent).toContain(
           `Known limitation: ${mark.limitation.title} (IDTrack's documentation, opens in a new tab) ↗`,
         );
+      expect(item?.querySelector(".evidence__card-code")?.textContent).toBe(`Read from the API's answer: ${mark.code}`);
     }
-    // The bridge decided (its gap), not a split: no split's rule is said of this answer.
-    expect(marks.some((m) => m.kind === "split_ranked")).toBe(false);
-  });
-
-  it("says the split's rule once, walked back as the genes that merged", () => {
-    show("convert_showcase_split");
-    openTab(/^Evidence/);
-    // A note is a row each, opened in place (a caution is written out); every row is opened here.
-    for (const row of document.querySelectorAll(".evidence-list__note .expandable__summary")) fireEvent.click(row);
-    // The split's rule is said once on its card; the limitation's title beside it is a link.
-    const split = [...document.querySelectorAll(".evidence-list__item")].find((i) =>
-      i.textContent.includes("the genes that merged"),
-    );
-    const said = (split?.querySelector(".evidence__card")?.textContent ?? "").replace(
-      split?.querySelector(".evidence__card-limitation")?.textContent ?? "",
-      "",
-    );
-    expect((said.match(/ranked by Ensembl's scores/g) ?? []).length).toBe(1);
-  });
-
-  it("reads a class's standing claim only where the answer's own text closes with it", () => {
-    const marks = evidenceOf(load("convert_showcase_bridge"), vocabulary);
-    const bridge = marks.find((m) => m.kind === "bridge");
-    expect(bridge && standingClaim(bridge)).toBe("That is IDTrack's inference, not Ensembl's record.");
-    for (const mark of marks.filter((m) => m.kind !== "bridge")) expect(standingClaim(mark)).toBeNull();
   });
 });
 
-describe("an answer without a gene, walked back in time", () => {
-  it("states the gene's first release (the end the walk meets) and where it lies", async () => {
-    const result = show("convert_backward_no_conversion");
-    expect(result.to_release).toBeLessThan(result.from_release ?? 0);
-    const words = await screen.findByText(/its first release is/);
-    expect(words.closest("p, li")?.textContent).toMatch(
-      /ENSG00000237495\.3 is a gene active at releases 58–61 on GRCh37, on HSCHR6_MHC_MCF, outside the reference sequence; its first release is 58/,
+describe("an answer without a gene", () => {
+  it("says why in IDTrack's words: the note that explains its status", () => {
+    const result = show(
+      first((r) => r.status === "unresolved" && r.notes.some((n) => vocabulary.noteFacts.get(n.code)?.explainsStatus)),
     );
-    expect(document.body.textContent).not.toContain("its last release is");
-    // The headline is true of a walk back in time; the reason stands once (the status), the Reading tab not again.
-    expect(text(".answer__headline")).toBe(
-      `No gene at release ${String(result.to_release)}: neither Ensembl's history nor an allowed bridge leads there.`,
-    );
-    expect(document.querySelectorAll(".answer__codes .term")).toHaveLength(1);
-    expect(document.querySelector(".readouts")?.textContent ?? "").not.toContain("no path to");
-    // The release read is marked as IDTrack's inference on the arrow, without a parenthesis.
-    expect(text(".answer__arrow-text")).toContain("61, inferred");
+    const note = result.notes.find((n) => vocabulary.noteFacts.get(n.code)?.explainsStatus);
+    expect(text(".answer__headline")).toBe(`No answer: ${plain(note?.text ?? "-")}`);
+    // Where it was read stands on the arrow.
+    if (result.read_at) expect(text(".answer__arrow-text")).toContain(rangeText(result.read_at));
   });
 });
 
@@ -244,24 +256,29 @@ describe("the citation", () => {
   it("gives the reference as text and RIS from the BibTeX entry's own fields", () => {
     const bibtex = docs.citation.bibtex;
     expect(referenceText(bibtex)).toBe(
-      "Inecik, K. (2026). IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping (version 0.1.3) [Software]. https://github.com/theislab/idtrack",
+      "Inecik, K. (2026). IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping (version 0.2.0) [Software]. https://github.com/theislab/idtrack",
     );
     expect(referenceRis(bibtex)).toBe(
-      "TY  - COMP\nAU  - Inecik, Kemal\nTI  - IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping\nPY  - 2026\nET  - 0.1.3\nUR  - https://github.com/theislab/idtrack\nER  - \n",
+      "TY  - COMP\nAU  - Inecik, Kemal\nTI  - IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping\nPY  - 2026\nET  - 0.2.0\nUR  - https://github.com/theislab/idtrack\nER  - \n",
     );
   });
 
-  it("states what IDTrack answered in the methods sentence: a bridge, a tie, the rank", () => {
-    expect(outcomeWords(load("convert_showcase_merge"), "Ensembl gene")).toBe(
-      "IDTrack answered ENSG00000183483.1 through 1 bridge",
-    );
-    expect(outcomeWords(load("convert_showcase_tie"), "Ensembl gene")).toMatch(/^IDTrack answered a tie of 3 genes \(/);
-    expect(outcomeWords(load("convert_showcase_split"), "Ensembl gene")).toBe(
-      "IDTrack answered ENSG00000211620.1, ranked first of 16 candidates",
-    );
-    expect(outcomeWords(load("convert_backward_no_conversion"), "Ensembl gene")).toBe(
-      "IDTrack gave no answer (status no_conversion)",
-    );
+  it("states what IDTrack answered in the methods sentence: the targets, a tie, the route and what decided", () => {
+    for (const { result } of human) {
+      const words = outcomeWords(result, "Ensembl gene", vocabulary);
+      const bests = result.candidates.filter((c) => c.best);
+      const genes = new Set(bests.map((c) => c.gene));
+      if (!bests.length)
+        expect(words).toBe(`IDTrack gave no answer (status ${titleOf(vocabulary, "statuses", result.status)})`);
+      else if (result.no_target) expect(words).toMatch(/^IDTrack's answer, .*, has no id in Ensembl gene$/);
+      else if (result.tie && genes.size > 1)
+        expect(words).toMatch(new RegExp(`^IDTrack answered a tie of ${String(genes.size)} genes \\(`));
+      else expect(words.startsWith(`IDTrack answered ${bests[0]?.target ?? "-"}`)).toBe(true);
+      if (bests.length && !result.no_target && result.route)
+        expect(words).toContain(`route ${titleOf(vocabulary, "routes", result.route)}`);
+      if (bests.length && !result.no_target && result.decided_by && result.decided_by !== "tie")
+        expect(words).toContain(`decided by ${titleOf(vocabulary, "decidedBy", result.decided_by)}`);
+    }
   });
 });
 
@@ -273,47 +290,11 @@ describe("an identifier as typed", () => {
   });
 });
 
-/** A showcase of the recorded showcase answers, each a case of the kind it shows. */
-function showcase(): ShowcaseResponse {
-  const cases = (
-    [
-      ["split", "convert_showcase_split"],
-      ["tie", "convert_showcase_tie"],
-      ["bridge", "convert_showcase_bridge"],
-      ["merge", "convert_showcase_merge"],
-    ] as const
-  ).map(([kind, name]) => {
-    const entry = fixture("homo_sapiens", name);
-    const q = entry.query;
-    return {
-      kind,
-      query: {
-        identifier: String(q["identifier"]),
-        from_release: q["from_release"] === undefined ? null : Number(q["from_release"]),
-        to_release: q["to_release"] === undefined ? null : Number(q["to_release"]),
-        final_database: null,
-        explain: true,
-      },
-      result: JSON.parse(entry.raw) as ConversionResult,
-    };
-  });
-  return {
-    organism: "homo_sapiens",
-    content_digest: null,
-    checked_on: null,
-    journeys: [],
-    cases,
-  } as unknown as ShowcaseResponse;
-}
+/** The served showcase of the human graph, as recorded. */
+const showcase = () => JSON.parse(fixture("homo_sapiens", "showcase").raw) as ShowcaseResponse;
 
-/** The claims of three recorded cases, as written for a reader (read by hand against their answers' steps). */
-const CLAIMS: Record<string, string> = {
-  convert_showcase_merge:
-    "Six gene ids: four splits and merges, back in time, across an assembly change, through a bridge",
-  convert_showcase_split: "Two gene ids: one split and merge, back in time, across an assembly change",
-  convert_showcase_tie:
-    "Two gene ids: one split and merge, back in time, across two assembly changes, a tie of three genes",
-};
+/** The words of the counts a claim says ("one split", "two merges"). */
+const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
 describe("the examples of Convert", () => {
   it("are the most convoluted cases by the stated measure, one of each kind, with their facts", () => {
@@ -323,12 +304,11 @@ describe("the examples of Convert", () => {
     // Ranked by the measure, the most convoluted first, whatever the showcase's order.
     const turns = examples.map((e) => e.turns);
     expect([...turns].sort((a, b) => b - a)).toEqual(turns);
-    // The most convoluted of the recorded cases leads (the split and the merge measure 11 each: the first in the
-    // showcase's order), and the least convoluted kind is left out where three deeper ones stand.
+    // The most convoluted of the recorded cases leads (among equals the first in the showcase's order), and a less
+    // convoluted kind is left out where three deeper ones stand.
     const all = showcase().cases.flatMap((c) => (c.result ? [convolution(c.result).total] : []));
     const top = showcase().cases.find((c) => c.result && convolution(c.result).total === Math.max(...all));
     expect(examples[0]?.kind).toBe(top?.kind);
-    expect(examples[0]?.turns).toBe(11);
     expect(examples[0]?.turns).toBe(Math.max(...all));
     expect(Math.min(...turns)).toBeGreaterThanOrEqual([...all].sort((a, b) => b - a)[2] ?? 0);
     expect(placeholderOf(examples)).toBe(`e.g. ${examples[0]?.query.identifier ?? ""}`);
@@ -336,28 +316,20 @@ describe("the examples of Convert", () => {
   });
 
   it("say what each path holds in one claim, counted from the answer's own steps, with what a reader should know", () => {
-    const claims = Object.fromEntries(
-      ["convert_showcase_merge", "convert_showcase_split", "convert_showcase_tie"].map((n) => [
-        n,
-        exampleClaim(load(n)),
-      ]),
-    );
-    expect(claims).toEqual(CLAIMS);
-    // Counted by the answer's steps (journeySteps): each split and merge, split, merge and replacement once.
-    const merge = load("convert_showcase_merge");
-    const events = journeySteps(merge).filter((s) =>
-      ["split_and_merge", "split", "merge", "replaced"].includes(s.reason),
-    ).length;
-    const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-    const said = [
-      ...exampleClaim(merge).matchAll(
-        /\b(one|two|three|four|five|six|seven|eight|nine|ten) (split|merge|replacement)/g,
-      ),
-    ]
-      .map((m) => words.indexOf(m[1] ?? ""))
-      .reduce((a, b) => a + b, 0);
-    expect(said).toBe(events);
-    for (const claim of Object.values(claims)) {
+    const cases = showcase().cases.flatMap((c) => (c.result ? [c.result] : []));
+    expect(cases.length).toBeGreaterThan(0);
+    for (const result of cases) {
+      const claim = exampleClaim(result);
+      // Counted by the answer's steps (journeySteps): each split and merge, split, merge and replacement once.
+      const events = journeySteps(result).filter((s) =>
+        ["split_and_merge", "split", "merge", "replaced"].includes(s.reason),
+      ).length;
+      const said = [
+        ...claim.matchAll(/\b(one|two|three|four|five|six|seven|eight|nine|ten) (split|merge|replacement)/g),
+      ]
+        .map((m) => COUNT_WORDS.indexOf(m[1] ?? ""))
+        .reduce((a, b) => a + b, 0);
+      if (events <= 10) expect(said, claim).toBe(events);
       expect(claim.split(/\s+/).length).toBeLessThanOrEqual(20);
       expect(claim).not.toMatch(/\d/);
     }
@@ -365,22 +337,16 @@ describe("the examples of Convert", () => {
   });
 
   it("say where the entry gene lies off the reference sequence, read from the path's own places", () => {
-    for (const name of ["convert_showcase_merge", "convert_showcase_split", "convert_showcase_tie"]) {
-      const result = load(name);
+    const cases = showcase().cases.flatMap((c) => (c.result ? [c.result] : []));
+    for (const result of cases) {
       const entry = result.candidates.find((c) => c.best)?.entry_gene;
       const node = result.path?.nodes.find((n) => n.id === entry);
-      const read = result.from_release ?? -1;
+      const read = readRelease(result) ?? -1;
       const off = node?.places.find((p) => !p.reference && p.releases.some(([a, b]) => a <= read && read <= b));
       expect(entryOffReference(result)).toEqual(off ? { assembly: off.assembly, region: off.region } : null);
     }
-    // The served showcase's first example enters on a patch of GRCh37: the card names it, read from the path's places.
-    const served = JSON.parse(fixture("homo_sapiens", "showcase").raw) as ShowcaseResponse;
-    const [first] = examplesOf(served, "homo_sapiens");
-    expect(first?.claim).toBe("Four gene ids: two splits and merges and one replacement, across an assembly change");
-    expect(first?.offReference).toEqual({ assembly: 37, region: "HG1287_PATCH" });
-    // Six of the twelve cases enter off the reference sequence (patches and a haplotype), the others on it.
-    const off = served.cases.filter((c) => c.result && entryOffReference(c.result));
-    expect(off.length).toBe(6);
+    // The card of each example names where its entry gene lies, as read from the path's places.
+    for (const e of examplesOf(showcase(), "homo_sapiens")) expect(e.offReference).toEqual(entryOffReference(e.result));
   });
 });
 

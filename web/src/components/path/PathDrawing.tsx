@@ -20,7 +20,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import type { ConversionResult } from "../../api/types";
-import { lifeOf, lineageOf, type GeneLife, type Lineage } from "../../lib/path/lineage";
+import { lifeOf, lineageOf, type GeneLife, type Lineage, type LineageKnot } from "../../lib/path/lineage";
 import {
   layoutFull,
   layoutLife,
@@ -39,6 +39,9 @@ import type { Elastic } from "../../lib/path/elastic";
 import type { Highlight } from "../../lib/highlight";
 import { useLitKey, litKey } from "../../lib/lit";
 import { stepSentence } from "../../lib/path/steps";
+import { readRelease } from "../../lib/values";
+import type { Vocabulary } from "../../lib/vocabulary";
+import { useVocabulary } from "../../lib/vocabularyContext";
 import type { Band } from "../figure/releases";
 import { Bands } from "../figure/axis";
 import { ruleSpan } from "../figure/gutter";
@@ -171,11 +174,18 @@ function useGround(ref: React.RefObject<SVGSVGElement | null>, layout: PathLayou
 }
 
 /** A knot's name for a screen reader: its step in Ensembl's terms, or the release read and the answer. */
-function knotName(lineage: Lineage, knot: DrawnKnot, othersNamed?: string, bands?: readonly Band[]): string {
+function knotName(
+  lineage: Lineage,
+  vocabulary: Vocabulary,
+  knot: DrawnKnot,
+  othersNamed?: string,
+  bands?: readonly Band[],
+): string {
   // An assembly by the name the graph gives it, as its hairline writes it.
   const named = (n: number) => bands?.find((b) => b.assembly === n)?.name ?? `assembly ${String(n)}`;
   const k = knot.source;
-  const step = k.steps[0] !== undefined ? lineage.steps[k.steps[0]] : undefined;
+  const held = heldStep(lineage, k);
+  const step = held !== undefined ? lineage.steps[held] : undefined;
   const lane = lineage.lanes[k.lane]?.label ?? "";
   switch (k.kind) {
     case "read":
@@ -188,12 +198,20 @@ function knotName(lineage: Lineage, knot: DrawnKnot, othersNamed?: string, bands
       return `No id to answer with at release ${String(lineage.answered)}.`;
     default:
       return step
-        ? `${stepSentence(step, {
+        ? `${stepSentence(step, vocabulary, {
             backward: lineage.back,
             assembly: k.crossing ? [named(k.crossing[0]), named(k.crossing[1])] : null,
           })}${othersNamed && (k.splits || k.merges) ? ` ${othersNamed}` : ""}`
         : lane;
   }
+}
+
+/** The step a knot stands for: its first; the end a link leaves holds none and stands for its other end's step. */
+function heldStep(lineage: Lineage, k: LineageKnot): number | undefined {
+  return (
+    k.steps[0] ??
+    (k.bridge === null ? undefined : lineage.knots.find((o) => o !== k && o.bridge === k.bridge)?.steps[0])
+  );
 }
 
 /** The layout of a drawing for its props and the screen's pixel ratio. */
@@ -221,7 +239,7 @@ function useLayout(
       // A gene that answers nothing: its life in miniature, where the answer or the page gives it.
       const lived = scale === "mini" ? (life ?? lifeOf(result)) : null;
       return lived
-        ? layoutLife(lived, result.from_release, result.to_release, {
+        ? layoutLife(lived, readRelease(result), result.to_release, {
             width,
             dpr,
             ...(height !== undefined ? { height } : {}),
@@ -344,7 +362,9 @@ function useKnots(
 /** The pen of a drawing (usePen.ts): drawn once a key, told to the page (`onPen`). */
 function usePathPen(own: React.RefObject<SVGSVGElement | null>, props: PathDrawingProps, drawn: boolean): void {
   const { result, scale, pen, penKey, onPen } = props;
-  const key = penKey ?? `path|${scale}|${result.query_id}|${String(result.from_release)}|${String(result.to_release)}`;
+  const key =
+    penKey ??
+    `path|${scale}|${result.query_id}|${result.read_at ? `${String(result.read_at.first)}-${String(result.read_at.last)}` : "none"}|${String(result.to_release)}`;
   const control = usePen(own, { key: pen && drawn ? key : null, start: pen ?? "call" });
   useLayoutEffect(() => {
     if (!onPen) return;
@@ -375,6 +395,7 @@ export function PathDrawing(props: PathDrawingProps) {
   const { result, scale, width, highlight, tone = "ink", dimmed = false, svgRef, label } = props;
   const { interactive = false, onStep, strongCandidate = null, className = "" } = props;
   const lineage = useMemo(() => lineageOf(result), [result]);
+  const vocabulary = useVocabulary();
   const dpr = useDevicePixelRatio();
   const layout = useLayout(lineage, props, dpr);
   const { room, above } = useLitRoom(lineage, props, dpr, layout);
@@ -393,9 +414,9 @@ export function PathDrawing(props: PathDrawingProps) {
       k
         ? {
             knot: k.key,
-            step: apiSteps[k.source.steps[0] ?? -1] ?? null,
+            step: apiSteps[heldStep(lineage, k.source) ?? -1] ?? null,
             how,
-            text: knotName(lineage, k, props.othersNamed, props.bands),
+            text: knotName(lineage, vocabulary, k, props.othersNamed, props.bands),
           }
         : null,
     );
@@ -439,6 +460,7 @@ export function PathDrawing(props: PathDrawingProps) {
           point={focus.point}
           othersNamed={props.othersNamed}
           bands={props.bands}
+          vocabulary={vocabulary}
         />
         <Texts layout={layout} />
         {[...ringed].map((i) => {
@@ -471,7 +493,7 @@ export function PathDrawing(props: PathDrawingProps) {
           onPointerEnter={focus.stay}
           onPointerLeave={focus.leave}
         >
-          {knotName(drawn, hint, props.othersNamed, props.bands)}
+          {knotName(drawn, vocabulary, hint, props.othersNamed, props.bands)}
         </div>
       ) : null}
     </div>
@@ -706,6 +728,7 @@ function Knots({
   point,
   othersNamed,
   bands,
+  vocabulary,
 }: {
   layout: PathLayout;
   lineage: Lineage;
@@ -714,6 +737,7 @@ function Knots({
   point: (i: number | null) => void;
   othersNamed: string | undefined;
   bands: readonly Band[] | undefined;
+  vocabulary: Vocabulary;
 }) {
   return (
     <>
@@ -726,7 +750,7 @@ function Knots({
           data-step={k.source.steps[0]}
           data-steps={k.source.steps.join(" ")}
           role={interactive ? "img" : undefined}
-          aria-label={interactive ? knotName(lineage, k, othersNamed, bands) : undefined}
+          aria-label={interactive ? knotName(lineage, vocabulary, k, othersNamed, bands) : undefined}
           onPointerEnter={interactive ? () => point(i) : undefined}
         >
           {interactive ? (

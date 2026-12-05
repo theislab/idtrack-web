@@ -14,17 +14,11 @@ import { usePen, type PenControl } from "../src/components/figure/usePen";
 import { DRAW_MAX_MS, DRAW_MIN_MS, drawDuration, PEN_PACE, penTiming, RING_MS, CONTEXT_MS } from "../src/lib/motion";
 import { lineageOf } from "../src/lib/path/lineage";
 import { journeySteps } from "../src/lib/path/steps";
-import { fixture, ORGANISMS, recorded, showcaseAnswers } from "./fixtures";
+import { conversions, showcaseAnswers } from "./fixtures";
 
-const load = (organism: string, name: string) => JSON.parse(fixture(organism, name).raw) as ConversionResult;
-
-/** Every answer of the showcase fixtures: the human graph's showcase whole, and each recorded showcase answer. */
+/** Every recorded answer: the human graph's showcase whole, and each recorded conversion. */
 function showcaseFixtures(): { name: string; result: ConversionResult }[] {
-  const named = ORGANISMS.flatMap((organism) =>
-    recorded(organism)
-      .filter((e) => e.name.includes("showcase_") && e.status === 200 && e.path.endsWith("/convert"))
-      .map((e) => ({ name: `${organism}/${e.name}`, result: JSON.parse(e.raw) as ConversionResult })),
-  );
+  const named = conversions().map(({ entry, result }) => ({ name: `${entry.organism}/${entry.name}`, result }));
   return [...showcaseAnswers(), ...named];
 }
 
@@ -43,7 +37,7 @@ afterEach(cleanup);
 describe("the sketch of a best path", () => {
   const answers = showcaseFixtures().filter((a) => lineageOf(a.result) !== null);
 
-  it("is drawn for every showcase answer with a path", () => {
+  it("is drawn for every recorded answer with a path", () => {
     expect(answers.length).toBeGreaterThanOrEqual(30);
   });
 
@@ -58,12 +52,16 @@ describe("the sketch of a best path", () => {
     }
   });
 
-  it("draws each bridge of the best path, through a protein or a transcript too, dashed", () => {
-    for (const name of ["convert_showcase_merge", "convert_showcase_bridge"]) {
-      const result = load("homo_sapiens", name);
-      const best = result.candidates.find((c) => c.best);
+  it("draws each link through a shared identifier of the best path, through a protein or a transcript too, dashed", () => {
+    const linked = answers.filter(({ result }) =>
+      journeySteps(result).some((s) => s.reason === "shared_identifier_out"),
+    );
+    expect(linked.length).toBeGreaterThan(0);
+    for (const { name, result } of linked) {
+      // Each link leaves its gene by one step of reason `shared_identifier_out`.
+      const links = journeySteps(result).filter((s) => s.reason === "shared_identifier_out").length;
       const { container, unmount } = render(<PathSketch result={result} width={160} height={28} />);
-      expect(container.querySelectorAll(".pd-bridge"), name).toHaveLength(best?.bridges ?? 0);
+      expect(container.querySelectorAll(".pd-bridge"), name).toHaveLength(links);
       unmount();
     }
   });
@@ -87,7 +85,9 @@ describe("the sketch of a best path", () => {
   });
 
   it("draws the gene's life where the answer has no path, and nothing where it holds no gene", () => {
-    const result = load("homo_sapiens", "convert_showcase_merge");
+    const result = answers.find((a) => a.result.candidates.length && a.result.path?.steps.length)?.result;
+    expect(result).toBeDefined();
+    if (!result) return;
     const empty = { ...result, candidates: result.candidates.map((c) => ({ ...c, best: false })) };
     const { container, unmount } = render(<PathSketch result={empty} width={160} height={28} />);
     expect(container.querySelector(".pd-glyph--no-answer")).not.toBeNull();

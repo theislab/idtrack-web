@@ -1,18 +1,19 @@
 // @vitest-environment jsdom
 // The rules of the answer that a reader checks with the numbers beside them: scores cut, never rounded; an identifier
-// not found told what its form is, by the form alone; a tie of candidates of different entry genes said to be equal in
-// the criteria of lineage only; the places' drawing with no label in a band of bars; one word for one kind of step.
+// not found told what its form is, by the form alone; a tie of genes said as IDTrack says it, gene by gene, and a tie of
+// the ids of one gene not drawn as one; the places' drawing with no label in a band of bars. (Each kind of step is
+// named by its reason's title on every figure and table: result.test.ts.)
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
 import { ResultView } from "../src/components/ResultView";
 import { placeLayout } from "../src/lib/places";
 import { notHeldScheme } from "../src/lib/noTarget";
-import { shortScore, stepWords } from "../src/lib/resultWords";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { shortScore } from "../src/lib/resultWords";
+import { readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { VocabularyContext } from "../src/lib/vocabularyContext";
 import { openTab, resetAddress } from "./disclose";
-import { description, fixture, vocabularyResponse } from "./fixtures";
+import { conversions, description, vocabularyResponse, type Recorded } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 afterEach(() => {
@@ -20,13 +21,26 @@ afterEach(() => {
   resetAddress();
 });
 
-function show(organism: string, name: string) {
-  const recorded = fixture(organism, name);
+/** The first recorded conversion that holds a property. */
+function first(test: (result: ConversionResult) => boolean): Recorded {
+  const found = conversions().find(({ result }) => test(result));
+  if (!found) throw new Error("no recorded conversion holds the property");
+  return found.entry;
+}
+
+const genesOf = (result: ConversionResult) => new Set(result.candidates.filter((c) => c.best).map((c) => c.gene));
+
+function show(recorded: Recorded) {
   const result = JSON.parse(recorded.raw) as ConversionResult;
-  const database = (recorded.query["final_database"] as string | undefined) ?? null;
+  const database = (recorded.query["to_database"] as string | undefined) ?? null;
   render(
     <VocabularyContext.Provider value={vocabulary}>
-      <ResultView result={result} raw={recorded.raw} description={description(organism)} requestedDatabase={database} />
+      <ResultView
+        result={result}
+        raw={recorded.raw}
+        description={description(recorded.organism)}
+        requestedDatabase={database}
+      />
     </VocabularyContext.Provider>,
   );
   return result;
@@ -55,30 +69,42 @@ describe("an identifier not found", () => {
 });
 
 describe("a tie", () => {
-  it("of candidates of different entry genes is equal in the criteria of lineage only, its differing scores shown", () => {
-    const result = show("homo_sapiens", "convert_tie_entry_genes");
-    expect(new Set(result.candidates.map((c) => c.entry_gene)).size).toBe(2);
+  it("of genes of different entry genes is said as IDTrack says it: a tie of its genes, a note for each gene", () => {
+    const result = show(
+      first(
+        (r) => r.decided_by === "tie" && genesOf(r).size > 1 && new Set(r.candidates.map((c) => c.entry_gene)).size > 1,
+      ),
+    );
+    const genes = genesOf(result);
     openTab(/^Decision/);
-    const text = document.querySelector(".decision-none")?.textContent ?? "";
-    expect(text).toContain("equal in the 6 criteria of lineage");
-    expect(text).toContain("descend from 2 different entry genes");
-    expect(text).toContain("score, same as query and annotation, which compare only successors of one entry gene");
-    expect(text).toContain("0.713681");
-    expect(text).toContain("0.926330");
-    expect(text).not.toContain("equal in every criterion");
-    // What a tie of genes means for a list, in idtrack's terms, with its documentation.
+    expect(document.querySelector(".decision__sentence")?.textContent).toMatch(
+      new RegExp(`^A ${titleOf(vocabulary, "decidedBy", "tie")} of ${String(result.answer_genes.length)} genes: `),
+    );
+    // IDTrack's note of the tie says each gene, and the verdict counts them rather than repeat them.
+    const notes = result.notes.filter((n) => n.code === "tie");
+    expect(notes.length).toBe(genes.size);
+    const line = [...document.querySelectorAll(".answer__caution")].find((l) =>
+      l.textContent.startsWith(titleOf(vocabulary, "notes", "tie").replace(/^./, (c) => c.toUpperCase())),
+    );
+    expect(line?.textContent).toContain(`one note for each of ${String(genes.size)} genes`);
+    // What a tie of genes means for a list, in IDTrack's terms, with its documentation.
     expect(screen.getByText(/For a list or a count matrix/)).toBeTruthy();
   });
 
   it("of the ids of one gene is not drawn as a tie between genes", () => {
-    // 43 RefSeq ids of one gene: idtrack's word "tie", without a tie's colour or its words for genes.
-    show("sus_scrofa", "convert_kind_identity_long");
+    // Several ids of one gene: IDTrack's word "tie", without a tie's colour or its words for genes.
+    show(
+      first(
+        (r) =>
+          r.tie && genesOf(r).size === 1 && new Set(r.candidates.filter((c) => c.best).map((c) => c.target)).size > 1,
+      ),
+    );
     expect(document.querySelector(".answer__codes--one-gene")).not.toBeNull();
     expect(document.querySelector(".answer-panel--warn")).toBeNull();
     expect(document.querySelector(".answer__count")?.textContent).toContain("all part of the best answer");
     expect(screen.queryByText(/For a list or a count matrix/)).toBeNull();
     cleanup();
-    show("homo_sapiens", "convert_status_tie");
+    show(first((r) => r.tie && genesOf(r).size > 1 && !r.no_target));
     expect(document.querySelector(".answer__codes--one-gene")).toBeNull();
     expect(document.querySelector(".answer-panel--warn")).not.toBeNull();
   });
@@ -111,12 +137,5 @@ describe("the places' drawing", () => {
       }
       expect(height).toBeGreaterThanOrEqual(bottom);
     }
-  });
-});
-
-describe("words", () => {
-  it("name a re-mapping of a gene to itself one way on every figure and table", () => {
-    expect(stepWords("self_loop")).toBe("re-mapped to itself");
-    expect(stepWords("new_version")).toBe("new version");
   });
 });

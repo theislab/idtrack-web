@@ -2,19 +2,22 @@
 // holds, read from the api's answer without adding a fact. Each stable gene id the best path passes through is a lane,
 // lanes in the order of time (the earliest id on top), so that one history is one drawing whichever way it is walked;
 // every step of the best path (`journeySteps`) stands at a knot, in the order of the walk: the release read, each step
-// of Ensembl's history (between two releases), each end of a bridge, and the answer. The other ids of a split or a
+// of Ensembl's history (between two releases), each end of a link between two genes (through a shared identifier, the
+// transcripts the gene read had, or its identical place), and the answer. The other ids of a split or a
 // merge are counted at their knot (`splits`, `merges`: the api's), the other candidates and a tie's other answers are
 // read with the knot at which each parts from the best path. Nothing of the answer is dropped here: a drawing that
 // leaves something out counts it where it would stand.
 import type { ConversionResult, LineagesResponse, PathNode, PathStep } from "../../api/types";
 import { isEnsembl } from "../databases";
+import { readRelease } from "../values";
 import { crossesAssembly } from "./assembly";
 import { ensemblSteps, journeySteps, stableId } from "./steps";
 
 /** What a knot is, in the documentation's names: the release an identifier is read at (`read`, an Ensembl id or a
  *  form of one; `read-external`, through another database), a step of Ensembl's history (`version`, `replacement`,
- *  `event` for a split, a merge or both, `loop` for a re-mapping of a gene to itself), an end of a bridge (`bridge`),
- *  and the answer (`answer`, an Ensembl gene; `answer-external`, in another database; `no-answer`, no id in the
+ *  `event` for a split, a merge or both, `loop` for a re-mapping of a gene to itself), an end of a link between two
+ *  genes (`bridge`, through an identifier both carried; `content`, through the transcripts or translations the gene read
+ *  had, which the other gene holds at the target release; `place`, the gene at the identical place), and the answer (`answer`, an Ensembl gene; `answer-external`, in another database; `no-answer`, no id in the
  *  database asked). */
 export type KnotKind =
   | "read"
@@ -24,6 +27,8 @@ export type KnotKind =
   | "event"
   | "loop"
   | "bridge"
+  | "content"
+  | "place"
   | "answer"
   | "answer-external"
   | "no-answer";
@@ -52,6 +57,8 @@ export interface LineageKnot {
   /** The places in `journeySteps` of the steps it stands for (the entries at the release read, the final steps at the
    *  answer); none for a release read or an answer no step names. */
   steps: number[];
+  /** The reasons of those steps (`PathStep.reason`, codes of the api's `step_reasons`), each once, in their order. */
+  reasons: string[];
   place: Place;
   /** The lane it stands on; a step between two ids stands between its earlier lane (`lane`) and its later (`to`). */
   lane: number;
@@ -66,7 +73,8 @@ export interface LineageKnot {
   name: string | null;
   /** A new version's suffix (".3"). */
   version: string | null;
-  /** A bridge: its number (both ends share it) and the id two genes carry. */
+  /** A link between two genes (a bridge, a content's or a place's link): its number (both ends share it), and for a
+   *  link through a shared identifier the id two genes carry. */
   bridge: number | null;
   through: string | null;
   /** The step's releases (a history step's old and new; a step at one release, that release). */
@@ -75,7 +83,7 @@ export interface LineageKnot {
 }
 
 export interface LineageCandidate {
-  /** Its place in the api's `candidates` (the ranking's order) and its rank (1 the best). */
+  /** Its place in the api's `candidates` (IDTrack's order, the best first) and that place counted from 1. */
   index: number;
   rank: number;
   target: string;
@@ -100,7 +108,7 @@ export interface Lineage {
   lanes: LineageLane[];
   /** In the order of the walk: the release read first, the answer last. */
   knots: LineageKnot[];
-  /** The other candidates, in the ranking's order. */
+  /** The other candidates, in IDTrack's order. */
   candidates: LineageCandidate[];
   tie: boolean;
   /** The steps of the best path (`journeySteps`). */
@@ -110,6 +118,15 @@ export interface Lineage {
 const ENSEMBL_GENE = /^ENS[A-Z]*G\d+(\.\d+)?$/;
 const EVENTS = new Set(["split", "merge", "split_and_merge"]);
 const HISTORY = new Set(["history", "self_loop"]);
+/** The steps from the gene read to a gene of the target release by the content (the transcripts or translations it
+ *  had) or by the identical place: drawn as a link between the two genes. */
+const LINKS: Record<string, "content" | "place"> = {
+  kept_transcript: "content",
+  transcript_history: "content",
+  kept_translation: "content",
+  translation_history: "content",
+  same_coordinates: "place",
+};
 
 /** The steps of a candidate, in order (its path, then its final path), as indices of the api's steps. */
 function stepIndices(result: ConversionResult, index: number): number[] {
@@ -126,7 +143,7 @@ interface Held {
   met: number;
 }
 
-interface Draft extends Omit<LineageKnot, "key" | "lane" | "to" | "place"> {
+interface Draft extends Omit<LineageKnot, "key" | "lane" | "to" | "place" | "reasons"> {
   laneId: string | null;
   toId: string | null;
   /** Where it stands: a release (`at` 0) or the boundary after `r` (`at` 0.5). */
@@ -171,7 +188,9 @@ class Walk {
   private bridges = 0;
 
   constructor(
-    private readonly result: ConversionResult & { from_release: number },
+    private readonly result: ConversionResult,
+    /** The release the walk starts at (`readRelease`). */
+    private readonly start: number,
     private readonly nodes: Map<string, PathNode>,
     private readonly directions: ReturnType<typeof ensemblSteps>,
   ) {}
@@ -203,7 +222,7 @@ class Walk {
   /** The release read, once (at the walk's first gene where no entry names it). */
   private readAt(laneId: string | null, name: string | null, kind: KnotKind = "read"): Draft {
     if (!this.read) {
-      this.read = draft({ kind, r: this.result.from_release, at: 0, laneId });
+      this.read = draft({ kind, r: this.start, at: 0, laneId });
       this.read.name = name;
       this.drafts.push(this.read);
     }
@@ -213,13 +232,15 @@ class Walk {
   step(step: PathStep, i: number): void {
     if (step.kind === "entry") this.entry(step, i);
     else if (HISTORY.has(step.kind)) this.history(step, i);
-    else if (step.kind === "bridge_near") this.bridgeNear(step, i);
-    else if (step.kind === "bridge_far") this.bridgeFar(step, i);
-    else if (step.kind === "final" || step.kind === "identity") this.end(step, i);
+    else if (step.reason === "shared_identifier_out") this.bridgeNear(step, i);
+    else if (step.reason === "shared_identifier_in") this.bridgeFar(step, i);
+    else if (LINKS[step.kind]) this.link(step, i, LINKS[step.kind] ?? "content");
+    else if (step.kind === "final" || step.kind === "final_other_release" || step.kind === "identity")
+      this.end(step, i);
   }
 
   private entry(step: PathStep, i: number): void {
-    const gene = this.hold(step.target, step.release ?? this.result.from_release);
+    const gene = this.hold(step.target, step.release ?? this.start);
     const source = step.source === null ? undefined : this.nodes.get(step.source);
     const external = source?.kind === "external" || source?.kind === "synonym";
     const read = this.readAt(gene, this.labelOf(step.source), external ? "read-external" : "read");
@@ -233,7 +254,7 @@ class Walk {
     const d = this.directions[i];
     const earlier = d?.earlier ?? step.source;
     const later = d?.later ?? step.target;
-    const old = step.old_release ?? step.release ?? this.result.from_release;
+    const old = step.old_release ?? step.release ?? this.start;
     const next = step.new_release ?? step.release ?? old;
     const a = this.hold(earlier, old);
     const b = this.hold(later, next);
@@ -244,14 +265,13 @@ class Walk {
     k.merges = step.merges;
     if (kind === "version") k.version = /\.\d+$/.exec(later)?.[0] ?? null;
     // The identifier is the gene itself: the release read is the walk's first gene at that release.
-    if (!this.read)
-      this.readAt(this.hold(d?.backward ? later : earlier, this.result.from_release), this.labelOf(step.source));
+    if (!this.read) this.readAt(this.hold(d?.backward ? later : earlier, this.start), this.labelOf(step.source));
     this.drafts.push(k);
     this.lastLane = (d?.backward ? a : b) ?? this.lastLane;
   }
 
   private bridgeNear(step: PathStep, i: number): void {
-    const at = step.release ?? this.result.from_release;
+    const at = step.release ?? this.start;
     const gene = this.hold(step.source, at) ?? this.lastLane;
     this.readAt(gene, this.labelOf(step.source));
     this.near = draft({
@@ -272,7 +292,7 @@ class Walk {
   /** The far side of a bridge may pass through the forms of the gene it enters (a protein, a transcript): one end, on
    *  the gene's lane, holds every step of it. */
   private bridgeFar(step: PathStep, i: number): void {
-    const at = step.release ?? this.result.from_release;
+    const at = step.release ?? this.start;
     const gene = this.hold(step.target, at);
     let far = this.far;
     if (!far) {
@@ -295,6 +315,33 @@ class Walk {
     if (gene === null) return;
     far.laneId = far.toId = gene;
     this.lastLane = gene;
+  }
+
+  /** A link of the content or the place: one step from the gene read (its end at the last release the walk holds that
+   *  gene, the release read) to a gene of the target release (its end at the step's release). Both ends share a
+   *  number, so the dashed curve joins them as a bridge's. */
+  private link(step: PathStep, i: number, kind: "content" | "place"): void {
+    const source = this.hold(step.source, this.start) ?? this.lastLane;
+    this.readAt(source, this.labelOf(step.source));
+    const from = (source ? this.held.get(source)?.to : undefined) ?? this.start;
+    const at = step.release ?? this.result.to_release;
+    const target = this.hold(step.target, at);
+    const number = this.bridges++;
+    // The step stands at the end where the walk arrives (the gene of the release asked): every step at one knot. The
+    // end it leaves holds none; it is named by its partner's step.
+    const out = draft({ kind, r: from, at: 0, laneId: source, bridge: number, old: from, new: at });
+    const into = draft({
+      kind,
+      r: at,
+      at: 0,
+      laneId: target ?? source,
+      steps: [i],
+      bridge: number,
+      old: from,
+      new: at,
+    });
+    this.drafts.push(out, into);
+    this.lastLane = target ?? this.lastLane;
   }
 
   private end(step: PathStep, i: number): void {
@@ -321,7 +368,7 @@ class Walk {
     answer.kind = none ? "no-answer" : db !== null && !isEnsembl(db) ? "answer-external" : "answer";
     if (answer.kind !== "answer-external") answer.name = null;
     // The two ends: the lane read holds the release read, the answer's lane the release answered.
-    this.widen(this.read, this.result.from_release);
+    this.widen(this.read, this.start);
     this.widen(answer, this.result.to_release);
     // A read Ensembl id is named by its lane; a form of it (a transcript, a translation) is named beside its mark.
     const read = this.read;
@@ -392,11 +439,11 @@ function candidatesOf(result: ConversionResult, knots: readonly LineageKnot[], b
  *  gene on its path). */
 export function lineageOf(result: ConversionResult): Lineage | null {
   const steps = journeySteps(result);
-  const read = result.from_release;
+  const read = readRelease(result);
   if (read === null || !steps.length) return null;
   const back = result.to_release < read;
   const nodes = new Map<string, PathNode>((result.path?.nodes ?? []).map((n) => [n.id, n]));
-  const walk = new Walk({ ...result, from_release: read }, nodes, ensemblSteps(result));
+  const walk = new Walk(result, read, nodes, ensemblSteps(result));
   steps.forEach((step, i) => {
     walk.step(step, i);
   });
@@ -409,6 +456,7 @@ export function lineageOf(result: ConversionResult): Lineage | null {
   shareReleases(walk.drafts, back);
   const knots: LineageKnot[] = walk.drafts.map(({ laneId, toId, r, at, ...rest }, i) => ({
     ...rest,
+    reasons: [...new Set(rest.steps.flatMap((s) => (steps[s] ? [steps[s].reason] : [])))],
     key: `k${String(i)}`,
     place: { r, at },
     lane: laneIndex(laneId),

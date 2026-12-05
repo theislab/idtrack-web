@@ -89,16 +89,16 @@ describe("a segmented control", () => {
 describe("an expandable row", () => {
   it("opens its body on a press, labelled by its summary, and draws nothing of it closed", () => {
     render(
-      <Expandable summary="The bridges" meta="3">
-        <p>bridges</p>
+      <Expandable summary="The shared identifiers" meta="3">
+        <p>shared identifiers</p>
       </Expandable>,
     );
-    const button = screen.getByRole("button", { name: /The bridges/ });
+    const button = screen.getByRole("button", { name: /The shared identifiers/ });
     expect(button.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("bridges")).toBeNull();
+    expect(screen.queryByText("shared identifiers")).toBeNull();
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("region", { name: /The bridges/ }).textContent).toBe("bridges");
+    expect(screen.getByRole("region", { name: /The shared identifiers/ }).textContent).toBe("shared identifiers");
   });
 });
 

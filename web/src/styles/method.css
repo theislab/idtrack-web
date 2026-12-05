@@ -629,82 +629,18 @@
   color: var(--ink-2);
 }
 
-/* d: the ranking of a real answer, rung by rung. */
-.rank-fig__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
+/* d: the decision on a real answer: a line, the statements' table (the Decision tab's), the record where it differs. */
+.decide-fig {
+  display: grid;
+  gap: var(--space-3);
 }
 
-.rank-fig__table th,
-.rank-fig__table td {
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-  vertical-align: baseline;
-  overflow-wrap: anywhere;
-}
-
-.rank-fig__table thead th {
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
-}
-
-.rank-fig__table thead th .mono {
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--ink-1);
-}
-
-.rank-fig__reached {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--ink-3);
-}
-
-.rank-fig__group th {
-  padding-block: var(--space-3) var(--space-1);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
-}
-
-.rank-fig__code {
-  font-weight: var(--weight-regular);
-}
-
-.rank-fig__state {
-  font-size: var(--text-sm);
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.rank-fig__row--decides {
-  background: var(--surface-sunk);
-}
-
-.rank-fig__row--decides .rank-fig__code,
-.rank-fig__row--decides .rank-fig__state {
-  color: var(--ink-1);
-  font-weight: var(--weight-strong);
-}
-
-.rank-fig__row--after {
-  color: var(--ink-3);
-}
-
-.rank-fig__meaning {
-  margin: var(--space-3) 0 0;
+.decide-fig__reached,
+.decide-fig__record {
+  margin: 0;
   max-width: var(--measure);
   font-size: var(--text-sm);
   color: var(--ink-2);
-}
-
-.rank-fig__meaning-lead {
-  color: var(--ink-1);
-  font-weight: var(--weight-medium);
 }
 
 /* The citation's sentence for a methods section. */
@@ -748,17 +684,6 @@
 
   .read-fig__steps {
     grid-template-columns: max-content minmax(0, 1fr);
-  }
-
-  .rank-fig__table th,
-  .rank-fig__table td {
-    padding: var(--space-2);
-  }
-}
-
-@media (forced-colors: active) {
-  .rank-fig__row--decides {
-    outline: 2px solid CanvasText;
   }
 }
 
@@ -831,85 +756,6 @@
 .method-head__to {
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
-}
-
-/* The ranking on a phone: one block per criterion, its name and outcome on one line, the two values under it, each
-   named; the genes' ids in the head as a line of their own. */
-@media (max-width: 560px) {
-  .rank-fig__table,
-  .rank-fig__table tbody,
-  .rank-fig__table tr {
-    display: block;
-    width: 100%;
-  }
-
-  .rank-fig__table thead {
-    display: block;
-  }
-
-  .rank-fig__table thead tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--space-2);
-  }
-
-  .rank-fig__table thead th:first-child,
-  .rank-fig__table thead th:last-child {
-    display: none;
-  }
-
-  .rank-fig__table thead th .mono {
-    display: block;
-    overflow-wrap: anywhere;
-  }
-
-  .rank-fig__table tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px var(--space-3);
-    padding: var(--space-2) 0;
-  }
-
-  .rank-fig__table tbody tr.rank-fig__group {
-    padding: 0;
-  }
-
-  .rank-fig__table td,
-  .rank-fig__table th {
-    display: block;
-    padding: 0;
-    border: 0;
-  }
-
-  .rank-fig__table .rank-fig__group th {
-    grid-column: 1 / -1;
-    padding-top: var(--space-3);
-  }
-
-  .rank-fig__table .rank-fig__code {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .rank-fig__table .rank-fig__value:empty {
-    display: none;
-  }
-
-  .rank-fig__table .rank-fig__value {
-    grid-column: 1 / -1;
-    font-size: var(--text-sm);
-  }
-
-  .rank-fig__table .rank-fig__value::before {
-    content: attr(data-label) ": ";
-    font-family: var(--font-sans);
-    color: var(--ink-3);
-  }
-
-  .rank-fig__table .rank-fig__state {
-    grid-column: 2;
-    grid-row: 1;
-  }
 }
 
 /* The tabs of the page never widen it: a tab list wider than the window scrolls inside itself. */

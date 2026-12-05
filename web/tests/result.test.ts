@@ -1,17 +1,16 @@
 // What the result's figure adds to the path view's model, checked on every recorded real answer: the labels never
 // overlap and say only the ids and scores the api sent; the anatomy of an answer counts the api's own lists; the
-// timeline's parts are the words of the step's sentence; a lane's answers fold without losing a candidate.
+// timeline's parts are the words of the step's sentence, its reason by its title in the vocabulary.
 import { describe, expect, it } from "vitest";
 import { anatomyOf } from "../src/lib/anatomy";
 import { placeLabels, type LabelRequest } from "../src/components/figure/labels";
 import { pythonFloat } from "../src/lib/numbers";
 import { buildModel } from "../src/lib/pathModel";
 import { assemblyNames, stepParts, stepSentence } from "../src/lib/pathReading";
-import { readVocabulary } from "../src/lib/vocabulary";
+import { readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { conversions, description, vocabularyResponse } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
-const criteria = vocabulary.criteria.map((c) => c.code);
 const all = conversions();
 const withPath = all.filter(({ result }) => result.path !== null && result.path.steps.length > 0);
 const named = (list: typeof all) => list.map((c) => [`${c.entry.organism}/${c.entry.name}`, c] as const);
@@ -44,7 +43,7 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
   const names = assemblyNames(description(entry.organism).assemblies);
 
   it("states the anatomy from the result's own lists", () => {
-    const anatomy = anatomyOf(result, model, criteria);
+    const anatomy = anatomyOf(result, model);
     const best = model.candidates.find((c) => c.best) ?? null;
     expect(anatomy.walked.steps).toBe(best?.steps.length ?? 0);
     expect(anatomy.walked.byReason.reduce((n, r) => n + r.count, 0)).toBe(anatomy.walked.steps);
@@ -55,13 +54,17 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
     // Each handoff is one change of assembly along the path.
     if (anatomy.walked.handoffs) expect(anatomy.walked.assemblies.length).toBeGreaterThan(anatomy.walked.handoffs);
     for (const a of anatomy.walked.assemblies) expect(names.has(a)).toBe(true);
-    const bridges = result.path?.bridges ?? [];
-    expect(anatomy.walked.bridgesTaken + anatomy.walked.bridgesRefused).toBe(bridges.length);
-    expect(anatomy.walked.bridgesTaken).toBe(bridges.filter((b) => b.taken).length);
+    const shared = result.path?.shared_identifiers ?? [];
+    expect(anatomy.walked.sharedTaken + anatomy.walked.sharedRefused).toBe(shared.length);
+    expect(anatomy.walked.sharedTaken).toBe(shared.filter((b) => b.taken).length);
     expect(anatomy.walked.refused).toBe(result.path?.refused.length ?? 0);
-    expect(anatomy.ranked.candidates).toBe(result.candidates.length);
-    expect(anatomy.ranked.decidedBy).toBe(result.decided_by);
-    if (result.decided_by) expect(anatomy.ranked.position).toBe(criteria.indexOf(result.decided_by) + 1);
+    expect(anatomy.decided.candidates).toBe(result.candidates.length);
+    expect(anatomy.decided.decidedBy).toBe(result.decided_by);
+    expect(anatomy.decided.agreement).toBe(result.agreement);
+    expect(anatomy.decided.tie).toBe(result.tie);
+    expect(anatomy.read.readAt).toEqual(result.read_at);
+    expect(anatomy.read.given).toEqual(result.read_at_given);
+    expect(anatomy.read.fallback).toBe(result.read_at_fallback);
     expect(anatomy.answered.targets).toEqual([
       ...new Set(result.candidates.filter((c) => c.best).map((c) => c.target)),
     ]);
@@ -74,8 +77,10 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
 
   it("writes each step of the timeline in the words of its sentence", () => {
     for (const step of model.steps) {
-      const parts = stepParts(step, model, names);
-      const sentence = stepSentence(step, model, names);
+      const parts = stepParts(step, model, names, vocabulary);
+      const sentence = stepSentence(step, model, names, vocabulary);
+      // What a step is, by its reason's title.
+      expect(parts.what).toBe(titleOf(vocabulary, "stepReasons", step.api.reason));
       if (parts.from !== null) expect(sentence).toContain(parts.from);
       expect(sentence).toContain(parts.to);
       for (const fact of parts.facts) {
@@ -86,12 +91,10 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
         expect(parts.when).toBe(`${step.api.old_release ?? "—"} → ${step.api.new_release ?? "—"}`);
         expect(sentence).toContain(parts.what);
         const score = parts.facts.find((f) => f.kind === "score");
-        if (step.api.weight === null)
-          expect(score?.text).toMatch(/^no score \((one stable id: not counted|counted) as unscored\)$/);
+        if (step.api.weight === null) expect(score?.text).toBe("no score");
         else expect(score?.text).toBe(`score ${pythonFloat(step.api.weight)}`);
       } else if (step.api.release !== null && step.api.kind !== "identity") {
         expect(parts.when).toBe(String(step.api.release));
-        expect(parts.what).toContain(`release ${step.api.release}`);
       }
     }
   });
@@ -103,7 +106,7 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
       const a = step.api;
       if ((a.kind !== "history" && a.kind !== "self_loop") || a.old_release === null || a.new_release === null)
         continue;
-      const parts = stepParts(step, model, names);
+      const parts = stepParts(step, model, names, vocabulary);
       // The earlier id first, at the event's old release; the later id at its new release; the releases ascending.
       expect(parts.when).toBe(`${a.old_release} → ${a.new_release}`);
       const earlier = (step.direction === "backward" ? a.target : a.source) ?? "";
@@ -113,7 +116,7 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
       if (model.nodeById.get(earlier)?.api.active.length) expect(active(earlier, a.old_release)).toBe(true);
       if (model.nodeById.get(later)?.api.active.length) expect(active(later, a.new_release)).toBe(true);
       expect(parts.backward).toBe(step.direction === "backward");
-      const sentence = stepSentence(step, model, names);
+      const sentence = stepSentence(step, model, names, vocabulary);
       expect(sentence.includes("Walked backward")).toBe(step.direction === "backward");
     }
   });

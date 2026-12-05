@@ -10,6 +10,7 @@ import type { ConversionResult } from "../../api/types";
 import { databaseLabel } from "../../lib/databases";
 import { matchParts, spaced } from "../../lib/vocabulary";
 import { useVocabulary } from "../../lib/vocabularyContext";
+import { readAtText } from "../../lib/method/play";
 import { Mono } from "../ui";
 import { Defined } from "./Defined";
 
@@ -66,13 +67,13 @@ export function ReadFigure({ result }: { result: ConversionResult }) {
         <div>
           <dt>Read at release</dt>
           <dd>
-            <Mono strong>{result.from_release ?? "—"}</Mono>{" "}
+            <Mono strong>{readAtText(result)}</Mono>{" "}
             <span className="muted">
-              {result.from_release_inferred
-                ? "(inferred: none given)"
-                : result.from_release_given !== null
-                  ? "(as given)"
-                  : ""}
+              {result.read_at_given === null
+                ? "(the default reading: none given)"
+                : result.read_at_fallback
+                  ? "(not where given)"
+                  : "(as given)"}
             </span>
           </dd>
         </div>

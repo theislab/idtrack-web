@@ -1,11 +1,11 @@
 // The path in words: every step of every candidate, in order, with the exact values the api sent. The same text is
 // shown beside the drawing, read by screen readers, and copied.
-import { stepWords } from "./resultWords";
 import type { AssemblyDescription } from "../api/types";
 import { databaseLabel } from "./databases";
 import { pythonFloat } from "./numbers";
 import { type ModelCandidate, type ModelNode, type ModelStep, type PathModel, ensemblPair } from "./pathModel";
-import { spaced } from "./vocabulary";
+import { rangeText, readRelease } from "./values";
+import { titleOf, type Vocabulary } from "./vocabulary";
 
 export type AssemblyNames = Map<number, string>;
 
@@ -23,22 +23,6 @@ export function assemblyText(assembly: number | null, names: AssemblyNames): str
 export function stableId(id: string | null): string | null {
   if (id === null) return null;
   return /^(ENS[A-Z]*[GTP]\d+)\.\d+$/.exec(id)?.[1] ?? id;
-}
-
-/** A history step without Ensembl's score between two versions of one stable id: idtrack does not count it among a
- *  path's steps without a score (`Candidate.unscored_steps` counts those between two different stable ids). */
-export function unscoredUncounted(step: ModelStep): boolean {
-  const a = step.api;
-  return (
-    (a.kind === "history" || a.kind === "self_loop") && a.weight === null && stableId(a.source) === stableId(a.target)
-  );
-}
-
-/** The words of a step's absent score: whether idtrack counts it among the steps without a score. */
-function noScoreText(step: ModelStep): string {
-  return unscoredUncounted(step)
-    ? "no score (one stable id: not counted as unscored)"
-    : "no score (counted as unscored)";
 }
 
 /** What a split or a merge also took, in Ensembl's direction: the earlier id passed to other ids too (a split), other
@@ -76,44 +60,32 @@ function nodeName(node: ModelNode | undefined, id: string | null): string {
   return node ? node.label : id;
 }
 
-/** One step in one sentence, with its exact values. */
-export function stepSentence(step: ModelStep, model: PathModel, names: AssemblyNames): string {
+/** One step in one sentence, with its exact values: its two ids (a history step's in Ensembl's direction), its reason
+ *  by its title in the api's vocabulary, the releases it holds at, and its values (score, the other ids of a split or a
+ *  merge, the assemblies crossed, the place relation by its title, the databases). */
+export function stepSentence(step: ModelStep, model: PathModel, names: AssemblyNames, vocabulary: Vocabulary): string {
   const a = step.api;
   const source = a.source === null ? undefined : model.nodeById.get(a.source);
   const target = model.nodeById.get(a.target);
   const from = nodeName(source, a.source);
   const to = nodeName(target, a.target);
+  const what = titleOf(vocabulary, "stepReasons", a.reason);
   const dbs = a.databases.length ? ` [${a.databases.map(databaseLabel).join(", ")}]` : "";
-  switch (a.kind) {
-    case "identity":
-      return `${to} exists at release ${model.result.to_release}: it is its own answer.`;
-    case "entry":
-      return `${from} is read at release ${a.release ?? "—"} as ${to}${dbs}.`;
-    case "history":
-    case "self_loop": {
-      // In Ensembl's direction (the earlier id, at the event's old release, first), whichever way the walk went.
-      const ids = historyIds(step, model);
-      const what = stepWords(a.reason);
-      const score = a.weight === null ? noScoreText(step) : `score ${pythonFloat(a.weight)}`;
-      const counts = a.splits || a.merges ? `; ${eventCounts(a.splits, a.merges)}` : "";
-      const handoff = step.handoff
-        ? `; assembly ${assemblyText(step.handoff.old, names)} → ${assemblyText(step.handoff.new, names)}`
-        : "";
-      const places = a.places === null ? "" : `; ${spaced(a.places)}`;
-      const travel = step.direction === "backward" ? ` Walked backward, from ${ids.later} to ${ids.earlier}.` : "";
-      return `${ids.earlier} → ${ids.later}: ${what} at releases ${a.old_release ?? "—"} → ${a.new_release ?? "—"} (${score}${counts}${handoff}${places}).${travel}`;
-    }
-    case "bridge_near":
-      return `${from} leaves at release ${a.release ?? "—"} through ${to}, an id it carries${dbs}.`;
-    case "bridge_far":
-      return `${from} enters ${to}, another gene that carries it, at release ${a.release ?? "—"}${dbs}.`;
-    case "final":
-      return a.release === null
-        ? `${from} has the id ${to} through a transcript or translation it had at another release${dbs}.`
-        : `${from} has the id ${to} at release ${a.release}${dbs}.`;
-    default:
-      return `${from} → ${to} (${spaced(a.kind)}, ${spaced(a.reason)}).`;
+  if (a.kind === "history" || a.kind === "self_loop") {
+    // In Ensembl's direction (the earlier id, at the event's old release, first), whichever way the walk went.
+    const ids = historyIds(step, model);
+    const score = a.weight === null ? "no score" : `score ${pythonFloat(a.weight)}`;
+    const counts = a.splits || a.merges ? `; ${eventCounts(a.splits, a.merges)}` : "";
+    const handoff = step.handoff
+      ? `; assembly ${assemblyText(step.handoff.old, names)} → ${assemblyText(step.handoff.new, names)}`
+      : "";
+    const places = a.places === null ? "" : `; ${titleOf(vocabulary, "placeRelations", a.places)}`;
+    const travel = step.direction === "backward" ? ` Walked backward, from ${ids.later} to ${ids.earlier}.` : "";
+    return `${ids.earlier} → ${ids.later}: ${what} at releases ${String(a.old_release ?? "—")} → ${String(a.new_release ?? "—")} (${score}${counts}${handoff}${places}).${travel}`;
   }
+  const release = a.kind === "identity" ? model.result.to_release : a.release;
+  const at = release === null ? "at another release" : `at release ${String(release)}`;
+  return a.source === null ? `${to}: ${what} ${at}${dbs}.` : `${from} → ${to}: ${what} ${at}${dbs}.`;
 }
 
 /** One fact of a step in the reading's timeline (its text is the same words as the step's sentence). */
@@ -138,93 +110,48 @@ export interface StepParts {
   backward: boolean;
 }
 
-export function stepParts(step: ModelStep, model: PathModel, names: AssemblyNames): StepParts {
+export function stepParts(step: ModelStep, model: PathModel, names: AssemblyNames, vocabulary: Vocabulary): StepParts {
   const a = step.api;
   const source = a.source === null ? undefined : model.nodeById.get(a.source);
   const target = model.nodeById.get(a.target);
   const from = a.source === null ? null : nodeName(source, a.source);
   const to = nodeName(target, a.target);
-  const at = String(a.release ?? "—");
+  const what = titleOf(vocabulary, "stepReasons", a.reason);
+  if (a.kind === "history" || a.kind === "self_loop") {
+    const ids = historyIds(step, model);
+    const facts: StepFact[] = [
+      { kind: "score", text: a.weight === null ? "no score" : `score ${pythonFloat(a.weight)}`, weight: a.weight },
+    ];
+    if (a.splits || a.merges) facts.push({ kind: "counts", text: eventCounts(a.splits, a.merges) });
+    if (step.handoff)
+      facts.push({
+        kind: "assembly",
+        text: `assembly ${assemblyText(step.handoff.old, names)} → ${assemblyText(step.handoff.new, names)}`,
+      });
+    if (a.places !== null) facts.push({ kind: "places", text: titleOf(vocabulary, "placeRelations", a.places) });
+    return {
+      when: `${String(a.old_release ?? "—")} → ${String(a.new_release ?? "—")}`,
+      from: ids.earlier,
+      to: ids.later,
+      what,
+      facts,
+      backward: step.direction === "backward",
+    };
+  }
+  // A step at one release (the target release for the gene's own answer; a final step of another release's
+  // transcript or translation holds at no one release).
+  const release = a.kind === "identity" ? model.result.to_release : a.release;
   const databases: StepFact[] = a.databases.length
     ? [{ kind: "databases", text: a.databases.map(databaseLabel).join(", ") }]
     : [];
-  switch (a.kind) {
-    case "identity":
-      return {
-        when: String(model.result.to_release),
-        from: null,
-        to,
-        what: `exists at release ${model.result.to_release}: it is its own answer`,
-        facts: [],
-        backward: false,
-      };
-    case "entry":
-      return { when: at, from, to, what: `read at release ${at}`, facts: databases, backward: false };
-    case "history":
-    case "self_loop": {
-      const ids = historyIds(step, model);
-      const facts: StepFact[] = [
-        {
-          kind: "score",
-          text: a.weight === null ? noScoreText(step) : `score ${pythonFloat(a.weight)}`,
-          weight: a.weight,
-        },
-      ];
-      if (a.splits || a.merges) facts.push({ kind: "counts", text: eventCounts(a.splits, a.merges) });
-      if (step.handoff)
-        facts.push({
-          kind: "assembly",
-          text: `assembly ${assemblyText(step.handoff.old, names)} → ${assemblyText(step.handoff.new, names)}`,
-        });
-      if (a.places !== null) facts.push({ kind: "places", text: spaced(a.places) });
-      return {
-        when: `${a.old_release ?? "—"} → ${a.new_release ?? "—"}`,
-        from: ids.earlier,
-        to: ids.later,
-        what: stepWords(a.reason),
-        facts,
-        backward: step.direction === "backward",
-      };
-    }
-    case "bridge_near":
-      return {
-        when: at,
-        from,
-        to,
-        what: `leaves at release ${at} through an id it carries`,
-        facts: databases,
-        backward: false,
-      };
-    case "bridge_far":
-      return {
-        when: at,
-        from,
-        to,
-        what: `enters another gene that carries it, at release ${at}`,
-        facts: databases,
-        backward: false,
-      };
-    case "final":
-      return a.release === null
-        ? {
-            when: String(model.result.to_release),
-            from,
-            to,
-            what: "the id through a transcript or translation it had at another release",
-            facts: databases,
-            backward: false,
-          }
-        : {
-            when: at,
-            from,
-            to,
-            what: `the id in the database at release ${a.release}`,
-            facts: databases,
-            backward: false,
-          };
-    default:
-      return { when: at, from, to, what: `${spaced(a.kind)}, ${spaced(a.reason)}`, facts: [], backward: false };
-  }
+  return {
+    when: release === null ? "—" : String(release),
+    from,
+    to,
+    what,
+    facts: databases,
+    backward: false,
+  };
 }
 
 export function candidateTitle(candidate: ModelCandidate): string {
@@ -235,17 +162,18 @@ export function candidateTitle(candidate: ModelCandidate): string {
 }
 
 /** The whole reading as plain text (copied by the copy button). */
-export function readingText(model: PathModel, names: AssemblyNames): string {
+export function readingText(model: PathModel, names: AssemblyNames, vocabulary: Vocabulary): string {
   const r = model.result;
+  const read = r.read_at ? rangeText(r.read_at) : "—";
   const lines = [
-    `${r.query_id} at release ${r.from_release ?? "—"} → release ${r.to_release}, ${r.final_database ?? "no database"}: ${r.status}`,
+    `${r.query_id} at release ${read} → release ${String(r.to_release)}, ${r.final_database ?? "no database"}: ${titleOf(vocabulary, "statuses", r.status)}`,
   ];
   for (const candidate of model.candidates) {
     lines.push("", candidateTitle(candidate));
     if (!candidate.steps.length) lines.push("  (no path: the conversion was asked without explain)");
     readingOrder(candidate, model).forEach((index, i) => {
       const step = model.steps[index];
-      if (step) lines.push(`  ${i + 1}. ${stepSentence(step, model, names)}`);
+      if (step) lines.push(`  ${String(i + 1)}. ${stepSentence(step, model, names, vocabulary)}`);
     });
   }
   return lines.join("\n");
@@ -259,7 +187,8 @@ export function readingOrder(candidate: ModelCandidate, model: PathModel): numbe
   const order = [...candidate.steps];
   const steps = order.map((i) => model.steps[i]);
   const r = model.result;
-  const overall = r.from_release !== null && r.to_release < r.from_release ? "backward" : "forward";
+  const read = readRelease(r);
+  const overall = read !== null && r.to_release < read ? "backward" : "forward";
   let i = 0;
   while (i < order.length) {
     const step = steps[i];

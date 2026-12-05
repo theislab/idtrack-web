@@ -10,7 +10,10 @@ import { journeyModel } from "../src/lib/home/journeyModel";
 import { anatomyOf } from "../src/lib/anatomy";
 import { crossesAssembly } from "../src/lib/path/assembly";
 import { convolution, journeySteps } from "../src/lib/path/steps";
-import { conversions, description, fixture, showcaseAnswers } from "./fixtures";
+import { readVocabulary } from "../src/lib/vocabulary";
+import { conversions, description, fixture, showcaseAnswers, vocabularyResponse } from "./fixtures";
+
+const vocabulary = readVocabulary(vocabularyResponse());
 
 const all = conversions();
 const withPath = all.filter(({ result }) => result.path !== null && result.path.steps.length > 0);
@@ -33,15 +36,13 @@ describe("the recorded answers", () => {
       }
       nonReference += model.nodes.filter((n) => n.api.non_reference.length > 0).length;
     }
-    expect([...kinds].sort()).toEqual([
-      "bridge_far",
-      "bridge_near",
-      "entry",
-      "final",
-      "history",
-      "identity",
-      "self_loop",
-    ]);
+    // Every kind of step recorded is one of the api's (`step_kinds`), and each of the kinds the path view draws
+    // apart is among the recorded: a reading, Ensembl's history and a re-mapping, a link through a shared identifier,
+    // a link through the content, the answer.
+    for (const kind of kinds) expect(vocabulary.stepKinds.has(kind), kind).toBe(true);
+    for (const kind of ["entry", "final", "history", "identity", "self_loop", "shared_identifier", "kept_transcript"])
+      expect(kinds).toContain(kind);
+    for (const reason of reasons) expect(vocabulary.stepReasons.has(reason), reason).toBe(true);
     for (const reason of [
       "new_version",
       "replaced",
@@ -52,8 +53,9 @@ describe("the recorded answers", () => {
       "entry",
       "final",
       "identity",
-      "bridge_near",
-      "bridge_far",
+      "shared_identifier_out",
+      "shared_identifier_in",
+      "kept_transcript",
     ]) {
       expect(reasons).toContain(reason);
     }
@@ -127,7 +129,7 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
   });
 
   it("reads every step of every candidate, in order", () => {
-    const text = readingText(model, names);
+    const text = readingText(model, names, vocabulary);
     let from = 0;
     for (const candidate of model.candidates) {
       // The walk's order (a run of re-mappings of one gene listed in the walk's direction).
@@ -136,7 +138,9 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
       for (const index of order) {
         const step = model.steps[index];
         if (!step) continue;
-        const sentence = stepSentence(step, model, names);
+        const sentence = stepSentence(step, model, names, vocabulary);
+        // The step is named by its reason's title in the vocabulary.
+        expect(sentence).toContain(vocabulary.stepReasons.get(step.api.reason)?.title ?? step.api.reason);
         const at = text.indexOf(sentence, from);
         expect(at).toBeGreaterThanOrEqual(0);
         from = at + sentence.length;
@@ -202,7 +206,7 @@ describe("a step across an assembly change, on every view", () => {
     const step = buildModel(robo2).steps.find((s) => s.api === loop);
     expect(step?.handoff).toEqual({ old: loop?.old_assembly, new: loop?.assembly });
     // The anatomy counts it with the other one.
-    expect(anatomyOf(robo2, buildModel(robo2), []).walked.handoffs).toBe(2);
+    expect(anatomyOf(robo2, buildModel(robo2)).walked.handoffs).toBe(2);
   });
 });
 
@@ -211,10 +215,10 @@ export type { ConversionResult };
 describe("the drawing's description, breaks and reveal", () => {
   it.each(named(withPath))("%s: one sentence naming the identifier, its releases and its answer", (_, { result }) => {
     const model = buildModel(result);
-    const text = pathSummary(model);
+    const text = pathSummary(model, vocabulary);
     expect(text).toMatch(/^The path of .+\.$/);
     expect(text).toContain(result.query_id);
-    expect(text).toContain(`release ${result.to_release}`);
+    expect(text).toContain(`release ${String(result.to_release)}`);
     const best = result.candidates.find((c) => c.best);
     if (best) expect(text).toContain(best.target);
     else expect(text).toContain("no answer");

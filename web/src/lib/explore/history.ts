@@ -176,7 +176,7 @@ function caseStep(kind: string, result: ConversionResult): PathStep | null {
     case "lineage":
       return find(crossesAssembly);
     case "bridge":
-      return find((s) => s.reason === "bridge_far");
+      return find((s) => s.reason === "shared_identifier_in");
     default:
       return null;
   }

@@ -20,7 +20,7 @@ interface Result {
   path: { steps: Step[] } | null;
   decided_by: string | null;
   status: string;
-  reason: string | null;
+  notes: { code: string; text: string }[];
   known_versions: string[];
 }
 
@@ -175,7 +175,7 @@ test("in forced colours, every text of the answer's figures is the system's text
   await context.close();
 });
 
-test("a conversion back in time, through bridges", async ({ page }, info) => {
+test("a conversion back in time", async ({ page }, info) => {
   await page.goto(convertUrl(data.backward));
   await waitForResult(page);
   await page.getByRole("radio", { name: "In words" }).click();
@@ -194,16 +194,16 @@ test("the states of an answer without a target", async ({ page }, info) => {
     ["07-not-found", data.notFound],
     ["08-unknown-version", data.unknownVersion],
     ["09-no-target", data.noTarget],
-    ["10-no-conversion", data.noConversion],
+    ["10-unresolved", data.noConversion],
   ] as const;
   for (const [name, query] of cases) {
     await page.goto(convertUrl(query));
     await waitForResult(page);
     const answer = (await (await page.request.get(apiConvertUrl(query))).json()) as Result;
-    // The api's answer as sent, with its reason as the api writes it, is in the answer's record.
+    // The api's answer as sent, with IDTrack's notes as it writes them, is in the answer's record.
     await page.getByRole("tab", { name: "Record" }).click();
     await page.getByRole("button", { name: /^The API's answer, as sent/ }).click();
-    if (answer.reason) await expect(page.locator(".result")).toContainText(answer.reason);
+    for (const note of answer.notes) await expect(page.locator(".result")).toContainText(note.code);
     for (const version of answer.known_versions) await expect(page.locator(".result")).toContainText(version);
     await expectAccessible(page);
     await shot(page, info, name);
@@ -214,9 +214,9 @@ test("the candidate chosen in the decision is the one the path draws strong", as
   await page.goto(convertUrl(data.long));
   await waitForResult(page);
   await page.getByRole("tab", { name: /^Decision/ }).click();
-  // Under the comparison, every candidate is one row a press away.
-  await page.getByRole("button", { name: /^Every candidate, ranked/ }).click();
-  const rows = page.getByRole("region", { name: "Candidates, ranked" }).locator("tbody tr.cand__row");
+  // Under the decision, every candidate is one row a press away.
+  await page.getByRole("button", { name: /^Every candidate/ }).click();
+  const rows = page.getByRole("region", { name: "Every candidate" }).locator("tbody tr.cand__row");
   // The panel follows the tab a moment later.
   await expect(rows.nth(1)).toBeVisible();
   expect(await rows.count()).toBeGreaterThan(1);
@@ -241,15 +241,15 @@ test("the candidate chosen in the decision is the one the path draws strong", as
 });
 
 test("the conversion's address holds every option and reloads", async ({ page }) => {
-  await page.goto(`/convert?organism=${data.organism}&id=${data.long.identifier}&bridges=false&explain=false`);
+  await page.goto(`/convert?organism=${data.organism}&id=${data.long.identifier}&inference=false&explain=false`);
   await waitForResult(page);
   await expect(page.getByText("The path was not asked for", { exact: false })).toBeVisible();
   // The verdict's query says the options away from their defaults; Edit unfolds the form with every setting in its
   // field, flat: nothing in it opens again.
-  await expect(page.locator(".answer__asked")).toContainText("no bridges · no path asked");
+  await expect(page.locator(".answer__asked")).toContainText("no inference · no path asked");
   await pressEdit(page);
   await expect(page.locator(".convert-form__settings-toggle")).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "Allow bridges" })).not.toBeChecked();
+  await expect(page.getByRole("switch", { name: "Allow inference" })).not.toBeChecked();
   await expect(page.getByRole("switch", { name: "Show the path" })).not.toBeChecked();
   await page.goBack();
 });
@@ -418,16 +418,16 @@ test("Convert's settings line says the target and what differs from a default; t
   await page.goto(`/convert?organism=${data.organism}`);
   const line = page.locator(".convert-form__settings-toggle");
   await expect(line).toContainText(`to release ${String(graph.snapshot_release)} · Ensembl gene`);
-  // The defaults (each identifier read at its own release, in any database, bridges allowed) are not on the line...
+  // The defaults (each identifier read at its own release, in any database, inference allowed) are not on the line...
   await expect(line).not.toContainText("read in any database");
-  await expect(line).not.toContainText("bridges allowed");
+  await expect(line).not.toContainText("inference allowed");
   await expect(line).not.toContainText("own release");
   // ...and are one press away, in their fields.
   await line.click();
-  await expect(page.getByRole("switch", { name: "Allow bridges" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Allow inference" })).toBeChecked();
   await expect(page.getByLabel("Source database", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("From release", { exact: true })).toHaveValue("");
   // A choice that differs from its default is on the line.
-  await page.getByRole("switch", { name: "Allow bridges" }).uncheck();
-  await expect(line).toContainText("no bridges");
+  await page.getByRole("switch", { name: "Allow inference" }).uncheck();
+  await expect(line).toContainText("no inference");
 });

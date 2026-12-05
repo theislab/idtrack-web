@@ -1,9 +1,10 @@
-// The anatomy of an answer: what the result says about each stage of idtrack's work, read from its own fields and
-// nothing else. Read (how the identifier matched), walked (the chosen path's steps), ranked (the candidates and the
-// criterion that decided), answered (the targets in the database asked). Counts are counts of the api's lists; no
-// value is computed from another.
+// The anatomy of an answer: what the result says about each stage of IDTrack's work, read from its own fields and
+// nothing else. Read (how the identifier matched, and where), walked (the chosen path's steps), decided (the candidates,
+// the kind of statement that decided and the agreement of the origins), answered (the targets in the database asked).
+// Counts are counts of the api's lists; no value is computed from another.
 import type { ConversionResult } from "../api/types";
 import type { ModelCandidate, PathModel, StepHue } from "./pathModel";
+import type { ReleaseRange } from "./values";
 
 interface StepCount {
   /** The step's reason, as the api names it. */
@@ -18,10 +19,11 @@ export interface Anatomy {
     graphId: string | null;
     match: string | null;
     databases: string[];
-    release: number | null;
-    inferred: boolean;
+    /** Where the identifier was read (`read_at`), what was given (`read_at_given`, null without a release), and
+     *  whether the graph did not hold it where given (`read_at_fallback`). */
+    readAt: ReleaseRange | null;
+    given: ReleaseRange | null;
     fallback: boolean;
-    given: number | null;
     knownVersions: string[];
   };
   walked: {
@@ -38,22 +40,21 @@ export interface Anatomy {
     /** The assemblies of the path in order, each named once per run. */
     assemblies: number[];
     handoffs: number;
-    /** The bridges the search considered, taken and refused (`path.bridges`), and the history steps it refused. */
-    bridgesTaken: number;
-    bridgesRefused: number;
+    /** The links through a shared identifier the search considered, taken and refused (`path.shared_identifiers`),
+     *  and the steps it refused. */
+    sharedTaken: number;
+    sharedRefused: number;
     refused: number;
     backward: boolean;
   };
-  ranked: {
+  decided: {
     candidates: number;
     best: number;
     /** The genes of the best answer (a tie of one gene's ids is no tie between genes). */
     bestGenes: number;
     tie: boolean;
     decidedBy: string | null;
-    /** The position of the deciding criterion in idtrack's order (1 first), null where the api's vocabulary lacks it. */
-    position: number | null;
-    criteria: number;
+    agreement: string | null;
   };
   answered: {
     targets: string[];
@@ -62,7 +63,7 @@ export interface Anatomy {
   };
 }
 
-export function anatomyOf(result: ConversionResult, model: PathModel, criteria: readonly string[]): Anatomy {
+export function anatomyOf(result: ConversionResult, model: PathModel): Anatomy {
   const candidate = model.candidates.find((c) => c.best) ?? null;
   const steps = candidate ? candidate.steps.map((i) => model.steps[i]).filter((s) => s !== undefined) : [];
   const byReason: StepCount[] = [];
@@ -83,8 +84,7 @@ export function anatomyOf(result: ConversionResult, model: PathModel, criteria: 
   }
   const first = steps[0];
   const last = steps[steps.length - 1];
-  const bridges = result.path?.bridges ?? [];
-  const position = result.decided_by ? criteria.indexOf(result.decided_by) : -1;
+  const shared = result.path?.shared_identifiers ?? [];
   const bests = result.candidates.filter((c) => c.best);
   return {
     read: {
@@ -92,10 +92,9 @@ export function anatomyOf(result: ConversionResult, model: PathModel, criteria: 
       graphId: result.graph_id,
       match: result.match,
       databases: result.from_databases,
-      release: result.from_release,
-      inferred: result.from_release_inferred,
-      fallback: result.from_release_fallback,
-      given: result.from_release_given,
+      readAt: result.read_at,
+      given: result.read_at_given,
+      fallback: result.read_at_fallback,
       knownVersions: result.known_versions,
     },
     walked: {
@@ -107,19 +106,18 @@ export function anatomyOf(result: ConversionResult, model: PathModel, criteria: 
       releases: first && last ? [first.sourceRelease, last.targetRelease] : null,
       assemblies,
       handoffs: steps.filter((s) => s.handoff !== null).length,
-      bridgesTaken: bridges.filter((b) => b.taken).length,
-      bridgesRefused: bridges.filter((b) => !b.taken).length,
+      sharedTaken: shared.filter((b) => b.taken).length,
+      sharedRefused: shared.filter((b) => !b.taken).length,
       refused: result.path?.refused.length ?? 0,
       backward: steps.some((s) => s.direction === "backward"),
     },
-    ranked: {
+    decided: {
       candidates: result.candidates.length,
       best: bests.length,
       bestGenes: new Set(bests.map((c) => c.gene)).size,
       tie: result.tie,
       decidedBy: result.decided_by,
-      position: position >= 0 ? position + 1 : null,
-      criteria: criteria.length,
+      agreement: result.agreement,
     },
     answered: {
       targets: [...new Set(bests.map((c) => c.target))],
