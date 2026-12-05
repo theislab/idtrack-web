@@ -60,8 +60,11 @@ describe("the benchmarks' published results", () => {
     expect(benchmarks.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(benchmarks.tree.name).toBe("main");
     for (const digest of Object.values(benchmarks.graphs)) expect(digest).toMatch(/^[0-9a-f]{64}$/);
-    expect(measuredGraph("sus_scrofa", description("sus_scrofa").content_digest)).toBe(true);
+    expect(measuredGraph("sus_scrofa", benchmarks.graphs.sus_scrofa)).toBe(true);
     expect(measuredGraph("sus_scrofa", "0".repeat(64))).toBe(false);
+    // The published results were asked on graphs of release 115; the pig graph recorded here is release 116's, built by
+    // IDTrack 0.2.0, of another content digest: its page says the benchmarks asked another graph of the organism.
+    expect(measuredGraph("sus_scrofa", description("sus_scrofa").content_digest)).toBe(false);
   });
 
   it("hold, for every row, a rate that is its counts' and lies in its interval", () => {
