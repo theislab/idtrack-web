@@ -53,7 +53,7 @@ import { litProps, useLit } from "../lib/lit";
 import { lineageOf } from "../lib/path/lineage";
 import { PathSketch } from "./figure/PathSketch";
 import { useWidth } from "./figure/useWidth";
-import { PlainId, SymbolOf, type IdContext } from "./Identifier";
+import { GeneId, PlainId, SymbolOf, type IdContext } from "./Identifier";
 import { idWays } from "./idWays";
 import { Term } from "./ResultParts";
 import { usePhone } from "../lib/usePhone";
@@ -485,13 +485,13 @@ function AnswerTargets({
             <div key={group.gene} className={groups.length > 1 ? "answer__group" : undefined}>
               <h3 className="answer__target">
                 <LitId id={group.gene}>
-                  <PlainId id={target} strong className="answer__id" />
+                  <GeneId organism={context.organism} id={target} strong className="answer__id" />
                 </LitId>
               </h3>
               <p className="answer__gene">
                 {target !== group.gene ? (
                   <>
-                    gene <PlainId id={group.gene} />{" "}
+                    gene <GeneId organism={context.organism} id={group.gene} />{" "}
                   </>
                 ) : null}
                 <SymbolOf gene={group.gene} context={context} except={target} />
@@ -522,7 +522,7 @@ function AnswerTargets({
         <div key={group.gene} className="answer__group">
           <h3 className="answer__target answer__target--gene">
             <LitId id={group.gene}>
-              <PlainId id={group.gene} strong className="answer__id" />
+              <GeneId organism={context.organism} id={group.gene} strong className="answer__id" />
             </LitId>
             {/* The symbol's line is kept before it comes, so that the answer does not move when it arrives. */}
             <span className="answer__target-symbol">
@@ -581,7 +581,17 @@ function EventsClause({ model, own = false }: { model: PathModel; own?: boolean 
 
 /** The status in a sentence that fits the answer: one gene's every id, a tie of genes, the best of several candidates
  *  or the one answer, each with Ensembl's events on its path; or IDTrack's meaning of the status. */
-function StatusSentence({ result, model, database }: { result: ConversionResult; model: PathModel; database: string }) {
+function StatusSentence({
+  result,
+  model,
+  database,
+  organism,
+}: {
+  result: ConversionResult;
+  model: PathModel;
+  database: string;
+  organism: string;
+}) {
   const vocabulary = useVocabulary();
   const bests = result.candidates.filter((c) => c.best);
   const genes = [...new Set(bests.map((c) => c.gene))];
@@ -590,9 +600,9 @@ function StatusSentence({ result, model, database }: { result: ConversionResult;
     const gene = genes[0] ?? "";
     return (
       <span className="answer__status-text">
-        Every best target is an id of one gene, <PlainId id={gene} />: IDTrack converts at the level of the gene, so the
-        answer in {database} is every id that gene carries at release <Mono>{result.to_release}</Mono>, not the
-        counterpart of{" "}
+        Every best target is an id of one gene, <GeneId organism={organism} id={gene} />: IDTrack converts at the level
+        of the gene, so the answer in {database} is every id that gene carries at release{" "}
+        <Mono>{result.to_release}</Mono>, not the counterpart of{" "}
         <Mono>
           <bdi>{result.query_id}</bdi>
         </Mono>{" "}
@@ -1391,7 +1401,7 @@ export const AnswerPanel = memo(function AnswerPanel({
   // Without an answer, the headline says the reason in IDTrack's words: the status's meaning would say it again.
   const sentence = bests.length ? (
     <p className="answer__sentence">
-      <StatusSentence result={result} model={model} database={databaseLabel(asked)} />
+      <StatusSentence result={result} model={model} database={databaseLabel(asked)} organism={organism} />
     </p>
   ) : null;
   // Only the warnings stand with the verdict, each on its line (a warning changes how far the answer can be trusted);
@@ -1445,7 +1455,7 @@ export const AnswerPanel = memo(function AnswerPanel({
               <span className="answer__reached-label">Best answer</span>{" "}
               {absent.best.map((gene, i) => (
                 <span key={gene}>
-                  <PlainId id={gene} strong />
+                  <GeneId organism={context.organism} id={gene} strong />
                   {i < absent.best.length - 1 ? ", " : ""}
                 </span>
               ))}

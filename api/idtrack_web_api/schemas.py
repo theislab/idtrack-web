@@ -173,6 +173,7 @@ def model_of(cls: type) -> type[BaseModel]:
 ConversionResultModel = model_of(RESULT_CLASSES["ConversionResult"])
 GraphDescriptionModel = model_of(RESULT_CLASSES["GraphDescription"])
 NameMatchModel = model_of(RESULT_CLASSES["NameMatch"])
+GeneLifeModel = model_of(RESULT_CLASSES["GeneLife"])
 ListDateModel = model_of(RESULT_CLASSES["ListDate"])
 ReleaseDateModel = model_of(RESULT_CLASSES["ReleaseDate"])
 
@@ -1801,6 +1802,7 @@ __all__ = [
     "ErrorTerm",
     "EvidenceKindTerm",
     "FinalDatabasesResponse",
+    "GeneLifeModel",
     "GenesNamedArguments",
     "GraphDescriptionModel",
     "GraphFile",

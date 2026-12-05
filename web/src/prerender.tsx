@@ -31,7 +31,8 @@ export interface Frame {
    *  entry: the page's own (none for the home, whose code is the entry's), and on an answer the answer's view. */
   modules: string[];
   body: () => ReactNode;
-  /** The page's own entry of lib/pageMeta.ts (its path, or a frame's name for an organism, an answer and no page). */
+  /** The page's own entry of lib/pageMeta.ts (its path, or a frame's name for an organism, a gene, an answer and no
+   *  page). */
   meta: string;
 }
 
@@ -96,6 +97,13 @@ export const FRAMES: Record<string, Frame> = {
     modules: ["src/pages/OrganismPage.tsx"],
     meta: "organism",
     body: () => <div className="page page--organism" />,
+  },
+  // A gene id's page: the page before its answer is in (the id is the address's, which the build does not know).
+  gene: {
+    address: "/organisms/_/genes/_",
+    modules: ["src/pages/GenePage.tsx"],
+    meta: "gene",
+    body: () => <div className="page page--gene" />,
   },
   developers: {
     address: "/developers",
@@ -191,7 +199,7 @@ export function frameMeta(frame: Frame): string {
   const meta = PAGE_META[frame.meta];
   if (!meta) throw new Error(`No description of the page ${frame.meta} (lib/pageMeta.ts).`);
   const route = routeOf(new URL(frame.address, "http://localhost").pathname);
-  const title = route.page === "organism" ? "Explore" : route.title;
+  const title = route.page === "organism" ? "Explore" : route.page === "gene" ? "A gene" : route.title;
   return metaHead(title, meta, frame.meta !== "none");
 }
 

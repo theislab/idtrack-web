@@ -1,7 +1,11 @@
-// An identifier of an answer is plain monospaced text wherever it stands (the verdict, a table, the path in words, a
-// drawing): it opens nothing (`PlainId`, with the symbol IDTrack gives a gene, `SymbolOf`). The answer offers its ways
-// on once, in the one menu of its actions row (`idWays.tsx`).
+// An identifier of an answer is monospaced text wherever it stands (the verdict, a table, the path in words, a
+// drawing). An Ensembl gene id the answer names in its words and tables is a link to the gene's page (`GeneId`,
+// lib/genePage.ts), the one place that tells its whole life; every other identifier opens nothing (`PlainId`, with the
+// symbol IDTrack gives a gene, `SymbolOf`). The answer offers its other ways on once, in the one menu of its actions row
+// (`idWays.tsx`).
+import { geneHref, isGeneId } from "../lib/genePage";
 import type { Symbols } from "../lib/symbols";
+import { Link } from "./ui";
 
 /** What an identifier's ways on need of the answer it stands in. */
 export interface IdContext {
@@ -48,5 +52,27 @@ export function PlainId({ id, strong = false, className = "" }: { id: string; st
     <span className={`mono ${strong ? "mono--strong" : ""} ${className}`.trim()}>
       <bdi>{id}</bdi>
     </span>
+  );
+}
+
+/** A gene id an answer names: a link to its page in the answer's organism (with its version, the page marks that
+ *  version); any other identifier as plain text. */
+export function GeneId({
+  id,
+  organism,
+  strong = false,
+  className = "",
+}: {
+  id: string;
+  /** The answer's organism (null: plain text, as where no organism is known). */
+  organism: string | null;
+  strong?: boolean;
+  className?: string;
+}) {
+  if (organism === null || !isGeneId(id)) return <PlainId id={id} strong={strong} className={className} />;
+  return (
+    <Link to={geneHref(organism, id)}>
+      <PlainId id={id} strong={strong} className={className} />
+    </Link>
   );
 }

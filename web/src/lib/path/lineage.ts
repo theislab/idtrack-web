@@ -168,8 +168,9 @@ function draft(d: Partial<Draft> & Pick<Draft, "kind" | "r" | "at" | "laneId">):
   };
 }
 
-/** The kind of a knot of Ensembl's history. */
-function historyKind(step: PathStep, same: boolean): KnotKind {
+/** The kind of a knot of Ensembl's history (`same`: a step between two versions of one id; a gene's page draws its
+ *  links with it too, lib/genePage.ts). */
+export function historyKind(step: PathStep, same: boolean): KnotKind {
   if (step.kind === "self_loop") return "loop";
   if (EVENTS.has(step.reason)) return "event";
   return same || step.reason === "new_version" ? "version" : "replacement";

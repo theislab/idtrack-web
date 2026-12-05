@@ -16,6 +16,12 @@
     { "path": "/organisms/sus%5Fscrofa", "page": true },
     { "path": "/organisms/a%2Fb", "page": false },
     { "path": "/organisms/a/b", "page": false },
+    { "path": "/organisms/sus_scrofa/genes/ENSSSCG00000029247", "page": true },
+    { "path": "/organisms/sus_scrofa/genes/ENSSSCG00000029247.2", "page": true },
+    { "path": "/organisms/sus_scrofa/genes/ENSSSCG00000029247/", "page": true },
+    { "path": "/organisms/sus_scrofa/genes/ENSSSCG00000029247//", "page": false },
+    { "path": "/organisms/sus_scrofa/genes/", "page": false },
+    { "path": "/organisms/sus_scrofa/genes/a%2Fb", "page": false },
     { "path": "/nothing", "page": false },
     { "path": "/", "page": true }
   ]

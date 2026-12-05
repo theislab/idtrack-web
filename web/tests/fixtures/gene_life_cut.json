@@ -1,0 +1,400 @@
+{
+  "gene": "ENSSSCG00000029247",
+  "organism": "sus_scrofa",
+  "active": [
+    [
+      67,
+      89
+    ]
+  ],
+  "retired": 90,
+  "versions": [
+    {
+      "gene": "ENSSSCG00000029247.1",
+      "active": [
+        [
+          67,
+          68
+        ]
+      ],
+      "non_reference": [],
+      "places": [
+        {
+          "assembly": 102,
+          "region": "X",
+          "start": 143200926,
+          "end": 143202086,
+          "strand": -1,
+          "releases": [
+            [
+              67,
+              68
+            ]
+          ],
+          "reference": true
+        }
+      ]
+    },
+    {
+      "gene": "ENSSSCG00000029247.2",
+      "active": [
+        [
+          69,
+          89
+        ]
+      ],
+      "non_reference": [],
+      "places": [
+        {
+          "assembly": 102,
+          "region": "X",
+          "start": 143200899,
+          "end": 143202107,
+          "strand": -1,
+          "releases": [
+            [
+              69,
+              89
+            ]
+          ],
+          "reference": true
+        }
+      ]
+    }
+  ],
+  "names": [
+    {
+      "name": "F8A1",
+      "gene": "ENSSSCG00000029247.2",
+      "database": "Clone_based_vega_gene",
+      "synonym": false,
+      "releases": [
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89
+      ]
+    },
+    {
+      "name": "100516587",
+      "gene": "ENSSSCG00000029247.1",
+      "database": "EntrezGene",
+      "synonym": false,
+      "releases": [
+        67,
+        68
+      ]
+    },
+    {
+      "name": "100517628",
+      "gene": "ENSSSCG00000029247.1",
+      "database": "EntrezGene",
+      "synonym": false,
+      "releases": [
+        67,
+        68
+      ]
+    },
+    {
+      "name": "100516587",
+      "gene": "ENSSSCG00000029247.2",
+      "database": "EntrezGene",
+      "synonym": false,
+      "releases": [
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82
+      ]
+    },
+    {
+      "name": "100517628",
+      "gene": "ENSSSCG00000029247.2",
+      "database": "EntrezGene",
+      "synonym": false,
+      "releases": [
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89
+      ]
+    },
+    {
+      "name": "OTTSUSG00000004960",
+      "gene": "ENSSSCG00000029247.2",
+      "database": "Havana gene",
+      "synonym": false,
+      "releases": [
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88
+      ]
+    },
+    {
+      "name": "LOC100516587",
+      "gene": "ENSSSCG00000029247.1",
+      "database": "NCBI gene (formerly Entrezgene)",
+      "synonym": false,
+      "releases": [
+        67,
+        68
+      ]
+    },
+    {
+      "name": "LOC100517628",
+      "gene": "ENSSSCG00000029247.1",
+      "database": "NCBI gene (formerly Entrezgene)",
+      "synonym": false,
+      "releases": [
+        67,
+        68
+      ]
+    },
+    {
+      "name": "LOC100516587",
+      "gene": "ENSSSCG00000029247.2",
+      "database": "NCBI gene (formerly Entrezgene)",
+      "synonym": false,
+      "releases": [
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77
+      ]
+    },
+    {
+      "name": "LOC100517628",
+      "gene": "ENSSSCG00000029247.2",
+      "database": "NCBI gene (formerly Entrezgene)",
+      "synonym": false,
+      "releases": [
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77
+      ]
+    },
+    {
+      "name": "F8A1",
+      "gene": "ENSSSCG00000029247.2",
+      "database": "NCBI gene (formerly Entrezgene)",
+      "synonym": false,
+      "releases": [
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89
+      ]
+    },
+    {
+      "name": "F8A2",
+      "gene": "ENSSSCG00000029247.2",
+      "database": "NCBI gene (formerly Entrezgene)",
+      "synonym": false,
+      "releases": [
+        78,
+        79,
+        80,
+        81,
+        82
+      ]
+    },
+    {
+      "name": "LOC100517628",
+      "gene": "ENSSSCG00000029247.1",
+      "database": "UniProtKB Gene Name",
+      "synonym": false,
+      "releases": [
+        67,
+        68
+      ]
+    },
+    {
+      "name": "LOC100517628",
+      "gene": "ENSSSCG00000029247.2",
+      "database": "UniProtKB Gene Name",
+      "synonym": false,
+      "releases": [
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77
+      ]
+    }
+  ],
+  "within": [
+    {
+      "kind": "history",
+      "source": "ENSSSCG00000029247.1",
+      "target": "ENSSSCG00000029247.2",
+      "key": 0,
+      "release": null,
+      "old_release": 68,
+      "new_release": 69,
+      "weight": 0.980149,
+      "splits": 0,
+      "merges": 0,
+      "databases": [],
+      "assembly": 102,
+      "old_assembly": 102,
+      "reason": "new_version",
+      "places": "places_overlap"
+    }
+  ],
+  "before": [
+    {
+      "kind": "history",
+      "source": "ENSSSCG00000012809.1",
+      "target": "ENSSSCG00000029247.1",
+      "key": 0,
+      "release": null,
+      "old_release": 66,
+      "new_release": 67,
+      "weight": 1.0,
+      "splits": 1,
+      "merges": 1,
+      "databases": [],
+      "assembly": 102,
+      "old_assembly": 9,
+      "reason": "split_and_merge",
+      "places": "places_apart"
+    },
+    {
+      "kind": "history",
+      "source": "ENSSSCG00000012819.1",
+      "target": "ENSSSCG00000029247.1",
+      "key": 0,
+      "release": null,
+      "old_release": 66,
+      "new_release": 67,
+      "weight": 1.0,
+      "splits": 1,
+      "merges": 1,
+      "databases": [],
+      "assembly": 102,
+      "old_assembly": 9,
+      "reason": "split_and_merge",
+      "places": "places_overlap"
+    }
+  ],
+  "after": [
+    {
+      "kind": "history",
+      "source": "ENSSSCG00000029247.2",
+      "target": "ENSSSCG00000031635.1",
+      "key": 0,
+      "release": null,
+      "old_release": 89,
+      "new_release": 90,
+      "weight": 0.979747,
+      "splits": 1,
+      "merges": 1,
+      "databases": [],
+      "assembly": 111,
+      "old_assembly": 102,
+      "reason": "split_and_merge",
+      "places": "other_assemblies"
+    },
+    {
+      "kind": "history",
+      "source": "ENSSSCG00000029247.2",
+      "target": "ENSSSCG00000040321.1",
+      "key": 0,
+      "release": null,
+      "old_release": 89,
+      "new_release": 90,
+      "weight": 0.979747,
+      "splits": 1,
+      "merges": 1,
+      "databases": [],
+      "assembly": 111,
+      "old_assembly": 102,
+      "reason": "split_and_merge",
+      "places": "other_assemblies"
+    }
+  ]
+}

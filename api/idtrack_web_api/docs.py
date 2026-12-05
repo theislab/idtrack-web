@@ -149,6 +149,12 @@ def llms_txt(base: str, document: dict[str, Any], held: list[dict[str, Any]] | N
             "and keep the `Idtrack-Graph-Digest` header with the results."
         ),
         "",
+        (
+            "One gene id's whole record in the graph (its versions and places, its names, Ensembl's events into and "
+            f"from it): `GET {base}/api/v1/organisms/{organism}/genes/<gene id>`; the same for people at "
+            f"`{base}/organisms/{organism}/genes/<gene id>`."
+        ),
+        "",
         "## Docs",
         "",
         (
@@ -440,6 +446,7 @@ _SHOWN = (
     ("convert_each_database", "One identifier in every database"),
     ("genes_named", "The genes a name names"),
     ("names_of", "The names of a gene"),
+    ("gene_page", "A gene id's whole life"),
 )
 #: The most items of each list of a recorded answer the text shows (the document holds the answer as recorded).
 _SHOWN_ITEMS = 2

@@ -80,11 +80,12 @@ MIN_COMPRESSED_BYTES = 512
 #: The folder of the files the build names by their content's hash.
 HASHED_FOLDER = "assets"
 IMMUTABLE = "public, max-age=31536000, immutable"
-#: The routes of the page (``web/src/lib/routes.ts``: each page, with or without a trailing slash, and one graph's page
-#: ``/organisms/<name>``): any other path without a file extension is answered with the page and ``404``.
+#: The routes of the page (``web/src/lib/routes.ts``: each page, with or without a trailing slash, one graph's page
+#: ``/organisms/<name>`` and one gene id's page in it ``/organisms/<name>/genes/<gene id>``): any other path without a
+#: file extension is answered with the page and ``404``.
 PAGE_ROUTES = re.compile(
     r"^/(convert|batch|names|organisms|developers|method|legal|privacy|licences|accessibility)?/?$"
-    r"|^/(legal|privacy|accessibility)/de/?$|^/organisms/[^/]+/?$"
+    r"|^/(legal|privacy|accessibility)/de/?$|^/organisms/[^/]+/?$|^/organisms/[^/]+/genes/[^/]+/?$"
 )
 #: The pages in German: those at ``/<page>/de`` (``web/src/lib/routes.ts``).
 GERMAN_PAGE = re.compile(r"^/[a-z]+/de/?$")
@@ -252,6 +253,8 @@ def frame_of(path: str, *, asked: Collection[str] = ()) -> str:
     trimmed = path.strip("/")
     if trimmed.startswith("organisms/") and "/" not in trimmed.removeprefix("organisms/"):
         return "organism"
+    if _GENE_PAGE.match(trimmed):
+        return "gene"
     name = _FRAME_OF_PATH.get(trimmed, "none")
     if name == "convert" and "id" in asked:
         return "answer"
@@ -259,6 +262,9 @@ def frame_of(path: str, *, asked: Collection[str] = ()) -> str:
         return "names-answer"
     return name
 
+
+#: A gene id's page, as :py:func:`frame_of` reads its path (without its slashes at the ends).
+_GENE_PAGE = re.compile(r"^organisms/[^/]+/genes/[^/]+$")
 
 #: Media types of the build's files that Python's table does not know (a source map is JSON).
 _MEDIA = {".map": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"}

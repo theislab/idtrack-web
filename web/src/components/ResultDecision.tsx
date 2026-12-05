@@ -13,7 +13,7 @@ import { placeClassOf, statementRows, type Standing, type StatementRow } from ".
 import { ABSENT, contentText } from "../lib/values";
 import type { Vocabulary } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
-import { PlainId, SymbolOf, type IdContext } from "./Identifier";
+import { GeneId, SymbolOf, type IdContext } from "./Identifier";
 import { Code, Term } from "./ResultParts";
 import { usePhone } from "../lib/usePhone";
 import { navigate } from "../lib/router";
@@ -59,7 +59,7 @@ function Genes({
       {listed(
         genes.map((gene) => (
           <span key={gene}>
-            <PlainId id={gene} strong={strong} />
+            <GeneId organism={context?.organism ?? null} id={gene} strong={strong} />
             {context ? <SymbolOf gene={gene} context={context} lead=" " /> : null}
           </span>
         )),
@@ -240,7 +240,7 @@ function CandidateRow({
           {c.best ? <span className="tag tag--best">best</span> : null}
         </td>
         <td data-label="Target">
-          <PlainId id={c.target} strong={c.best} />
+          <GeneId organism={context.organism} id={c.target} strong={c.best} />
           {c.target === c.gene ? (
             <>
               {" "}
@@ -250,11 +250,12 @@ function CandidateRow({
         </td>
         {geneColumn ? (
           <td data-label="Gene">
-            <PlainId id={c.gene} /> <SymbolOf gene={c.gene} context={context} except={c.target} />
+            <GeneId organism={context.organism} id={c.gene} />{" "}
+            <SymbolOf gene={c.gene} context={context} except={c.target} />
           </td>
         ) : null}
         <td data-label="Entry gene">
-          <PlainId id={c.entry_gene} />
+          <GeneId organism={context.organism} id={c.entry_gene} />
         </td>
         <td data-label="Read through" className="cand__through">
           {c.entry_databases.length ? c.entry_databases.map(databaseLabel).join(", ") : ABSENT}

@@ -339,7 +339,7 @@ export const ResultView = memo(function ResultView({
     panel: () => (
       <FigurePanel title="How the identifier was read" id={id("read")} className="result__details">
         <Details result={result} />
-        <OtherReadings result={result} />
+        <OtherReadings result={result} organism={description.organism} />
         {result.candidates.some((c) => c.best) && !result.no_target ? (
           <Expandable
             summary={`In every database at ${String(result.to_release)}`}

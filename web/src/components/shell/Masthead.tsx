@@ -282,7 +282,7 @@ function useChipShown(path: string): boolean {
   const listed = useRequest("organisms", (signal, fresh) => api.organisms({ signal, fresh }));
   if (!IN_ONE_GRAPH.has(route.page)) return false;
   return !(
-    route.page === "organism" &&
+    (route.page === "organism" || route.page === "gene") &&
     listed.state === "done" &&
     organismNamed(route.organism, listed.answer.data) === null
   );

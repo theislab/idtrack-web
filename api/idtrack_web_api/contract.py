@@ -118,6 +118,7 @@ ENDPOINT_ERRORS: dict[str, tuple[str, ...]] = {
     "dating": (*_SEARCH, *_BODY, "invalid_argument"),
     "genes_named": (*_SEARCH, "unknown_release", "missing_value"),
     "names_of": (*_SEARCH, "unknown_release", "unknown_identifier", "invalid_argument", "missing_value"),
+    "gene_page": (*_SEARCH, "unknown_identifier", "invalid_argument", "missing_value"),
 }
 
 #: Query parameters of an endpoint, by ``operationId``, that are given alone: each answers in place of the others, and

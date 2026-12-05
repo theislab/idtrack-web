@@ -4,7 +4,7 @@
  *  the text it renders (tests/documents.test.tsx), so that the text cannot change without its date. */
 export const UPDATED = {
   legal: "2026-11-29",
-  privacy: "2026-11-29",
+  privacy: "2026-12-05",
   licences: "2026-11-30",
   accessibility: "2026-11-29",
 } as const;

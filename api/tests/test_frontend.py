@@ -262,7 +262,7 @@ FRAMES = {
         "head": f'<link rel="modulepreload" href="/assets/{name}.js">',
     }
     for name in (
-        "home", "convert", "answer", "batch", "names", "organisms", "organism", "developers", "method", "none",
+        "home", "convert", "answer", "batch", "names", "organisms", "organism", "gene", "developers", "method", "none",
         "legal", "legal-de", "privacy", "privacy-de", "licences", "accessibility", "accessibility-de",
     )
 }  # fmt: skip
@@ -273,8 +273,11 @@ FRAMES = {
     [("/", "home", 200), ("/?organism=pig&id=TP53", "home", 200), ("/convert", "convert", 200),
      ("/convert?organism=pig&id=TP53", "answer", 200), ("/batch", "batch", 200),
      ("/batch/", "batch", 200), ("/names", "names", 200), ("/organisms", "organisms", 200),
-     ("/organisms/pig", "organism", 200), ("/developers", "developers", 200), ("/method", "method", 200),
-     ("/nothing", "none", 404), ("/organisms/pig/extra", "none", 404), ("/legal", "legal", 200),
+     ("/organisms/pig", "organism", 200), ("/organisms/pig/genes/ENSSSCG00000029247", "gene", 200),
+     ("/organisms/pig/genes/ENSSSCG00000029247.2/", "gene", 200), ("/developers", "developers", 200),
+     ("/method", "method", 200), ("/nothing", "none", 404), ("/organisms/pig/extra", "none", 404),
+     ("/organisms/pig/genes", "none", 404), ("/organisms/pig/genes/a/b", "none", 404),
+     ("/organisms/cow/genes/ENSBTAG00000000001", "none", 404), ("/legal", "legal", 200),
      ("/legal/de", "legal-de", 200), ("/privacy/", "privacy", 200), ("/privacy/de", "privacy-de", 200),
      ("/licences", "licences", 200), ("/accessibility", "accessibility", 200),
      ("/accessibility/de", "accessibility-de", 200)],
@@ -340,20 +343,22 @@ META = (
     ("path", "title", "canonical"),
     [("/legal", "Legal notice", "/legal"), ("/legal/de/", "Impressum", "/legal/de"),
      ("/organisms/pig", "A graph", "/organisms/sus_scrofa"),
-     ("/organisms/SUS_SCROFA/", "A graph", "/organisms/sus_scrofa")],
+     ("/organisms/SUS_SCROFA/", "A graph", "/organisms/sus_scrofa"),
+     ("/organisms/pig/genes/ENSSSCG00000029247.2/", "A gene", "/organisms/sus_scrofa/genes/ENSSSCG00000029247.2")],
 )  # fmt: skip
 def test_a_frame_brings_its_title_description_and_canonical_address(
     make_client: Callable[..., TestClient], dist: Path, path: str, title: str, canonical: str
 ) -> None:
     """A frame's title and description take the page's place; the site's address (``public_url``) and the page's
-    canonical path (a graph's by its production name, whatever name the address used) are written into its tags."""
+    canonical path (a graph's and a gene's page by the graph's production name, whatever name the address used) are
+    written into its tags."""
     (dist / "index.html").write_text(PAGE_WITH_HEAD, encoding="utf-8")
     frames = {name: {"html": "<main></main>", "head": "", "meta": META.format(title=title)} for name in FRAMES}
     (dist / "frames.json").write_text(json.dumps({"frames": frames}), encoding="utf-8")
     web = make_client(rate_per_minute=0, static_dir=dist, public_url="https://idtrack.example")
     page = web.get(path).text
     # A graph's page has its own title, from the graph the server holds; any other page its frame's.
-    title = "Sus scrofa · IDTrack" if path.lower().startswith("/organisms/") else title
+    title = "Sus scrofa · IDTrack" if path.lower().startswith("/organisms/") and "/genes/" not in path else title
     assert page.count("<title>") == 1 and f"<title>{title}</title>" in page
     assert page.count('name="description"') == 1 and "The page's own." not in page
     assert f'<link rel="canonical" href="https://idtrack.example{canonical}">' in page
@@ -436,11 +441,20 @@ def test_the_routes_are_the_pages_routes() -> None:
         assert PAGE_ROUTES.match(path) and PAGE_ROUTES.match(path.rstrip("/") + "/"), path
         assert frame_of(path) == name, path
     assert frame_of("/organisms/sus_scrofa") == "organism"
+    assert frame_of("/organisms/sus_scrofa/genes/ENSSSCG00000029247.2") == "gene"
+    assert PAGE_ROUTES.match("/organisms/sus_scrofa/genes/ENSSSCG00000029247")
     # An address that asks a question is drawn in its answer's frame.
     assert frame_of("/convert", asked={"id", "organism"}) == "answer"
     assert frame_of("/names", asked={"name"}) == frame_of("/names", asked={"gene", "release"}) == "names-answer"
     assert frame_of("/names", asked={"organism", "ask"}) == "names"
-    for path in ("/legal/fr", "/licences/de", "/nothing", "/organisms/a/b"):
+    for path in (
+        "/legal/fr",
+        "/licences/de",
+        "/nothing",
+        "/organisms/a/b",
+        "/organisms/a/genes",
+        "/organisms/a/genes/b/c",
+    ):
         assert not PAGE_ROUTES.match(path), path
 
 

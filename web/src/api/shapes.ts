@@ -219,6 +219,19 @@ export const SCHEMAS: Record<string, Shape> = {
     },
   },
   FinalDatabasesResponse: { o: { organism: "string", to_release: "integer", final_databases: { a: "string" } } },
+  GeneLife: {
+    o: {
+      gene: "string",
+      organism: "string",
+      active: { a: { t: ["integer", "integer"] } },
+      retired: { u: ["integer", "null"] },
+      versions: { a: { r: "GeneVersion" } },
+      names: { a: { r: "NameMatch" } },
+      within: { a: { r: "PathStep" } },
+      before: { a: { r: "PathStep" } },
+      after: { a: { r: "PathStep" } },
+    },
+  },
   GenePlace: {
     o: {
       assembly: "integer",
@@ -228,6 +241,14 @@ export const SCHEMAS: Record<string, Shape> = {
       strand: "integer",
       releases: { a: { t: ["integer", "integer"] } },
       reference: "boolean",
+    },
+  },
+  GeneVersion: {
+    o: {
+      gene: "string",
+      active: { a: { t: ["integer", "integer"] } },
+      non_reference: { a: { t: ["integer", "integer"] } },
+      places: { a: { r: "GenePlace" } },
     },
   },
   GenesNamedArguments: { o: { name: "string", fold_case: "boolean", release: { u: ["integer", "null"] } } },
@@ -720,4 +741,5 @@ export const RESPONSES: Record<string, Shape> = {
   "POST /organisms/{organism}/dating": { r: "DatingResponse" },
   "GET /organisms/{organism}/genes-named": { r: "NamesResponse" },
   "GET /organisms/{organism}/names-of": { r: "NamesResponse" },
+  "GET /organisms/{organism}/genes/{gene}": { r: "GeneLife" },
 };

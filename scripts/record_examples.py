@@ -28,6 +28,9 @@ from pathlib import Path
 from typing import Any
 
 HUMAN = "homo_sapiens"
+#: The gene id of the example of a gene's page (found in the human graph by the search the end-to-end data's `gene`
+#: states: web/e2e/helpers.ts).
+HUMAN_GENE = "ENSG00000225489"
 #: The tests' small pig graph (for the one refusal answered by the API's own code over a graph).
 CUT_GRAPH = Path(__file__).resolve().parents[1] / "api" / "tests" / "data" / "graph_sus_scrofa_cut.npz"
 #: The requests whose answers are the examples, by operationId: (path, query, body).
@@ -69,7 +72,10 @@ OPERATIONS: dict[str, tuple[str, dict[str, str], Any]] = {
     ),
     "genes_named": (f"/api/v1/organisms/{HUMAN}/genes-named", {"name": "NOV"}, None),
     "names_of": (f"/api/v1/organisms/{HUMAN}/names-of", {"gene": "ENSG00000141510.20", "release": "116"}, None),
+    "gene_page": (f"/api/v1/organisms/{HUMAN}/genes/{HUMAN_GENE}", {}, None),
 }
+#: The path's own parameters of an example beside the organism, by operationId.
+PATH_PARAMETERS: dict[str, dict[str, str]] = {"gene_page": {"gene": HUMAN_GENE}}
 #: Long answers, trimmed to their first items in the document: the operation, the list (by its path of keys) and how
 #: many items stay.
 TRIMMED: dict[str, list[tuple[tuple[str, ...], int]]] = {
@@ -80,6 +86,7 @@ TRIMMED: dict[str, list[tuple[tuple[str, ...], int]]] = {
     "history": [(("transitions",), 6)],
     "status": [(("history", "samples"), 3)],
     "list_releases": [(("releases",), 3)],
+    "gene_page": [(("names",), 4)],
     "vocabulary": [
         ((table,), 2)
         for table in (
@@ -311,7 +318,7 @@ def main(base: str, output: str, bounded: str | None = None) -> int:
         sample: dict[str, Any] = {"responses": {"application/json": answer}}
         sample["recorded"] = note + (f"; {cut}" if cut else "")
         parameters = {"organism": HUMAN} if "{organism}" not in path and HUMAN in path else {}
-        sample["parameters"] = {**parameters, **query}
+        sample["parameters"] = {**parameters, **PATH_PARAMETERS.get(op, {}), **query}
         if body is not None:
             sample["body"] = body
         operations[op] = sample

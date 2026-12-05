@@ -18,7 +18,7 @@ import type { KnotKind } from "../lib/path/lineage";
 import { ABSENT, rangeText } from "../lib/values";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { capitalized, meaningOf, titleOf } from "../lib/vocabulary";
-import { PlainId, type IdContext } from "./Identifier";
+import { GeneId, PlainId, type IdContext } from "./Identifier";
 import { FigurePanel, Match, Term } from "./ResultParts";
 import { visibleCharacters } from "../lib/answerWords";
 import { CopyButton, Link, Mono, Readout, Select, TableFrame } from "./ui";
@@ -528,8 +528,9 @@ export const ReadingPanel = memo(function ReadingPanel({
   );
 });
 
-/** The other nodes the identifier was read as, with what they would answer and why each is reported. */
-export function OtherReadings({ result }: { result: ConversionResult }) {
+/** The other nodes the identifier was read as, with what they would answer (each gene a link to its page) and why each
+ *  is reported. */
+export function OtherReadings({ result, organism }: { result: ConversionResult; organism: string }) {
   const vocabulary = useVocabulary();
   if (!result.other_readings.length) return null;
   return (
@@ -573,7 +574,7 @@ export function OtherReadings({ result }: { result: ConversionResult }) {
                     ? reading.genes.map((gene, i) => (
                         <span key={gene}>
                           {i ? ", " : ""}
-                          <PlainId id={gene} />
+                          <GeneId organism={organism} id={gene} />
                         </span>
                       ))
                     : "no gene"}

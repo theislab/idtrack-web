@@ -38,6 +38,10 @@ export interface Data {
   large?: Query;
   /** Real paths of every kind of step and check (cases.spec.ts). */
   cases?: Case[];
+  /** A gene id for its page (gene.spec.ts), found by one search of the graph: of every Ensembl gene id whose page has
+   *  two versions or more, Ensembl's events with other ids before and after it, and names, the one with the fewest
+   *  events with other ids, then the most versions, then the first id. */
+  gene?: Query;
 }
 
 export const data = JSON.parse(

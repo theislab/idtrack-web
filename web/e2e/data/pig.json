@@ -41,6 +41,9 @@
     "ENSSSCG00000019193"
   ],
   "name": "INS",
+  "gene": {
+    "identifier": "ENSSSCG00000029135"
+  },
   "cases": [
     {
       "name": "history-handoff",

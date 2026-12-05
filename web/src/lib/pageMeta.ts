@@ -19,7 +19,7 @@ const CARD = {
 
 interface PageMeta {
   description: string;
-  /** Kept out of search engines' indexes (an answer, a page that does not exist). */
+  /** Kept out of search engines' indexes (an answer, a gene's page, a page that does not exist). */
   noindex?: boolean;
   /** The page's language, where it is not English. */
   lang?: "de";
@@ -27,7 +27,8 @@ interface PageMeta {
   alternate?: string;
 }
 
-/** Each page's sentence, by its path (lib/routes.ts); the frames of an organism, an answer and no page by name. */
+/** Each page's sentence, by its path (lib/routes.ts); the frames of an organism, a gene, an answer and no page by
+ *  name. */
 export const PAGE_META: Record<string, PageMeta> = {
   "/": {
     description:
@@ -91,6 +92,12 @@ export const PAGE_META: Record<string, PageMeta> = {
     alternate: "/accessibility",
   },
   organism: { description: "What one organism's graph holds: its releases, genome assemblies, databases and history." },
+  // Kept out of indexes as an answer is: the page is made from the graph for each request.
+  gene: {
+    description:
+      "One gene id in one organism's graph: the releases it is listed at, its versions and places, its names, and Ensembl's events into and from it.",
+    noindex: true,
+  },
   answer: {
     description:
       "A gene identifier converted by IDTrack, with every candidate ranked and the path that led to the answer.",

@@ -421,6 +421,26 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organisms/{organism}/genes/{gene}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A gene id's whole life: its versions, places, names and Ensembl's events into and from it
+     * @description One Ensembl gene id over every release of the graph (IDTrack's `API.gene_page`): the releases at which some version of it is listed and the first release that no longer lists it; every version with its releases, the releases at which it lies outside the reference sequence and its places; every name external databases attach to it, per database and releases; and the events of Ensembl's gene id history between its own versions (`within`), from another gene id into it (`before`) and from it to another gene id (`after`), in the order of releases. It is what Ensembl's records say of this id: it chooses no gene. A name or a transcript id is no gene id (`unknown_identifier`): `genes-named` gives the genes a name names, and a conversion reads any identifier.
+     */
+    get: operations["gene_page"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 };
 export type webhooks = Record<string, never>;
 export type components = {
@@ -1367,6 +1387,62 @@ export type components = {
       final_databases: string[];
     };
     /**
+     * GeneLife
+     * @description One gene id's life over the releases of a graph: every version, place, name and link, both ways.
+     *
+     *     The links are the events of Ensembl's gene id history as the graph stores them, each a `PathStep` from
+     *     the event's earlier version (`PathStep.source`) to its later one (`PathStep.target`), with
+     *     Ensembl's score, the other ids of its fork and merge groups counted (`PathStep.splits`,
+     *     `PathStep.merges`), its reason and where the later gene lies relative to the earlier one.
+     */
+    GeneLife: {
+      /**
+       * Gene
+       * @description The gene id without version.
+       */
+      gene: string;
+      /**
+       * Organism
+       * @description The graph's organism.
+       */
+      organism: string;
+      /**
+       * Active
+       * @description The inclusive release ranges in which some version of the id is listed; a gap between two ranges is a release step at which Ensembl listed the id no longer and later again.
+       */
+      active: [number, number][];
+      /**
+       * Retired
+       * @description The first release of the graph that no longer lists the id, after its last range; `null` while the graph's last release lists it. The id's links of `after` at that release step, if any, name the ids it passed to.
+       */
+      retired: number | null;
+      /**
+       * Versions
+       * @description Every version the graph holds, ascending.
+       */
+      versions: components["schemas"]["GeneVersion"][];
+      /**
+       * Names
+       * @description Every name external databases attach to any of its versions (to the gene itself, not to its transcripts or translations), per database and releases, at the releases at which the version lies on the reference sequence (as `idtrack.API.names_of`); sorted by database, names before synonyms, then by first release.
+       */
+      names: components["schemas"]["NameMatch"][];
+      /**
+       * Within
+       * @description Every event between two versions of the id itself, in the order of releases: a new version (`history`), or a scored re-mapping of a version to itself (`self_loop`).
+       */
+      within: components["schemas"]["PathStep"][];
+      /**
+       * Before
+       * @description Every link that enters one of its versions from another gene id (its predecessors), in the order of releases.
+       */
+      before: components["schemas"]["PathStep"][];
+      /**
+       * After
+       * @description Every link that leaves one of its versions to another gene id (its successors), in the order of releases.
+       */
+      after: components["schemas"]["PathStep"][];
+    };
+    /**
      * GenePlace
      * @description Where a gene lies at some releases: an assembly, a sequence region, its first and last base, a strand.
      */
@@ -1406,6 +1482,32 @@ export type components = {
        * @description The region is part of the reference sequence (not a patch, a haplotype, an alternative locus or an LRG record).
        */
       reference: boolean;
+    };
+    /**
+     * GeneVersion
+     * @description One version of a gene id over its releases (`GeneLife`).
+     */
+    GeneVersion: {
+      /**
+       * Gene
+       * @description The gene id with version.
+       */
+      gene: string;
+      /**
+       * Active
+       * @description The inclusive release ranges in which the version exists, on the assembly that serves each release; a range of a version still listed at the graph's last release ends there.
+       */
+      active: [number, number][];
+      /**
+       * Non Reference
+       * @description The release ranges in which it lies outside the reference sequence (an alternative locus, a patch, an LRG record).
+       */
+      non_reference: [number, number][];
+      /**
+       * Places
+       * @description Where it lies at its releases (on the assembly that serves each).
+       */
+      places: components["schemas"]["GenePlace"][];
     };
     /**
      * GenesNamedArguments
@@ -4061,6 +4163,19 @@ export type components = {
     };
     /** @description `unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_release`, a release this graph does not cover; `unknown_identifier`, an identifier this graph does not hold; `invalid_argument`, a value this endpoint does not accept; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.) */
     Refusal400_names_of: {
+      headers: {
+        "X-Request-ID": components["headers"]["X-Request-ID"];
+        "Server-Timing": components["headers"]["Server-Timing"];
+        "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+        RateLimit: components["headers"]["RateLimit"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["ErrorResponse"];
+      };
+    };
+    /** @description `unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_identifier`, an identifier this graph does not hold; `invalid_argument`, a value this endpoint does not accept; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.) */
+    Refusal400_gene_page: {
       headers: {
         "X-Request-ID": components["headers"]["X-Request-ID"];
         "Server-Timing": components["headers"]["Server-Timing"];
@@ -13947,6 +14062,595 @@ export interface operations {
         };
       };
       400: components["responses"]["Refusal400_names_of"];
+      404: components["responses"]["Refusal404"];
+      405: components["responses"]["Refusal405_index"];
+      408: components["responses"]["Refusal408"];
+      414: components["responses"]["Refusal414_index"];
+      422: components["responses"]["Refusal422_convert_batch"];
+      429: components["responses"]["Refusal429"];
+      500: components["responses"]["Refusal500_index"];
+      503: components["responses"]["Refusal503"];
+    };
+  };
+  gene_page: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /**
+         * @description An Ensembl gene id, with its version (e.g. `ENSG00000225489.9`) or without it: the same life either way; a version the graph does not hold is refused.
+         * @example ENSG00000225489
+         */
+        gene: string;
+        /**
+         * @description The organism: its Ensembl production name (`homo_sapiens`), with spaces or in any letter case (`Homo sapiens`), or a short name IDTrack declares (`human`, `pig`); the names a server holds: `names` of `GET /api/v1/organisms`.
+         * @example homo_sapiens
+         */
+        organism: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The gene id's life. */
+      200: {
+        headers: {
+          "X-Request-ID": components["headers"]["X-Request-ID"];
+          "Server-Timing": components["headers"]["Server-Timing"];
+          "RateLimit-Policy": components["headers"]["RateLimit-Policy"];
+          RateLimit: components["headers"]["RateLimit"];
+          ETag: components["headers"]["ETag"];
+          "Cache-Control": components["headers"]["Cache-Control"];
+          "Idtrack-Version": components["headers"]["Idtrack-Version"];
+          "Idtrack-Graph-Digest": components["headers"]["Idtrack-Graph-Digest"];
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "gene": "ENSG00000225489",
+           *       "organism": "homo_sapiens",
+           *       "active": [
+           *         [
+           *           55,
+           *           112
+           *         ]
+           *       ],
+           *       "retired": 113,
+           *       "versions": [
+           *         {
+           *           "gene": "ENSG00000225489.1",
+           *           "active": [
+           *             [
+           *               55,
+           *               71
+           *             ]
+           *           ],
+           *           "non_reference": [],
+           *           "places": [
+           *             {
+           *               "assembly": 37,
+           *               "region": "9",
+           *               "start": 6716548,
+           *               "end": 6727438,
+           *               "strand": 1,
+           *               "releases": [
+           *                 [
+           *                   55,
+           *                   71
+           *                 ]
+           *               ],
+           *               "reference": true
+           *             }
+           *           ]
+           *         },
+           *         {
+           *           "gene": "ENSG00000225489.2",
+           *           "active": [
+           *             [
+           *               72,
+           *               75
+           *             ]
+           *           ],
+           *           "non_reference": [],
+           *           "places": [
+           *             {
+           *               "assembly": 37,
+           *               "region": "9",
+           *               "start": 6716548,
+           *               "end": 6727438,
+           *               "strand": 1,
+           *               "releases": [
+           *                 [
+           *                   72,
+           *                   75
+           *                 ]
+           *               ],
+           *               "reference": true
+           *             }
+           *           ]
+           *         },
+           *         {
+           *           "gene": "ENSG00000225489.3",
+           *           "active": [
+           *             [
+           *               76,
+           *               76
+           *             ]
+           *           ],
+           *           "non_reference": [],
+           *           "places": [
+           *             {
+           *               "assembly": 38,
+           *               "region": "9",
+           *               "start": 6716495,
+           *               "end": 6727438,
+           *               "strand": 1,
+           *               "releases": [
+           *                 [
+           *                   76,
+           *                   76
+           *                 ]
+           *               ],
+           *               "reference": true
+           *             }
+           *           ]
+           *         },
+           *         {
+           *           "gene": "ENSG00000225489.4",
+           *           "active": [
+           *             [
+           *               77,
+           *               78
+           *             ]
+           *           ],
+           *           "non_reference": [],
+           *           "places": [
+           *             {
+           *               "assembly": 38,
+           *               "region": "9",
+           *               "start": 6716495,
+           *               "end": 6727438,
+           *               "strand": 1,
+           *               "releases": [
+           *                 [
+           *                   77,
+           *                   78
+           *                 ]
+           *               ],
+           *               "reference": true
+           *             }
+           *           ]
+           *         },
+           *         {
+           *           "gene": "ENSG00000225489.5",
+           *           "active": [
+           *             [
+           *               79,
+           *               80
+           *             ]
+           *           ],
+           *           "non_reference": [],
+           *           "places": [
+           *             {
+           *               "assembly": 38,
+           *               "region": "9",
+           *               "start": 6716495,
+           *               "end": 6727438,
+           *               "strand": 1,
+           *               "releases": [
+           *                 [
+           *                   79,
+           *                   80
+           *                 ]
+           *               ],
+           *               "reference": true
+           *             }
+           *           ]
+           *         },
+           *         {
+           *           "gene": "ENSG00000225489.6",
+           *           "active": [
+           *             [
+           *               81,
+           *               96
+           *             ]
+           *           ],
+           *           "non_reference": [],
+           *           "places": [
+           *             {
+           *               "assembly": 38,
+           *               "region": "9",
+           *               "start": 6716495,
+           *               "end": 6727438,
+           *               "strand": 1,
+           *               "releases": [
+           *                 [
+           *                   81,
+           *                   96
+           *                 ]
+           *               ],
+           *               "reference": true
+           *             }
+           *           ]
+           *         },
+           *         {
+           *           "gene": "ENSG00000225489.7",
+           *           "active": [
+           *             [
+           *               97,
+           *               104
+           *             ]
+           *           ],
+           *           "non_reference": [],
+           *           "places": [
+           *             {
+           *               "assembly": 38,
+           *               "region": "9",
+           *               "start": 6716157,
+           *               "end": 6727438,
+           *               "strand": 1,
+           *               "releases": [
+           *                 [
+           *                   97,
+           *                   104
+           *                 ]
+           *               ],
+           *               "reference": true
+           *             }
+           *           ]
+           *         },
+           *         {
+           *           "gene": "ENSG00000225489.8",
+           *           "active": [
+           *             [
+           *               105,
+           *               110
+           *             ]
+           *           ],
+           *           "non_reference": [],
+           *           "places": [
+           *             {
+           *               "assembly": 38,
+           *               "region": "9",
+           *               "start": 6716157,
+           *               "end": 6727438,
+           *               "strand": 1,
+           *               "releases": [
+           *                 [
+           *                   105,
+           *                   110
+           *                 ]
+           *               ],
+           *               "reference": true
+           *             }
+           *           ]
+           *         },
+           *         {
+           *           "gene": "ENSG00000225489.9",
+           *           "active": [
+           *             [
+           *               111,
+           *               112
+           *             ]
+           *           ],
+           *           "non_reference": [],
+           *           "places": [
+           *             {
+           *               "assembly": 38,
+           *               "region": "9",
+           *               "start": 6704270,
+           *               "end": 6727438,
+           *               "strand": 1,
+           *               "releases": [
+           *                 [
+           *                   111,
+           *                   112
+           *                 ]
+           *               ],
+           *               "reference": true
+           *             }
+           *           ]
+           *         }
+           *       ],
+           *       "names": [
+           *         {
+           *           "name": "AL354707.3",
+           *           "gene": "ENSG00000225489.1",
+           *           "database": "Clone_based_ensembl_gene",
+           *           "synonym": false,
+           *           "releases": [
+           *             56
+           *           ]
+           *         },
+           *         {
+           *           "name": "AL354707.1",
+           *           "gene": "ENSG00000225489.6",
+           *           "database": "Clone_based_ensembl_gene",
+           *           "synonym": false,
+           *           "releases": [
+           *             89,
+           *             90,
+           *             91,
+           *             92,
+           *             93,
+           *             94,
+           *             95,
+           *             96
+           *           ]
+           *         },
+           *         {
+           *           "name": "AL354707.1",
+           *           "gene": "ENSG00000225489.7",
+           *           "database": "Clone_based_ensembl_gene",
+           *           "synonym": false,
+           *           "releases": [
+           *             97,
+           *             98,
+           *             99,
+           *             100,
+           *             101,
+           *             102,
+           *             103
+           *           ]
+           *         },
+           *         {
+           *           "name": "RP11-390F4.3",
+           *           "gene": "ENSG00000225489.1",
+           *           "database": "Clone_based_vega_gene",
+           *           "synonym": false,
+           *           "releases": [
+           *             55,
+           *             57,
+           *             58,
+           *             59,
+           *             60,
+           *             61,
+           *             62,
+           *             63,
+           *             64,
+           *             65,
+           *             67,
+           *             68,
+           *             69,
+           *             70,
+           *             71
+           *           ]
+           *         }
+           *       ],
+           *       "within": [
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000225489.1",
+           *           "target": "ENSG00000225489.2",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 71,
+           *           "new_release": 72,
+           *           "weight": 0.996453,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 37,
+           *           "old_assembly": 37,
+           *           "reason": "new_version",
+           *           "places": "places_overlap"
+           *         },
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000225489.2",
+           *           "target": "ENSG00000225489.3",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 75,
+           *           "new_release": 76,
+           *           "weight": 0.973732,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 37,
+           *           "reason": "new_version",
+           *           "places": "places_overlap"
+           *         },
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000225489.3",
+           *           "target": "ENSG00000225489.4",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 76,
+           *           "new_release": 77,
+           *           "weight": 1,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "new_version",
+           *           "places": "places_overlap"
+           *         },
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000225489.4",
+           *           "target": "ENSG00000225489.5",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 78,
+           *           "new_release": 79,
+           *           "weight": 1,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "new_version",
+           *           "places": "places_overlap"
+           *         },
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000225489.5",
+           *           "target": "ENSG00000225489.6",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 80,
+           *           "new_release": 81,
+           *           "weight": 1,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "new_version",
+           *           "places": "places_overlap"
+           *         },
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000225489.6",
+           *           "target": "ENSG00000225489.7",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 96,
+           *           "new_release": 97,
+           *           "weight": 0.965225,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "new_version",
+           *           "places": "places_overlap"
+           *         },
+           *         {
+           *           "kind": "self_loop",
+           *           "source": "ENSG00000225489.7",
+           *           "target": "ENSG00000225489.7",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 97,
+           *           "new_release": 98,
+           *           "weight": 0.907807,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "self_loop",
+           *           "places": null
+           *         },
+           *         {
+           *           "kind": "self_loop",
+           *           "source": "ENSG00000225489.7",
+           *           "target": "ENSG00000225489.7",
+           *           "key": 1,
+           *           "release": null,
+           *           "old_release": 98,
+           *           "new_release": 99,
+           *           "weight": 0.907807,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "self_loop",
+           *           "places": null
+           *         },
+           *         {
+           *           "kind": "self_loop",
+           *           "source": "ENSG00000225489.7",
+           *           "target": "ENSG00000225489.7",
+           *           "key": 2,
+           *           "release": null,
+           *           "old_release": 99,
+           *           "new_release": 100,
+           *           "weight": 0.907807,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "self_loop",
+           *           "places": null
+           *         },
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000225489.7",
+           *           "target": "ENSG00000225489.8",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 104,
+           *           "new_release": 105,
+           *           "weight": 0.989832,
+           *           "splits": 0,
+           *           "merges": 0,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "new_version",
+           *           "places": "places_overlap"
+           *         },
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000225489.8",
+           *           "target": "ENSG00000225489.9",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 110,
+           *           "new_release": 111,
+           *           "weight": 0.99,
+           *           "splits": 0,
+           *           "merges": 1,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "merge",
+           *           "places": "places_overlap"
+           *         }
+           *       ],
+           *       "before": [
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000229611.2",
+           *           "target": "ENSG00000225489.9",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 110,
+           *           "new_release": 111,
+           *           "weight": 0.99,
+           *           "splits": 0,
+           *           "merges": 1,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "merge",
+           *           "places": "places_overlap"
+           *         }
+           *       ],
+           *       "after": [
+           *         {
+           *           "kind": "history",
+           *           "source": "ENSG00000225489.9",
+           *           "target": "ENSG00000236924.4",
+           *           "key": 0,
+           *           "release": null,
+           *           "old_release": 112,
+           *           "new_release": 113,
+           *           "weight": 0.99,
+           *           "splits": 0,
+           *           "merges": 1,
+           *           "databases": [],
+           *           "assembly": 38,
+           *           "old_assembly": 38,
+           *           "reason": "merge",
+           *           "places": "places_overlap"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["GeneLife"];
+        };
+      };
+      400: components["responses"]["Refusal400_gene_page"];
       404: components["responses"]["Refusal404"];
       405: components["responses"]["Refusal405_index"];
       408: components["responses"]["Refusal408"];

@@ -19,6 +19,7 @@ export type FinalDatabasesResponse = Schemas["FinalDatabasesResponse"];
 export type DatabasesResponse = Schemas["DatabasesResponse"];
 export type NamesResponse = Schemas["NamesResponse"];
 export type NameMatch = Schemas["NameMatch"];
+export type GeneLife = Schemas["GeneLife"];
 export type VersionResponse = Schemas["VersionResponse"];
 export type GraphVersion = Schemas["GraphVersion"];
 export type CrosswalkFileVersion = Schemas["CrosswalkFileVersion"];

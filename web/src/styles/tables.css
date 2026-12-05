@@ -1777,6 +1777,14 @@ th[aria-sort] .sort-state {
   column-gap: 0.6em;
 }
 
+/* A gene id of the cell, a link to its page: one line of the cell is its 24 px target (the lines of a cell stand one
+   under another, so each is a target of its own). */
+.gene-line > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
 .gene-line__names {
   font-size: var(--text-sm);
   font-weight: var(--weight-strong);
