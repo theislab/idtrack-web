@@ -2,11 +2,11 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
-import { statusTitle } from "../src/lib/vocabulary";
 import { countName } from "../src/lib/explore/countAxis";
-import { data, expectAccessible, expectWholeAndTyped, isPhone, shot } from "./helpers";
+import { data, expectAccessible, expectWholeAndTyped, isPhone, shot, titlesOf } from "./helpers";
 
 test("a batch: results in order with each status, exported as the api returned them", async ({ page }, info) => {
+  const statusTitle = await titlesOf(page.request, "statuses");
   await page.goto(`/batch?organism=${data.organism}`);
   await expect(page.getByText("No list converted yet")).toBeVisible();
   await shot(page, info, "20-batch-empty");
@@ -24,15 +24,15 @@ test("a batch: results in order with each status, exported as the api returned t
     identifiers: data.batch,
     from_release: null,
     to_release: null,
-    final_database: null,
+    to_database: null,
     from_database: null,
     explain: true,
-    allow_bridges: true,
+    inference: true,
   };
   const json = await page.request.post(`/api/v1/organisms/${data.organism}/convert/batch?format=json`, { data: body });
   const parsed = (await json.json()) as { results: { status: string }[] };
   for (const [i, result] of parsed.results.entries()) {
-    await expect(rows.nth(i)).toContainText(statusTitle(result.status));
+    await expect(rows.nth(i)).toContainText(statusTitle(result.status), { ignoreCase: true });
   }
   // The files are in the drawer "Download and cite" (the list's menu opens it): the table first, the api's own files and
   // the provenance under it, flat under "For programs and provenance".
@@ -45,14 +45,20 @@ test("a batch: results in order with each status, exported as the api returned t
   const savedJson = readFileSync(await (await downloadJson).path(), "utf8");
   expect(savedJson).toBe(await json.text());
 
-  // The api's TSV (no path in it) is asked again without the paths: the same table of the same graph and settings.
-  const tsv = await page.request.post(`/api/v1/organisms/${data.organism}/convert/batch?format=tsv`, {
+  // IDTrack's TSV (no path in it, its provenance's lines first) is asked again without the paths: the same table of the
+  // same graph and settings, its lines equal but the request's id and the time of writing.
+  const tsv = await page.request.post(`/api/v1/organisms/${data.organism}/convert/batch?format=tsv&provenance=true`, {
     data: { ...body, explain: false },
   });
   const downloadTsv = page.waitForEvent("download");
-  await page.getByRole("button", { name: /API.s TSV$/ }).click();
+  await page.getByRole("button", { name: "Ask and save IDTrack's TSV" }).click();
   const savedTsv = readFileSync(await (await downloadTsv).path(), "utf8");
-  expect(savedTsv).toBe(await tsv.text());
+  const stable = (text: string) =>
+    text
+      .split("\n")
+      .map((line) => (line.startsWith("# command ") ? line.replace(/request \S+$/, "") : line))
+      .filter((line) => !line.startsWith("# written "));
+  expect(stable(savedTsv)).toEqual(stable(await tsv.text()));
   // The table of one row per identifier: its provenance first (the graph's digest, the versions, the request), then
   // one row per identifier in the order given, each with its status as the api gave it.
   const version = (await (await page.request.get("/api/v1/version")).json()) as {
@@ -75,7 +81,7 @@ test("a batch: results in order with each status, exported as the api returned t
   for (const [i, result] of parsed.results.entries()) {
     const cells = rowsOut[i + 1]?.split("\t") ?? [];
     expect(cells[0]).toBe(String(i + 1));
-    expect(cells[columns.indexOf("identifier")]).toBe(data.batch[i]);
+    expect(cells[columns.indexOf("query")]).toBe(data.batch[i]);
     expect(cells[columns.indexOf("status")]).toBe(result.status);
   }
   const downloadProvenance = page.waitForEvent("download");
@@ -97,6 +103,7 @@ test("a batch: results in order with each status, exported as the api returned t
 });
 
 test("a batch's figure: the statuses counted, sorted, filtered, opened to every candidate", async ({ page }, info) => {
+  const statusTitle = await titlesOf(page.request, "statuses");
   await page.goto(`/batch?organism=${data.organism}`);
   await page.getByLabel("Identifiers", { exact: true }).fill(data.batch.join("\n"));
   const answer = page.waitForResponse((r) => r.url().includes("/convert/batch"));
@@ -107,11 +114,11 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
       query_id: string;
       status: string;
       graph_id: string | null;
-      from_release: number | null;
-      from_release_inferred: boolean;
+      read_at: { first: number; last: number } | null;
       to_release: number;
       no_target: boolean;
-      candidates: { target: string; gene: string; best: boolean; bridges: number }[];
+      notes: { code: string; tone: "warning" | "fact" }[];
+      candidates: { target: string; gene: string; best: boolean }[];
     }[];
   };
   const table = page.getByRole("region", { name: /^Results: / });
@@ -136,13 +143,12 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   // How the list was answered: one press away, under the table.
   await page.getByRole("button", { name: /^How the list was answered/ }).click();
   // The counts: one numeral face, words for people (no field names), each count of rows from the answer.
-  // Read at a release only where the graph matched the identifier (graph_id).
-  const inferred = parsed.results.filter(
-    (r) => r.graph_id !== null && r.from_release !== null && r.from_release_inferred,
-  ).length;
-  const inferredCount = page.locator(".count", { hasText: "Read at a release inferred" });
-  if (inferred) await expect(inferredCount.locator(".count__value .mono")).toHaveText(String(inferred));
-  else await expect(page.locator(".counts__none")).toContainText("read at a release inferred");
+  // Without a release, an identifier the graph does not hold at the target is read at its latest release (read_at).
+  const target = parsed.results[0]?.to_release ?? 0;
+  const before = parsed.results.filter((r) => r.read_at !== null && r.read_at.last !== r.to_release).length;
+  const beforeCount = page.locator(".count", { hasText: `Read before ${String(target)}` });
+  if (before) await expect(beforeCount.locator(".count__value .mono")).toHaveText(String(before));
+  else await expect(page.locator(".counts__none")).toContainText(`read before ${String(target)}`);
   for (const sub of await page.locator(".count__label, .count__sub").allInnerTexts())
     expect(sub, "a count's words name no field of the api").not.toMatch(/[a-z]+_[a-z]+|\[|\]|≠/);
   const countFaces = await page
@@ -150,7 +156,7 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
     .evaluateAll((els) => [...new Set(els.map((e) => getComputedStyle(e).fontFamily))]);
   expect(countFaces.length).toBeLessThanOrEqual(1);
   // A count's button keeps its name when pressed (its state is aria-pressed), and shows only its rows.
-  const care = page.getByRole("button", { name: /^Show only these rows: Answers with a caution/ });
+  const care = page.getByRole("button", { name: /^Show only these rows: Answers with a warning/ });
   if ((await care.count()) > 0) {
     const name = await care.getAttribute("aria-label");
     await care.click();
@@ -158,8 +164,8 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
     expect(await care.getAttribute("aria-label")).toBe(name);
     await care.click();
   }
-  // Every row gives the gene of its best answer; an answer of several different identifiers says so under it; an
-  // answer through a bridge carries its mark.
+  // Every row gives the gene of its best answer; an answer of several different identifiers says so under it; its
+  // warnings (IDTrack's notes of that tone) stand in their column by their codes, the first three of them.
   const byTarget = new Map<string, Set<string>>();
   for (const r of parsed.results)
     for (const c of r.candidates.filter((x) => x.best && !r.no_target))
@@ -169,8 +175,13 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
     for (const c of best.slice(0, 3)) await expect(rows.nth(i).locator(".b-gene")).toContainText(c.gene);
     const shared = !r.no_target && best.some((c) => (byTarget.get(c.target)?.size ?? 0) > 1);
     await expect(rows.nth(i).locator(".batch-shared")).toHaveCount(shared ? 1 : 0);
-    const bridged = best.some((c) => c.bridges > 0);
-    await expect(rows.nth(i).locator(".emark", { hasText: /through .*bridge/ })).toHaveCount(bridged ? 1 : 0);
+    const warnings = new Set(r.notes.filter((n) => n.tone === "warning").map((n) => n.code));
+    const cell = rows.nth(i).locator(".b-evidence");
+    if (await cell.count()) {
+      const shown = await cell.locator(".batch-cautions__item").evaluateAll((els) => els.map((e) => e.dataset["note"]));
+      expect(shown).toHaveLength(Math.min(3, warnings.size));
+      for (const code of shown) expect(warnings.has(code ?? "")).toBe(true);
+    }
   }
 
   // Panel b: a status shows only its rows; the sort by status follows the vocabulary's order. The tools are folded
@@ -181,7 +192,7 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   for (const [status, n] of counts) {
     const chip = page
       .locator(".batch-tools__filters")
-      .getByRole("button", { name: new RegExp(`^${statusTitle(status)}`) });
+      .getByRole("button", { name: new RegExp(`^${statusTitle(status)}`, "i") });
     await chip.click();
     await expect(rows).toHaveCount(n);
     await chip.click();
@@ -216,10 +227,10 @@ test("a batch of 1000 results draws the rows in view and reaches every row", asy
     identifiers: data.batch,
     from_release: null,
     to_release: null,
-    final_database: null,
+    to_database: null,
     from_database: null,
     explain: false,
-    allow_bridges: true,
+    inference: true,
   };
   const real = (await (
     await page.request.post(`/api/v1/organisms/${data.organism}/convert/batch?format=json`, { data: body })
@@ -576,8 +587,8 @@ test("Method: the five acts one at a time, the citation in a drawer, the data, t
   for (const [tab, name] of [
     ["Read", "Read the identifier"],
     ["Walk", "Walk Ensembl's history"],
-    ["Bridge", "Bridge through a shared id"],
-    ["Rank", "Rank the candidates"],
+    ["Link", "Link through a shared id"],
+    ["Decide", "Decide by the statements"],
     ["Answer", "Answer in the database asked"],
   ] as const) {
     await acts.getByRole("tab", { name: tab }).click();
@@ -586,15 +597,16 @@ test("Method: the five acts one at a time, the citation in a drawer, the data, t
     // One act at a time: the address keeps it.
     if (tab !== "Read") await expect(page).toHaveURL(new RegExp(`stage=${tab.toLowerCase()}`));
   }
-  await acts.getByRole("tab", { name: "Rank" }).click();
-  const vocabulary = (await (await page.request.get("/api/v1/vocabulary")).json()) as { criteria: { code: string }[] };
-  // Every criterion in IDTrack's full words, in the order they decide: one press away, in the act's terms.
+  await acts.getByRole("tab", { name: "Decide" }).click();
+  const vocabulary = (await (await page.request.get("/api/v1/vocabulary")).json()) as {
+    statements: { code: string }[];
+  };
+  // Every kind of statement by IDTrack's title and code, in the order they speak: one press away, in the act's terms.
   await page.getByRole("button", { name: "Its terms" }).click();
-  const ladder = page.locator("ol.method-criteria > li");
-  await expect(ladder).toHaveCount(vocabulary.criteria.length);
-  await expect(ladder.locator(".method-criteria__code")).toHaveText(vocabulary.criteria.map((c) => c.code));
+  const kinds = page.locator(".method-termlist", { hasText: "The kinds of statement, in the order they speak" });
+  await expect(kinds.locator("code")).toHaveText(vocabulary.statements.map((c) => c.code));
   // The arrow keys move along the acts' tabs, choosing each.
-  await acts.getByRole("tab", { name: "Rank" }).focus();
+  await acts.getByRole("tab", { name: "Decide" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(acts.getByRole("tab", { name: "Answer" })).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(/stage=answer/);

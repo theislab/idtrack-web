@@ -4,7 +4,7 @@
 // IDTrack's own `to_dict()` (the api's tests and scripts/check_endpoints.py compare them bit for bit), so what the page
 // shows is IDTrack's explained path.
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { apiConvertUrl, convertUrl, data, expectAccessible, shot, waitForResult } from "./helpers";
+import { apiConvertUrl, convertUrl, data, expectAccessible, shot, titlesOf, waitForResult } from "./helpers";
 
 interface Step {
   kind: string;
@@ -52,22 +52,14 @@ interface Result {
   other_readings: Reading[];
   path: { steps: Step[]; shared_identifiers: SharedIdentifierCheck[]; refused: Step[] } | null;
 }
-interface Entry {
-  code: string;
-  title: string;
-}
-
-/** IDTrack's titles of the codes of the tables the page words (`/api/v1/vocabulary`). */
-async function titlesOf(request: APIRequestContext) {
-  const vocabulary = (await (await request.get("/api/v1/vocabulary")).json()) as Record<string, Entry[]>;
-  const table = (name: string) => new Map((vocabulary[name] ?? []).map((e) => [e.code, e.title]));
-  const of = (map: Map<string, string>) => (code: string) => map.get(code) ?? code.replace(/_/g, " ");
+/** IDTrack's titles of the codes of the tables the page words. */
+async function titlesOfCase(request: APIRequestContext) {
   return {
-    note: of(table("notes")),
-    stepReason: of(table("step_reasons")),
-    places: of(table("place_relations")),
-    rule: of(table("shared_identifier_rules")),
-    readingReason: of(table("reading_reasons")),
+    note: await titlesOf(request, "notes"),
+    stepReason: await titlesOf(request, "step_reasons"),
+    places: await titlesOf(request, "place_relations"),
+    rule: await titlesOf(request, "shared_identifier_rules"),
+    readingReason: await titlesOf(request, "reading_reasons"),
   };
 }
 
@@ -77,7 +69,7 @@ test.skip(cases.length === 0, "this graph's test data names no cases");
 
 for (const item of cases) {
   test(`the path of a case: ${item.name}`, async ({ page, request }, info) => {
-    const titles = await titlesOf(request);
+    const titles = await titlesOfCase(request);
     await page.goto(convertUrl(item.query));
     await waitForResult(page);
     const raw = await (await page.request.get(apiConvertUrl(item.query))).text();

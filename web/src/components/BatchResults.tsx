@@ -1264,7 +1264,7 @@ function ListCounts({
         ) : null}
         {none.length ? (
           <p className="counts__none">
-            <span className="counts__none-label">None</span> {none.map((c) => lowerFirst(c.label)).join(", ")}.
+            <span className="counts__none-label">No rows:</span> {none.map((c) => lowerFirst(c.label)).join(", ")}.
           </p>
         ) : null}
         {unknown.length ? (

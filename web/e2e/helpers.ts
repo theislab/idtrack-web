@@ -44,6 +44,17 @@ export const data = JSON.parse(
   readFileSync(join(import.meta.dirname, "data", `${process.env["E2E_DATA"] ?? "pig"}.json`), "utf8"),
 ) as Data;
 
+/** IDTrack's titles of the codes of one table of the api's vocabulary (`/api/v1/vocabulary`, e.g. `notes`,
+ *  `step_reasons`, `statuses`): the words the page shows for a code (its code spaced where the table lacks it). */
+export async function titlesOf(request: APIRequestContext, table: string): Promise<(code: string) => string> {
+  const vocabulary = (await (await request.get("/api/v1/vocabulary")).json()) as Record<
+    string,
+    { code: string; title: string }[]
+  >;
+  const titles = new Map((vocabulary[table] ?? []).map((e) => [e.code, e.title]));
+  return (code: string) => titles.get(code) ?? code.replace(/_/g, " ");
+}
+
 /** The address of a conversion. */
 export function convertUrl(query: Query): string {
   const parameters = new URLSearchParams({ organism: data.organism, id: query.identifier });

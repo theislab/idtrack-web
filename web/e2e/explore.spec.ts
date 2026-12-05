@@ -33,6 +33,7 @@ import {
   NO_JOURNEY_ANSWERED,
   shot,
   systemColoursOf,
+  titlesOf,
 } from "./helpers";
 
 async function organisms(page: Page): Promise<GraphDescription[]> {
@@ -742,7 +743,9 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
   await shot(page, info, "32-explore-journeys");
 });
 
-test("Explore: the journey up close states its answer's cautions and names a bridge in its key", async ({ page }) => {
+test("Explore: the journey up close states its answer's warnings and names a shared identifier in its key", async ({
+  page,
+}) => {
   const showcase = (await (await page.request.get(`/api/v1/organisms/${data.organism}/showcase`)).json()) as {
     cases: { kind: string; result: ConversionResult | null }[];
   };
@@ -751,14 +754,18 @@ test("Explore: the journey up close states its answer's cautions and names a bri
   if (!lineage) return;
   const up = page.locator("section.hero-figure");
   await expect(up).toBeVisible();
+  // One line per code of IDTrack's notes that is a warning.
   await expect(up.locator(".case__cautions .case__caution")).toHaveCount(
-    lineage.cautions.filter((c) => c.tone !== "note").length,
+    new Set(lineage.notes.filter((n) => n.tone === "warning").map((n) => n.code)).size,
   );
-  // The figure is a plate: its key names a bridge, IDTrack's inference, where the path holds one.
-  const bridged = ensemblSteps(lineage).some((s) => s.step.kind === "bridge_near");
+  // The figure is a plate: its key names a link through a shared identifier, IDTrack's inference, where the path
+  // holds one, by IDTrack's title of the step kind.
+  const shared = ensemblSteps(lineage).some((s) => s.step.kind === "shared_identifier");
+  const stepKind = await titlesOf(page.request, "step_kinds");
   await expect(up.locator("figure.plate")).toHaveCount(1);
   await up.locator("figure.plate").getByRole("button", { name: "Key" }).click();
-  if (bridged) await expect(up.locator(".plate__legend")).toContainText(/bridge/i);
+  if (shared)
+    await expect(up.locator(".plate__legend")).toContainText(stepKind("shared_identifier"), { ignoreCase: true });
   await up.locator("figure.plate").getByRole("button", { name: "Key" }).click();
   // The replay writes each step as a sentence, its ids on a line of their own; at rest it is one button.
   await page.emulateMedia({ reducedMotion: "reduce" });

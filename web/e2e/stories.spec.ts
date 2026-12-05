@@ -9,8 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ShowcaseResponse } from "../src/api/types";
 import { isCaseKind } from "../src/lib/home/caseKinds";
 import { storiesOf } from "../src/lib/explore/gallery";
-import { pythonFloat } from "../src/lib/numbers";
-import { data, expectAccessible, shot } from "./helpers";
+import { data, expectAccessible, shot, titlesOf } from "./helpers";
 
 async function showcaseOf(page: Page, organism: string): Promise<ShowcaseResponse> {
   return (await (await page.request.get(`/api/v1/organisms/${organism}/showcase`)).json()) as ShowcaseResponse;
@@ -82,10 +81,10 @@ test("Explore: the cases are a specimen sheet: one sketch a card on one baseline
       }).length,
   );
   expect(framed).toBe(0);
-  // Every caution of each card's answer stands on the card by its sentence, none folded.
+  // Every warning of each card's answer (one line per code of IDTrack's notes) stands on the card, none folded.
   for (const [i, c] of cases.entries()) {
-    const cautions = (c.result?.cautions ?? []).filter((x) => x.tone !== "note");
-    await expect(cards.nth(i).locator(".case__cautions .case__caution")).toHaveCount(cautions.length);
+    const warnings = new Set((c.result?.notes ?? []).filter((x) => x.tone === "warning").map((x) => x.code));
+    await expect(cards.nth(i).locator(".case__cautions .case__caution")).toHaveCount(warnings.size);
   }
   // A card is its drawing, its kind and one line; its title is its one link and nothing on it opens anything else.
   const first = cards.first();
@@ -105,13 +104,14 @@ test("Explore: the cases are a specimen sheet: one sketch a card on one baseline
   await shot(page, info, "45-explore-cases");
 });
 
-test("Explore: the replay writes the product of the scores so far and ends on the candidate's score", async ({
+test("Explore: the replay writes each step's Ensembl score and ends on the answer and what decided it", async ({
   page,
 }) => {
   const showcase = await showcaseOf(page, data.organism);
   const lineage = showcase.cases.find((c) => c.kind === "lineage" && c.result);
   test.skip(!lineage?.result, "the server's showcase holds no journey up close for this graph");
-  const best = lineage?.result?.candidates.find((c) => c.best);
+  const result = lineage?.result;
+  const decidedBy = await titlesOf(page.request, "decided_by");
   await page.goto(`/organisms?organism=${data.organism}`);
   // At rest the replay is one button; started, it steps on with Next.
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -126,34 +126,25 @@ test("Explore: the replay writes the product of the scores so far and ends on th
   // The step in hand (the readout holds every step's words, the others unseen, so its room never changes).
   const readout = page.locator(".replay__readout .replay__state:not(.replay__state--room)");
   const room = await page.locator(".replay__readout").evaluate((e) => Math.round(e.getBoundingClientRect().height));
-  let scored = false;
   // The journey is the site's one path drawing at its full scale.
   await expect(page.locator(".upclose__drawing svg.pd--full")).toHaveCount(1);
+  let scored = false;
   while (await next.isEnabled()) {
     await next.click();
-    // A sentence first, then the step's ids and values.
-    // (the last press reaches the answer, said in its own sentence)
+    // A sentence first, then the step's ids and values (the last press reaches the answer, said in its own sentence).
     await expect(readout.locator(".replay__words")).toContainText(/^(Step \d+ of \d+\. |The answer at release \d+)/);
     const values = (await readout.locator(".replay__values").textContent()) ?? "";
-    if (/ · Ensembl's score \d/.test(values)) {
-      expect(values).toMatch(/product so far \d\.\d+/);
-      scored = true;
-    }
+    // A history step's value is Ensembl's score of it, as the api wrote it; nothing multiplies the scores.
+    if (/ · Ensembl's score \d/.test(values)) scored = true;
+    expect(values).not.toMatch(/product/);
   }
   expect(scored).toBe(true);
   expect(await page.locator(".replay__readout").evaluate((e) => Math.round(e.getBoundingClientRect().height))).toBe(
     room,
   );
-  await expect(readout.locator(".replay__words")).toContainText(
-    "Its score is the product of Ensembl's scores along the path.",
-  );
-  // The candidate's score as the api gives it: written whole, or cut for reading with the whole one press away.
-  const score = pythonFloat(best?.score ?? 0);
-  const cut = readout.locator(".replay__exact-button");
-  if (await cut.count()) {
-    await cut.click();
-    await expect(page.locator(".replay__exact .hovercard__card")).toContainText(score);
-  } else await expect(readout.locator(".replay__values")).toContainText(score);
+  await expect(readout.locator(".replay__words")).toContainText(`The answer at release ${String(result?.to_release)}`);
+  if (result?.decided_by)
+    await expect(readout.locator(".replay__values")).toContainText(`decided by ${decidedBy(result.decided_by)}`);
 });
 
 test("Explore: the replay is the pen alone, at the step in hand, and draws nothing outside the plot", async ({
