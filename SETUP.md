@@ -33,11 +33,11 @@ Every check passed.
 
 ## 3. The IDTrack commit
 
-The api depends on IDTrack at one commit of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit. A release of the api pins IDTrack's tag of the same version (`tag = "v<version>"`); until IDTrack's tag of the next version exists, the source names that version's commit (`rev`): the api now pins commit `6841f124adf3b5a8da731486c456daf226f83e0f`, the code of IDTrack 0.2.0, whose package still states the version 0.1.3 until its release:
+The api depends on IDTrack at one commit of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit. A release of the api pins IDTrack's tag of the same version (`tag = "v<version>"`); until IDTrack's tag of the next version exists, the source names that version's commit (`rev`): the api now pins commit `7ea44181a65e1b706a25b6e181894c89a6656409`, the code of IDTrack 0.2.0, before its tag:
 
 ```toml
 [tool.uv.sources]
-idtrack = { git = "https://github.com/theislab/idtrack.git", rev = "6841f124adf3b5a8da731486c456daf226f83e0f" }
+idtrack = { git = "https://github.com/theislab/idtrack.git", rev = "7ea44181a65e1b706a25b6e181894c89a6656409" }
 ```
 
 The api carries IDTrack's version: IDTrack, this repository and IDTrack's benchmark repository ([`idtrack-reproducibility`](https://github.com/theislab/idtrack-reproducibility)) carry one version number, and each release of IDTrack tags all three `v<version>`. A release of the api and the frontend (`version` of `api/pyproject.toml` and `web/package.json`) pins IDTrack's tag of that version, `tag = "v<version>"`, and `/api/v1/version` reports the IDTrack that answers (`idtrack_version` `0.1.3`, `idtrack_commit`). The lock holds the commit the source named when it was locked (for a tag, the commit the tag named then: `ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd` for `v0.1.3`), and `uv sync --locked` installs that commit, whatever the tag names later. To move the api to another IDTrack release:

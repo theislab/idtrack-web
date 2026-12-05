@@ -171,12 +171,11 @@ def test_from_release_is_read_as_idtrack_reads_it() -> None:
 
 
 def test_titles_are_idtracks_or_the_spaced_code() -> None:
-    """A note's and a step reason's title is IDTrack's where it has one; every other code reads as itself, spaced."""
+    """A note's and a step reason's title is IDTrack's own; every other code reads as itself, spaced."""
     for code in adapter.NOTE_CODES:
-        own = getattr(idtrack_results.NOTE_CODES[code], "title", None)
-        assert adapter.note_title(code) == (own or code.replace("_", " "))
+        assert adapter.note_title(code) == idtrack_results.NOTE_CODES[code].title
     for code in adapter.STEP_REASONS:
-        assert adapter.step_title(code)
+        assert adapter.step_title(code) == idtrack_results.STEP_REASON_TITLES[code]
     assert adapter.title_of("same_id") == "same id"
 
 
