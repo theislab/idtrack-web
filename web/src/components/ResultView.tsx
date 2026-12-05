@@ -33,8 +33,10 @@ import { EvidenceCard, EvidenceGlyph, MarkTitle } from "./Evidence";
 import { evidenceCount, verdictOrder } from "../lib/evidenceWords";
 import { Expandable } from "./v2/Expandable";
 import { Tabs, type TabItem } from "./v2/Tabs";
+import { EvidenceCheck } from "./EvidenceCheck";
+import type { AskedQuery } from "../lib/evidenceCheck";
 import { rangeText, readRelease } from "../lib/values";
-import { titleOf } from "../lib/vocabulary";
+import { titleOf, type Vocabulary } from "../lib/vocabulary";
 import "../styles/result.css";
 import "../styles/answer.css";
 
@@ -118,6 +120,44 @@ function EvidenceList({
   );
 }
 
+/** The Evidence tab: the notes to weigh and, where the answer rests on rows of evidence and its query is known, their
+ *  check by IDTrack (asked when the tab opens); none where there is neither. */
+function evidenceTab({
+  marks,
+  phone,
+  vocabulary,
+  id,
+  readAtHref,
+  organism,
+  query,
+  rows,
+}: {
+  marks: readonly EvidenceMark[];
+  phone: boolean;
+  vocabulary: Vocabulary;
+  id: string;
+  readAtHref: (release: number) => string;
+  organism: string;
+  query: AskedQuery | null;
+  rows: number;
+}): TabItem | null {
+  const checked = query !== null && rows > 0;
+  if (!marks.length && !checked) return null;
+  return {
+    id: "evidence",
+    label: "Evidence",
+    // A count says what it counts: on a phone, where its words would be hidden, the tab shows none (the panel's list
+    // names each warning and fact).
+    count: phone || !marks.length ? undefined : evidenceCount(marks, vocabulary),
+    panel: () => (
+      <FigurePanel title="The evidence to weigh" id={id} className="result__evidence">
+        {marks.length ? <EvidenceList marks={marks} readAtHref={readAtHref} /> : null}
+        {checked ? <EvidenceCheck organism={organism} query={query} rows={rows} /> : null}
+      </FigurePanel>
+    ),
+  };
+}
+
 /** The text of the api's answer shown (it is copied and saved whole); a longer answer is cut there, at a line's end,
  *  so that opening it never lays out hundreds of kilobytes in one task. */
 const RAW_SHOWN = 40_000;
@@ -166,6 +206,7 @@ export const ResultView = memo(function ResultView({
   tour = null,
   stale = false,
   edit = null,
+  query = null,
 }: {
   result: ConversionResult;
   raw: string;
@@ -186,6 +227,8 @@ export const ResultView = memo(function ResultView({
   stale?: boolean;
   /** Edit (the Convert page's folded form), first of the verdict's actions. */
   edit?: ReactNode;
+  /** The conversion's query as asked: the Evidence tab checks the answer's evidence again with it. */
+  query?: AskedQuery | null;
 }) {
   // When the page received this answer, for its provenance.
   const [received, setReceived] = useState(() => ({ result, at: new Date().toISOString() }));
@@ -377,19 +420,17 @@ export const ResultView = memo(function ResultView({
       </FigurePanel>
     ),
   });
-  if (marks.length)
-    items.push({
-      id: "evidence",
-      label: "Evidence",
-      // A count says what it counts: on a phone, where its words would be hidden, the tab shows none (the panel's list
-      // names each warning and fact).
-      count: phone ? undefined : evidenceCount(marks, vocabulary),
-      panel: () => (
-        <FigurePanel title="The evidence to weigh" id={id("evidence")} className="result__evidence">
-          <EvidenceList marks={marks} readAtHref={readAtHref} />
-        </FigurePanel>
-      ),
-    });
+  const evidence = evidenceTab({
+    marks,
+    phone,
+    vocabulary,
+    id: id("evidence"),
+    readAtHref,
+    organism: description.organism,
+    query,
+    rows: result.evidence.length,
+  });
+  if (evidence) items.push(evidence);
   items.push({
     id: "record",
     label: "Record",

@@ -189,6 +189,32 @@ test("a conversion back in time", async ({ page }, info) => {
   await shot(page, info, "06-path-backward");
 });
 
+test("the Evidence tab checks the answer's evidence again, asked only when the tab opens", async ({ page }, info) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/convert/evidence-check")) asked.push(request.url());
+  });
+  await page.goto(convertUrl(data.long));
+  await waitForResult(page);
+  const answer = (await (await page.request.get(apiConvertUrl(data.long))).json()) as { evidence: unknown[] };
+  test.skip(answer.evidence.length === 0, "this answer rests on no row of evidence");
+  expect(asked).toHaveLength(0);
+  await page.getByRole("tab", { name: /^Evidence/ }).click();
+  const line = page.locator(".evidence-check");
+  await expect(line).not.toHaveAttribute("aria-busy", "true");
+  expect(asked).toHaveLength(1);
+  // The rows and IDTrack's sentences as the api gives them for the same arguments.
+  const check = (await (await page.request.get(asked[0] ?? "")).json()) as { rows: number; problems: string[] };
+  expect(check.rows).toBe(answer.evidence.length);
+  if (check.problems.length) for (const problem of check.problems) await expect(line).toContainText(problem);
+  else
+    await expect(line).toContainText(
+      check.rows === 1 ? "its one row of evidence was found again" : "rows of evidence were found again",
+    );
+  await expectAccessible(page);
+  await shot(page, info, "06-evidence-check");
+});
+
 test("the states of an answer without a target", async ({ page }, info) => {
   const cases = [
     ["07-not-found", data.notFound],

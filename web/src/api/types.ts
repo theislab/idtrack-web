@@ -26,6 +26,7 @@ export type CrosswalkFileVersion = Schemas["CrosswalkFileVersion"];
 export type HealthResponse = Schemas["HealthResponse"];
 export type ErrorBody = Schemas["ErrorBody"];
 export type EachDatabaseResponse = Schemas["EachDatabaseResponse"];
+export type EvidenceCheckResponse = Schemas["EvidenceCheckResponse"];
 export type VocabularyResponse = Schemas["VocabularyResponse"];
 export type ReleasesResponse = Schemas["ReleasesResponse"];
 export type ReleaseDate = Schemas["ReleaseDate"];
@@ -51,3 +52,4 @@ export type JoinCount = Schemas["JoinCount"];
 
 /** The query of one conversion, as the convert endpoint takes it. */
 export type ConvertQuery = NonNullable<operations["convert"]["parameters"]["query"]>;
+export type EvidenceCheckQuery = NonNullable<operations["verify_evidence"]["parameters"]["query"]>;

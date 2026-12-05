@@ -11,6 +11,8 @@ import type {
   BatchResponse,
   ConversionResult,
   ConvertQuery,
+  EvidenceCheckQuery,
+  EvidenceCheckResponse,
   ErrorBody,
   DatabasesResponse,
   EachDatabaseResponse,
@@ -566,6 +568,14 @@ export const api = {
     get<EachDatabaseResponse>(
       `${organismPath(organism)}/convert/each-database`,
       "GET /organisms/{organism}/convert/each-database",
+      share(options),
+      { query: { ...query } },
+    ),
+  /** One identifier's answer, as convert gives it, with its evidence checked again by IDTrack (`API.verify_evidence`). */
+  evidenceCheck: (organism: string, query: EvidenceCheckQuery, options?: ShareOptions) =>
+    get<EvidenceCheckResponse>(
+      `${organismPath(organism)}/convert/evidence-check`,
+      "GET /organisms/{organism}/convert/evidence-check",
       share(options),
       { query: { ...query } },
     ),

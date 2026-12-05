@@ -702,6 +702,7 @@ function ShownAnswerView({
             apiUrl={`${API_BASE}/organisms/${encodeURIComponent(organism)}/convert${queryString({ ...shown.query })}`}
             serverTiming={shown.answer.serverTiming}
             requestId={shown.answer.requestId}
+            query={shown.query}
           />
         </div>
       </Suspense>

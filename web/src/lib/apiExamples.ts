@@ -22,7 +22,7 @@ export interface RequestSpec {
   body: string | null;
 }
 
-/** Identifiers that exist in each organism's graph of this site's data (Ensembl 115), to make the examples run. */
+/** Identifiers that exist in each organism's graph of this site's data (Ensembl 116), to make the examples run. */
 export interface OrganismExample {
   /** A symbol that converts. */
   identifier: string;

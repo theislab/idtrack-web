@@ -151,6 +151,36 @@
   padding-left: calc(10px + var(--space-2));
 }
 
+/* The tab's last line: the answer's evidence checked again by IDTrack, quiet where every row was found again. */
+.evidence-check {
+  max-width: 920px;
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.evidence-list + .evidence-check,
+.evidence-list + .evidence-check--problems {
+  padding-top: var(--space-2);
+}
+
+.evidence-check:first-child {
+  margin-top: 0;
+}
+
+.evidence-check--problems {
+  color: var(--ink-2);
+}
+
+.evidence-check--problems p,
+.evidence-check--problems ul {
+  margin: 0;
+}
+
+.evidence-check--problems ul {
+  padding-left: calc(10px + var(--space-4));
+}
+
 /* ---- The verdict's parts (fix round 5): the case line, the query's settings, the arrow's note, the status line ---- */
 
 /* The verdict's top line where the answer is a case of the showcase, one row at every width: which case this is, and
