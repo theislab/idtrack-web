@@ -216,6 +216,13 @@ verified
 
 To build a file again, from Ensembl's public files (section 10.4 gives each build's time, memory and tables): `pip install idtrack==0.1.3`, then `idtrack build <organism> 115 --repository <folder>` (with `IDTRACK_ENSEMBL_ACCESS=https` where Ensembl's MySQL ports are closed). The file it writes records its own build date, so its bytes and SHA-256 are its own, but `idtrack info` and `idtrack verify` must give the content digest of the table above; another digest is another graph.
 
+**A release of graphs**, in this order, each step with its check:
+
+1. **The graph files.** Each organism's graph is built by the IDTrack the api pins (above) and named as IDTrack names it. Check: `idtrack verify <file>` ends with `verified` and gives the content digest the benchmarks measured.
+2. **The crosswalk files.** For each organism served, IDTrack's `tools/make_crosswalks.py`, from a checkout of IDTrack at the pinned commit, writes the release's whole tables from that organism's graph file: `--pairs consecutive`, `--all-ids-pairs` with the pairs IDTrack's `tools/README.md` names ("A release's crosswalks"), `--formats tsv,parquet`, `--out <folder>`. Every file and each `crosswalk_<organism>_manifest.json` are uploaded beside the graph files, into the folder `IDTRACK_WEB_GRAPHS_URL` names, and the store is published with `--crosswalks <folder>` (below, and 10.4). Check: publishing lists each organism's `<sha256>.crosswalks.json` as `written` or `kept` and refuses nothing; `GET /api/v1/version` gives each graph's `crosswalks` with a `download` address for every file; and the files fetched from those addresses pass `sha256sum -c` against the list the Build tab copies (`SHA256SUMS`).
+3. **The release's assets.** The graph files with their `SHA256SUMS` beside them, and the same sums in `deploy/graphs.sha256` of the tag. Check: `sha256sum -c deploy/graphs.sha256` in a checkout of the tag, with the files fetched from the release, gives `OK` for each.
+4. **The store.** Published from the release's files (below; on the machine, 10.4). Check: `idtrack-web check-data` prints each graph with its lineages file and its crosswalk manifest, and exits 0.
+
 **Publish a release** (one graph per organism; each file is loaded with IDTrack first, so a file that is not a graph of this IDTrack's format is refused):
 
 ```console
