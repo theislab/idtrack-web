@@ -232,7 +232,8 @@ def raw_post(base: str, length: int) -> Any:
             f"POST /api/v1/organisms/{HUMAN}/convert/batch HTTP/1.1\r\nHost: {host}\r\n"
             f"Content-Type: application/json\r\nContent-Length: {length}\r\n\r\n{{".encode()
         )
-        sock.settimeout(30)
+        # Longer than a server waits for a body (``body_seconds``, 30 s by default) before it answers.
+        sock.settimeout(90)
         data = b""
         while chunk := sock.recv(65536):
             data += chunk
